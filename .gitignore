@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Editors
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# pytest / tooling
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Old local SQLite database.
+# Our real database is PostgreSQL.
+db.sqlite3
