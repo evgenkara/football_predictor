@@ -5,6 +5,7 @@ from curl_cffi import requests
 
 from .cache import FileCache
 from .exceptions import (
+    SofaScoreChallenge,
     SofaScoreForbidden,
     SofaScoreNotFound,
     SofaScoreRequestError,
@@ -27,7 +28,7 @@ class SofaScoreClient:
         self.min_request_interval = min_request_interval
         self.max_retries = max_retries
         self.retry_delay = retry_delay
-
+        self.challenge_blocked = False
         self._last_request_time = 0.0
         self.request_count = 0
 
@@ -97,6 +98,11 @@ class SofaScoreClient:
             if cached is not None:
                 return cached
 
+        if self.challenge_blocked:
+            raise SofaScoreChallenge(
+                f"SofaScore challenge active: {url}"
+            )
+
         # --------------------------------------------------
         # REQUEST / RETRIES
         # --------------------------------------------------
@@ -127,6 +133,33 @@ class SofaScoreClient:
                 # ------------------------------------------
 
                 if response.status_code == 403:
+                    reason = None
+
+                    try:
+                        payload = response.json()
+
+                        reason = (
+                            payload
+                            .get("error", {})
+                            .get("reason")
+                        )
+
+                    except (ValueError, AttributeError):
+                        pass
+
+
+                    if reason == "challenge":
+
+                        self.challenge_blocked = True
+
+                        print(
+                            f"[CHALLENGE] SofaScore blocked "
+                            f"network requests: {url}"
+                        )
+
+                        raise SofaScoreChallenge(
+                            f"403 challenge: {url}"
+                        )
 
                     last_exception = (
                         SofaScoreForbidden(

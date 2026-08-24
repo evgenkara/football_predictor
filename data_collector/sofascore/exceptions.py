@@ -10,5 +10,9 @@ class SofaScoreForbidden(SofaScoreError):
     """Sofascore rejected the request."""
 
 
+class SofaScoreChallenge(SofaScoreForbidden):
+    """Sofascore anti-bot challenge is active."""
+
+
 class SofaScoreRequestError(SofaScoreError):
     """Network or server error."""
