@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 
 from football.models import Match, RawMatchData, Team
 
@@ -39,35 +39,31 @@ class TeamFeatureBuilder:
             "team_id": self.team.id,
             "team_name": self.team.name,
 
-            "overall": {
-                f"last_{window}": self._build_window(
-                    self._get_matches(
-                        window=window,
-                        mode="overall",
-                    )
-                )
-                for window in self.WINDOWS
-            },
+            "overall": self._build_scope(
+                mode="overall"
+            ),
 
-            "home": {
-                f"last_{window}": self._build_window(
-                    self._get_matches(
-                        window=window,
-                        mode="home",
-                    )
-                )
-                for window in self.WINDOWS
-            },
+            "home": self._build_scope(
+                mode="home"
+            ),
 
-            "away": {
-                f"last_{window}": self._build_window(
-                    self._get_matches(
-                        window=window,
-                        mode="away",
-                    )
-                )
-                for window in self.WINDOWS
-            },
+            "away": self._build_scope(
+                mode="away"
+            ),
+        }
+
+
+    def _build_scope(self, mode):
+        matches = self._get_matches(
+            window=max(self.WINDOWS),
+            mode=mode,
+        )
+
+        return {
+            f"last_{window}": self._build_window(
+                matches[:window]
+            )
+            for window in self.WINDOWS
         }
 
     # =========================================================
@@ -101,11 +97,27 @@ class TeamFeatureBuilder:
                 f"Unknown mode: {mode}"
             )
 
+        queryset = queryset.exclude(
+            tournament__name__icontains="friendly"
+        )
+
+        statistics_prefetch = Prefetch(
+            "raw_data_items",
+            queryset=RawMatchData.objects.filter(
+                data_type=RawMatchData.DataType.STATISTICS
+            ),
+            to_attr="_statistics_raw",
+        )
+
         return list(
             queryset
             .select_related(
                 "home_team",
                 "away_team",
+                "tournament",
+            )
+            .prefetch_related(
+                statistics_prefetch
             )
             .order_by("-start_timestamp")[:window]
         )
@@ -115,17 +127,26 @@ class TeamFeatureBuilder:
     # =========================================================
 
     def _build_window(self, matches):
+        statistics = self._statistics(
+            matches
+        )
+
         return {
             "matches": len(matches),
 
-            "form": self._form(matches),
+            "form": self._form(
+                matches
+            ),
 
-            "goals": self._goals(matches),
+            "goals": self._goals(
+                matches
+            ),
 
-            "statistics": self._statistics(matches),
+            "statistics": statistics,
 
             "derived": self._derived(
-                matches
+                matches,
+                statistics,
             ),
         }
 
@@ -267,61 +288,33 @@ class TeamFeatureBuilder:
     STATISTICS = {
         "expectedGoals": "expected_goals",
 
-        "totalShots": "total_shots",
+        "totalShotsOnGoal": "total_shots",
+        "shotsOnGoal": "shots_on_target",
+        "totalShotsInsideBox": "shots_inside_box",
+        "totalShotsOutsideBox": "shots_outside_box",
 
-        "shotsOnTarget": "shots_on_target",
+        "bigChanceCreated": "big_chances",
+        "bigChanceScored": "big_chances_scored",
+        "bigChanceMissed": "big_chances_missed",
 
-        "shotsInsideBox": "shots_inside_box",
+        "touchesInOppBox": "touches_penalty_area",
+        "finalThirdEntries": "final_third_entries",
+        "accurateThroughBall": "through_balls",
 
-        "shotsOutsideBox": "shots_outside_box",
+        "cornerKicks": "corners",
+        "ballPossession": "possession",
 
-        "bigChances": "big_chances",
+        "accuratePasses": "accurate_passes",
+        "passes": "passes",
 
-        "bigChancesScored": "big_chances_scored",
+        "ballRecovery": "recoveries",
+        "interceptionWon": "interceptions",
+        "totalTackle": "total_tackles",
+        "totalClearance": "clearances",
 
-        "bigChancesMissed": "big_chances_missed",
-
-        "touchesInPenaltyArea":
-            "touches_penalty_area",
-
-        "finalThirdEntries":
-            "final_third_entries",
-
-        "throughBalls":
-            "through_balls",
-
-        "cornerKicks":
-            "corners",
-
-        "ballPossession":
-            "possession",
-
-        "accuratePasses":
-            "accurate_passes",
-
-        "passes":
-            "passes",
-
-        "recoveries":
-            "recoveries",
-
-        "interceptions":
-            "interceptions",
-
-        "totalTackles":
-            "total_tackles",
-
-        "clearances":
-            "clearances",
-
-        "fouls":
-            "fouls",
-
-        "yellowCards":
-            "yellow_cards",
-
-        "offsides":
-            "offsides",
+        "fouls": "fouls",
+        "yellowCards": "yellow_cards",
+        "offsides": "offsides",
     }
 
     def _statistics(self, matches):
@@ -371,8 +364,15 @@ class TeamFeatureBuilder:
     # DERIVED
     # =========================================================
 
-    def _derived(self, matches):
-        statistics = self._statistics(matches)
+    def _derived(
+        self,
+        matches,
+        statistics=None,
+    ):
+        if statistics is None:
+            statistics = self._statistics(
+                matches
+            )
 
         total_shots = self._avg(
             statistics,
@@ -409,7 +409,9 @@ class TeamFeatureBuilder:
             "passes",
         )
 
-        goals = self._goals(matches)
+        goals = self._goals(
+            matches
+        )
 
         possession = self._avg(
             statistics,
@@ -489,15 +491,32 @@ class TeamFeatureBuilder:
     # =========================================================
 
     def _get_match_statistics(self, match):
-        try:
-            raw = RawMatchData.objects.get(
-                match=match,
-                data_type=(
-                    RawMatchData.DataType.STATISTICS
-                ),
-            )
-        except RawMatchData.DoesNotExist:
-            return {}
+
+        prefetched = getattr(
+            match,
+            "_statistics_raw",
+            None,
+        )
+
+        if prefetched is not None:
+
+            if not prefetched:
+                return {}
+
+            raw = prefetched[0]
+
+        else:
+
+            try:
+                raw = RawMatchData.objects.get(
+                    match=match,
+                    data_type=(
+                        RawMatchData.DataType.STATISTICS
+                    ),
+                )
+
+            except RawMatchData.DoesNotExist:
+                return {}
 
         periods = raw.data.get(
             "statistics",
