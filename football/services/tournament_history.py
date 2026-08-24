@@ -3,7 +3,9 @@ from django.utils import timezone
 
 from data_collector.sofascore.client import SofaScoreClient
 from data_collector.sofascore.exceptions import (
+    SofaScoreForbidden,
     SofaScoreNotFound,
+    SofaScoreRequestError,
 )
 
 from football.models import (
@@ -26,6 +28,7 @@ class TournamentSeasonCollector:
 
     def __init__(self, client=None):
         self.client = client or SofaScoreClient()
+        self.details_paused = False
 
     def collect_season(
         self,
@@ -144,16 +147,31 @@ class TournamentSeasonCollector:
                         sofascore_id=event_id
                     )
 
-                    self._collect_raw_data(
+                    results = self._collect_raw_data(
                         match=match,
                         event_id=event_id,
                     )
 
                     collected += 1
 
-                    print(
-                        f"[OK] Event {event_id}"
-                    )
+                    partial_statuses = {
+                        "forbidden",
+                        "paused",
+                        "request_error",
+                    }
+
+                    if any(
+                        status in partial_statuses
+                        for status in results.values()
+                    ):
+                        print(
+                            f"[PARTIAL] Event {event_id} "
+                            f"{results}"
+                        )
+                    else:
+                        print(
+                            f"[OK] Event {event_id}"
+                        )
 
                 except Exception as exc:
 
@@ -289,26 +307,30 @@ class TournamentSeasonCollector:
         event_id,
     ):
 
-        self._collect_one(
+        results = {}
+
+        results["statistics"] = self._collect_one(
             match=match,
             event_id=event_id,
             data_type=RawMatchData.DataType.STATISTICS,
             getter=self.client.get_event_statistics,
         )
 
-        self._collect_one(
+        results["lineups"] = self._collect_one(
             match=match,
             event_id=event_id,
             data_type=RawMatchData.DataType.LINEUPS,
             getter=self.client.get_event_lineups,
         )
 
-        self._collect_one(
+        results["incidents"] = self._collect_one(
             match=match,
             event_id=event_id,
             data_type=RawMatchData.DataType.INCIDENTS,
             getter=self.client.get_event_incidents,
         )
+
+        return results
 
     def _collect_one(
         self,
@@ -318,11 +340,24 @@ class TournamentSeasonCollector:
         getter,
     ):
 
+        # Уже собрано
         if RawMatchData.objects.filter(
             match=match,
             data_type=data_type,
         ).exists():
-            return
+            return "exists"
+
+        # После глобального 403 не долбим SofaScore
+        # оставшуюся часть текущего запуска.
+        if self.details_paused:
+
+            print(
+                f"[SKIP {data_type.upper()}] "
+                f"Event {event_id} "
+                f"(details paused)"
+            )
+
+            return "paused"
 
         try:
 
@@ -336,12 +371,42 @@ class TournamentSeasonCollector:
                 },
             )
 
+            return "ok"
+
         except SofaScoreNotFound:
 
             print(
                 f"[NO {data_type.upper()}] "
                 f"Event {event_id}"
             )
+
+            return "not_found"
+
+        except SofaScoreForbidden:
+
+            print(
+                f"[403 {data_type.upper()}] "
+                f"Event {event_id}"
+            )
+
+            print(
+                "[DETAILS PAUSED] "
+                "SofaScore detail requests are paused "
+                "until the next collector run."
+            )
+
+            self.details_paused = True
+
+            return "forbidden"
+
+        except SofaScoreRequestError as exc:
+
+            print(
+                f"[REQUEST ERROR {data_type.upper()}] "
+                f"Event {event_id}: {exc}"
+            )
+
+            return "request_error"
 
     @staticmethod
     def _get_or_create_team(data):
