@@ -19,14 +19,50 @@ class PoissonPredictor:
         tournament_id: int,
         history_window: int = 20,
         shrinkage: float = 5.0,
+        decay: float = 0.95,
     ):
         self.tournament_id = tournament_id
         self.history_window = history_window
         self.shrinkage = shrinkage
+        self.decay = decay
 
     # =====================================================
     # PUBLIC
     # =====================================================
+    def _weighted_average(
+        self,
+        values,
+        fallback,
+    ):
+        if not values:
+            return fallback
+
+        # values идут от старого к новому.
+        count = len(values)
+
+        weights = [
+            self.decay ** (
+                count - 1 - index
+            )
+            for index in range(count)
+        ]
+
+        weighted_sum = sum(
+            value * weight
+            for value, weight
+            in zip(values, weights)
+        )
+
+        total_weight = sum(weights)
+
+        if total_weight == 0:
+            return fallback
+
+        return (
+            weighted_sum
+            / total_weight
+        )
+
 
     def predict(self, match):
 
@@ -61,30 +97,29 @@ class PoissonPredictor:
             == match.away_team_id
         ][:self.history_window]
 
+        home_matches.reverse()
+        away_matches.reverse()
+
         # -----------------------------------------
         # HOME team
         # -----------------------------------------
 
-        home_gf = self._average(
+        home_gf = self._weighted_average(
             [m.home_score for m in home_matches],
             fallback=league_home_avg,
         )
 
-        home_ga = self._average(
+        home_ga = self._weighted_average(
             [m.away_score for m in home_matches],
             fallback=league_away_avg,
         )
 
-        # -----------------------------------------
-        # AWAY team
-        # -----------------------------------------
-
-        away_gf = self._average(
+        away_gf = self._weighted_average(
             [m.away_score for m in away_matches],
             fallback=league_away_avg,
         )
 
-        away_ga = self._average(
+        away_ga = self._weighted_average(
             [m.home_score for m in away_matches],
             fallback=league_home_avg,
         )

@@ -141,17 +141,35 @@ class Command(BaseCommand):
             else:
                 actual = "D"
 
+
             prob_map = {
                 "H": prediction["p_home"],
                 "D": prediction["p_draw"],
                 "A": prediction["p_away"],
             }
 
+
             predicted = max(
                 prob_map,
                 key=prob_map.get,
             )
 
+
+            # Actual / predicted classes
+            y_true.append(
+                actual
+            )
+
+            y_pred.append(
+                predicted
+            )
+
+
+            # sklearn log_loss expects string classes
+            # in lexicographical order:
+            #
+            # A, D, H
+            #
             probabilities.append([
                 prob_map["A"],
                 prob_map["D"],
@@ -347,12 +365,7 @@ class Command(BaseCommand):
         self.stdout.write("MARKETS")
         self.stdout.write("-" * 72)
 
-        self.stdout.write(
-            f"{'MARKET':20s} "
-            f"{'LOGLOSS':>10s} "
-            f"{'BRIER':>10s} "
-            f"{'ACC@0.5':>10s}"
-        )
+        
 
         self.stdout.write(
                         f"{'MARKET':20s} "

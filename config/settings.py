@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'football',
     'predictions',
+    'data_collector',
 ]
 
 MIDDLEWARE = [

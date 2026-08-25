@@ -1,3 +1,187 @@
 from django.db import models
 
-# Create your models here.
+
+class ProspectiveBet(models.Model):
+
+    class Decision(models.TextChoices):
+        BET = "BET", "Bet"
+        NO_BET = "NO_BET", "No bet"
+        NO_ODDS = "NO_ODDS", "No usable odds"
+
+    # -------------------------------------------------
+    # Strategy identity
+    # -------------------------------------------------
+
+    strategy_version = models.CharField(
+        max_length=64,
+        default="home_o15_poisson_v1",
+    )
+
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="prospective_bets",
+    )
+
+    oddspapi_fixture_id = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+    )
+
+    bookmaker = models.CharField(
+        max_length=32,
+        default="pinnacle",
+    )
+
+    market = models.CharField(
+        max_length=64,
+        default="home_team_over_1_5",
+    )
+
+    market_id = models.CharField(
+        max_length=32,
+        default="10226",
+    )
+
+    # -------------------------------------------------
+    # Timing
+    # -------------------------------------------------
+
+    kickoff = models.DateTimeField()
+
+    target_decision_time = models.DateTimeField()
+
+    recorded_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    # -------------------------------------------------
+    # Model
+    # -------------------------------------------------
+
+    model_probability = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    lambda_home = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    # -------------------------------------------------
+    # Market
+    # -------------------------------------------------
+
+    over_odds = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    under_odds = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    market_fair_probability = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    overround = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    edge = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    expected_value = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    quote_changed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    quote_age_seconds = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    # -------------------------------------------------
+    # Decision
+    # -------------------------------------------------
+
+    decision = models.CharField(
+        max_length=16,
+        choices=Decision.choices,
+    )
+
+    reason = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+
+    # -------------------------------------------------
+    # Snapshot for audit / reproducibility
+    # -------------------------------------------------
+
+    raw_odds = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    # -------------------------------------------------
+    # Settlement — filled ONLY after match
+    # -------------------------------------------------
+
+    settled = models.BooleanField(
+        default=False,
+    )
+
+    actual_event = models.BooleanField(
+        null=True,
+        blank=True,
+    )
+
+    profit = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    settled_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "match",
+                    "strategy_version",
+                ],
+                name=(
+                    "unique_prospective_"
+                    "strategy_match"
+                ),
+            )
+        ]
+
+        ordering = [
+            "kickoff",
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.match} | "
+            f"{self.strategy_version} | "
+            f"{self.decision}"
+        )

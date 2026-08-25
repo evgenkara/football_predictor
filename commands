@@ -1,0 +1,2 @@
+./scripts/sync_push.sh
+./scripts/sync_restore.sh
