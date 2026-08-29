@@ -1,2 +1,4 @@
 ./scripts/sync_push.sh
 ./scripts/sync_restore.sh
+python manage.py collect_api_football_stats --limit 90
+python manage.py normalize_api_football_stats
