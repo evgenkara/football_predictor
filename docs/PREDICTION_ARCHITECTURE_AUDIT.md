@@ -1,5 +1,14 @@
 # Prediction Architecture Audit (FP-006)
 
+> **FP-007 implementation update (2026-09-01):** The algorithm-agnostic persistence
+> boundary proposed by this audit is now implemented as immutable Magicscore-owned
+> `PredictionSnapshot` rows, a separate one-per-match `PredictionPublication`
+> current-selection pointer, strict `markets.v1` validation, and persistence/query
+> services. No official prediction algorithm, inference workflow, or REST endpoint
+> has been selected or implemented. See
+> [Prediction Persistence](PREDICTION_PERSISTENCE.md). The findings below remain the
+> historical FP-006 audit of prediction algorithms and evidence.
+
 ## 1. Executive Summary
 
 **A production-ready canonical Magicscore prediction source does not exist today.**
@@ -491,4 +500,3 @@ FP-006 does **not**:
   generation schedule, or public disclosure of internal model names; or
 - fix provider-ID coupling, settlement gaps, artifact metadata, or the ensemble
   normalization defect discovered during the audit.
-

@@ -114,15 +114,34 @@ query service. It does not expose predictions, users, subscriptions, provider
 identifiers, or raw provider data. The health endpoint does not query databases,
 caches, or external services.
 
-## Future prediction boundary
+## Prediction persistence and future presentation boundary
 
-Predictions are not currently exposed by the REST API, and no production-ready
-canonical Magicscore prediction source has been selected. The audited future
-boundary is a Magicscore-owned, versioned prediction snapshot attached to a
-canonical match. External provider predictions remain benchmark data, and betting
-decisions remain a downstream strategy concern; neither may silently serve as the
-official forecast.
+FP-007 implements the algorithm-agnostic persistence and selection boundary, but
+predictions are not currently exposed by the REST API and no production-ready
+Magicscore prediction algorithm has been selected:
+
+```text
+prediction algorithms / research components
+        ↓
+explicitly approved inference (future; no engine selected)
+        ↓
+validated immutable PredictionSnapshot (canonical Match FK)
+        ↓
+PredictionPublication + prediction selection service
+        ↓
+application / REST API layer (future)
+        ↓
+Web / Android
+```
+
+`PredictionSnapshot` stores immutable run identity, timing metadata, and a versioned
+provider-neutral markets payload. `PredictionPublication` is the separate mutable
+one-per-match pointer that selects the current official snapshot. External provider
+predictions remain benchmark data, and betting decisions remain a downstream
+strategy concern; neither may silently serve as the official forecast.
 
 See [Prediction Architecture Audit](PREDICTION_ARCHITECTURE_AUDIT.md) and
-[Prediction API v1 Design](PREDICTION_API_V1_DESIGN.md). Both describe future
-design only, not implemented models, inference services, or endpoints.
+[Prediction API v1 Design](PREDICTION_API_V1_DESIGN.md) for the FP-006 analysis and
+future API design. See [Prediction Persistence](PREDICTION_PERSISTENCE.md) for the
+implemented storage and publication contract. No inference engine or prediction API
+endpoint is implemented by FP-007.
