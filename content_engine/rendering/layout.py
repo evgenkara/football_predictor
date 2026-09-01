@@ -58,6 +58,19 @@ def load_font(size):
     return ImageFont.truetype(str(font_path()), size=size)
 
 
+class FontBook:
+    """Render-call-local font cache; no mutable state crosses render attempts."""
+
+    def __init__(self):
+        self._path = font_path()
+        self._fonts = {}
+
+    def load(self, size):
+        if size not in self._fonts:
+            self._fonts[size] = ImageFont.truetype(str(self._path), size=size)
+        return self._fonts[size]
+
+
 def _split_long_word(draw, word, font, max_width):
     parts = []
     current = ""
@@ -99,9 +112,19 @@ def wrap_text(draw, text, font, max_width):
     return tuple(lines)
 
 
-def fit_text(draw, text, bounds, *, max_size, min_size, max_lines, spacing=16):
+def fit_text(
+    draw,
+    text,
+    bounds,
+    *,
+    max_size,
+    min_size,
+    max_lines,
+    spacing=16,
+    font_loader=load_font,
+):
     for size in range(max_size, min_size - 1, -2):
-        font = load_font(size)
+        font = font_loader(size)
         lines = wrap_text(draw, text, font, bounds.width)
         if len(lines) > max_lines:
             continue

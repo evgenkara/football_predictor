@@ -232,7 +232,7 @@ Official PredictionSnapshot
         ↓
 Content Engine
         ↓
-Vertical Renderer (FC-004; content.v1 input only)
+Vertical Motion Renderer (FC-005; content.v1 input only)
         ↓
 ContentRender + validated MP4 artifact
         ↓
@@ -265,7 +265,7 @@ Deterministic Structured Generator (FC-003)
         ↓
 READY ContentItem with content.v1 payload
         ↓
-Magicscore Vertical Renderer (FC-004)
+Magicscore Vertical Motion Renderer (FC-005)
         ↓
 ContentRender + silent 1080×1920 MP4
         ↓
@@ -288,3 +288,9 @@ does not import or query football or prediction domains. A render succeeds only
 after ffprobe verifies its video stream and a streaming SHA-256 digest is stored.
 It creates no publication job, audio, provider request, or inference execution. See
 [Content Rendering](CONTENT_RENDERING.md).
+
+FC-005 keeps that boundary and immutable scene timeline, then derives deterministic
+motion state from absolute 30 fps frame time. Pillow composes a complete temporary
+frame sequence and the controlled FFmpeg boundary encodes an exact-duration silent
+MP4 under renderer version `fc005.v1`. Motion never selects or rewrites content and
+introduces no upstream dependency.

@@ -1,4 +1,4 @@
-"""Single source of truth for FC-004 semantic visual tokens."""
+"""Single source of truth for Magicscore semantic visual tokens."""
 
 from dataclasses import dataclass
 
@@ -15,9 +15,26 @@ class ColorTokens:
     success: tuple[int, int, int] = (74, 222, 128)
     warning: tuple[int, int, int] = (250, 190, 70)
     error: tuple[int, int, int] = (255, 99, 119)
+    grid: tuple[int, int, int] = (30, 48, 72)
+    shadow: tuple[int, int, int] = (3, 7, 15)
+
+
+@dataclass(frozen=True, slots=True)
+class TypographyTokens:
+    brand: int = 112
+    eyebrow: int = 32
+    headline: int = 86
+    team: int = 94
+    probability: int = 154
+    metric: int = 34
+    supporting: int = 76
+    body: int = 40
+    cta: int = 82
+    footer: int = 24
 
 
 COLORS = ColorTokens()
+TYPOGRAPHY = TypographyTokens()
 FRAME_WIDTH = 1080
 FRAME_HEIGHT = 1920
 FPS = 30

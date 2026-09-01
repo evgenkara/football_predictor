@@ -7,7 +7,7 @@ from content_engine.rendering.models import RenderContent, RenderMatch, RenderSi
 
 
 class RenderInputError(Exception):
-    """The ContentItem cannot safely be presented by FC-004."""
+    """The ContentItem cannot safely be presented by the Magicscore renderer."""
 
 
 def _object(value, name):

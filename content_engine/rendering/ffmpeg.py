@@ -18,6 +18,8 @@ class VideoMetadata:
     fps: float
     duration_ms: int
     codec: str
+    audio_stream_count: int = 0
+    pixel_format: str = ""
 
 
 def _local_file(path, *, suffix=None, must_exist=True):
@@ -115,6 +117,73 @@ def encode_scenes(scene_files, durations_ms, output_path, *, ffmpeg_binary="ffmp
     return output
 
 
+def encode_frame_sequence(
+    frame_files,
+    output_path,
+    *,
+    ffmpeg_binary="ffmpeg",
+    fps=30,
+    timeout=120,
+):
+    """Encode one exact, consecutive PNG frame sequence without a duplicated hold frame."""
+
+    if not frame_files:
+        raise MediaToolError("Frame sequence must be non-empty.")
+    if not isinstance(fps, int) or isinstance(fps, bool) or fps <= 0:
+        raise MediaToolError("Frame rate must be a positive integer.")
+    files = [_local_file(path, suffix=".png") for path in frame_files]
+    workspace = files[0].parent
+    if any(path.parent != workspace for path in files):
+        raise MediaToolError("All frame files must share one controlled workspace.")
+    expected_names = [f"frame-{index:06d}.png" for index in range(len(files))]
+    if [path.name for path in files] != expected_names:
+        raise MediaToolError("Frame files must be a consecutive controlled sequence.")
+
+    output = _local_file(output_path, suffix=".mp4", must_exist=False)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        raise MediaToolError("Refusing to overwrite an existing artifact.")
+
+    result = _run(
+        [
+            ffmpeg_binary,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-nostdin",
+            "-protocol_whitelist",
+            "file",
+            "-framerate",
+            str(fps),
+            "-start_number",
+            "0",
+            "-i",
+            "frame-%06d.png",
+            "-frames:v",
+            str(len(files)),
+            "-an",
+            "-r",
+            str(fps),
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(output),
+        ],
+        timeout=timeout,
+        cwd=workspace,
+    )
+    if result.returncode:
+        detail = (result.stderr or "").strip().splitlines()
+        suffix = f" ({detail[-1][:300]})" if detail else ""
+        raise MediaToolError(f"FFmpeg failed with exit code {result.returncode}{suffix}.")
+    if not output.is_file() or output.stat().st_size == 0:
+        raise MediaToolError("FFmpeg did not create a non-empty artifact.")
+    return output
+
+
 def probe_video(path, *, ffprobe_binary="ffprobe", timeout=30):
     media = _local_file(path, suffix=".mp4")
     result = _run(
@@ -122,10 +191,8 @@ def probe_video(path, *, ffprobe_binary="ffprobe", timeout=30):
             ffprobe_binary,
             "-v",
             "error",
-            "-select_streams",
-            "v:0",
             "-show_entries",
-            "stream=codec_name,width,height,avg_frame_rate:format=duration",
+            "stream=codec_type,codec_name,width,height,avg_frame_rate,pix_fmt:format=duration",
             "-of",
             "json",
             str(media),
@@ -136,7 +203,8 @@ def probe_video(path, *, ffprobe_binary="ffprobe", timeout=30):
         raise MediaToolError("ffprobe could not read the rendered artifact.")
     try:
         payload = json.loads(result.stdout)
-        stream = payload["streams"][0]
+        streams = payload["streams"]
+        stream = next(stream for stream in streams if stream.get("codec_type") == "video")
         duration = float(payload["format"]["duration"])
         fps = float(Fraction(stream["avg_frame_rate"]))
         metadata = VideoMetadata(
@@ -145,8 +213,12 @@ def probe_video(path, *, ffprobe_binary="ffprobe", timeout=30):
             fps=fps,
             duration_ms=round(duration * 1000),
             codec=str(stream["codec_name"]),
+            audio_stream_count=sum(
+                candidate.get("codec_type") == "audio" for candidate in streams
+            ),
+            pixel_format=str(stream.get("pix_fmt", "")),
         )
-    except (KeyError, IndexError, TypeError, ValueError, ZeroDivisionError) as exc:
+    except (KeyError, IndexError, StopIteration, TypeError, ValueError, ZeroDivisionError) as exc:
         raise MediaToolError("ffprobe returned incomplete video metadata.") from exc
     if metadata.duration_ms <= 0:
         raise MediaToolError("Rendered video duration must be positive.")

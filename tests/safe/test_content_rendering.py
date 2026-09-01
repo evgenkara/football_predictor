@@ -19,8 +19,10 @@ from content_engine.rendering.design import (
     FRAME_WIDTH,
     SIDE_SAFE,
     TOP_SAFE,
+    TYPOGRAPHY,
 )
 from content_engine.rendering.ffmpeg import (
+    encode_frame_sequence,
     MediaToolError,
     VideoMetadata,
     encode_scenes,
@@ -32,6 +34,25 @@ from content_engine.rendering.frames import (
 )
 from content_engine.rendering.layout import Bounds, SAFE_BOUNDS, fit_text
 from content_engine.rendering.models import RenderContent, RenderMatch, RenderSignal, SceneType
+from content_engine.rendering.motion import (
+    BAR_REVEAL_MS,
+    EASE_EMPHASIS,
+    EASE_EXIT,
+    EASE_STANDARD,
+    FAST_MS,
+    NORMAL_MS,
+    SCENE_TRANSITION_MS,
+    SLOW_MS,
+    TEXT_REVEAL_MS,
+    ease_in_out_cubic,
+    ease_out_cubic,
+    frame_time,
+    frame_timestamp_ms,
+    linear,
+    motion_state,
+    total_frame_count,
+    transition_for_scene,
+)
 from content_engine.rendering.renderer import (
     RENDERER_NAME,
     RENDERER_VERSION,
@@ -169,6 +190,122 @@ class TimelineTests(SimpleTestCase):
         self.assertEqual(timeline.scenes[3].headline, "Second")
 
 
+class EasingTests(SimpleTestCase):
+    def test_easing_endpoints_are_exact_and_bounded(self):
+        for easing in (linear, ease_out_cubic, ease_in_out_cubic):
+            with self.subTest(easing=easing.__name__):
+                self.assertEqual(easing(0.0), 0.0)
+                self.assertEqual(easing(1.0), 1.0)
+                values = [easing(index / 100) for index in range(101)]
+                self.assertTrue(all(0.0 <= value <= 1.0 for value in values))
+                self.assertEqual(values, [easing(index / 100) for index in range(101)])
+
+    def test_invalid_easing_progress_is_rejected(self):
+        for value in (-0.01, 1.01, float("nan"), float("inf"), True, "0.5"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                ease_out_cubic(value)
+
+    def test_semantic_motion_tokens_are_defined(self):
+        self.assertEqual((FAST_MS, NORMAL_MS, SLOW_MS), (240, 600, 1000))
+        self.assertIs(EASE_STANDARD, ease_out_cubic)
+        self.assertIs(EASE_EMPHASIS, ease_in_out_cubic)
+        self.assertTrue(callable(EASE_EXIT))
+        self.assertGreater(TEXT_REVEAL_MS, 0)
+        self.assertGreater(BAR_REVEAL_MS, 0)
+        self.assertGreater(SCENE_TRANSITION_MS, 0)
+
+
+class FrameTimingTests(SimpleTestCase):
+    def setUp(self):
+        self.timeline = build_timeline(render_content())
+
+    def test_frame_zero_maps_to_time_zero(self):
+        timing = frame_time(self.timeline, 0)
+        self.assertEqual(timing.timestamp_ms, 0)
+        self.assertEqual(timing.scene_local_ms, 0)
+
+    def test_total_and_last_frame_are_exact(self):
+        self.assertEqual(total_frame_count(self.timeline), 480)
+        last = frame_time(self.timeline, 479)
+        self.assertEqual(last.timestamp_ms, frame_timestamp_ms(479))
+        self.assertLess(last.timestamp_ms, self.timeline.duration_ms)
+
+    def test_scene_boundary_uses_half_open_policy(self):
+        before = frame_time(self.timeline, 89)
+        boundary = frame_time(self.timeline, 90)
+        self.assertEqual(before.scene.scene_type, SceneType.BRAND_INTRO)
+        self.assertEqual(boundary.timestamp_ms, 3000)
+        self.assertEqual(boundary.scene.scene_type, SceneType.MATCH_TITLE)
+        self.assertEqual(boundary.scene_local_ms, 0)
+
+    def test_every_frame_has_one_interval_and_count_is_deterministic(self):
+        first = [frame_time(self.timeline, index).scene_index for index in range(480)]
+        second = [frame_time(self.timeline, index).scene_index for index in range(480)]
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), 480)
+        with self.assertRaises(ValueError):
+            frame_time(self.timeline, 480)
+
+
+class MotionStateTests(SimpleTestCase):
+    def setUp(self):
+        signals = (
+            RenderSignal("Both teams to score — Yes", 0.68),
+            RenderSignal("Over 2.5 goals", 0.61),
+        )
+        self.timeline = build_timeline(render_content(signals=signals))
+
+    def test_brand_starts_hidden_offset_and_reaches_visible_state(self):
+        scene = self.timeline.scenes[0]
+        start = motion_state(scene, 0)
+        settled = motion_state(scene, 2000)
+        self.assertEqual(start.opacity, 0.0)
+        self.assertGreater(start.translate_y, 0)
+        self.assertEqual(settled.opacity, 1.0)
+        self.assertEqual(settled.translate_y, 0.0)
+        self.assertEqual(settled.primary_progress, 1.0)
+        self.assertEqual(settled.accent_progress, 1.0)
+
+    def test_probability_bar_and_count_finish_at_exact_payload_value(self):
+        scene = self.timeline.scenes[2]
+        start = motion_state(scene, 0)
+        settled = motion_state(scene, 2200)
+        self.assertEqual(start.probability_progress, 0.0)
+        self.assertEqual(settled.probability_progress, scene.probability)
+        self.assertEqual(settled.displayed_percentage, probability_percentage(scene.probability))
+        for index in range(0, 2201, 100):
+            state = motion_state(scene, index)
+            self.assertLessEqual(state.probability_progress, scene.probability)
+            self.assertLessEqual(state.displayed_percentage, probability_percentage(scene.probability))
+
+    def test_cta_finishes_visible_and_transitions_are_deterministic(self):
+        scene = self.timeline.scenes[-1]
+        state = motion_state(scene, 2200)
+        self.assertEqual(state.opacity, 1.0)
+        self.assertEqual(state.accent_progress, 1.0)
+        self.assertEqual(transition_for_scene(scene.scene_type), state.transition)
+        self.assertEqual(state, motion_state(scene, 2200))
+
+    def test_all_motion_values_are_finite(self):
+        import math
+
+        for scene in self.timeline.scenes:
+            for local_ms in (0, scene.duration_ms // 2, scene.duration_ms):
+                state = motion_state(scene, local_ms)
+                numeric = (
+                    state.opacity,
+                    state.translate_x,
+                    state.translate_y,
+                    state.scale,
+                    state.primary_progress,
+                    state.secondary_progress,
+                    state.body_progress,
+                    state.accent_progress,
+                    state.probability_progress,
+                )
+                self.assertTrue(all(math.isfinite(value) for value in numeric))
+
+
 class LayoutTests(SimpleTestCase):
     def test_rendered_frame_is_1080_by_1920(self):
         scene = build_timeline(render_content()).scenes[0]
@@ -220,6 +357,57 @@ class LayoutTests(SimpleTestCase):
         second = fit_text(*args, max_size=90, min_size=42, max_lines=5)
         self.assertEqual(first, second)
 
+    def test_semantic_typographic_hierarchy_exists(self):
+        roles = ("brand", "headline", "probability", "supporting", "cta")
+        self.assertTrue(all(getattr(TYPOGRAPHY, role) > 0 for role in roles))
+        self.assertGreater(TYPOGRAPHY.brand, TYPOGRAPHY.headline)
+        self.assertGreater(TYPOGRAPHY.probability, TYPOGRAPHY.supporting)
+
+    def test_motion_render_handles_long_teams_tournament_and_market(self):
+        content = RenderContent(
+            content_type="prediction_of_day",
+            title="Synthetic long text",
+            hook="A deterministic long-text renderer fixture.",
+            script_text="Synthetic script.",
+            match=RenderMatch(
+                home_team="The Extremely Long Synthetic Association Football Club Name",
+                away_team="Another Very Long Synthetic United Football Club Name",
+                tournament="The International Synthetic Demonstration Championship Tournament",
+                kickoff_at="2026-09-03T18:00:00Z",
+            ),
+            context="Synthetic context.",
+            cta="See the full match analysis in Magicscore.",
+            signals=(
+                RenderSignal(
+                    "Both extremely long synthetic team names to score at least one goal — Yes",
+                    0.68,
+                ),
+            ),
+        )
+        timeline = build_timeline(content)
+        samples = (timeline.scenes[1], timeline.scenes[2])
+        with tempfile.TemporaryDirectory() as directory:
+            for index, scene in enumerate(samples):
+                output = Path(directory) / f"long-{index}.png"
+                render_scene_frame(scene, output, state=motion_state(scene, 2200))
+                with Image.open(output) as image:
+                    self.assertEqual(image.size, (FRAME_WIDTH, FRAME_HEIGHT))
+
+    def test_same_scene_time_produces_identical_pixels(self):
+        scene = build_timeline(
+            render_content(signals=(RenderSignal("North City win", 0.68),))
+        ).scenes[2]
+        state = motion_state(scene, 1500)
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.png"
+            second = Path(directory) / "second.png"
+            render_scene_frame(scene, first, state=state)
+            render_scene_frame(scene, second, state=state)
+            self.assertEqual(
+                hashlib.sha256(first.read_bytes()).digest(),
+                hashlib.sha256(second.read_bytes()).digest(),
+            )
+
 
 class RenderInputTests(TestCase):
     def create_item(self, *, status=ContentItem.Status.READY, payload=None, **overrides):
@@ -269,16 +457,16 @@ class RenderInputTests(TestCase):
     def test_renderer_queries_no_match_or_prediction_table(self):
         item = self.create_item()
         with tempfile.TemporaryDirectory() as root, patch(
-            "content_engine.rendering.renderer.render_scene_frame"
+            "content_engine.rendering.renderer.render_timeline_frames", return_value=[]
         ), patch(
-            "content_engine.rendering.renderer.encode_scenes",
-            side_effect=lambda _frames, _durations, output, **_kwargs: (
+            "content_engine.rendering.renderer.encode_frame_sequence",
+            side_effect=lambda _frames, output, **_kwargs: (
                 Path(output).parent.mkdir(parents=True, exist_ok=True),
                 Path(output).write_bytes(b"synthetic-mp4"),
             ),
         ), patch(
             "content_engine.rendering.renderer.probe_video",
-            return_value=VideoMetadata(1080, 1920, 30.0, 21000, "h264"),
+            return_value=VideoMetadata(1080, 1920, 30.0, 21000, "h264", 0, "yuv420p"),
         ), CaptureQueriesContext(connection) as queries:
             render_vertical_video(
                 item,
@@ -308,6 +496,14 @@ class FFmpegWrapperTests(SimpleTestCase):
         second.write_bytes(b"png")
         return [first, second]
 
+    def _motion_files(self, directory):
+        files = []
+        for index in range(2):
+            path = Path(directory) / f"frame-{index:06d}.png"
+            path.write_bytes(b"png")
+            files.append(path)
+        return files
+
     def test_subprocess_uses_argument_list_and_shell_false(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "video.mp4"
@@ -321,6 +517,32 @@ class FFmpegWrapperTests(SimpleTestCase):
             args, kwargs = run.call_args
             self.assertIsInstance(args[0], list)
             self.assertIs(kwargs["shell"], False)
+
+    def test_motion_sequence_has_exact_frame_limit_and_no_audio(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "motion.mp4"
+
+            def completed(args, **kwargs):
+                Path(args[-1]).write_bytes(b"mp4")
+                return SimpleNamespace(returncode=0, stderr="", stdout="")
+
+            with patch("subprocess.run", side_effect=completed) as run:
+                encode_frame_sequence(self._motion_files(directory), output)
+            args, kwargs = run.call_args
+            command = args[0]
+            self.assertEqual(command[command.index("-frames:v") + 1], "2")
+            self.assertIn("-an", command)
+            self.assertIn("yuv420p", command)
+            self.assertIs(kwargs["shell"], False)
+
+    def test_motion_sequence_rejects_missing_frame_interval(self):
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "frame-000000.png"
+            third = Path(directory) / "frame-000002.png"
+            first.write_bytes(b"png")
+            third.write_bytes(b"png")
+            with self.assertRaisesRegex(MediaToolError, "consecutive"):
+                encode_frame_sequence([first, third], Path(directory) / "motion.mp4")
 
     def test_nonzero_exit_is_controlled(self):
         with tempfile.TemporaryDirectory() as directory, patch(
@@ -368,15 +590,17 @@ class ArtifactAndLifecycleTests(TestCase):
         )
 
     def render_mocked(self, item, *, render_key, root):
-        def encode(_frames, _durations, output, **_kwargs):
+        def encode(_frames, output, **_kwargs):
             Path(output).parent.mkdir(parents=True, exist_ok=True)
             Path(output).write_bytes(b"synthetic-mp4-artifact")
 
-        with patch("content_engine.rendering.renderer.render_scene_frame"), patch(
-            "content_engine.rendering.renderer.encode_scenes", side_effect=encode
+        with patch(
+            "content_engine.rendering.renderer.render_timeline_frames", return_value=[]
+        ), patch(
+            "content_engine.rendering.renderer.encode_frame_sequence", side_effect=encode
         ), patch(
             "content_engine.rendering.renderer.probe_video",
-            return_value=VideoMetadata(1080, 1920, 30.0, 21000, "h264"),
+            return_value=VideoMetadata(1080, 1920, 30.0, 21000, "h264", 0, "yuv420p"),
         ):
             return render_vertical_video(
                 item,
@@ -410,9 +634,9 @@ class ArtifactAndLifecycleTests(TestCase):
     def test_failure_has_no_fake_metadata_and_item_is_rerenderable(self):
         item = self.create_item(key="content:failure")
         with tempfile.TemporaryDirectory() as root, patch(
-            "content_engine.rendering.renderer.render_scene_frame"
+            "content_engine.rendering.renderer.render_timeline_frames", return_value=[]
         ), patch(
-            "content_engine.rendering.renderer.encode_scenes",
+            "content_engine.rendering.renderer.encode_frame_sequence",
             side_effect=MediaToolError("synthetic failure"),
         ):
             with self.assertRaises(RenderError) as raised:
@@ -438,9 +662,10 @@ class ArtifactAndLifecycleTests(TestCase):
     def test_multiple_attempts_remain_auditable(self):
         item = self.create_item(key="content:retry")
         with tempfile.TemporaryDirectory() as root, patch(
-            "content_engine.rendering.renderer.render_scene_frame"
+            "content_engine.rendering.renderer.render_timeline_frames", return_value=[]
         ), patch(
-            "content_engine.rendering.renderer.encode_scenes", side_effect=MediaToolError("first")
+            "content_engine.rendering.renderer.encode_frame_sequence",
+            side_effect=MediaToolError("first"),
         ):
             with self.assertRaises(RenderError):
                 render_vertical_video(item, render_key="render:retry:1", artifact_root=root)

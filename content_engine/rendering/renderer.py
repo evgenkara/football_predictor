@@ -1,4 +1,4 @@
-"""Application orchestration for one audited FC-004 render attempt."""
+"""Application orchestration for one audited FC-005 motion render attempt."""
 
 from datetime import datetime
 import hashlib
@@ -12,15 +12,15 @@ from django.utils import timezone
 
 from content_engine.models import ContentItem, ContentRender
 from content_engine.rendering.design import FPS, FRAME_HEIGHT, FRAME_WIDTH
-from content_engine.rendering.ffmpeg import MediaToolError, encode_scenes, probe_video
-from content_engine.rendering.frames import render_scene_frame
+from content_engine.rendering.ffmpeg import MediaToolError, encode_frame_sequence, probe_video
+from content_engine.rendering.frames import render_timeline_frames
 from content_engine.rendering.scenes import build_timeline
 from content_engine.rendering.validation import RenderInputError, validate_content_item
 from content_engine.services.renders import create_render_attempt
 
 
 RENDERER_NAME = "magicscore_vertical"
-RENDERER_VERSION = "fc004.v1"
+RENDERER_VERSION = "fc005.v1"
 MAX_ERROR_LENGTH = 500
 
 
@@ -73,13 +73,19 @@ def _fail_render(render, content_item, exc):
     return message
 
 
-def _validate_metadata(metadata):
+def _validate_metadata(metadata, expected_duration_ms):
     if metadata.width != FRAME_WIDTH or metadata.height != FRAME_HEIGHT:
         raise MediaToolError("Rendered video dimensions are not 1080x1920.")
     if metadata.codec != "h264":
         raise MediaToolError("Rendered video codec is not H.264.")
     if abs(metadata.fps - FPS) > 0.01:
         raise MediaToolError("Rendered video frame rate is not 30 fps.")
+    if metadata.pixel_format != "yuv420p":
+        raise MediaToolError("Rendered video pixel format is not yuv420p.")
+    if metadata.audio_stream_count != 0:
+        raise MediaToolError("Rendered video must be silent.")
+    if abs(metadata.duration_ms - expected_duration_ms) > 2:
+        raise MediaToolError("Rendered video duration does not match its immutable timeline.")
 
 
 def render_vertical_video(
@@ -137,14 +143,9 @@ def render_vertical_video(
 
         with tempfile.TemporaryDirectory(prefix="magicscore-render-") as workspace_name:
             workspace = Path(workspace_name)
-            frames = []
-            for index, scene in enumerate(timeline.scenes):
-                frame = workspace / f"scene-{index:03d}.png"
-                render_scene_frame(scene, frame)
-                frames.append(frame)
-            encode_scenes(
+            frames = render_timeline_frames(timeline, workspace, fps=FPS)
+            encode_frame_sequence(
                 frames,
-                [scene.duration_ms for scene in timeline.scenes],
                 artifact_path,
                 ffmpeg_binary=ffmpeg_binary,
                 fps=FPS,
@@ -152,7 +153,7 @@ def render_vertical_video(
             )
 
         metadata = probe_video(artifact_path, ffprobe_binary=ffprobe_binary)
-        _validate_metadata(metadata)
+        _validate_metadata(metadata, timeline.duration_ms)
         artifact_hash = sha256_file(artifact_path)
 
         with transaction.atomic():

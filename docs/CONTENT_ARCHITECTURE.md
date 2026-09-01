@@ -407,13 +407,18 @@ environment/configuration and must keep secret material out of persistence and l
 
 ## Vertical renderer and future publisher boundary
 
-FC-004 implements the first renderer on top of FC-001 persistence. It accepts only a
+FC-004 implements the first renderer on top of FC-001 persistence. FC-005 evolves
+that same content-only boundary into a deterministic motion renderer. It accepts only a
 `READY` `content.v1` item and transforms that stored content into an immutable scene
 timeline, locally generated Pillow frames, and a silent vertical MP4 through a
 controlled FFmpeg boundary:
 
 ```text
 READY ContentItem
+        ↓
+Immutable Timeline
+        ↓
+Motion Choreography
         ↓
 Vertical Renderer
         ↓
@@ -424,7 +429,9 @@ validated MP4 Artifact
 future publication
 ```
 
-The renderer never queries football or prediction models to reconstruct content.
+The FC-005 choreography derives typed motion state from absolute integer frame time;
+it does not change the immutable scenes or any content decision. The renderer never
+queries football or prediction models to reconstruct content.
 Every attempt is persisted and retains its renderer identity and outcome. Only an
 ffprobe-validated artifact with a streaming SHA-256 digest succeeds; that success
 moves the item to `rendered`. Failure leaves the item safely rerenderable. See
@@ -436,7 +443,7 @@ execution, and platform-specific protocol details must remain outside the durabl
 content models.
 
 There is no task queue, scheduler, retry worker, audio generation, TTS, LLM client,
-OAuth setup, browser automation, or social API in FC-004. Rendering is an explicit
+OAuth setup, browser automation, or social API in FC-004/FC-005. Rendering is an explicit
 synchronous application service; orchestration remains future work.
 
 ## Directional FC roadmap

@@ -38,6 +38,7 @@ htmlcov/
 
 # Generated content renderer artifacts
 artifacts/content/renders/
+artifacts/content/demo/
 
 # Old local SQLite database.
 # Our real database is PostgreSQL.

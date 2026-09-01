@@ -1,4 +1,4 @@
-"""Immutable values passed between FC-004 rendering stages."""
+"""Immutable values passed between Magicscore rendering stages."""
 
 from dataclasses import dataclass
 from enum import Enum

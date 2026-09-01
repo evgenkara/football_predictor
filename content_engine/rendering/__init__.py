@@ -8,6 +8,13 @@ from content_engine.rendering.models import (
     SceneType,
     Timeline,
 )
+from content_engine.rendering.motion import (
+    FrameTime,
+    SceneMotionState,
+    frame_time,
+    motion_state,
+    total_frame_count,
+)
 from content_engine.rendering.renderer import (
     RENDERER_NAME,
     RENDERER_VERSION,
@@ -25,10 +32,15 @@ __all__ = [
     "RenderInputError",
     "RenderMatch",
     "RenderSignal",
+    "FrameTime",
     "Scene",
     "SceneType",
+    "SceneMotionState",
     "Timeline",
     "build_timeline",
+    "frame_time",
+    "motion_state",
     "render_vertical_video",
     "validate_content_item",
+    "total_frame_count",
 ]
