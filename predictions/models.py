@@ -185,3 +185,159 @@ class ProspectiveBet(models.Model):
             f"{self.strategy_version} | "
             f"{self.decision}"
         )
+
+class ApiFootballPredictionSnapshot(models.Model):
+
+    class SnapshotLabel(models.TextChoices):
+        T24 = "T24", "T-24h"
+
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="api_football_prediction_snapshots",
+    )
+
+    fixture_id = models.CharField(
+        max_length=128,
+        db_index=True,
+    )
+
+    snapshot_label = models.CharField(
+        max_length=16,
+        choices=SnapshotLabel.choices,
+        default=SnapshotLabel.T24,
+    )
+
+    kickoff = models.DateTimeField()
+
+    captured_at = models.DateTimeField(
+        auto_now_add=True,
+        db_index=True,
+    )
+
+    hours_to_kickoff = models.FloatField()
+
+    # ---------------------------------------------
+    # Prediction availability
+    # ---------------------------------------------
+
+    available = models.BooleanField(
+        default=False,
+    )
+
+    # ---------------------------------------------
+    # 1X2
+    # ---------------------------------------------
+
+    home_probability = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    draw_probability = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    away_probability = models.FloatField(
+        null=True,
+        blank=True,
+    )
+
+    # ---------------------------------------------
+    # API-Football prediction
+    # ---------------------------------------------
+
+    winner_team_id = models.CharField(
+        max_length=128,
+        blank=True,
+        default="",
+    )
+
+    winner_name = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+
+    winner_comment = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+    )
+
+    win_or_draw = models.BooleanField(
+        null=True,
+        blank=True,
+    )
+
+    under_over = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+    )
+
+    home_goals_line = models.CharField(
+        max_length=32,
+        blank=True,
+        default="",
+    )
+
+    away_goals_line = models.CharField(
+        max_length=32,
+        blank=True,
+        default="",
+    )
+
+    advice = models.TextField(
+        blank=True,
+        default="",
+    )
+
+    # Full response is the audit source of truth.
+    raw_data = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "match",
+                    "snapshot_label",
+                ],
+                name=(
+                    "unique_api_football_"
+                    "prediction_match_snapshot"
+                ),
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=[
+                    "snapshot_label",
+                    "captured_at",
+                ]
+            ),
+            models.Index(
+                fields=[
+                    "available",
+                    "kickoff",
+                ]
+            ),
+        ]
+
+        ordering = [
+            "-captured_at",
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.match} | "
+            f"{self.snapshot_label} | "
+            f"{self.home_probability}/"
+            f"{self.draw_probability}/"
+            f"{self.away_probability}"
+        )

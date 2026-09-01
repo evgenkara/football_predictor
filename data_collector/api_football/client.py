@@ -27,7 +27,7 @@ class ApiFootballClient:
         self,
         api_key=None,
         cache_dir="cache/api_football_client",
-        min_request_interval=6.5,
+        min_request_interval=None,
         max_retries=3,
     ):
 
@@ -54,8 +54,41 @@ class ApiFootballClient:
         )
 
         self.min_request_interval = (
-            min_request_interval
+            float(
+                min_request_interval
+                if min_request_interval is not None
+                else os.getenv(
+                    "API_FOOTBALL_REQUEST_INTERVAL",
+                    "0.35",
+                )
+            )
         )
+
+        self.daily_limit = int(
+            os.getenv(
+                "API_FOOTBALL_DAILY_LIMIT",
+                "7500",
+            )
+        )
+
+        self.daily_reserve = int(
+            os.getenv(
+                "API_FOOTBALL_DAILY_RESERVE",
+                "100",
+            )
+        )
+
+        self.minute_limit = int(
+            os.getenv(
+                "API_FOOTBALL_MINUTE_LIMIT",
+                "200",
+            )
+        )
+
+        self.daily_remaining = None
+        self.minute_remaining = None
+        self.daily_limit_from_api = None
+        self.minute_limit_from_api = None
 
         self.max_retries = (
             max_retries
@@ -74,6 +107,43 @@ class ApiFootballClient:
             "x-apisports-key":
                 self.api_key,
         })
+
+    def get_fixtures_by_ids(
+        self,
+        fixture_ids,
+        use_cache=True,
+    ):
+
+        fixture_ids = [
+            str(fixture_id)
+            for fixture_id
+            in fixture_ids
+        ]
+
+        if not fixture_ids:
+
+            return {
+                "response": [],
+                "results": 0,
+            }
+
+        if len(fixture_ids) > 20:
+
+            raise ValueError(
+                "Maximum 20 fixture IDs "
+                "per API-Football batch"
+            )
+
+        return self.get(
+            "fixtures",
+            {
+                "ids":
+                    "-".join(
+                        fixture_ids
+                    )
+            },
+            use_cache=use_cache,
+        )
 
     # ================================================
     # CACHE
@@ -222,6 +292,30 @@ class ApiFootballClient:
                 - elapsed
             )
 
+    def _update_rate_limits(
+        self,
+        response,
+    ):
+        def parse_int(value):
+            try:
+                return int(value)
+            except (
+                TypeError,
+                ValueError,
+            ):
+                return None
+
+        self.daily_remaining = parse_int(
+            response.headers.get(
+                "x-ratelimit-requests-remaining"
+            )
+        )
+
+        self.minute_remaining = parse_int(
+            response.headers.get(
+                "X-RateLimit-Remaining"
+            )
+        )
     # ================================================
     # REQUEST
     # ================================================
@@ -259,7 +353,17 @@ class ApiFootballClient:
         for attempt in range(
             self.max_retries + 1
         ):
-
+            if (
+                self.daily_remaining
+                is not None
+                and self.daily_remaining
+                <= self.daily_reserve
+            ):
+                raise ApiFootballError(
+                    "Daily API reserve reached: "
+                    f"{self.daily_remaining} "
+                    "requests remaining"
+                )
             self._wait()
 
             response = (
@@ -276,6 +380,40 @@ class ApiFootballClient:
 
             self.request_count += 1
 
+            def to_int(value):
+                try:
+                    return int(value)
+                except (TypeError, ValueError):
+                    return None
+
+
+            self.daily_limit_from_api = to_int(
+                response.headers.get(
+                    "x-ratelimit-requests-limit"
+                )
+            )
+
+            self.daily_remaining = to_int(
+                response.headers.get(
+                    "x-ratelimit-requests-remaining"
+                )
+            )
+
+            self.minute_limit_from_api = to_int(
+                response.headers.get(
+                    "X-RateLimit-Limit"
+                )
+            )
+
+            self.minute_remaining = to_int(
+                response.headers.get(
+                    "X-RateLimit-Remaining"
+                )
+            )
+            self._update_rate_limits(
+                response
+            )
+
             # ----------------------------------------
             # RATE LIMIT
             # ----------------------------------------
@@ -285,18 +423,37 @@ class ApiFootballClient:
                 == 429
             ):
 
-                if (
-                    attempt
-                    >= self.max_retries
-                ):
+                if attempt >= self.max_retries:
                     raise ApiFootballError(
-                        "HTTP 429 after "
-                        "maximum retries"
+                        "HTTP 429 after maximum retries"
                     )
 
-                time.sleep(65)
+                retry_after = (
+                    response.headers.get(
+                        "Retry-After"
+                    )
+                )
+
+                try:
+                    sleep_for = float(
+                        retry_after
+                    )
+                except (
+                    TypeError,
+                    ValueError,
+                ):
+                    sleep_for = 5.0
+
+                time.sleep(
+                    max(
+                        sleep_for,
+                        1.0,
+                    )
+                )
 
                 continue
+
+
 
             if (
                 response.status_code
@@ -349,6 +506,38 @@ class ApiFootballClient:
     # ================================================
     # FOOTBALL METHODS
     # ================================================
+    def get_fixtures_by_ids(
+        self,
+        fixture_ids,
+        use_cache=True,
+    ):
+        fixture_ids = [
+            str(fixture_id)
+            for fixture_id in fixture_ids
+        ]
+
+        if not fixture_ids:
+            return {
+                "response": [],
+                "results": 0,
+            }
+
+        if len(fixture_ids) > 20:
+            raise ValueError(
+                "API-Football accepts "
+                "maximum 20 fixture IDs"
+            )
+
+        return self.get(
+            "fixtures",
+            {
+                "ids":
+                    "-".join(
+                        fixture_ids
+                    ),
+            },
+            use_cache=use_cache,
+        )
 
     def get_league(
         self,

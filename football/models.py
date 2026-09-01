@@ -195,11 +195,40 @@ class ExternalProvider(models.TextChoices):
 
 class RawMatchData(TimeStampedModel):
 
+
+    class NormalizationStatus(models.TextChoices):
+        PENDING = "pending", "Pending"
+        SUCCESS = "success", "Success"
+        EMPTY = "empty", "Empty"
+        ERROR = "error", "Error"
+
     class DataType(models.TextChoices):
+        FIXTURE = "fixture", "Fixture"
         EVENT = "event", "Event"
         STATISTICS = "statistics", "Statistics"
         LINEUPS = "lineups", "Lineups"
+        PLAYERS = "players", "Players"
         INCIDENTS = "incidents", "Incidents"
+
+    normalization_status = models.CharField(
+        max_length=20,
+        choices=NormalizationStatus.choices,
+        default=NormalizationStatus.PENDING,
+        db_index=True,
+    )
+
+    normalization_attempts = models.PositiveIntegerField(
+        default=0,
+    )
+
+    normalization_error = models.TextField(
+        blank=True,
+    )
+
+    normalized_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
 
     match = models.ForeignKey(
         Match,
@@ -697,7 +726,7 @@ class ExternalMatchId(models.Model):
                     "unique_external_match_id"
                 ),
             ),
-            
+
         ]
 
         indexes = [
