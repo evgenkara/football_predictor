@@ -1,0 +1,18 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Magicscore football match and prediction dashboard">
+    <title>{% block title %}Magicscore{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'webapp/css/app.css' %}">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    {% block body %}{% endblock %}
+    {% block scripts %}
+        <script type="module" src="{% static 'webapp/js/app.js' %}"></script>
+    {% endblock %}
+</body>
+</html>

@@ -24,6 +24,21 @@ REST API /api/v1/
 Web / Android
 ```
 
+The initial Web presentation foundation follows the client boundary explicitly:
+
+```text
+Web browser (Django shell + local CSS/JavaScript)
+        ↓
+REST API /api/v1/
+        ↓
+football/prediction application layers
+```
+
+The `webapp` Django view renders HTML only. It does not query football or
+prediction models; browser-side JavaScript consumes the public REST contract.
+FP-009 includes only the application shell and startup health integration, not
+the future match-list screen. See [Web Architecture](WEB_ARCHITECTURE.md).
+
 ## Application responsibilities
 
 ### `football`

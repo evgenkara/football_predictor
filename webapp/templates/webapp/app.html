@@ -1,0 +1,112 @@
+{% extends "webapp/base.html" %}
+
+{% block title %}Matches | Magicscore{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+    <header class="app-header">
+        <div class="app-header__inner">
+            <a class="wordmark" href="{% url 'webapp:app' %}" aria-label="Magicscore home">
+                <svg class="wordmark__mark" viewBox="0 0 32 32" aria-hidden="true">
+                    <path d="M5 24V8h5l6 8 6-8h5v16h-5v-8l-6 7-6-7v8z" fill="currentColor"/>
+                </svg>
+                <span>Magicscore</span>
+            </a>
+
+            <nav class="primary-nav" aria-label="Primary navigation">
+                <a class="primary-nav__item is-active" href="{% url 'webapp:app' %}" aria-current="page">Matches</a>
+                <span class="primary-nav__item is-disabled" aria-disabled="true">Favorites <small>Soon</small></span>
+                <span class="primary-nav__item is-disabled" aria-disabled="true">Predictions <small>Soon</small></span>
+                <span class="primary-nav__item is-disabled" aria-disabled="true">More <small>Soon</small></span>
+            </nav>
+
+            <div
+                class="api-status"
+                id="api-status"
+                role="status"
+                aria-live="polite"
+                data-state="checking"
+            >
+                <span class="api-status__dot" aria-hidden="true"></span>
+                <span data-status-label>Checking API</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main" id="main-content">
+        <section class="page-heading" aria-labelledby="page-title">
+            <div>
+                <p class="eyebrow">Match center</p>
+                <h1 id="page-title">Matches</h1>
+            </div>
+            <div class="date-context" aria-label="Current date view">
+                <span class="date-context__label">Schedule</span>
+                <strong>Today</strong>
+            </div>
+        </section>
+
+        <section class="state-region" aria-label="Match center status">
+            <div
+                class="state-panel state-panel--loading"
+                id="page-loading"
+                role="status"
+                aria-live="polite"
+                hidden
+            >
+                <span class="loading-indicator" aria-hidden="true"></span>
+                <div>
+                    <h2>Loading matches</h2>
+                    <p>Getting the latest information from Magicscore.</p>
+                </div>
+            </div>
+
+            <div
+                class="state-panel state-panel--error"
+                id="page-error"
+                role="alert"
+                hidden
+            >
+                <span class="state-panel__icon" aria-hidden="true">!</span>
+                <div>
+                    <h2 data-state-title>Match data unavailable</h2>
+                    <p data-state-message>The application shell is still available. Please try again later.</p>
+                </div>
+            </div>
+
+            <div class="state-panel state-panel--empty" id="page-empty">
+                <span class="state-panel__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                        <path d="M7 3v2m10-2v2M4 9h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <div>
+                    <h2 data-state-title>The match center is ready.</h2>
+                    <p data-state-message>Match data will appear here in the next product phase.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+        <a class="mobile-nav__item is-active" href="{% url 'webapp:app' %}" aria-current="page">
+            <span class="mobile-nav__icon" aria-hidden="true">●</span>
+            <span>Matches</span>
+        </a>
+        <button class="mobile-nav__item" type="button" disabled>
+            <span class="mobile-nav__icon" aria-hidden="true">☆</span>
+            <span>Favorites</span>
+            <span class="visually-hidden">Coming soon</span>
+        </button>
+        <button class="mobile-nav__item" type="button" disabled>
+            <span class="mobile-nav__icon" aria-hidden="true">%</span>
+            <span>Predictions</span>
+            <span class="visually-hidden">Coming soon</span>
+        </button>
+        <button class="mobile-nav__item" type="button" disabled>
+            <span class="mobile-nav__icon" aria-hidden="true">•••</span>
+            <span>More</span>
+            <span class="visually-hidden">Coming soon</span>
+        </button>
+    </nav>
+</div>
+{% endblock %}
