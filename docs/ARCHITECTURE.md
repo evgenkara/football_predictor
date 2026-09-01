@@ -113,3 +113,16 @@ also exposes canonical match discovery and detail through the dedicated match
 query service. It does not expose predictions, users, subscriptions, provider
 identifiers, or raw provider data. The health endpoint does not query databases,
 caches, or external services.
+
+## Future prediction boundary
+
+Predictions are not currently exposed by the REST API, and no production-ready
+canonical Magicscore prediction source has been selected. The audited future
+boundary is a Magicscore-owned, versioned prediction snapshot attached to a
+canonical match. External provider predictions remain benchmark data, and betting
+decisions remain a downstream strategy concern; neither may silently serve as the
+official forecast.
+
+See [Prediction Architecture Audit](PREDICTION_ARCHITECTURE_AUDIT.md) and
+[Prediction API v1 Design](PREDICTION_API_V1_DESIGN.md). Both describe future
+design only, not implemented models, inference services, or endpoints.
