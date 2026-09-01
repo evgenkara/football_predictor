@@ -2,8 +2,9 @@
 
 ## Boundary and identity
 
-FC-005B refines FC-005 at the presentation layer and adds resolved local crest
-inputs. Its factual input remains one persisted READY `ContentItem` whose item and
+FC-005C refines FC-005B at the presentation layer, retaining its resolved local
+crest inputs and brighter football visual system while correcting its pacing. Its
+factual input remains one persisted READY `ContentItem` whose item and
 structured payload versions are both `content.v1`. It never changes match or signal
 selection, probabilities, supporting signals, narrative text, or CTA.
 
@@ -14,7 +15,7 @@ canonical team IDs → approved TeamCrestAsset resolution
     ↓
 immutable Scene / Timeline + RenderAssetBundle
     ↓ pure absolute-time choreography
-SceneMotionState per frame
+SceneMotionState + SceneEffectsState per frame
     ↓ local Pillow composition
 consecutive PNG frames
     ↓ controlled FFmpeg
@@ -22,9 +23,9 @@ silent validated MP4
 ```
 
 Every new attempt persists `renderer_name=magicscore_vertical` and
-`renderer_version=fc005b.v1`. Existing `fc004.v1` and `fc005.v1` attempts remain
-historical. The caller-supplied render key remains idempotency identity; retries use
-a new key.
+`renderer_version=fc005c.v1`. Existing `fc004.v1`, `fc005.v1`, and `fc005b.v1`
+attempts remain historical. The caller-supplied render key remains idempotency
+identity; retries use a new key.
 
 Both canonical crests are mandatory. High-level orchestration resolves them through
 the approved local asset layer before pure composition. The immutable
@@ -33,20 +34,20 @@ an asset or calls a provider. See [Content Assets](CONTENT_ASSETS.md).
 
 ## Immutable timeline and absolute frame time
 
-FC-005B preserves scene types and ordering with a faster semantic timing profile:
+FC-005C preserves scene types and ordering with restored semantic reading time:
 
 | Scene | Duration |
 | --- | ---: |
-| brand impact | 800 ms |
-| match identity | 2,400 ms |
-| primary signal | 3,200 ms |
-| each supporting signal | 2,400 ms |
-| match context (preview only) | 2,600 ms |
-| CTA | 1,800 ms |
+| brand impact | 1,500 ms |
+| match identity | 3,800 ms |
+| primary signal | 5,000 ms |
+| each supporting signal | 3,800 ms |
+| match context (preview only) | 3,600 ms |
+| CTA | 2,500 ms |
 
-A prediction-free preview lasts 7,600 ms. Prediction of the Day lasts 8,200 ms with
-only the primary signal and 13,000 ms with two supporting signals. Every duration is
-integer-frame-aligned at 30 fps; 13,000 ms produces exactly 390 frames.
+A prediction-free preview lasts 11,400 ms. Prediction of the Day lasts 12,800 ms
+with only the primary signal and 20,400 ms with two supporting signals. Every
+duration is integer-frame-aligned at 30 fps; 20,400 ms produces exactly 612 frames.
 
 Motion never advances mutable animation state. Each frame derives an exact rational
 timestamp from its integer index, then uses half-open scene ownership
@@ -55,21 +56,32 @@ frame is strictly before the timeline end.
 
 ## Motion and hierarchy
 
+The core FC-005C design principle is: **Perceived dynamism comes primarily from
+intra-scene motion, not shortened scene duration.** Entrance choreography completes
+before an explicit stable reading interval. The deterministic final-state holds are
+1,500 ms for match identity, 2,400 ms for the primary signal, 1,500 ms for each
+supporting signal, and 1,000 ms for CTA. Transitions run inside scene heads and tails
+without duplicate, missing, or overlapping timeline ownership.
+
 `content_engine.rendering.motion` owns semantic fast/normal/slow, reveal, stagger,
 and transition durations plus pure bounded easing roles. `SceneMotionState` contains
-opacity, translation, scale, staged progress, accent progress, probability progress,
-and deterministic whole percentage. It depends only on scene and absolute local
-time; there is no clock, randomness, particle state, shake, spin, glitch, or flash.
+content reveal and probability state. Its typed `SceneEffectsState` contains
+multi-depth parallax offsets, bounded camera scale, light-sweep and accent-border
+progress, crest breathing and offset, procedural ball position, tactical dots, and
+transition-edge progress. Both depend only on immutable `Scene` and scene-local
+timestamp; there is no clock, randomness, particle state, shake, spin, glitch, or
+flash.
 
-The first 800 ms combines MAGICSCORE, hook, accent sweep, pitch geometry, and a small
-procedural football trajectory. The match scene immediately stages large untinted
+The 1,500 ms opening combines MAGICSCORE, hook, accent sweep, pitch geometry, and a
+short procedural football trajectory. The match scene stages large untinted
 home and away crests with restrained 0.88→1.0 scale, opacity, and vertical entrance,
-then team names, VS, competition, and kickoff. Slide/fade, emphasis rise, and pitch
-line/ball movement increase energy while retaining readable holds.
+then team names, VS, competition, and kickoff. Three transition roles—pitch-line
+wipe, surface slide, and accent sweep—maintain continuity without fast cuts.
 
 The probability animation is presentation-only. Current bar value is stored payload
-probability multiplied by eased reveal; it cannot exceed the payload value and ends
-exactly at it. Whole percentage uses deterministic half-up rounding.
+probability multiplied by a 1,200 ms eased reveal; it cannot exceed the payload
+value and ends exactly at it. Whole percentage uses deterministic half-up rounding.
+The primary bar then remains exact and stable for 2,400 ms before its exit tail.
 
 ## Visual system and football language
 
@@ -79,8 +91,11 @@ restrained football green. Semantic text roles preserve primary > supporting >
 context hierarchy and high contrast.
 
 Procedural composition includes touchlines, halfway line, center circle, penalty
-areas, goal geometry, corner arcs, tactical/data grid, elevated surfaces, shadows,
-accents, and a minimal football with trajectory. Crests preserve original RGBA
+areas, goal geometry, corner arcs, a translating tactical/data grid, four decorative
+fixed-path tactical nodes, elevated surfaces, animated borders, restrained light
+sweeps, and a minimal football following quadratic Bézier trajectories. Background,
+grid, surface, crest, and text layers move at progressively smaller magnitudes;
+camera drift remains within 1.000–1.018 scale. Crests preserve original RGBA
 colors and aspect ratio inside restrained surface containers. There is no broadcast
 footage, stock imagery, team photography, or browser rendering.
 
@@ -89,8 +104,9 @@ exactly matches a match team. Neutral or insufficiently structured markets show
 both; label text is never parsed to guess association.
 
 Text is measured, wrapped, and reduced within the global vertical-social safe frame.
-Crests, team names, probability, CTA, and their small entrance transforms remain in
-that safe region.
+Crests retain a bounded 1.000–1.015 breathing scale, ±4 px drift, and low-intensity
+glow after entrance. They never spin, flip, bounce, tint, or distort. Crests, team
+names, probability, CTA, and their transforms remain in that safe region.
 
 ## Kickoff presentation context
 
@@ -103,10 +119,11 @@ dates, raw offsets, machine/venue timezone inference, and relative words such as
 
 ## Frames, media validation, and artifacts
 
-FC-005B generates every 1080×1920 frame at 30 fps. One render-local `FrameRenderer`
-caches the procedural background, decoded crests, fonts, and fitted layout; no
-mutable state crosses attempts. Frames use an OS temporary directory removed on
-success or failure. Ordinary outputs retain the relative
+FC-005C generates every 1080×1920 frame at 30 fps. One render-local `FrameRenderer`
+caches the static gradient, ambient/pitch/grid primitives, quantized camera variants,
+decoded crest sources, resized crest variants, fonts, and fitted layout; no mutable
+state crosses attempts. Crest files are decoded once per team per render. Frames use
+an OS temporary directory removed on success or failure. Ordinary outputs retain the relative
 `artifacts/content/renders/YYYY/MM/` contract; review demos are copied to the
 Git-ignored `artifacts/content/demo/` directory.
 
@@ -118,4 +135,4 @@ and duration within the existing 2 ms tolerance. Metadata and streaming SHA-256 
 persisted only after validation; failure removes partial output and leaves the item
 rerenderable.
 
-FC-005B contains no audio, TTS, music, sound effects, or word-timed captions.
+FC-005C contains no audio, TTS, music, sound effects, or word-timed captions.

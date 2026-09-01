@@ -296,3 +296,9 @@ motion state from absolute 30 fps frame time. Pillow composes a complete tempora
 frame sequence and the controlled FFmpeg boundary encodes an exact-duration silent
 MP4 under renderer version `fc005.v1`. Motion never selects or rewrites content and
 introduces no upstream dependency.
+
+FC-005B adds mandatory approved canonical team crests, human kickoff presentation,
+and brighter procedural football visuals. FC-005C retains those boundaries and
+restores a 20,400 ms standard prediction profile under renderer version `fc005c.v1`;
+its perceived energy comes from deterministic intra-scene parallax, camera drift,
+light/accent effects, tactical motion, ball trajectories, and crest micro-motion.

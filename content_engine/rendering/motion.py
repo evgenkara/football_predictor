@@ -1,29 +1,40 @@
-"""Pure FC-005 motion tokens, easing, and absolute frame-time choreography."""
+"""Pure FC-005C motion tokens, effects, and absolute frame-time choreography."""
 
 from dataclasses import dataclass
 from enum import Enum
 from fractions import Fraction
 import math
 
-from content_engine.rendering.design import FPS
+from content_engine.rendering.design import (
+    CAMERA_ZOOM_MAX,
+    CREST_BREATHE_SCALE,
+    FPS,
+    LIGHT_SWEEP_MS,
+    PARALLAX_BACKGROUND_PX,
+    PARALLAX_CREST_PX,
+    PARALLAX_GRID_PX,
+    PARALLAX_SURFACE_PX,
+    PARALLAX_TEXT_PX,
+)
 from content_engine.rendering.models import Scene, SceneType, Timeline
 
 
-# Semantic duration tokens. Choreography below refers only to these named values.
+# Semantic duration tokens. Choreography below refers only to named values.
 FAST_MS = 167
 NORMAL_MS = 400
 SLOW_MS = 800
 TEXT_REVEAL_MS = NORMAL_MS
-BAR_REVEAL_MS = SLOW_MS
-SCENE_TRANSITION_MS = 300
+BAR_REVEAL_MS = 1200
+SCENE_TRANSITION_MS = 500
 STAGGER_MS = 133
 
 
 class Transition(str, Enum):
-    FADE = "fade"
-    SLIDE_UP_FADE = "slide_up_fade"
-    SOFT_LATERAL = "soft_lateral"
-    EMPHASIS_RISE = "emphasis_rise"
+    """The three restrained transition styles used by FC-005C."""
+
+    PITCH_LINE_WIPE = "pitch_line_wipe"
+    SURFACE_SLIDE = "surface_slide"
+    ACCENT_SWEEP = "accent_sweep"
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +44,34 @@ class FrameTime:
     scene_index: int
     scene: Scene
     scene_local_ms: Fraction
+
+
+@dataclass(frozen=True, slots=True)
+class TacticalDot:
+    x: float
+    y: float
+    pulse: float
+
+
+@dataclass(frozen=True, slots=True)
+class SceneEffectsState:
+    """Deterministic decorative state derived only from scene and local time."""
+
+    background_offset: tuple[float, float]
+    grid_offset: tuple[float, float]
+    surface_offset: tuple[float, float]
+    text_offset: tuple[float, float]
+    camera_scale: float
+    light_sweep_progress: float
+    crest_scale: float
+    crest_offset: tuple[float, float]
+    ball_position: tuple[float, float]
+    ball_progress: float
+    ball_opacity: float
+    accent_progress: float
+    transition_in_progress: float
+    transition_out_progress: float
+    tactical_dots: tuple[TacticalDot, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +87,7 @@ class SceneMotionState:
     accent_progress: float
     probability_progress: float
     displayed_percentage: int
+    effects: SceneEffectsState
 
 
 def _validated_progress(progress):
@@ -95,12 +135,12 @@ def _window(local_ms, delay_ms, duration_ms, easing=EASE_STANDARD):
 
 def transition_for_scene(scene_type):
     policy = {
-        SceneType.BRAND_INTRO: Transition.SLIDE_UP_FADE,
-        SceneType.MATCH_TITLE: Transition.SOFT_LATERAL,
-        SceneType.PRIMARY_SIGNAL: Transition.EMPHASIS_RISE,
-        SceneType.SUPPORTING_SIGNAL: Transition.SOFT_LATERAL,
-        SceneType.MATCH_CONTEXT: Transition.SLIDE_UP_FADE,
-        SceneType.CTA: Transition.FADE,
+        SceneType.BRAND_INTRO: Transition.PITCH_LINE_WIPE,
+        SceneType.MATCH_TITLE: Transition.SURFACE_SLIDE,
+        SceneType.PRIMARY_SIGNAL: Transition.ACCENT_SWEEP,
+        SceneType.SUPPORTING_SIGNAL: Transition.SURFACE_SLIDE,
+        SceneType.MATCH_CONTEXT: Transition.PITCH_LINE_WIPE,
+        SceneType.CTA: Transition.ACCENT_SWEEP,
     }
     try:
         return policy[scene_type]
@@ -133,7 +173,6 @@ def frame_time(timeline, frame_index, *, fps=FPS):
         raise ValueError("frame_index is outside the timeline.")
     timestamp = frame_timestamp_ms(frame_index, fps=fps)
     for scene_index, scene in enumerate(timeline.scenes):
-        # Scene ownership is half-open: [start_ms, end_ms).
         if scene.start_ms <= timestamp < scene.end_ms:
             return FrameTime(
                 frame_index=frame_index,
@@ -145,27 +184,242 @@ def frame_time(timeline, frame_index, *, fps=FPS):
     raise ValueError("Timeline contains a missing frame interval.")
 
 
-def motion_state(scene, scene_local_ms):
-    if not isinstance(scene, Scene):
-        raise TypeError("Scene is required.")
+def ball_position(progress, start, control, end):
+    """Return one exact deterministic quadratic Bezier position."""
+
+    value = _validated_progress(progress)
+    points = (start, control, end)
+    if any(
+        not isinstance(point, tuple)
+        or len(point) != 2
+        or any(
+            isinstance(coordinate, bool)
+            or not isinstance(coordinate, (int, float))
+            or not math.isfinite(float(coordinate))
+            for coordinate in point
+        )
+        for point in points
+    ):
+        raise ValueError("Ball trajectory points must contain finite numeric pairs.")
+    if value == 0.0:
+        return float(start[0]), float(start[1])
+    if value == 1.0:
+        return float(end[0]), float(end[1])
+    inverse = 1.0 - value
+    return (
+        inverse * inverse * start[0] + 2 * inverse * value * control[0] + value * value * end[0],
+        inverse * inverse * start[1] + 2 * inverse * value * control[1] + value * value * end[1],
+    )
+
+
+_TACTICAL_PATHS = (
+    ((0.16, 0.23), (0.31, 0.38), (0.44, 0.31)),
+    ((0.73, 0.20), (0.59, 0.43), (0.69, 0.55)),
+    ((0.22, 0.67), (0.45, 0.59), (0.55, 0.78)),
+    ((0.80, 0.72), (0.63, 0.66), (0.46, 0.84)),
+)
+
+
+def _validated_local_time(scene, scene_local_ms):
     if isinstance(scene_local_ms, bool) or not isinstance(scene_local_ms, (int, float, Fraction)):
         raise ValueError("scene_local_ms must be numeric.")
     local = float(scene_local_ms)
     if not math.isfinite(local) or local < 0 or local > scene.duration_ms:
         raise ValueError("scene_local_ms must be within the scene duration.")
+    return local
+
+
+def tactical_dot_positions(scene, scene_local_ms):
+    """Decorative normalized tactical paths; they do not represent players."""
+
+    if not isinstance(scene, Scene):
+        raise TypeError("Scene is required.")
+    local = _validated_local_time(scene, scene_local_ms)
+    absolute_ms = scene.start_ms + local
+    dots = []
+    for index, (start, control, end) in enumerate(_TACTICAL_PATHS):
+        path_progress = (absolute_ms / (7200.0 + index * 600.0) + index * 0.19) % 1.0
+        normalized = ball_position(path_progress, start, control, end)
+        pulse = 0.72 + 0.28 * math.sin(absolute_ms / 560.0 + index * 1.3)
+        dots.append(TacticalDot(normalized[0], normalized[1], pulse))
+    return tuple(dots)
+
+
+def _content_progress(scene_type, local):
+    """Scene-role choreography with an explicit final readable state."""
+
+    if scene_type == SceneType.BRAND_INTRO:
+        return (
+            _window(local, 0, 450),
+            _window(local, 150, 500),
+            _window(local, 300, 600),
+            _window(local, 200, 700),
+        )
+    if scene_type == SceneType.MATCH_TITLE:
+        return (
+            _window(local, 200, 800),
+            _window(local, 500, 800),
+            _window(local, 700, 800),
+            _window(local, 1000, 800),
+        )
+    if scene_type == SceneType.PRIMARY_SIGNAL:
+        return (
+            _window(local, 200, 700),
+            _window(local, 500, 800),
+            _window(local, 800, 700),
+            _window(local, 900, BAR_REVEAL_MS, EASE_EMPHASIS),
+        )
+    if scene_type == SceneType.SUPPORTING_SIGNAL:
+        return (
+            _window(local, 150, 600),
+            _window(local, 400, 700),
+            _window(local, 650, 600),
+            _window(local, 700, 1100, EASE_EMPHASIS),
+        )
+    if scene_type == SceneType.CTA:
+        return (
+            _window(local, 100, 500),
+            _window(local, 300, 700),
+            _window(local, 400, 600),
+            _window(local, 600, 900),
+        )
+    return (
+        _window(local, 150, 600),
+        _window(local, 400, 700),
+        _window(local, 650, 600),
+        _window(local, 700, 800),
+    )
+
+
+_FINAL_STATE_START_MS = {
+    SceneType.BRAND_INTRO: 900,
+    SceneType.MATCH_TITLE: 1800,
+    SceneType.PRIMARY_SIGNAL: 2100,
+    SceneType.SUPPORTING_SIGNAL: 1800,
+    SceneType.MATCH_CONTEXT: 1500,
+    SceneType.CTA: 1500,
+}
+
+
+def final_state_start_ms(scene):
+    if not isinstance(scene, Scene):
+        raise TypeError("Scene is required.")
+    return _FINAL_STATE_START_MS[scene.scene_type]
+
+
+def readable_hold_ms(scene):
+    """Milliseconds with all content final before an optional exit begins."""
+
+    tail = 0 if scene.scene_type == SceneType.CTA else SCENE_TRANSITION_MS
+    return max(0, scene.duration_ms - tail - final_state_start_ms(scene))
+
+
+def _light_sweep_progress(scene_type, local):
+    starts = {
+        SceneType.BRAND_INTRO: 450,
+        SceneType.MATCH_TITLE: 2100,
+        SceneType.PRIMARY_SIGNAL: 2450,
+        SceneType.CTA: 1350,
+    }
+    start = starts.get(scene_type)
+    return 0.0 if start is None else _window(local, start, LIGHT_SWEEP_MS, linear)
+
+
+def _ball_effect(scene_type, local):
+    policies = {
+        SceneType.BRAND_INTRO: (100, 1000, (150.0, 1515.0), (505.0, 1370.0), (880.0, 1510.0)),
+        SceneType.PRIMARY_SIGNAL: (250, 1450, (168.0, 1505.0), (510.0, 1320.0), (866.0, 1390.0)),
+        SceneType.SUPPORTING_SIGNAL: (450, 1050, (260.0, 1518.0), (520.0, 1430.0), (808.0, 1510.0)),
+    }
+    policy = policies.get(scene_type)
+    if policy is None:
+        return (540.0, 1510.0), 0.0, 0.0
+    delay, duration, start, control, end = policy
+    progress = _window(local, delay, duration, ease_in_out_cubic)
+    fade_in = _window(local, delay, 180)
+    fade_out = _window(local, delay + duration, 260, EASE_EXIT)
+    opacity = fade_in * (1.0 - fade_out)
+    return ball_position(progress, start, control, end), progress, opacity
+
+
+def _effects_state(scene, local, entrance, exit_progress):
+    absolute_ms = scene.start_ms + local
+    phase = absolute_ms * 2.0 * math.pi / 12000.0
+    background_offset = (
+        PARALLAX_BACKGROUND_PX * math.sin(phase),
+        PARALLAX_BACKGROUND_PX * 0.52 * math.cos(phase * 0.83),
+    )
+    grid_offset = (
+        PARALLAX_GRID_PX * math.sin(phase * 1.11 + 0.6),
+        PARALLAX_GRID_PX * 0.64 * math.cos(phase * 0.91 + 0.2),
+    )
+    surface_offset = (
+        PARALLAX_SURFACE_PX * math.sin(phase * 0.67),
+        PARALLAX_SURFACE_PX * 0.58 * math.cos(phase * 0.72),
+    )
+    text_offset = (
+        PARALLAX_TEXT_PX * math.sin(phase * 0.53),
+        PARALLAX_TEXT_PX * 0.45 * math.cos(phase * 0.57),
+    )
+    camera_scale = 1.0 + (CAMERA_ZOOM_MAX - 1.0) * (
+        0.5 - 0.5 * math.cos(absolute_ms * 2.0 * math.pi / 16000.0)
+    )
+    crest_wave = 0.5 + 0.5 * math.sin(absolute_ms * 2.0 * math.pi / 3400.0)
+    crest_scale = 1.0 + (CREST_BREATHE_SCALE - 1.0) * crest_wave
+    crest_offset = (
+        PARALLAX_CREST_PX * math.sin(phase * 1.21 + 0.4),
+        PARALLAX_CREST_PX * 0.72 * math.cos(phase * 1.08),
+    )
+    ball, ball_progress, ball_opacity = _ball_effect(scene.scene_type, local)
+    border_delay = 1050 if scene.scene_type == SceneType.PRIMARY_SIGNAL else 800
+    accent_progress = _window(local, border_delay, 1000, ease_in_out_cubic)
+    effects = SceneEffectsState(
+        background_offset=background_offset,
+        grid_offset=grid_offset,
+        surface_offset=surface_offset,
+        text_offset=text_offset,
+        camera_scale=camera_scale,
+        light_sweep_progress=_light_sweep_progress(scene.scene_type, local),
+        crest_scale=crest_scale,
+        crest_offset=crest_offset,
+        ball_position=ball,
+        ball_progress=ball_progress,
+        ball_opacity=ball_opacity,
+        accent_progress=accent_progress,
+        transition_in_progress=entrance,
+        transition_out_progress=exit_progress,
+        tactical_dots=tactical_dot_positions(scene, local),
+    )
+    numeric = (
+        *effects.background_offset,
+        *effects.grid_offset,
+        *effects.surface_offset,
+        *effects.text_offset,
+        effects.camera_scale,
+        effects.light_sweep_progress,
+        effects.crest_scale,
+        *effects.crest_offset,
+        *effects.ball_position,
+        effects.ball_progress,
+        effects.ball_opacity,
+        effects.accent_progress,
+        effects.transition_in_progress,
+        effects.transition_out_progress,
+        *(coordinate for dot in effects.tactical_dots for coordinate in (dot.x, dot.y, dot.pulse)),
+    )
+    if not all(math.isfinite(value) for value in numeric):
+        raise ValueError("Effect state must contain only finite values.")
+    return effects
+
+
+def motion_state(scene, scene_local_ms):
+    if not isinstance(scene, Scene):
+        raise TypeError("Scene is required.")
+    local = _validated_local_time(scene, scene_local_ms)
 
     transition = transition_for_scene(scene.scene_type)
     entrance = _window(local, 0, TEXT_REVEAL_MS)
-    if scene.scene_type == SceneType.BRAND_INTRO:
-        primary = _window(local, 0, 300)
-        secondary = _window(local, 100, NORMAL_MS)
-        body = _window(local, 50, 300)
-        accent = _window(local, 0, NORMAL_MS)
-    else:
-        primary = _window(local, FAST_MS, TEXT_REVEAL_MS)
-        secondary = _window(local, FAST_MS + STAGGER_MS, TEXT_REVEAL_MS)
-        body = _window(local, FAST_MS + 2 * STAGGER_MS, TEXT_REVEAL_MS)
-        accent = _window(local, FAST_MS + 2 * STAGGER_MS, BAR_REVEAL_MS)
+    primary, secondary, body, accent = _content_progress(scene.scene_type, local)
 
     exit_progress = 0.0
     if scene.scene_type != SceneType.CTA:
@@ -173,21 +427,24 @@ def motion_state(scene, scene_local_ms):
         exit_progress = _window(local, exit_start, SCENE_TRANSITION_MS, EASE_EXIT)
     opacity = entrance * (1.0 - exit_progress)
 
-    if transition == Transition.SOFT_LATERAL:
+    if transition == Transition.SURFACE_SLIDE:
         translate_x = (1.0 - entrance) * 42.0 - exit_progress * 24.0
         translate_y = 0.0
     else:
         translate_x = 0.0
-        distance = 62.0 if transition == Transition.EMPHASIS_RISE else 42.0
+        distance = 54.0 if transition == Transition.ACCENT_SWEEP else 42.0
         translate_y = (1.0 - entrance) * distance - exit_progress * 20.0
     scale = 0.97 + 0.03 * entrance
 
     probability_progress = 0.0
     displayed_percentage = 0
     if scene.probability is not None:
-        probability_progress = scene.probability * accent
+        probability_progress = min(scene.probability, scene.probability * accent)
         final_percentage = _probability_percentage(scene.probability)
-        displayed_percentage = min(final_percentage, round(final_percentage * accent))
+        displayed_percentage = min(
+            final_percentage,
+            math.floor(final_percentage * accent + 0.5),
+        )
 
     state = SceneMotionState(
         transition=transition,
@@ -201,6 +458,7 @@ def motion_state(scene, scene_local_ms):
         accent_progress=accent,
         probability_progress=probability_progress,
         displayed_percentage=displayed_percentage,
+        effects=_effects_state(scene, local, entrance, exit_progress),
     )
     values = (
         state.opacity,
@@ -219,7 +477,6 @@ def motion_state(scene, scene_local_ms):
 
 
 def _probability_percentage(probability):
-    # Kept local to make motion pure and avoid a frames -> motion import cycle.
     from decimal import Decimal, ROUND_HALF_UP
 
     return int(

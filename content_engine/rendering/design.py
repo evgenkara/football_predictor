@@ -45,3 +45,15 @@ BOTTOM_SAFE = 260
 SIDE_SAFE = 88
 CONTENT_TOP = TOP_SAFE
 CONTENT_BOTTOM = FRAME_HEIGHT - BOTTOM_SAFE
+
+# FC-005C semantic effect-intensity tokens. Frame composition consumes these
+# names rather than embedding unrelated motion magnitudes throughout frames.py.
+PARALLAX_BACKGROUND_PX = 12.0
+PARALLAX_GRID_PX = 18.0
+PARALLAX_SURFACE_PX = 6.0
+PARALLAX_CREST_PX = 4.0
+PARALLAX_TEXT_PX = 1.5
+CREST_BREATHE_SCALE = 1.015
+LIGHT_SWEEP_MS = 900
+TACTICAL_DOT_OPACITY = 0.24
+CAMERA_ZOOM_MAX = 1.018

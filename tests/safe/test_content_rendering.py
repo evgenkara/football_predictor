@@ -1,6 +1,7 @@
 import ast
 from datetime import datetime, timezone
 import hashlib
+import math
 from pathlib import Path
 import subprocess
 import tempfile
@@ -15,7 +16,9 @@ from PIL import Image, ImageDraw
 from content_engine.models import ContentItem, ContentRender, PublicationJob
 from content_engine.rendering.design import (
     BOTTOM_SAFE,
+    CAMERA_ZOOM_MAX,
     COLORS,
+    CREST_BREATHE_SCALE,
     FRAME_HEIGHT,
     FRAME_WIDTH,
     SIDE_SAFE,
@@ -29,6 +32,7 @@ from content_engine.rendering.ffmpeg import (
     encode_scenes,
 )
 from content_engine.rendering.frames import (
+    FrameRenderer,
     PITCH_BOUNDS,
     contained_size,
     football_trajectory,
@@ -50,12 +54,16 @@ from content_engine.rendering.motion import (
     SCENE_TRANSITION_MS,
     SLOW_MS,
     TEXT_REVEAL_MS,
+    ball_position,
     ease_in_out_cubic,
     ease_out_cubic,
     frame_time,
     frame_timestamp_ms,
+    final_state_start_ms,
     linear,
     motion_state,
+    readable_hold_ms,
+    tactical_dot_positions,
     total_frame_count,
     transition_for_scene,
 )
@@ -185,14 +193,14 @@ class TimelineTests(SimpleTestCase):
         first = build_timeline(render_content())
         second = build_timeline(render_content())
         self.assertEqual(first, second)
-        self.assertEqual(first.duration_ms, 7600)
+        self.assertEqual(first.duration_ms, 11400)
 
     def test_missing_supporting_signals_are_skipped(self):
         timeline = build_timeline(
             render_content(signals=(RenderSignal("North City win", 0.61),))
         )
         self.assertNotIn(SceneType.SUPPORTING_SIGNAL, [s.scene_type for s in timeline.scenes])
-        self.assertEqual(timeline.duration_ms, 8200)
+        self.assertEqual(timeline.duration_ms, 12800)
 
     def test_payload_order_is_preserved(self):
         signals = (RenderSignal("First", 0.51), RenderSignal("Second", 0.91))
@@ -200,16 +208,40 @@ class TimelineTests(SimpleTestCase):
         self.assertEqual(timeline.scenes[2].headline, "First")
         self.assertEqual(timeline.scenes[3].headline, "Second")
 
-    def test_two_supporting_signals_use_shorter_fc005b_profile(self):
+    def test_two_supporting_signals_restore_readable_fc005c_profile(self):
         signals = (
             RenderSignal("Primary", 0.68),
             RenderSignal("Support one", 0.61),
             RenderSignal("Support two", 0.57),
         )
         timeline = build_timeline(render_content(signals=signals))
-        self.assertEqual(timeline.duration_ms, 13000)
-        self.assertLess(timeline.duration_ms, 21000)
-        self.assertGreaterEqual(timeline.scenes[2].duration_ms, 3000)
+        self.assertEqual(timeline.duration_ms, 20400)
+        self.assertGreaterEqual(timeline.duration_ms, 20000)
+        self.assertLessEqual(timeline.duration_ms, 22000)
+        self.assertNotEqual(timeline.duration_ms, 13000)
+        self.assertEqual(
+            [scene.duration_ms for scene in timeline.scenes],
+            [1500, 3800, 5000, 3800, 3800, 2500],
+        )
+
+    def test_primary_only_and_preview_profiles_remain_appropriately_shorter(self):
+        primary_only = build_timeline(
+            render_content(signals=(RenderSignal("Primary", 0.68),))
+        )
+        preview = build_timeline(render_content())
+        full = build_timeline(
+            render_content(
+                signals=(
+                    RenderSignal("Primary", 0.68),
+                    RenderSignal("Support one", 0.61),
+                    RenderSignal("Support two", 0.57),
+                )
+            )
+        )
+        self.assertEqual(primary_only.duration_ms, 12800)
+        self.assertEqual(preview.duration_ms, 11400)
+        self.assertLess(preview.duration_ms, full.duration_ms)
+        self.assertLess(primary_only.duration_ms, full.duration_ms)
 
 
 class EasingTests(SimpleTestCase):
@@ -247,26 +279,26 @@ class FrameTimingTests(SimpleTestCase):
         self.assertEqual(timing.scene_local_ms, 0)
 
     def test_total_and_last_frame_are_exact(self):
-        self.assertEqual(total_frame_count(self.timeline), 228)
-        last = frame_time(self.timeline, 227)
-        self.assertEqual(last.timestamp_ms, frame_timestamp_ms(227))
+        self.assertEqual(total_frame_count(self.timeline), 342)
+        last = frame_time(self.timeline, 341)
+        self.assertEqual(last.timestamp_ms, frame_timestamp_ms(341))
         self.assertLess(last.timestamp_ms, self.timeline.duration_ms)
 
     def test_scene_boundary_uses_half_open_policy(self):
-        before = frame_time(self.timeline, 23)
-        boundary = frame_time(self.timeline, 24)
+        before = frame_time(self.timeline, 44)
+        boundary = frame_time(self.timeline, 45)
         self.assertEqual(before.scene.scene_type, SceneType.BRAND_INTRO)
-        self.assertEqual(boundary.timestamp_ms, 800)
+        self.assertEqual(boundary.timestamp_ms, 1500)
         self.assertEqual(boundary.scene.scene_type, SceneType.MATCH_TITLE)
         self.assertEqual(boundary.scene_local_ms, 0)
 
     def test_every_frame_has_one_interval_and_count_is_deterministic(self):
-        first = [frame_time(self.timeline, index).scene_index for index in range(228)]
-        second = [frame_time(self.timeline, index).scene_index for index in range(228)]
+        first = [frame_time(self.timeline, index).scene_index for index in range(342)]
+        second = [frame_time(self.timeline, index).scene_index for index in range(342)]
         self.assertEqual(first, second)
-        self.assertEqual(len(first), 228)
+        self.assertEqual(len(first), 342)
         with self.assertRaises(ValueError):
-            frame_time(self.timeline, 228)
+            frame_time(self.timeline, 342)
 
 
 class MotionStateTests(SimpleTestCase):
@@ -280,7 +312,7 @@ class MotionStateTests(SimpleTestCase):
     def test_brand_starts_hidden_offset_and_reaches_visible_state(self):
         scene = self.timeline.scenes[0]
         start = motion_state(scene, 0)
-        settled = motion_state(scene, 450)
+        settled = motion_state(scene, 900)
         self.assertEqual(start.opacity, 0.0)
         self.assertGreater(start.translate_y, 0)
         self.assertEqual(settled.opacity, 1.0)
@@ -309,8 +341,6 @@ class MotionStateTests(SimpleTestCase):
         self.assertEqual(state, motion_state(scene, 1500))
 
     def test_all_motion_values_are_finite(self):
-        import math
-
         for scene in self.timeline.scenes:
             for local_ms in (0, scene.duration_ms // 2, scene.duration_ms):
                 state = motion_state(scene, local_ms)
@@ -324,6 +354,18 @@ class MotionStateTests(SimpleTestCase):
                     state.body_progress,
                     state.accent_progress,
                     state.probability_progress,
+                    *state.effects.background_offset,
+                    *state.effects.grid_offset,
+                    *state.effects.surface_offset,
+                    *state.effects.text_offset,
+                    state.effects.camera_scale,
+                    state.effects.light_sweep_progress,
+                    state.effects.crest_scale,
+                    *state.effects.crest_offset,
+                    *state.effects.ball_position,
+                    state.effects.ball_progress,
+                    state.effects.ball_opacity,
+                    state.effects.accent_progress,
                 )
                 self.assertTrue(all(math.isfinite(value) for value in numeric))
 
@@ -335,9 +377,121 @@ class MotionStateTests(SimpleTestCase):
 
     def test_crest_entrance_completes_deterministically(self):
         match = self.timeline.scenes[1]
-        state = motion_state(match, 900)
+        state = motion_state(match, 1300)
         self.assertEqual((state.primary_progress, state.secondary_progress), (1.0, 1.0))
-        self.assertEqual(state, motion_state(match, 900))
+        self.assertEqual(state, motion_state(match, 1300))
+
+
+class EffectStateTests(SimpleTestCase):
+    def setUp(self):
+        self.timeline = build_timeline(
+            render_content(
+                signals=(
+                    RenderSignal("Primary", 0.68),
+                    RenderSignal("Support", 0.61),
+                )
+            )
+        )
+
+    def test_parallax_is_deterministic_bounded_and_continuous(self):
+        scene = self.timeline.scenes[2]
+        first = motion_state(scene, 1500).effects
+        repeated = motion_state(scene, 1500).effects
+        later = motion_state(scene, 3000).effects
+        self.assertEqual(first, repeated)
+        self.assertNotEqual(first.background_offset, later.background_offset)
+        self.assertNotEqual(first.grid_offset, later.grid_offset)
+        self.assertTrue(all(abs(value) <= 12.0 for value in first.background_offset))
+        self.assertTrue(all(abs(value) <= 18.0 for value in first.grid_offset))
+
+    def test_camera_and_crest_micro_motion_are_bounded(self):
+        scene = self.timeline.scenes[1]
+        states = [motion_state(scene, local).effects for local in range(0, scene.duration_ms + 1, 100)]
+        self.assertTrue(all(1.0 <= state.camera_scale <= CAMERA_ZOOM_MAX for state in states))
+        self.assertTrue(all(1.0 <= state.crest_scale <= CREST_BREATHE_SCALE for state in states))
+        self.assertTrue(all(abs(value) <= 4.0 for state in states for value in state.crest_offset))
+        self.assertGreater(len({round(state.crest_scale, 6) for state in states}), 1)
+
+    def test_light_sweep_has_exact_semantic_window(self):
+        match = self.timeline.scenes[1]
+        self.assertEqual(motion_state(match, 2100).effects.light_sweep_progress, 0.0)
+        self.assertEqual(motion_state(match, 3000).effects.light_sweep_progress, 1.0)
+        self.assertEqual(
+            motion_state(match, 2550).effects.light_sweep_progress,
+            motion_state(match, 2550).effects.light_sweep_progress,
+        )
+
+    def test_tactical_positions_are_deterministic_and_move(self):
+        scene = self.timeline.scenes[1]
+        first = tactical_dot_positions(scene, 500)
+        repeated = tactical_dot_positions(scene, 500)
+        later = tactical_dot_positions(scene, 1500)
+        self.assertEqual(first, repeated)
+        self.assertNotEqual(first, later)
+        self.assertTrue(all(0.0 <= dot.x <= 1.0 and 0.0 <= dot.y <= 1.0 for dot in first))
+
+    def test_quadratic_ball_trajectory_has_exact_endpoints(self):
+        start = (10.0, 20.0)
+        control = (50.0, 5.0)
+        end = (90.0, 40.0)
+        self.assertEqual(ball_position(0.0, start, control, end), start)
+        self.assertEqual(ball_position(1.0, start, control, end), end)
+        self.assertEqual(
+            ball_position(0.5, start, control, end),
+            ball_position(0.5, start, control, end),
+        )
+
+    def test_transition_motion_is_present_at_scene_edges(self):
+        scene = self.timeline.scenes[2]
+        self.assertGreater(motion_state(scene, 200).effects.transition_in_progress, 0.0)
+        self.assertGreater(
+            motion_state(scene, scene.duration_ms - 200).effects.transition_out_progress,
+            0.0,
+        )
+
+
+class ReadabilityHoldTests(SimpleTestCase):
+    def setUp(self):
+        self.timeline = build_timeline(
+            render_content(
+                signals=(
+                    RenderSignal("Primary", 0.68),
+                    RenderSignal("Support one", 0.61),
+                    RenderSignal("Support two", 0.57),
+                )
+            )
+        )
+
+    def test_major_scenes_have_explicit_final_state_holds(self):
+        match, primary, support, cta = (
+            self.timeline.scenes[1],
+            self.timeline.scenes[2],
+            self.timeline.scenes[3],
+            self.timeline.scenes[-1],
+        )
+        self.assertGreaterEqual(readable_hold_ms(match), 1500)
+        self.assertGreaterEqual(readable_hold_ms(primary), 2000)
+        self.assertGreaterEqual(readable_hold_ms(support), 1500)
+        self.assertGreaterEqual(readable_hold_ms(cta), 1000)
+        self.assertEqual(
+            [final_state_start_ms(scene) for scene in (match, primary, support, cta)],
+            [1800, 2100, 1800, 1500],
+        )
+
+    def test_final_probability_remains_exact_through_primary_hold(self):
+        primary = self.timeline.scenes[2]
+        expected_percentage = probability_percentage(primary.probability)
+        for local_ms in (2100, 3000, primary.duration_ms - SCENE_TRANSITION_MS):
+            state = motion_state(primary, local_ms)
+            self.assertEqual(state.probability_progress, primary.probability)
+            self.assertEqual(state.displayed_percentage, expected_percentage)
+
+    def test_supporting_probability_has_stable_readable_hold(self):
+        support = self.timeline.scenes[3]
+        at_start = motion_state(support, final_state_start_ms(support))
+        during_hold = motion_state(support, final_state_start_ms(support) + 900)
+        self.assertEqual(at_start.probability_progress, support.probability)
+        self.assertEqual(during_hold.probability_progress, support.probability)
 
 
 class LayoutTests(SimpleTestCase):
@@ -441,6 +595,40 @@ class LayoutTests(SimpleTestCase):
                 hashlib.sha256(first.read_bytes()).digest(),
                 hashlib.sha256(second.read_bytes()).digest(),
             )
+
+    def test_different_times_in_same_scene_produce_visible_motion(self):
+        scene = build_timeline(
+            render_content(signals=(RenderSignal("North City win", 0.68),))
+        ).scenes[2]
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.png"
+            second = Path(directory) / "second.png"
+            render_scene_frame(scene, first, state=motion_state(scene, 2500))
+            render_scene_frame(scene, second, state=motion_state(scene, 4000))
+            self.assertNotEqual(
+                hashlib.sha256(first.read_bytes()).digest(),
+                hashlib.sha256(second.read_bytes()).digest(),
+            )
+
+    def test_render_local_crest_sources_are_decoded_once(self):
+        scene = build_timeline(render_content()).scenes[1]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home = root / "home.png"
+            away = root / "away.png"
+            Image.new("RGBA", (160, 240), (10, 120, 220, 255)).save(home)
+            Image.new("RGBA", (240, 160), (150, 45, 210, 255)).save(away)
+            assets = RenderAssetBundle(
+                RenderCrestAsset(home, "0" * 64),
+                RenderCrestAsset(away, "1" * 64),
+            )
+            renderer = FrameRenderer(assets=assets)
+            real_open = Image.open
+            with patch("content_engine.rendering.frames.Image.open", side_effect=real_open) as opened:
+                renderer.render(scene, motion_state(scene, 2200), root / "first.png")
+                renderer.render(scene, motion_state(scene, 2800), root / "second.png")
+            self.assertEqual(opened.call_count, 2)
+            self.assertEqual(set(renderer._crest_images), {"home", "away"})
 
     def test_match_has_two_safe_crest_placements_and_preserves_aspect(self):
         home, away = match_crest_placements()
@@ -580,7 +768,7 @@ class RenderInputTests(TestCase):
             ),
         ), patch(
             "content_engine.rendering.renderer.probe_video",
-            return_value=VideoMetadata(1080, 1920, 30.0, 13000, "h264", 0, "yuv420p"),
+            return_value=VideoMetadata(1080, 1920, 30.0, 20400, "h264", 0, "yuv420p"),
         ), CaptureQueriesContext(connection) as queries:
             render_vertical_video(
                 item,
@@ -720,7 +908,7 @@ class ArtifactAndLifecycleTests(TestCase):
             "content_engine.rendering.renderer.encode_frame_sequence", side_effect=encode
         ), patch(
             "content_engine.rendering.renderer.probe_video",
-            return_value=VideoMetadata(1080, 1920, 30.0, 13000, "h264", 0, "yuv420p"),
+            return_value=VideoMetadata(1080, 1920, 30.0, 20400, "h264", 0, "yuv420p"),
         ):
             return render_vertical_video(
                 item,
@@ -744,7 +932,7 @@ class ArtifactAndLifecycleTests(TestCase):
             self.assertEqual(render.status, ContentRender.Status.SUCCEEDED)
             self.assertFalse(Path(render.artifact_path).is_absolute())
             self.assertEqual((render.width, render.height, render.fps), (1080, 1920, 30.0))
-            self.assertEqual(render.duration_ms, 13000)
+            self.assertEqual(render.duration_ms, 20400)
             self.assertEqual(len(render.artifact_sha256), 64)
             self.assertIsNotNone(render.started_at)
             self.assertIsNotNone(render.finished_at)
@@ -829,6 +1017,7 @@ class ArtifactAndLifecycleTests(TestCase):
             render = self.render_mocked(item, render_key="render:identity:1", root=root)
         self.assertEqual(render.renderer_name, RENDERER_NAME)
         self.assertEqual(render.renderer_version, RENDERER_VERSION)
+        self.assertEqual(RENDERER_VERSION, "fc005c.v1")
 
 
 class RenderingBoundaryTests(SimpleTestCase):
@@ -866,3 +1055,4 @@ class RenderingBoundaryTests(SimpleTestCase):
                 if marker.lower() in source:
                     violations.append(f"{path.name}: {marker}")
         self.assertEqual(violations, [])
+    final_state_start_ms,

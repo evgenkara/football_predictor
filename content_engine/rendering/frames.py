@@ -14,11 +14,18 @@ from content_engine.rendering.design import (
     FRAME_HEIGHT,
     FRAME_WIDTH,
     SIDE_SAFE,
+    TACTICAL_DOT_OPACITY,
     TYPOGRAPHY,
 )
 from content_engine.rendering.layout import Bounds, FontBook, fit_text
 from content_engine.rendering.models import SceneType
-from content_engine.rendering.motion import frame_time, motion_state, total_frame_count
+from content_engine.rendering.motion import (
+    Transition,
+    ball_position,
+    frame_time,
+    motion_state,
+    total_frame_count,
+)
 
 
 def probability_bar_width(probability, max_width):
@@ -65,8 +72,12 @@ def football_trajectory(progress):
         raise ValueError("Football progress must be numeric.")
     if progress < 0 or progress > 1:
         raise ValueError("Football progress must be in 0..1.")
-    x = 216 + 648 * float(progress)
-    y = 1510 - 92 * (4 * float(progress) * (1 - float(progress)))
+    x, y = ball_position(
+        float(progress),
+        (216.0, 1510.0),
+        (540.0, 1326.0),
+        (864.0, 1510.0),
+    )
     return round(x, 3), round(y, 3)
 
 
@@ -80,7 +91,12 @@ class FrameRenderer:
         self._fits = {}
         self.assets = assets
         self._crest_images = {}
+        self._crest_variants = {}
         self.background = self._build_background()
+        self._ambient_layer = self._build_ambient_layer()
+        self._pitch_layer = self._build_pitch_layer()
+        self._grid_layer = self._build_grid_layer()
+        self._scaled_pitch_layers = {}
 
     def _build_background(self):
         image = Image.new("RGB", (FRAME_WIDTH, FRAME_HEIGHT), COLORS.background)
@@ -98,7 +114,19 @@ class FrameRenderer:
             bottom = round((index + 1) * FRAME_HEIGHT / bands)
             draw.rectangle((0, top, FRAME_WIDTH, bottom), fill=color)
 
-        # Low-contrast procedural pitch/data motif, always behind readable content.
+        return image
+
+    def _build_ambient_layer(self):
+        layer = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(layer)
+        draw.ellipse((-310, 220, 410, 940), fill=_rgba(COLORS.accent_primary, 0.045))
+        draw.ellipse((720, 960, 1380, 1650), fill=_rgba(COLORS.accent_secondary, 0.045))
+        return layer
+
+    def _build_pitch_layer(self):
+        layer = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(layer)
+        # Low-contrast procedural pitch motif, always behind readable content.
         motif = COLORS.grid
         draw.rounded_rectangle(
             (PITCH_BOUNDS.left, PITCH_BOUNDS.top, PITCH_BOUNDS.right, PITCH_BOUNDS.bottom),
@@ -118,10 +146,61 @@ class FrameRenderer:
         draw.arc((430, 1370, 650, 1590), 195, 345, fill=motif, width=4)
         draw.arc((24, 154, 170, 300), 0, 90, fill=motif, width=3)
         draw.arc((910, 154, 1056, 300), 90, 180, fill=motif, width=3)
+        return layer
+
+    def _build_grid_layer(self):
+        layer = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(layer)
         for x in range(148, FRAME_WIDTH, 196):
-            draw.line((x, 174, x, 1746), fill=(18, 34, 54), width=1)
+            draw.line((x, 174, x, 1746), fill=_rgba(COLORS.grid, 0.22), width=1)
         for y in range(306, 1746, 164):
-            draw.line((44, y, FRAME_WIDTH - 44, y), fill=(18, 34, 54), width=1)
+            draw.line((44, y, FRAME_WIDTH - 44, y), fill=_rgba(COLORS.grid, 0.22), width=1)
+        return layer
+
+    def _scaled_pitch_layer(self, camera_scale):
+        key = round(float(camera_scale), 3)
+        if key not in self._scaled_pitch_layers:
+            width = round(FRAME_WIDTH * key)
+            height = round(FRAME_HEIGHT * key)
+            resized = self._pitch_layer.resize((width, height), Image.Resampling.BILINEAR)
+            left = (width - FRAME_WIDTH) // 2
+            top = (height - FRAME_HEIGHT) // 2
+            self._scaled_pitch_layers[key] = resized.crop(
+                (left, top, left + FRAME_WIDTH, top + FRAME_HEIGHT)
+            )
+        return self._scaled_pitch_layers[key]
+
+    def _compose_background(self, state):
+        image = self.background.convert("RGBA")
+        effects = state.effects
+        image.alpha_composite(
+            self._ambient_layer,
+            (round(effects.background_offset[0]), round(effects.background_offset[1])),
+        )
+        image.alpha_composite(
+            self._scaled_pitch_layer(effects.camera_scale),
+            (round(effects.background_offset[0] * 0.62), round(effects.background_offset[1] * 0.62)),
+        )
+        image.alpha_composite(
+            self._grid_layer,
+            (round(effects.grid_offset[0]), round(effects.grid_offset[1])),
+        )
+        draw = ImageDraw.Draw(image)
+        points = []
+        for dot in effects.tactical_dots:
+            x = PITCH_BOUNDS.left + dot.x * PITCH_BOUNDS.width + effects.grid_offset[0]
+            y = PITCH_BOUNDS.top + dot.y * PITCH_BOUNDS.height + effects.grid_offset[1]
+            points.append((x, y))
+        if len(points) > 1:
+            draw.line(points, fill=_rgba(COLORS.accent_primary, TACTICAL_DOT_OPACITY * 0.32), width=2)
+        for (x, y), dot in zip(points, effects.tactical_dots):
+            radius = 5 + 2 * dot.pulse
+            draw.ellipse(
+                (x - radius, y - radius, x + radius, y + radius),
+                fill=_rgba(COLORS.accent_primary, TACTICAL_DOT_OPACITY * dot.pulse),
+                outline=_rgba(COLORS.highlight, TACTICAL_DOT_OPACITY * 0.55),
+                width=1,
+            )
         return image
 
     def _crest_source(self, role):
@@ -134,26 +213,31 @@ class FrameRenderer:
                 self._crest_images[role] = source.convert("RGBA")
         return self._crest_images[role]
 
-    def _draw_crest(self, layer, draw, role, bounds, progress, *, opacity=1.0):
+    def _draw_crest(self, layer, draw, role, bounds, progress, effects, *, opacity=1.0):
         source = self._crest_source(role)
         if source is None:
             return
         progress = max(0.0, min(1.0, float(progress)))
-        scale = 0.88 + 0.12 * progress
+        scale = (0.88 + 0.12 * progress) * effects.crest_scale
+        offset_x, offset_y = effects.crest_offset
         target = Bounds(
-            bounds.left + round(bounds.width * (1 - scale) / 2),
-            bounds.top + round(bounds.height * (1 - scale) / 2 + (1 - progress) * 18),
-            bounds.right - round(bounds.width * (1 - scale) / 2),
-            bounds.bottom - round(bounds.height * (1 - scale) / 2) + round((1 - progress) * 18),
+            bounds.left + round(bounds.width * (1 - scale) / 2 + offset_x),
+            bounds.top + round(bounds.height * (1 - scale) / 2 + (1 - progress) * 18 + offset_y),
+            bounds.right - round(bounds.width * (1 - scale) / 2 - offset_x),
+            bounds.bottom - round(bounds.height * (1 - scale) / 2 - offset_y) + round((1 - progress) * 18),
         )
+        glow = 0.24 + (effects.crest_scale - 1.0) * 8.0
         draw.ellipse(
             (target.left - 22, target.top - 22, target.right + 22, target.bottom + 22),
             fill=_rgba(COLORS.surface_elevated, opacity * progress * 0.82),
-            outline=_rgba(COLORS.highlight, opacity * progress * 0.28),
+            outline=_rgba(COLORS.highlight, opacity * progress * glow),
             width=3,
         )
         size = contained_size(source.size, target)
-        crest = source.resize(size, Image.Resampling.LANCZOS)
+        variant_key = (role, size)
+        if variant_key not in self._crest_variants:
+            self._crest_variants[variant_key] = source.resize(size, Image.Resampling.LANCZOS)
+        crest = self._crest_variants[variant_key].copy()
         alpha = crest.getchannel("A").point(lambda value: round(value * opacity * progress))
         crest.putalpha(alpha)
         position = (
@@ -162,11 +246,14 @@ class FrameRenderer:
         )
         layer.alpha_composite(crest, position)
 
-    def _draw_ball(self, draw, progress, opacity):
-        x, y = football_trajectory(progress)
+    def _draw_ball(self, draw, state):
+        x, y = state.effects.ball_position
+        opacity = state.opacity * state.effects.ball_opacity
+        if opacity <= 0:
+            return
         radius = 28
         trail = _rgba(COLORS.accent_primary, opacity * 0.32)
-        draw.line((216, 1510, x, y), fill=trail, width=5)
+        draw.line((x - 150, y + 24, x, y), fill=trail, width=5)
         draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=_rgba(COLORS.highlight, opacity))
         points = tuple(
             (
@@ -218,17 +305,21 @@ class FrameRenderer:
             fill=_rgba(COLORS.accent_secondary, 0.9),
         )
 
-    def _card(self, draw, state):
+    def _card_box(self, state):
         opacity = state.opacity
-        dy = state.translate_y
-        dx = state.translate_x
+        dy = state.translate_y + state.effects.surface_offset[1]
+        dx = state.translate_x + state.effects.surface_offset[0]
         inset = round((1.0 - state.scale) * 80)
-        box = (
+        return (
             SIDE_SAFE + inset + dx,
             CONTENT_TOP + inset + dy,
             FRAME_WIDTH - SIDE_SAFE - inset + dx,
             CONTENT_BOTTOM - inset + dy,
         )
+
+    def _card(self, draw, state):
+        opacity = state.opacity
+        box = self._card_box(state)
         shadow = (box[0] + 12, box[1] + 18, box[2] + 12, box[3] + 18)
         draw.rounded_rectangle(shadow, radius=48, fill=_rgba(COLORS.shadow, opacity * 0.55))
         draw.rounded_rectangle(
@@ -239,9 +330,70 @@ class FrameRenderer:
             width=3,
         )
 
+    def _trace_border(self, draw, box, progress, opacity):
+        left, top, right, bottom = box
+        segments = (
+            ((left + 48, top), (right - 48, top)),
+            ((right, top + 48), (right, bottom - 48)),
+            ((right - 48, bottom), (left + 48, bottom)),
+            ((left, bottom - 48), (left, top + 48)),
+        )
+        available = max(0.0, min(1.0, progress)) * len(segments)
+        for index, (start, end) in enumerate(segments):
+            amount = max(0.0, min(1.0, available - index))
+            if amount <= 0:
+                continue
+            target = (
+                start[0] + (end[0] - start[0]) * amount,
+                start[1] + (end[1] - start[1]) * amount,
+            )
+            draw.line((*start, *target), fill=_rgba(COLORS.accent_primary, opacity * 0.62), width=4)
+
+    def _draw_card_effects(self, draw, state):
+        box = self._card_box(state)
+        self._trace_border(draw, box, state.effects.accent_progress, state.opacity)
+        sweep = state.effects.light_sweep_progress
+        if 0.0 < sweep < 1.0:
+            center = box[0] - 100 + (box[2] - box[0] + 200) * sweep
+            draw.polygon(
+                (
+                    (center - 70, box[1] + 6),
+                    (center - 12, box[1] + 6),
+                    (center + 70, box[3] - 6),
+                    (center + 12, box[3] - 6),
+                ),
+                fill=_rgba(COLORS.highlight, state.opacity * 0.075),
+            )
+
+    def _draw_transition(self, draw, state):
+        entering = state.effects.transition_in_progress
+        exiting = state.effects.transition_out_progress
+        activity = entering if entering < 1.0 else exiting
+        if activity <= 0.0 or (entering >= 1.0 and exiting <= 0.0):
+            return
+        opacity = state.opacity if exiting <= 0 else max(0.15, 1.0 - exiting)
+        if state.transition == Transition.PITCH_LINE_WIPE:
+            width = FRAME_WIDTH * activity
+            draw.line((0, 960, width, 960), fill=_rgba(COLORS.football_green, opacity * 0.72), width=5)
+        elif state.transition == Transition.SURFACE_SLIDE:
+            height = (CONTENT_BOTTOM - CONTENT_TOP) * activity
+            draw.line(
+                (SIDE_SAFE + 16, CONTENT_TOP, SIDE_SAFE + 16, CONTENT_TOP + height),
+                fill=_rgba(COLORS.accent_secondary, opacity * 0.68),
+                width=5,
+            )
+        else:
+            width = (FRAME_WIDTH - 2 * SIDE_SAFE) * activity
+            draw.line(
+                (SIDE_SAFE, CONTENT_TOP + 28, SIDE_SAFE + width, CONTENT_TOP + 28),
+                fill=_rgba(COLORS.accent_primary, opacity * 0.76),
+                width=6,
+            )
+
     def _eyebrow(self, draw, scene, state, text=None):
         label = text or scene.eyebrow
         progress = state.primary_progress
+        text_x, text_y = state.effects.text_offset
         fitted = self._fit(
             scene,
             "eyebrow",
@@ -257,18 +409,19 @@ class FrameRenderer:
             fitted,
             COLORS.accent_primary,
             opacity=state.opacity * progress,
-            dx=state.translate_x,
-            dy=state.translate_y + (1 - progress) * 18,
+            dx=state.translate_x + text_x,
+            dy=state.translate_y + text_y + (1 - progress) * 18,
             spacing=8,
         )
 
     def _draw_brand(self, draw, scene, state):
         progress = state.primary_progress
+        text_x, text_y = state.effects.text_offset
         brand_font = self._font(TYPOGRAPHY.brand)
         wordmark = "MAGICSCORE"
         width = draw.textlength(wordmark, font=brand_font)
         draw.text(
-            ((FRAME_WIDTH - width) / 2, 600 + state.translate_y + (1 - progress) * 34),
+            ((FRAME_WIDTH - width) / 2 + text_x, 600 + state.translate_y + text_y + (1 - progress) * 34),
             wordmark,
             font=brand_font,
             fill=_rgba(COLORS.text_primary, state.opacity * progress),
@@ -277,7 +430,7 @@ class FrameRenderer:
         if line_width:
             left = (FRAME_WIDTH - line_width) / 2
             draw.rounded_rectangle(
-                (left, 758 + state.translate_y, left + line_width, 770 + state.translate_y),
+                (left, 758 + state.translate_y + text_y, left + line_width, 770 + state.translate_y + text_y),
                 radius=6,
                 fill=_rgba(COLORS.accent_primary, state.opacity),
             )
@@ -296,19 +449,25 @@ class FrameRenderer:
             hook,
             COLORS.text_secondary,
             opacity=state.opacity * state.body_progress,
-            dy=state.translate_y + (1 - state.body_progress) * 20,
+            dx=text_x,
+            dy=state.translate_y + text_y + (1 - state.body_progress) * 20,
             spacing=14,
         )
-        self._draw_ball(draw, state.accent_progress, state.opacity)
+        self._draw_ball(draw, state)
 
     def _draw_match(self, layer, draw, scene, state):
         self._eyebrow(draw, scene, state)
+        text_x, text_y = state.effects.text_offset
         parts = scene.headline.splitlines()
         home = parts[0] if parts else scene.headline
         away = parts[-1] if len(parts) > 1 else ""
         home_crest, away_crest = match_crest_placements()
-        self._draw_crest(layer, draw, "home", home_crest, state.primary_progress, opacity=state.opacity)
-        self._draw_crest(layer, draw, "away", away_crest, state.secondary_progress, opacity=state.opacity)
+        self._draw_crest(
+            layer, draw, "home", home_crest, state.primary_progress, state.effects, opacity=state.opacity
+        )
+        self._draw_crest(
+            layer, draw, "away", away_crest, state.secondary_progress, state.effects, opacity=state.opacity
+        )
         rows = (
             ("home", home, Bounds(112, 800, 468, 1030), state.primary_progress),
             ("versus", "VS", Bounds(470, 705, 610, 920), state.secondary_progress),
@@ -332,8 +491,8 @@ class FrameRenderer:
                 fitted,
                 color,
                 opacity=state.opacity * progress,
-                dx=state.translate_x + direction * (1 - progress) * 30,
-                dy=state.translate_y,
+                dx=state.translate_x + text_x + direction * (1 - progress) * 30,
+                dy=state.translate_y + text_y,
                 spacing=12,
             )
         context = self._fit(
@@ -350,11 +509,13 @@ class FrameRenderer:
             context,
             COLORS.text_secondary,
             opacity=state.opacity * state.accent_progress,
-            dy=state.translate_y + (1 - state.accent_progress) * 16,
+            dx=text_x,
+            dy=state.translate_y + text_y + (1 - state.accent_progress) * 16,
         )
 
     def _draw_signal(self, layer, draw, scene, state, *, primary):
         self._eyebrow(draw, scene, state)
+        text_x, text_y = state.effects.text_offset
         crest_bounds = {
             "home": (Bounds(450, 410, 630, 590),),
             "away": (Bounds(450, 410, 630, 590),),
@@ -362,7 +523,9 @@ class FrameRenderer:
         }[scene.crest_role]
         roles = (scene.crest_role,) if scene.crest_role in ("home", "away") else ("home", "away")
         for role, bounds in zip(roles, crest_bounds):
-            self._draw_crest(layer, draw, role, bounds, state.primary_progress, opacity=state.opacity)
+            self._draw_crest(
+                layer, draw, role, bounds, state.primary_progress, state.effects, opacity=state.opacity
+            )
         headline = self._fit(
             scene,
             "headline" if primary else "supporting",
@@ -378,15 +541,15 @@ class FrameRenderer:
             headline,
             COLORS.text_primary,
             opacity=state.opacity * state.secondary_progress,
-            dx=state.translate_x,
-            dy=state.translate_y + (1 - state.secondary_progress) * 30,
+            dx=state.translate_x + text_x,
+            dy=state.translate_y + text_y + (1 - state.secondary_progress) * 30,
             spacing=20,
         )
         probability_font = self._font(TYPOGRAPHY.probability if primary else 126)
         percentage = f"{state.displayed_percentage}%"
         width = draw.textlength(percentage, font=probability_font)
         draw.text(
-            ((FRAME_WIDTH - width) / 2 + state.translate_x, 1060 + state.translate_y),
+            ((FRAME_WIDTH - width) / 2 + state.translate_x + text_x, 1060 + state.translate_y + text_y),
             percentage,
             font=probability_font,
             fill=_rgba(
@@ -397,7 +560,7 @@ class FrameRenderer:
         metric_font = self._font(TYPOGRAPHY.metric)
         metric_width = draw.textlength(scene.body, font=metric_font)
         draw.text(
-            ((FRAME_WIDTH - metric_width) / 2, 1260 + state.translate_y),
+            ((FRAME_WIDTH - metric_width) / 2 + text_x, 1260 + state.translate_y + text_y),
             scene.body,
             font=metric_font,
             fill=_rgba(COLORS.text_secondary, state.opacity * state.body_progress),
@@ -406,9 +569,9 @@ class FrameRenderer:
         draw.rounded_rectangle(
             (
                 bar_left,
-                bar_top + state.translate_y,
+                bar_top + state.translate_y + text_y,
                 bar_left + bar_width,
-                bar_top + bar_height + state.translate_y,
+                bar_top + bar_height + state.translate_y + text_y,
             ),
             radius=19,
             fill=_rgba(COLORS.surface_elevated, state.opacity),
@@ -418,17 +581,18 @@ class FrameRenderer:
             draw.rounded_rectangle(
                 (
                     bar_left,
-                    bar_top + state.translate_y,
+                    bar_top + state.translate_y + text_y,
                     bar_left + filled,
-                    bar_top + bar_height + state.translate_y,
+                    bar_top + bar_height + state.translate_y + text_y,
                 ),
                 radius=min(19, filled // 2),
                 fill=_rgba(COLORS.accent_primary if primary else COLORS.accent_secondary, state.opacity),
             )
-        self._draw_ball(draw, state.accent_progress, state.opacity * 0.82)
+        self._draw_ball(draw, state)
 
     def _draw_context_or_cta(self, draw, scene, state, *, cta):
         self._eyebrow(draw, scene, state)
+        text_x, text_y = state.effects.text_offset
         role = "cta" if cta else "body"
         fitted = self._fit(
             scene,
@@ -445,14 +609,15 @@ class FrameRenderer:
             fitted,
             COLORS.text_primary,
             opacity=state.opacity * state.secondary_progress,
-            dy=state.translate_y + (1 - state.secondary_progress) * 28,
+            dx=text_x,
+            dy=state.translate_y + text_y + (1 - state.secondary_progress) * 28,
             spacing=20,
         )
         accent_width = round((420 if cta else 260) * state.accent_progress)
         if accent_width:
             left = (FRAME_WIDTH - accent_width) / 2
             draw.rounded_rectangle(
-                (left, 1230 + state.translate_y, left + accent_width, 1244 + state.translate_y),
+                (left, 1230 + state.translate_y + text_y, left + accent_width, 1244 + state.translate_y + text_y),
                 radius=7,
                 fill=_rgba(COLORS.accent_primary, state.opacity),
             )
@@ -471,24 +636,33 @@ class FrameRenderer:
                 body,
                 COLORS.text_secondary,
                 opacity=state.opacity * state.body_progress,
-                dy=state.translate_y,
+                dx=text_x,
+                dy=state.translate_y + text_y,
             )
 
     def render(self, scene, state, output_path):
-        image = self.background.convert("RGBA")
-        layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
-        draw = ImageDraw.Draw(layer)
-        self._wordmark(draw)
-        self._card(draw, state)
+        image = self._compose_background(state)
+        surface_layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        surface_draw = ImageDraw.Draw(surface_layer)
+        self._wordmark(surface_draw)
+        self._card(surface_draw, state)
+
+        effects_layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        effects_draw = ImageDraw.Draw(effects_layer)
+        self._draw_card_effects(effects_draw, state)
+        self._draw_transition(effects_draw, state)
+
+        content_layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(content_layer)
 
         if scene.scene_type == SceneType.BRAND_INTRO:
             self._draw_brand(draw, scene, state)
         elif scene.scene_type == SceneType.MATCH_TITLE:
-            self._draw_match(layer, draw, scene, state)
+            self._draw_match(content_layer, draw, scene, state)
         elif scene.scene_type == SceneType.PRIMARY_SIGNAL:
-            self._draw_signal(layer, draw, scene, state, primary=True)
+            self._draw_signal(content_layer, draw, scene, state, primary=True)
         elif scene.scene_type == SceneType.SUPPORTING_SIGNAL:
-            self._draw_signal(layer, draw, scene, state, primary=False)
+            self._draw_signal(content_layer, draw, scene, state, primary=False)
         elif scene.scene_type == SceneType.MATCH_CONTEXT:
             self._draw_context_or_cta(draw, scene, state, cta=False)
         elif scene.scene_type == SceneType.CTA:
@@ -503,7 +677,9 @@ class FrameRenderer:
             font=footer_font,
             fill=_rgba(COLORS.text_secondary, 0.72),
         )
-        image = Image.alpha_composite(image, layer).convert("RGB")
+        image = Image.alpha_composite(image, surface_layer)
+        image = Image.alpha_composite(image, effects_layer)
+        image = Image.alpha_composite(image, content_layer).convert("RGB")
         output = Path(output_path)
         image.save(output, format="PNG", optimize=False, compress_level=3)
         return output

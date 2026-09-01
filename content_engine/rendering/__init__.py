@@ -12,9 +12,14 @@ from content_engine.rendering.models import (
 )
 from content_engine.rendering.motion import (
     FrameTime,
+    SceneEffectsState,
     SceneMotionState,
+    ball_position,
+    final_state_start_ms,
     frame_time,
     motion_state,
+    readable_hold_ms,
+    tactical_dot_positions,
     total_frame_count,
 )
 from content_engine.rendering.renderer import (
@@ -41,13 +46,18 @@ __all__ = [
     "Scene",
     "SceneType",
     "SceneMotionState",
+    "SceneEffectsState",
     "Timeline",
     "build_timeline",
     "RenderPresentationContext",
     "format_kickoff",
+    "ball_position",
+    "final_state_start_ms",
     "frame_time",
     "motion_state",
+    "readable_hold_ms",
     "render_vertical_video",
     "validate_content_item",
     "total_frame_count",
+    "tactical_dot_positions",
 ]

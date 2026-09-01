@@ -219,7 +219,7 @@ READY ContentItem (content.v1, exact source snapshot pinned)
         ↓
 Canonical Team → TeamCrestAsset → Render Asset Resolution
         ↓
-Magicscore Vertical Renderer (fc005b.v1)
+Magicscore Vertical Renderer (fc005c.v1)
         ↓
 ContentRender + validated MP4 artifact
         ↓

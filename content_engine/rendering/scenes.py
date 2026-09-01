@@ -1,14 +1,16 @@
-"""Pure deterministic construction of the FC-005B scene timeline."""
+"""Pure deterministic construction of the FC-005C readable scene timeline."""
 
 from content_engine.rendering.models import RenderContent, Scene, SceneType, Timeline
 
 
-BRAND_IMPACT_MS = 800
-MATCH_IDENTITY_MS = 2400
-PRIMARY_FOCUS_MS = 3200
-SUPPORTING_FOCUS_MS = 2400
-MATCH_CONTEXT_MS = 2600
-CTA_CLOSE_MS = 1800
+# All scene durations are semantic, integer-frame-aligned tokens at 30 fps.
+# The standard two-supporting-signal profile is exactly 20.4 seconds.
+BRAND_IMPACT_MS = 1500
+MATCH_IDENTITY_MS = 3800
+PRIMARY_FOCUS_MS = 5000
+SUPPORTING_FOCUS_MS = 3800
+MATCH_CONTEXT_MS = 3600
+CTA_CLOSE_MS = 2500
 
 
 def build_timeline(content):

@@ -1,4 +1,4 @@
-"""Application orchestration for one audited FC-005B motion render attempt."""
+"""Application orchestration for one audited FC-005C motion render attempt."""
 
 from datetime import datetime
 import hashlib
@@ -22,7 +22,7 @@ from content_engine.services.renders import create_render_attempt
 
 
 RENDERER_NAME = "magicscore_vertical"
-RENDERER_VERSION = "fc005b.v1"
+RENDERER_VERSION = "fc005c.v1"
 MAX_ERROR_LENGTH = 500
 
 

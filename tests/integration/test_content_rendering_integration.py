@@ -1,4 +1,4 @@
-"""Opt-in FC-005B asset-layer render; excluded from the normal safe suite."""
+"""Opt-in FC-005C motion-effects render; excluded from the normal safe suite."""
 
 from datetime import datetime, timezone
 from pathlib import Path
@@ -72,7 +72,7 @@ class RealVerticalRenderTests(TestCase):
             home_asset = register_team_crest(
                 team=home,
                 source_path=home_source,
-                source_name="fc005b-synthetic-demo",
+                source_name="fc005c-synthetic-demo",
                 source_reference="procedurally generated NC shield",
                 usage_approved=True,
                 asset_root=asset_root,
@@ -80,7 +80,7 @@ class RealVerticalRenderTests(TestCase):
             away_asset = register_team_crest(
                 team=away,
                 source_path=away_source,
-                source_name="fc005b-synthetic-demo",
+                source_name="fc005c-synthetic-demo",
                 source_reference="procedurally generated SU shield",
                 usage_approved=True,
                 asset_root=asset_root,
@@ -98,7 +98,7 @@ class RealVerticalRenderTests(TestCase):
                 team="North City",
             )
             item = ContentItem.objects.create(
-                content_key="integration:fc005b:synthetic",
+                content_key="integration:fc005c:synthetic",
                 content_type=ContentItem.ContentType.PREDICTION_OF_DAY,
                 status=ContentItem.Status.READY,
                 primary_match=match,
@@ -110,7 +110,7 @@ class RealVerticalRenderTests(TestCase):
             )
             render = render_vertical_video(
                 item,
-                render_key="render:integration:fc005b:1",
+                render_key="render:integration:fc005c:1",
                 artifact_root=root,
                 asset_root=asset_root,
                 now=datetime(2026, 9, 1, tzinfo=timezone.utc),
@@ -121,20 +121,20 @@ class RealVerticalRenderTests(TestCase):
             self.assertEqual(metadata.codec, "h264")
             self.assertAlmostEqual(metadata.fps, 30.0, places=2)
             self.assertEqual(metadata.pixel_format, "yuv420p")
-            self.assertEqual(metadata.duration_ms, 13000)
+            self.assertEqual(metadata.duration_ms, 20400)
             self.assertEqual(metadata.audio_stream_count, 0)
             self.assertEqual(render.artifact_sha256, sha256_file(artifact))
             demo = (
                 Path(__file__).resolve().parents[2]
-                / "artifacts/content/demo/fc005b-football-visual-demo.mp4"
+                / "artifacts/content/demo/fc005c-motion-effects-demo.mp4"
             )
             demo.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(artifact, demo)
             print(
-                "FC005B_REAL_RENDER "
+                "FC005C_REAL_RENDER "
                 f"resolution={metadata.width}x{metadata.height} "
                 f"codec={metadata.codec} pixel_format={metadata.pixel_format} "
-                f"fps={metadata.fps:g} timeline_ms=13000 duration_ms={metadata.duration_ms} "
+                f"fps={metadata.fps:g} timeline_ms=20400 duration_ms={metadata.duration_ms} "
                 f"audio_streams={metadata.audio_stream_count} "
                 f"sha256={render.artifact_sha256} file_size={artifact.stat().st_size} "
                 f"home_crest_sha256={home_asset.artifact_sha256} "
