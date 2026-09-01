@@ -217,7 +217,9 @@ Deterministic Structured Generator (fc003.v1)
         ↓
 READY ContentItem (content.v1, exact source snapshot pinned)
         ↓
-Magicscore Vertical Renderer (fc004.v1)
+Canonical Team → TeamCrestAsset → Render Asset Resolution
+        ↓
+Magicscore Vertical Renderer (fc005b.v1)
         ↓
 ContentRender + validated MP4 artifact
         ↓

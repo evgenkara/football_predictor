@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from enum import Enum
 
+from content_engine.assets.models import RenderAssetBundle, RenderCrestAsset
+
 
 class SceneType(str, Enum):
     BRAND_INTRO = "brand_intro"
@@ -19,12 +21,16 @@ class RenderMatch:
     away_team: str
     tournament: str
     kickoff_at: str
+    kickoff_display: str = ""
+    home_team_id: int | None = None
+    away_team_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class RenderSignal:
     label: str
     probability: float
+    team: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +55,7 @@ class Scene:
     headline: str
     body: str = ""
     probability: float | None = None
+    crest_role: str = "both"
 
     @property
     def end_ms(self):

@@ -1,14 +1,14 @@
-"""Pure deterministic construction of the FC-004 scene timeline."""
+"""Pure deterministic construction of the FC-005B scene timeline."""
 
 from content_engine.rendering.models import RenderContent, Scene, SceneType, Timeline
 
 
-INTRO_MS = 3000
-MATCH_MS = 4000
-PRIMARY_MS = 4000
-SUPPORT_MS = 3000
-CONTEXT_MS = 5000
-CTA_MS = 4000
+BRAND_IMPACT_MS = 800
+MATCH_IDENTITY_MS = 2400
+PRIMARY_FOCUS_MS = 3200
+SUPPORTING_FOCUS_MS = 2400
+MATCH_CONTEXT_MS = 2600
+CTA_CLOSE_MS = 1800
 
 
 def build_timeline(content):
@@ -16,15 +16,16 @@ def build_timeline(content):
         raise TypeError("RenderContent is required.")
 
     specs = [
-        (SceneType.BRAND_INTRO, "brand-intro", "MAGICSCORE", content.hook, "", None, INTRO_MS),
+        (SceneType.BRAND_INTRO, "brand-intro", "MAGICSCORE", content.hook, "", None, BRAND_IMPACT_MS, "both"),
         (
             SceneType.MATCH_TITLE,
             "match-title",
             content.match.tournament.upper(),
             f"{content.match.home_team}\nvs\n{content.match.away_team}",
-            content.match.kickoff_at,
+            content.match.kickoff_display or content.match.kickoff_at,
             None,
-            MATCH_MS,
+            MATCH_IDENTITY_MS,
+            "both",
         ),
     ]
     if content.signals:
@@ -37,7 +38,8 @@ def build_timeline(content):
                 primary.label,
                 "MODEL PROBABILITY",
                 primary.probability,
-                PRIMARY_MS,
+                PRIMARY_FOCUS_MS,
+                _crest_role(primary.team, content),
             )
         )
         for index, signal in enumerate(content.signals[1:3], start=1):
@@ -49,7 +51,8 @@ def build_timeline(content):
                     signal.label,
                     "MODEL PROBABILITY",
                     signal.probability,
-                    SUPPORT_MS,
+                    SUPPORTING_FOCUS_MS,
+                    _crest_role(signal.team, content),
                 )
             )
     else:
@@ -61,14 +64,15 @@ def build_timeline(content):
                 content.context,
                 content.match.tournament,
                 None,
-                CONTEXT_MS,
+                MATCH_CONTEXT_MS,
+                "both",
             )
         )
-    specs.append((SceneType.CTA, "cta", "MAGICSCORE", content.cta, "", None, CTA_MS))
+    specs.append((SceneType.CTA, "cta", "MAGICSCORE", content.cta, "", None, CTA_CLOSE_MS, "both"))
 
     scenes = []
     start_ms = 0
-    for scene_type, key, eyebrow, headline, body, probability, duration_ms in specs:
+    for scene_type, key, eyebrow, headline, body, probability, duration_ms, crest_role in specs:
         scenes.append(
             Scene(
                 key=key,
@@ -79,7 +83,18 @@ def build_timeline(content):
                 headline=headline,
                 body=body,
                 probability=probability,
+                crest_role=crest_role,
             )
         )
         start_ms += duration_ms
     return Timeline(tuple(scenes))
+
+
+def _crest_role(team, content):
+    """Use only structured signal metadata; never infer association from label text."""
+
+    if team == content.match.home_team:
+        return "home"
+    if team == content.match.away_team:
+        return "away"
+    return "both"

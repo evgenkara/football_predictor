@@ -4,6 +4,11 @@ import math
 
 from content_engine.models import CONTENT_PAYLOAD_VERSION, ContentItem
 from content_engine.rendering.models import RenderContent, RenderMatch, RenderSignal
+from content_engine.rendering.presentation import (
+    PresentationError,
+    RenderPresentationContext,
+    format_kickoff,
+)
 
 
 class RenderInputError(Exception):
@@ -34,7 +39,15 @@ def _probability(value):
     return float(value)
 
 
-def validate_content_item(content_item):
+def _optional_team_id(value, name):
+    if value is None:
+        return None
+    if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+        raise RenderInputError(f"{name} must be a positive canonical ID.")
+    return value
+
+
+def validate_content_item(content_item, *, presentation_context=None):
     """Return only the presentation data needed downstream by the renderer."""
 
     if not isinstance(content_item, ContentItem) or content_item.pk is None:
@@ -57,11 +70,22 @@ def validate_content_item(content_item):
     _text(generator.get("version"), "generator.version")
 
     match = _object(payload.get("match"), "match")
+    kickoff_at = _text(match.get("kickoff_at"), "match.kickoff_at")
+    try:
+        kickoff_display = format_kickoff(
+            kickoff_at,
+            presentation_context or RenderPresentationContext(),
+        )
+    except PresentationError as exc:
+        raise RenderInputError(str(exc)) from exc
     render_match = RenderMatch(
         home_team=_text(match.get("home_team"), "match.home_team"),
         away_team=_text(match.get("away_team"), "match.away_team"),
         tournament=_text(match.get("tournament"), "match.tournament"),
-        kickoff_at=_text(match.get("kickoff_at"), "match.kickoff_at"),
+        kickoff_at=kickoff_at,
+        kickoff_display=kickoff_display,
+        home_team_id=_optional_team_id(match.get("home_team_id"), "match.home_team_id"),
+        away_team_id=_optional_team_id(match.get("away_team_id"), "match.away_team_id"),
     )
 
     narrative = _object(payload.get("narrative"), "narrative")
@@ -92,6 +116,11 @@ def validate_content_item(content_item):
                 RenderSignal(
                     label=_text(raw_signal.get("label"), "prediction signal label"),
                     probability=_probability(raw_signal.get("probability")),
+                    team=(
+                        _text(raw_signal.get("team"), "prediction signal team")
+                        if raw_signal.get("team") is not None
+                        else None
+                    ),
                 )
             )
 

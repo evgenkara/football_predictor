@@ -2,18 +2,17 @@
 
 ## Boundary and identity
 
-FC-005 evolves the FC-004 renderer only at the presentation layer. Its input remains
-one persisted `READY` `ContentItem` whose item and structured payload versions are
-both `content.v1`. It never reconstructs or changes match selection, signal
-selection, probabilities, supporting signals, narrative text, or CTA. It imports no
-football, prediction, collector, provider, LLM, or social client.
-
-The pipeline is:
+FC-005B refines FC-005 at the presentation layer and adds resolved local crest
+inputs. Its factual input remains one persisted READY `ContentItem` whose item and
+structured payload versions are both `content.v1`. It never changes match or signal
+selection, probabilities, supporting signals, narrative text, or CTA.
 
 ```text
 content.v1
-    ↓ validation
-immutable Scene / Timeline
+    ↓ validation + human kickoff presentation
+canonical team IDs → approved TeamCrestAsset resolution
+    ↓
+immutable Scene / Timeline + RenderAssetBundle
     ↓ pure absolute-time choreography
 SceneMotionState per frame
     ↓ local Pillow composition
@@ -23,116 +22,100 @@ silent validated MP4
 ```
 
 Every new attempt persists `renderer_name=magicscore_vertical` and
-`renderer_version=fc005.v1`. Existing `fc004.v1` attempts and artifacts remain
-historical. A caller-supplied render key is still the idempotency identity; retries
-receive a new key.
+`renderer_version=fc005b.v1`. Existing `fc004.v1` and `fc005.v1` attempts remain
+historical. The caller-supplied render key remains idempotency identity; retries use
+a new key.
+
+Both canonical crests are mandatory. High-level orchestration resolves them through
+the approved local asset layer before pure composition. The immutable
+`RenderAssetBundle` is the only crest input to frame code. Rendering never downloads
+an asset or calls a provider. See [Content Assets](CONTENT_ASSETS.md).
 
 ## Immutable timeline and absolute frame time
 
-FC-005 preserves the FC-004 scene types, ordering, and durations. A prediction-free
-Match Preview remains exactly 16 seconds. Prediction videos remain 15–21 seconds,
-depending on whether zero, one, or two supporting signals exist.
+FC-005B preserves scene types and ordering with a faster semantic timing profile:
 
-Motion never advances mutable animation state. For each frame the renderer derives:
+| Scene | Duration |
+| --- | ---: |
+| brand impact | 800 ms |
+| match identity | 2,400 ms |
+| primary signal | 3,200 ms |
+| each supporting signal | 2,400 ms |
+| match context (preview only) | 2,600 ms |
+| CTA | 1,800 ms |
 
-```text
-integer frame_index
-    ↓ timestamp_ms = frame_index × 1000 / 30
-half-open scene ownership [start_ms, end_ms)
-    ↓ scene-local timestamp
-pure SceneMotionState
-```
+A prediction-free preview lasts 7,600 ms. Prediction of the Day lasts 8,200 ms with
+only the primary signal and 13,000 ms with two supporting signals. Every duration is
+integer-frame-aligned at 30 fps; 13,000 ms produces exactly 390 frames.
 
-Frame timestamps use exact rational arithmetic. A timeline must align to the 30 fps
-frame grid; 16,000 ms therefore produces exactly 480 frames. A frame at a scene
-boundary belongs to the new scene, so no boundary frame is duplicated or omitted.
-The last valid frame timestamp is strictly less than the timeline end.
+Motion never advances mutable animation state. Each frame derives an exact rational
+timestamp from its integer index, then uses half-open scene ownership
+`[start_ms, end_ms)`. A boundary frame belongs to the new scene and the final valid
+frame is strictly before the timeline end.
 
-## Motion tokens and easing
+## Motion and hierarchy
 
-`content_engine.rendering.motion` is the single motion configuration boundary. It
-owns semantic fast, normal, and slow durations, text and bar reveal durations,
-stagger, transition duration, transition policy, and easing roles. Durations are not
-scattered through scene composition.
+`content_engine.rendering.motion` owns semantic fast/normal/slow, reveal, stagger,
+and transition durations plus pure bounded easing roles. `SceneMotionState` contains
+opacity, translation, scale, staged progress, accent progress, probability progress,
+and deterministic whole percentage. It depends only on scene and absolute local
+time; there is no clock, randomness, particle state, shake, spin, glitch, or flash.
 
-The pure easing set is `linear`, `ease_out_cubic`, `ease_in_out_cubic`, and the
-small exit curve used by `EASE_EXIT`. Inputs must be finite numbers in `0..1`; invalid
-inputs fail explicitly. Endpoints are exact and outputs remain bounded.
+The first 800 ms combines MAGICSCORE, hook, accent sweep, pitch geometry, and a small
+procedural football trajectory. The match scene immediately stages large untinted
+home and away crests with restrained 0.88→1.0 scale, opacity, and vertical entrance,
+then team names, VS, competition, and kickoff. Slide/fade, emphasis rise, and pitch
+line/ball movement increase energy while retaining readable holds.
 
-`SceneMotionState` contains opacity, translation, scale, staged element progress,
-accent progress, the current probability bar value, and the current whole-number
-percentage. It depends only on the immutable scene and its absolute local time.
-There is no clock, randomness, particle generator, or global mutable cache.
+The probability animation is presentation-only. Current bar value is stored payload
+probability multiplied by eased reveal; it cannot exceed the payload value and ends
+exactly at it. Whole percentage uses deterministic half-up rounding.
 
-## Choreography and hierarchy
+## Visual system and football language
 
-Transitions are restrained and deterministic by `SceneType`:
+`content_engine.rendering.design` owns an energetic dark-first palette: deep navy,
+brighter elevated blue surfaces, cool white, electric cyan/aqua, vivid violet, and
+restrained football green. Semantic text roles preserve primary > supporting >
+context hierarchy and high contrast.
 
-| Scene | Transition / emphasis |
-| --- | --- |
-| brand intro | slide-up and fade |
-| match title | soft lateral |
-| primary signal | emphasis rise |
-| supporting signal | softer lateral |
-| match context | slide-up and fade |
-| CTA | understated fade/rise |
+Procedural composition includes touchlines, halfway line, center circle, penalty
+areas, goal geometry, corner arcs, tactical/data grid, elevated surfaces, shadows,
+accents, and a minimal football with trajectory. Crests preserve original RGBA
+colors and aspect ratio inside restrained surface containers. There is no broadcast
+footage, stock imagery, team photography, or browser rendering.
 
-The brand intro reveals the runtime `MAGICSCORE` wordmark with a short upward move,
-opacity, an expanding accent line, and the stored hook. The match scene stages the
-home team, divider, away team, and stored tournament/kickoff context in sequence.
-The primary signal stages market eyebrow, signal label, large percentage, metric
-label, and probability bar. Supporting signals use smaller typography and a calmer
-accent so the hierarchy remains primary > supporting > context. The CTA card rises
-and fades, then reveals its accent and stored CTA text without bounce or flash.
+Team-specific signals use one smaller crest only when structured signal `team`
+exactly matches a match team. Neutral or insufficiently structured markets show
+both; label text is never parsed to guess association.
 
-The animated probability bar is presentation only. Its current value is
-`payload_probability × eased_reveal` and can never exceed the stored probability.
-Its completed width is derived directly from the original decimal. The optional
-whole percentage count-up never exceeds, and finishes exactly at, the existing
-deterministic half-up `probability_percentage()` value.
+Text is measured, wrapped, and reduced within the global vertical-social safe frame.
+Crests, team names, probability, CTA, and their small entrance transforms remain in
+that safe region.
 
-## Visual system, typography, and safe zones
+## Kickoff presentation context
 
-`content_engine.rendering.design` owns dark-first color roles and semantic
-typography roles for brand, eyebrow, headline, team, probability, metric,
-supporting, body, CTA, and footer. Composition adds only local procedural depth:
-dark gradient bands, low-contrast pitch/data geometry, elevated surfaces, soft
-borders, shadows, and accent lines. There are no external images, logos, stock
-assets, footage, or browser rendering.
+Canonical timezone-aware ISO kickoff remains unchanged in `content.v1`. Rendering
+uses `RenderPresentationContext(timezone="UTC")` by default and `zoneinfo.ZoneInfo`
+for an explicitly supplied IANA timezone. Video text is concise and unambiguous:
+`1 Sep • 18:30 UTC`, or `1 Sep • 21:30 Kyiv` with `Europe/Kyiv`. Raw ISO, numeric-only
+dates, raw offsets, machine/venue timezone inference, and relative words such as
+“tonight” are excluded.
 
-Text is measured, wrapped, and reduced inside role-specific bounds. Long team,
-tournament, and market labels use the same fitting system while motion offsets stay
-inside the global vertical-social safe frame. Entrance transforms are small local
-translations; settled text never escapes its safe layout box.
+## Frames, media validation, and artifacts
 
-## Frame generation and performance
+FC-005B generates every 1080×1920 frame at 30 fps. One render-local `FrameRenderer`
+caches the procedural background, decoded crests, fonts, and fitted layout; no
+mutable state crosses attempts. Frames use an OS temporary directory removed on
+success or failure. Ordinary outputs retain the relative
+`artifacts/content/renders/YYYY/MM/` contract; review demos are copied to the
+Git-ignored `artifacts/content/demo/` directory.
 
-FC-005 deliberately generates the complete 30 fps sequence. This is simpler and
-more auditable than mixing static holds with transition fragments, and it gives each
-frame one exact timeline identity. A 16–21 second video creates 480–630 temporary
-PNGs. One render-call-local `FrameRenderer` caches the procedural background, font
-objects, and fitted text/layout results. It performs no repeated font discovery per
-frame and exposes no global mutable cache.
+The media boundary uses argument-list subprocess calls, `shell=False`, bounded
+timeouts, disabled interactive input, local-file protocol whitelist, fixed frame
+names, and an exact frame limit. FFmpeg emits silent H.264, 1080×1920, 30 fps,
+`yuv420p` MP4. ffprobe validates dimensions, codec, rate, pixel format, zero audio,
+and duration within the existing 2 ms tolerance. Metadata and streaming SHA-256 are
+persisted only after validation; failure removes partial output and leaves the item
+rerenderable.
 
-The sequence lives in an operating-system temporary directory and is removed on
-success or failure. Only the MP4 artifact remains. Human-review demos are copied to
-the Git-ignored `artifacts/content/demo/` directory; ordinary render artifacts use
-the existing relative `artifacts/content/renders/YYYY/MM/` contract.
-
-## FFmpeg, duration, and validation
-
-The media boundary still uses argument-list `subprocess.run`, `shell=False`, bounded
-timeouts, disabled interactive input, a local-file protocol whitelist, fixed local
-PNG naming, and no arbitrary command fragments. The encoder consumes the consecutive
-`frame-%06d.png` sequence, supplies an exact frame limit, and emits H.264,
-1080×1920, 30 fps, `yuv420p`, silent MP4. It never adds a duplicated final hold
-frame.
-
-ffprobe validation requires the exact dimensions, codec, frame rate, pixel format,
-zero audio streams, and duration equal to the immutable timeline within a 2 ms probe
-tolerance. The renderer persists the probed duration and streaming SHA-256 only
-after all validation succeeds. Failure removes partial output and leaves the item
-safely rerenderable.
-
-FC-005 still contains no audio, TTS, music, sound effects, or word-timed captions.
-Those concerns remain reserved for FC-006 as a separate downstream layer.
+FC-005B contains no audio, TTS, music, sound effects, or word-timed captions.

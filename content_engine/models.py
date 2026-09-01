@@ -3,7 +3,7 @@ import re
 from pathlib import PurePosixPath
 
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
@@ -222,6 +222,65 @@ class ContentRender(models.Model):
         return f"{self.render_key} | {self.render_type} | {self.status}"
 
 
+class TeamCrestAsset(models.Model):
+    """One approved local crest candidate for one canonical football team."""
+
+    class Status(models.TextChoices):
+        READY = "ready", "Ready"
+        INVALID = "invalid", "Invalid"
+        UNAVAILABLE = "unavailable", "Unavailable"
+        ARCHIVED = "archived", "Archived"
+
+    team = models.OneToOneField(
+        "football.Team",
+        on_delete=models.PROTECT,
+        related_name="content_crest_asset",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.UNAVAILABLE,
+        db_index=True,
+    )
+    artifact_path = models.CharField(
+        max_length=500,
+        validators=[validate_relative_artifact_path],
+    )
+    artifact_sha256 = models.CharField(max_length=64, validators=[validate_sha256])
+    mime_type = models.CharField(max_length=64, default="image/png")
+    width = models.PositiveIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(512)]
+    )
+    height = models.PositiveIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(512)]
+    )
+    source_name = models.CharField(max_length=255)
+    source_reference = models.CharField(max_length=500, blank=True, default="")
+    usage_approved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["team_id"]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.artifact_sha256 and self.artifact_sha256 != self.artifact_sha256.lower():
+            errors["artifact_sha256"] = "Artifact hash must use lowercase hexadecimal."
+        if self.mime_type != "image/png":
+            errors["mime_type"] = "Normalized team crests must use image/png."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"Team {self.team_id} crest | {self.status}"
+
+
 class PublicationJob(models.Model):
     """A persisted intent or attempt to publish one successful render."""
 
@@ -297,4 +356,3 @@ class PublicationJob(models.Model):
 
     def __str__(self):
         return f"{self.publication_key} | {self.platform} | {self.status}"
-

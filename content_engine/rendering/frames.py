@@ -1,10 +1,12 @@
 """Deterministic Pillow composition for FC-005 motion frames."""
 
 from decimal import Decimal, ROUND_HALF_UP
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from content_engine.assets.models import RenderAssetBundle
 from content_engine.rendering.design import (
     COLORS,
     CONTENT_BOTTOM,
@@ -40,12 +42,44 @@ def _rgba(color, opacity=1.0):
     return (*color, max(0, min(255, round(255 * opacity))))
 
 
+PITCH_BOUNDS = Bounds(44, 174, FRAME_WIDTH - 44, 1746)
+
+
+def contained_size(source_size, bounds):
+    width, height = source_size
+    if width <= 0 or height <= 0 or bounds.width <= 0 or bounds.height <= 0:
+        raise ValueError("Image and placement dimensions must be positive.")
+    scale = min(bounds.width / width, bounds.height / height)
+    return max(1, round(width * scale)), max(1, round(height * scale))
+
+
+def match_crest_placements():
+    return (
+        Bounds(142, 470, 442, 770),
+        Bounds(638, 470, 938, 770),
+    )
+
+
+def football_trajectory(progress):
+    if isinstance(progress, bool) or not isinstance(progress, (int, float)):
+        raise ValueError("Football progress must be numeric.")
+    if progress < 0 or progress > 1:
+        raise ValueError("Football progress must be in 0..1.")
+    x = 216 + 648 * float(progress)
+    y = 1510 - 92 * (4 * float(progress) * (1 - float(progress)))
+    return round(x, 3), round(y, 3)
+
+
 class FrameRenderer:
     """One-render composition cache for backgrounds, fonts, and fitted layout."""
 
-    def __init__(self):
+    def __init__(self, assets=None):
+        if assets is not None and not isinstance(assets, RenderAssetBundle):
+            raise TypeError("assets must be a RenderAssetBundle.")
         self.fonts = FontBook()
         self._fits = {}
+        self.assets = assets
+        self._crest_images = {}
         self.background = self._build_background()
 
     def _build_background(self):
@@ -53,7 +87,7 @@ class FrameRenderer:
         draw = ImageDraw.Draw(image)
         # Banded interpolation avoids per-pixel Python work while remaining deterministic.
         bands = 120
-        target = (13, 23, 39)
+        target = (17, 50, 86)
         for index in range(bands):
             ratio = index / (bands - 1)
             color = tuple(
@@ -66,14 +100,84 @@ class FrameRenderer:
 
         # Low-contrast procedural pitch/data motif, always behind readable content.
         motif = COLORS.grid
-        draw.rounded_rectangle((44, 174, FRAME_WIDTH - 44, 1746), radius=72, outline=motif, width=3)
-        draw.line((44, 960, FRAME_WIDTH - 44, 960), fill=motif, width=3)
-        draw.ellipse((364, 784, 716, 1136), outline=motif, width=3)
+        draw.rounded_rectangle(
+            (PITCH_BOUNDS.left, PITCH_BOUNDS.top, PITCH_BOUNDS.right, PITCH_BOUNDS.bottom),
+            radius=72,
+            outline=motif,
+            width=4,
+        )
+        draw.line((44, 960, FRAME_WIDTH - 44, 960), fill=motif, width=4)
+        draw.ellipse((350, 770, 730, 1150), outline=motif, width=4)
+        draw.ellipse((531, 951, 549, 969), fill=COLORS.football_green)
+        # Penalty areas and goals make the field read as football at a glance.
+        draw.rounded_rectangle((285, 174, 795, 420), radius=20, outline=motif, width=4)
+        draw.rectangle((405, 174, 675, 268), outline=motif, width=4)
+        draw.arc((430, 330, 650, 550), 15, 165, fill=motif, width=4)
+        draw.rounded_rectangle((285, 1500, 795, 1746), radius=20, outline=motif, width=4)
+        draw.rectangle((405, 1652, 675, 1746), outline=motif, width=4)
+        draw.arc((430, 1370, 650, 1590), 195, 345, fill=motif, width=4)
+        draw.arc((24, 154, 170, 300), 0, 90, fill=motif, width=3)
+        draw.arc((910, 154, 1056, 300), 90, 180, fill=motif, width=3)
         for x in range(148, FRAME_WIDTH, 196):
             draw.line((x, 174, x, 1746), fill=(18, 34, 54), width=1)
         for y in range(306, 1746, 164):
             draw.line((44, y, FRAME_WIDTH - 44, y), fill=(18, 34, 54), width=1)
         return image
+
+    def _crest_source(self, role):
+        if self.assets is None:
+            return None
+        asset = self.assets.home_crest if role == "home" else self.assets.away_crest
+        if role not in self._crest_images:
+            with Image.open(asset.path) as source:
+                source.load()
+                self._crest_images[role] = source.convert("RGBA")
+        return self._crest_images[role]
+
+    def _draw_crest(self, layer, draw, role, bounds, progress, *, opacity=1.0):
+        source = self._crest_source(role)
+        if source is None:
+            return
+        progress = max(0.0, min(1.0, float(progress)))
+        scale = 0.88 + 0.12 * progress
+        target = Bounds(
+            bounds.left + round(bounds.width * (1 - scale) / 2),
+            bounds.top + round(bounds.height * (1 - scale) / 2 + (1 - progress) * 18),
+            bounds.right - round(bounds.width * (1 - scale) / 2),
+            bounds.bottom - round(bounds.height * (1 - scale) / 2) + round((1 - progress) * 18),
+        )
+        draw.ellipse(
+            (target.left - 22, target.top - 22, target.right + 22, target.bottom + 22),
+            fill=_rgba(COLORS.surface_elevated, opacity * progress * 0.82),
+            outline=_rgba(COLORS.highlight, opacity * progress * 0.28),
+            width=3,
+        )
+        size = contained_size(source.size, target)
+        crest = source.resize(size, Image.Resampling.LANCZOS)
+        alpha = crest.getchannel("A").point(lambda value: round(value * opacity * progress))
+        crest.putalpha(alpha)
+        position = (
+            target.left + (target.width - size[0]) // 2,
+            target.top + (target.height - size[1]) // 2,
+        )
+        layer.alpha_composite(crest, position)
+
+    def _draw_ball(self, draw, progress, opacity):
+        x, y = football_trajectory(progress)
+        radius = 28
+        trail = _rgba(COLORS.accent_primary, opacity * 0.32)
+        draw.line((216, 1510, x, y), fill=trail, width=5)
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=_rgba(COLORS.highlight, opacity))
+        points = tuple(
+            (
+                x + 10 * math.cos(-math.pi / 2 + index * 2 * math.pi / 5),
+                y + 10 * math.sin(-math.pi / 2 + index * 2 * math.pi / 5),
+            )
+            for index in range(5)
+        )
+        draw.polygon(points, fill=_rgba(COLORS.background, opacity))
+        for px, py in points:
+            draw.line((px, py, x + (px - x) * 2.1, y + (py - y) * 2.1), fill=_rgba(COLORS.background, opacity), width=3)
 
     def _font(self, size):
         return self.fonts.load(size)
@@ -195,16 +299,20 @@ class FrameRenderer:
             dy=state.translate_y + (1 - state.body_progress) * 20,
             spacing=14,
         )
+        self._draw_ball(draw, state.accent_progress, state.opacity)
 
-    def _draw_match(self, draw, scene, state):
+    def _draw_match(self, layer, draw, scene, state):
         self._eyebrow(draw, scene, state)
         parts = scene.headline.splitlines()
         home = parts[0] if parts else scene.headline
         away = parts[-1] if len(parts) > 1 else ""
+        home_crest, away_crest = match_crest_placements()
+        self._draw_crest(layer, draw, "home", home_crest, state.primary_progress, opacity=state.opacity)
+        self._draw_crest(layer, draw, "away", away_crest, state.secondary_progress, opacity=state.opacity)
         rows = (
-            ("home", home, Bounds(SIDE_SAFE + 74, 470, FRAME_WIDTH - SIDE_SAFE - 74, 760), state.primary_progress),
-            ("versus", "VS", Bounds(SIDE_SAFE + 74, 760, FRAME_WIDTH - SIDE_SAFE - 74, 900), state.secondary_progress),
-            ("away", away, Bounds(SIDE_SAFE + 74, 900, FRAME_WIDTH - SIDE_SAFE - 74, 1190), state.body_progress),
+            ("home", home, Bounds(112, 800, 468, 1030), state.primary_progress),
+            ("versus", "VS", Bounds(470, 705, 610, 920), state.secondary_progress),
+            ("away", away, Bounds(612, 800, 968, 1030), state.body_progress),
         )
         for role, text, bounds, progress in rows:
             fitted = self._fit(
@@ -212,8 +320,8 @@ class FrameRenderer:
                 role,
                 text,
                 bounds,
-                max_size=TYPOGRAPHY.team if role != "versus" else TYPOGRAPHY.metric,
-                min_size=32,
+                max_size=64 if role != "versus" else 42,
+                min_size=28,
                 max_lines=3,
                 spacing=12,
             )
@@ -232,7 +340,7 @@ class FrameRenderer:
             scene,
             "metric",
             scene.body,
-            Bounds(SIDE_SAFE + 100, 1230, FRAME_WIDTH - SIDE_SAFE - 100, 1410),
+            Bounds(SIDE_SAFE + 100, 1110, FRAME_WIDTH - SIDE_SAFE - 100, 1280),
             max_size=TYPOGRAPHY.metric,
             min_size=26,
             max_lines=3,
@@ -245,13 +353,21 @@ class FrameRenderer:
             dy=state.translate_y + (1 - state.accent_progress) * 16,
         )
 
-    def _draw_signal(self, draw, scene, state, *, primary):
+    def _draw_signal(self, layer, draw, scene, state, *, primary):
         self._eyebrow(draw, scene, state)
+        crest_bounds = {
+            "home": (Bounds(450, 410, 630, 590),),
+            "away": (Bounds(450, 410, 630, 590),),
+            "both": (Bounds(315, 410, 495, 590), Bounds(585, 410, 765, 590)),
+        }[scene.crest_role]
+        roles = (scene.crest_role,) if scene.crest_role in ("home", "away") else ("home", "away")
+        for role, bounds in zip(roles, crest_bounds):
+            self._draw_crest(layer, draw, role, bounds, state.primary_progress, opacity=state.opacity)
         headline = self._fit(
             scene,
             "headline" if primary else "supporting",
             scene.headline,
-            Bounds(SIDE_SAFE + 74, 450, FRAME_WIDTH - SIDE_SAFE - 74, 970),
+            Bounds(SIDE_SAFE + 74, 630, FRAME_WIDTH - SIDE_SAFE - 74, 990),
             max_size=TYPOGRAPHY.headline if primary else TYPOGRAPHY.supporting,
             min_size=36,
             max_lines=6,
@@ -309,6 +425,7 @@ class FrameRenderer:
                 radius=min(19, filled // 2),
                 fill=_rgba(COLORS.accent_primary if primary else COLORS.accent_secondary, state.opacity),
             )
+        self._draw_ball(draw, state.accent_progress, state.opacity * 0.82)
 
     def _draw_context_or_cta(self, draw, scene, state, *, cta):
         self._eyebrow(draw, scene, state)
@@ -367,11 +484,11 @@ class FrameRenderer:
         if scene.scene_type == SceneType.BRAND_INTRO:
             self._draw_brand(draw, scene, state)
         elif scene.scene_type == SceneType.MATCH_TITLE:
-            self._draw_match(draw, scene, state)
+            self._draw_match(layer, draw, scene, state)
         elif scene.scene_type == SceneType.PRIMARY_SIGNAL:
-            self._draw_signal(draw, scene, state, primary=True)
+            self._draw_signal(layer, draw, scene, state, primary=True)
         elif scene.scene_type == SceneType.SUPPORTING_SIGNAL:
-            self._draw_signal(draw, scene, state, primary=False)
+            self._draw_signal(layer, draw, scene, state, primary=False)
         elif scene.scene_type == SceneType.MATCH_CONTEXT:
             self._draw_context_or_cta(draw, scene, state, cta=False)
         elif scene.scene_type == SceneType.CTA:
@@ -392,19 +509,19 @@ class FrameRenderer:
         return output
 
 
-def render_scene_frame(scene, output_path, *, state=None):
+def render_scene_frame(scene, output_path, *, state=None, assets=None):
     """Render one standalone scene frame, retained as a small test/debug boundary."""
 
     if state is None:
         stable_ms = min(scene.duration_ms, 2000)
         state = motion_state(scene, stable_ms)
-    return FrameRenderer().render(scene, state, output_path)
+    return FrameRenderer(assets=assets).render(scene, state, output_path)
 
 
-def render_timeline_frames(timeline, workspace, *, fps=30):
+def render_timeline_frames(timeline, workspace, *, fps=30, assets=None):
     workspace = Path(workspace)
     workspace.mkdir(parents=True, exist_ok=True)
-    renderer = FrameRenderer()
+    renderer = FrameRenderer(assets=assets)
     frames = []
     for frame_index in range(total_frame_count(timeline, fps=fps)):
         timing = frame_time(timeline, frame_index, fps=fps)

@@ -2,6 +2,8 @@
 
 from content_engine.rendering.models import (
     RenderContent,
+    RenderAssetBundle,
+    RenderCrestAsset,
     RenderMatch,
     RenderSignal,
     Scene,
@@ -22,12 +24,15 @@ from content_engine.rendering.renderer import (
     render_vertical_video,
 )
 from content_engine.rendering.scenes import build_timeline
+from content_engine.rendering.presentation import RenderPresentationContext, format_kickoff
 from content_engine.rendering.validation import RenderInputError, validate_content_item
 
 __all__ = [
     "RENDERER_NAME",
     "RENDERER_VERSION",
     "RenderContent",
+    "RenderAssetBundle",
+    "RenderCrestAsset",
     "RenderError",
     "RenderInputError",
     "RenderMatch",
@@ -38,6 +43,8 @@ __all__ = [
     "SceneMotionState",
     "Timeline",
     "build_timeline",
+    "RenderPresentationContext",
+    "format_kickoff",
     "frame_time",
     "motion_state",
     "render_vertical_video",

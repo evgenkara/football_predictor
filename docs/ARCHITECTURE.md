@@ -232,7 +232,9 @@ Official PredictionSnapshot
         ↓
 Content Engine
         ↓
-Vertical Motion Renderer (FC-005; content.v1 input only)
+Canonical Team → approved local TeamCrestAsset
+        ↓
+Render Asset Resolution → Vertical Motion Renderer (FC-005B; content.v1 facts)
         ↓
 ContentRender + validated MP4 artifact
         ↓
@@ -265,7 +267,7 @@ Deterministic Structured Generator (FC-003)
         ↓
 READY ContentItem with content.v1 payload
         ↓
-Magicscore Vertical Motion Renderer (FC-005)
+TeamCrestAsset resolution → Magicscore Vertical Motion Renderer (FC-005B)
         ↓
 ContentRender + silent 1080×1920 MP4
         ↓

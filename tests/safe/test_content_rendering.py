@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 from content_engine.models import ContentItem, ContentRender, PublicationJob
 from content_engine.rendering.design import (
     BOTTOM_SAFE,
+    COLORS,
     FRAME_HEIGHT,
     FRAME_WIDTH,
     SIDE_SAFE,
@@ -28,12 +29,17 @@ from content_engine.rendering.ffmpeg import (
     encode_scenes,
 )
 from content_engine.rendering.frames import (
+    PITCH_BOUNDS,
+    contained_size,
+    football_trajectory,
+    match_crest_placements,
     probability_bar_width,
     probability_percentage,
     render_scene_frame,
 )
 from content_engine.rendering.layout import Bounds, SAFE_BOUNDS, fit_text
 from content_engine.rendering.models import RenderContent, RenderMatch, RenderSignal, SceneType
+from content_engine.rendering.models import RenderAssetBundle, RenderCrestAsset
 from content_engine.rendering.motion import (
     BAR_REVEAL_MS,
     EASE_EMPHASIS,
@@ -59,6 +65,11 @@ from content_engine.rendering.renderer import (
     RenderError,
     render_vertical_video,
     sha256_file,
+)
+from content_engine.rendering.presentation import (
+    PresentationError,
+    RenderPresentationContext,
+    format_kickoff,
 )
 from content_engine.rendering.scenes import build_timeline
 from content_engine.rendering.validation import RenderInputError, validate_content_item
@@ -174,20 +185,31 @@ class TimelineTests(SimpleTestCase):
         first = build_timeline(render_content())
         second = build_timeline(render_content())
         self.assertEqual(first, second)
-        self.assertEqual(first.duration_ms, 16000)
+        self.assertEqual(first.duration_ms, 7600)
 
     def test_missing_supporting_signals_are_skipped(self):
         timeline = build_timeline(
             render_content(signals=(RenderSignal("North City win", 0.61),))
         )
         self.assertNotIn(SceneType.SUPPORTING_SIGNAL, [s.scene_type for s in timeline.scenes])
-        self.assertEqual(timeline.duration_ms, 15000)
+        self.assertEqual(timeline.duration_ms, 8200)
 
     def test_payload_order_is_preserved(self):
         signals = (RenderSignal("First", 0.51), RenderSignal("Second", 0.91))
         timeline = build_timeline(render_content(signals=signals))
         self.assertEqual(timeline.scenes[2].headline, "First")
         self.assertEqual(timeline.scenes[3].headline, "Second")
+
+    def test_two_supporting_signals_use_shorter_fc005b_profile(self):
+        signals = (
+            RenderSignal("Primary", 0.68),
+            RenderSignal("Support one", 0.61),
+            RenderSignal("Support two", 0.57),
+        )
+        timeline = build_timeline(render_content(signals=signals))
+        self.assertEqual(timeline.duration_ms, 13000)
+        self.assertLess(timeline.duration_ms, 21000)
+        self.assertGreaterEqual(timeline.scenes[2].duration_ms, 3000)
 
 
 class EasingTests(SimpleTestCase):
@@ -206,7 +228,7 @@ class EasingTests(SimpleTestCase):
                 ease_out_cubic(value)
 
     def test_semantic_motion_tokens_are_defined(self):
-        self.assertEqual((FAST_MS, NORMAL_MS, SLOW_MS), (240, 600, 1000))
+        self.assertEqual((FAST_MS, NORMAL_MS, SLOW_MS), (167, 400, 800))
         self.assertIs(EASE_STANDARD, ease_out_cubic)
         self.assertIs(EASE_EMPHASIS, ease_in_out_cubic)
         self.assertTrue(callable(EASE_EXIT))
@@ -225,26 +247,26 @@ class FrameTimingTests(SimpleTestCase):
         self.assertEqual(timing.scene_local_ms, 0)
 
     def test_total_and_last_frame_are_exact(self):
-        self.assertEqual(total_frame_count(self.timeline), 480)
-        last = frame_time(self.timeline, 479)
-        self.assertEqual(last.timestamp_ms, frame_timestamp_ms(479))
+        self.assertEqual(total_frame_count(self.timeline), 228)
+        last = frame_time(self.timeline, 227)
+        self.assertEqual(last.timestamp_ms, frame_timestamp_ms(227))
         self.assertLess(last.timestamp_ms, self.timeline.duration_ms)
 
     def test_scene_boundary_uses_half_open_policy(self):
-        before = frame_time(self.timeline, 89)
-        boundary = frame_time(self.timeline, 90)
+        before = frame_time(self.timeline, 23)
+        boundary = frame_time(self.timeline, 24)
         self.assertEqual(before.scene.scene_type, SceneType.BRAND_INTRO)
-        self.assertEqual(boundary.timestamp_ms, 3000)
+        self.assertEqual(boundary.timestamp_ms, 800)
         self.assertEqual(boundary.scene.scene_type, SceneType.MATCH_TITLE)
         self.assertEqual(boundary.scene_local_ms, 0)
 
     def test_every_frame_has_one_interval_and_count_is_deterministic(self):
-        first = [frame_time(self.timeline, index).scene_index for index in range(480)]
-        second = [frame_time(self.timeline, index).scene_index for index in range(480)]
+        first = [frame_time(self.timeline, index).scene_index for index in range(228)]
+        second = [frame_time(self.timeline, index).scene_index for index in range(228)]
         self.assertEqual(first, second)
-        self.assertEqual(len(first), 480)
+        self.assertEqual(len(first), 228)
         with self.assertRaises(ValueError):
-            frame_time(self.timeline, 480)
+            frame_time(self.timeline, 228)
 
 
 class MotionStateTests(SimpleTestCase):
@@ -258,7 +280,7 @@ class MotionStateTests(SimpleTestCase):
     def test_brand_starts_hidden_offset_and_reaches_visible_state(self):
         scene = self.timeline.scenes[0]
         start = motion_state(scene, 0)
-        settled = motion_state(scene, 2000)
+        settled = motion_state(scene, 450)
         self.assertEqual(start.opacity, 0.0)
         self.assertGreater(start.translate_y, 0)
         self.assertEqual(settled.opacity, 1.0)
@@ -280,11 +302,11 @@ class MotionStateTests(SimpleTestCase):
 
     def test_cta_finishes_visible_and_transitions_are_deterministic(self):
         scene = self.timeline.scenes[-1]
-        state = motion_state(scene, 2200)
+        state = motion_state(scene, 1500)
         self.assertEqual(state.opacity, 1.0)
         self.assertEqual(state.accent_progress, 1.0)
         self.assertEqual(transition_for_scene(scene.scene_type), state.transition)
-        self.assertEqual(state, motion_state(scene, 2200))
+        self.assertEqual(state, motion_state(scene, 1500))
 
     def test_all_motion_values_are_finite(self):
         import math
@@ -304,6 +326,18 @@ class MotionStateTests(SimpleTestCase):
                     state.probability_progress,
                 )
                 self.assertTrue(all(math.isfinite(value) for value in numeric))
+
+    def test_first_second_has_visible_brand_and_match_identity(self):
+        brand = motion_state(self.timeline.scenes[0], 500)
+        match = motion_state(self.timeline.scenes[1], 100)
+        self.assertGreater(brand.opacity * brand.primary_progress, 0.9)
+        self.assertGreater(match.opacity, 0)
+
+    def test_crest_entrance_completes_deterministically(self):
+        match = self.timeline.scenes[1]
+        state = motion_state(match, 900)
+        self.assertEqual((state.primary_progress, state.secondary_progress), (1.0, 1.0))
+        self.assertEqual(state, motion_state(match, 900))
 
 
 class LayoutTests(SimpleTestCase):
@@ -408,6 +442,80 @@ class LayoutTests(SimpleTestCase):
                 hashlib.sha256(second.read_bytes()).digest(),
             )
 
+    def test_match_has_two_safe_crest_placements_and_preserves_aspect(self):
+        home, away = match_crest_placements()
+        self.assertLess(home.right, away.left)
+        for bounds in (home, away):
+            self.assertGreaterEqual(bounds.left, SIDE_SAFE)
+            self.assertLessEqual(bounds.right, FRAME_WIDTH - SIDE_SAFE)
+        self.assertEqual(contained_size((200, 400), home), (150, 300))
+
+    def test_pitch_and_football_geometry_are_deterministic(self):
+        self.assertGreaterEqual(PITCH_BOUNDS.left, 0)
+        self.assertLessEqual(PITCH_BOUNDS.right, FRAME_WIDTH)
+        points = [football_trajectory(value) for value in (0, 0.5, 1)]
+        self.assertEqual(points, [football_trajectory(value) for value in (0, 0.5, 1)])
+        self.assertLess(points[1][1], points[0][1])
+
+    def test_structured_team_metadata_controls_contextual_crest(self):
+        content = RenderContent(
+            content_type="prediction_of_day",
+            title="North City vs South United",
+            hook="Hook",
+            script_text="Script",
+            match=RenderMatch("North City", "South United", "League", "2026-09-03T18:00:00Z"),
+            context="Context",
+            cta="CTA",
+            signals=(
+                RenderSignal("Team-specific label", 0.61, team="North City"),
+                RenderSignal("Neutral label", 0.57),
+            ),
+        )
+        timeline = build_timeline(content)
+        self.assertEqual(timeline.scenes[2].crest_role, "home")
+        self.assertEqual(timeline.scenes[3].crest_role, "both")
+
+
+class PresentationTests(SimpleTestCase):
+    def test_utc_kickoff_is_human_and_unambiguous(self):
+        rendered = format_kickoff("2026-09-01T18:30:00+00:00")
+        self.assertEqual(rendered, "1 Sep • 18:30 UTC")
+        self.assertNotIn("2026-09-01T", rendered)
+        self.assertNotIn("+00:00", rendered)
+
+    def test_explicit_kyiv_timezone_and_dst_are_zoneinfo_driven(self):
+        context = RenderPresentationContext("Europe/Kyiv")
+        self.assertEqual(
+            format_kickoff("2026-09-01T18:30:00Z", context),
+            "1 Sep • 21:30 Kyiv",
+        )
+        self.assertEqual(
+            format_kickoff("2026-12-01T18:30:00Z", context),
+            "1 Dec • 20:30 Kyiv",
+        )
+
+    def test_invalid_timezone_is_rejected(self):
+        with self.assertRaises(PresentationError):
+            format_kickoff(
+                "2026-09-01T18:30:00Z",
+                RenderPresentationContext("Mars/Olympus"),
+            )
+
+
+class ColorTokenTests(SimpleTestCase):
+    def test_fc005b_palette_is_semantic_distinct_and_brighter(self):
+        roles = (
+            COLORS.background,
+            COLORS.surface,
+            COLORS.accent_primary,
+            COLORS.accent_secondary,
+            COLORS.football_green,
+        )
+        self.assertEqual(len(set(roles)), len(roles))
+        old_background = (8, 13, 25)
+        luminance = lambda color: sum(channel * weight for channel, weight in zip(color, (0.2126, 0.7152, 0.0722)))
+        self.assertGreater(luminance(COLORS.background), luminance(old_background))
+
 
 class RenderInputTests(TestCase):
     def create_item(self, *, status=ContentItem.Status.READY, payload=None, **overrides):
@@ -459,6 +567,12 @@ class RenderInputTests(TestCase):
         with tempfile.TemporaryDirectory() as root, patch(
             "content_engine.rendering.renderer.render_timeline_frames", return_value=[]
         ), patch(
+            "content_engine.rendering.renderer.resolve_team_crests",
+            return_value=RenderAssetBundle(
+                RenderCrestAsset(Path(root) / "home.png", "0" * 64),
+                RenderCrestAsset(Path(root) / "away.png", "1" * 64),
+            ),
+        ), patch(
             "content_engine.rendering.renderer.encode_frame_sequence",
             side_effect=lambda _frames, output, **_kwargs: (
                 Path(output).parent.mkdir(parents=True, exist_ok=True),
@@ -466,7 +580,7 @@ class RenderInputTests(TestCase):
             ),
         ), patch(
             "content_engine.rendering.renderer.probe_video",
-            return_value=VideoMetadata(1080, 1920, 30.0, 21000, "h264", 0, "yuv420p"),
+            return_value=VideoMetadata(1080, 1920, 30.0, 13000, "h264", 0, "yuv420p"),
         ), CaptureQueriesContext(connection) as queries:
             render_vertical_video(
                 item,
@@ -597,10 +711,16 @@ class ArtifactAndLifecycleTests(TestCase):
         with patch(
             "content_engine.rendering.renderer.render_timeline_frames", return_value=[]
         ), patch(
+            "content_engine.rendering.renderer.resolve_team_crests",
+            return_value=RenderAssetBundle(
+                RenderCrestAsset(Path(root) / "home.png", "0" * 64),
+                RenderCrestAsset(Path(root) / "away.png", "1" * 64),
+            ),
+        ), patch(
             "content_engine.rendering.renderer.encode_frame_sequence", side_effect=encode
         ), patch(
             "content_engine.rendering.renderer.probe_video",
-            return_value=VideoMetadata(1080, 1920, 30.0, 21000, "h264", 0, "yuv420p"),
+            return_value=VideoMetadata(1080, 1920, 30.0, 13000, "h264", 0, "yuv420p"),
         ):
             return render_vertical_video(
                 item,
@@ -624,7 +744,7 @@ class ArtifactAndLifecycleTests(TestCase):
             self.assertEqual(render.status, ContentRender.Status.SUCCEEDED)
             self.assertFalse(Path(render.artifact_path).is_absolute())
             self.assertEqual((render.width, render.height, render.fps), (1080, 1920, 30.0))
-            self.assertEqual(render.duration_ms, 21000)
+            self.assertEqual(render.duration_ms, 13000)
             self.assertEqual(len(render.artifact_sha256), 64)
             self.assertIsNotNone(render.started_at)
             self.assertIsNotNone(render.finished_at)
@@ -635,6 +755,12 @@ class ArtifactAndLifecycleTests(TestCase):
         item = self.create_item(key="content:failure")
         with tempfile.TemporaryDirectory() as root, patch(
             "content_engine.rendering.renderer.render_timeline_frames", return_value=[]
+        ), patch(
+            "content_engine.rendering.renderer.resolve_team_crests",
+            return_value=RenderAssetBundle(
+                RenderCrestAsset(Path(root) / "home.png", "0" * 64),
+                RenderCrestAsset(Path(root) / "away.png", "1" * 64),
+            ),
         ), patch(
             "content_engine.rendering.renderer.encode_frame_sequence",
             side_effect=MediaToolError("synthetic failure"),
@@ -647,6 +773,17 @@ class ArtifactAndLifecycleTests(TestCase):
         self.assertEqual(render.artifact_sha256, "")
         self.assertIsNone(render.width)
         self.assertIsNone(render.duration_ms)
+        self.assertEqual(ContentItem.objects.get(pk=item.pk).status, ContentItem.Status.READY)
+
+    def test_missing_mandatory_crests_are_audited_and_rerenderable(self):
+        item = self.create_item(key="content:missing-crests")
+        item.structured_payload["match"].update(home_team_id=9001, away_team_id=9002)
+        item.save()
+        with self.assertRaisesRegex(RenderError, "MissingTeamCrest") as raised:
+            render_vertical_video(item, render_key="render:missing-crests:1")
+        render = ContentRender.objects.get(pk=raised.exception.render.pk)
+        self.assertEqual(render.status, ContentRender.Status.FAILED)
+        self.assertEqual(render.artifact_path, "")
         self.assertEqual(ContentItem.objects.get(pk=item.pk).status, ContentItem.Status.READY)
 
     def test_invalid_input_still_creates_a_failed_attempt(self):

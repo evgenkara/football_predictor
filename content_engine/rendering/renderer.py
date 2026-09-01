@@ -1,4 +1,4 @@
-"""Application orchestration for one audited FC-005 motion render attempt."""
+"""Application orchestration for one audited FC-005B motion render attempt."""
 
 from datetime import datetime
 import hashlib
@@ -10,17 +10,19 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from content_engine.assets.resolver import resolve_team_crests
 from content_engine.models import ContentItem, ContentRender
 from content_engine.rendering.design import FPS, FRAME_HEIGHT, FRAME_WIDTH
 from content_engine.rendering.ffmpeg import MediaToolError, encode_frame_sequence, probe_video
 from content_engine.rendering.frames import render_timeline_frames
+from content_engine.rendering.presentation import RenderPresentationContext
 from content_engine.rendering.scenes import build_timeline
 from content_engine.rendering.validation import RenderInputError, validate_content_item
 from content_engine.services.renders import create_render_attempt
 
 
 RENDERER_NAME = "magicscore_vertical"
-RENDERER_VERSION = "fc005.v1"
+RENDERER_VERSION = "fc005b.v1"
 MAX_ERROR_LENGTH = 500
 
 
@@ -93,12 +95,14 @@ def render_vertical_video(
     *,
     render_key,
     artifact_root=None,
+    asset_root=None,
+    presentation_context=None,
     now=None,
     ffmpeg_binary="ffmpeg",
     ffprobe_binary="ffprobe",
     timeout=120,
 ):
-    """Render one READY content.v1 item without consulting upstream domains."""
+    """Render one READY match item using pre-approved local crest assets."""
 
     if not isinstance(content_item, ContentItem) or content_item.pk is None:
         raise RenderError("A persisted ContentItem is required.")
@@ -128,7 +132,23 @@ def render_vertical_video(
             render.started_at = timezone.now()
             render.save(update_fields=["status", "started_at"])
             render.refresh_from_db()
-            validated = validate_content_item(stored_item)
+            validated = validate_content_item(
+                stored_item,
+                presentation_context=presentation_context or RenderPresentationContext(),
+            )
+            home_team_id = validated.match.home_team_id
+            away_team_id = validated.match.away_team_id
+            if (home_team_id is None or away_team_id is None) and stored_item.primary_match_id:
+                # content.v1 predates explicit team IDs. Read only canonical FK IDs;
+                # names and all presentation facts remain payload-owned.
+                canonical_match = stored_item.primary_match
+                home_team_id = canonical_match.home_team_id
+                away_team_id = canonical_match.away_team_id
+            assets = resolve_team_crests(
+                home_team_id=home_team_id,
+                away_team_id=away_team_id,
+                asset_root=asset_root,
+            )
             stored_item.status = ContentItem.Status.RENDERING
             stored_item.save(update_fields=["status", "updated_at"])
             content_item.status = ContentItem.Status.RENDERING
@@ -143,7 +163,7 @@ def render_vertical_video(
 
         with tempfile.TemporaryDirectory(prefix="magicscore-render-") as workspace_name:
             workspace = Path(workspace_name)
-            frames = render_timeline_frames(timeline, workspace, fps=FPS)
+            frames = render_timeline_frames(timeline, workspace, fps=FPS, assets=assets)
             encode_frame_sequence(
                 frames,
                 artifact_path,

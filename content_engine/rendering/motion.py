@@ -10,13 +10,13 @@ from content_engine.rendering.models import Scene, SceneType, Timeline
 
 
 # Semantic duration tokens. Choreography below refers only to these named values.
-FAST_MS = 240
-NORMAL_MS = 600
-SLOW_MS = 1000
+FAST_MS = 167
+NORMAL_MS = 400
+SLOW_MS = 800
 TEXT_REVEAL_MS = NORMAL_MS
 BAR_REVEAL_MS = SLOW_MS
-SCENE_TRANSITION_MS = 420
-STAGGER_MS = 180
+SCENE_TRANSITION_MS = 300
+STAGGER_MS = 133
 
 
 class Transition(str, Enum):
@@ -156,10 +156,16 @@ def motion_state(scene, scene_local_ms):
 
     transition = transition_for_scene(scene.scene_type)
     entrance = _window(local, 0, TEXT_REVEAL_MS)
-    primary = _window(local, FAST_MS, TEXT_REVEAL_MS)
-    secondary = _window(local, FAST_MS + STAGGER_MS, TEXT_REVEAL_MS)
-    body = _window(local, FAST_MS + 2 * STAGGER_MS, TEXT_REVEAL_MS)
-    accent = _window(local, FAST_MS + 3 * STAGGER_MS, BAR_REVEAL_MS)
+    if scene.scene_type == SceneType.BRAND_INTRO:
+        primary = _window(local, 0, 300)
+        secondary = _window(local, 100, NORMAL_MS)
+        body = _window(local, 50, 300)
+        accent = _window(local, 0, NORMAL_MS)
+    else:
+        primary = _window(local, FAST_MS, TEXT_REVEAL_MS)
+        secondary = _window(local, FAST_MS + STAGGER_MS, TEXT_REVEAL_MS)
+        body = _window(local, FAST_MS + 2 * STAGGER_MS, TEXT_REVEAL_MS)
+        accent = _window(local, FAST_MS + 2 * STAGGER_MS, BAR_REVEAL_MS)
 
     exit_progress = 0.0
     if scene.scene_type != SceneType.CTA:

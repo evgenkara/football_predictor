@@ -1,4 +1,4 @@
-"""Opt-in FC-005 motion render; intentionally excluded from the normal safe suite."""
+"""Opt-in FC-005B asset-layer render; excluded from the normal safe suite."""
 
 from datetime import datetime, timezone
 from pathlib import Path
@@ -6,40 +6,113 @@ import shutil
 import tempfile
 
 from django.test import TestCase
+from PIL import Image, ImageDraw, ImageFont
 
+from content_engine.assets.service import register_team_crest
 from content_engine.models import ContentItem
 from content_engine.rendering.ffmpeg import probe_video
 from content_engine.rendering.renderer import render_vertical_video, sha256_file
+from football.models import Match, Season, Team, Tournament
 from tests.safe.test_content_rendering import content_payload
+
+
+def create_synthetic_crest(path, *, initials, primary, secondary):
+    image = Image.new("RGBA", (420, 500), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    shield = ((42, 34), (378, 34), (378, 290), (210, 464), (42, 290))
+    draw.polygon(shield, fill=primary, outline=(238, 252, 255, 255), width=12)
+    draw.polygon(((78, 74), (342, 74), (342, 270), (210, 414), (78, 270)), fill=secondary)
+    draw.line((78, 190, 342, 190), fill=(238, 252, 255, 220), width=10)
+    font = ImageFont.truetype(
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 116
+    )
+    box = draw.textbbox((0, 0), initials, font=font)
+    draw.text(
+        ((420 - (box[2] - box[0])) / 2, 160),
+        initials,
+        font=font,
+        fill=(255, 255, 255, 255),
+    )
+    image.save(path, format="PNG")
 
 
 class RealVerticalRenderTests(TestCase):
     def test_real_synthetic_content_renders_and_probes(self):
         if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
             self.skipTest("Local ffmpeg and ffprobe are required.")
-        payload = content_payload()
-        payload["match"]["tournament"] = "Demo League"
-        payload["prediction"]["signals"][1].update(
-            market="total_goals", label="Over 2.5 goals", probability=0.61
-        )
-        payload["prediction"]["signals"][2].update(
-            market="match_result", label="North City win", probability=0.52
-        )
-        item = ContentItem.objects.create(
-            content_key="integration:fc005:synthetic",
-            content_type=ContentItem.ContentType.PREDICTION_OF_DAY,
-            status=ContentItem.Status.READY,
-            title="North City vs South United",
-            hook="A synthetic match preview for renderer validation.",
-            script_text="A deterministic synthetic script used only for local validation.",
-            structured_payload=payload,
-            payload_version="content.v1",
-        )
         with tempfile.TemporaryDirectory() as root:
+            root_path = Path(root)
+            asset_root = root_path / "assets"
+            home = Team.objects.create(name="North City")
+            away = Team.objects.create(name="South United")
+            tournament = Tournament.objects.create(name="Demo League")
+            season = Season.objects.create(tournament=tournament, name="2026/27")
+            match = Match.objects.create(
+                home_team=home,
+                away_team=away,
+                tournament=tournament,
+                season=season,
+                start_timestamp=datetime(2026, 9, 3, 18, 0, tzinfo=timezone.utc),
+                status="scheduled",
+            )
+            home_source = root_path / "north-city-source.png"
+            away_source = root_path / "south-united-source.png"
+            create_synthetic_crest(
+                home_source,
+                initials="NC",
+                primary=(15, 105, 210, 255),
+                secondary=(20, 218, 238, 255),
+            )
+            create_synthetic_crest(
+                away_source,
+                initials="SU",
+                primary=(109, 35, 190, 255),
+                secondary=(225, 48, 166, 255),
+            )
+            home_asset = register_team_crest(
+                team=home,
+                source_path=home_source,
+                source_name="fc005b-synthetic-demo",
+                source_reference="procedurally generated NC shield",
+                usage_approved=True,
+                asset_root=asset_root,
+            )
+            away_asset = register_team_crest(
+                team=away,
+                source_path=away_source,
+                source_name="fc005b-synthetic-demo",
+                source_reference="procedurally generated SU shield",
+                usage_approved=True,
+                asset_root=asset_root,
+            )
+            payload = content_payload()
+            payload["match"]["id"] = match.pk
+            payload["match"]["tournament"] = tournament.name
+            payload["prediction"]["signals"][1].update(
+                market="total_goals", label="Over 2.5 goals", probability=0.61
+            )
+            payload["prediction"]["signals"][2].update(
+                market="match_result",
+                label="North City win",
+                probability=0.52,
+                team="North City",
+            )
+            item = ContentItem.objects.create(
+                content_key="integration:fc005b:synthetic",
+                content_type=ContentItem.ContentType.PREDICTION_OF_DAY,
+                status=ContentItem.Status.READY,
+                primary_match=match,
+                title="North City vs South United",
+                hook="A sharp data-led football matchup.",
+                script_text="A deterministic synthetic script used only for local validation.",
+                structured_payload=payload,
+                payload_version="content.v1",
+            )
             render = render_vertical_video(
                 item,
-                render_key="render:integration:fc005:1",
+                render_key="render:integration:fc005b:1",
                 artifact_root=root,
+                asset_root=asset_root,
                 now=datetime(2026, 9, 1, tzinfo=timezone.utc),
             )
             artifact = Path(root) / render.artifact_path
@@ -48,20 +121,22 @@ class RealVerticalRenderTests(TestCase):
             self.assertEqual(metadata.codec, "h264")
             self.assertAlmostEqual(metadata.fps, 30.0, places=2)
             self.assertEqual(metadata.pixel_format, "yuv420p")
-            self.assertEqual(metadata.duration_ms, 21000)
+            self.assertEqual(metadata.duration_ms, 13000)
             self.assertEqual(metadata.audio_stream_count, 0)
             self.assertEqual(render.artifact_sha256, sha256_file(artifact))
             demo = (
                 Path(__file__).resolve().parents[2]
-                / "artifacts/content/demo/fc005-motion-demo.mp4"
+                / "artifacts/content/demo/fc005b-football-visual-demo.mp4"
             )
             demo.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(artifact, demo)
             print(
-                "FC005_REAL_RENDER "
+                "FC005B_REAL_RENDER "
                 f"resolution={metadata.width}x{metadata.height} "
-                f"codec={metadata.codec} fps={metadata.fps:g} "
-                f"timeline_ms=21000 duration_ms={metadata.duration_ms} "
+                f"codec={metadata.codec} pixel_format={metadata.pixel_format} "
+                f"fps={metadata.fps:g} timeline_ms=13000 duration_ms={metadata.duration_ms} "
                 f"audio_streams={metadata.audio_stream_count} "
-                f"sha256={render.artifact_sha256}"
+                f"sha256={render.artifact_sha256} file_size={artifact.stat().st_size} "
+                f"home_crest_sha256={home_asset.artifact_sha256} "
+                f"away_crest_sha256={away_asset.artifact_sha256}"
             )
