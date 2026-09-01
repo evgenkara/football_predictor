@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     MatchDetailView,
     MatchListView,
+    MatchPredictionView,
     MatchStatisticsView,
     SeasonDetailView,
     SeasonListView,
@@ -16,6 +17,11 @@ from .views import (
 urlpatterns = [
     path("matches/", MatchListView.as_view(), name="match-list"),
     path("matches/<int:pk>/", MatchDetailView.as_view(), name="match-detail"),
+    path(
+        "matches/<int:pk>/predictions/",
+        MatchPredictionView.as_view(),
+        name="match-predictions",
+    ),
     path(
         "matches/<int:pk>/statistics/",
         MatchStatisticsView.as_view(),

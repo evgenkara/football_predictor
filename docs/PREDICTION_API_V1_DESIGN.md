@@ -2,10 +2,10 @@
 
 ## Status and boundary
 
-This document proposes a future read-only contract. **The endpoint is not
-implemented.** Its source will be an official, persisted, Magicscore-owned prediction
-snapshot selected through an application service. An API read must never generate a
-prediction or contact a provider.
+**Implemented by FP-008.** This document defines the read-only contract exposed at
+`GET /api/v1/matches/{id}/predictions/`. Its source is an official, persisted,
+Magicscore-owned prediction snapshot selected through the FP-007 publication query
+service. An API read never generates a prediction or contacts a provider.
 
 **API-Football predictions are external-provider predictions, not Magicscore
 predictions.** `ApiFootballPredictionSnapshot` must not be returned by this contract
@@ -151,7 +151,7 @@ details.
 
 ## Application and security boundary
 
-The future view calls a prediction application/query service. That service:
+The implemented view calls the prediction application/query service. That service:
 
 1. resolves the canonical match;
 2. selects the one current official Magicscore snapshot under an explicit policy;
@@ -176,10 +176,9 @@ settlement meaning, or making an optional field required needs an API contract
 version decision. Internal model upgrades may retain `predictions.v1` when the public
 meaning and invariants remain unchanged.
 
-## Required future contract tests
+## Implemented contract tests
 
-Before implementation is considered complete, deterministic isolated tests should
-cover:
+FP-008's deterministic isolated tests cover:
 
 - unknown match → HTTP 404;
 - known match without official snapshot → exact available-false shape;
@@ -190,4 +189,3 @@ cover:
 - missing market is omitted while zero probability remains present;
 - no database write or model/provider call occurs on GET; and
 - ordering/selection is deterministic when historical candidate snapshots exist.
-

@@ -110,15 +110,16 @@ The `/api/v1/` foundation exposes deterministic root and process health
 endpoints. Its football catalog exposes read-only canonical teams,
 tournaments, and seasons through the football application/query layer. The API
 also exposes canonical match discovery and detail through the dedicated match
-query service. It does not expose predictions, users, subscriptions, provider
-identifiers, or raw provider data. The health endpoint does not query databases,
-caches, or external services.
+query service, plus the explicitly published Magicscore prediction for a canonical
+match. It does not expose users, subscriptions, provider identifiers, provider
+predictions, betting decisions, or raw provider data. The health endpoint does not
+query databases, caches, or external services.
 
-## Prediction persistence and future presentation boundary
+## Prediction persistence and presentation boundary
 
-FP-007 implements the algorithm-agnostic persistence and selection boundary, but
-predictions are not currently exposed by the REST API and no production-ready
-Magicscore prediction algorithm has been selected:
+FP-007 implements the algorithm-agnostic persistence and selection boundary, and
+FP-008 exposes its current official selection through a read-only REST endpoint. No
+production-ready Magicscore prediction algorithm has been selected:
 
 ```text
 prediction algorithms / research components
@@ -127,9 +128,11 @@ explicitly approved inference (future; no engine selected)
         ↓
 validated immutable PredictionSnapshot (canonical Match FK)
         ↓
-PredictionPublication + prediction selection service
+PredictionPublication
         ↓
-application / REST API layer (future)
+prediction application lookup
+        ↓
+REST prediction endpoint
         ↓
 Web / Android
 ```
@@ -138,10 +141,12 @@ Web / Android
 provider-neutral markets payload. `PredictionPublication` is the separate mutable
 one-per-match pointer that selects the current official snapshot. External provider
 predictions remain benchmark data, and betting decisions remain a downstream
-strategy concern; neither may silently serve as the official forecast.
+strategy concern; neither may silently serve as the official forecast. The REST GET
+path performs only canonical match lookup, official snapshot selection, and public
+serialization; it performs no inference and has no persistence side effects.
 
 See [Prediction Architecture Audit](PREDICTION_ARCHITECTURE_AUDIT.md) and
 [Prediction API v1 Design](PREDICTION_API_V1_DESIGN.md) for the FP-006 analysis and
 future API design. See [Prediction Persistence](PREDICTION_PERSISTENCE.md) for the
-implemented storage and publication contract. No inference engine or prediction API
-endpoint is implemented by FP-007.
+implemented storage and publication contract. FP-008 adds the API endpoint without
+selecting or executing an inference engine.

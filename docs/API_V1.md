@@ -18,6 +18,7 @@ response formats.
 | `GET` | `/api/v1/seasons/{id}/` | Canonical season detail |
 | `GET` | `/api/v1/matches/` | Paginated canonical match discovery |
 | `GET` | `/api/v1/matches/{id}/` | Canonical match detail |
+| `GET` | `/api/v1/matches/{id}/predictions/` | Current official Magicscore prediction |
 | `GET` | `/api/v1/matches/{id}/statistics/` | Normalized canonical match statistics |
 
 Team responses contain `id`, `name`, `slug`, `short_name`, `country_code`, and
@@ -135,3 +136,58 @@ Every numeric field may be `null` when the normalized source lacks that value.
 Missing values are not converted to zero, estimated, or filled from another
 source. Provider identities, provider IDs, raw-source links, raw payloads, and
 normalization or collection metadata are intentionally hidden.
+
+## Match predictions
+
+`GET /api/v1/matches/{id}/predictions/` is a read-only detail endpoint using
+canonical Magicscore `Match.id`; provider fixture or event IDs are not supported.
+An unknown canonical match returns HTTP 404. API reads only select persisted data:
+they do not run inference, load a model, collect provider data, or modify a snapshot
+or publication.
+
+A known match without an explicitly selected `PredictionPublication` returns HTTP
+200:
+
+```json
+{
+  "match_id": 123,
+  "available": false,
+  "prediction": null
+}
+```
+
+Unpublished Magicscore snapshots, API-Football prediction snapshots, and
+`ProspectiveBet` records do not make a prediction available and are never used as
+fallbacks.
+
+A known match whose publication selects an official Magicscore
+`PredictionSnapshot` returns HTTP 200:
+
+```json
+{
+  "match_id": 123,
+  "available": true,
+  "generated_at": "2026-09-01T10:30:00Z",
+  "prediction": {
+    "version": "predictions.v1",
+    "markets": {
+      "match_result": {
+        "home": 0.52,
+        "draw": 0.27,
+        "away": 0.21
+      }
+    }
+  }
+}
+```
+
+`markets` preserves the validated canonical snapshot payload and may contain any
+supported partial coverage of `match_result`, `total_goals`,
+`both_teams_to_score`, and `team_totals`. Unsupported markets are omitted. All
+probabilities are JSON numbers on the decimal `0.0` through `1.0` scale, not
+percentages. The contract has no generic `confidence` field.
+
+The response does not expose provider predictions or identifiers, raw provider
+data, bookmaker odds, edge/value or betting decisions. Internal reproducibility
+metadata such as model run keys, feature/calibration versions, dataset identifiers,
+artifact hashes, code revisions, and data/training cutoffs is also private.

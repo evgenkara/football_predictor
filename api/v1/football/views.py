@@ -5,10 +5,12 @@ from rest_framework.views import APIView
 from football.application import catalog
 from football.application import matches
 from football.application import statistics
+from predictions.services.snapshots import get_official_prediction_snapshot
 
 from .pagination import CatalogPagination
 from .serializers import (
     MatchQuerySerializer,
+    MatchPredictionResponseSerializer,
     MatchSerializer,
     MatchStatisticsResponseSerializer,
     SeasonSerializer,
@@ -94,3 +96,17 @@ class MatchStatisticsView(APIView):
             "statistics": selected_statistics,
         }
         return Response(MatchStatisticsResponseSerializer(payload).data)
+
+
+class MatchPredictionView(APIView):
+    def get(self, request, pk):
+        match = matches.get_match(pk)
+        snapshot = get_official_prediction_snapshot(match)
+        payload = {
+            "match_id": match.id,
+            "available": snapshot is not None,
+            "prediction": snapshot,
+        }
+        if snapshot is not None:
+            payload["generated_at"] = snapshot.generated_at
+        return Response(MatchPredictionResponseSerializer(payload).data)

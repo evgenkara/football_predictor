@@ -1,7 +1,13 @@
+from copy import deepcopy
+
 from rest_framework import serializers
 
 from football.application.matches import PUBLIC_MATCH_STATUSES, normalize_public_status
 from football.models import Match, MatchStatistics, Season, Team, Tournament
+from predictions.models import PredictionSnapshot
+
+
+PUBLIC_PREDICTION_VERSION = "predictions.v1"
 
 
 class TeamSerializer(serializers.ModelSerializer):
@@ -175,3 +181,26 @@ class MatchStatisticsResponseSerializer(serializers.Serializer):
     match_id = serializers.IntegerField(read_only=True)
     available = serializers.BooleanField(read_only=True)
     statistics = MatchStatisticsSerializer(read_only=True, allow_null=True)
+
+
+class PredictionSerializer(serializers.ModelSerializer):
+    version = serializers.SerializerMethodField()
+    markets = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PredictionSnapshot
+        fields = ("version", "markets")
+        read_only_fields = fields
+
+    def get_version(self, obj):
+        return PUBLIC_PREDICTION_VERSION
+
+    def get_markets(self, obj):
+        return deepcopy(obj.markets)
+
+
+class MatchPredictionResponseSerializer(serializers.Serializer):
+    match_id = serializers.IntegerField(read_only=True)
+    available = serializers.BooleanField(read_only=True)
+    generated_at = serializers.DateTimeField(read_only=True)
+    prediction = PredictionSerializer(read_only=True, allow_null=True)
