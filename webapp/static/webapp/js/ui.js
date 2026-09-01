@@ -1,4 +1,4 @@
-const PAGE_STATES = ["loading", "error", "empty"];
+const PAGE_STATES = ["loading", "error", "empty", "ready"];
 
 export function setApiStatus(state, label) {
     const status = document.querySelector("#api-status");
@@ -26,8 +26,13 @@ export function setPageState(state, { title = null, message = null } = {}) {
     }
 
     const activePanel = document.querySelector(`#page-${state}`);
+    const stateRegion = document.querySelector("#match-center-state");
     const titleElement = activePanel?.querySelector("[data-state-title]");
     const messageElement = activePanel?.querySelector("[data-state-message]");
+
+    if (stateRegion) {
+        stateRegion.setAttribute("aria-busy", String(state === "loading"));
+    }
 
     if (title && titleElement) {
         titleElement.textContent = title;

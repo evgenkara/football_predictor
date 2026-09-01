@@ -272,6 +272,91 @@ textarea {
     min-width: 0;
 }
 
+.match-center {
+    min-width: 0;
+}
+
+.date-navigation {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+    align-items: center;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    gap: var(--space-2);
+}
+
+.date-navigation__arrow,
+.date-navigation__today,
+.state-panel__button,
+.state-panel__actions button {
+    min-height: 2.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    cursor: pointer;
+    font-weight: 750;
+}
+
+.date-navigation__arrow {
+    min-width: 2.75rem;
+    color: var(--color-accent-secondary);
+    font-size: 1.75rem;
+    line-height: 1;
+}
+
+.date-navigation__current {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+}
+
+.date-navigation__current time {
+    overflow: hidden;
+    max-width: 100%;
+    font-size: 1.0625rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.date-navigation__today {
+    min-height: 2rem;
+    padding: var(--space-1) var(--space-3);
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-accent);
+    font-size: 0.75rem;
+}
+
+.date-navigation__picker {
+    display: grid;
+    grid-column: 1 / -1;
+    justify-items: center;
+}
+
+.date-navigation__picker input {
+    width: min(100%, 14rem);
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg);
+    color: var(--color-text);
+    color-scheme: dark;
+}
+
+.date-semantics {
+    margin: var(--space-2) 0 var(--space-5);
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    text-align: center;
+}
+
 .state-panel {
     display: flex;
     min-height: 15rem;
@@ -298,6 +383,22 @@ textarea {
     color: var(--color-text-muted);
 }
 
+.state-panel__button {
+    margin-top: var(--space-4);
+    padding-inline: var(--space-4);
+}
+
+.state-panel__actions {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: var(--space-4);
+    gap: var(--space-2);
+}
+
+.state-panel__actions button {
+    padding-inline: var(--space-3);
+}
+
 .state-panel__icon,
 .loading-indicator {
     display: grid;
@@ -310,6 +411,176 @@ textarea {
     color: var(--color-accent-secondary);
     font-size: 1.25rem;
     font-weight: 800;
+}
+
+.match-groups,
+.match-groups > div {
+    display: grid;
+    gap: var(--space-5);
+}
+
+.tournament-group {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.tournament-group__header {
+    display: flex;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-elevated);
+    gap: var(--space-3);
+}
+
+.tournament-group__name {
+    overflow: hidden;
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tournament-group__country {
+    flex: 0 0 auto;
+    color: var(--color-text-muted);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.match-list {
+    display: grid;
+}
+
+.match-card {
+    display: grid;
+    grid-template-columns: 5.25rem minmax(0, 1fr) 1rem;
+    min-width: 0;
+    min-height: 5.5rem;
+    align-items: center;
+    padding: var(--space-3) var(--space-3);
+    gap: var(--space-3);
+    text-decoration: none;
+}
+
+.match-card + .match-card {
+    border-top: 1px solid var(--color-border);
+}
+
+.match-card:hover {
+    background: var(--color-surface-elevated);
+}
+
+.match-card__meta {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.match-card__kickoff {
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.status-pill {
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0.125rem var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-text-muted);
+    font-size: 0.625rem;
+    font-weight: 850;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.status-pill--live {
+    border-color: var(--color-error);
+    color: var(--color-error);
+}
+
+.status-pill--finished {
+    color: var(--color-text);
+}
+
+.status-pill--postponed,
+.status-pill--interrupted,
+.status-pill--suspended {
+    border-color: var(--color-warning);
+    color: var(--color-warning);
+}
+
+.status-pill--cancelled,
+.status-pill--abandoned {
+    border-color: var(--color-error);
+    color: var(--color-error);
+}
+
+.match-card__teams {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-2);
+}
+
+.match-card__team {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.match-card__team-name {
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.match-card__score {
+    min-width: 1.25rem;
+    font-size: 1rem;
+    text-align: right;
+}
+
+.match-card__arrow {
+    color: var(--color-text-muted);
+    font-size: 1.5rem;
+}
+
+.back-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    margin-bottom: var(--space-4);
+    color: var(--color-accent-secondary);
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.detail-placeholder {
+    justify-content: flex-start;
+}
+
+.detail-placeholder h1 {
+    margin: 0 0 var(--space-3);
+    font-size: clamp(1.5rem, 6vw, 2.25rem);
+    line-height: 1.2;
 }
 
 .state-panel__icon svg {
@@ -411,6 +682,24 @@ textarea {
     .state-panel {
         min-height: 20rem;
         padding: var(--space-7);
+    }
+
+    .date-navigation {
+        grid-template-columns: 3rem minmax(12rem, 1fr) 3rem minmax(10rem, 14rem);
+        padding-inline: var(--space-4);
+    }
+
+    .date-navigation__picker {
+        grid-column: auto;
+    }
+
+    .match-card {
+        grid-template-columns: 6.5rem minmax(0, 1fr) 1rem;
+        padding-inline: var(--space-4);
+    }
+
+    .match-card__team-name {
+        font-size: 0.9375rem;
     }
 }
 

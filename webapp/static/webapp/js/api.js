@@ -88,3 +88,13 @@ export async function apiGet(
 export function getHealth(options = {}) {
     return apiGet("health/", { timeoutMs: 5000, ...options });
 }
+
+export function getMatches({ date, page = 1, pageSize = 100, signal = null }) {
+    const query = new URLSearchParams({
+        date,
+        page: String(page),
+        page_size: String(pageSize),
+    });
+
+    return apiGet(`matches/?${query.toString()}`, { signal });
+}

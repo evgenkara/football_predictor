@@ -1,8 +1,8 @@
 import { getHealth } from "./api.js";
-import { setApiStatus, setPageState } from "./ui.js";
+import { initializeMatchCenter } from "./matches.js";
+import { setApiStatus } from "./ui.js";
 
-async function initializeApp() {
-    setPageState("empty");
+async function initializeHealth() {
     setApiStatus("checking", "Checking API");
 
     try {
@@ -19,4 +19,5 @@ async function initializeApp() {
     }
 }
 
-initializeApp();
+initializeHealth();
+initializeMatchCenter();

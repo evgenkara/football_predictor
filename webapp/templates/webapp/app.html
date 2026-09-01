@@ -39,49 +39,92 @@
                 <p class="eyebrow">Match center</p>
                 <h1 id="page-title">Matches</h1>
             </div>
-            <div class="date-context" aria-label="Current date view">
-                <span class="date-context__label">Schedule</span>
-                <strong>Today</strong>
+            <div class="date-context" aria-label="Kickoff timezone">
+                <span class="date-context__label">Kickoff times</span>
+                <strong>Local time</strong>
             </div>
         </section>
 
-        <section class="state-region" aria-label="Match center status">
-            <div
-                class="state-panel state-panel--loading"
-                id="page-loading"
-                role="status"
-                aria-live="polite"
-                hidden
-            >
-                <span class="loading-indicator" aria-hidden="true"></span>
-                <div>
-                    <h2>Loading matches</h2>
-                    <p>Getting the latest information from Magicscore.</p>
+        <section class="match-center" id="match-center" aria-labelledby="selected-date-label">
+            <div class="date-navigation">
+                <button
+                    class="date-navigation__arrow"
+                    type="button"
+                    data-date-action="previous"
+                    aria-label="Show previous day"
+                >‹</button>
+                <div class="date-navigation__current">
+                    <time id="selected-date-label" datetime=""></time>
+                    <button type="button" class="date-navigation__today" data-date-action="today">Today</button>
                 </div>
+                <button
+                    class="date-navigation__arrow"
+                    type="button"
+                    data-date-action="next"
+                    aria-label="Show next day"
+                >›</button>
+                <label class="date-navigation__picker">
+                    <span class="visually-hidden">Choose UTC match date</span>
+                    <input id="match-date" type="date" aria-describedby="date-semantics">
+                </label>
             </div>
+            <p class="date-semantics" id="date-semantics">
+                Schedule dates use UTC calendar days. Kickoffs are shown in your local timezone.
+            </p>
 
-            <div
-                class="state-panel state-panel--error"
-                id="page-error"
-                role="alert"
-                hidden
-            >
-                <span class="state-panel__icon" aria-hidden="true">!</span>
-                <div>
-                    <h2 data-state-title>Match data unavailable</h2>
-                    <p data-state-message>The application shell is still available. Please try again later.</p>
+            <div class="state-region" id="match-center-state" aria-label="Match center status">
+                <div
+                    class="state-panel state-panel--loading"
+                    id="page-loading"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <span class="loading-indicator" aria-hidden="true"></span>
+                    <div>
+                        <h2>Loading matches…</h2>
+                        <p>Loading the complete schedule for this UTC date.</p>
+                    </div>
                 </div>
-            </div>
 
-            <div class="state-panel state-panel--empty" id="page-empty">
-                <span class="state-panel__icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" focusable="false">
-                        <path d="M7 3v2m10-2v2M4 9h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                    </svg>
-                </span>
-                <div>
-                    <h2 data-state-title>The match center is ready.</h2>
-                    <p data-state-message>Match data will appear here in the next product phase.</p>
+                <div
+                    class="state-panel state-panel--error"
+                    id="page-error"
+                    role="alert"
+                    hidden
+                >
+                    <span class="state-panel__icon" aria-hidden="true">!</span>
+                    <div>
+                        <h2 data-state-title>Unable to load matches.</h2>
+                        <p data-state-message>The selected date could not be loaded. Please try again.</p>
+                        <button class="state-panel__button" id="retry-matches" type="button">Retry</button>
+                    </div>
+                </div>
+
+                <div
+                    class="state-panel state-panel--empty"
+                    id="page-empty"
+                    role="status"
+                    aria-live="polite"
+                    hidden
+                >
+                    <span class="state-panel__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false">
+                            <path d="M7 3v2m10-2v2M4 9h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 data-state-title>No matches for this date.</h2>
+                        <p data-state-message>Choose another UTC calendar day to explore the schedule.</p>
+                        <div class="state-panel__actions" aria-label="Choose another match date">
+                            <button type="button" data-date-action="previous">Previous</button>
+                            <button type="button" data-date-action="today">Today</button>
+                            <button type="button" data-date-action="next">Next</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="match-groups" id="page-ready" hidden>
+                    <div id="match-groups"></div>
                 </div>
             </div>
         </section>

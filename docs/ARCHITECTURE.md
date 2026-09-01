@@ -36,8 +36,11 @@ football/prediction application layers
 
 The `webapp` Django view renders HTML only. It does not query football or
 prediction models; browser-side JavaScript consumes the public REST contract.
-FP-009 includes only the application shell and startup health integration, not
-the future match-list screen. See [Web Architecture](WEB_ARCHITECTURE.md).
+FP-010 adds the browser-rendered daily Match Center on top of the FP-009 shell.
+It collects the selected UTC day's paginated canonical matches through
+`/api/v1/matches/`, groups and renders them in the browser, and localizes only
+kickoff display. Its future match-detail route remains an ORM-free placeholder.
+See [Web Architecture](WEB_ARCHITECTURE.md).
 
 ## Application responsibilities
 

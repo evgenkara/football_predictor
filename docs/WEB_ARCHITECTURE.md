@@ -2,10 +2,10 @@
 
 ## Scope
 
-FP-009 establishes the first Magicscore Web presentation client. It provides a
-responsive application shell, reusable visual and page-state foundations, and
-a browser-side connection to the existing REST API. It intentionally does not
-implement match lists, match details, statistics views, or prediction views.
+FP-009 established the Magicscore Web presentation shell. FP-010 turns its root
+page into the first functional Match Center: a responsive, browser-rendered
+daily match list backed only by the canonical REST API. Full match detail,
+statistics, and prediction presentation remain future work.
 
 ## Technology
 
@@ -58,13 +58,52 @@ webapp/
     └── js/
         ├── api.js
         ├── app.js
+        ├── matches.js
         └── ui.js
 ```
 
 `base.html` owns the document foundation and local static asset loading.
 `app.html` owns the semantic application shell. `api.js` owns the versioned
-same-origin HTTP boundary, `ui.js` owns lightweight status helpers, and `app.js`
-coordinates startup.
+same-origin HTTP boundary, `matches.js` owns daily match state and rendering,
+`ui.js` owns lightweight status helpers, and `app.js` coordinates startup.
+
+## Daily Match Center
+
+The browser selects the current UTC calendar date on initial load and requests
+`GET /api/v1/matches/?date=YYYY-MM-DD&page=1&page_size=100`. Previous, Today,
+next, and native date-input controls update client-side state without reloading
+the HTML shell. Selected date state is intentionally client-only in FP-010; it
+is not persisted in the page URL.
+
+The `date` value is explicitly an API UTC calendar day. Date arithmetic and the
+selected-date label therefore use UTC operations. This is distinct from match
+kickoff display: the browser parses the timezone-aware `kickoff_at` value and
+formats it with `Intl.DateTimeFormat` in the user's local timezone. The client
+does not manually add offsets.
+
+The client requests the backend maximum of 100 matches per page. It uses the
+first response's `count` to bound the number of expected pages, increments the
+known page number itself, and stops when `next` is null. It never fetches the
+possibly absolute `next` URL, so every page remains on the known same-origin
+`/api/v1/matches/` endpoint and inconsistent pagination cannot create an
+uncontrolled request loop.
+
+After all pages have been collected, matches are grouped using the nested
+canonical tournament summary already present in each match. Groups are ordered
+by their earliest kickoff; matches within a group are ordered by kickoff and
+then canonical match ID. No tournament lookup or per-match request is made.
+
+Each date load has both an `AbortController` and a monotonically increasing
+request generation. A changed date aborts the prior load, and a late prior
+response cannot render over the latest selection. Loading, empty, and failed
+loads affect only the Match Center state; date navigation stays available.
+Health and match requests start independently, so neither result gates the
+other.
+
+API-originated team and tournament names are inserted only into nodes created
+with `document.createElement` and assigned with `textContent`. Match cards link
+to the ORM-free `/matches/{canonical_id}/` FP-011 placeholder. The list does not
+request predictions or statistics, perform live polling, or contact providers.
 
 ## API client and startup health
 
@@ -75,8 +114,8 @@ It never hardcodes a hostname.
 
 At startup, `app.js` makes one request to `/api/v1/health/`. A response with
 `status == "ok"` marks the compact indicator online. Unexpected or failed
-responses mark it degraded or offline without replacing or blocking the page
-shell. FP-009 does not poll.
+responses mark it degraded or offline without replacing or blocking the Match
+Center. Health and match discovery are independent, and neither request polls.
 
 ## Design tokens and responsive layout
 
