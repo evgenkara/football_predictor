@@ -219,3 +219,33 @@ See [Prediction Architecture Audit](PREDICTION_ARCHITECTURE_AUDIT.md) and
 future API design. See [Prediction Persistence](PREDICTION_PERSISTENCE.md) for the
 implemented storage and publication contract. FP-008 adds the API endpoint without
 selecting or executing an inference engine.
+
+## Content production boundary
+
+FC-001 adds `content_engine` as a separate downstream content-production subsystem:
+
+```text
+Canonical Football Data
+        │
+Official PredictionSnapshot
+        │
+        ↓
+Content Engine
+        ↓
+Renderer (future; not implemented in FC-001)
+        ↓
+Publication Queue
+        ↓
+Social Platform Adapters (future; not implemented in FC-001)
+```
+
+The Content Engine may read canonical `football.Match` records and the exact
+persisted `PredictionSnapshot` selected through the official prediction service. It
+stores content provenance, render-attempt metadata, and publication-job metadata. It
+does not collect or normalize football data, run prediction inference, render media,
+generate text/audio, or contact social platforms. `ContentItem` points directly to
+the snapshot actually used so later changes to the current `PredictionPublication`
+pointer cannot rewrite historical content provenance.
+
+See [Content Engine Architecture](CONTENT_ARCHITECTURE.md) for the model lifecycles,
+service boundary, credential policy, and directional FC roadmap.

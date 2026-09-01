@@ -1,0 +1,300 @@
+import math
+import re
+from pathlib import PurePosixPath
+
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models import Q
+
+
+CONTENT_PAYLOAD_VERSION = "content.v1"
+_SHA256_HEX = re.compile(r"[0-9a-f]{64}\Z", re.IGNORECASE)
+
+
+def validate_sha256(value):
+    if value and not _SHA256_HEX.fullmatch(value):
+        raise ValidationError("Artifact hash must be a 64-character SHA-256 hex digest.")
+
+
+def validate_relative_artifact_path(value):
+    if not value:
+        return
+    path = PurePosixPath(value)
+    if (
+        value.startswith(("/", "~", "\\"))
+        or "\\" in value
+        or ":" in value
+        or path.is_absolute()
+        or ".." in path.parts
+        or "." in path.parts
+    ):
+        raise ValidationError("Artifact path must be a normalized relative logical path.")
+
+
+class ContentItem(models.Model):
+    """A durable content artifact definition, separate from renderer output."""
+
+    class ContentType(models.TextChoices):
+        MATCH_PREVIEW = "match_preview", "Match preview"
+        PREDICTION_OF_DAY = "prediction_of_day", "Prediction of the day"
+        POST_MATCH_RECAP = "post_match_recap", "Post-match recap"
+        STAT_BATTLE = "stat_battle", "Stat battle"
+        DAILY_TOP_MATCHES = "daily_top_matches", "Daily top matches"
+        DATA_STORY = "data_story", "Data story"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        READY = "ready", "Ready"
+        RENDERING = "rendering", "Rendering"
+        RENDERED = "rendered", "Rendered"
+        APPROVED = "approved", "Approved"
+        QUEUED = "queued", "Queued"
+        PUBLISHED = "published", "Published"
+        FAILED = "failed", "Failed"
+        ARCHIVED = "archived", "Archived"
+
+    _PROVENANCE_LOCKED_STATUSES = {
+        Status.RENDERING,
+        Status.RENDERED,
+        Status.APPROVED,
+        Status.QUEUED,
+        Status.PUBLISHED,
+        Status.ARCHIVED,
+    }
+
+    content_key = models.CharField(max_length=255, unique=True)
+    content_type = models.CharField(max_length=32, choices=ContentType.choices)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+    language = models.CharField(max_length=16, default="en")
+    primary_match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="content_items",
+        null=True,
+        blank=True,
+    )
+    prediction_snapshot = models.ForeignKey(
+        "predictions.PredictionSnapshot",
+        on_delete=models.PROTECT,
+        related_name="content_items",
+        null=True,
+        blank=True,
+    )
+    title = models.CharField(max_length=255, blank=True, default="")
+    hook = models.TextField(blank=True, default="")
+    script_text = models.TextField(blank=True, default="")
+    structured_payload = models.JSONField(default=dict, blank=True)
+    payload_version = models.CharField(max_length=32, default=CONTENT_PAYLOAD_VERSION)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["status", "-created_at"]),
+            models.Index(fields=["content_type", "-created_at"]),
+        ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if not isinstance(self.structured_payload, dict):
+            errors["structured_payload"] = "Structured payload must be a JSON object."
+        if (
+            self.primary_match_id
+            and self.prediction_snapshot_id
+            and self.prediction_snapshot.match_id != self.primary_match_id
+        ):
+            errors["prediction_snapshot"] = (
+                "Prediction snapshot must belong to the primary match."
+            )
+
+        if self.pk:
+            stored = ContentItem.objects.filter(pk=self.pk).only(
+                "primary_match_id",
+                "prediction_snapshot_id",
+                "status",
+            ).first()
+            provenance_changed = stored and (
+                stored.primary_match_id != self.primary_match_id
+                or stored.prediction_snapshot_id != self.prediction_snapshot_id
+            )
+            if provenance_changed and (
+                stored.status in self._PROVENANCE_LOCKED_STATUSES
+                or ContentRender.objects.filter(content_item_id=self.pk).exists()
+            ):
+                errors["prediction_snapshot"] = (
+                    "Source provenance cannot change after rendering has begun."
+                )
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.content_key} | {self.content_type} | {self.status}"
+
+
+class ContentRender(models.Model):
+    """One renderer attempt or output for a content item."""
+
+    class RenderType(models.TextChoices):
+        VERTICAL_VIDEO = "vertical_video", "Vertical video"
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        RENDERING = "rendering", "Rendering"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    render_key = models.CharField(max_length=255, unique=True)
+    content_item = models.ForeignKey(
+        ContentItem,
+        on_delete=models.PROTECT,
+        related_name="renders",
+    )
+    render_type = models.CharField(
+        max_length=32,
+        choices=RenderType.choices,
+        default=RenderType.VERTICAL_VIDEO,
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.QUEUED,
+    )
+    renderer_name = models.CharField(max_length=64, blank=True, default="")
+    renderer_version = models.CharField(max_length=64, blank=True, default="")
+    width = models.PositiveIntegerField(null=True, blank=True)
+    height = models.PositiveIntegerField(null=True, blank=True)
+    fps = models.FloatField(null=True, blank=True)
+    duration_ms = models.PositiveBigIntegerField(null=True, blank=True)
+    artifact_path = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+        validators=[validate_relative_artifact_path],
+    )
+    artifact_sha256 = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        validators=[validate_sha256],
+    )
+    error_message = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["content_item", "status"]),
+            models.Index(fields=["status", "-created_at"]),
+        ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.fps is not None and (
+            isinstance(self.fps, bool) or not math.isfinite(self.fps) or self.fps <= 0
+        ):
+            errors["fps"] = "FPS must be a finite positive number."
+        if self.started_at and self.finished_at and self.finished_at < self.started_at:
+            errors["finished_at"] = "Finish time cannot be before start time."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.render_key} | {self.render_type} | {self.status}"
+
+
+class PublicationJob(models.Model):
+    """A persisted intent or attempt to publish one successful render."""
+
+    class Platform(models.TextChoices):
+        YOUTUBE_SHORTS = "youtube_shorts", "YouTube Shorts"
+        INSTAGRAM_REELS = "instagram_reels", "Instagram Reels"
+        TIKTOK = "tiktok", "TikTok"
+        FACEBOOK_REELS = "facebook_reels", "Facebook Reels"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        QUEUED = "queued", "Queued"
+        PUBLISHING = "publishing", "Publishing"
+        PUBLISHED = "published", "Published"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    publication_key = models.CharField(max_length=255, unique=True)
+    render = models.ForeignKey(
+        ContentRender,
+        on_delete=models.PROTECT,
+        related_name="publication_jobs",
+    )
+    platform = models.CharField(max_length=32, choices=Platform.choices)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+    caption_text = models.TextField(blank=True, default="")
+    scheduled_for = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    external_post_id = models.CharField(max_length=255, blank=True, default="")
+    external_url = models.URLField(max_length=500, blank=True, default="")
+    attempt_count = models.PositiveIntegerField(
+        default=0,
+        validators=[MinValueValidator(0)],
+    )
+    last_error = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(attempt_count__gte=0),
+                name="content_publication_attempt_nonnegative",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["status", "scheduled_for"]),
+            models.Index(fields=["platform", "status"]),
+        ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.render_id and self.render.status != ContentRender.Status.SUCCEEDED:
+            errors["render"] = "Publication jobs require a successful render."
+        if self.status == self.Status.PUBLISHED and self.published_at is None:
+            errors["published_at"] = "Published jobs require a publication timestamp."
+        elif self.status != self.Status.PUBLISHED and self.published_at is not None:
+            errors["published_at"] = (
+                "Publication timestamp is only valid for published jobs."
+            )
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.publication_key} | {self.platform} | {self.status}"
+

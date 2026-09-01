@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'webapp',
     'football',
     'predictions',
+    'content_engine',
     'data_collector',
 ]
 
