@@ -71,9 +71,24 @@ football application/domain layers
 Android selects a UTC API calendar day, collects all bounded pagination pages,
 maps public DTOs into provider-neutral client models, and groups the result by
 the nested canonical tournament summary. Kickoffs render in device-local time.
-The list makes no per-match requests. Canonical match-ID navigation currently
-ends at an explicit FP-014 detail placeholder; Android match detail does not yet
-exist.
+The list makes no per-match requests. FP-014 follows canonical match-ID
+navigation with a native Match Detail flow:
+
+```text
+Android Match Detail
+        ↓
+canonical match first: /matches/{id}/
+        ↓
+statistics + official prediction concurrently:
+/matches/{id}/statistics/ + /matches/{id}/predictions/
+        ↓
+independent available / unavailable / error sections
+```
+
+An unknown primary match stops secondary requests. The detail presentation
+preserves nullable statistics, partial prediction markets, and decimal
+probabilities until UI-only percentage formatting. It neither calculates
+confidence nor performs provider access or inference.
 
 Neither presentation client accesses the football ORM, PostgreSQL, provider
 integrations, or prediction engines. See [Android Architecture](ANDROID_ARCHITECTURE.md).

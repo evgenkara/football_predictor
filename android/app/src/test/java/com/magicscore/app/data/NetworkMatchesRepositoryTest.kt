@@ -2,6 +2,9 @@ package com.magicscore.app.data
 
 import com.magicscore.app.data.remote.HealthDto
 import com.magicscore.app.data.remote.MagicscoreApi
+import com.magicscore.app.data.remote.MatchDto
+import com.magicscore.app.data.remote.MatchPredictionResponseDto
+import com.magicscore.app.data.remote.MatchStatisticsResponseDto
 import com.magicscore.app.data.remote.PaginatedMatchesDto
 import com.magicscore.app.domain.BackendHealth
 import com.magicscore.app.matchDto
@@ -115,5 +118,11 @@ class NetworkMatchesRepositoryTest {
             requests += Request(date, page, pageSize)
             return requireNotNull(pages[page])
         }
+
+        override suspend fun getMatch(id: Long): MatchDto = error("Not used")
+
+        override suspend fun getMatchStatistics(id: Long): MatchStatisticsResponseDto = error("Not used")
+
+        override suspend fun getMatchPredictions(id: Long): MatchPredictionResponseDto = error("Not used")
     }
 }

@@ -20,7 +20,10 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             MagicscoreTheme {
-                MagicscoreApp(repository = appContainer.matchesRepository)
+                MagicscoreApp(
+                    matchesRepository = appContainer.matchesRepository,
+                    matchDetailRepository = appContainer.matchDetailRepository,
+                )
             }
         }
     }

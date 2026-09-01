@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.data.MatchesRepository
 import com.magicscore.app.ui.components.MagicscoreTopBar
 import com.magicscore.app.ui.navigation.AppRoutes
@@ -45,11 +46,12 @@ private val primaryDestinations = listOf(
 
 @Composable
 fun MagicscoreApp(
-    repository: MatchesRepository,
+    matchesRepository: MatchesRepository,
+    matchDetailRepository: MatchDetailRepository,
 ) {
     val navController = rememberNavController()
     val matchesViewModel: MatchesViewModel = viewModel(
-        factory = MatchesViewModel.Factory(repository),
+        factory = MatchesViewModel.Factory(matchesRepository),
     )
     val matchesState by matchesViewModel.uiState.collectAsState()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -105,6 +107,7 @@ fun MagicscoreApp(
     ) { innerPadding ->
         MagicscoreNavHost(
             navController = navController,
+            matchDetailRepository = matchDetailRepository,
             matchesState = matchesState,
             onPreviousDay = matchesViewModel::previousDay,
             onToday = matchesViewModel::today,

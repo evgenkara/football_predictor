@@ -1,6 +1,8 @@
 package com.magicscore.app
 
+import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.data.MatchesRepository
+import com.magicscore.app.data.NetworkMatchDetailRepository
 import com.magicscore.app.data.NetworkMatchesRepository
 import com.magicscore.app.data.remote.ApiConfig
 import com.magicscore.app.data.remote.MagicscoreApi
@@ -12,6 +14,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 class AppContainer private constructor(
     val matchesRepository: MatchesRepository,
+    val matchDetailRepository: MatchDetailRepository,
 ) {
     companion object {
         @OptIn(ExperimentalSerializationApi::class)
@@ -29,9 +32,15 @@ class AppContainer private constructor(
                 .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
                 .build()
             val api = retrofit.create(MagicscoreApi::class.java)
-            return AppContainer(NetworkMatchesRepository(api))
+            return AppContainer(
+                matchesRepository = NetworkMatchesRepository(api),
+                matchDetailRepository = NetworkMatchDetailRepository(api),
+            )
         }
 
-        fun forRepository(repository: MatchesRepository): AppContainer = AppContainer(repository)
+        fun forRepositories(
+            matchesRepository: MatchesRepository,
+            matchDetailRepository: MatchDetailRepository,
+        ): AppContainer = AppContainer(matchesRepository, matchDetailRepository)
     }
 }

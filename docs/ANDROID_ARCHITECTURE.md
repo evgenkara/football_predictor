@@ -1,12 +1,13 @@
 # Magicscore Android Architecture
 
-## FP-013 scope
+## FP-014 scope
 
-FP-013 turns the native FP-012 foundation into the first functional Android
-Magicscore client. It provides backend health and a paginated daily Match
-Center. Match cards establish canonical-ID navigation to an honest FP-014
-placeholder; match detail, statistics, predictions, polling, persistence, and
-provider access are not part of this stage.
+FP-014 replaces the canonical-ID detail placeholder with the first native
+Magicscore Match Detail screen. The existing daily Match Center remains the
+entry point. Detail loads the canonical match, normalized statistics, and the
+current officially published Magicscore prediction through three read-only
+`/api/v1/` resources. Polling, persistence, provider access, prediction
+execution, odds, and betting decisions remain outside Android.
 
 ## Technology
 
@@ -50,10 +51,11 @@ no provider URL, identifier, key, token, raw payload, or database credential.
 ## Dependency construction
 
 `AppContainer` is the small manual construction boundary. It creates the
-intentionally configured `Json`, Retrofit, `MagicscoreApi`, and
-`NetworkMatchesRepository`. `MainActivity` passes the repository into the
-Compose application, and `MatchesViewModel.Factory` makes that dependency
-replaceable in JVM tests. There is no mutable service locator or DI framework.
+intentionally configured `Json`, one Retrofit instance, one `MagicscoreApi`,
+`NetworkMatchesRepository`, and `NetworkMatchDetailRepository`. `MainActivity`
+passes both repositories into the Compose application. ViewModel factories make
+the dependencies replaceable in JVM tests. There is no mutable service locator,
+DI framework, or second HTTP client.
 
 ## API configuration and network policy
 
@@ -117,12 +119,82 @@ Reusable Compose match cards show team names, textual canonical status, local
 kickoff for scheduled matches (or a canonical state label), and only complete
 non-scheduled scores. Null or incomplete scores are never rendered as `0:0` or
 otherwise invented. Cards have merged descriptive click semantics and navigate
-through `match/{canonical_match_id}`. The registered destination only displays
-the canonical ID and “Coming in FP-014”; it makes no detail request.
+through `match/{canonical_match_id}`. The ID is the navigation identity boundary;
+no match object or provider identifier is passed through navigation.
 
 The Match Center performs only one health request and the necessary daily
 `matches/` pages. It makes no per-match, statistics, prediction, tournament,
 logo, odds, or live-refresh requests, preventing N+1 behavior.
+
+## Match detail data flow
+
+```text
+Compose MatchDetailScreen
+        ↓
+MatchDetailViewModel (SavedStateHandle canonical ID)
+        ↓
+MatchDetailRepository
+        ↓
+shared MagicscoreApi / Retrofit
+        ↓
+/api/v1/matches/{id}/
+/api/v1/matches/{id}/statistics/
+/api/v1/matches/{id}/predictions/
+```
+
+The route value is parsed as a positive `Long`. Invalid values produce a
+controlled Back-only UI and make no request. The primary canonical match loads
+first. HTTP 404 becomes the dedicated “Match not found” state and prevents both
+secondary requests. Connectivity, server, and malformed primary failures become
+a retryable “Unable to load match” state.
+
+After primary success, the header renders immediately and statistics and
+prediction loads start concurrently under supervised structured coroutines.
+Each section has independent Loading, Available, Unavailable, and Error states.
+A section failure or retry cannot conceal the header or overwrite the other
+section. Primary and section requests use cancellation plus monotonic generation
+guards so stale completions cannot overwrite newer state.
+
+A normal successful detail open makes one match request, one statistics request,
+and one prediction request. It makes no team, tournament, per-statistic,
+per-market, or provider requests. The global health request remains independent
+and may already have been initiated by Match Center state.
+
+## Statistics contract and presentation
+
+The statistics DTO follows the public response exactly: canonical `match_id`,
+`available`, and nullable `statistics`. Available statistics contain only the
+public expected-goals, shots, possession, corners, offsides, fouls, cards,
+goalkeeping, and passing groups. `available=false` with `statistics=null` is a
+successful unavailable result, not a request error.
+
+Every numeric statistic remains nullable through DTO, domain, and ViewModel
+state. Compose displays null as an em dash and never changes it to zero. Counts,
+decimals, and already-normalized percent values receive presentation formatting
+only. The responsive stacked page uses a numeric Home / Metric / Away table
+without horizontal scrolling or a chart dependency.
+
+## Official prediction contract and presentation
+
+The prediction DTO follows the public response exactly: canonical `match_id`,
+`available`, optional public `generated_at`, and nullable `prediction` containing
+`predictions.v1` markets. The domain maps only the provider-neutral public
+`match_result`, `total_goals`, `both_teams_to_score`, and `team_totals`
+namespaces. Optional namespaces remain optional, line keys remain canonical
+decimal strings such as `"2.5"`, and Android renders only members supplied by
+the response. Unknown additive JSON fields are ignored.
+
+Probabilities stay as decimal `0.0..1.0` values in DTO and domain models.
+Compose converts them to localized percentage text only when rendering; it does
+not normalize groups, invent complements, or label the largest probability as
+confidence. The API contract has no confidence value. Public `generated_at` is
+shown subtly in the device timezone. Internal model, artifact, feature,
+training, publication, and provider metadata do not exist in the Android domain.
+
+Android only reads an already persisted, officially published Magicscore
+prediction. Detail GET requests never run Poisson, Elo, Dixon-Coles, ML,
+ensemble, or calibration code and never fall back to API-Football predictions or
+betting records. Android contains no provider endpoint or credential.
 
 ## Adaptive UI and accessibility
 
@@ -131,6 +203,12 @@ content width are preserved. The scrollable screen has touch-sized labeled date
 controls, textual loading/empty/error states, Retry, long-name ellipsis, status
 text in addition to color, descriptive backend status, and useful card click
 semantics. Normal cards do not scroll horizontally.
+
+Match Detail uses the same centered maximum width in a phone-first vertical
+list. Long team and market labels wrap or ellipsize within weighted columns.
+Back is a labeled touch target; headings are semantic; status, statistics, and
+probabilities have visible text rather than color-only meaning; and statistic
+rows expose Home / metric / Away descriptions to accessibility services.
 
 ## Tests
 
@@ -141,5 +219,12 @@ the 100-row request size, malformed pagination guards, health contract, all
 ViewModel content states, Retry, date navigation, independent health failure,
 and stale-request protection without live networking. Repository tests use a
 fake `MagicscoreApi`; ViewModel tests use a fake repository and coroutine test
-schedulers. The Compose instrumentation source checks the application title,
-Match Center, and Today control without requiring an emulator during build.
+schedulers. FP-014 adds deterministic DTO/domain coverage for nullable
+statistics, unavailable responses, partial markets, decimal probabilities,
+additive JSON fields, and absence of private/provider metadata. Fake repository
+tests verify primary-first loading, no secondaries after not found, immediate
+header readiness, independent secondary completion, retry isolation, invalid
+routes, and stale primary protection without sleeps. Compose instrumentation
+source checks the application shell plus Match Detail, teams, Statistics,
+Magicscore Prediction, and Back control without requiring an emulator during
+compilation.
