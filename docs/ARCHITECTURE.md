@@ -64,6 +64,24 @@ canonical relationship filtering, relationship loading, and pure public-status
 normalization. It reads canonical `Match` records only and never collects data,
 calculates predictions, or changes stored statuses.
 
+Canonical match-statistics presentation follows this flow:
+
+```text
+provider-normalized MatchStatistics
+        ↓
+canonical statistics selection policy
+        ↓
+Magicscore match statistics API
+```
+
+The read-only selection policy lives in `football/application/statistics.py`.
+Its current internal priority is API-Football followed by SofaScore. A public
+response is always derived from one complete normalized `MatchStatistics` row;
+fields from different providers are never merged. Provider selection belongs
+in the application layer, while serializers only map the selected row to the
+provider-neutral public structure and views only handle HTTP behavior. The API
+does not expose the selected provider, its `raw_source`, or raw provider data.
+
 The application layer does not replace the canonical models or introduce a
 generic repository abstraction. Provider integration remains in
 `data_collector`, and prediction workflows remain in `predictions`.

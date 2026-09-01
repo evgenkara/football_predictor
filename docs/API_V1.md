@@ -18,6 +18,7 @@ response formats.
 | `GET` | `/api/v1/seasons/{id}/` | Canonical season detail |
 | `GET` | `/api/v1/matches/` | Paginated canonical match discovery |
 | `GET` | `/api/v1/matches/{id}/` | Canonical match detail |
+| `GET` | `/api/v1/matches/{id}/statistics/` | Normalized canonical match statistics |
 
 Team responses contain `id`, `name`, `slug`, `short_name`, `country_code`, and
 `gender`. Tournament responses contain `id`, `name`, `slug`, and
@@ -83,3 +84,54 @@ and select a page with `?page=2`.
 
 Paginated responses contain `count`, `next`, `previous`, and `results`.
 Detail endpoints are not paginated. Unknown canonical IDs return HTTP 404.
+
+## Match statistics
+
+`GET /api/v1/matches/{id}/statistics/` is a read-only detail endpoint using
+canonical Magicscore `Match.id`. An unknown match returns HTTP 404. A known
+match without supported normalized statistics returns HTTP 200 with
+`available` set to `false` and `statistics` set to `null`; API reads never
+trigger collection or normalization.
+
+When available, the response contains normalized expected goals, shots,
+possession, corners, offsides, fouls, cards, goalkeeping, and passing groups:
+
+```json
+{
+  "match_id": 123,
+  "available": true,
+  "statistics": {
+    "expected_goals": {"home": 1.72, "away": 0.84},
+    "shots": {
+      "total": {"home": 15, "away": 8},
+      "on_target": {"home": 6, "away": 3},
+      "off_target": {"home": 5, "away": 3},
+      "blocked": {"home": 4, "away": 2},
+      "inside_box": {"home": 10, "away": 5},
+      "outside_box": {"home": 5, "away": 3}
+    },
+    "possession": {"home": 57.0, "away": 43.0},
+    "corners": {"home": 7, "away": 3},
+    "offsides": {"home": 2, "away": 1},
+    "fouls": {"home": 11, "away": 14},
+    "cards": {
+      "yellow": {"home": 2, "away": 3},
+      "red": {"home": 0, "away": 1}
+    },
+    "goalkeeping": {
+      "saves": {"home": 3, "away": 5},
+      "goals_prevented": {"home": 0.4, "away": -0.2}
+    },
+    "passing": {
+      "total": {"home": 520, "away": 390},
+      "accurate": {"home": 448, "away": 315},
+      "accuracy_percent": {"home": 86.2, "away": 80.8}
+    }
+  }
+}
+```
+
+Every numeric field may be `null` when the normalized source lacks that value.
+Missing values are not converted to zero, estimated, or filled from another
+source. Provider identities, provider IDs, raw-source links, raw payloads, and
+normalization or collection metadata are intentionally hidden.

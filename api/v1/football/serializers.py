@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from football.application.matches import PUBLIC_MATCH_STATUSES, normalize_public_status
-from football.models import Match, Season, Team, Tournament
+from football.models import Match, MatchStatistics, Season, Team, Tournament
 
 
 class TeamSerializer(serializers.ModelSerializer):
@@ -91,3 +91,87 @@ class MatchSerializer(serializers.ModelSerializer):
 
     def get_score(self, obj):
         return {"home": obj.home_score, "away": obj.away_score}
+
+
+class MatchStatisticsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MatchStatistics
+        fields = ()
+
+    def to_representation(self, instance):
+        return {
+            "expected_goals": {
+                "home": instance.home_xg,
+                "away": instance.away_xg,
+            },
+            "shots": {
+                "total": {"home": instance.home_shots, "away": instance.away_shots},
+                "on_target": {
+                    "home": instance.home_shots_on_goal,
+                    "away": instance.away_shots_on_goal,
+                },
+                "off_target": {
+                    "home": instance.home_shots_off_goal,
+                    "away": instance.away_shots_off_goal,
+                },
+                "blocked": {
+                    "home": instance.home_blocked_shots,
+                    "away": instance.away_blocked_shots,
+                },
+                "inside_box": {
+                    "home": instance.home_shots_inside_box,
+                    "away": instance.away_shots_inside_box,
+                },
+                "outside_box": {
+                    "home": instance.home_shots_outside_box,
+                    "away": instance.away_shots_outside_box,
+                },
+            },
+            "possession": {
+                "home": instance.home_possession,
+                "away": instance.away_possession,
+            },
+            "corners": {"home": instance.home_corners, "away": instance.away_corners},
+            "offsides": {
+                "home": instance.home_offsides,
+                "away": instance.away_offsides,
+            },
+            "fouls": {"home": instance.home_fouls, "away": instance.away_fouls},
+            "cards": {
+                "yellow": {
+                    "home": instance.home_yellow_cards,
+                    "away": instance.away_yellow_cards,
+                },
+                "red": {
+                    "home": instance.home_red_cards,
+                    "away": instance.away_red_cards,
+                },
+            },
+            "goalkeeping": {
+                "saves": {
+                    "home": instance.home_goalkeeper_saves,
+                    "away": instance.away_goalkeeper_saves,
+                },
+                "goals_prevented": {
+                    "home": instance.home_goals_prevented,
+                    "away": instance.away_goals_prevented,
+                },
+            },
+            "passing": {
+                "total": {"home": instance.home_passes, "away": instance.away_passes},
+                "accurate": {
+                    "home": instance.home_passes_accurate,
+                    "away": instance.away_passes_accurate,
+                },
+                "accuracy_percent": {
+                    "home": instance.home_passes_pct,
+                    "away": instance.away_passes_pct,
+                },
+            },
+        }
+
+
+class MatchStatisticsResponseSerializer(serializers.Serializer):
+    match_id = serializers.IntegerField(read_only=True)
+    available = serializers.BooleanField(read_only=True)
+    statistics = MatchStatisticsSerializer(read_only=True, allow_null=True)

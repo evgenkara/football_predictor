@@ -1,12 +1,16 @@
 from rest_framework.generics import ListAPIView, RetrieveAPIView
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from football.application import catalog
 from football.application import matches
+from football.application import statistics
 
 from .pagination import CatalogPagination
 from .serializers import (
     MatchQuerySerializer,
     MatchSerializer,
+    MatchStatisticsResponseSerializer,
     SeasonSerializer,
     TeamSerializer,
     TournamentSerializer,
@@ -79,3 +83,14 @@ class MatchDetailView(RetrieveAPIView):
 
     def get_object(self):
         return matches.get_match(self.kwargs["pk"])
+
+
+class MatchStatisticsView(APIView):
+    def get(self, request, pk):
+        match, selected_statistics = statistics.get_match_statistics(pk)
+        payload = {
+            "match_id": match.id,
+            "available": selected_statistics is not None,
+            "statistics": selected_statistics,
+        }
+        return Response(MatchStatisticsResponseSerializer(payload).data)
