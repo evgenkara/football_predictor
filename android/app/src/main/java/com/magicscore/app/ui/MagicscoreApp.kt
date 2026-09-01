@@ -14,6 +14,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -21,9 +22,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.magicscore.app.data.MatchesRepository
 import com.magicscore.app.ui.components.MagicscoreTopBar
 import com.magicscore.app.ui.navigation.AppRoutes
 import com.magicscore.app.ui.navigation.MagicscoreNavHost
+import com.magicscore.app.ui.matches.MatchesViewModel
 
 private data class PrimaryDestination(
     val route: String,
@@ -40,14 +44,20 @@ private val primaryDestinations = listOf(
 )
 
 @Composable
-fun MagicscoreApp() {
+fun MagicscoreApp(
+    repository: MatchesRepository,
+) {
     val navController = rememberNavController()
+    val matchesViewModel: MatchesViewModel = viewModel(
+        factory = MatchesViewModel.Factory(repository),
+    )
+    val matchesState by matchesViewModel.uiState.collectAsState()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { MagicscoreTopBar() },
+        topBar = { MagicscoreTopBar(backendHealth = matchesState.backendHealth) },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 primaryDestinations.forEach { destination ->
@@ -95,6 +105,11 @@ fun MagicscoreApp() {
     ) { innerPadding ->
         MagicscoreNavHost(
             navController = navController,
+            matchesState = matchesState,
+            onPreviousDay = matchesViewModel::previousDay,
+            onToday = matchesViewModel::today,
+            onNextDay = matchesViewModel::nextDay,
+            onRetry = matchesViewModel::retry,
             modifier = Modifier.padding(innerPadding),
         )
     }

@@ -49,8 +49,8 @@ does not conceal canonical match identity.
 See [Web Architecture](WEB_ARCHITECTURE.md).
 
 FP-012 adds a second, independent presentation client on the same public API
-boundary. The Android foundation is native Kotlin with Jetpack Compose and does
-not fetch matches yet:
+boundary. FP-013 connects that native Kotlin/Compose client to the canonical
+daily Match Center through Retrofit and a repository/ViewModel boundary:
 
 ```text
 Web browser ───────┐
@@ -59,6 +59,21 @@ Web browser ───────┐
                    ↑
 Android app ───────┘
 ```
+
+```text
+Android Match Center
+        ↓
+Magicscore REST API /api/v1/
+        ↓
+football application/domain layers
+```
+
+Android selects a UTC API calendar day, collects all bounded pagination pages,
+maps public DTOs into provider-neutral client models, and groups the result by
+the nested canonical tournament summary. Kickoffs render in device-local time.
+The list makes no per-match requests. Canonical match-ID navigation currently
+ends at an explicit FP-014 detail placeholder; Android match detail does not yet
+exist.
 
 Neither presentation client accesses the football ORM, PostgreSQL, provider
 integrations, or prediction engines. See [Android Architecture](ANDROID_ARCHITECTURE.md).

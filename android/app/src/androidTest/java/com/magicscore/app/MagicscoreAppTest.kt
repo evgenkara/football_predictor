@@ -18,5 +18,11 @@ class MagicscoreAppTest {
         composeRule
             .onNodeWithText("Magicscore", useUnmergedTree = true)
             .assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Match Center", useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Today", useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 }

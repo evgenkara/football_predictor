@@ -10,6 +10,8 @@ import com.magicscore.app.ui.MagicscoreApp
 import com.magicscore.app.ui.theme.MagicscoreTheme
 
 class MainActivity : ComponentActivity() {
+    private val appContainer by lazy { AppContainer.create() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -18,7 +20,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             MagicscoreTheme {
-                MagicscoreApp()
+                MagicscoreApp(repository = appContainer.matchesRepository)
             }
         }
     }

@@ -1,145 +1,145 @@
 # Magicscore Android Architecture
 
-## FP-012 scope
+## FP-013 scope
 
-FP-012 establishes the native Android application foundation. It does not fetch
-matches, render match cards or detail, persist favorites, authenticate users, or
-execute predictions. The backend indicator intentionally says `Not connected`.
-Real REST integration begins in FP-013.
+FP-013 turns the native FP-012 foundation into the first functional Android
+Magicscore client. It provides backend health and a paginated daily Match
+Center. Match cards establish canonical-ID navigation to an honest FP-014
+placeholder; match detail, statistics, predictions, polling, persistence, and
+provider access are not part of this stage.
 
 ## Technology
 
-Magicscore Android is a native Android app built with Kotlin, Jetpack Compose,
-Material 3, Navigation Compose, and Gradle Kotlin DSL. Native Compose keeps the
-client aligned with Android lifecycle, accessibility, window-inset, and adaptive
-layout conventions without a WebView or cross-platform runtime.
+Magicscore Android uses Kotlin, Jetpack Compose, Material 3, Navigation Compose,
+Retrofit, and kotlinx.serialization. The project remains on JDK 17, minimum SDK
+26, target SDK 36, compile SDK 37, AGP 9.3.2, Gradle 9.5.0, and Kotlin/Compose
+compiler 2.3.21. FP-013 adds Retrofit 3.0.0, its Kotlin serialization converter,
+kotlinx.serialization JSON 1.11.0, and Lifecycle Compose ViewModel 2.10.0. It
+does not introduce a dependency-injection framework, database, image loader, or
+second HTTP stack.
 
-The project uses JDK 17 language targets and these pinned build versions:
-
-| Setting | Value |
-| --- | --- |
-| Namespace | `com.magicscore.app` |
-| Development application ID | `com.magicscore.app.dev` |
-| Debug application ID | `com.magicscore.app.dev.debug` |
-| Minimum SDK | 26 |
-| Target SDK | 36 |
-| Compile SDK | 37 |
-| Android Gradle Plugin | 9.3.2 |
-| Gradle wrapper | 9.5.0 |
-| Kotlin / Compose compiler plugin | 2.3.21 |
-| Compose BOM | 2026.08.00 |
-| Navigation Compose | 2.10.0 |
-
-Compile SDK 37 is required by the selected current stable Compose line. Target
-SDK 36 opts into the current production behavior level and satisfies the
-2026 Google Play requirement while Android 17 behavior evaluation remains a
-future release-readiness task. Minimum SDK 26 is the deliberate modern baseline
-for Magicscore.
-
-The development application ID is not a formally locked Play Store identity.
-It must not be treated as final branding or publishing approval.
-
-## Client boundary
+## Client boundary and data flow
 
 ```text
-Android Compose UI
+Compose Match Center
         ↓
-Magicscore API client (FP-013)
+MatchesViewModel
+        ↓
+MatchesRepository
+        ↓
+MagicscoreApi
+        ↓
+Retrofit + kotlinx.serialization
         ↓
 /api/v1/
         ↓
 backend application and domain layers
 ```
 
+Retrofit DTOs exactly represent the public health, paginated match, team,
+tournament, season, and nullable score contracts. They are mapped into small
+provider-neutral Kotlin models before reaching UI state. Unknown additive JSON
+fields are ignored, explicit nulls remain explicit, and unknown future status
+strings map to the internal `Unknown` fallback rather than failing composition.
+Malformed required data becomes a controlled repository failure.
+
 Android never connects to PostgreSQL and never contacts API-Football,
-SofaScore, OddsPapi, or Telegram. Provider integration, canonicalization,
-normalization, and prediction selection remain backend responsibilities. No
-provider URL, key, token, database credential, or prediction engine exists in
-the Android project.
+SofaScore, OddsPapi, Telegram, a collector, or a prediction engine. It contains
+no provider URL, identifier, key, token, raw payload, or database credential.
 
-## Project structure
+## Dependency construction
 
-```text
-android/
-├── app/
-│   ├── build.gradle.kts
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml
-│       │   └── java/com/magicscore/app/
-│       │       ├── MainActivity.kt
-│       │       ├── data/remote/ApiConfig.kt
-│       │       └── ui/
-│       │           ├── MagicscoreApp.kt
-│       │           ├── components/
-│       │           ├── navigation/
-│       │           ├── screens/
-│       │           └── theme/
-│       ├── test/
-│       └── androidTest/
-├── build.gradle.kts
-├── settings.gradle.kts
-└── gradle/wrapper/
-```
-
-The separation is intentionally small. `ui` owns Compose presentation and
-navigation; `data/remote` is only the future Magicscore REST configuration
-boundary. FP-012 does not add repositories, use cases, dependency injection,
-network clients, persistence, or empty clean-architecture layers.
-
-## Application shell and navigation
-
-`MainActivity` is a `ComponentActivity`, enables modern edge-to-edge rendering,
-and renders `MagicscoreApp()` through `setContent`. Material components and
-`Scaffold` own safe system-bar insets.
-
-The shell has a title and static backend status in the top app bar, an honest
-Match Center foundation state, and bottom destinations for Matches, Favorites,
-Predictions, and More. Matches is the only enabled item. The remaining items
-are visibly disabled and semantically marked for a future stage.
-
-Navigation Compose starts at `matches`. Stable route concepts exist for
-`matches`, `match/{id}`, `favorites`, `predictions`, and `more`. A positive
-canonical match-ID route builder is tested, but match detail is deliberately
-not registered or implemented in FP-012.
-
-## Theme and adaptive UI
-
-The Compose theme is dark-first and exposes semantic roles for background,
-surface, elevated surface, primary and muted text, primary and secondary
-accents, success, warning, and error. Typography, rounded shapes, and a compact
-spacing scale are centralized. A light palette structure is prepared but no
-theme switch is exposed. The values are an implementation baseline, not final
-brand approval.
-
-Content uses flexible width and a maximum readable width rather than fixed
-phone pixels. The same hierarchy remains usable in compact, large-phone, and
-tablet-sized windows. Material controls supply touch targets, labels accompany
-icons, status meaning is textual as well as colored, and decorative icon
-announcements are suppressed.
+`AppContainer` is the small manual construction boundary. It creates the
+intentionally configured `Json`, Retrofit, `MagicscoreApi`, and
+`NetworkMatchesRepository`. `MainActivity` passes the repository into the
+Compose application, and `MatchesViewModel.Factory` makes that dependency
+replaceable in JVM tests. There is no mutable service locator or DI framework.
 
 ## API configuration and network policy
 
-`ApiConfig` validates only a Magicscore `/api/v1/` base URL. It rejects embedded
-credentials, queries, fragments, non-API paths, and insecure release URLs.
-There is no networking dependency or request execution in FP-012.
+`ApiConfig` remains the only base-URL boundary and requires an absolute URL
+ending exactly at `/api/v1/`, with no credentials, query, or fragment. Endpoint
+annotations therefore use relative `health/` and `matches/` paths and do not
+repeat the version prefix.
 
-Debug builds default to `http://10.0.2.2:8000/api/v1/`, the Android emulator
-mapping to the development host. Debug has a network-security configuration
-whose cleartext exception is limited to exactly `10.0.2.2`; cleartext is denied
-otherwise. This is local development behavior only.
+Debug defaults to `http://10.0.2.2:8000/api/v1/`, the Android emulator mapping
+to the developer host. Only the debug manifest installs a network-security
+configuration, and its sole cleartext exception is exactly `10.0.2.2`.
+Release reads `MAGICSCORE_API_BASE_URL`, requires HTTPS, and fails
+deterministically when unset or invalid. No production hostname is invented.
 
-Release builds read `MAGICSCORE_API_BASE_URL` from a Gradle property and default
-to an unset value. `ApiConfig` requires the release value to be HTTPS before it
-can be used. The repository therefore does not invent or commit a production
-domain, and the main/release manifest does not enable cleartext traffic. Base
-URLs are configuration, not credentials; credentials must never be placed in
-Gradle properties or `BuildConfig`.
+The main manifest adds only `android.permission.INTERNET`. Cleartext is not
+enabled in the main or release manifest, and no credential or provider key is
+placed in Android configuration.
 
-## FP-013 direction
+## Health behavior
 
-FP-013 should add the smallest appropriate HTTP/serialization layer beneath
-`data/remote`, consume only the documented Magicscore `/api/v1/` contract, and
-introduce explicit loading, empty, failure, and success state for the real Match
-Center. It must retain canonical IDs and timezone-aware kickoff values, make no
-provider requests, and keep presentation logic out of the backend.
+Match Center startup launches one lightweight `GET health/` request. Only a
+decoded response whose `status` is exactly `ok` is Online; an unexpected
+contract or request failure is Offline. There is no polling. Health and match
+loads run independently, so either can succeed while the other fails and
+matches are never gated on the status indicator.
+
+## Daily Match Center and pagination
+
+The initial selected day is `LocalDate.now(ZoneOffset.UTC)`. Previous, Today,
+and next use `minusDays(1)` and `plusDays(1)`. This selected date is an API UTC
+calendar day and is sent as ISO `YYYY-MM-DD`, matching the Web and backend
+contract.
+
+The repository requests `page_size=100`, obtains the first response count,
+derives subsequent page numbers locally, and requests only the known relative
+`matches/` endpoint. It never follows `next` URLs. Page counts, page sizes,
+stable counts, non-empty continuation pages, final result size, and a fixed
+maximum page guard protect against malformed metadata and unbounded loops.
+The repository returns the complete selected day or a controlled failure.
+
+The ViewModel exposes immutable Loading, Ready, Empty, and Error content state
+while retaining date controls in every state. Retry reloads the selected date.
+Each date load cancels its predecessor, uses `viewModelScope`, and captures a
+monotonic request generation plus selected date. A cancelled request that still
+completes cannot overwrite newer state.
+
+## Time, grouping, and cards
+
+Selected API date and kickoff display deliberately use different semantics:
+
+- selected Match Center date: UTC calendar day;
+- displayed kickoff: timezone-aware backend instant converted by `java.time`
+  into the device's current local timezone.
+
+Matches group from the nested canonical tournament summary; there are no
+tournament lookups. Matches sort by kickoff then canonical match ID. Groups
+sort by their earliest kickoff and then tournament ID for deterministic ties.
+Headers show tournament name and a present country code.
+
+Reusable Compose match cards show team names, textual canonical status, local
+kickoff for scheduled matches (or a canonical state label), and only complete
+non-scheduled scores. Null or incomplete scores are never rendered as `0:0` or
+otherwise invented. Cards have merged descriptive click semantics and navigate
+through `match/{canonical_match_id}`. The registered destination only displays
+the canonical ID and “Coming in FP-014”; it makes no detail request.
+
+The Match Center performs only one health request and the necessary daily
+`matches/` pages. It makes no per-match, statistics, prediction, tournament,
+logo, odds, or live-refresh requests, preventing N+1 behavior.
+
+## Adaptive UI and accessibility
+
+The FP-012 top bar, bottom navigation, theme, insets, and centered 960 dp maximum
+content width are preserved. The scrollable screen has touch-sized labeled date
+controls, textual loading/empty/error states, Retry, long-name ellipsis, status
+text in addition to color, descriptive backend status, and useful card click
+semantics. Normal cards do not scroll horizontally.
+
+## Tests
+
+JVM tests cover DTO mapping, nullable scores, unknown status fallback, public
+field neutrality, UTC Today, calendar arithmetic, deterministic grouping,
+local kickoff formatting, one-page and multi-page pagination, full collection,
+the 100-row request size, malformed pagination guards, health contract, all
+ViewModel content states, Retry, date navigation, independent health failure,
+and stale-request protection without live networking. Repository tests use a
+fake `MagicscoreApi`; ViewModel tests use a fake repository and coroutine test
+schedulers. The Compose instrumentation source checks the application title,
+Match Center, and Today control without requiring an emulator during build.

@@ -9,10 +9,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.magicscore.app.domain.BackendHealth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MagicscoreTopBar(
+    backendHealth: BackendHealth,
     modifier: Modifier = Modifier,
 ) {
     TopAppBar(
@@ -24,7 +26,10 @@ fun MagicscoreTopBar(
             )
         },
         actions = {
-            BackendStatus(modifier = Modifier.padding(end = 16.dp))
+            BackendStatus(
+                status = backendHealth,
+                modifier = Modifier.padding(end = 16.dp),
+            )
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background,

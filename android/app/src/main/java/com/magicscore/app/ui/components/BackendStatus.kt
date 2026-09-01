@@ -16,15 +16,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import com.magicscore.app.domain.BackendHealth
 import com.magicscore.app.ui.theme.MagicscoreThemeValues
 
 @Composable
 fun BackendStatus(
+    status: BackendHealth,
     modifier: Modifier = Modifier,
 ) {
+    val label = when (status) {
+        BackendHealth.Checking -> "Checking"
+        BackendHealth.Online -> "Online"
+        BackendHealth.Offline -> "Offline"
+    }
+    val statusColor = when (status) {
+        BackendHealth.Checking -> MaterialTheme.colorScheme.onSurfaceVariant
+        BackendHealth.Online -> MagicscoreThemeValues.colors.success
+        BackendHealth.Offline -> MaterialTheme.colorScheme.error
+    }
     Surface(
         modifier = modifier.clearAndSetSemantics {
-            contentDescription = "Backend status: Not connected"
+            contentDescription = "Backend status: $label"
         },
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = CircleShape,
@@ -37,10 +49,10 @@ fun BackendStatus(
             Box(
                 modifier = Modifier
                     .size(8.dp)
-                    .background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
+                    .background(statusColor, CircleShape),
             )
             Text(
-                text = "Not connected",
+                text = label,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
             )
