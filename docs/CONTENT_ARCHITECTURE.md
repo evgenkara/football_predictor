@@ -217,7 +217,11 @@ Deterministic Structured Generator (fc003.v1)
         ↓
 READY ContentItem (content.v1, exact source snapshot pinned)
         ↓
-future renderer
+Magicscore Vertical Renderer (fc004.v1)
+        ↓
+ContentRender + validated MP4 artifact
+        ↓
+future publication
 ```
 
 The service entry point is
@@ -318,8 +322,8 @@ Different source identity or content under the same key raises a provenance
 conflict; historical identity is never mutated. The unique-key race is handled
 inside the atomic workflow and resolved through the same equivalence check.
 
-Generated content is marked `ready` because `content.v1` is complete and safe for a
-future renderer to consume without an additional text-generation step. FC-003 never
+Generated content is marked `ready` because `content.v1` is complete and safe for the
+FC-004 renderer to consume without an additional text-generation step. FC-003 never
 creates a ContentRender or PublicationJob. It calls no LLM, template engine, TTS,
 FFmpeg, social API, football provider, or prediction model.
 
@@ -401,18 +405,39 @@ These rows never store API keys, OAuth access or refresh tokens, passwords, clie
 secrets, or provider credentials. Future adapters must obtain credentials from
 environment/configuration and must keep secret material out of persistence and logs.
 
-## Future renderer and publisher boundary
+## Vertical renderer and future publisher boundary
 
-FC-001 stops at validated persistence. A future renderer may read a versioned
-`ContentItem`, produce an artifact outside PostgreSQL, and update a specific render
-attempt. A future publication worker may select queued jobs and delegate to a
-platform adapter. Adapters must not reach backward into provider collection or
-prediction execution, and platform-specific protocol details must remain outside
-the durable content models.
+FC-004 implements the first renderer on top of FC-001 persistence. It accepts only a
+`READY` `content.v1` item and transforms that stored content into an immutable scene
+timeline, locally generated Pillow frames, and a silent vertical MP4 through a
+controlled FFmpeg boundary:
 
-There is no task queue, scheduler, retry worker, FFmpeg integration, image/audio
-generation, TTS, LLM client, OAuth setup, browser automation, or social API in
-FC-001.
+```text
+READY ContentItem
+        ↓
+Vertical Renderer
+        ↓
+ContentRender
+        ↓
+validated MP4 Artifact
+        ↓
+future publication
+```
+
+The renderer never queries football or prediction models to reconstruct content.
+Every attempt is persisted and retains its renderer identity and outcome. Only an
+ffprobe-validated artifact with a streaming SHA-256 digest succeeds; that success
+moves the item to `rendered`. Failure leaves the item safely rerenderable. See
+[Content Rendering](CONTENT_RENDERING.md) for the detailed contract.
+
+A future publication worker may select queued jobs and delegate to a platform
+adapter. Adapters must not reach backward into provider collection or prediction
+execution, and platform-specific protocol details must remain outside the durable
+content models.
+
+There is no task queue, scheduler, retry worker, audio generation, TTS, LLM client,
+OAuth setup, browser automation, or social API in FC-004. Rendering is an explicit
+synchronous application service; orchestration remains future work.
 
 ## Directional FC roadmap
 

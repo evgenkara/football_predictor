@@ -232,7 +232,9 @@ Official PredictionSnapshot
         ↓
 Content Engine
         ↓
-Renderer (future; not implemented in FC-001)
+Vertical Renderer (FC-004; content.v1 input only)
+        ↓
+ContentRender + validated MP4 artifact
         ↓
 Publication Queue
         ↓
@@ -263,7 +265,11 @@ Deterministic Structured Generator (FC-003)
         ↓
 READY ContentItem with content.v1 payload
         ↓
-future Renderer
+Magicscore Vertical Renderer (FC-004)
+        ↓
+ContentRender + silent 1080×1920 MP4
+        ↓
+future publication
 ```
 
 The selector reads canonical identities and official persisted prediction payloads
@@ -274,3 +280,11 @@ pins the exact snapshot used, and idempotently generates factual title, hook, sh
 script, CTA, and renderer-safe structured payload. It uses deterministic Python
 templates only and creates no render or publication row. Any future optional LLM
 rewrite must sit after this canonical structured layer and before the renderer.
+
+FC-004 is a content-only presentation boundary. It validates the stored `content.v1`
+shape, constructs an immutable deterministic timeline, generates local text/graphic
+frames, and invokes FFmpeg through an argument-list subprocess with no shell. It
+does not import or query football or prediction domains. A render succeeds only
+after ffprobe verifies its video stream and a streaming SHA-256 digest is stored.
+It creates no publication job, audio, provider request, or inference execution. See
+[Content Rendering](CONTENT_RENDERING.md).

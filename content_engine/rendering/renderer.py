@@ -1,0 +1,186 @@
+"""Application orchestration for one audited FC-004 render attempt."""
+
+from datetime import datetime
+import hashlib
+from pathlib import Path
+import re
+import tempfile
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from content_engine.models import ContentItem, ContentRender
+from content_engine.rendering.design import FPS, FRAME_HEIGHT, FRAME_WIDTH
+from content_engine.rendering.ffmpeg import MediaToolError, encode_scenes, probe_video
+from content_engine.rendering.frames import render_scene_frame
+from content_engine.rendering.scenes import build_timeline
+from content_engine.rendering.validation import RenderInputError, validate_content_item
+from content_engine.services.renders import create_render_attempt
+
+
+RENDERER_NAME = "magicscore_vertical"
+RENDERER_VERSION = "fc004.v1"
+MAX_ERROR_LENGTH = 500
+
+
+class RenderError(Exception):
+    """A controlled render-attempt failure."""
+
+    def __init__(self, message, *, render=None):
+        super().__init__(message)
+        self.render = render
+
+
+def sha256_file(path, *, chunk_size=1024 * 1024):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as artifact:
+        for chunk in iter(lambda: artifact.read(chunk_size), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _safe_component(value):
+    cleaned = re.sub(r"[^a-zA-Z0-9._-]+", "-", value).strip("-._")
+    return cleaned[:70] or "render"
+
+
+def _artifact_logical_path(content_key, render_key, now):
+    identity = hashlib.sha256(f"{content_key}\0{render_key}".encode()).hexdigest()[:16]
+    filename = f"{_safe_component(content_key)}--{_safe_component(render_key)}--{identity}.mp4"
+    return Path("artifacts") / "content" / "renders" / f"{now:%Y}" / f"{now:%m}" / filename
+
+
+def _fail_render(render, content_item, exc):
+    message = f"{type(exc).__name__}: {exc}"[:MAX_ERROR_LENGTH]
+    finished_at = timezone.now()
+    with transaction.atomic():
+        render.status = ContentRender.Status.FAILED
+        render.error_message = message
+        render.finished_at = finished_at
+        render.width = None
+        render.height = None
+        render.fps = None
+        render.duration_ms = None
+        render.artifact_path = ""
+        render.artifact_sha256 = ""
+        render.save()
+        stored_item = ContentItem.objects.select_for_update().get(pk=content_item.pk)
+        if stored_item.status == ContentItem.Status.RENDERING:
+            stored_item.status = ContentItem.Status.READY
+            stored_item.save(update_fields=["status", "updated_at"])
+            content_item.status = ContentItem.Status.READY
+    return message
+
+
+def _validate_metadata(metadata):
+    if metadata.width != FRAME_WIDTH or metadata.height != FRAME_HEIGHT:
+        raise MediaToolError("Rendered video dimensions are not 1080x1920.")
+    if metadata.codec != "h264":
+        raise MediaToolError("Rendered video codec is not H.264.")
+    if abs(metadata.fps - FPS) > 0.01:
+        raise MediaToolError("Rendered video frame rate is not 30 fps.")
+
+
+def render_vertical_video(
+    content_item,
+    *,
+    render_key,
+    artifact_root=None,
+    now=None,
+    ffmpeg_binary="ffmpeg",
+    ffprobe_binary="ffprobe",
+    timeout=120,
+):
+    """Render one READY content.v1 item without consulting upstream domains."""
+
+    if not isinstance(content_item, ContentItem) or content_item.pk is None:
+        raise RenderError("A persisted ContentItem is required.")
+    if not isinstance(render_key, str) or not render_key.strip():
+        raise RenderError("A non-empty render_key is required.")
+    existing = ContentRender.objects.filter(render_key=render_key).first()
+    if existing is not None:
+        if (
+            existing.content_item_id == content_item.pk
+            and existing.status == ContentRender.Status.SUCCEEDED
+        ):
+            return existing
+        raise RenderError("render_key already identifies another render attempt.", render=existing)
+
+    render = create_render_attempt(
+        render_key=render_key,
+        content_item=content_item,
+        status=ContentRender.Status.QUEUED,
+        renderer_name=RENDERER_NAME,
+        renderer_version=RENDERER_VERSION,
+    )
+    artifact_path = None
+    try:
+        with transaction.atomic():
+            stored_item = ContentItem.objects.select_for_update().get(pk=content_item.pk)
+            render.status = ContentRender.Status.RENDERING
+            render.started_at = timezone.now()
+            render.save(update_fields=["status", "started_at"])
+            render.refresh_from_db()
+            validated = validate_content_item(stored_item)
+            stored_item.status = ContentItem.Status.RENDERING
+            stored_item.save(update_fields=["status", "updated_at"])
+            content_item.status = ContentItem.Status.RENDERING
+
+        timeline = build_timeline(validated)
+        render_time = now or timezone.now()
+        if not isinstance(render_time, datetime) or render_time.tzinfo is None:
+            raise RenderInputError("now must be a timezone-aware datetime.")
+        logical_path = _artifact_logical_path(content_item.content_key, render_key, render_time)
+        root = Path(artifact_root) if artifact_root is not None else Path(settings.BASE_DIR)
+        artifact_path = root / logical_path
+
+        with tempfile.TemporaryDirectory(prefix="magicscore-render-") as workspace_name:
+            workspace = Path(workspace_name)
+            frames = []
+            for index, scene in enumerate(timeline.scenes):
+                frame = workspace / f"scene-{index:03d}.png"
+                render_scene_frame(scene, frame)
+                frames.append(frame)
+            encode_scenes(
+                frames,
+                [scene.duration_ms for scene in timeline.scenes],
+                artifact_path,
+                ffmpeg_binary=ffmpeg_binary,
+                fps=FPS,
+                timeout=timeout,
+            )
+
+        metadata = probe_video(artifact_path, ffprobe_binary=ffprobe_binary)
+        _validate_metadata(metadata)
+        artifact_hash = sha256_file(artifact_path)
+
+        with transaction.atomic():
+            render.status = ContentRender.Status.SUCCEEDED
+            render.width = metadata.width
+            render.height = metadata.height
+            render.fps = metadata.fps
+            render.duration_ms = metadata.duration_ms
+            render.artifact_path = logical_path.as_posix()
+            render.artifact_sha256 = artifact_hash
+            render.error_message = ""
+            render.finished_at = timezone.now()
+            render.save()
+            stored_item = ContentItem.objects.select_for_update().get(pk=content_item.pk)
+            stored_item.status = ContentItem.Status.RENDERED
+            stored_item.save(update_fields=["status", "updated_at"])
+            content_item.status = ContentItem.Status.RENDERED
+        return render
+    except Exception as exc:
+        if artifact_path is not None and artifact_path.is_file():
+            artifact_path.unlink()
+            parent = artifact_path.parent
+            root = Path(artifact_root) if artifact_root is not None else Path(settings.BASE_DIR)
+            while parent != root and parent.exists():
+                try:
+                    parent.rmdir()
+                except OSError:
+                    break
+                parent = parent.parent
+        message = _fail_render(render, content_item, exc)
+        raise RenderError(message, render=render) from exc

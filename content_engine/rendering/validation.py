@@ -1,0 +1,112 @@
+"""Renderer-safe validation for the content.v1 presentation contract."""
+
+import math
+
+from content_engine.models import CONTENT_PAYLOAD_VERSION, ContentItem
+from content_engine.rendering.models import RenderContent, RenderMatch, RenderSignal
+
+
+class RenderInputError(Exception):
+    """The ContentItem cannot safely be presented by FC-004."""
+
+
+def _object(value, name):
+    if not isinstance(value, dict):
+        raise RenderInputError(f"{name} must be an object.")
+    return value
+
+
+def _text(value, name):
+    if not isinstance(value, str) or not value.strip():
+        raise RenderInputError(f"{name} must be non-empty text.")
+    return value.strip()
+
+
+def _probability(value):
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value < 0
+        or value > 1
+    ):
+        raise RenderInputError("Prediction probability must be a finite number in 0..1.")
+    return float(value)
+
+
+def validate_content_item(content_item):
+    """Return only the presentation data needed downstream by the renderer."""
+
+    if not isinstance(content_item, ContentItem) or content_item.pk is None:
+        raise RenderInputError("A persisted ContentItem is required.")
+    if content_item.status != ContentItem.Status.READY:
+        raise RenderInputError("Only READY ContentItem records may be rendered.")
+    if content_item.payload_version != CONTENT_PAYLOAD_VERSION:
+        raise RenderInputError(
+            f"Unsupported payload version {content_item.payload_version!r}."
+        )
+
+    payload = _object(content_item.structured_payload, "structured_payload")
+    if payload.get("version") != CONTENT_PAYLOAD_VERSION:
+        raise RenderInputError("structured_payload.version must be 'content.v1'.")
+    content_type = _text(payload.get("content_type"), "content_type")
+    if content_type != content_item.content_type:
+        raise RenderInputError("Payload content_type must match ContentItem.content_type.")
+    generator = _object(payload.get("generator"), "generator")
+    _text(generator.get("name"), "generator.name")
+    _text(generator.get("version"), "generator.version")
+
+    match = _object(payload.get("match"), "match")
+    render_match = RenderMatch(
+        home_team=_text(match.get("home_team"), "match.home_team"),
+        away_team=_text(match.get("away_team"), "match.away_team"),
+        tournament=_text(match.get("tournament"), "match.tournament"),
+        kickoff_at=_text(match.get("kickoff_at"), "match.kickoff_at"),
+    )
+
+    narrative = _object(payload.get("narrative"), "narrative")
+    narrative_hook = _text(narrative.get("hook"), "narrative.hook")
+    sections = narrative.get("sections")
+    if not isinstance(sections, list):
+        raise RenderInputError("narrative.sections must be a list.")
+    context = ""
+    for section in sections:
+        section = _object(section, "narrative section")
+        kind = _text(section.get("kind"), "narrative section kind")
+        text = _text(section.get("text"), "narrative section text")
+        if kind == "context" and not context:
+            context = text
+
+    cta = _object(payload.get("cta"), "cta")
+    cta_text = _text(cta.get("text"), "cta.text")
+
+    signals = []
+    if "prediction" in payload:
+        prediction = _object(payload["prediction"], "prediction")
+        raw_signals = prediction.get("signals")
+        if not isinstance(raw_signals, list) or not raw_signals:
+            raise RenderInputError("prediction.signals must be a non-empty list.")
+        for raw_signal in raw_signals:
+            raw_signal = _object(raw_signal, "prediction signal")
+            signals.append(
+                RenderSignal(
+                    label=_text(raw_signal.get("label"), "prediction signal label"),
+                    probability=_probability(raw_signal.get("probability")),
+                )
+            )
+
+    if content_type == ContentItem.ContentType.PREDICTION_OF_DAY and not signals:
+        raise RenderInputError("Prediction of the Day requires prediction signals.")
+    if not signals and not context:
+        raise RenderInputError("Content without prediction requires match context.")
+
+    return RenderContent(
+        content_type=content_type,
+        title=_text(content_item.title, "ContentItem.title"),
+        hook=_text(content_item.hook, "ContentItem.hook") or narrative_hook,
+        script_text=_text(content_item.script_text, "ContentItem.script_text"),
+        match=render_match,
+        context=context,
+        cta=cta_text,
+        signals=tuple(signals),
+    )

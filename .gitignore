@@ -36,6 +36,9 @@ android/**/build/
 .coverage
 htmlcov/
 
+# Generated content renderer artifacts
+artifacts/content/renders/
+
 # Old local SQLite database.
 # Our real database is PostgreSQL.
 db.sqlite3
