@@ -17,9 +17,9 @@ features / prediction services
         ↓
 predictions
         ↓
-future application service layer
+application/API presentation layer
         ↓
-future REST API
+REST API /api/v1/
         ↓
 Web / Android
 ```
@@ -51,19 +51,27 @@ kickoff and must preserve feature and model reproducibility.
 
 ## Presentation boundaries
 
-Future REST, Web, and Android code must build on an application service layer
-that uses the existing domain and prediction services. It must not:
+The versioned REST API lives in the dedicated `api` presentation application.
+API views and serializers may validate HTTP input, serialize domain or
+application data, and invoke application or domain services. They must not own
+collection or prediction logic. Future Web and Android code must use this API,
+which builds on the existing domain and prediction services. The API and other
+presentation clients must not:
 
 - call SofaScore directly;
 - call API-Football directly;
 - call OddsPapi directly;
 - query PostgreSQL from Android;
-- duplicate prediction algorithms in serializers or views; or
-- rewrite `RawMatchData` for presentation purposes.
+- duplicate prediction algorithms in serializers or views;
+- rewrite `RawMatchData` for presentation purposes;
+- send Telegram messages from API views or serializers; or
+- contain Android-specific logic.
 
 `RawMatchData` remains the provider-response audit and source-of-truth layer.
 Presentation-specific transformations should be derived downstream without
 altering stored provider responses.
 
-FP-001 documents these boundaries only; it does not restructure the existing
-applications or introduce an API or application service implementation.
+The initial `/api/v1/` foundation exposes only deterministic root and process
+health endpoints. It does not expose football, prediction, user, subscription,
+or provider data, and its health endpoint does not query databases, caches, or
+external services.

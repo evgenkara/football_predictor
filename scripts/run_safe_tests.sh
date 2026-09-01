@@ -14,10 +14,10 @@ else
     PYTHON="python3"
 fi
 
-echo "Running isolated safe tests only (tests.safe)"
+echo "Running isolated safe tests only: tests.safe tests.api"
 echo "Django settings: config.settings_test"
 echo "Database: in-memory SQLite; PostgreSQL and collectors are not used"
 
-exec "$PYTHON" manage.py test tests.safe \
+exec "$PYTHON" manage.py test tests.safe tests.api \
     --settings=config.settings_test \
     --verbosity=2
