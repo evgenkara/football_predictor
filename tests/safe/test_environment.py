@@ -20,7 +20,10 @@ class SafeEnvironmentTests(SimpleTestCase):
         database = settings.DATABASES["default"]
 
         self.assertEqual(database["ENGINE"], "django.db.backends.sqlite3")
-        self.assertEqual(database["NAME"], ":memory:")
+        self.assertIn(
+            database["NAME"],
+            (":memory:", "file:memorydb_default?mode=memory&cache=shared"),
+        )
         self.assertNotIn("postgresql", database["ENGINE"])
 
     def test_database_configuration_has_no_production_credentials(self):

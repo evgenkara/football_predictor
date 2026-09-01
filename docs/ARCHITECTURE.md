@@ -17,7 +17,7 @@ features / prediction services
         ↓
 predictions
         ↓
-application/API presentation layer
+football application/query layer
         ↓
 REST API /api/v1/
         ↓
@@ -51,6 +51,18 @@ kickoff and must preserve feature and model reproducibility.
 
 ## Presentation boundaries
 
+Read-only canonical catalog queries live in `football/application/`. This is
+the boundary between canonical Django models and presentation code: it owns
+deterministic ORM ordering and relationship loading, while API views own HTTP,
+pagination, and serialization. The first catalog service exposes teams,
+tournaments, and seasons without writes, provider calls, or collection side
+effects. Season queries load their tournament relationship for the compact
+public tournament summary.
+
+The application layer does not replace the canonical models or introduce a
+generic repository abstraction. Provider integration remains in
+`data_collector`, and prediction workflows remain in `predictions`.
+
 The versioned REST API lives in the dedicated `api` presentation application.
 API views and serializers may validate HTTP input, serialize domain or
 application data, and invoke application or domain services. They must not own
@@ -71,7 +83,9 @@ presentation clients must not:
 Presentation-specific transformations should be derived downstream without
 altering stored provider responses.
 
-The initial `/api/v1/` foundation exposes only deterministic root and process
-health endpoints. It does not expose football, prediction, user, subscription,
-or provider data, and its health endpoint does not query databases, caches, or
+The `/api/v1/` foundation exposes deterministic root and process health
+endpoints. Its football catalog exposes read-only canonical teams,
+tournaments, and seasons through the football application/query layer. It does
+not expose matches, predictions, users, subscriptions, provider identifiers,
+or raw provider data. The health endpoint does not query databases, caches, or
 external services.
