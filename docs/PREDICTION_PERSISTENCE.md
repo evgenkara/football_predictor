@@ -102,8 +102,9 @@ or fabricates values.
 - `create_prediction_snapshot` for validated append-only creation and optional
   atomic publication;
 - `publish_prediction_snapshot` for explicit transaction-safe current selection;
-  and
-- `get_official_prediction_snapshot` for canonical-match-only selection.
+- `get_official_prediction_snapshot` for canonical-match-only selection; and
+- `get_official_prediction_snapshots` for the equivalent read-only bulk selection
+  keyed by canonical Match IDs, avoiding per-match publication queries.
 
 Future inference and API work must use this boundary rather than adding model logic,
 provider calls, or strategy calculations to presentation code.

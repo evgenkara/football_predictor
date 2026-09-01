@@ -249,3 +249,19 @@ pointer cannot rewrite historical content provenance.
 
 See [Content Engine Architecture](CONTENT_ARCHITECTURE.md) for the model lifecycles,
 service boundary, credential policy, and directional FC roadmap.
+
+FC-002 adds a schema-free, read-only selection step inside that downstream boundary:
+
+```text
+Canonical Match + current Official PredictionSnapshot
+        ↓
+Content Opportunity Selector
+        ↓
+Ranked ephemeral opportunities
+        ↓
+future FC-003 structured content generation
+```
+
+The selector reads canonical identities and official persisted prediction payloads
+only. It performs no prediction execution, provider access, content persistence, or
+generation and introduces no external dependency.

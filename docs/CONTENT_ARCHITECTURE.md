@@ -78,6 +78,133 @@ the controlled `OfficialPredictionUnavailable` domain exception and writes nothi
 It never falls back to API-Football predictions, betting records, other unpublished
 snapshots, or on-demand inference.
 
+## Content Opportunity Selector
+
+FC-002 adds a read-only application/domain selector under
+`content_engine.opportunities`. A `ContentOpportunity` is an immutable, ephemeral
+value object meaning that Magicscore could create one content type for one canonical
+match. It is not a Django model and is never persisted. Selection creates no
+`ContentItem`, `ContentRender`, or `PublicationJob`, changes no football or prediction
+row, runs no inference, contacts no provider or social service, and generates no
+text or media.
+
+The initial selectable content types are `match_preview` and
+`prediction_of_day`. A match preview requires:
+
+- a persisted canonical `football.Match` with known kickoff, home team, away team,
+  and tournament;
+- `start_at <= kickoff < end_at` and `kickoff > now`, using explicit timezone-aware
+  inputs normalized to UTC; and
+- a stored status that normalizes to `scheduled`.
+
+The accepted scheduled aliases are the canonical/public status service's
+case-insensitive, whitespace-trimmed values: `scheduled`, `notstarted`,
+`not_started`, `not started`, `ns`, and `tbd`. Consequently finished, cancelled,
+abandoned, walkover, awarded, postponed, live, interrupted, suspended, and unknown
+statuses do not qualify for pre-match content. Callers choose the evaluation window;
+the selector does not embed a global 24-hour product window.
+
+Prediction of the Day has all preview requirements and additionally requires the
+current `PredictionPublication` to reference a valid official internal
+`PredictionSnapshot` for that match, with a timezone-aware data cutoff strictly
+before kickoff and at least one valid `markets.v1` probability group. An unpublished
+internal snapshot, `ApiFootballPredictionSnapshot`, and `ProspectiveBet` never
+qualify. Preview scoring may use an official prediction when present, but prediction
+availability is not preview eligibility.
+
+### Features and signal counting
+
+The immutable feature object exposes these deterministic values:
+
+- `time_proximity` (`0.0..1.0`): `1.0` through 6 hours, `0.8` over 6 through
+  12 hours, `0.6` over 12 through 24 hours, and `0.3` beyond 24 hours;
+- `prediction_available` (`0.0` or `1.0`): whether a valid current official
+  snapshot contributed;
+- `prediction_strength` (`0.0..1.0`): the mean, across published probability
+  groups, of the largest probability minus the second-largest probability;
+- `prediction_market_count` (non-negative integer): one signal for 1X2, one for
+  BTTS, one for each total-goals line, and one for each team-total side/line;
+- `market_coverage` (`0.0..1.0`): signal count divided by four, reaching but never
+  exceeding `1.0`; four publishable signals are the initial full-breadth reference;
+- `competition_priority` (`0.0..1.0`): caller override by canonical Tournament ID,
+  otherwise the neutral `0.5` default; and
+- `data_completeness` (`0.0..1.0`): the available fraction of home team, away team,
+  tournament, and kickoff.
+
+The existing prediction market validator remains the schema authority. The selector
+does not fabricate missing namespaces, lines, or probabilities, and malformed
+official payloads do not contribute or qualify. Provider identity is never a feature.
+
+`prediction_strength` is a content-ranking distinctiveness heuristic. It is not
+football prediction confidence, is not stored as confidence, and does not change the
+meaning of the persisted probability API. Multiple valid groups affect breadth and
+their separations jointly affect the signal heuristic.
+
+### Scoring and explanation
+
+For a feature value `f_i` and explicit weight `w_i`, the score and numeric reason
+components are:
+
+```text
+component_i = f_i * w_i
+content_score = sum(component_i)
+```
+
+The initial weight profiles, each summing to exactly `1.0`, are:
+
+| Feature | Match Preview | Prediction of the Day |
+| --- | ---: | ---: |
+| time proximity | 0.35 | 0.20 |
+| prediction available | 0.10 | 0.00 |
+| prediction strength | 0.05 | 0.35 |
+| market coverage | 0.05 | 0.25 |
+| competition priority | 0.20 | 0.15 |
+| data completeness | 0.25 | 0.05 |
+
+The result is in `0.0..1.0`. Range and weight validation fail explicitly; clipping
+is used only for negligible floating-point boundary noise. Each opportunity retains
+all feature values and a typed numeric component containing feature value, weight,
+and contribution. It also carries deterministic factual labels such as kickoff
+band, official prediction availability, multiple published signals, configured
+competition priority, and required canonical data completeness.
+
+These weights are product heuristics. They are neither ML model probabilities nor
+football prediction confidence. FC-010 may later calibrate them against engagement
+data. The feature and component structure deliberately allows future comparison with
+views, watch time, completion rate, CTR, and installs without implementing analytics
+in FC-002.
+
+### Ranking, keys, and bulk reads
+
+Opportunities sort by score descending, kickoff ascending, canonical Match ID
+ascending, then stable content-type order (`match_preview`,
+`prediction_of_day`). Duplicate `(match_id, content_type)` pairs are removed before
+1-based ranks are assigned. A positive caller-supplied `limit` is applied only after
+that deterministic ordering; no global top-N exists.
+
+FC-002 previews future content keys without creating content:
+
+```text
+match-preview:<canonical-match-id>:<UTC-YYYYMMDD>
+prediction-of-day:<canonical-match-id>:<prediction-snapshot-id>
+```
+
+Prediction-backed opportunities retain `prediction_snapshot_id` so FC-003 can pin
+the exact evaluated provenance. The opportunity remains ephemeral: FC-003 must
+revalidate that snapshot and the current publication before creating durable content
+because `PredictionPublication` may change after selection.
+
+The selector reads candidates in one bounded canonical Match query with home team,
+away team, tournament, and season loaded together. A bulk official selector reads
+all matching `PredictionPublication` rows and their snapshots in one further query;
+it does not call the single-match selector in a loop. Pure feature and score logic
+performs no ORM reads.
+
+FC-002 has no popularity or engagement dataset. Competition priority therefore has
+a neutral configurable mechanism rather than fabricated league rankings. Future FC
+work may add real team popularity, competition popularity, historical engagement,
+and content-outcome features when those governed datasets exist.
+
 ## ContentItem lifecycle
 
 `ContentItem` represents a planned or generated content artifact, not an MP4 or
@@ -170,4 +297,3 @@ FC-001.
 This sequence is directional, not an immutable contract. Each task must preserve the
 canonical-football, official-prediction, provenance, secret, and external-service
 boundaries above.
-

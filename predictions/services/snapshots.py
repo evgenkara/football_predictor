@@ -152,3 +152,23 @@ def get_official_prediction_snapshot(match):
         .first()
     )
     return publication.snapshot if publication else None
+
+
+def get_official_prediction_snapshots(match_ids):
+    """Bulk-read current official snapshots keyed by canonical Match ID."""
+
+    from predictions.models import PredictionPublication
+
+    normalized_ids = tuple(dict.fromkeys(match_ids))
+    for match_id in normalized_ids:
+        if isinstance(match_id, bool) or not isinstance(match_id, int) or match_id <= 0:
+            raise ValueError("match_ids must contain positive canonical Match IDs.")
+    if not normalized_ids:
+        return {}
+    publications = PredictionPublication.objects.filter(
+        match_id__in=normalized_ids
+    ).select_related("snapshot")
+    return {
+        publication.match_id: publication.snapshot
+        for publication in publications
+    }
