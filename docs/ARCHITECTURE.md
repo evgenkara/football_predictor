@@ -48,6 +48,21 @@ collection or prediction execution, and partial or unavailable secondary data
 does not conceal canonical match identity.
 See [Web Architecture](WEB_ARCHITECTURE.md).
 
+FP-012 adds a second, independent presentation client on the same public API
+boundary. The Android foundation is native Kotlin with Jetpack Compose and does
+not fetch matches yet:
+
+```text
+Web browser ───────┐
+                   ↓
+             REST API /api/v1/
+                   ↑
+Android app ───────┘
+```
+
+Neither presentation client accesses the football ORM, PostgreSQL, provider
+integrations, or prediction engines. See [Android Architecture](ANDROID_ARCHITECTURE.md).
+
 ## Application responsibilities
 
 ### `football`

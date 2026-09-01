@@ -20,6 +20,13 @@ venv/
 .DS_Store
 Thumbs.db
 
+# Android / Gradle local and generated files
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/**/build/
+*.iml
+
 # Logs
 *.log
 
