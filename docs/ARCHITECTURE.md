@@ -51,13 +51,18 @@ kickoff and must preserve feature and model reproducibility.
 
 ## Presentation boundaries
 
-Read-only canonical catalog queries live in `football/application/`. This is
+Read-only canonical catalog and match queries live in `football/application/`. This is
 the boundary between canonical Django models and presentation code: it owns
 deterministic ORM ordering and relationship loading, while API views own HTTP,
 pagination, and serialization. The first catalog service exposes teams,
 tournaments, and seasons without writes, provider calls, or collection side
 effects. Season queries load their tournament relationship for the compact
 public tournament summary.
+
+The match query service owns deterministic chronological ordering, UTC-day and
+canonical relationship filtering, relationship loading, and pure public-status
+normalization. It reads canonical `Match` records only and never collects data,
+calculates predictions, or changes stored statuses.
 
 The application layer does not replace the canonical models or introduce a
 generic repository abstraction. Provider integration remains in
@@ -85,7 +90,8 @@ altering stored provider responses.
 
 The `/api/v1/` foundation exposes deterministic root and process health
 endpoints. Its football catalog exposes read-only canonical teams,
-tournaments, and seasons through the football application/query layer. It does
-not expose matches, predictions, users, subscriptions, provider identifiers,
-or raw provider data. The health endpoint does not query databases, caches, or
-external services.
+tournaments, and seasons through the football application/query layer. The API
+also exposes canonical match discovery and detail through the dedicated match
+query service. It does not expose predictions, users, subscriptions, provider
+identifiers, or raw provider data. The health endpoint does not query databases,
+caches, or external services.

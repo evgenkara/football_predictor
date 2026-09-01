@@ -1,9 +1,16 @@
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 
 from football.application import catalog
+from football.application import matches
 
 from .pagination import CatalogPagination
-from .serializers import SeasonSerializer, TeamSerializer, TournamentSerializer
+from .serializers import (
+    MatchQuerySerializer,
+    MatchSerializer,
+    SeasonSerializer,
+    TeamSerializer,
+    TournamentSerializer,
+)
 
 
 class CatalogListView(ListAPIView):
@@ -50,3 +57,25 @@ class SeasonDetailView(RetrieveAPIView):
 
     def get_object(self):
         return catalog.get_season(self.kwargs["pk"])
+
+
+class MatchListView(CatalogListView):
+    serializer_class = MatchSerializer
+
+    def get_queryset(self):
+        query = MatchQuerySerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        filters = query.validated_data
+        return matches.list_matches(
+            date=filters.get("date"),
+            tournament_id=filters.get("tournament"),
+            team_id=filters.get("team"),
+            status=filters.get("status"),
+        )
+
+
+class MatchDetailView(RetrieveAPIView):
+    serializer_class = MatchSerializer
+
+    def get_object(self):
+        return matches.get_match(self.kwargs["pk"])
