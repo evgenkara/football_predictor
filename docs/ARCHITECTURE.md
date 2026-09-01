@@ -259,9 +259,18 @@ Content Opportunity Selector
         ↓
 Ranked ephemeral opportunities
         ↓
-future FC-003 structured content generation
+Deterministic Structured Generator (FC-003)
+        ↓
+READY ContentItem with content.v1 payload
+        ↓
+future Renderer
 ```
 
 The selector reads canonical identities and official persisted prediction payloads
 only. It performs no prediction execution, provider access, content persistence, or
-generation and introduces no external dependency.
+generation and introduces no external dependency. FC-003 revalidates each selected
+opportunity, requires the same current official snapshot for Prediction of the Day,
+pins the exact snapshot used, and idempotently generates factual title, hook, short
+script, CTA, and renderer-safe structured payload. It uses deterministic Python
+templates only and creates no render or publication row. Any future optional LLM
+rewrite must sit after this canonical structured layer and before the renderer.

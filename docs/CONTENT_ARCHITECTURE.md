@@ -205,6 +205,139 @@ a neutral configurable mechanism rather than fabricated league rankings. Future 
 work may add real team popularity, competition popularity, historical engagement,
 and content-outcome features when those governed datasets exist.
 
+## Deterministic structured generation
+
+FC-003 adds the canonical factual script and payload layer under
+`content_engine.generation`:
+
+```text
+Ranked ephemeral ContentOpportunity
+        ↓ revalidate canonical match and persisted prediction provenance
+Deterministic Structured Generator (fc003.v1)
+        ↓
+READY ContentItem (content.v1, exact source snapshot pinned)
+        ↓
+future renderer
+```
+
+The service entry point is
+`generate_content_from_opportunity(opportunity, now=<aware datetime>)`. The caller
+must supply the evaluation time; the generator never reads the current clock and
+uses no randomness. A successful call returns a typed result whose disposition is
+`created` or `existing`. Unsupported content type, stale opportunity, unavailable
+prediction, invalid opportunity provenance, and existing-key provenance conflict
+are separate controlled failures rather than generic persistence errors.
+
+### Opportunity revalidation and snapshot pinning
+
+An FC-002 opportunity is a ranking-time observation, not durable authority. Inside
+one atomic creation transaction, FC-003 reloads and locks its persisted source rows
+and verifies that:
+
+- the canonical match still exists and retains the opportunity kickoff;
+- its kickoff remains in the future relative to the explicit `now`, its normalized
+  status remains scheduled, and its required canonical relationships remain present;
+- any referenced snapshot exists, belongs to that match, has a timezone-aware data
+  cutoff strictly before kickoff, and has a valid supported public markets payload;
+- Prediction of the Day has a snapshot and the current `PredictionPublication`
+  still points to that exact opportunity snapshot.
+
+A changed or removed official selection invalidates Prediction of the Day; the
+generator never silently switches to the replacement. Match Preview may omit a
+prediction. If its opportunity does contain a valid snapshot, the preview uses and
+pins that exact snapshot. It does not discover a different prediction at generation
+time. `ApiFootballPredictionSnapshot`, betting records, and on-demand inference are
+never substitutes.
+
+### `content.v1` structured payload
+
+FC-003 defines the previously reserved `content.v1` payload meaning. Its stable
+top-level fields are:
+
+```text
+version
+content_type
+generator { name, version }
+match { id, home_team, away_team, tournament, country_code, kickoff_at }
+prediction { snapshot_id, signals[] }  # omitted when no prediction is used
+narrative { hook, sections[] }
+cta { text }
+```
+
+Kickoff is serialized as an ISO-8601 UTC value ending in `Z`. Match identity is the
+canonical `Match.id`; no provider, fixture, raw-data, odds, or bookmaker identifier
+is stored. Each signal contains a public market namespace, display-ready label, the
+original stored decimal probability, and its deterministic within-group separation.
+Team context is included only for team-total signals. The generator identity is
+`deterministic_template` version `fc003.v1`. Any later semantic payload change must
+use a new payload version rather than reinterpret `content.v1`.
+
+### Signal selection
+
+The generator validates `markets.v1` through the prediction-owned validator and
+creates exactly one candidate—the largest published outcome—from each available
+probability group. Ties inside a group use fixed schema order. It does not invent a
+missing namespace, complementary probability, or normalized value.
+
+Candidates rank by largest-versus-second-largest separation descending, selected
+published probability descending, then a readability tie-break order of match
+result, both teams to score, total goals, and team totals. Label then provides the
+final stable tie-break. Separation is a deterministic distinctiveness measure, not
+confidence. Prediction of the Day uses the first signal as primary and at most two
+supporting signals. Supporting selection first chooses different market namespaces;
+only if fewer than two alternatives exist may it reuse a namespace.
+
+### Templates, language safety, and factual boundary
+
+FC-003 initially supports only Match Preview and Prediction of the Day. Plain Python
+functions produce deterministic English title, hook, context, primary signal,
+supporting signals, and the separate CTA:
+
+```text
+See the full match analysis in Magicscore.
+```
+
+Displayed probabilities use whole percentages with deterministic half-up rounding;
+the payload retains the exact persisted decimal. Script text is composed from whole
+template sentences and must be between 80 and 600 characters. It is never silently
+truncated. Templates use probability language and do not claim confidence,
+certainty, a guaranteed outcome, or betting advice. Calendar wording is derived in
+UTC, avoiding server-local phrases such as “tonight.”
+
+The factual input boundary is limited to canonical Match, Team, and Tournament
+fields plus the exact persisted PredictionSnapshot markets. FC-003 does not read raw
+provider responses, form, standings, injuries, head-to-head data, odds, web facts,
+or prediction execution components.
+
+### Idempotency and downstream boundary
+
+FC-003 uses the FC-002 previewed content key and checks for an existing row before
+creation. An existing row is returned only when match, exact snapshot, content type,
+payload version, language, and all deterministic generated fields are equivalent.
+Different source identity or content under the same key raises a provenance
+conflict; historical identity is never mutated. The unique-key race is handled
+inside the atomic workflow and resolved through the same equivalence check.
+
+Generated content is marked `ready` because `content.v1` is complete and safe for a
+future renderer to consume without an additional text-generation step. FC-003 never
+creates a ContentRender or PublicationJob. It calls no LLM, template engine, TTS,
+FFmpeg, social API, football provider, or prediction model.
+
+FC-003 deliberately establishes a guardrail for any later optional rewriting:
+
+```text
+canonical data
+        ↓
+deterministic structured content
+        ↓
+optional future LLM rewrite
+        ↓
+renderer
+```
+
+Any future rewriting layer must consume the structured factual content; it must not
+query football providers or prediction execution paths directly.
+
 ## ContentItem lifecycle
 
 `ContentItem` represents a planned or generated content artifact, not an MP4 or
