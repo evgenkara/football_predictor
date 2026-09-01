@@ -1,0 +1,187 @@
+{% extends "webapp/base.html" %}
+{% load static %}
+
+{% block title %}Match | Magicscore{% endblock %}
+
+{% block body %}
+<div class="app-shell app-shell--detail">
+    <header class="app-header">
+        <div class="app-header__inner">
+            <a class="wordmark" href="{% url 'webapp:app' %}" aria-label="Magicscore home">
+                <svg class="wordmark__mark" viewBox="0 0 32 32" aria-hidden="true">
+                    <path d="M5 24V8h5l6 8 6-8h5v16h-5v-8l-6 7-6-7v8z" fill="currentColor"/>
+                </svg>
+                <span>Magicscore</span>
+            </a>
+            <div class="api-status" id="api-status" role="status" aria-live="polite" data-state="checking">
+                <span class="api-status__dot" aria-hidden="true"></span>
+                <span data-status-label>Checking API</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main detail-main" id="main-content">
+        <a class="back-link" id="back-to-matches" href="{% url 'webapp:app' %}">← Back to matches</a>
+
+        {{ match_id|json_script:"match-detail-id" }}
+        <div id="match-detail" class="match-detail" aria-live="polite">
+            <section
+                class="state-panel state-panel--loading"
+                id="match-loading"
+                role="status"
+                aria-live="polite"
+            >
+                <span class="loading-indicator" aria-hidden="true"></span>
+                <div>
+                    <h1>Loading match…</h1>
+                    <p>Loading canonical match information.</p>
+                </div>
+            </section>
+
+            <section class="state-panel state-panel--error" id="match-error" role="alert" hidden>
+                <span class="state-panel__icon" aria-hidden="true">!</span>
+                <div>
+                    <h1>Unable to load match.</h1>
+                    <p>The match could not be loaded. Please try again.</p>
+                    <button class="state-panel__button" id="retry-match" type="button">Retry</button>
+                </div>
+            </section>
+
+            <section class="state-panel" id="match-not-found" role="status" hidden>
+                <span class="state-panel__icon" aria-hidden="true">?</span>
+                <div>
+                    <h1>Match not found.</h1>
+                    <p>No canonical Magicscore match exists for this identifier.</p>
+                    <a class="state-panel__link" href="{% url 'webapp:app' %}">Back to matches</a>
+                </div>
+            </section>
+
+            <article id="match-ready" hidden>
+                <header class="detail-header" aria-labelledby="match-title">
+                    <div class="detail-header__competition">
+                        <p class="eyebrow" id="match-tournament">Tournament</p>
+                        <p class="detail-header__season" id="match-season"></p>
+                    </div>
+                    <div class="detail-header__status">
+                        <span class="status-pill" id="match-status">Status</span>
+                    </div>
+                    <div class="detail-header__teams">
+                        <p class="detail-team detail-team--home" id="match-home-team">Home team</p>
+                        <div class="detail-score" id="match-score" aria-label="Match score">vs</div>
+                        <p class="detail-team detail-team--away" id="match-away-team">Away team</p>
+                    </div>
+                    <p class="detail-header__kickoff">
+                        <span>Kickoff</span>
+                        <span id="match-kickoff">Time TBC</span>
+                    </p>
+                    <h1 class="visually-hidden" id="match-title">Match detail</h1>
+                </header>
+
+                <nav class="detail-section-nav" aria-label="Match detail sections">
+                    <a href="#overview">Overview</a>
+                    <a href="#statistics">Statistics</a>
+                    <a href="#predictions">Predictions</a>
+                </nav>
+
+                <section class="detail-section" id="overview" aria-labelledby="overview-title">
+                    <div class="detail-section__heading">
+                        <div>
+                            <p class="eyebrow">Match</p>
+                            <h2 id="overview-title">Overview</h2>
+                        </div>
+                    </div>
+                    <dl class="overview-grid">
+                        <div>
+                            <dt>Magicscore match ID</dt>
+                            <dd id="overview-match-id">—</dd>
+                        </div>
+                        <div>
+                            <dt>Tournament</dt>
+                            <dd id="overview-tournament">—</dd>
+                        </div>
+                        <div>
+                            <dt>Season</dt>
+                            <dd id="overview-season">—</dd>
+                        </div>
+                        <div>
+                            <dt>Status</dt>
+                            <dd id="overview-status">—</dd>
+                        </div>
+                        <div>
+                            <dt>Kickoff</dt>
+                            <dd id="overview-kickoff">—</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="detail-section" id="statistics" aria-labelledby="statistics-title" aria-busy="true">
+                    <div class="detail-section__heading">
+                        <div>
+                            <p class="eyebrow">Canonical data</p>
+                            <h2 id="statistics-title">Statistics</h2>
+                        </div>
+                    </div>
+                    <div class="section-state" data-statistics-state="loading" role="status">
+                        <span class="loading-indicator loading-indicator--small" aria-hidden="true"></span>
+                        <p>Loading statistics…</p>
+                    </div>
+                    <div class="section-state" data-statistics-state="unavailable" role="status" hidden>
+                        <p>Statistics not available.</p>
+                    </div>
+                    <div class="section-state section-state--error" data-statistics-state="error" role="alert" hidden>
+                        <div>
+                            <strong>Unable to load statistics.</strong>
+                            <p>Please try again.</p>
+                        </div>
+                        <button type="button" id="retry-statistics">Retry</button>
+                    </div>
+                    <div data-statistics-state="ready" hidden>
+                        <div class="statistics-table-wrap">
+                            <table class="statistics-table" id="statistics-table">
+                                <caption class="visually-hidden">Home and away match statistics</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Metric</th>
+                                        <th scope="col" id="statistics-home-team">Home</th>
+                                        <th scope="col" id="statistics-away-team">Away</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="statistics-rows"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="detail-section" id="predictions" aria-labelledby="predictions-title" aria-busy="true">
+                    <div class="detail-section__heading">
+                        <div>
+                            <p class="eyebrow">Official Magicscore</p>
+                            <h2 id="predictions-title">Predictions</h2>
+                        </div>
+                        <p class="prediction-generated" id="prediction-generated" hidden></p>
+                    </div>
+                    <div class="section-state" data-predictions-state="loading" role="status">
+                        <span class="loading-indicator loading-indicator--small" aria-hidden="true"></span>
+                        <p>Loading prediction…</p>
+                    </div>
+                    <div class="section-state" data-predictions-state="unavailable" role="status" hidden>
+                        <p>No official Magicscore prediction available.</p>
+                    </div>
+                    <div class="section-state section-state--error" data-predictions-state="error" role="alert" hidden>
+                        <div>
+                            <strong>Unable to load prediction.</strong>
+                            <p>Please try again.</p>
+                        </div>
+                        <button type="button" id="retry-predictions">Retry</button>
+                    </div>
+                    <div class="prediction-markets" id="prediction-markets" data-predictions-state="ready" hidden></div>
+                </section>
+            </article>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{% static 'webapp/js/match-detail.js' %}"></script>
+{% endblock %}

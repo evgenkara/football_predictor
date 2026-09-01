@@ -3,9 +3,10 @@
 ## Scope
 
 FP-009 established the Magicscore Web presentation shell. FP-010 turns its root
-page into the first functional Match Center: a responsive, browser-rendered
-daily match list backed only by the canonical REST API. Full match detail,
-statistics, and prediction presentation remain future work.
+page into a responsive, browser-rendered daily Match Center backed only by the
+canonical REST API. FP-011 adds the first complete match-detail page, including
+canonical match identity, normalized statistics, and explicitly published
+Magicscore predictions.
 
 ## Technology
 
@@ -52,12 +53,14 @@ webapp/
 ├── views.py
 ├── templates/webapp/
 │   ├── base.html
-│   └── app.html
+│   ├── app.html
+│   └── match_detail.html
 └── static/webapp/
     ├── css/app.css
     └── js/
         ├── api.js
         ├── app.js
+        ├── match-detail.js
         ├── matches.js
         └── ui.js
 ```
@@ -65,7 +68,10 @@ webapp/
 `base.html` owns the document foundation and local static asset loading.
 `app.html` owns the semantic application shell. `api.js` owns the versioned
 same-origin HTTP boundary, `matches.js` owns daily match state and rendering,
-`ui.js` owns lightweight status helpers, and `app.js` coordinates startup.
+`match-detail.js` owns detail loading and rendering, `ui.js` owns lightweight
+status helpers, and `app.js` coordinates Match Center startup. The detail
+template replaces the default startup module with its page-specific module, so
+the Match Center is not initialized on detail routes.
 
 ## Daily Match Center
 
@@ -102,8 +108,56 @@ other.
 
 API-originated team and tournament names are inserted only into nodes created
 with `document.createElement` and assigned with `textContent`. Match cards link
-to the ORM-free `/matches/{canonical_id}/` FP-011 placeholder. The list does not
+to the ORM-free `/matches/{canonical_id}/` detail shell. The list does not
 request predictions or statistics, perform live polling, or contact providers.
+
+## Match detail
+
+`GET /matches/{canonical_id}/` uses Django's integer path converter and renders
+only `match_detail.html` plus that canonical route ID in a Django `json_script`.
+The Web view performs no ORM lookup. Browser code validates the integer and
+first requests `GET /api/v1/matches/{id}/`. A primary HTTP 404 produces the
+dedicated “Match not found” state and does not start any provider lookup or
+secondary request. Other primary failures produce a retryable page-level error.
+
+After the primary match succeeds, its canonical teams, score/status,
+tournament, season, and kickoff render immediately. Kickoff uses the
+timezone-aware `kickoff_at`, a JavaScript `Date`, `Intl.DateTimeFormat`, and a
+semantic `time` element; no offset is added manually. Scheduled matches with
+null scores show “vs”, while complete live/finished or other non-scheduled
+scores are displayed alongside the normalized public status.
+
+Statistics and official predictions then load concurrently from
+`/api/v1/matches/{id}/statistics/` and
+`/api/v1/matches/{id}/predictions/`. `Promise.allSettled` plus separate abort
+controllers and generations keeps the two sections independent: failure or a
+retry in one cannot hide or overwrite the match header or the other section.
+The detail page makes one request per resource, with no per-statistic,
+per-market, team, or tournament requests.
+
+Statistics `available=false` is an ordinary “Statistics not available” state,
+distinct from a request error. Available canonical values render in a semantic
+home/away table. Null remains an em dash and is never coerced to zero; counts,
+decimals, and backend-normalized percentages receive presentation formatting
+only.
+
+Prediction `available=false` is an ordinary “No official Magicscore prediction
+available” state, also distinct from a request error. When available, the
+client renders only public market namespaces actually present:
+`match_result`, `total_goals`, `both_teams_to_score`, and `team_totals`.
+Partial market coverage therefore creates no empty substitute cards. Decimal
+probabilities are multiplied by 100 only for user-facing percentage labels and
+bars. They are probabilities, not confidence, and the UI does not derive or
+display confidence. Public `generated_at` may be localized; internal model,
+artifact, feature, training, and publication metadata remain outside the page.
+
+All API-originated names are assigned through `textContent` or placed in nodes
+created with `document.createElement`; the module does not use `innerHTML`.
+Status class names are selected only from the client-owned canonical status
+map. The stacked Overview, Statistics, and Predictions sections remain
+semantically understandable without JavaScript navigation behavior, and the
+small anchor navigation, numeric prediction labels, visible focus, headings,
+live states, and table headers support keyboard and assistive use.
 
 ## API client and startup health
 

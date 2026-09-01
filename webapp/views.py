@@ -6,10 +6,10 @@ def app_shell(request):
     return render(request, "webapp/app.html")
 
 
-def match_detail_shell(request, match_id):
-    """Render an ORM-free placeholder for the future browser detail screen."""
+def match_detail(request, match_id):
+    """Render an ORM-free detail shell with the canonical route identifier."""
     return render(
         request,
-        "webapp/match_detail_placeholder.html",
+        "webapp/match_detail.html",
         {"match_id": match_id},
     )

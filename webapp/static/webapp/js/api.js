@@ -98,3 +98,24 @@ export function getMatches({ date, page = 1, pageSize = 100, signal = null }) {
 
     return apiGet(`matches/?${query.toString()}`, { signal });
 }
+
+function canonicalMatchPath(id, suffix = "") {
+    const canonicalId = Number(id);
+    if (!Number.isSafeInteger(canonicalId) || canonicalId < 1) {
+        throw new TypeError("A positive canonical match ID is required.");
+    }
+
+    return `matches/${encodeURIComponent(String(canonicalId))}/${suffix}`;
+}
+
+export function getMatch(id, options = {}) {
+    return apiGet(canonicalMatchPath(id), options);
+}
+
+export function getMatchStatistics(id, options = {}) {
+    return apiGet(canonicalMatchPath(id, "statistics/"), options);
+}
+
+export function getMatchPredictions(id, options = {}) {
+    return apiGet(canonicalMatchPath(id, "predictions/"), options);
+}

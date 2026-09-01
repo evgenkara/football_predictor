@@ -39,7 +39,13 @@ prediction models; browser-side JavaScript consumes the public REST contract.
 FP-010 adds the browser-rendered daily Match Center on top of the FP-009 shell.
 It collects the selected UTC day's paginated canonical matches through
 `/api/v1/matches/`, groups and renders them in the browser, and localizes only
-kickoff display. Its future match-detail route remains an ORM-free placeholder.
+kickoff display. FP-011 replaces the ORM-free match-detail placeholder with an
+ORM-free shell that passes only the canonical route ID. Browser JavaScript loads
+the canonical match first, then independently loads normalized statistics and
+the current officially published prediction through the three existing
+`/api/v1/matches/{id}/` resources. The presentation layer performs no provider
+collection or prediction execution, and partial or unavailable secondary data
+does not conceal canonical match identity.
 See [Web Architecture](WEB_ARCHITECTURE.md).
 
 ## Application responsibilities

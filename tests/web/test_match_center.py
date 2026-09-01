@@ -16,16 +16,15 @@ class MatchCenterServerContractTests(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "webapp/app.html")
 
-    def test_match_detail_placeholder_is_orm_free_and_uses_canonical_route_id(self):
+    def test_match_detail_shell_is_orm_free_and_uses_canonical_route_id(self):
         path = reverse("webapp:match-detail", kwargs={"match_id": 123})
 
         response = self.client.get(path)
 
         self.assertEqual(path, "/matches/123/")
         self.assertEqual(resolve(path).view_name, "webapp:match-detail")
-        self.assertTemplateUsed(response, "webapp/match_detail_placeholder.html")
-        self.assertContains(response, "Canonical match 123")
-        self.assertContains(response, "FP-011")
+        self.assertTemplateUsed(response, "webapp/match_detail.html")
+        self.assertContains(response, 'id="match-detail"')
 
     def test_web_views_import_no_domain_or_provider_modules(self):
         tree = ast.parse(Path(webapp.views.__file__).read_text(encoding="utf-8"))
@@ -107,7 +106,6 @@ class MatchCenterStaticJavascriptContractTests(SimpleTestCase):
         self.assertNotIn("innerHTML", self.matches_source)
 
     def test_list_code_has_no_provider_prediction_or_statistics_requests(self):
-        combined_source = f"{self.api_source}\n{self.matches_source}"
         forbidden_fragments = (
             "api-football.com",
             "sofascore.com",
@@ -117,9 +115,9 @@ class MatchCenterStaticJavascriptContractTests(SimpleTestCase):
         )
 
         for fragment in forbidden_fragments:
-            self.assertNotIn(fragment, combined_source.lower())
+            self.assertNotIn(fragment, self.matches_source.lower())
 
-    def test_match_cards_use_canonical_future_detail_route(self):
+    def test_match_cards_use_canonical_detail_route(self):
         self.assertIn(
             'card.href = `/matches/${encodeURIComponent(String(match.id))}/`',
             self.matches_source,

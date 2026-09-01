@@ -388,6 +388,15 @@ textarea {
     padding-inline: var(--space-4);
 }
 
+.state-panel__link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    margin-top: var(--space-4);
+    color: var(--color-accent-secondary);
+    font-weight: 750;
+}
+
 .state-panel__actions {
     display: flex;
     flex-wrap: wrap;
@@ -573,16 +582,6 @@ textarea {
     text-decoration: none;
 }
 
-.detail-placeholder {
-    justify-content: flex-start;
-}
-
-.detail-placeholder h1 {
-    margin: 0 0 var(--space-3);
-    font-size: clamp(1.5rem, 6vw, 2.25rem);
-    line-height: 1.2;
-}
-
 .state-panel__icon svg {
     width: 1.5rem;
     height: 1.5rem;
@@ -648,6 +647,370 @@ textarea {
     line-height: 1.25;
 }
 
+.app-shell--detail {
+    padding-bottom: 0;
+}
+
+.detail-main {
+    max-width: 64rem;
+}
+
+.match-detail {
+    min-width: 0;
+}
+
+.match-detail > .state-panel h1 {
+    margin: 0 0 var(--space-2);
+    font-size: 1.125rem;
+}
+
+.detail-header {
+    display: grid;
+    padding: var(--space-5) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background:
+        radial-gradient(circle at top, rgb(100 168 255 / 10%), transparent 55%),
+        var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    gap: var(--space-4);
+}
+
+.detail-header__competition {
+    min-width: 0;
+    text-align: center;
+}
+
+.detail-header__competition .eyebrow {
+    overflow-wrap: anywhere;
+}
+
+.detail-header__season {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+}
+
+.detail-header__status {
+    display: flex;
+    justify-content: center;
+}
+
+.detail-header__teams {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.detail-team {
+    min-width: 0;
+    margin: 0;
+    font-size: clamp(1rem, 5vw, 1.5rem);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.detail-team--home {
+    text-align: right;
+}
+
+.detail-team--away {
+    text-align: left;
+}
+
+.detail-score {
+    min-width: 4rem;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-elevated);
+    font-size: clamp(1.25rem, 7vw, 2rem);
+    font-weight: 850;
+    line-height: 1.15;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.detail-header__kickoff {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    color: var(--color-text-muted);
+    flex-wrap: wrap;
+    font-size: 0.8125rem;
+    gap: var(--space-2);
+}
+
+.detail-header__kickoff > :last-child {
+    color: var(--color-text);
+    font-weight: 750;
+}
+
+.detail-section-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: hidden;
+    margin: var(--space-4) 0;
+    padding: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.detail-section-nav a {
+    display: inline-flex;
+    min-width: 0;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-weight: 750;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.detail-section-nav a:hover {
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+}
+
+.detail-section {
+    min-width: 0;
+    margin-top: var(--space-4);
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    scroll-margin-top: calc(var(--header-height) + var(--space-4));
+}
+
+.detail-section__heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-elevated);
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.detail-section__heading h2 {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+.overview-grid {
+    display: grid;
+    margin: 0;
+}
+
+.overview-grid > div {
+    display: grid;
+    grid-template-columns: minmax(6rem, 0.75fr) minmax(0, 1.25fr);
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+}
+
+.overview-grid > div + div {
+    border-top: 1px solid var(--color-border);
+}
+
+.overview-grid dt {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+}
+
+.overview-grid dd {
+    min-width: 0;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+.section-state {
+    display: flex;
+    min-height: 8rem;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-5) var(--space-4);
+    color: var(--color-text-muted);
+    gap: var(--space-3);
+    text-align: center;
+}
+
+.section-state p {
+    margin: 0;
+}
+
+.section-state--error {
+    justify-content: space-between;
+    color: var(--color-text);
+    text-align: left;
+}
+
+.section-state--error strong {
+    color: var(--color-error);
+}
+
+.section-state--error p {
+    margin-top: var(--space-1);
+    font-size: 0.8125rem;
+}
+
+.section-state--error button {
+    flex: 0 0 auto;
+    min-height: 2.75rem;
+    padding-inline: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-elevated);
+    color: var(--color-text);
+    cursor: pointer;
+    font-weight: 750;
+}
+
+.loading-indicator--small {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.statistics-table-wrap {
+    width: 100%;
+    overflow: hidden;
+}
+
+.statistics-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.statistics-table th,
+.statistics-table td {
+    padding: var(--space-3) var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.statistics-table thead th {
+    background: rgb(255 255 255 / 2%);
+    color: var(--color-text-muted);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.statistics-table thead th:first-child {
+    width: 48%;
+    text-align: left;
+}
+
+.statistics-table tbody tr:last-child th,
+.statistics-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.statistics-table__metric {
+    font-size: 0.75rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+    text-align: left;
+}
+
+.statistics-table__value {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+.prediction-generated {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.6875rem;
+}
+
+.prediction-markets {
+    display: grid;
+    padding: var(--space-3);
+    gap: var(--space-3);
+}
+
+.prediction-card {
+    min-width: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+}
+
+.prediction-card__title {
+    margin: 0 0 var(--space-4);
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+}
+
+.prediction-line + .prediction-line {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+}
+
+.prediction-line__title {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 750;
+}
+
+.probability-row + .probability-row {
+    margin-top: var(--space-3);
+}
+
+.probability-row__header {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: var(--space-1);
+    gap: var(--space-3);
+}
+
+.probability-row__label {
+    min-width: 0;
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+}
+
+.probability-row__value {
+    flex: 0 0 auto;
+    color: var(--color-accent);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.probability-row__track {
+    height: 0.3125rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--color-surface-elevated);
+}
+
+.probability-row__fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--color-accent-secondary), var(--color-accent));
+}
+
 @keyframes loading-spin {
     to {
         transform: rotate(360deg);
@@ -700,6 +1063,48 @@ textarea {
 
     .match-card__team-name {
         font-size: 0.9375rem;
+    }
+
+    .detail-header {
+        padding: var(--space-6);
+        gap: var(--space-5);
+    }
+
+    .detail-header__teams {
+        gap: var(--space-5);
+    }
+
+    .detail-score {
+        min-width: 7rem;
+        padding-inline: var(--space-4);
+    }
+
+    .overview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .overview-grid > div:nth-child(2) {
+        border-top: 0;
+    }
+
+    .overview-grid > div:nth-child(even) {
+        border-left: 1px solid var(--color-border);
+    }
+
+    .statistics-table th,
+    .statistics-table td {
+        padding: var(--space-3) var(--space-4);
+    }
+
+    .statistics-table__metric,
+    .statistics-table__value {
+        font-size: 0.875rem;
+    }
+
+    .prediction-markets {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: var(--space-4);
+        gap: var(--space-4);
     }
 }
 
