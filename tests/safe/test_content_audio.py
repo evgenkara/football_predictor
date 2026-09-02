@@ -32,6 +32,7 @@ from content_engine.audio.narration import (
     kickoff_speech,
     normalize_speech_text,
     percentage_speech,
+    pronunciation_text,
 )
 from content_engine.audio.renderer import (
     RENDERER_VERSION,
@@ -139,6 +140,11 @@ class SpeechFormattingTests(SimpleTestCase):
             "Over 2.5, 68 percent",
         )
 
+    def test_generic_acronym_pronunciation_does_not_change_semantic_text(self):
+        semantic = normalize_speech_text("Kickoff 6 PM UTC.")
+        self.assertEqual(semantic, "Kickoff 6 PM UTC.")
+        self.assertEqual(pronunciation_text(semantic), "Kickoff 6 P M U T C.")
+
     def test_stored_context_date_and_24_hour_time_become_natural_speech(self):
         self.assertEqual(
             normalize_speech_text(
@@ -205,16 +211,40 @@ class NarrationPlanTests(TestCase):
         self.assertEqual([cue.key for cue in plan.cues], ["match", "primary", "cta"])
         self.assertTrue(all(cue.text for cue in plan.cues))
 
-    def test_cta_is_exact_stored_text_after_speech_normalization(self):
+    def test_cta_uses_deterministic_presentation_compaction(self):
         item = self.create_item()
         plan, _ = self.plan(item)
-        self.assertEqual(plan.cues[-1].text, item.structured_payload["cta"]["text"])
+        self.assertEqual(plan.cues[-1].text, "Full match analysis in Magicscore.")
+        self.assertIn("full match analysis", item.structured_payload["cta"]["text"].lower())
 
     def test_probability_facts_are_not_changed(self):
         plan, _ = self.plan(self.create_item())
         self.assertIn("68 percent", plan.cues[1].text)
         self.assertIn("61 percent", plan.cues[2].text)
         self.assertIn("57 percent", plan.cues[3].text)
+
+    def test_proven_overlong_match_cue_compacts_speech_but_not_caption_facts(self):
+        plan, _ = self.plan(self.create_item())
+        self.assertEqual(plan.cues[0].text, "North City, South United. 6 P M.")
+        self.assertEqual(
+            plan.cues[0].caption_text,
+            "North City against South United, 6 PM UTC.",
+        )
+
+    def test_primary_uses_compact_analyst_template(self):
+        plan, _ = self.plan(self.create_item())
+        self.assertEqual(
+            plan.cues[1].caption_text,
+            "Both teams to score: Yes, 68 percent.",
+        )
+
+    def test_proven_overlong_total_goals_cue_compacts_only_spoken_form(self):
+        plan, _ = self.plan(self.create_item())
+        self.assertEqual(plan.cues[3].text, "Over 2.5: 57 percent.")
+        self.assertEqual(
+            plan.cues[3].caption_text,
+            "Over 2.5 goals: 57 percent.",
+        )
 
     def test_same_input_produces_identical_immutable_plan(self):
         item = self.create_item()
@@ -253,12 +283,13 @@ class TtsBackendTests(SimpleTestCase):
         backend = DeterministicFakeTtsBackend(milliseconds_per_word=100)
         config = VoiceConfig(backend.name, "test-en", 165, 185)
         with tempfile.TemporaryDirectory() as directory:
-            result, files, rates = synthesize_plan(
+            result, files, rates, tempo = synthesize_plan(
                 plan, backend=backend, voice_config=config, workspace=directory
             )
             self.assertEqual([call[0] for call in backend.calls], [cue.text for cue in plan.cues])
             self.assertTrue(all(path.is_absolute() for path in files))
             self.assertEqual(rates, (165, 165))
+            self.assertEqual(tempo, (1.0, 1.0))
             self.assertTrue(all(cue.audio_duration_ms for cue in result.cues))
 
     def test_measured_wav_duration_not_character_estimate_is_used(self):
@@ -266,7 +297,7 @@ class TtsBackendTests(SimpleTestCase):
         cue = NarrationCue("cue", "scene", "x", 0, 1000, 1000, "x")
         plan = NarrationPlan("en", 1200, (cue,))
         with tempfile.TemporaryDirectory() as directory:
-            measured, _, _ = synthesize_plan(
+            measured, _, _, _ = synthesize_plan(
                 plan,
                 backend=backend,
                 voice_config=VoiceConfig(backend.name, "test", 165, 185),
@@ -600,6 +631,10 @@ class AudioRenderLifecycleTests(TestCase):
             self.assertEqual(data["source_renderer_version"], "fc005c.v1")
             self.assertEqual(data["final_render_key"], render.render_key)
             self.assertEqual(data["tts_backend"], "fake-test-tts")
+            self.assertEqual(data["tts_runtime_version"], "1")
+            self.assertEqual(data["tts_model_variant"], "fake-test-tts")
+            self.assertIsNone(data["tts_model_revision"])
+            self.assertTrue(all("tempo_adjustment" in cue for cue in data["cue_list"]))
             self.assertEqual(data["voice"], "test-en")
             self.assertEqual(data["timeline_duration_ms"], 20400)
             serialized = json.dumps(data)

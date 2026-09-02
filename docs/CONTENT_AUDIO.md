@@ -1,5 +1,55 @@
 # Magicscore Voiceover and Captions
 
+## FC-006B neural production candidate
+
+FC-006B changes only the voice backend and deterministic presentation phrasing.
+The accepted FC-006 timing, ASS caption design, exact 48 kHz mono timeline,
+loudness stage, FC-005C visual source, and FFmpeg mux remain the same. The final
+renderer identity is `magicscore_vertical/fc006b.v1`; historical `fc006.v1`
+renders remain valid.
+
+```text
+existing NarrationPlan / NarrationCue
+    ↓ ChatterboxTtsBackend
+safe local subprocess + JSON request (shell=False, explicit timeout)
+    ↓ ignored isolated Python runtime
+pinned ResembleAI/chatterbox model loaded from local disk
+    ↓ measured mono PCM cue WAVs
+existing FC-006 timeline / ASS / normalization / mux
+```
+
+The production candidate is the official original English Chatterbox model through
+`chatterbox-tts==0.1.7`, pinned to model revision
+`5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18`. The application `.venv` and
+`requirements.txt` contain no neural dependencies. See `docs/LOCAL_TTS_RUNTIME.md`
+for the isolated runtime and exact recreation steps.
+
+Chatterbox code and selected model metadata state MIT licensing. That documented
+license permits commercial use subject to its terms; this project record is not
+legal advice. No reference audio is accepted, downloaded, or supplied. Celebrity,
+commentator, or public-figure imitation and unauthorized voice cloning are outside
+FC-006B.
+
+Three immutable audition profiles vary only supported generation controls:
+
+- A, neutral analyst: exaggeration 0.50, CFG 0.45, temperature 0.80;
+- B, slightly energetic analyst: exaggeration 0.58, CFG 0.40, temperature 0.80;
+- C, restrained analyst: exaggeration 0.45, CFG 0.50, temperature 0.75.
+
+All use the model-provided default conditionals and seed `20260902`. Profile A is
+marked `production_candidate`, pending human listening; none is declared the final
+Magicscore voice. Paralinguistic tags are rejected. Standalone audition WAVs are
+level-matched with the same restrained loudness/peak policy and converted to 48 kHz
+mono before their hashes and media metadata are written to the audition manifest.
+Human timbre review retained these generation profiles but requested an explicit
+pitch-preserving playback tempo of `0.88` for a calmer analyst delivery.
+
+The worker seeds Python, NumPy, Torch, and CUDA (when selected), disables cuDNN
+benchmarking, and requests deterministic algorithms. The narration plan, cue
+placement, and manifest are deterministic. Neural audio is expected to be
+repeatable for the pinned runtime/model/device, but bit-identical output across
+different Torch builds, hardware, or device types is not guaranteed.
+
 ## Boundary and purpose
 
 FC-006 is a downstream audiovisual finishing layer. It consumes one persisted
@@ -17,7 +67,7 @@ measured cue WAV files
     ↓ phrase-level ASS captions
 FFmpeg caption burn + H.264/AAC mux
     ↓
-new fc006.v1 audiovisual ContentRender + deterministic manifest
+new fc006b.v1 audiovisual ContentRender + deterministic manifest
 ```
 
 This layer never selects a match or signal, executes a prediction, changes a
@@ -32,17 +82,17 @@ operation receives text, a controlled local WAV path, an explicit voice, and an
 explicit speaking rate. FC-006 does not expose provider URLs or arbitrary command
 fragments to this boundary.
 
-The initial real backend is local eSpeak NG with voice `en-us`, default 165 WPM,
+The initial technical backend was local eSpeak NG with voice `en-us`, default 165 WPM,
 and one bounded retry at 185 WPM. English (`ContentItem.language == "en"`) is the
 only supported language. The eSpeak voice validates orchestration, duration
 measurement, captions, muxing, lifecycle, and provenance; it is not considered the
-final production Magicscore voice. A future local or approved production backend
-can implement the same interface without changes to football, predictions, content
-generation, or motion rendering. Safe tests use a deterministic fake WAV backend
-and do not require eSpeak.
+final production Magicscore voice. FC-006B retains it only for emergency diagnostics
+and adds the isolated Chatterbox production candidate through the same boundary.
+Safe tests use a deterministic fake WAV backend and do not require neural packages.
 
-No network TTS, model download, package installation, music, ambience, or sound
-effect belongs to FC-006.
+Normal synthesis is fully local. Initial installation and the pinned model snapshot
+download are operational setup steps, not render-time network TTS. No music,
+ambience, or sound effect belongs to FC-006B.
 
 ## Narration plan and scene mapping
 
@@ -66,14 +116,21 @@ Decorative graphics are never narrated.
 Formatting is deterministic: percentages become `N percent`; canonical dates use
 English month plus ordinal day; 24-hour display times become 12-hour `AM`/`PM`
 speech with an explicit timezone label. Raw ISO timestamps are rejected from TTS
-text. Stored wording that contains prohibited certainty or betting language is
+text. Generic uppercase acronyms are spaced only in `NarrationCue.text` for speech,
+while `caption_text` retains semantic forms such as `UTC`. Stored wording that contains prohibited certainty or betting language is
 rejected rather than softened or reinterpreted.
 
 Each phrase is synthesized separately and its WAV frame count is measured. Planned
 character counts are never treated as duration. A cue must fit its own scene window.
-If 165 WPM does not fit, a backend that supports rate adjustment may retry exactly
+If 165 WPM does not fit, an eSpeak backend that supports rate adjustment may retry exactly
 once at 185 WPM. Remaining overrun raises `NarrationDoesNotFit`; audio is never
-truncated and rates above 185 WPM are not permitted.
+truncated and rates above 185 WPM are not permitted. Chatterbox does not map WPM to
+generation. It generates once with the immutable profile, applies the approved
+pitch-preserving FFmpeg `atempo=0.88` delivery policy, and then measures the actual
+WAV. Neural speech is not sped back up to squeeze it into a scene. A proven overlong
+cue may use a smaller deterministic presentation template containing only the same
+stored facts; otherwise `NarrationDoesNotFit` is raised. Every applied playback
+factor is recorded per cue in the manifest.
 
 The standard plan retains silence in the brand opening, at scene boundaries, and
 between phrases. Cue WAVs live only in a temporary workspace removed on success or
@@ -120,7 +177,9 @@ arbitrary latest file. Validation requires SUCCEEDED status, the same ContentIte
 No schema change is needed. A sorted, stable JSON manifest records content identity,
 source render ID/key/hash/renderer identity, final render key, backend/version,
 voice/rates/language, complete measured cue timeline, timeline duration, audio hash,
-caption hash, and final video hash. It contains no absolute paths, credentials,
+caption hash, and final video hash. FC-006B additionally records the runtime package,
+official model repository and commit, variant, device, profile, bounded generation
+parameters, seed, and any tempo adjustment. It contains no absolute paths, credentials,
 provider raw data, or provider identity.
 
 Operational artifacts use:
@@ -138,7 +197,7 @@ All are Git-ignored.
 ## Lifecycle, failure, and retry
 
 Every FC-006 attempt is a new `ContentRender` with
-`magicscore_vertical/fc006.v1`. QUEUED advances to RENDERING and then SUCCEEDED or
+`magicscore_vertical/fc006b.v1`. QUEUED advances to RENDERING and then SUCCEEDED or
 FAILED. Success persists only validated final-media metadata and streaming SHA-256.
 The `ContentItem` remains RENDERED throughout. No `PublicationJob` is created.
 

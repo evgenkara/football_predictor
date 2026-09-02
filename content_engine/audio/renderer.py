@@ -13,9 +13,14 @@ from django.utils import timezone
 
 from content_engine.audio.captions import write_ass
 from content_engine.audio.ffmpeg import assemble_audio_timeline, mux_burned_captions
-from content_engine.audio.models import VoiceConfig
+from content_engine.audio.models import NeuralVoiceConfig, VoiceConfig
 from content_engine.audio.narration import build_narration_plan
-from content_engine.audio.tts import EspeakNgBackend, synthesize_plan, wav_duration_ms
+from content_engine.audio.tts import (
+    ChatterboxTtsBackend,
+    EspeakNgBackend,
+    synthesize_plan,
+    wav_duration_ms,
+)
 from content_engine.audio.validation import resolve_source_render, validate_final_video
 from content_engine.models import ContentItem, ContentRender
 from content_engine.rendering.presentation import RenderPresentationContext
@@ -26,7 +31,7 @@ from content_engine.services.renders import create_render_attempt
 
 
 RENDERER_NAME = "magicscore_vertical"
-RENDERER_VERSION = "fc006.v1"
+RENDERER_VERSION = "fc006b.v1"
 DEFAULT_VOICE_CONFIG = VoiceConfig(
     backend="espeak-ng",
     voice="en-us",
@@ -72,8 +77,9 @@ def _json_bytes(payload):
 
 def _manifest(
     *, content_item, source_render, final_render, plan, voice_config,
-    backend, used_rates, audio_sha256, caption_sha256, final_sha256,
+    backend, used_rates, tempo_adjustments, audio_sha256, caption_sha256, final_sha256,
 ):
+    backend_metadata = backend.manifest_metadata
     return {
         "audio_sha256": audio_sha256,
         "caption_sha256": caption_sha256,
@@ -88,9 +94,12 @@ def _manifest(
                 "scene_key": cue.scene_key,
                 "speaking_rate": rate,
                 "start_ms": cue.start_ms,
+                "tempo_adjustment": tempo_adjustment,
                 "text": cue.text,
             }
-            for cue, rate in zip(plan.cues, used_rates)
+            for cue, rate, tempo_adjustment in zip(
+                plan.cues, used_rates, tempo_adjustments
+            )
         ],
         "final_render_key": final_render.render_key,
         "final_video_sha256": final_sha256,
@@ -103,8 +112,22 @@ def _manifest(
         "speaking_rate": voice_config.speaking_rate,
         "speaking_rate_maximum": voice_config.maximum_speaking_rate,
         "timeline_duration_ms": plan.timeline_duration_ms,
+        "tempo_adjustments": {
+            cue.key: factor
+            for cue, factor in zip(plan.cues, tempo_adjustments)
+            if factor != 1.0
+        },
         "tts_backend": backend.name,
         "tts_backend_version": backend.version,
+        "tts_device": backend_metadata["tts_device"],
+        "tts_model_repository": backend_metadata["tts_model_repository"],
+        "tts_model_revision": backend_metadata["tts_model_revision"],
+        "tts_model_variant": backend_metadata["tts_model_variant"],
+        "tts_runtime_version": backend_metadata["tts_runtime_version"],
+        "generation_parameters": backend_metadata["generation_parameters"],
+        "playback_tempo": backend_metadata["playback_tempo"],
+        "seed": backend_metadata["seed"],
+        "voice_profile": backend_metadata["voice_profile"],
         "voice": voice_config.voice,
     }
 
@@ -192,7 +215,12 @@ def render_audiovisual_video(
             timeline,
             presentation_timezone=resolved_presentation.timezone,
         )
-        backend = tts_backend or EspeakNgBackend()
+        if tts_backend is not None:
+            backend = tts_backend
+        elif isinstance(voice_config, NeuralVoiceConfig):
+            backend = ChatterboxTtsBackend(voice_config)
+        else:
+            backend = EspeakNgBackend()
         if voice_config.language != content_item.language:
             raise AudioRenderError("Voice language must match ContentItem.language.")
 
@@ -207,11 +235,13 @@ def render_audiovisual_video(
             raise AudioRenderError("Refusing to overwrite existing FC-006 artifacts.")
 
         with tempfile.TemporaryDirectory(prefix="magicscore-audio-") as workspace_name:
-            measured_plan, cue_files, used_rates = synthesize_plan(
+            measured_plan, cue_files, used_rates, tempo_adjustments = synthesize_plan(
                 plan,
                 backend=backend,
                 voice_config=voice_config,
                 workspace=workspace_name,
+                ffmpeg_binary=ffmpeg_binary,
+                timeout=min(timeout, 120),
             )
             write_ass(measured_plan, paths["captions"])
             written.append(paths["captions"])
@@ -253,6 +283,7 @@ def render_audiovisual_video(
             voice_config=voice_config,
             backend=backend,
             used_rates=used_rates,
+            tempo_adjustments=tempo_adjustments,
             audio_sha256=audio_hash,
             caption_sha256=caption_hash,
             final_sha256=final_hash,

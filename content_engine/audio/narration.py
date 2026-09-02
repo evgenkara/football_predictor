@@ -40,6 +40,9 @@ _ISO_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\
 _SPOKEN_DATE_TIME = re.compile(
     r"\b(" + "|".join(MONTHS[1:]) + r") (\d{1,2}) at (\d{2}):(\d{2}) (UTC|[A-Za-z ]+)"
 )
+_SPOKEN_ACRONYM = re.compile(r"\b[A-Z]{2,5}\b")
+_CLOCK_WITH_ZONE = re.compile(r"^(\d+(?: \d{2})? (?:AM|PM))(?: .+)$")
+_TOTAL_GOALS_LABEL = re.compile(r"^(Over|Under) (\d+(?:\.\d+)?) goals$", re.IGNORECASE)
 
 
 def percentage_speech(value):
@@ -100,6 +103,13 @@ def normalize_speech_text(text):
     return normalized
 
 
+def pronunciation_text(text):
+    """Return generic spoken forms without leaking phonetics into captions."""
+
+    semantic = normalize_speech_text(text)
+    return _SPOKEN_ACRONYM.sub(lambda match: " ".join(match.group(0)), semantic)
+
+
 def _section_map(payload):
     narrative = payload.get("narrative")
     if not isinstance(narrative, dict) or not isinstance(narrative.get("sections"), list):
@@ -114,12 +124,31 @@ def _section_map(payload):
     return mapped
 
 
-def _cue(scene, key, text, *, head_ms, tail_ms):
+def _signal_phrase(label, probability):
+    """Compact one stored market/selection label and its stored probability."""
+
+    if " — " in label:
+        return f"{label.replace(' — ', ': ')}, {percentage_speech(probability)}."
+    return f"{label}: {percentage_speech(probability)}."
+
+
+def _compact_signal_speech(label, probability):
+    total_goals = _TOTAL_GOALS_LABEL.fullmatch(label)
+    if total_goals:
+        return (
+            f"{total_goals.group(1)} {total_goals.group(2)}: "
+            f"{percentage_speech(probability)}."
+        )
+    return _signal_phrase(label, probability)
+
+
+def _cue(scene, key, text, *, head_ms, tail_ms, caption_text=None):
     start_ms = scene.start_ms + head_ms
     allocated_end = scene.end_ms - tail_ms
     if allocated_end <= start_ms:
         raise NarrationDoesNotFit(f"Scene {scene.key!r} has no narration window.")
-    spoken = normalize_speech_text(text)
+    caption = normalize_speech_text(caption_text if caption_text is not None else text)
+    spoken = pronunciation_text(text)
     return NarrationCue(
         key=key,
         scene_key=scene.key,
@@ -127,7 +156,7 @@ def _cue(scene, key, text, *, head_ms, tail_ms):
         start_ms=start_ms,
         end_ms=allocated_end,
         max_audio_duration_ms=allocated_end - start_ms,
-        caption_text=spoken,
+        caption_text=caption,
     )
 
 
@@ -151,11 +180,22 @@ def build_narration_plan(
     kickoff_time = kickoff_speech(
         render_content.match.kickoff_at, timezone_name=presentation_timezone
     ).split(" at ", 1)[1]
-    match_text = (
-        f"{render_content.match.home_team} versus {render_content.match.away_team}, "
+    match_caption = (
+        f"{render_content.match.home_team} against {render_content.match.away_team}, "
         f"{kickoff_time}."
     )
-    cues.append(_cue(match_scene, "match", match_text, head_ms=100, tail_ms=100))
+    clock_match = _CLOCK_WITH_ZONE.fullmatch(kickoff_time)
+    compact_kickoff = clock_match.group(1) if clock_match else kickoff_time
+    match_text = (
+        f"{render_content.match.home_team}, {render_content.match.away_team}. "
+        f"{compact_kickoff}."
+    )
+    cues.append(
+        _cue(
+            match_scene, "match", match_text, head_ms=100, tail_ms=100,
+            caption_text=match_caption,
+        )
+    )
 
     signal_scenes = [
         scene for scene in timeline.scenes
@@ -165,21 +205,30 @@ def build_narration_plan(
         if not sections.get("primary_signal"):
             raise NarrationError("Prediction content requires its stored primary narrative section.")
         primary_signal = render_content.signals[0]
-        primary_text = (
-            f"{primary_signal.label}. Model probability, "
-            f"{percentage_speech(primary_signal.probability)}."
+        primary_text = _compact_signal_speech(
+            primary_signal.label, primary_signal.probability
+        )
+        primary_caption = _signal_phrase(
+            primary_signal.label, primary_signal.probability
         )
         cues.append(
-            _cue(signal_scenes[0], "primary", primary_text, head_ms=250, tail_ms=250)
+            _cue(
+                signal_scenes[0], "primary", primary_text, head_ms=250, tail_ms=250,
+                caption_text=primary_caption,
+            )
         )
         for index, (scene, signal) in enumerate(
             zip(signal_scenes[1:], render_content.signals[1:]), start=1
         ):
             # The label and probability are exact stored content.v1 facts. The compact
             # connector keeps one phrase inside each accepted supporting-scene hold.
-            text = f"{signal.label} at {percentage_speech(signal.probability)}."
+            text = _compact_signal_speech(signal.label, signal.probability)
+            caption = _signal_phrase(signal.label, signal.probability)
             cues.append(
-                _cue(scene, f"supporting-{index}", text, head_ms=250, tail_ms=250)
+                _cue(
+                    scene, f"supporting-{index}", text, head_ms=250, tail_ms=250,
+                    caption_text=caption,
+                )
             )
     else:
         context = sections.get("context")
@@ -192,6 +241,9 @@ def build_narration_plan(
     cta_text = payload.get("cta", {}).get("text")
     if not isinstance(cta_text, str) or not cta_text.strip():
         raise NarrationError("content.v1 CTA text is required.")
+    if cta_text.strip().lower().startswith("see the full match analysis"):
+        cta_text = cta_text.strip()[8:]
+        cta_text = cta_text[:1].upper() + cta_text[1:]
     cues.append(_cue(scenes["cta"], "cta", cta_text, head_ms=50, tail_ms=50))
 
     plan = NarrationPlan("en", timeline.duration_ms, tuple(cues))
