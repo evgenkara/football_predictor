@@ -50,4 +50,6 @@ def generated_content_payload(content):
             "snapshot_id": content.prediction_snapshot_id,
             "signals": [_signal_payload(signal) for signal in content.signals],
         }
+    if content.format_payload:
+        payload.update(content.format_payload)
     return payload

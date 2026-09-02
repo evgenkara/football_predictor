@@ -2,6 +2,25 @@
 
 ## Content audiovisual finishing
 
+FC-007A inserts an explicit format registry inside the downstream content boundary:
+
+```text
+Content opportunity
+   ├─ Prediction of the Day
+   ├─ Match Preview
+   ├─ Stat Battle
+   └─ Post-match Review
+             ↓
+       Format Registry
+             ↓
+ shared motion renderer / shared voice and captions
+```
+
+The four formats refer to one canonical match and use existing `primary_match` and
+prediction-snapshot provenance. Multi-match formats remain deferred until FC-007B
+defines ordered, immutable multi-match provenance. See
+[Single-Match Content Formats](CONTENT_FORMATS.md).
+
 Magicscore content presentation is downstream of the canonical football and
 prediction layers. Deterministic `content.v1` first produces a preserved silent
 FC-005C motion render. FC-006 then derives local phrase narration and ASS captions,

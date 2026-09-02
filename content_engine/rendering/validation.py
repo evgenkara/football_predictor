@@ -2,6 +2,7 @@
 
 import math
 
+from content_engine.formats import UnsupportedContentFormat, get_content_format
 from content_engine.models import CONTENT_PAYLOAD_VERSION, ContentItem
 from content_engine.rendering.models import RenderContent, RenderMatch, RenderSignal
 from content_engine.rendering.presentation import (
@@ -77,6 +78,11 @@ def validate_content_item(content_item, *, presentation_context=None, allowed_st
     _text(generator.get("version"), "generator.version")
 
     match = _object(payload.get("match"), "match")
+    match_id = match.get("id")
+    if isinstance(match_id, bool) or not isinstance(match_id, int) or match_id <= 0:
+        raise RenderInputError("match.id must be a positive canonical ID.")
+    if content_item.primary_match_id and match_id != content_item.primary_match_id:
+        raise RenderInputError("Payload match.id must match ContentItem.primary_match.")
     kickoff_at = _text(match.get("kickoff_at"), "match.kickoff_at")
     try:
         kickoff_display = format_kickoff(
@@ -114,6 +120,20 @@ def validate_content_item(content_item, *, presentation_context=None, allowed_st
     signals = []
     if "prediction" in payload:
         prediction = _object(payload["prediction"], "prediction")
+        snapshot_id = prediction.get("snapshot_id")
+        if (
+            isinstance(snapshot_id, bool)
+            or not isinstance(snapshot_id, int)
+            or snapshot_id <= 0
+        ):
+            raise RenderInputError("prediction.snapshot_id must be a positive ID.")
+        if (
+            content_item.prediction_snapshot_id
+            and snapshot_id != content_item.prediction_snapshot_id
+        ):
+            raise RenderInputError(
+                "Payload prediction snapshot must match ContentItem provenance."
+            )
         raw_signals = prediction.get("signals")
         if not isinstance(raw_signals, list) or not raw_signals:
             raise RenderInputError("prediction.signals must be a non-empty list.")
@@ -131,10 +151,16 @@ def validate_content_item(content_item, *, presentation_context=None, allowed_st
                 )
             )
 
-    if content_type == ContentItem.ContentType.PREDICTION_OF_DAY and not signals:
-        raise RenderInputError("Prediction of the Day requires prediction signals.")
-    if not signals and not context:
-        raise RenderInputError("Content without prediction requires match context.")
+    try:
+        definition = get_content_format(content_type)
+        format_data = definition.payload_validator(
+            payload,
+            match=render_match,
+            signals=tuple(signals),
+            content_item=content_item,
+        )
+    except (UnsupportedContentFormat, ValueError) as exc:
+        raise RenderInputError(str(exc)) from exc
 
     return RenderContent(
         content_type=content_type,
@@ -145,4 +171,5 @@ def validate_content_item(content_item, *, presentation_context=None, allowed_st
         context=context,
         cta=cta_text,
         signals=tuple(signals),
+        format_data=format_data,
     )

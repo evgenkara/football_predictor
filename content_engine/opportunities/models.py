@@ -9,6 +9,8 @@ import math
 class OpportunityContentType(str, Enum):
     MATCH_PREVIEW = "match_preview"
     PREDICTION_OF_DAY = "prediction_of_day"
+    STAT_BATTLE = "stat_battle"
+    POST_MATCH_REVIEW = "post_match_recap"
 
 
 def _validate_unit_interval(value, field_name):
@@ -112,9 +114,13 @@ def build_content_key_preview(opportunity):
     if opportunity.content_type == OpportunityContentType.MATCH_PREVIEW:
         kickoff_day = opportunity.kickoff_at.astimezone(timezone.utc).strftime("%Y%m%d")
         return f"match-preview:{opportunity.match_id}:{kickoff_day}"
+    if opportunity.content_type == OpportunityContentType.STAT_BATTLE:
+        return f"stat-battle:{opportunity.match_id}:last5:v1"
     if opportunity.prediction_snapshot_id is None:
         raise ValueError("Prediction-backed content keys require snapshot provenance.")
-    return (
-        f"prediction-of-day:{opportunity.match_id}:"
-        f"{opportunity.prediction_snapshot_id}"
+    prefix = (
+        "post-match-review"
+        if opportunity.content_type == OpportunityContentType.POST_MATCH_REVIEW
+        else "prediction-of-day"
     )
+    return f"{prefix}:{opportunity.match_id}:{opportunity.prediction_snapshot_id}"

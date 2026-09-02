@@ -1,5 +1,5 @@
 import ast
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 import json
 from pathlib import Path
 import shutil
@@ -68,9 +68,18 @@ def worker_success(args, **_kwargs):
     response.write_text(
         json.dumps(
             {
+                "cuda_available": payload["device"] == "cuda",
+                "cuda_device_name": (
+                    "NVIDIA GeForce RTX 3060" if payload["device"] == "cuda" else None
+                ),
+                "cuda_peak_allocated_bytes": 2_000_000 if payload["device"] == "cuda" else None,
+                "cuda_peak_reserved_bytes": 3_000_000 if payload["device"] == "cuda" else None,
                 "device": payload["device"],
+                "model_allocated_bytes": 1_000_000 if payload["device"] == "cuda" else None,
+                "model_device": payload["device"],
                 "model_repository": payload["model_repository"],
                 "model_revision": payload["model_revision"],
+                "model_reserved_bytes": 1_500_000 if payload["device"] == "cuda" else None,
                 "model_variant": payload["model_variant"],
                 "outputs": outputs,
                 "runtime_version": payload["runtime_package_version"],
@@ -160,6 +169,42 @@ class ChatterboxAdapterTests(SimpleTestCase):
         self.assertNotIn("audio_prompt", serialized)
         self.assertNotIn("://", serialized)
         self.assertTrue(captured["offline"])
+
+    def test_explicit_cuda_is_forwarded_and_verified_without_cpu_fallback(self):
+        config = replace(PRODUCTION_CANDIDATE_VOICE_CONFIG, device="cuda")
+        with tempfile.TemporaryDirectory() as root:
+            backend = self.backend(root, config=config)
+            with patch("subprocess.run", side_effect=worker_success):
+                backend.synthesize(
+                    "A CUDA smoke cue.", output_path=Path(root) / "work/cue.wav",
+                    voice=config.voice, speaking_rate=None,
+                )
+        self.assertEqual(backend.last_worker_metadata["device"], "cuda")
+        self.assertEqual(backend.last_worker_metadata["model_device"], "cuda")
+        self.assertEqual(
+            backend.last_worker_metadata["cuda_device_name"],
+            "NVIDIA GeForce RTX 3060",
+        )
+
+    def test_explicit_cuda_rejects_worker_cpu_fallback(self):
+        def false_fallback(args, **kwargs):
+            result = worker_success(args, **kwargs)
+            response = Path(args[args.index("--response") + 1])
+            payload = json.loads(response.read_text())
+            payload.update({"cuda_available": False, "device": "cpu", "model_device": "cpu"})
+            response.write_text(json.dumps(payload))
+            return result
+
+        config = replace(PRODUCTION_CANDIDATE_VOICE_CONFIG, device="cuda")
+        with tempfile.TemporaryDirectory() as root:
+            backend = self.backend(root, config=config)
+            with patch("subprocess.run", side_effect=false_fallback), self.assertRaisesRegex(
+                TtsError, "different device"
+            ):
+                backend.synthesize(
+                    "A CUDA-only cue.", output_path=Path(root) / "work/cue.wav",
+                    voice=config.voice, speaking_rate=None,
+                )
 
     def test_url_output_and_wpm_are_rejected(self):
         with tempfile.TemporaryDirectory() as root:

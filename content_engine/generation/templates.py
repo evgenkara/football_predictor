@@ -105,5 +105,60 @@ def prediction_of_day_template(match, signals):
     return title, hook, tuple(sections), cta
 
 
+def stat_battle_template(match, form):
+    fixture = f"{match.home_team.name} vs {match.away_team.name}"
+    title = f"{fixture} — Stat Battle"
+    hook = f"Recent form for {match.home_team.name} and {match.away_team.name}."
+    sections = [
+        GeneratedSection(GeneratedSectionKind.HOOK, hook),
+        GeneratedSection(
+            GeneratedSectionKind.CONTEXT,
+            _context(match),
+            facts=(GeneratedFact("history_policy", "overall last 5 before kickoff"),),
+        ),
+    ]
+    for label, home_value, away_value in (
+        ("points per match", form.home.points_per_match, form.away.points_per_match),
+        ("goals scored per match", form.home.goals_scored_per_match, form.away.goals_scored_per_match),
+        ("goals conceded per match", form.home.goals_conceded_per_match, form.away.goals_conceded_per_match),
+        ("win rate", f"{form.home.win_rate:g}%", f"{form.away.win_rate:g}%"),
+    ):
+        sections.append(
+            GeneratedSection(
+                GeneratedSectionKind.STAT_COMPARISON,
+                f"{match.home_team.name}: {home_value} {label}. "
+                f"{match.away_team.name}: {away_value} {label}.",
+            )
+        )
+    cta = GeneratedCTA(DEFAULT_CTA_TEXT)
+    sections.append(GeneratedSection(GeneratedSectionKind.CTA, cta.text))
+    return title, hook, tuple(sections), cta
+
+
+def post_match_review_template(match, settled_signals):
+    fixture = f"{match.home_team.name} vs {match.away_team.name}"
+    title = f"{fixture} — Post-match Review"
+    hook = f"The pre-match Magicscore signals reviewed against the final result."
+    sections = [
+        GeneratedSection(GeneratedSectionKind.HOOK, hook),
+        GeneratedSection(
+            GeneratedSectionKind.FINAL_SCORE,
+            f"{match.home_team.name} {match.home_score}–{match.away_score} "
+            f"{match.away_team.name}. Full time.",
+        ),
+    ]
+    for signal in settled_signals:
+        sections.append(
+            GeneratedSection(
+                GeneratedSectionKind.REVIEW_SIGNAL,
+                f"{signal.label} was {format_probability(signal.probability)} before kickoff. "
+                f"{signal.outcome_status.title()}.",
+            )
+        )
+    cta = GeneratedCTA(DEFAULT_CTA_TEXT)
+    sections.append(GeneratedSection(GeneratedSectionKind.CTA, cta.text))
+    return title, hook, tuple(sections), cta
+
+
 def render_script(sections):
     return " ".join(section.text for section in sections)

@@ -2,6 +2,25 @@
 
 ## Purpose and boundary
 
+FC-007A adds an explicit single-match format registry downstream of opportunity
+selection. Prediction of the Day, Match Preview, Stat Battle, and the canonically
+named `post_match_recap` (presented as Post-match Review) share the existing
+ContentItem, renderer, asset, TTS, caption, and render-lifecycle infrastructure.
+Format definitions own validation, semantic scenes, and narration dispatch without
+performing ORM reads. See [Single-Match Content Formats](CONTENT_FORMATS.md).
+
+```text
+Content opportunity
+   ├─ Prediction of the Day
+   ├─ Match Preview
+   ├─ Stat Battle
+   └─ Post-match Review
+             ↓
+       Format Registry
+             ↓
+  shared renderer / shared voice
+```
+
 FC-001 establishes a durable, provider-neutral foundation for automated Magicscore
 football content. The `content_engine` Django application owns content definitions,
 render-attempt metadata, publication-job metadata, validation, and orchestration
@@ -273,6 +292,11 @@ time. `ApiFootballPredictionSnapshot`, betting records, and on-demand inference 
 never substitutes.
 
 ### `content.v1` structured payload
+
+FC-007A does not reinterpret the established fields below. It adds only
+backward-compatible optional `stat_battle` and `post_match_review` namespaces,
+required for their corresponding formats. Historical payloads are not migrated and
+remain renderable.
 
 FC-003 defines the previously reserved `content.v1` payload meaning. Its stable
 top-level fields are:

@@ -1,5 +1,24 @@
 # Magicscore Vertical Content Rendering
 
+## FC-007A format dispatch
+
+The high-level render call validates `ContentItem.content_type` and dispatches its
+semantic timeline through `content_engine.formats`. Callers do not choose a renderer
+implementation. Prediction of the Day retains its FC-005C timeline; Match Preview,
+Stat Battle, and Post-match Review provide format-specific scene plans to the same
+motion/frame/FFmpeg engine.
+
+FC-007A adds only general semantic roles: `STAT_COMPARISON`, `FINAL_SCORE`, and
+`REVIEW_SIGNAL`. Stat scenes carry metric key/label, two values, unit, and
+`lower_is_better`; review scenes carry market, exact pre-match probability, and
+outcome state. Crests, parallax, football background, camera motion, light sweeps,
+timing primitives, frame composition, and H.264/yuv420p encoding remain shared.
+
+All four single-match formats require approved local crests for both canonical
+teams. Descriptive stat bars use side semantic colors and are deliberately distinct
+from probability bars. Correct/incorrect uses restrained local accents rather than
+whole-frame green/red treatment.
+
 ## Boundary and identity
 
 FC-005C refines FC-005B at the presentation layer, retaining its resolved local

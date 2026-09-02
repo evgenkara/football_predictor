@@ -1,5 +1,22 @@
 # Magicscore Voiceover and Captions
 
+## FC-007A format narration dispatch
+
+Narration uses the same explicit content-format registry as visual scene planning.
+Each format selects factual phrases and cue-to-scene mapping; the existing shared
+TTS backend, measured-duration policy, exact audio assembly, ASS caption generation,
+caption styling, and AAC mux remain unchanged.
+
+Prediction of the Day retains its accepted narration plan. Match Preview narrates
+matchup, context, an optional restrained model signal, and CTA. Stat Battle narrates
+only displayed recent-form values. Post-match Review narrates the final score and
+every pre-selected signal with `Correct` or `Incorrect`. Spoken and compact caption
+forms may differ only for timing/readability; both retain the same facts.
+
+FC-006B's neutral-analyst Chatterbox profile and playback tempo `0.88` remain the
+production candidate. FC-007A performs no voice audition, tuning, model download,
+CUDA work, or caption-style redesign.
+
 ## FC-006B neural production candidate
 
 FC-006B changes only the voice backend and deterministic presentation phrasing.
@@ -131,6 +148,18 @@ WAV. Neural speech is not sped back up to squeeze it into a scene. A proven over
 cue may use a smaller deterministic presentation template containing only the same
 stored facts; otherwise `NarrationDoesNotFit` is raised. Every applied playback
 factor is recorded per cue in the manifest.
+
+## Neural inference device
+
+`NeuralVoiceConfig.device` explicitly selects `cpu` or `cuda`; CPU remains a
+supported explicit configuration. The isolated worker validates
+`torch.cuda.is_available()` before loading a CUDA model and fails with a controlled
+error if CUDA was requested but unavailable. It never silently falls back from an
+explicit CUDA request. Model tensors are verified on the requested device, while
+offline cache controls and the pinned local model revision remain unchanged. Device,
+GPU name, and observable CUDA peak-memory telemetry are returned through the worker
+boundary for render provenance. Inference device selection does not change content,
+caption, timing, or renderer semantics.
 
 The standard plan retains silence in the brand opening, at scene boundaries, and
 between phrases. Cue WAVs live only in a temporary workspace removed on success or

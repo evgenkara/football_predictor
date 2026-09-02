@@ -62,9 +62,29 @@ PREDICTION_OF_DAY_WEIGHTS = WeightProfile(
     data_completeness=0.05,
 )
 
+STAT_BATTLE_WEIGHTS = WeightProfile(
+    time_proximity=0.45,
+    prediction_available=0.00,
+    prediction_strength=0.00,
+    market_coverage=0.00,
+    competition_priority=0.25,
+    data_completeness=0.30,
+)
+
+POST_MATCH_REVIEW_WEIGHTS = WeightProfile(
+    time_proximity=0.45,
+    prediction_available=0.00,
+    prediction_strength=0.20,
+    market_coverage=0.20,
+    competition_priority=0.10,
+    data_completeness=0.05,
+)
+
 WEIGHT_PROFILES = {
     OpportunityContentType.MATCH_PREVIEW: MATCH_PREVIEW_WEIGHTS,
     OpportunityContentType.PREDICTION_OF_DAY: PREDICTION_OF_DAY_WEIGHTS,
+    OpportunityContentType.STAT_BATTLE: STAT_BATTLE_WEIGHTS,
+    OpportunityContentType.POST_MATCH_REVIEW: POST_MATCH_REVIEW_WEIGHTS,
 }
 
 

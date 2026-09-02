@@ -45,6 +45,29 @@ def probability_percentage(probability):
     )
 
 
+def comparison_bar_widths(home_value, away_value, max_width):
+    """Scale descriptive side values together; this is never probability semantics."""
+
+    values = (home_value, away_value)
+    if (
+        isinstance(max_width, bool)
+        or not isinstance(max_width, int)
+        or max_width <= 0
+        or any(
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value < 0
+            for value in values
+        )
+    ):
+        raise ValueError("Comparison values and width must be finite and non-negative.")
+    maximum = max(float(value) for value in values)
+    if maximum == 0:
+        return 0, 0
+    return tuple(round(float(value) / maximum * max_width) for value in values)
+
+
 def _rgba(color, opacity=1.0):
     return (*color, max(0, min(255, round(255 * opacity))))
 
@@ -590,6 +613,139 @@ class FrameRenderer:
             )
         self._draw_ball(draw, state)
 
+    def _draw_stat_comparison(self, layer, draw, scene, state):
+        self._eyebrow(draw, scene, state)
+        text_x, text_y = state.effects.text_offset
+        self._draw_crest(
+            layer, draw, "home", Bounds(180, 430, 360, 610),
+            state.primary_progress, state.effects, opacity=state.opacity,
+        )
+        self._draw_crest(
+            layer, draw, "away", Bounds(720, 430, 900, 610),
+            state.secondary_progress, state.effects, opacity=state.opacity,
+        )
+        headline = self._fit(
+            scene,
+            "stat-headline",
+            scene.headline,
+            Bounds(SIDE_SAFE + 70, 650, FRAME_WIDTH - SIDE_SAFE - 70, 820),
+            max_size=62,
+            min_size=32,
+            max_lines=3,
+        )
+        self._draw_centered(
+            draw, headline, COLORS.text_primary,
+            opacity=state.opacity * state.secondary_progress,
+            dx=text_x, dy=state.translate_y + text_y,
+        )
+        unit = "%" if scene.value_unit == "percent" else ""
+        home_text = f"{scene.home_value:g}{unit}"
+        away_text = f"{scene.away_value:g}{unit}"
+        value_font = self._font(104)
+        draw.text(
+            (174 + text_x, 890 + state.translate_y + text_y),
+            home_text,
+            font=value_font,
+            fill=_rgba(COLORS.accent_primary, state.opacity * state.body_progress),
+        )
+        away_width = draw.textlength(away_text, font=value_font)
+        draw.text(
+            (906 - away_width + text_x, 890 + state.translate_y + text_y),
+            away_text,
+            font=value_font,
+            fill=_rgba(COLORS.accent_secondary, state.opacity * state.body_progress),
+        )
+        home_width, away_width = comparison_bar_widths(
+            scene.home_value, scene.away_value, 660
+        )
+        progress = state.accent_progress
+        y_positions = (1115, 1260)
+        for value_width, y, color in (
+            (home_width, y_positions[0], COLORS.accent_primary),
+            (away_width, y_positions[1], COLORS.accent_secondary),
+        ):
+            draw.rounded_rectangle(
+                (210, y, 870, y + 42),
+                radius=21,
+                fill=_rgba(COLORS.surface_elevated, state.opacity),
+            )
+            width = round(value_width * progress)
+            if width:
+                draw.rounded_rectangle(
+                    (210, y, 210 + width, y + 42),
+                    radius=min(21, max(1, width // 2)),
+                    fill=_rgba(color, state.opacity),
+                )
+        note = "LOWER IS DESCRIPTIVE" if scene.lower_is_better else "RECENT FORM VALUE"
+        note_font = self._font(TYPOGRAPHY.metric)
+        note_width = draw.textlength(note, font=note_font)
+        draw.text(
+            ((FRAME_WIDTH - note_width) / 2 + text_x, 1405 + state.translate_y + text_y),
+            note,
+            font=note_font,
+            fill=_rgba(COLORS.text_secondary, state.opacity * state.body_progress),
+        )
+
+    def _draw_final_score(self, layer, draw, scene, state):
+        self._eyebrow(draw, scene, state)
+        text_x, text_y = state.effects.text_offset
+        self._draw_crest(
+            layer, draw, "home", Bounds(155, 430, 385, 660),
+            state.primary_progress, state.effects, opacity=state.opacity,
+        )
+        self._draw_crest(
+            layer, draw, "away", Bounds(695, 430, 925, 660),
+            state.secondary_progress, state.effects, opacity=state.opacity,
+        )
+        parts = scene.headline.splitlines()
+        score_text = parts[1] if len(parts) >= 3 else scene.headline
+        score_font = self._font(176)
+        score_width = draw.textlength(score_text, font=score_font)
+        draw.text(
+            ((FRAME_WIDTH - score_width) / 2 + text_x, 710 + state.translate_y + text_y),
+            score_text,
+            font=score_font,
+            fill=_rgba(COLORS.text_primary, state.opacity * state.body_progress),
+        )
+        teams = "\n".join((parts[0], parts[-1])) if len(parts) >= 3 else scene.headline
+        fitted = self._fit(
+            scene, "final-teams", teams,
+            Bounds(SIDE_SAFE + 100, 1000, FRAME_WIDTH - SIDE_SAFE - 100, 1270),
+            max_size=58, min_size=30, max_lines=4, spacing=32,
+        )
+        self._draw_centered(
+            draw, fitted, COLORS.text_secondary,
+            opacity=state.opacity * state.secondary_progress,
+            dx=text_x, dy=state.translate_y + text_y, spacing=32,
+        )
+
+    def _draw_review_signal(self, layer, draw, scene, state):
+        self._draw_signal(layer, draw, scene, state, primary=False)
+        correct = scene.outcome_status == "correct"
+        label = "✓  CORRECT" if correct else "✕  INCORRECT"
+        color = COLORS.success if correct else COLORS.error
+        font = self._font(48)
+        width = draw.textlength(label, font=font)
+        text_x, text_y = state.effects.text_offset
+        draw.rounded_rectangle(
+            (
+                (FRAME_WIDTH - width) / 2 - 34 + text_x,
+                1470 + state.translate_y + text_y,
+                (FRAME_WIDTH + width) / 2 + 34 + text_x,
+                1546 + state.translate_y + text_y,
+            ),
+            radius=28,
+            fill=_rgba(color, state.opacity * 0.16),
+            outline=_rgba(color, state.opacity * 0.78),
+            width=3,
+        )
+        draw.text(
+            ((FRAME_WIDTH - width) / 2 + text_x, 1480 + state.translate_y + text_y),
+            label,
+            font=font,
+            fill=_rgba(color, state.opacity * state.body_progress),
+        )
+
     def _draw_context_or_cta(self, draw, scene, state, *, cta):
         self._eyebrow(draw, scene, state)
         text_x, text_y = state.effects.text_offset
@@ -665,6 +821,12 @@ class FrameRenderer:
             self._draw_signal(content_layer, draw, scene, state, primary=False)
         elif scene.scene_type == SceneType.MATCH_CONTEXT:
             self._draw_context_or_cta(draw, scene, state, cta=False)
+        elif scene.scene_type == SceneType.STAT_COMPARISON:
+            self._draw_stat_comparison(content_layer, draw, scene, state)
+        elif scene.scene_type == SceneType.FINAL_SCORE:
+            self._draw_final_score(content_layer, draw, scene, state)
+        elif scene.scene_type == SceneType.REVIEW_SIGNAL:
+            self._draw_review_signal(content_layer, draw, scene, state)
         elif scene.scene_type == SceneType.CTA:
             self._draw_context_or_cta(draw, scene, state, cta=True)
         else:

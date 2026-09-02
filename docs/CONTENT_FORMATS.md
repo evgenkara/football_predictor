@@ -1,0 +1,149 @@
+# Magicscore Single-Match Content Formats
+
+## Purpose and boundary
+
+FC-007A makes format identity explicit while retaining one downstream content,
+rendering, and audio stack:
+
+```text
+canonical Match / persisted PredictionSnapshot
+                    ↓
+          ContentOpportunity
+                    ↓
+       deterministic format builder
+                    ↓
+             content.v1
+                    ↓
+            Format Registry
+          ┌─────────┼─────────┐
+ payload validator  scenes  narration
+          └─────────┼─────────┘
+                    ↓
+ shared motion renderer → shared TTS/captions/audio → MP4
+```
+
+`content_engine.formats` registers one immutable `ContentFormatDefinition` for
+each supported canonical `ContentItem.content_type`. A definition identifies its
+lifecycle, format payload validator, semantic scene-plan builder, narration-plan
+builder, and required crest capability. Duplicate registration and unknown formats
+fail explicitly. Low-level format definitions perform no Django queries.
+
+Shared infrastructure continues to own `ContentItem`/`ContentRender` persistence,
+approved crest resolution, motion state, frame composition, FFmpeg, TTS backends,
+ASS captions, exact audio assembly, hashing, and manifests. Formats own eligibility,
+factual namespaces, scene order, narration selection, and validation.
+
+## Content contract
+
+Historical `content.v1` semantics are unchanged. Prediction of the Day and Match
+Preview retain the established top-level `match`, optional `prediction`, `narrative`,
+and `cta` fields. FC-007A adds only optional format-owned namespaces:
+
+- `stat_battle` for the exact history policy, source results, sample sizes, and fixed
+  recent-form metrics;
+- `post_match_review` for the persisted final score, deterministically pre-selected
+  review signals, pre-match probabilities, and settlement outcomes.
+
+The namespaces are required only for their corresponding formats. No old JSON is
+rewritten, no JSON migration is performed, and historical Prediction-of-the-Day
+`content.v1` remains renderable. Validators reject missing facts, invalid IDs/types,
+non-finite values, invalid probabilities/sample sizes, future Stat Battle sources,
+and unpinned Post-match Review provenance.
+
+## Supported formats
+
+### Prediction of the Day (`prediction_of_day`)
+
+This is the FC-005C/FC-006B regression control. It requires a future scheduled
+canonical match and the current official internal pre-kickoff snapshot. Existing
+signal selection, deterministic content key, scene hierarchy, 20.4-second standard
+three-signal profile, narration, probability semantics, CTA, and captions are
+preserved.
+
+### Match Preview (`match_preview`)
+
+Match Preview requires a future scheduled canonical match with complete teams,
+tournament, and kickoff. An official internal prediction is optional. If the
+selection-time opportunity pins one, one restrained signal is displayed; otherwise
+the fixture/context format remains valid. It never performs provider fallback or
+render-time inference.
+
+The scene plan is Brand → Matchup → Match Context → optional Model Signal → CTA.
+The no-signal profile is 15.0 seconds; the signal profile is 18.8 seconds. Rendering
+still requires both approved canonical team crests.
+
+### Stat Battle (`stat_battle`)
+
+Stat Battle is a descriptive pre-match comparison, not a prediction. Its key is:
+
+```text
+stat-battle:<canonical-match-id>:last5:v1
+```
+
+V1 uses overall last-five form for each team, regardless of home/away venue. Only
+canonical matches with `start_timestamp < target kickoff`, finished normalized
+status, and persisted scores are eligible. The target, future, unfinished, and
+scoreless matches are excluded. At least three qualifying matches per team are
+required; otherwise the format is ineligible.
+
+The fixed metrics are points per match, goals scored per match, goals conceded per
+match, and win rate. Values derive from exact persisted scores and use deterministic
+half-up one-decimal rounding. The payload records each contributing canonical match,
+kickoff, goals for/against, and points so leakage validation remains auditable.
+Selection for multiple targets uses one bounded history query rather than per-team
+or per-stat queries.
+
+Scenes use side-by-side descriptive bars with Magicscore side colors and untouched
+crests. Bars are scaled only against the two displayed values; they are not
+probability bars and do not imply a winner. Goals conceded is explicitly marked as
+a lower-is-better metric in typed scene data.
+
+### Post-match Review (`post_match_recap`)
+
+The repository's canonical stored choice is `post_match_recap`; FC-007A presents it
+as “Post-match Review.” Eligibility requires a finished canonical match, persisted
+final scores, current official `PredictionPublication`, and an exact
+`PredictionSnapshot` whose generation and data cutoff both precede kickoff. The
+`ContentItem` pins that snapshot directly. No current or replacement prediction is
+looked up during rendering.
+
+The key is:
+
+```text
+post-match-review:<canonical-match-id>:<prediction-snapshot-id>
+```
+
+V1 settles:
+
+- 1X2 from final home/away scores;
+- BTTS Yes when both scores are positive, otherwise No;
+- Over/Under on canonical half-goal total lines.
+
+Integer Asian totals, handicaps, and ambiguous team-total settlement are excluded.
+Vocabulary is consistently `CORRECT` / `INCORRECT`.
+
+### No-cherry-picking contract
+
+Reviewed signals are chosen before settlement by the same separation, probability,
+readability, and market-diversity ordering used by deterministic pre-match content,
+restricted to the supported settlement markets. Actual scores are not an input to
+signal selection. Only after that immutable ordering is fixed are outcomes settled.
+Changing the final result while holding the snapshot fixed therefore keeps signal
+identity and pre-match probabilities unchanged; only `correct`/`incorrect` changes.
+Incorrect signals are displayed and narrated without softened language.
+
+## Opportunity ranking
+
+Eligibility and scores are deterministic. Because format scores express different
+editorial purposes, mixed selections rank independently within each requested
+format and return in stable format order. FC-007A does not claim that a Stat Battle
+score is numerically comparable with a Prediction-of-the-Day score.
+
+## Multi-match boundary
+
+FC-007A intentionally keeps one `primary_match` and at most one pinned prediction
+snapshot. Top Predictions, Daily Top Matches, Weekend Preview, and league-wide
+roundups are not implemented. FC-007B must first define ordered multi-match
+provenance that pins every canonical match and every exact prediction snapshot used,
+including idempotent identity and historical immutability; `primary_match` alone is
+not sufficient for those formats.

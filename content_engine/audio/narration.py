@@ -6,6 +6,7 @@ import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from content_engine.audio.models import NarrationCue, NarrationPlan
+from content_engine.formats import UnsupportedContentFormat, get_content_format
 from content_engine.models import CONTENT_PAYLOAD_VERSION, ContentItem
 from content_engine.rendering.models import SceneType
 
@@ -160,9 +161,7 @@ def _cue(scene, key, text, *, head_ms, tail_ms, caption_text=None):
     )
 
 
-def build_narration_plan(
-    content_item, render_content, timeline, *, presentation_timezone="UTC"
-):
+def _validate_narration_input(content_item):
     if not isinstance(content_item, ContentItem) or content_item.pk is None:
         raise NarrationError("A persisted ContentItem is required.")
     if content_item.language != "en":
@@ -172,10 +171,10 @@ def build_narration_plan(
     payload = content_item.structured_payload
     if not isinstance(payload, dict) or payload.get("version") != CONTENT_PAYLOAD_VERSION:
         raise NarrationError("Narration requires content.v1.")
-    sections = _section_map(payload)
-    scenes = {scene.key: scene for scene in timeline.scenes}
-    cues = []
+    return payload, _section_map(payload)
 
+
+def _match_cue(render_content, scenes, presentation_timezone):
     match_scene = scenes["match-title"]
     kickoff_time = kickoff_speech(
         render_content.match.kickoff_at, timezone_name=presentation_timezone
@@ -190,12 +189,34 @@ def build_narration_plan(
         f"{render_content.match.home_team}, {render_content.match.away_team}. "
         f"{compact_kickoff}."
     )
-    cues.append(
-        _cue(
-            match_scene, "match", match_text, head_ms=100, tail_ms=100,
-            caption_text=match_caption,
-        )
+    return _cue(
+        match_scene, "match", match_text, head_ms=100, tail_ms=100,
+        caption_text=match_caption,
     )
+
+
+def _cta_cue(payload, scenes):
+    cta_text = payload.get("cta", {}).get("text")
+    if not isinstance(cta_text, str) or not cta_text.strip():
+        raise NarrationError("content.v1 CTA text is required.")
+    if cta_text.strip().lower().startswith("see the full match analysis"):
+        cta_text = cta_text.strip()[8:]
+        cta_text = cta_text[:1].upper() + cta_text[1:]
+    return _cue(scenes["cta"], "cta", cta_text, head_ms=50, tail_ms=50)
+
+
+def _finish_plan(cues, timeline):
+    plan = NarrationPlan("en", timeline.duration_ms, tuple(cues))
+    validate_narration_plan(plan, timeline)
+    return plan
+
+
+def build_prediction_narration_plan(
+    content_item, render_content, timeline, *, presentation_timezone="UTC"
+):
+    payload, sections = _validate_narration_input(content_item)
+    scenes = {scene.key: scene for scene in timeline.scenes}
+    cues = [_match_cue(render_content, scenes, presentation_timezone)]
 
     signal_scenes = [
         scene for scene in timeline.scenes
@@ -238,17 +259,166 @@ def build_narration_plan(
             _cue(scenes["match-context"], "context", context, head_ms=250, tail_ms=250)
         )
 
-    cta_text = payload.get("cta", {}).get("text")
-    if not isinstance(cta_text, str) or not cta_text.strip():
-        raise NarrationError("content.v1 CTA text is required.")
-    if cta_text.strip().lower().startswith("see the full match analysis"):
-        cta_text = cta_text.strip()[8:]
-        cta_text = cta_text[:1].upper() + cta_text[1:]
-    cues.append(_cue(scenes["cta"], "cta", cta_text, head_ms=50, tail_ms=50))
+    cues.append(_cta_cue(payload, scenes))
+    return _finish_plan(cues, timeline)
 
-    plan = NarrationPlan("en", timeline.duration_ms, tuple(cues))
-    validate_narration_plan(plan, timeline)
-    return plan
+
+def build_match_preview_narration_plan(
+    content_item, render_content, timeline, *, presentation_timezone="UTC"
+):
+    payload, sections = _validate_narration_input(content_item)
+    scenes = {scene.key: scene for scene in timeline.scenes}
+    cues = [_match_cue(render_content, scenes, presentation_timezone)]
+    context = sections.get("context")
+    if not context:
+        raise NarrationError("Match Preview requires its stored context section.")
+    context_caption = (
+        f"{render_content.match.tournament}. Kickoff "
+        f"{render_content.match.kickoff_display}."
+    )
+    cues.append(_cue(
+        scenes["match-context"],
+        "context",
+        context,
+        head_ms=250,
+        tail_ms=250,
+        caption_text=context_caption,
+    ))
+    if render_content.signals:
+        signal = render_content.signals[0]
+        cues.append(_cue(
+            scenes["preview-signal"],
+            "preview-signal",
+            _compact_signal_speech(signal.label, signal.probability),
+            head_ms=250,
+            tail_ms=250,
+            caption_text=_signal_phrase(signal.label, signal.probability),
+        ))
+    cues.append(_cta_cue(payload, scenes))
+    return _finish_plan(cues, timeline)
+
+
+_STAT_LABELS = {
+    "points_per_match": "Points per match",
+    "goals_scored_per_match": "Goals scored",
+    "goals_conceded_per_match": "Goals conceded",
+    "win_rate": "Win rate",
+}
+
+
+def _stat_caption(metric, home_team, away_team):
+    home_value = f"{metric.home_value:g}"
+    away_value = f"{metric.away_value:g}"
+    return (
+        f"{_STAT_LABELS[metric.key]}. {home_team} "
+        f"{home_value}. {away_team} {away_value}."
+    )
+
+
+def _stat_spoken_text(metric, home_team, away_team):
+    home_value = f"{metric.home_value:g}"
+    away_value = f"{metric.away_value:g}"
+    unit = " percent" if metric.unit == "percent" else ""
+    if metric.home_value == metric.away_value:
+        return f"{_STAT_LABELS[metric.key]}: both {home_value}{unit}."
+    if metric.key == "points_per_match":
+        return (
+            f"{home_team} average {home_value} points per match, "
+            f"{away_team} {away_value}."
+        )
+    if metric.key == "goals_scored_per_match":
+        return (
+            f"{home_team} score {home_value} per match, "
+            f"{away_team} {away_value}."
+        )
+    if metric.key == "goals_conceded_per_match":
+        return (
+            f"{home_team} concede {home_value} per match, "
+            f"{away_team} {away_value}."
+        )
+    return (
+        f"{home_team} win rate is {home_value} percent, "
+        f"{away_team} {away_value}."
+    )
+
+
+def build_stat_battle_narration_plan(
+    content_item, render_content, timeline, *, presentation_timezone="UTC"
+):
+    payload, _ = _validate_narration_input(content_item)
+    scenes = {scene.key: scene for scene in timeline.scenes}
+    cues = [_match_cue(render_content, scenes, presentation_timezone)]
+    for metric in render_content.format_data.metrics:
+        text = _stat_spoken_text(
+            metric,
+            render_content.match.home_team,
+            render_content.match.away_team,
+        )
+        cues.append(_cue(
+            scenes[f"stat-{metric.key}"],
+            f"stat-{metric.key}",
+            text,
+            head_ms=200,
+            tail_ms=200,
+            caption_text=_stat_caption(
+                metric,
+                render_content.match.home_team,
+                render_content.match.away_team,
+            ),
+        ))
+    cues.append(_cta_cue(payload, scenes))
+    return _finish_plan(cues, timeline)
+
+
+def build_post_match_review_narration_plan(
+    content_item, render_content, timeline, *, presentation_timezone="UTC"
+):
+    payload, _ = _validate_narration_input(content_item)
+    scenes = {scene.key: scene for scene in timeline.scenes}
+    score = render_content.format_data.final_score
+    if score.home_score > score.away_score:
+        result_text = (
+            f"{render_content.match.home_team} beat {render_content.match.away_team}, "
+            f"{score.home_score} goals to {score.away_score}."
+        )
+    elif score.away_score > score.home_score:
+        result_text = (
+            f"{render_content.match.away_team} beat {render_content.match.home_team}, "
+            f"{score.away_score} goals to {score.home_score}."
+        )
+    else:
+        result_text = (
+            f"{render_content.match.home_team} and {render_content.match.away_team} drew, "
+            f"{score.home_score} goals each."
+        )
+    cues = [_cue(scenes["final-score"], "final-score", result_text, head_ms=100, tail_ms=100)]
+    for index, signal in enumerate(render_content.format_data.signals, start=1):
+        status = "Correct." if signal.outcome_status == "correct" else "Incorrect."
+        text = f"{_compact_signal_speech(signal.label, signal.probability)[:-1]} {status}"
+        cues.append(_cue(
+            scenes[f"review-signal-{index}"],
+            f"review-signal-{index}",
+            text,
+            head_ms=200,
+            tail_ms=200,
+        ))
+    cues.append(_cta_cue(payload, scenes))
+    return _finish_plan(cues, timeline)
+
+
+def build_narration_plan(
+    content_item, render_content, timeline, *, presentation_timezone="UTC"
+):
+    try:
+        definition = get_content_format(content_item.content_type)
+    except UnsupportedContentFormat as exc:
+        raise NarrationError(str(exc)) from exc
+    return definition.narration_plan_builder(
+        content_item,
+        render_content,
+        timeline,
+        presentation_timezone=presentation_timezone,
+    )
 
 
 def validate_narration_plan(plan, timeline):

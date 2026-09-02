@@ -323,10 +323,19 @@ class ChatterboxTtsBackend:
             self.last_worker_metadata = {
                 key: response_payload.get(key)
                 for key in (
-                    "device", "model_repository", "model_revision", "model_variant",
-                    "runtime_version", "torch_version",
+                    "cuda_available", "cuda_device_name", "cuda_peak_allocated_bytes",
+                    "cuda_peak_reserved_bytes", "device", "model_allocated_bytes",
+                    "model_device", "model_repository", "model_reserved_bytes",
+                    "model_revision", "model_variant", "runtime_version", "torch_version",
                 )
             }
+            if self.last_worker_metadata["device"] != self.config.device:
+                raise TtsError("Chatterbox worker used a different device than requested.")
+            if self.config.device == "cuda" and (
+                self.last_worker_metadata["cuda_available"] is not True
+                or self.last_worker_metadata["model_device"] != "cuda"
+            ):
+                raise TtsError("Chatterbox worker did not load the model onto requested CUDA.")
             if self.last_worker_metadata["model_revision"] != self.config.model_revision:
                 raise TtsError("Chatterbox worker model revision does not match configuration.")
             if self.last_worker_metadata["runtime_version"] != self.version:
@@ -370,7 +379,23 @@ class ChatterboxTtsBackend:
             "generation_parameters": self.config.generation_parameters,
             "playback_tempo": self.config.playback_tempo,
             "seed": self.config.seed,
+            "tts_cuda_device_name": (
+                self.last_worker_metadata.get("cuda_device_name")
+                if self.last_worker_metadata else None
+            ),
+            "tts_cuda_peak_allocated_bytes": (
+                self.last_worker_metadata.get("cuda_peak_allocated_bytes")
+                if self.last_worker_metadata else None
+            ),
+            "tts_cuda_peak_reserved_bytes": (
+                self.last_worker_metadata.get("cuda_peak_reserved_bytes")
+                if self.last_worker_metadata else None
+            ),
             "tts_device": self.config.device,
+            "tts_model_device": (
+                self.last_worker_metadata.get("model_device")
+                if self.last_worker_metadata else None
+            ),
             "tts_model_repository": self.config.model_repository,
             "tts_model_revision": self.config.model_revision,
             "tts_model_variant": self.config.model_variant,

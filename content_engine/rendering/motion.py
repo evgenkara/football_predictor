@@ -140,6 +140,9 @@ def transition_for_scene(scene_type):
         SceneType.PRIMARY_SIGNAL: Transition.ACCENT_SWEEP,
         SceneType.SUPPORTING_SIGNAL: Transition.SURFACE_SLIDE,
         SceneType.MATCH_CONTEXT: Transition.PITCH_LINE_WIPE,
+        SceneType.STAT_COMPARISON: Transition.SURFACE_SLIDE,
+        SceneType.FINAL_SCORE: Transition.PITCH_LINE_WIPE,
+        SceneType.REVIEW_SIGNAL: Transition.ACCENT_SWEEP,
         SceneType.CTA: Transition.ACCENT_SWEEP,
     }
     try:
@@ -269,7 +272,11 @@ def _content_progress(scene_type, local):
             _window(local, 800, 700),
             _window(local, 900, BAR_REVEAL_MS, EASE_EMPHASIS),
         )
-    if scene_type == SceneType.SUPPORTING_SIGNAL:
+    if scene_type in (
+        SceneType.SUPPORTING_SIGNAL,
+        SceneType.STAT_COMPARISON,
+        SceneType.REVIEW_SIGNAL,
+    ):
         return (
             _window(local, 150, 600),
             _window(local, 400, 700),
@@ -297,6 +304,9 @@ _FINAL_STATE_START_MS = {
     SceneType.PRIMARY_SIGNAL: 2100,
     SceneType.SUPPORTING_SIGNAL: 1800,
     SceneType.MATCH_CONTEXT: 1500,
+    SceneType.STAT_COMPARISON: 1800,
+    SceneType.FINAL_SCORE: 1800,
+    SceneType.REVIEW_SIGNAL: 1800,
     SceneType.CTA: 1500,
 }
 
@@ -319,6 +329,8 @@ def _light_sweep_progress(scene_type, local):
         SceneType.BRAND_INTRO: 450,
         SceneType.MATCH_TITLE: 2100,
         SceneType.PRIMARY_SIGNAL: 2450,
+        SceneType.FINAL_SCORE: 2100,
+        SceneType.REVIEW_SIGNAL: 2100,
         SceneType.CTA: 1350,
     }
     start = starts.get(scene_type)
@@ -330,6 +342,7 @@ def _ball_effect(scene_type, local):
         SceneType.BRAND_INTRO: (100, 1000, (150.0, 1515.0), (505.0, 1370.0), (880.0, 1510.0)),
         SceneType.PRIMARY_SIGNAL: (250, 1450, (168.0, 1505.0), (510.0, 1320.0), (866.0, 1390.0)),
         SceneType.SUPPORTING_SIGNAL: (450, 1050, (260.0, 1518.0), (520.0, 1430.0), (808.0, 1510.0)),
+        SceneType.REVIEW_SIGNAL: (450, 1050, (260.0, 1518.0), (520.0, 1430.0), (808.0, 1510.0)),
     }
     policy = policies.get(scene_type)
     if policy is None:

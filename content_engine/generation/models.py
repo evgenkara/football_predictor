@@ -16,6 +16,9 @@ class GeneratedSectionKind(str, Enum):
     CONTEXT = "context"
     PRIMARY_SIGNAL = "primary_signal"
     SUPPORTING_SIGNALS = "supporting_signals"
+    STAT_COMPARISON = "stat_comparison"
+    FINAL_SCORE = "final_score"
+    REVIEW_SIGNAL = "review_signal"
     CTA = "cta"
 
 
@@ -41,6 +44,8 @@ class GeneratedPredictionSignal:
     probability: int | float
     separation: float
     team: str | None = None
+    selection: str | None = None
+    line: str | None = None
 
     def __post_init__(self):
         for field_name, value in (
@@ -81,6 +86,7 @@ class GeneratedContent:
     payload_version: str
     generator_name: str
     generator_version: str
+    format_payload: dict | None = None
 
 
 class GenerationDisposition(str, Enum):

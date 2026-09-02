@@ -20,10 +20,13 @@ from content_engine.generation.models import (
     UnsupportedContentType,
 )
 from content_engine.generation.payloads import generated_content_payload
+from content_engine.formats.settlement import settle_signal
 from content_engine.generation.templates import (
     match_preview_template,
+    post_match_review_template,
     prediction_of_day_template,
     render_script,
+    stat_battle_template,
 )
 from content_engine.models import CONTENT_PAYLOAD_VERSION, ContentItem
 from content_engine.opportunities.models import (
@@ -33,12 +36,15 @@ from content_engine.opportunities.models import (
 )
 from content_engine.opportunities.selector import is_match_preview_eligible
 from football.models import Match
+from football.application.matches import normalize_public_status
+from football.services.recent_form import recent_form_for_match
 from predictions.models import PredictionPublication, PredictionSnapshot
 from predictions.services.snapshots import validate_markets_payload
 
 
 GENERATOR_NAME = "deterministic_template"
 GENERATOR_VERSION = "fc003.v1"
+FC007A_GENERATOR_VERSION = "fc007a.v1"
 MIN_SCRIPT_LENGTH = 80
 MAX_SCRIPT_LENGTH = 600
 MAX_TITLE_LENGTH = 255
@@ -80,6 +86,7 @@ def prediction_signal_candidates(match, snapshot):
                 label=labels[outcome],
                 probability=group[outcome],
                 separation=separation,
+                selection=outcome,
             )
         )
 
@@ -92,6 +99,7 @@ def prediction_signal_candidates(match, snapshot):
                 label=f"Both teams to score — {outcome.title()}",
                 probability=group[outcome],
                 separation=separation,
+                selection=outcome,
             )
         )
 
@@ -104,6 +112,8 @@ def prediction_signal_candidates(match, snapshot):
                 label=f"{outcome.title()} {line} goals",
                 probability=group[outcome],
                 separation=separation,
+                selection=outcome,
+                line=line,
             )
         )
 
@@ -122,6 +132,8 @@ def prediction_signal_candidates(match, snapshot):
                     probability=group[outcome],
                     separation=separation,
                     team=team_names[side],
+                    selection=outcome,
+                    line=line,
                 )
             )
     return tuple(candidates)
@@ -168,13 +180,107 @@ def _validate_generated_text(title, script_text):
         )
 
 
-def _build_generated_content(match, content_type, snapshot):
+def _history_payload(summary):
+    return [
+        {
+            "match_id": item.match_id,
+            "kickoff_at": format_kickoff_iso(item.kickoff_at),
+            "status": "finished",
+            "goals_for": item.goals_for,
+            "goals_against": item.goals_against,
+            "points": item.points,
+        }
+        for item in summary.matches
+    ]
+
+
+def _stat_battle_payload(form):
+    return {
+        "stat_battle": {
+            "window": 5,
+            "history_policy": "overall_last_completed_before_kickoff",
+            "sample_size": {
+                "home": form.home.sample_size,
+                "away": form.away.sample_size,
+            },
+            "history": {
+                "home": _history_payload(form.home),
+                "away": _history_payload(form.away),
+            },
+            "metrics": [
+                {
+                    "key": "points_per_match",
+                    "label": "POINTS PER MATCH",
+                    "home": form.home.points_per_match,
+                    "away": form.away.points_per_match,
+                    "unit": "decimal",
+                    "lower_is_better": False,
+                },
+                {
+                    "key": "goals_scored_per_match",
+                    "label": "GOALS SCORED / MATCH",
+                    "home": form.home.goals_scored_per_match,
+                    "away": form.away.goals_scored_per_match,
+                    "unit": "decimal",
+                    "lower_is_better": False,
+                },
+                {
+                    "key": "goals_conceded_per_match",
+                    "label": "GOALS CONCEDED / MATCH",
+                    "home": form.home.goals_conceded_per_match,
+                    "away": form.away.goals_conceded_per_match,
+                    "unit": "decimal",
+                    "lower_is_better": True,
+                },
+                {
+                    "key": "win_rate",
+                    "label": "WIN RATE",
+                    "home": form.home.win_rate,
+                    "away": form.away.win_rate,
+                    "unit": "percent",
+                    "lower_is_better": False,
+                },
+            ],
+        }
+    }
+
+
+def _post_match_payload(match, settled):
+    return {
+        "post_match_review": {
+            "final_score": {"home": match.home_score, "away": match.away_score},
+            "reviewed_signals": [
+                {
+                    "market": item.market,
+                    "label": item.label,
+                    "probability": item.probability,
+                    "outcome_status": item.outcome_status,
+                    "selection": item.selection,
+                    "line": item.line,
+                }
+                for item in settled
+            ],
+            "selection_policy": "pre_match_ranked_supported_signals.v1",
+        }
+    }
+
+
+def _build_generated_content(match, content_type, snapshot, *, recent_form=None):
     signals = ()
     if snapshot is not None:
         try:
-            signals = rank_prediction_signals(
-                prediction_signal_candidates(match, snapshot),
-            )
+            candidates = prediction_signal_candidates(match, snapshot)
+            if content_type == OpportunityContentType.POST_MATCH_REVIEW:
+                candidates = tuple(
+                    signal
+                    for signal in candidates
+                    if signal.market in {
+                        "match_result",
+                        "both_teams_to_score",
+                        "total_goals",
+                    }
+                )
+            signals = rank_prediction_signals(candidates)
         except ValidationError as exc:
             raise UnavailablePrediction(
                 "Prediction markets are not valid for generation."
@@ -182,12 +288,35 @@ def _build_generated_content(match, content_type, snapshot):
         if not signals:
             raise UnavailablePrediction("Prediction has no supported public signals.")
 
+    format_payload = None
+    generator_version = GENERATOR_VERSION
     if content_type == OpportunityContentType.MATCH_PREVIEW:
+        signals = signals[:1]
         title, hook, sections, cta = match_preview_template(match, signals)
     elif content_type == OpportunityContentType.PREDICTION_OF_DAY:
         if snapshot is None:
             raise UnavailablePrediction("Prediction of the Day requires a prediction snapshot.")
         title, hook, sections, cta = prediction_of_day_template(match, signals)
+    elif content_type == OpportunityContentType.STAT_BATTLE:
+        if recent_form is None:
+            raise StaleOpportunity("Stat Battle requires at least three prior results per team.")
+        title, hook, sections, cta = stat_battle_template(match, recent_form)
+        format_payload = _stat_battle_payload(recent_form)
+        generator_version = FC007A_GENERATOR_VERSION
+    elif content_type == OpportunityContentType.POST_MATCH_REVIEW:
+        if snapshot is None:
+            raise UnavailablePrediction("Post-match Review requires a prediction snapshot.")
+        settled = tuple(
+            settle_signal(
+                signal,
+                home_score=match.home_score,
+                away_score=match.away_score,
+            )
+            for signal in signals
+        )
+        title, hook, sections, cta = post_match_review_template(match, settled)
+        format_payload = _post_match_payload(match, settled)
+        generator_version = FC007A_GENERATOR_VERSION
     else:
         raise UnsupportedContentType(f"FC-003 does not support {content_type!r}.")
 
@@ -210,14 +339,18 @@ def _build_generated_content(match, content_type, snapshot):
         script_text=script_text,
         payload_version=CONTENT_PAYLOAD_VERSION,
         generator_name=GENERATOR_NAME,
-        generator_version=GENERATOR_VERSION,
+        generator_version=generator_version,
+        format_payload=format_payload,
     )
 
 
 def _load_snapshot(opportunity):
     if opportunity.prediction_snapshot_id is None:
-        if opportunity.content_type == OpportunityContentType.PREDICTION_OF_DAY:
-            raise UnavailablePrediction("Prediction of the Day opportunity has no snapshot.")
+        if opportunity.content_type in (
+            OpportunityContentType.PREDICTION_OF_DAY,
+            OpportunityContentType.POST_MATCH_REVIEW,
+        ):
+            raise UnavailablePrediction("Prediction-backed opportunity has no snapshot.")
         return None
     try:
         return PredictionSnapshot.objects.select_for_update().get(
@@ -246,7 +379,15 @@ def _revalidate_opportunity(opportunity, now):
         raise StaleOpportunity("Opportunity is no longer marked eligible.")
     if match.start_timestamp != opportunity.kickoff_at:
         raise StaleOpportunity("Canonical kickoff changed after opportunity selection.")
-    if not is_match_preview_eligible(
+    if opportunity.content_type == OpportunityContentType.POST_MATCH_REVIEW:
+        if (
+            match.start_timestamp >= now
+            or normalize_public_status(match.status) != "finished"
+            or match.home_score is None
+            or match.away_score is None
+        ):
+            raise StaleOpportunity("Match is no longer eligible for post-match review.")
+    elif not is_match_preview_eligible(
         match,
         now=now,
         start_at=opportunity.kickoff_at,
@@ -263,8 +404,18 @@ def _revalidate_opportunity(opportunity, now):
             or cutoff >= match.start_timestamp
         ):
             raise UnavailablePrediction("Snapshot data cutoff is not valid before kickoff.")
+        if (
+            opportunity.content_type == OpportunityContentType.POST_MATCH_REVIEW
+            and snapshot.generated_at >= match.start_timestamp
+        ):
+            raise UnavailablePrediction(
+                "Post-match Review requires a snapshot generated before kickoff."
+            )
 
-    if opportunity.content_type == OpportunityContentType.PREDICTION_OF_DAY:
+    if opportunity.content_type in (
+        OpportunityContentType.PREDICTION_OF_DAY,
+        OpportunityContentType.POST_MATCH_REVIEW,
+    ):
         publication = (
             PredictionPublication.objects.select_for_update()
             .filter(match_id=match.pk)
@@ -318,16 +469,21 @@ def generate_content_from_opportunity(opportunity, *, now):
         raise InvalidGenerationInput("A ContentOpportunity instance is required.")
     if now is None or now.tzinfo is None or now.utcoffset() is None:
         raise InvalidGenerationInput("now must be a timezone-aware datetime.")
-    if opportunity.content_type not in (
-        OpportunityContentType.MATCH_PREVIEW,
-        OpportunityContentType.PREDICTION_OF_DAY,
-    ):
+    if not isinstance(opportunity.content_type, OpportunityContentType):
         raise UnsupportedContentType(
             f"FC-003 does not support {opportunity.content_type!r}."
         )
 
     match, snapshot = _revalidate_opportunity(opportunity, now)
-    generated = _build_generated_content(match, opportunity.content_type, snapshot)
+    recent_form = None
+    if opportunity.content_type == OpportunityContentType.STAT_BATTLE:
+        recent_form = recent_form_for_match(match, window=5, minimum=3)
+    generated = _build_generated_content(
+        match,
+        opportunity.content_type,
+        snapshot,
+        recent_form=recent_form,
+    )
     payload = generated_content_payload(generated)
     content_key = build_content_key_preview(opportunity)
     existing = _existing_result(

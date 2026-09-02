@@ -194,6 +194,11 @@ def main(argv=None):
             raise WorkerError("Installed Chatterbox version does not match the request.")
         if device == "cuda" and not torch.cuda.is_available():
             raise WorkerError("CUDA was requested but is unavailable in the neural runtime.")
+        cuda_available = torch.cuda.is_available()
+        cuda_device_name = None
+        if device == "cuda":
+            cuda_device_name = torch.cuda.get_device_name(torch.cuda.current_device())
+            torch.cuda.reset_peak_memory_stats()
         torch.set_num_threads(max(1, min(8, os.cpu_count() or 1)))
         torch.use_deterministic_algorithms(True, warn_only=True)
         if hasattr(torch.backends, "cudnn"):
@@ -201,6 +206,20 @@ def main(argv=None):
             torch.backends.cudnn.deterministic = True
 
         model = ChatterboxTTS.from_local(model_path, device)
+        model_devices = {
+            parameter.device.type
+            for component in (model.t3, model.s3gen, model.ve)
+            for parameter in component.parameters()
+        }
+        if model_devices != {device}:
+            raise WorkerError("Chatterbox model tensors are not on the requested device.")
+        model_device = next(iter(model_devices))
+        model_allocated_bytes = (
+            torch.cuda.memory_allocated() if device == "cuda" else None
+        )
+        model_reserved_bytes = (
+            torch.cuda.memory_reserved() if device == "cuda" else None
+        )
         outputs = []
         for text, output, seed, profile, generation_parameters in tasks:
             random.seed(seed)
@@ -231,9 +250,20 @@ def main(argv=None):
         _write_response(
             response,
             {
+                "cuda_available": cuda_available,
+                "cuda_device_name": cuda_device_name,
+                "cuda_peak_allocated_bytes": (
+                    torch.cuda.max_memory_allocated() if device == "cuda" else None
+                ),
+                "cuda_peak_reserved_bytes": (
+                    torch.cuda.max_memory_reserved() if device == "cuda" else None
+                ),
                 "device": device,
+                "model_allocated_bytes": model_allocated_bytes,
+                "model_device": model_device,
                 "model_repository": MODEL_REPOSITORY,
                 "model_revision": revision,
+                "model_reserved_bytes": model_reserved_bytes,
                 "model_variant": MODEL_VARIANT,
                 "outputs": outputs,
                 "runtime_version": runtime_version,

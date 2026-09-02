@@ -38,6 +38,24 @@ def time_proximity(kickoff_at, now):
     return 0.3
 
 
+def post_match_recency(kickoff_at, now):
+    """Use the same documented bands for elapsed time after a finished kickoff."""
+
+    kickoff_at = _aware_utc(kickoff_at, "kickoff_at")
+    now = _aware_utc(now, "now")
+    seconds = (now - kickoff_at).total_seconds()
+    if seconds < 0:
+        raise ValueError("post_match_recency requires a past kickoff.")
+    hours = seconds / 3600.0
+    if hours <= 6:
+        return 1.0
+    if hours <= 12:
+        return 0.8
+    if hours <= 24:
+        return 0.6
+    return 0.3
+
+
 def _probability_groups(markets):
     if "match_result" in markets:
         yield tuple(markets["match_result"].values())

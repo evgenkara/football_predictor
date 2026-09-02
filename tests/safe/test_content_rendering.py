@@ -193,7 +193,7 @@ class TimelineTests(SimpleTestCase):
         first = build_timeline(render_content())
         second = build_timeline(render_content())
         self.assertEqual(first, second)
-        self.assertEqual(first.duration_ms, 11400)
+        self.assertEqual(first.duration_ms, 15000)
 
     def test_missing_supporting_signals_are_skipped(self):
         timeline = build_timeline(
@@ -239,7 +239,7 @@ class TimelineTests(SimpleTestCase):
             )
         )
         self.assertEqual(primary_only.duration_ms, 12800)
-        self.assertEqual(preview.duration_ms, 11400)
+        self.assertEqual(preview.duration_ms, 15000)
         self.assertLess(preview.duration_ms, full.duration_ms)
         self.assertLess(primary_only.duration_ms, full.duration_ms)
 
@@ -279,9 +279,9 @@ class FrameTimingTests(SimpleTestCase):
         self.assertEqual(timing.scene_local_ms, 0)
 
     def test_total_and_last_frame_are_exact(self):
-        self.assertEqual(total_frame_count(self.timeline), 342)
-        last = frame_time(self.timeline, 341)
-        self.assertEqual(last.timestamp_ms, frame_timestamp_ms(341))
+        self.assertEqual(total_frame_count(self.timeline), 450)
+        last = frame_time(self.timeline, 449)
+        self.assertEqual(last.timestamp_ms, frame_timestamp_ms(449))
         self.assertLess(last.timestamp_ms, self.timeline.duration_ms)
 
     def test_scene_boundary_uses_half_open_policy(self):
@@ -293,12 +293,12 @@ class FrameTimingTests(SimpleTestCase):
         self.assertEqual(boundary.scene_local_ms, 0)
 
     def test_every_frame_has_one_interval_and_count_is_deterministic(self):
-        first = [frame_time(self.timeline, index).scene_index for index in range(342)]
-        second = [frame_time(self.timeline, index).scene_index for index in range(342)]
+        first = [frame_time(self.timeline, index).scene_index for index in range(450)]
+        second = [frame_time(self.timeline, index).scene_index for index in range(450)]
         self.assertEqual(first, second)
-        self.assertEqual(len(first), 342)
+        self.assertEqual(len(first), 450)
         with self.assertRaises(ValueError):
-            frame_time(self.timeline, 342)
+            frame_time(self.timeline, 450)
 
 
 class MotionStateTests(SimpleTestCase):

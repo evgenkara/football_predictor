@@ -1,5 +1,6 @@
-"""Pure deterministic construction of the FC-005C readable scene timeline."""
+"""Pure deterministic format scene plans for the shared FC-005C motion engine."""
 
+from content_engine.formats import get_content_format
 from content_engine.rendering.models import RenderContent, Scene, SceneType, Timeline
 
 
@@ -13,83 +14,190 @@ MATCH_CONTEXT_MS = 3600
 CTA_CLOSE_MS = 2500
 
 
-def build_timeline(content):
+def _timeline(specs):
+    scenes = []
+    start_ms = 0
+    for spec in specs:
+        scene = Scene(start_ms=start_ms, **spec)
+        scenes.append(scene)
+        start_ms += scene.duration_ms
+    return Timeline(tuple(scenes))
+
+
+def _base_specs(content, *, brand_duration=BRAND_IMPACT_MS, match_duration=MATCH_IDENTITY_MS):
+    return [
+        dict(
+            scene_type=SceneType.BRAND_INTRO,
+            key="brand-intro",
+            eyebrow="MAGICSCORE",
+            headline=content.hook,
+            duration_ms=brand_duration,
+        ),
+        dict(
+            scene_type=SceneType.MATCH_TITLE,
+            key="match-title",
+            eyebrow=content.match.tournament.upper(),
+            headline=f"{content.match.home_team}\nvs\n{content.match.away_team}",
+            body=content.match.kickoff_display or content.match.kickoff_at,
+            duration_ms=match_duration,
+        ),
+    ]
+
+
+def build_prediction_of_day_timeline(content):
     if not isinstance(content, RenderContent):
         raise TypeError("RenderContent is required.")
 
-    specs = [
-        (SceneType.BRAND_INTRO, "brand-intro", "MAGICSCORE", content.hook, "", None, BRAND_IMPACT_MS, "both"),
-        (
-            SceneType.MATCH_TITLE,
-            "match-title",
-            content.match.tournament.upper(),
-            f"{content.match.home_team}\nvs\n{content.match.away_team}",
-            content.match.kickoff_display or content.match.kickoff_at,
-            None,
-            MATCH_IDENTITY_MS,
-            "both",
-        ),
-    ]
+    specs = _base_specs(content)
     if content.signals:
         primary = content.signals[0]
-        specs.append(
-            (
-                SceneType.PRIMARY_SIGNAL,
-                "primary-signal",
-                "PRIMARY SIGNAL",
-                primary.label,
-                "MODEL PROBABILITY",
-                primary.probability,
-                PRIMARY_FOCUS_MS,
-                _crest_role(primary.team, content),
-            )
-        )
+        specs.append(dict(
+            scene_type=SceneType.PRIMARY_SIGNAL,
+            key="primary-signal",
+            eyebrow="PRIMARY SIGNAL",
+            headline=primary.label,
+            body="MODEL PROBABILITY",
+            probability=primary.probability,
+            duration_ms=PRIMARY_FOCUS_MS,
+            crest_role=_crest_role(primary.team, content),
+        ))
         for index, signal in enumerate(content.signals[1:3], start=1):
-            specs.append(
-                (
-                    SceneType.SUPPORTING_SIGNAL,
-                    f"supporting-signal-{index}",
-                    f"SUPPORTING SIGNAL {index}",
-                    signal.label,
-                    "MODEL PROBABILITY",
-                    signal.probability,
-                    SUPPORTING_FOCUS_MS,
-                    _crest_role(signal.team, content),
-                )
-            )
+            specs.append(dict(
+                scene_type=SceneType.SUPPORTING_SIGNAL,
+                key=f"supporting-signal-{index}",
+                eyebrow=f"SUPPORTING SIGNAL {index}",
+                headline=signal.label,
+                body="MODEL PROBABILITY",
+                probability=signal.probability,
+                duration_ms=SUPPORTING_FOCUS_MS,
+                crest_role=_crest_role(signal.team, content),
+            ))
     else:
-        specs.append(
-            (
-                SceneType.MATCH_CONTEXT,
-                "match-context",
-                "MATCH CONTEXT",
-                content.context,
-                content.match.tournament,
-                None,
-                MATCH_CONTEXT_MS,
-                "both",
-            )
-        )
-    specs.append((SceneType.CTA, "cta", "MAGICSCORE", content.cta, "", None, CTA_CLOSE_MS, "both"))
+        specs.append(dict(
+            scene_type=SceneType.MATCH_CONTEXT,
+            key="match-context",
+            eyebrow="MATCH CONTEXT",
+            headline=content.context,
+            body=content.match.tournament,
+            duration_ms=MATCH_CONTEXT_MS,
+        ))
+    specs.append(dict(
+        scene_type=SceneType.CTA,
+        key="cta",
+        eyebrow="MAGICSCORE",
+        headline=content.cta,
+        duration_ms=CTA_CLOSE_MS,
+    ))
+    return _timeline(specs)
 
-    scenes = []
-    start_ms = 0
-    for scene_type, key, eyebrow, headline, body, probability, duration_ms, crest_role in specs:
-        scenes.append(
-            Scene(
-                key=key,
-                start_ms=start_ms,
-                duration_ms=duration_ms,
-                scene_type=scene_type,
-                eyebrow=eyebrow,
-                headline=headline,
-                body=body,
-                probability=probability,
-                crest_role=crest_role,
-            )
-        )
-        start_ms += duration_ms
-    return Timeline(tuple(scenes))
+
+def build_match_preview_timeline(content):
+    if not isinstance(content, RenderContent):
+        raise TypeError("RenderContent is required.")
+    specs = _base_specs(content)
+    specs.append(dict(
+        scene_type=SceneType.MATCH_CONTEXT,
+        key="match-context",
+        eyebrow="MATCH CONTEXT",
+        headline=content.context,
+        body=content.match.tournament,
+        duration_ms=7200,
+    ))
+    if content.signals:
+        signal = content.signals[0]
+        specs.append(dict(
+            scene_type=SceneType.PRIMARY_SIGNAL,
+            key="preview-signal",
+            eyebrow="MODEL SIGNAL",
+            headline=signal.label,
+            body="PRE-MATCH PROBABILITY",
+            probability=signal.probability,
+            duration_ms=SUPPORTING_FOCUS_MS,
+            crest_role=_crest_role(signal.team, content),
+        ))
+    specs.append(dict(
+        scene_type=SceneType.CTA,
+        key="cta",
+        eyebrow="MAGICSCORE",
+        headline=content.cta,
+        duration_ms=CTA_CLOSE_MS,
+    ))
+    return _timeline(specs)
+
+
+def build_stat_battle_timeline(content):
+    data = content.format_data
+    specs = _base_specs(content, match_duration=3500)
+    for metric in data.metrics:
+        specs.append(dict(
+            scene_type=SceneType.STAT_COMPARISON,
+            key=f"stat-{metric.key}",
+            eyebrow=f"LAST {data.window} • RECENT FORM",
+            headline=metric.label,
+            body=f"{content.match.home_team}  vs  {content.match.away_team}",
+            duration_ms=5000,
+            metric_key=metric.key,
+            metric_label=metric.label,
+            home_value=metric.home_value,
+            away_value=metric.away_value,
+            value_unit=metric.unit,
+            lower_is_better=metric.lower_is_better,
+        ))
+    specs.append(dict(
+        scene_type=SceneType.CTA,
+        key="cta",
+        eyebrow="RECENT FORM • NOT A PREDICTION",
+        headline=content.cta,
+        duration_ms=CTA_CLOSE_MS,
+    ))
+    return _timeline(specs)
+
+
+def build_post_match_review_timeline(content):
+    data = content.format_data
+    specs = [dict(
+        scene_type=SceneType.BRAND_INTRO,
+        key="brand-intro",
+        eyebrow="MAGICSCORE",
+        headline=content.hook,
+        duration_ms=BRAND_IMPACT_MS,
+    )]
+    specs.append(dict(
+        scene_type=SceneType.FINAL_SCORE,
+        key="final-score",
+        eyebrow=f"FINAL • {content.match.tournament.upper()}",
+        headline=f"{content.match.home_team}\n{data.final_score.home_score}–{data.final_score.away_score}\n{content.match.away_team}",
+        body="FULL TIME",
+        duration_ms=5000,
+        home_score=data.final_score.home_score,
+        away_score=data.final_score.away_score,
+    ))
+    for index, signal in enumerate(data.signals, start=1):
+        specs.append(dict(
+            scene_type=SceneType.REVIEW_SIGNAL,
+            key=f"review-signal-{index}",
+            eyebrow="PRIMARY PREDICTION" if index == 1 else f"SUPPORTING PREDICTION {index - 1}",
+            headline=signal.label,
+            body="PRE-MATCH PROBABILITY",
+            probability=signal.probability,
+            duration_ms=5000,
+            market=signal.market,
+            outcome_status=signal.outcome_status,
+        ))
+    specs.append(dict(
+        scene_type=SceneType.CTA,
+        key="cta",
+        eyebrow="MAGICSCORE REVIEW",
+        headline=content.cta,
+        duration_ms=CTA_CLOSE_MS,
+    ))
+    return _timeline(specs)
+
+
+def build_timeline(content):
+    if not isinstance(content, RenderContent):
+        raise TypeError("RenderContent is required.")
+    return get_content_format(content.content_type).scene_plan_builder(content)
 
 
 def _crest_role(team, content):

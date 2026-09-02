@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from enum import Enum
+from typing import Any
 
 from content_engine.assets.models import RenderAssetBundle, RenderCrestAsset
 
@@ -12,6 +13,9 @@ class SceneType(str, Enum):
     PRIMARY_SIGNAL = "primary_signal"
     SUPPORTING_SIGNAL = "supporting_signal"
     MATCH_CONTEXT = "match_context"
+    STAT_COMPARISON = "stat_comparison"
+    FINAL_SCORE = "final_score"
+    REVIEW_SIGNAL = "review_signal"
     CTA = "cta"
 
 
@@ -34,6 +38,44 @@ class RenderSignal:
 
 
 @dataclass(frozen=True, slots=True)
+class RenderStatMetric:
+    key: str
+    label: str
+    home_value: float
+    away_value: float
+    unit: str
+    lower_is_better: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class RenderStatBattle:
+    window: int
+    home_sample_size: int
+    away_sample_size: int
+    metrics: tuple[RenderStatMetric, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class RenderFinalScore:
+    home_score: int
+    away_score: int
+
+
+@dataclass(frozen=True, slots=True)
+class RenderReviewSignal:
+    market: str
+    label: str
+    probability: float
+    outcome_status: str
+
+
+@dataclass(frozen=True, slots=True)
+class RenderPostMatchReview:
+    final_score: RenderFinalScore
+    signals: tuple[RenderReviewSignal, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class RenderContent:
     content_type: str
     title: str
@@ -43,6 +85,7 @@ class RenderContent:
     context: str
     cta: str
     signals: tuple[RenderSignal, ...]
+    format_data: Any = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +99,16 @@ class Scene:
     body: str = ""
     probability: float | None = None
     crest_role: str = "both"
+    metric_key: str | None = None
+    metric_label: str | None = None
+    home_value: float | None = None
+    away_value: float | None = None
+    value_unit: str | None = None
+    lower_is_better: bool = False
+    home_score: int | None = None
+    away_score: int | None = None
+    market: str | None = None
+    outcome_status: str | None = None
 
     @property
     def end_ms(self):
