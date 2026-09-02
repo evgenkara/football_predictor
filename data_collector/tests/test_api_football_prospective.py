@@ -80,6 +80,13 @@ class FakeClient:
         self.closed = True
 
 
+class DecrementingQuotaFakeClient(FakeClient):
+    def get(self, *args, **kwargs):
+        response = super().get(*args, **kwargs)
+        self.daily_remaining -= 1
+        return response
+
+
 class ProspectiveCollectorTestBase(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -423,6 +430,69 @@ class OddsProspectiveCollectorTests(ProspectiveCollectorTestBase):
             snapshot.source_updated_at.isoformat(),
             "2026-09-02T09:00:00+00:00",
         )
+
+    def test_quota_pause_discards_partial_pages_and_retries_fixture(self):
+        match, link = self.make_fixture()
+        pages = [
+            {
+                "paging": {"current": page_number, "total": 3},
+                "response": [
+                    {
+                        "bookmakers": [
+                            {
+                                "id": page_number,
+                                "name": f"Bookmaker {page_number}",
+                                "bets": [{"id": page_number}],
+                            }
+                        ]
+                    }
+                ],
+            }
+            for page_number in range(1, 4)
+        ]
+
+        paused_client = DecrementingQuotaFakeClient(
+            [coverage_response(odds=True), pages[0], pages[1]],
+            daily_remaining=103,
+        )
+        paused = self.collect("odds", paused_client, daily_reserve=100)
+
+        self.assertEqual(paused["stop_reason"], "daily_reserve")
+        self.assertEqual(paused["api_requests"], 3)
+        self.assertEqual(
+            paused_client.calls,
+            [
+                ("leagues", {}),
+                ("odds", {"fixture": link.external_id}),
+                ("odds", {"fixture": link.external_id, "page": 2}),
+            ],
+        )
+        self.assertFalse(
+            ApiFootballOddsSnapshot.objects.filter(match=match).exists()
+        )
+
+        reset_client = DecrementingQuotaFakeClient(
+            [coverage_response(odds=True), *pages],
+            daily_remaining=104,
+        )
+        completed = self.collect("odds", reset_client, daily_reserve=100)
+
+        self.assertEqual(completed["candidates"], 1)
+        self.assertEqual(completed["created"], 1)
+        self.assertEqual(completed["stop_reason"], "completed")
+        self.assertEqual(
+            reset_client.calls,
+            [
+                ("leagues", {}),
+                ("odds", {"fixture": link.external_id}),
+                ("odds", {"fixture": link.external_id, "page": 2}),
+                ("odds", {"fixture": link.external_id, "page": 3}),
+            ],
+        )
+        self.assertEqual(ApiFootballOddsSnapshot.objects.count(), 1)
+        snapshot = ApiFootballOddsSnapshot.objects.get(match=match)
+        self.assertEqual(snapshot.raw_data["pages"], pages)
+        self.assertEqual(snapshot.raw_data["pagination"]["pages_captured"], 3)
 
     def test_existing_snapshot_and_reserve_boundary_use_no_network(self):
         match, link = self.make_fixture()
