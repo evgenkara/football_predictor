@@ -21,11 +21,11 @@ def resolve_source_render(content_item, source_render, *, artifact_root, ffprobe
         raise AudioRenderValidationError("Source render belongs to another ContentItem.")
     if source_render.status != ContentRender.Status.SUCCEEDED:
         raise AudioRenderValidationError("Source render must have succeeded.")
-    if (
-        source_render.renderer_name != "magicscore_vertical"
-        or source_render.renderer_version != "fc005c.v1"
-    ):
-        raise AudioRenderValidationError("Source render must be the FC-005C visual baseline.")
+    if source_render.renderer_name != "magicscore_vertical" or source_render.renderer_version not in {
+        "fc005c.v1",
+        "fc007a1.visual.v1",
+    }:
+        raise AudioRenderValidationError("Source render must be a supported Magicscore visual baseline.")
     root = Path(artifact_root).resolve()
     path = (root / source_render.artifact_path).resolve()
     if not path.is_relative_to(root) or not path.is_file():

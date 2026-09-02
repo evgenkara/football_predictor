@@ -168,6 +168,7 @@ class RealVerticalRenderTests(TestCase):
                 artifact_root=root,
                 now=datetime(2026, 9, 2, tzinfo=timezone.utc),
                 timeout=240,
+                allow_prototype_music=True,
             )
             final_artifact = Path(root) / final.artifact_path
             final_metadata = probe_video(final_artifact)

@@ -21,6 +21,12 @@ prediction-snapshot provenance. Multi-match formats remain deferred until FC-007
 defines ordered, immutable multi-match provenance. See
 [Single-Match Content Formats](CONTENT_FORMATS.md).
 
+FC-007A.1 gives those formats four explicit show identities through one immutable
+presentation registry and the existing shared renderer/audio stack. Approved local
+stock beds are ducked beneath unchanged narration; no schema,
+provider, prediction, or client boundary changes. See
+[Content Presentation](CONTENT_PRESENTATION.md).
+
 Magicscore content presentation is downstream of the canonical football and
 prediction layers. Deterministic `content.v1` first produces a preserved silent
 FC-005C motion render. FC-006 then derives local phrase narration and ASS captions,

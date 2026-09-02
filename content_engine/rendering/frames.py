@@ -7,8 +7,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from content_engine.assets.models import RenderAssetBundle
+from content_engine.presentation import get_presentation_profile
 from content_engine.rendering.design import (
-    COLORS,
     CONTENT_BOTTOM,
     CONTENT_TOP,
     FRAME_HEIGHT,
@@ -107,12 +107,15 @@ def football_trajectory(progress):
 class FrameRenderer:
     """One-render composition cache for backgrounds, fonts, and fitted layout."""
 
-    def __init__(self, assets=None):
+    def __init__(self, assets=None, *, presentation_profile=None):
         if assets is not None and not isinstance(assets, RenderAssetBundle):
             raise TypeError("assets must be a RenderAssetBundle.")
         self.fonts = FontBook()
         self._fits = {}
         self.assets = assets
+        self.presentation_profile = presentation_profile or get_presentation_profile("prediction_of_day")
+        self.colors = self.presentation_profile.visual
+        self.motion_profile = self.presentation_profile.motion
         self._crest_images = {}
         self._crest_variants = {}
         self.background = self._build_background()
@@ -122,35 +125,81 @@ class FrameRenderer:
         self._scaled_pitch_layers = {}
 
     def _build_background(self):
-        image = Image.new("RGB", (FRAME_WIDTH, FRAME_HEIGHT), COLORS.background)
+        builders = {
+            "neon_data_pitch": self._build_neon_background,
+            "stadium_floodlights": self._build_stadium_background,
+            "analytical_split_grid": self._build_analytical_background,
+            "graphite_scoreboard": self._build_scoreboard_background,
+        }
+        return builders[self.presentation_profile.visual.background_style]()
+
+    def _gradient(self):
+        image = Image.new("RGB", (FRAME_WIDTH, FRAME_HEIGHT), self.colors.background)
         draw = ImageDraw.Draw(image)
-        # Banded interpolation avoids per-pixel Python work while remaining deterministic.
         bands = 120
-        target = (17, 50, 86)
         for index in range(bands):
             ratio = index / (bands - 1)
             color = tuple(
-                round(COLORS.background[channel] * (1.0 - ratio) + target[channel] * ratio)
+                round(self.colors.background[channel] * (1.0 - ratio) + self.colors.background_secondary[channel] * ratio)
                 for channel in range(3)
             )
             top = round(index * FRAME_HEIGHT / bands)
             bottom = round((index + 1) * FRAME_HEIGHT / bands)
             draw.rectangle((0, top, FRAME_WIDTH, bottom), fill=color)
 
+        return image, draw
+
+    def _build_neon_background(self):
+        image, _draw = self._gradient()
+        return image
+
+    def _build_stadium_background(self):
+        image, draw = self._gradient()
+        horizon = 1370
+        draw.rectangle((0, horizon, FRAME_WIDTH, FRAME_HEIGHT), fill=self.colors.background_secondary)
+        draw.ellipse((-180, 1180, 1260, 2020), outline=self.colors.line, width=8)
+        light = tuple(round(a * 0.86 + b * 0.14) for a, b in zip(self.colors.background, self.colors.glow))
+        draw.polygon(((0, 0), (250, 0), (470, 1160), (40, 1450)), fill=light)
+        draw.polygon(((830, 0), (1080, 0), (1040, 1450), (610, 1160)), fill=light)
+        return image
+
+    def _build_analytical_background(self):
+        image, draw = self._gradient()
+        draw.rectangle((0, 0, FRAME_WIDTH // 2, FRAME_HEIGHT), fill=self.colors.background)
+        draw.rectangle((FRAME_WIDTH // 2, 0, FRAME_WIDTH, FRAME_HEIGHT), fill=self.colors.background_secondary)
+        for x in range(0, FRAME_WIDTH, 72):
+            draw.line((x, 0, x, FRAME_HEIGHT), fill=self.colors.line, width=1)
+        for y in range(0, FRAME_HEIGHT, 72):
+            draw.line((0, y, FRAME_WIDTH, y), fill=self.colors.line, width=1)
+        draw.line((FRAME_WIDTH // 2, 120, FRAME_WIDTH // 2, 1800), fill=self.colors.primary, width=3)
+        return image
+
+    def _build_scoreboard_background(self):
+        image, draw = self._gradient()
+        for y in range(230, FRAME_HEIGHT, 250):
+            draw.rectangle((0, y, FRAME_WIDTH, y + 3), fill=self.colors.line)
+        draw.rectangle((0, 1320, FRAME_WIDTH, 1510), fill=self.colors.background)
+        draw.rectangle((0, 1320, 18, 1510), fill=self.colors.negative)
         return image
 
     def _build_ambient_layer(self):
         layer = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
         draw = ImageDraw.Draw(layer)
-        draw.ellipse((-310, 220, 410, 940), fill=_rgba(COLORS.accent_primary, 0.045))
-        draw.ellipse((720, 960, 1380, 1650), fill=_rgba(COLORS.accent_secondary, 0.045))
+        intensity = self.motion_profile.light_intensity
+        draw.ellipse((-310, 220, 410, 940), fill=_rgba(self.colors.accent_primary, 0.045 * intensity))
+        draw.ellipse((720, 960, 1380, 1650), fill=_rgba(self.colors.accent_secondary, 0.045 * intensity))
+        if self.presentation_profile.visual.background_style == "stadium_floodlights":
+            draw.polygon(((60, 150), (260, 150), (510, 1510), (160, 1510)), fill=_rgba(self.colors.glow, 0.055 * intensity))
+            draw.polygon(((820, 150), (1020, 150), (920, 1510), (570, 1510)), fill=_rgba(self.colors.glow, 0.055 * intensity))
+        elif self.presentation_profile.visual.background_style == "graphite_scoreboard":
+            draw.ellipse((220, 620, 860, 1260), outline=_rgba(self.colors.negative, 0.11), width=7)
         return layer
 
     def _build_pitch_layer(self):
         layer = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
         draw = ImageDraw.Draw(layer)
         # Low-contrast procedural pitch motif, always behind readable content.
-        motif = COLORS.grid
+        motif = _rgba(self.colors.grid, self.motion_profile.pitch_opacity)
         draw.rounded_rectangle(
             (PITCH_BOUNDS.left, PITCH_BOUNDS.top, PITCH_BOUNDS.right, PITCH_BOUNDS.bottom),
             radius=72,
@@ -159,7 +208,7 @@ class FrameRenderer:
         )
         draw.line((44, 960, FRAME_WIDTH - 44, 960), fill=motif, width=4)
         draw.ellipse((350, 770, 730, 1150), outline=motif, width=4)
-        draw.ellipse((531, 951, 549, 969), fill=COLORS.football_green)
+        draw.ellipse((531, 951, 549, 969), fill=_rgba(self.colors.football_green, self.motion_profile.pitch_opacity))
         # Penalty areas and goals make the field read as football at a glance.
         draw.rounded_rectangle((285, 174, 795, 420), radius=20, outline=motif, width=4)
         draw.rectangle((405, 174, 675, 268), outline=motif, width=4)
@@ -175,9 +224,9 @@ class FrameRenderer:
         layer = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
         draw = ImageDraw.Draw(layer)
         for x in range(148, FRAME_WIDTH, 196):
-            draw.line((x, 174, x, 1746), fill=_rgba(COLORS.grid, 0.22), width=1)
+            draw.line((x, 174, x, 1746), fill=_rgba(self.colors.grid, self.motion_profile.grid_opacity), width=1)
         for y in range(306, 1746, 164):
-            draw.line((44, y, FRAME_WIDTH - 44, y), fill=_rgba(COLORS.grid, 0.22), width=1)
+            draw.line((44, y, FRAME_WIDTH - 44, y), fill=_rgba(self.colors.grid, self.motion_profile.grid_opacity), width=1)
         return layer
 
     def _scaled_pitch_layer(self, camera_scale):
@@ -215,13 +264,13 @@ class FrameRenderer:
             y = PITCH_BOUNDS.top + dot.y * PITCH_BOUNDS.height + effects.grid_offset[1]
             points.append((x, y))
         if len(points) > 1:
-            draw.line(points, fill=_rgba(COLORS.accent_primary, TACTICAL_DOT_OPACITY * 0.32), width=2)
+            draw.line(points, fill=_rgba(self.colors.accent_primary, TACTICAL_DOT_OPACITY * 0.32), width=2)
         for (x, y), dot in zip(points, effects.tactical_dots):
             radius = 5 + 2 * dot.pulse
             draw.ellipse(
                 (x - radius, y - radius, x + radius, y + radius),
-                fill=_rgba(COLORS.accent_primary, TACTICAL_DOT_OPACITY * dot.pulse),
-                outline=_rgba(COLORS.highlight, TACTICAL_DOT_OPACITY * 0.55),
+                fill=_rgba(self.colors.accent_primary, TACTICAL_DOT_OPACITY * dot.pulse),
+                outline=_rgba(self.colors.highlight, TACTICAL_DOT_OPACITY * 0.55),
                 width=1,
             )
         return image
@@ -252,8 +301,8 @@ class FrameRenderer:
         glow = 0.24 + (effects.crest_scale - 1.0) * 8.0
         draw.ellipse(
             (target.left - 22, target.top - 22, target.right + 22, target.bottom + 22),
-            fill=_rgba(COLORS.surface_elevated, opacity * progress * 0.82),
-            outline=_rgba(COLORS.highlight, opacity * progress * glow),
+            fill=_rgba(self.colors.surface_elevated, opacity * progress * 0.82),
+            outline=_rgba(self.colors.highlight, opacity * progress * glow),
             width=3,
         )
         size = contained_size(source.size, target)
@@ -275,9 +324,9 @@ class FrameRenderer:
         if opacity <= 0:
             return
         radius = 28
-        trail = _rgba(COLORS.accent_primary, opacity * 0.32)
+        trail = _rgba(self.colors.accent_primary, opacity * 0.32)
         draw.line((x - 150, y + 24, x, y), fill=trail, width=5)
-        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=_rgba(COLORS.highlight, opacity))
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=_rgba(self.colors.highlight, opacity))
         points = tuple(
             (
                 x + 10 * math.cos(-math.pi / 2 + index * 2 * math.pi / 5),
@@ -285,9 +334,9 @@ class FrameRenderer:
             )
             for index in range(5)
         )
-        draw.polygon(points, fill=_rgba(COLORS.background, opacity))
+        draw.polygon(points, fill=_rgba(self.colors.background, opacity))
         for px, py in points:
-            draw.line((px, py, x + (px - x) * 2.1, y + (py - y) * 2.1), fill=_rgba(COLORS.background, opacity), width=3)
+            draw.line((px, py, x + (px - x) * 2.1, y + (py - y) * 2.1), fill=_rgba(self.colors.background, opacity), width=3)
 
     def _font(self, size):
         return self.fonts.load(size)
@@ -321,11 +370,11 @@ class FrameRenderer:
 
     def _wordmark(self, draw):
         font = self._font(32)
-        draw.text((SIDE_SAFE, 92), "MAGICSCORE", font=font, fill=_rgba(COLORS.accent_primary, 0.92))
+        draw.text((SIDE_SAFE, 92), "MAGICSCORE", font=font, fill=_rgba(self.colors.accent_primary, 0.92))
         draw.rounded_rectangle(
             (FRAME_WIDTH - SIDE_SAFE - 74, 98, FRAME_WIDTH - SIDE_SAFE, 112),
             radius=7,
-            fill=_rgba(COLORS.accent_secondary, 0.9),
+            fill=_rgba(self.colors.accent_secondary, 0.9),
         )
 
     def _card_box(self, state):
@@ -344,14 +393,18 @@ class FrameRenderer:
         opacity = state.opacity
         box = self._card_box(state)
         shadow = (box[0] + 12, box[1] + 18, box[2] + 12, box[3] + 18)
-        draw.rounded_rectangle(shadow, radius=48, fill=_rgba(COLORS.shadow, opacity * 0.55))
-        draw.rounded_rectangle(
-            box,
-            radius=48,
-            fill=_rgba(COLORS.surface, opacity * 0.97),
-            outline=_rgba(COLORS.surface_elevated, opacity),
-            width=3,
-        )
+        style = self.presentation_profile.visual.surface_style
+        radius = 48 if style == "glass" else 30 if style == "stadium" else 12
+        draw.rounded_rectangle(shadow, radius=radius, fill=_rgba(self.colors.shadow, opacity * 0.45))
+        draw.rounded_rectangle(box, radius=radius, fill=_rgba(self.colors.surface, opacity * (0.94 if style == "frosted" else 0.97)), outline=_rgba(self.colors.surface_elevated, opacity), width=3)
+        if style == "stadium":
+            draw.polygon(((box[0], box[1]), (box[0] + 190, box[1]), (box[0], box[1] + 190)), fill=_rgba(self.colors.primary, opacity * 0.13))
+        elif style == "frosted":
+            draw.line((box[0], box[1] + 180, box[2], box[1] + 180), fill=_rgba(self.colors.line, opacity * 0.75), width=2)
+            draw.line((FRAME_WIDTH / 2, box[1] + 180, FRAME_WIDTH / 2, box[3]), fill=_rgba(self.colors.line, opacity * 0.65), width=2)
+        elif style == "scoreboard":
+            draw.rectangle((box[0], box[1], box[0] + 14, box[3]), fill=_rgba(self.colors.negative, opacity * 0.82))
+            draw.line((box[0] + 36, box[1] + 190, box[2] - 24, box[1] + 190), fill=_rgba(self.colors.line, opacity), width=3)
 
     def _trace_border(self, draw, box, progress, opacity):
         left, top, right, bottom = box
@@ -370,7 +423,7 @@ class FrameRenderer:
                 start[0] + (end[0] - start[0]) * amount,
                 start[1] + (end[1] - start[1]) * amount,
             )
-            draw.line((*start, *target), fill=_rgba(COLORS.accent_primary, opacity * 0.62), width=4)
+            draw.line((*start, *target), fill=_rgba(self.colors.accent_primary, opacity * 0.62), width=4)
 
     def _draw_card_effects(self, draw, state):
         box = self._card_box(state)
@@ -385,7 +438,7 @@ class FrameRenderer:
                     (center + 70, box[3] - 6),
                     (center + 12, box[3] - 6),
                 ),
-                fill=_rgba(COLORS.highlight, state.opacity * 0.075),
+                fill=_rgba(self.colors.highlight, state.opacity * 0.075),
             )
 
     def _draw_transition(self, draw, state):
@@ -397,19 +450,19 @@ class FrameRenderer:
         opacity = state.opacity if exiting <= 0 else max(0.15, 1.0 - exiting)
         if state.transition == Transition.PITCH_LINE_WIPE:
             width = FRAME_WIDTH * activity
-            draw.line((0, 960, width, 960), fill=_rgba(COLORS.football_green, opacity * 0.72), width=5)
+            draw.line((0, 960, width, 960), fill=_rgba(self.colors.football_green, opacity * 0.72), width=5)
         elif state.transition == Transition.SURFACE_SLIDE:
             height = (CONTENT_BOTTOM - CONTENT_TOP) * activity
             draw.line(
                 (SIDE_SAFE + 16, CONTENT_TOP, SIDE_SAFE + 16, CONTENT_TOP + height),
-                fill=_rgba(COLORS.accent_secondary, opacity * 0.68),
+                fill=_rgba(self.colors.accent_secondary, opacity * 0.68),
                 width=5,
             )
         else:
             width = (FRAME_WIDTH - 2 * SIDE_SAFE) * activity
             draw.line(
                 (SIDE_SAFE, CONTENT_TOP + 28, SIDE_SAFE + width, CONTENT_TOP + 28),
-                fill=_rgba(COLORS.accent_primary, opacity * 0.76),
+                fill=_rgba(self.colors.accent_primary, opacity * 0.76),
                 width=6,
             )
 
@@ -430,7 +483,7 @@ class FrameRenderer:
         self._draw_centered(
             draw,
             fitted,
-            COLORS.accent_primary,
+            self.colors.accent_primary,
             opacity=state.opacity * progress,
             dx=state.translate_x + text_x,
             dy=state.translate_y + text_y + (1 - progress) * 18,
@@ -447,7 +500,7 @@ class FrameRenderer:
             ((FRAME_WIDTH - width) / 2 + text_x, 600 + state.translate_y + text_y + (1 - progress) * 34),
             wordmark,
             font=brand_font,
-            fill=_rgba(COLORS.text_primary, state.opacity * progress),
+            fill=_rgba(self.colors.text_primary, state.opacity * progress),
         )
         line_width = round(520 * state.accent_progress)
         if line_width:
@@ -455,7 +508,7 @@ class FrameRenderer:
             draw.rounded_rectangle(
                 (left, 758 + state.translate_y + text_y, left + line_width, 770 + state.translate_y + text_y),
                 radius=6,
-                fill=_rgba(COLORS.accent_primary, state.opacity),
+                fill=_rgba(self.colors.accent_primary, state.opacity),
             )
         hook = self._fit(
             scene,
@@ -470,7 +523,7 @@ class FrameRenderer:
         self._draw_centered(
             draw,
             hook,
-            COLORS.text_secondary,
+            self.colors.text_secondary,
             opacity=state.opacity * state.body_progress,
             dx=text_x,
             dy=state.translate_y + text_y + (1 - state.body_progress) * 20,
@@ -507,7 +560,7 @@ class FrameRenderer:
                 max_lines=3,
                 spacing=12,
             )
-            color = COLORS.text_secondary if role == "versus" else COLORS.text_primary
+            color = self.colors.text_secondary if role == "versus" else self.colors.text_primary
             direction = -1 if role == "home" else 1
             self._draw_centered(
                 draw,
@@ -530,7 +583,7 @@ class FrameRenderer:
         self._draw_centered(
             draw,
             context,
-            COLORS.text_secondary,
+            self.colors.text_secondary,
             opacity=state.opacity * state.accent_progress,
             dx=text_x,
             dy=state.translate_y + text_y + (1 - state.accent_progress) * 16,
@@ -562,7 +615,7 @@ class FrameRenderer:
         self._draw_centered(
             draw,
             headline,
-            COLORS.text_primary,
+            self.colors.text_primary,
             opacity=state.opacity * state.secondary_progress,
             dx=state.translate_x + text_x,
             dy=state.translate_y + text_y + (1 - state.secondary_progress) * 30,
@@ -576,7 +629,7 @@ class FrameRenderer:
             percentage,
             font=probability_font,
             fill=_rgba(
-                COLORS.accent_primary if primary else COLORS.accent_secondary,
+                self.colors.accent_primary if primary else self.colors.accent_secondary,
                 state.opacity * state.body_progress,
             ),
         )
@@ -586,7 +639,7 @@ class FrameRenderer:
             ((FRAME_WIDTH - metric_width) / 2 + text_x, 1260 + state.translate_y + text_y),
             scene.body,
             font=metric_font,
-            fill=_rgba(COLORS.text_secondary, state.opacity * state.body_progress),
+            fill=_rgba(self.colors.text_secondary, state.opacity * state.body_progress),
         )
         bar_left, bar_top, bar_width, bar_height = SIDE_SAFE + 90, 1370, 724, 38
         draw.rounded_rectangle(
@@ -597,7 +650,7 @@ class FrameRenderer:
                 bar_top + bar_height + state.translate_y + text_y,
             ),
             radius=19,
-            fill=_rgba(COLORS.surface_elevated, state.opacity),
+            fill=_rgba(self.colors.surface_elevated, state.opacity),
         )
         filled = probability_bar_width(state.probability_progress, bar_width)
         if filled:
@@ -609,7 +662,7 @@ class FrameRenderer:
                     bar_top + bar_height + state.translate_y + text_y,
                 ),
                 radius=min(19, filled // 2),
-                fill=_rgba(COLORS.accent_primary if primary else COLORS.accent_secondary, state.opacity),
+                fill=_rgba(self.colors.accent_primary if primary else self.colors.accent_secondary, state.opacity),
             )
         self._draw_ball(draw, state)
 
@@ -634,7 +687,7 @@ class FrameRenderer:
             max_lines=3,
         )
         self._draw_centered(
-            draw, headline, COLORS.text_primary,
+            draw, headline, self.colors.text_primary,
             opacity=state.opacity * state.secondary_progress,
             dx=text_x, dy=state.translate_y + text_y,
         )
@@ -646,33 +699,34 @@ class FrameRenderer:
             (174 + text_x, 890 + state.translate_y + text_y),
             home_text,
             font=value_font,
-            fill=_rgba(COLORS.accent_primary, state.opacity * state.body_progress),
+            fill=_rgba(self.colors.accent_primary, state.opacity * state.body_progress),
         )
         away_width = draw.textlength(away_text, font=value_font)
         draw.text(
             (906 - away_width + text_x, 890 + state.translate_y + text_y),
             away_text,
             font=value_font,
-            fill=_rgba(COLORS.accent_secondary, state.opacity * state.body_progress),
+            fill=_rgba(self.colors.accent_secondary, state.opacity * state.body_progress),
         )
         home_width, away_width = comparison_bar_widths(
             scene.home_value, scene.away_value, 660
         )
         progress = state.accent_progress
         y_positions = (1115, 1260)
-        for value_width, y, color in (
-            (home_width, y_positions[0], COLORS.accent_primary),
-            (away_width, y_positions[1], COLORS.accent_secondary),
-        ):
+        for index, (value_width, y, color) in enumerate((
+            (home_width, y_positions[0], self.colors.home_side),
+            (away_width, y_positions[1], self.colors.away_side),
+        )):
             draw.rounded_rectangle(
                 (210, y, 870, y + 42),
                 radius=21,
-                fill=_rgba(COLORS.surface_elevated, state.opacity),
+                fill=_rgba(self.colors.surface_elevated, state.opacity),
             )
             width = round(value_width * progress)
             if width:
+                left = 210 if index == 0 else 870 - width
                 draw.rounded_rectangle(
-                    (210, y, 210 + width, y + 42),
+                    (left, y, left + width, y + 42),
                     radius=min(21, max(1, width // 2)),
                     fill=_rgba(color, state.opacity),
                 )
@@ -683,7 +737,7 @@ class FrameRenderer:
             ((FRAME_WIDTH - note_width) / 2 + text_x, 1405 + state.translate_y + text_y),
             note,
             font=note_font,
-            fill=_rgba(COLORS.text_secondary, state.opacity * state.body_progress),
+            fill=_rgba(self.colors.text_secondary, state.opacity * state.body_progress),
         )
 
     def _draw_final_score(self, layer, draw, scene, state):
@@ -705,7 +759,7 @@ class FrameRenderer:
             ((FRAME_WIDTH - score_width) / 2 + text_x, 710 + state.translate_y + text_y),
             score_text,
             font=score_font,
-            fill=_rgba(COLORS.text_primary, state.opacity * state.body_progress),
+            fill=_rgba(self.colors.text_primary, state.opacity * state.body_progress),
         )
         teams = "\n".join((parts[0], parts[-1])) if len(parts) >= 3 else scene.headline
         fitted = self._fit(
@@ -714,7 +768,7 @@ class FrameRenderer:
             max_size=58, min_size=30, max_lines=4, spacing=32,
         )
         self._draw_centered(
-            draw, fitted, COLORS.text_secondary,
+            draw, fitted, self.colors.text_secondary,
             opacity=state.opacity * state.secondary_progress,
             dx=text_x, dy=state.translate_y + text_y, spacing=32,
         )
@@ -723,7 +777,7 @@ class FrameRenderer:
         self._draw_signal(layer, draw, scene, state, primary=False)
         correct = scene.outcome_status == "correct"
         label = "✓  CORRECT" if correct else "✕  INCORRECT"
-        color = COLORS.success if correct else COLORS.error
+        color = self.colors.success if correct else self.colors.error
         font = self._font(48)
         width = draw.textlength(label, font=font)
         text_x, text_y = state.effects.text_offset
@@ -763,7 +817,7 @@ class FrameRenderer:
         self._draw_centered(
             draw,
             fitted,
-            COLORS.text_primary,
+            self.colors.text_primary,
             opacity=state.opacity * state.secondary_progress,
             dx=text_x,
             dy=state.translate_y + text_y + (1 - state.secondary_progress) * 28,
@@ -775,7 +829,7 @@ class FrameRenderer:
             draw.rounded_rectangle(
                 (left, 1230 + state.translate_y + text_y, left + accent_width, 1244 + state.translate_y + text_y),
                 radius=7,
-                fill=_rgba(COLORS.accent_primary, state.opacity),
+                fill=_rgba(self.colors.accent_primary, state.opacity),
             )
         if scene.body:
             body = self._fit(
@@ -790,7 +844,7 @@ class FrameRenderer:
             self._draw_centered(
                 draw,
                 body,
-                COLORS.text_secondary,
+                self.colors.text_secondary,
                 opacity=state.opacity * state.body_progress,
                 dx=text_x,
                 dy=state.translate_y + text_y,
@@ -837,7 +891,7 @@ class FrameRenderer:
             (SIDE_SAFE, FRAME_HEIGHT - 170),
             "DATA-LED FOOTBALL STORIES",
             font=footer_font,
-            fill=_rgba(COLORS.text_secondary, 0.72),
+            fill=_rgba(self.colors.text_secondary, 0.72),
         )
         image = Image.alpha_composite(image, surface_layer)
         image = Image.alpha_composite(image, effects_layer)
@@ -847,23 +901,27 @@ class FrameRenderer:
         return output
 
 
-def render_scene_frame(scene, output_path, *, state=None, assets=None):
+def render_scene_frame(scene, output_path, *, state=None, assets=None, presentation_profile=None):
     """Render one standalone scene frame, retained as a small test/debug boundary."""
 
     if state is None:
         stable_ms = min(scene.duration_ms, 2000)
         state = motion_state(scene, stable_ms)
-    return FrameRenderer(assets=assets).render(scene, state, output_path)
+    return FrameRenderer(assets=assets, presentation_profile=presentation_profile).render(scene, state, output_path)
 
 
-def render_timeline_frames(timeline, workspace, *, fps=30, assets=None):
+def render_timeline_frames(timeline, workspace, *, fps=30, assets=None, presentation_profile=None):
     workspace = Path(workspace)
     workspace.mkdir(parents=True, exist_ok=True)
-    renderer = FrameRenderer(assets=assets)
+    renderer = FrameRenderer(assets=assets, presentation_profile=presentation_profile)
     frames = []
     for frame_index in range(total_frame_count(timeline, fps=fps)):
         timing = frame_time(timeline, frame_index, fps=fps)
-        state = motion_state(timing.scene, timing.scene_local_ms)
+        state = motion_state(
+            timing.scene,
+            timing.scene_local_ms,
+            motion_profile=renderer.motion_profile,
+        )
         output = workspace / f"frame-{frame_index:06d}.png"
         renderer.render(timing.scene, state, output)
         frames.append(output)

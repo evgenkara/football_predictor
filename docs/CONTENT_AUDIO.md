@@ -17,6 +17,17 @@ FC-006B's neutral-analyst Chatterbox profile and playback tempo `0.88` remain th
 production candidate. FC-007A performs no voice audition, tuning, model download,
 CUDA work, or caption-style redesign.
 
+FC-007A.1 adds one approved-stock `MusicTheme` selection policy per format after the
+unchanged narration stage. The exact measured voice timeline drives smooth
+cue-window music ducking; music rises only in gaps and fades out at the visual end.
+The final contract remains one mono AAC stream at 48 kHz. Production fails closed
+unless a local schema-free manifest pins an approved Pixabay/Mixkit file, its source
+and license pages, acquisition date, exact SHA, media metadata, and intended format.
+Rendering makes no download or external request. The procedural backend is retained
+only for explicitly marked prototype/tests and is never a production fallback.
+The audiovisual renderer version is `fc007a1.av.v1`. See
+[Content Presentation](CONTENT_PRESENTATION.md).
+
 ## FC-006B neural production candidate
 
 FC-006B changes only the voice backend and deterministic presentation phrasing.
@@ -106,6 +117,9 @@ measurement, captions, muxing, lifecycle, and provenance; it is not considered t
 final production Magicscore voice. FC-006B retains it only for emergency diagnostics
 and adds the isolated Chatterbox production candidate through the same boundary.
 Safe tests use a deterministic fake WAV backend and do not require neural packages.
+
+The earlier FC-006B statement that music was out of scope remains historical;
+FC-007A.1 now adds approved stock music strictly downstream of narration planning.
 
 Normal synthesis is fully local. Initial installation and the pinned model snapshot
 download are operational setup steps, not render-time network TTS. No music,
@@ -200,7 +214,8 @@ sidecar remains as a Git-ignored operational debugging artifact.
 
 The caller supplies the exact source `ContentRender`; FC-006 never chooses an
 arbitrary latest file. Validation requires SUCCEEDED status, the same ContentItem,
-`magicscore_vertical/fc005c.v1`, a safe existing local file, matching SHA-256,
+`magicscore_vertical/fc007a1.visual.v1` (with historical `fc005c.v1` compatibility),
+a safe existing local file, matching SHA-256,
 1080x1920 H.264/yuv420p at 30 fps, positive matching duration, and no audio stream.
 
 No schema change is needed. A sorted, stable JSON manifest records content identity,
@@ -225,9 +240,10 @@ All are Git-ignored.
 
 ## Lifecycle, failure, and retry
 
-Every FC-006 attempt is a new `ContentRender` with
-`magicscore_vertical/fc006b.v1`. QUEUED advances to RENDERING and then SUCCEEDED or
-FAILED. Success persists only validated final-media metadata and streaming SHA-256.
+Every FC-007A.1 attempt is a new `ContentRender` with
+`magicscore_vertical/fc007a1.av.v1`. Historical FC-006B attempts retain
+`fc006b.v1`. QUEUED advances to RENDERING and then SUCCEEDED or FAILED. Success
+persists only validated final-media metadata and streaming SHA-256.
 The `ContentItem` remains RENDERED throughout. No `PublicationJob` is created.
 
 Failure keeps the attempted row auditable, clears fake artifact metadata, removes

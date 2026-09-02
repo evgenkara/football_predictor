@@ -1,0 +1,73 @@
+{
+  "assets": [
+    {
+      "acquisition_date": "YYYY-MM-DD",
+      "author": "CREATOR NAME",
+      "content_id_registered": null,
+      "duration_ms": 0,
+      "intended_formats": ["prediction_of_day"],
+      "internal_key": "prediction-stock-v1",
+      "license_name": "VERIFIED LICENSE NAME",
+      "license_url": "https://PROVIDER-LICENSE-PAGE",
+      "local_relative_path": "artifacts/content/music/stock/prediction-track.mp3",
+      "sample_rate": 0,
+      "sha256": "MEASURED LOWERCASE SHA-256",
+      "source_page_url": "https://PROVIDER-TRACK-PAGE",
+      "source_provider": "pixabay",
+      "title": "TRACK TITLE",
+      "usage_approved": false
+    },
+    {
+      "acquisition_date": "YYYY-MM-DD",
+      "author": "CREATOR NAME",
+      "content_id_registered": null,
+      "duration_ms": 0,
+      "intended_formats": ["match_preview"],
+      "internal_key": "match-preview-stock-v1",
+      "license_name": "VERIFIED LICENSE NAME",
+      "license_url": "https://PROVIDER-LICENSE-PAGE",
+      "local_relative_path": "artifacts/content/music/stock/match-preview-track.mp3",
+      "sample_rate": 0,
+      "sha256": "MEASURED LOWERCASE SHA-256",
+      "source_page_url": "https://PROVIDER-TRACK-PAGE",
+      "source_provider": "pixabay",
+      "title": "TRACK TITLE",
+      "usage_approved": false
+    },
+    {
+      "acquisition_date": "YYYY-MM-DD",
+      "author": "CREATOR NAME",
+      "content_id_registered": null,
+      "duration_ms": 0,
+      "intended_formats": ["stat_battle"],
+      "internal_key": "stat-battle-stock-v1",
+      "license_name": "VERIFIED LICENSE NAME",
+      "license_url": "https://PROVIDER-LICENSE-PAGE",
+      "local_relative_path": "artifacts/content/music/stock/stat-battle-track.mp3",
+      "sample_rate": 0,
+      "sha256": "MEASURED LOWERCASE SHA-256",
+      "source_page_url": "https://PROVIDER-TRACK-PAGE",
+      "source_provider": "pixabay",
+      "title": "TRACK TITLE",
+      "usage_approved": false
+    },
+    {
+      "acquisition_date": "YYYY-MM-DD",
+      "author": "CREATOR NAME",
+      "content_id_registered": null,
+      "duration_ms": 0,
+      "intended_formats": ["post_match_recap"],
+      "internal_key": "post-match-stock-v1",
+      "license_name": "VERIFIED LICENSE NAME",
+      "license_url": "https://PROVIDER-LICENSE-PAGE",
+      "local_relative_path": "artifacts/content/music/stock/post-match-track.mp3",
+      "sample_rate": 0,
+      "sha256": "MEASURED LOWERCASE SHA-256",
+      "source_page_url": "https://PROVIDER-TRACK-PAGE",
+      "source_provider": "pixabay",
+      "title": "TRACK TITLE",
+      "usage_approved": false
+    }
+  ],
+  "version": "stock-music.v1"
+}

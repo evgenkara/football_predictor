@@ -17,6 +17,7 @@ from content_engine.rendering.design import (
     PARALLAX_TEXT_PX,
 )
 from content_engine.rendering.models import Scene, SceneType, Timeline
+from content_engine.presentation import MotionProfile, get_presentation_profile
 
 
 # Semantic duration tokens. Choreography below refers only to named values.
@@ -133,7 +134,10 @@ def _window(local_ms, delay_ms, duration_ms, easing=EASE_STANDARD):
     return easing(float((local_ms - delay_ms) / duration_ms))
 
 
-def transition_for_scene(scene_type):
+def transition_for_scene(scene_type, motion_profile=None):
+    profile = motion_profile or get_presentation_profile("prediction_of_day").motion
+    if not isinstance(profile, MotionProfile):
+        raise TypeError("motion_profile must be a MotionProfile.")
     policy = {
         SceneType.BRAND_INTRO: Transition.PITCH_LINE_WIPE,
         SceneType.MATCH_TITLE: Transition.SURFACE_SLIDE,
@@ -145,8 +149,28 @@ def transition_for_scene(scene_type):
         SceneType.REVIEW_SIGNAL: Transition.ACCENT_SWEEP,
         SceneType.CTA: Transition.ACCENT_SWEEP,
     }
+    format_overrides = {
+        "pitch_reveal": {
+            SceneType.BRAND_INTRO: Transition.PITCH_LINE_WIPE,
+            SceneType.MATCH_TITLE: Transition.PITCH_LINE_WIPE,
+            SceneType.MATCH_CONTEXT: Transition.SURFACE_SLIDE,
+            SceneType.PRIMARY_SIGNAL: Transition.ACCENT_SWEEP,
+        },
+        "panel_slide": {
+            SceneType.BRAND_INTRO: Transition.SURFACE_SLIDE,
+            SceneType.MATCH_TITLE: Transition.SURFACE_SLIDE,
+            SceneType.STAT_COMPARISON: Transition.SURFACE_SLIDE,
+            SceneType.CTA: Transition.SURFACE_SLIDE,
+        },
+        "result_wipe": {
+            SceneType.BRAND_INTRO: Transition.ACCENT_SWEEP,
+            SceneType.FINAL_SCORE: Transition.PITCH_LINE_WIPE,
+            SceneType.REVIEW_SIGNAL: Transition.ACCENT_SWEEP,
+            SceneType.CTA: Transition.PITCH_LINE_WIPE,
+        },
+    }
     try:
-        return policy[scene_type]
+        return format_overrides.get(profile.transition_style, {}).get(scene_type, policy[scene_type])
     except KeyError as exc:
         raise ValueError(f"Unsupported scene type {scene_type!r}.") from exc
 
@@ -324,7 +348,7 @@ def readable_hold_ms(scene):
     return max(0, scene.duration_ms - tail - final_state_start_ms(scene))
 
 
-def _light_sweep_progress(scene_type, local):
+def _light_sweep_progress(scene_type, local, profile):
     starts = {
         SceneType.BRAND_INTRO: 450,
         SceneType.MATCH_TITLE: 2100,
@@ -334,7 +358,8 @@ def _light_sweep_progress(scene_type, local):
         SceneType.CTA: 1350,
     }
     start = starts.get(scene_type)
-    return 0.0 if start is None else _window(local, start, LIGHT_SWEEP_MS, linear)
+    duration = max(200, round(LIGHT_SWEEP_MS / max(0.2, profile.sweep_speed_scale)))
+    return 0.0 if start is None else _window(local, start, duration, linear)
 
 
 def _ball_effect(scene_type, local):
@@ -355,26 +380,26 @@ def _ball_effect(scene_type, local):
     return ball_position(progress, start, control, end), progress, opacity
 
 
-def _effects_state(scene, local, entrance, exit_progress):
+def _effects_state(scene, local, entrance, exit_progress, profile):
     absolute_ms = scene.start_ms + local
     phase = absolute_ms * 2.0 * math.pi / 12000.0
     background_offset = (
-        PARALLAX_BACKGROUND_PX * math.sin(phase),
-        PARALLAX_BACKGROUND_PX * 0.52 * math.cos(phase * 0.83),
+        PARALLAX_BACKGROUND_PX * profile.drift_scale * math.sin(phase),
+        PARALLAX_BACKGROUND_PX * profile.drift_scale * 0.52 * math.cos(phase * 0.83),
     )
     grid_offset = (
-        PARALLAX_GRID_PX * math.sin(phase * 1.11 + 0.6),
-        PARALLAX_GRID_PX * 0.64 * math.cos(phase * 0.91 + 0.2),
+        PARALLAX_GRID_PX * profile.drift_scale * math.sin(phase * 1.11 + 0.6),
+        PARALLAX_GRID_PX * profile.drift_scale * 0.64 * math.cos(phase * 0.91 + 0.2),
     )
     surface_offset = (
-        PARALLAX_SURFACE_PX * math.sin(phase * 0.67),
-        PARALLAX_SURFACE_PX * 0.58 * math.cos(phase * 0.72),
+        PARALLAX_SURFACE_PX * profile.drift_scale * math.sin(phase * 0.67),
+        PARALLAX_SURFACE_PX * profile.drift_scale * 0.58 * math.cos(phase * 0.72),
     )
     text_offset = (
-        PARALLAX_TEXT_PX * math.sin(phase * 0.53),
-        PARALLAX_TEXT_PX * 0.45 * math.cos(phase * 0.57),
+        PARALLAX_TEXT_PX * profile.drift_scale * math.sin(phase * 0.53),
+        PARALLAX_TEXT_PX * profile.drift_scale * 0.45 * math.cos(phase * 0.57),
     )
-    camera_scale = 1.0 + (CAMERA_ZOOM_MAX - 1.0) * (
+    camera_scale = 1.0 + (profile.camera_zoom_max - 1.0) * (
         0.5 - 0.5 * math.cos(absolute_ms * 2.0 * math.pi / 16000.0)
     )
     crest_wave = 0.5 + 0.5 * math.sin(absolute_ms * 2.0 * math.pi / 3400.0)
@@ -392,7 +417,7 @@ def _effects_state(scene, local, entrance, exit_progress):
         surface_offset=surface_offset,
         text_offset=text_offset,
         camera_scale=camera_scale,
-        light_sweep_progress=_light_sweep_progress(scene.scene_type, local),
+        light_sweep_progress=_light_sweep_progress(scene.scene_type, local, profile),
         crest_scale=crest_scale,
         crest_offset=crest_offset,
         ball_position=ball,
@@ -401,7 +426,7 @@ def _effects_state(scene, local, entrance, exit_progress):
         accent_progress=accent_progress,
         transition_in_progress=entrance,
         transition_out_progress=exit_progress,
-        tactical_dots=tactical_dot_positions(scene, local),
+        tactical_dots=tactical_dot_positions(scene, local)[:max(0, min(4, round(4 * profile.particle_density)))],
     )
     numeric = (
         *effects.background_offset,
@@ -425,12 +450,15 @@ def _effects_state(scene, local, entrance, exit_progress):
     return effects
 
 
-def motion_state(scene, scene_local_ms):
+def motion_state(scene, scene_local_ms, *, motion_profile=None):
     if not isinstance(scene, Scene):
         raise TypeError("Scene is required.")
     local = _validated_local_time(scene, scene_local_ms)
 
-    transition = transition_for_scene(scene.scene_type)
+    profile = motion_profile or get_presentation_profile("prediction_of_day").motion
+    if not isinstance(profile, MotionProfile):
+        raise TypeError("motion_profile must be a MotionProfile.")
+    transition = transition_for_scene(scene.scene_type, profile)
     entrance = _window(local, 0, TEXT_REVEAL_MS)
     primary, secondary, body, accent = _content_progress(scene.scene_type, local)
 
@@ -441,7 +469,7 @@ def motion_state(scene, scene_local_ms):
     opacity = entrance * (1.0 - exit_progress)
 
     if transition == Transition.SURFACE_SLIDE:
-        translate_x = (1.0 - entrance) * 42.0 - exit_progress * 24.0
+        translate_x = profile.panel_direction * ((1.0 - entrance) * 42.0 - exit_progress * 24.0)
         translate_y = 0.0
     else:
         translate_x = 0.0
@@ -471,7 +499,7 @@ def motion_state(scene, scene_local_ms):
         accent_progress=accent,
         probability_progress=probability_progress,
         displayed_percentage=displayed_percentage,
-        effects=_effects_state(scene, local, entrance, exit_progress),
+        effects=_effects_state(scene, local, entrance, exit_progress, profile),
     )
     values = (
         state.opacity,

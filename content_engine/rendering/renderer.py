@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from content_engine.assets.resolver import resolve_team_crests
 from content_engine.models import ContentItem, ContentRender
+from content_engine.presentation import get_presentation_profile
 from content_engine.rendering.design import FPS, FRAME_HEIGHT, FRAME_WIDTH
 from content_engine.rendering.ffmpeg import MediaToolError, encode_frame_sequence, probe_video
 from content_engine.rendering.frames import render_timeline_frames
@@ -22,7 +23,7 @@ from content_engine.services.renders import create_render_attempt
 
 
 RENDERER_NAME = "magicscore_vertical"
-RENDERER_VERSION = "fc005c.v1"
+RENDERER_VERSION = "fc007a1.visual.v1"
 MAX_ERROR_LENGTH = 500
 
 
@@ -154,6 +155,7 @@ def render_vertical_video(
             content_item.status = ContentItem.Status.RENDERING
 
         timeline = build_timeline(validated)
+        presentation_profile = get_presentation_profile(validated.content_type)
         render_time = now or timezone.now()
         if not isinstance(render_time, datetime) or render_time.tzinfo is None:
             raise RenderInputError("now must be a timezone-aware datetime.")
@@ -163,7 +165,13 @@ def render_vertical_video(
 
         with tempfile.TemporaryDirectory(prefix="magicscore-render-") as workspace_name:
             workspace = Path(workspace_name)
-            frames = render_timeline_frames(timeline, workspace, fps=FPS, assets=assets)
+            frames = render_timeline_frames(
+                timeline,
+                workspace,
+                fps=FPS,
+                assets=assets,
+                presentation_profile=presentation_profile,
+            )
             encode_frame_sequence(
                 frames,
                 artifact_path,

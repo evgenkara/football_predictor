@@ -583,6 +583,7 @@ class AudioRenderLifecycleTests(TestCase):
                 tts_backend=backend,
                 voice_config=VoiceConfig(backend.name, "test-en", 165, 185),
                 now=datetime(2026, 9, 2, tzinfo=timezone.utc),
+                allow_prototype_music=True,
             )
 
     def test_new_success_is_persisted_source_untouched_and_item_stays_rendered(self):
@@ -637,6 +638,19 @@ class AudioRenderLifecycleTests(TestCase):
             self.assertTrue(all("tempo_adjustment" in cue for cue in data["cue_list"]))
             self.assertEqual(data["voice"], "test-en")
             self.assertEqual(data["timeline_duration_ms"], 20400)
+            self.assertEqual(data["visual_theme"], "neon_analytics")
+            self.assertEqual(data["motion_profile"], "probability_pulse")
+            self.assertEqual(data["music_theme"], "electronic_technology")
+            self.assertEqual(data["music_source_type"], "procedural_prototype")
+            self.assertEqual(data["music_generator_version"], "magicscore-procedural-prototype.v1")
+            self.assertEqual(len(data["music_sha256"]), 64)
+            self.assertEqual(data["music_mix_policy"], "cue-window-smooth-duck.v1")
+            self.assertIn("duck_gain", data["ducking_policy"])
+            self.assertIsNone(data["music_asset"])
+            self.assertTrue(data["voice_is_fake"])
+            self.assertFalse(data["production_eligible"])
+            self.assertEqual(data["final_mix_clipped_samples"], 0)
+            self.assertLess(data["final_mix_peak"], 1.0)
             serialized = json.dumps(data)
             self.assertNotIn(str(Path(root).resolve()), serialized)
             self.assertNotIn("provider", serialized.lower())

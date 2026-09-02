@@ -33,6 +33,12 @@ approved crest resolution, motion state, frame composition, FFmpeg, TTS backends
 ASS captions, exact audio assembly, hashing, and manifests. Formats own eligibility,
 factual namespaces, scene order, narration selection, and validation.
 
+FC-007A.1 maps each canonical format to one immutable
+`FormatPresentationProfile` containing a visual theme, bounded motion profile, and
+approved-stock music selection policy. The mapping changes presentation only; format eligibility,
+facts, calculations, settlement, and narration remain owned by the existing format
+definitions. See [Content Presentation](CONTENT_PRESENTATION.md).
+
 ## Content contract
 
 Historical `content.v1` semantics are unchanged. Prediction of the Day and Match

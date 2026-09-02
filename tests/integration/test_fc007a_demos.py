@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import time
 
@@ -14,14 +15,18 @@ from PIL import Image, ImageDraw, ImageFont
 
 from content_engine.assets.service import register_team_crest
 from content_engine.audio.profiles import PRODUCTION_CANDIDATE_VOICE_CONFIG
-from content_engine.audio.renderer import render_audiovisual_video
+from content_engine.audio.renderer import manifest_logical_path, render_audiovisual_video
 from content_engine.audio.models import VoiceConfig
+from content_engine.audio.music import generate_music_bed, get_prototype_music_config
 from content_engine.audio.tts import ChatterboxTtsBackend, DeterministicFakeTtsBackend
 from content_engine.generation import generate_content_from_opportunity
 from content_engine.opportunities.models import OpportunityContentType
 from content_engine.opportunities.selector import select_content_opportunities
 from content_engine.rendering.ffmpeg import probe_video
 from content_engine.rendering.renderer import render_vertical_video, sha256_file
+from content_engine.rendering.scenes import build_timeline
+from content_engine.rendering.validation import validate_content_item
+from content_engine.presentation import registered_presentation_profiles
 from football.models import Match, Season, Team, Tournament
 from predictions.services.snapshots import (
     MARKETS_SCHEMA_V1,
@@ -67,7 +72,32 @@ class Fc007aDemoIntegrationTests(TestCase):
         publish_prediction_snapshot(snapshot)
         return snapshot
 
-    def test_generate_three_single_match_demos(self):
+    def _contact_sheet(self, video, timeline, destination, workspace):
+        workspace.mkdir(parents=True, exist_ok=True)
+        scene_times = [scene.start_ms + scene.duration_ms // 2 for scene in timeline.scenes]
+        if len(scene_times) > 6:
+            indexes = [round(index * (len(scene_times) - 1) / 5) for index in range(6)]
+            scene_times = [scene_times[index] for index in indexes]
+        frames = []
+        for index, timestamp_ms in enumerate(scene_times):
+            frame = workspace / f"contact-{index}.png"
+            result = subprocess.run(
+                [
+                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
+                    "-ss", f"{timestamp_ms / 1000:.3f}", "-i", str(video),
+                    "-frames:v", "1", "-vf", "scale=270:480", str(frame),
+                ],
+                capture_output=True, text=True, check=False, shell=False, timeout=120,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with Image.open(frame) as source:
+                frames.append(source.convert("RGB"))
+        sheet = Image.new("RGB", (810, 960), (12, 18, 30))
+        for index, frame in enumerate(frames):
+            sheet.paste(frame, ((index % 3) * 270, (index // 3) * 480))
+        sheet.save(destination, format="PNG")
+
+    def test_generate_four_single_match_demos(self):
         if os.environ.get("RUN_FC007A_DEMOS") != "1":
             self.skipTest("Set RUN_FC007A_DEMOS=1 for local demo rendering.")
         if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
@@ -148,6 +178,13 @@ class Fc007aDemoIntegrationTests(TestCase):
             match_queryset=Match.objects.filter(pk=preview_match.pk),
             content_types=(OpportunityContentType.MATCH_PREVIEW,),
         )[0]
+        prediction_opportunity = select_content_opportunities(
+            start_at=kickoff - timedelta(hours=1),
+            end_at=kickoff + timedelta(hours=1),
+            now=preview_now,
+            match_queryset=Match.objects.filter(pk=preview_match.pk),
+            content_types=(OpportunityContentType.PREDICTION_OF_DAY,),
+        )[0]
         stat_opportunity = select_content_opportunities(
             start_at=stat_match.start_timestamp - timedelta(hours=1),
             end_at=stat_match.start_timestamp + timedelta(hours=1),
@@ -163,6 +200,7 @@ class Fc007aDemoIntegrationTests(TestCase):
             content_types=(OpportunityContentType.POST_MATCH_REVIEW,),
         )[0]
         items = (
+            ("prediction-of-day", generate_content_from_opportunity(prediction_opportunity, now=preview_now).content_item),
             ("match-preview", generate_content_from_opportunity(preview_opportunity, now=preview_now).content_item),
             ("stat-battle", generate_content_from_opportunity(stat_opportunity, now=stat_now).content_item),
             ("post-match-review", generate_content_from_opportunity(review_opportunity, now=review_now).content_item),
@@ -171,7 +209,7 @@ class Fc007aDemoIntegrationTests(TestCase):
             value.strip()
             for value in os.environ.get(
                 "FC007A_FORMATS",
-                "match-preview,stat-battle,post-match-review",
+                "prediction-of-day,match-preview,stat-battle,post-match-review",
             ).split(",")
             if value.strip()
         }
@@ -227,6 +265,19 @@ class Fc007aDemoIntegrationTests(TestCase):
             )
             demo_root = repo / "artifacts/content/demo"
             demo_root.mkdir(parents=True, exist_ok=True)
+            if not neural:
+                music_root = demo_root / "music/prototype"
+                music_root.mkdir(parents=True, exist_ok=True)
+                for profile in registered_presentation_profiles():
+                    preview_path = root / f"music-{profile.content_type}.wav"
+                    generate_music_bed(get_prototype_music_config(profile.music), 20_000, preview_path)
+                    preview_names = {
+                        "prediction_of_day": "prediction.wav",
+                        "match_preview": "match-preview.wav",
+                        "stat_battle": "stat-battle.wav",
+                        "post_match_recap": "post-match-review.wav",
+                    }
+                    shutil.copy2(preview_path, music_root / preview_names[profile.content_type])
             results = []
             for index, (slug, item) in enumerate(items, start=1):
                 silent = render_vertical_video(
@@ -238,6 +289,7 @@ class Fc007aDemoIntegrationTests(TestCase):
                     timeout=300,
                 )
                 neural_started = time.monotonic()
+                render_time = datetime(2026, 9, 2, index, tzinfo=timezone.utc)
                 final = render_audiovisual_video(
                     item,
                     source_render=silent,
@@ -245,13 +297,25 @@ class Fc007aDemoIntegrationTests(TestCase):
                     artifact_root=root,
                     tts_backend=backend,
                     voice_config=voice_config,
-                    now=datetime(2026, 9, 2, index, tzinfo=timezone.utc),
+                    now=render_time,
                     timeout=900,
+                    stock_music_manifest=os.environ.get("FC007A_STOCK_MUSIC_MANIFEST") if neural else None,
+                    music_asset_root=repo if neural else None,
+                    allow_prototype_music=not neural,
                 )
                 neural_elapsed_seconds = time.monotonic() - neural_started
                 source = root / final.artifact_path
-                destination = demo_root / f"fc007a-{slug}-demo.mp4"
+                artifact_prefix = "fc007a1" if neural else "fc007a1-prototype-faketts"
+                destination = demo_root / f"{artifact_prefix}-{slug}-demo.mp4"
                 shutil.copy2(source, destination)
+                source_manifest = root / manifest_logical_path(
+                    item, f"fc007a-demo:{slug}:final", render_time
+                )
+                destination_manifest = demo_root / f"{artifact_prefix}-{slug}-manifest.json"
+                shutil.copy2(source_manifest, destination_manifest)
+                timeline = build_timeline(validate_content_item(item, allowed_statuses=(item.Status.RENDERED,)))
+                contact_sheet = demo_root / f"{artifact_prefix}-{slug}-contact-sheet.png"
+                self._contact_sheet(destination, timeline, contact_sheet, root / f"contact-{slug}")
                 metadata = probe_video(destination)
                 self.assertEqual((metadata.width, metadata.height), (1080, 1920))
                 self.assertEqual((metadata.codec, metadata.pixel_format), ("h264", "yuv420p"))
@@ -264,6 +328,8 @@ class Fc007aDemoIntegrationTests(TestCase):
                         "audio": "chatterbox" if neural else "fake-test-tts",
                         "duration_ms": metadata.duration_ms,
                         "path": destination.relative_to(repo).as_posix(),
+                        "contact_sheet": contact_sheet.relative_to(repo).as_posix(),
+                        "manifest": destination_manifest.relative_to(repo).as_posix(),
                         "sha256": sha256_file(destination),
                         "size": destination.stat().st_size,
                 }

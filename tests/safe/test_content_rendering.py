@@ -1017,7 +1017,7 @@ class ArtifactAndLifecycleTests(TestCase):
             render = self.render_mocked(item, render_key="render:identity:1", root=root)
         self.assertEqual(render.renderer_name, RENDERER_NAME)
         self.assertEqual(render.renderer_version, RENDERER_VERSION)
-        self.assertEqual(RENDERER_VERSION, "fc005c.v1")
+        self.assertEqual(RENDERER_VERSION, "fc007a1.visual.v1")
 
 
 class RenderingBoundaryTests(SimpleTestCase):

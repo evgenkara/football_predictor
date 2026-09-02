@@ -19,6 +19,14 @@ teams. Descriptive stat bars use side semantic colors and are deliberately disti
 from probability bars. Correct/incorrect uses restrained local accents rather than
 whole-frame green/red treatment.
 
+FC-007A.1 retains this single frame compositor and selects a trusted immutable
+presentation profile from canonical `content_type`. Cached local background families
+are neon data/pitch, stadium floodlights, high-key analytical split grid, and
+graphite scoreboard. The shared wordmark, typography, crest treatment, safe zones,
+scene validation, and output contract do not vary. Motion profiles tune existing
+algorithms rather than supplying renderer code. New silent attempts use renderer
+version `fc007a1.visual.v1`. See [Content Presentation](CONTENT_PRESENTATION.md).
+
 ## Boundary and identity
 
 FC-005C refines FC-005B at the presentation layer, retaining its resolved local
@@ -41,8 +49,9 @@ consecutive PNG frames
 silent validated MP4
 ```
 
-Every new attempt persists `renderer_name=magicscore_vertical` and
-`renderer_version=fc005c.v1`. Existing `fc004.v1`, `fc005.v1`, and `fc005b.v1`
+FC-005C attempts historically persisted `renderer_name=magicscore_vertical` and
+`renderer_version=fc005c.v1`. FC-007A.1 visual attempts persist
+`fc007a1.visual.v1`; existing `fc004.v1`, `fc005.v1`, `fc005b.v1`, and `fc005c.v1`
 attempts remain historical. The caller-supplied render key remains idempotency
 identity; retries use a new key.
 

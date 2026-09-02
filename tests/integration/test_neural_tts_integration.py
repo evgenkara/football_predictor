@@ -26,6 +26,9 @@ class RealNeuralVoiceIntegrationTests(TestCase):
     def test_real_local_chatterbox_auditions_and_fc006b_video(self):
         if os.environ.get("RUN_NEURAL_TTS_INTEGRATION") != "1":
             self.skipTest("Set RUN_NEURAL_TTS_INTEGRATION=1 for local neural inference.")
+        stock_manifest = os.environ.get("FC007A_STOCK_MUSIC_MANIFEST")
+        if not stock_manifest:
+            self.skipTest("Set FC007A_STOCK_MUSIC_MANIFEST to an approved local stock manifest.")
         repo = Path(__file__).resolve().parents[2]
         source_demo = repo / "artifacts/content/demo/fc005c-motion-effects-demo.mp4"
         if not source_demo.is_file():
@@ -108,6 +111,8 @@ class RealNeuralVoiceIntegrationTests(TestCase):
                 voice_config=PRODUCTION_CANDIDATE_VOICE_CONFIG,
                 now=datetime(2026, 9, 2, tzinfo=timezone.utc),
                 timeout=600,
+                stock_music_manifest=stock_manifest,
+                music_asset_root=repo,
             )
             final_path = root / final.artifact_path
             final_metadata = probe_video(final_path)

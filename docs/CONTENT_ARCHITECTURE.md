@@ -9,6 +9,12 @@ ContentItem, renderer, asset, TTS, caption, and render-lifecycle infrastructure.
 Format definitions own validation, semantic scenes, and narration dispatch without
 performing ORM reads. See [Single-Match Content Formats](CONTENT_FORMATS.md).
 
+FC-007A.1 adds a schema-free presentation registry and approved stock-music manifest
+boundary between canonical format dispatch
+and the shared media stack. Visual, motion, and music identity remain trusted
+application code and do not alter content.v1 or upstream football/prediction
+provenance. See [Content Presentation](CONTENT_PRESENTATION.md).
+
 ```text
 Content opportunity
    ├─ Prediction of the Day

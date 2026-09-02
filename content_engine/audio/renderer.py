@@ -13,16 +13,28 @@ from django.utils import timezone
 
 from content_engine.audio.captions import write_ass
 from content_engine.audio.ffmpeg import assemble_audio_timeline, mux_burned_captions
+from content_engine.audio.music import (
+    generate_music_bed,
+    get_prototype_music_config,
+    mix_voice_and_music,
+)
+from content_engine.audio.stock import (
+    load_stock_music_registry,
+    prepare_stock_music_bed,
+    validate_stock_music_asset,
+)
 from content_engine.audio.models import NeuralVoiceConfig, VoiceConfig
 from content_engine.audio.narration import build_narration_plan
 from content_engine.audio.tts import (
     ChatterboxTtsBackend,
+    DeterministicFakeTtsBackend,
     EspeakNgBackend,
     synthesize_plan,
     wav_duration_ms,
 )
 from content_engine.audio.validation import resolve_source_render, validate_final_video
 from content_engine.models import ContentItem, ContentRender
+from content_engine.presentation import get_presentation_profile
 from content_engine.rendering.presentation import RenderPresentationContext
 from content_engine.rendering.renderer import sha256_file
 from content_engine.rendering.scenes import build_timeline
@@ -31,7 +43,7 @@ from content_engine.services.renders import create_render_attempt
 
 
 RENDERER_NAME = "magicscore_vertical"
-RENDERER_VERSION = "fc006b.v1"
+RENDERER_VERSION = "fc007a1.av.v1"
 DEFAULT_VOICE_CONFIG = VoiceConfig(
     backend="espeak-ng",
     voice="en-us",
@@ -66,6 +78,7 @@ def _artifact_paths(content_key, render_key, now):
     return {
         "video": Path("artifacts/content/renders") / month / f"{stem}.mp4",
         "audio": Path("artifacts/content/audio") / month / f"{stem}.wav",
+        "music": Path("artifacts/content/music") / month / f"{stem}.wav",
         "captions": Path("artifacts/content/captions") / month / f"{stem}.ass",
         "manifest": Path("artifacts/content/manifests") / month / f"{stem}.json",
     }
@@ -78,8 +91,15 @@ def _json_bytes(payload):
 def _manifest(
     *, content_item, source_render, final_render, plan, voice_config,
     backend, used_rates, tempo_adjustments, audio_sha256, caption_sha256, final_sha256,
+    presentation_profile, music_bed, mix_result,
 ):
     backend_metadata = backend.manifest_metadata
+    stock_asset = music_bed.source_asset
+    voice_backend_class = (
+        "neural_chatterbox" if isinstance(backend, ChatterboxTtsBackend)
+        else "fake_test" if isinstance(backend, DeterministicFakeTtsBackend)
+        else "local_diagnostic"
+    )
     return {
         "audio_sha256": audio_sha256,
         "caption_sha256": caption_sha256,
@@ -104,6 +124,56 @@ def _manifest(
         "final_render_key": final_render.render_key,
         "final_video_sha256": final_sha256,
         "language": voice_config.language,
+        "visual_theme": presentation_profile.visual.key,
+        "visual_background_style": presentation_profile.visual.background_style,
+        "motion_profile": presentation_profile.motion.key,
+        "music_theme": presentation_profile.music.key,
+        "music_generator": music_bed.generator,
+        "music_generator_version": music_bed.generator_version,
+        "music_seed": music_bed.seed,
+        "music_bpm": music_bed.bpm,
+        "music_source_type": music_bed.source_type,
+        "music_sha256": music_bed.sha256,
+        "music_duration": music_bed.duration_ms,
+        "music_gain": mix_result.music_gain,
+        "music_prepared_peak": round(music_bed.peak, 8),
+        "music_prepared_rms": round(music_bed.rms, 8),
+        "music_mix_policy": mix_result.policy,
+        "ducking_policy": {
+            "attack_ms": mix_result.attack_ms,
+            "duck_gain": mix_result.duck_gain,
+            "release_ms": mix_result.release_ms,
+            "voice_gain": mix_result.voice_gain,
+        },
+        "fade_in": presentation_profile.music.fade_in_ms,
+        "fade_out": presentation_profile.music.fade_out_ms,
+        "final_mix_peak": round(mix_result.peak, 8),
+        "final_mix_rms": round(mix_result.rms, 8),
+        "final_mix_clipped_samples": mix_result.clipped_samples,
+        "music_selection_policy": {
+            "asset_key": presentation_profile.music.asset_key,
+            "energy": presentation_profile.music.energy,
+            "mood": presentation_profile.music.mood,
+            "target_bpm_max": presentation_profile.music.target_bpm_max,
+            "target_bpm_min": presentation_profile.music.target_bpm_min,
+        },
+        "music_asset": None if stock_asset is None else {
+            "acquisition_date": stock_asset.acquisition_date,
+            "author": stock_asset.author,
+            "content_id_registered": stock_asset.content_id_registered,
+            "duration_ms": stock_asset.duration_ms,
+            "intended_formats": list(stock_asset.intended_formats),
+            "internal_key": stock_asset.internal_key,
+            "license_name": stock_asset.license_name,
+            "license_url": stock_asset.license_url,
+            "local_relative_path": stock_asset.local_relative_path,
+            "sample_rate": stock_asset.sample_rate,
+            "sha256": stock_asset.sha256,
+            "source_page_url": stock_asset.source_page_url,
+            "source_provider": stock_asset.source_provider,
+            "title": stock_asset.title,
+            "usage_approved": stock_asset.usage_approved,
+        },
         "source_render_id": source_render.pk,
         "source_render_key": source_render.render_key,
         "source_render_sha256": source_render.artifact_sha256,
@@ -129,6 +199,14 @@ def _manifest(
         "seed": backend_metadata["seed"],
         "voice_profile": backend_metadata["voice_profile"],
         "voice": voice_config.voice,
+        "voice_backend_class": voice_backend_class,
+        "voice_is_fake": voice_backend_class == "fake_test",
+        "production_eligible": (
+            stock_asset is not None
+            and stock_asset.usage_approved
+            and voice_backend_class == "neural_chatterbox"
+            and getattr(voice_config, "device", None) == "cuda"
+        ),
     }
 
 
@@ -160,6 +238,9 @@ def render_audiovisual_video(
     ffmpeg_binary="ffmpeg",
     ffprobe_binary="ffprobe",
     timeout=180,
+    stock_music_manifest=None,
+    music_asset_root=None,
+    allow_prototype_music=False,
 ):
     """Create one new voice-and-burned-caption render without mutating its source."""
 
@@ -205,6 +286,7 @@ def render_audiovisual_video(
             allowed_statuses=(ContentItem.Status.RENDERED,),
         )
         timeline = build_timeline(validated)
+        presentation_profile = get_presentation_profile(validated.content_type)
         if abs(timeline.duration_ms - source_metadata.duration_ms) > 2:
             raise AudioRenderError(
                 "content.v1 timeline no longer matches the source visual render."
@@ -234,7 +316,26 @@ def render_audiovisual_video(
         if any(path.exists() for path in paths.values()):
             raise AudioRenderError("Refusing to overwrite existing FC-006 artifacts.")
 
+        stock_asset = None
+        if not allow_prototype_music:
+            stock_root = Path(music_asset_root or root).resolve()
+            manifest_path = Path(stock_music_manifest).resolve() if stock_music_manifest else (
+                stock_root / "artifacts/content/music/approved/manifest.json"
+            )
+            registry = load_stock_music_registry(manifest_path)
+            stock_asset = registry.get_approved(
+                presentation_profile.music,
+                content_type=validated.content_type,
+            )
+            validate_stock_music_asset(
+                stock_asset,
+                asset_root=stock_root,
+                ffprobe_binary=ffprobe_binary,
+                timeout=min(timeout, 30),
+            )
+
         with tempfile.TemporaryDirectory(prefix="magicscore-audio-") as workspace_name:
+            voice_path = Path(workspace_name) / "voice-timeline.wav"
             measured_plan, cue_files, used_rates, tempo_adjustments = synthesize_plan(
                 plan,
                 backend=backend,
@@ -248,14 +349,43 @@ def render_audiovisual_video(
             assemble_audio_timeline(
                 cue_files,
                 measured_plan.cues,
-                paths["audio"],
+                voice_path,
                 timeline_duration_ms=timeline.duration_ms,
                 ffmpeg_binary=ffmpeg_binary,
                 timeout=timeout,
             )
-            written.append(paths["audio"])
-            if abs(wav_duration_ms(paths["audio"]) - timeline.duration_ms) > 1:
+            if abs(wav_duration_ms(voice_path) - timeline.duration_ms) > 1:
                 raise AudioRenderError("Assembled audio does not exactly match the timeline.")
+            if allow_prototype_music:
+                music_bed = generate_music_bed(
+                    get_prototype_music_config(presentation_profile.music),
+                    timeline.duration_ms,
+                    paths["music"],
+                )
+            else:
+                music_bed = prepare_stock_music_bed(
+                    stock_asset,
+                    presentation_profile.music,
+                    asset_root=stock_root,
+                    duration_ms=timeline.duration_ms,
+                    output_path=paths["music"],
+                    ffmpeg_binary=ffmpeg_binary,
+                    ffprobe_binary=ffprobe_binary,
+                    timeout=timeout,
+                )
+            written.append(paths["music"])
+            mix_result = mix_voice_and_music(
+                voice_path,
+                music_bed,
+                measured_plan.cues,
+                paths["audio"],
+                theme=presentation_profile.music,
+            )
+            written.append(paths["audio"])
+            if mix_result.clipped_samples or mix_result.peak >= 1.0:
+                raise AudioRenderError("Voice/music mix clipped.")
+            if abs(wav_duration_ms(paths["audio"]) - timeline.duration_ms) > 1:
+                raise AudioRenderError("Mixed audio does not exactly match the timeline.")
             mux_burned_captions(
                 source_path,
                 paths["audio"],
@@ -287,6 +417,9 @@ def render_audiovisual_video(
             audio_sha256=audio_hash,
             caption_sha256=caption_hash,
             final_sha256=final_hash,
+            presentation_profile=presentation_profile,
+            music_bed=music_bed,
+            mix_result=mix_result,
         )
         paths["manifest"].parent.mkdir(parents=True, exist_ok=True)
         paths["manifest"].write_bytes(_json_bytes(manifest))
