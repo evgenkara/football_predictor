@@ -2,7 +2,10 @@ from django.core.management.base import (
     BaseCommand,
 )
 
+from django.db import connection
 from django.db.models import Q
+
+import shutil
 
 from data_collector.models import (
     ApiFootballHistoricalCursor,
@@ -19,14 +22,29 @@ from football.models import (
 )
 
 from predictions.models import (
+    ApiFootballInjurySnapshot,
+    ApiFootballOddsSnapshot,
     ApiFootballPredictionSnapshot,
 )
-import shutil
-from django.db import connection
 
 CURSOR_KEY = (
     "api_football_global_history_v1"
 )
+
+
+def historical_archive_progress(cursor):
+    total = max(
+        (cursor.end_date - cursor.start_date).days + 1,
+        0,
+    )
+
+    if cursor.phase == ApiFootballHistoricalCursor.Phase.COMPLETE:
+        return total, total, 0, 100.0
+
+    completed = min(max(cursor.dates_completed, 0), total)
+    remaining = max(total - completed, 0)
+    percent = (completed / total * 100.0) if total else 100.0
+    return total, completed, remaining, percent
 
 
 class Command(BaseCommand):
@@ -225,7 +243,23 @@ class Command(BaseCommand):
                 available=False
             )
             .count()
-)
+        )
+
+        injury_total = ApiFootballInjurySnapshot.objects.count()
+        injury_available = (
+            ApiFootballInjurySnapshot.objects.filter(
+                available=True
+            ).count()
+        )
+        injury_empty = injury_total - injury_available
+
+        odds_total = ApiFootballOddsSnapshot.objects.count()
+        odds_available = (
+            ApiFootballOddsSnapshot.objects.filter(
+                available=True
+            ).count()
+        )
+        odds_empty = odds_total - odds_available
 
         disk = shutil.disk_usage(
             "/data/projects/football_predictor"
@@ -350,6 +384,15 @@ class Command(BaseCommand):
                 "Empty: "
                 f"{prediction_empty:,}"
             ),
+            "",
+            "Prospective context:",
+            f"Injury snapshots: {injury_total:,}",
+            f"Injury available: {injury_available:,}",
+            f"Injury empty: {injury_empty:,}",
+            "",
+            f"Odds snapshots: {odds_total:,}",
+            f"Odds available: {odds_available:,}",
+            f"Odds empty: {odds_empty:,}",
         ]
 
         if (
