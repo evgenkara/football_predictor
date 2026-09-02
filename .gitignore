@@ -40,6 +40,9 @@ htmlcov/
 artifacts/content/renders/
 artifacts/content/demo/
 artifacts/content/assets/
+artifacts/content/audio/
+artifacts/content/captions/
+artifacts/content/manifests/
 
 # Old local SQLite database.
 # Our real database is PostgreSQL.

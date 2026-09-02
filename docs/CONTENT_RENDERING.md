@@ -135,4 +135,20 @@ and duration within the existing 2 ms tolerance. Metadata and streaming SHA-256 
 persisted only after validation; failure removes partial output and leaves the item
 rerenderable.
 
-FC-005C contains no audio, TTS, music, sound effects, or word-timed captions.
+FC-005C contains no audio, TTS, music, sound effects, or word-timed captions. Its
+silent output is the immutable visual source for the separate FC-006 finishing
+stage:
+
+```text
+content.v1
+    ↓ FC-005C deterministic motion
+silent ContentRender (preserved)
+    ↓ FC-006 local narration + phrase ASS captions
+new H.264/AAC audiovisual ContentRender
+```
+
+FC-006 does not modify scene durations or frame choreography. It validates and
+references one explicit source render, builds an exact-duration audio timeline,
+burns captions, and writes a new render plus operational provenance manifest. The
+motion renderer remains deterministic and reusable without voice. See
+[Magicscore Voiceover and Captions](CONTENT_AUDIO.md).

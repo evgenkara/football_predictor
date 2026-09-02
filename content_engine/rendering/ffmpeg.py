@@ -20,6 +20,9 @@ class VideoMetadata:
     codec: str
     audio_stream_count: int = 0
     pixel_format: str = ""
+    audio_codec: str = ""
+    audio_sample_rate: int | None = None
+    audio_channels: int | None = None
 
 
 def _local_file(path, *, suffix=None, must_exist=True):
@@ -192,7 +195,7 @@ def probe_video(path, *, ffprobe_binary="ffprobe", timeout=30):
             "-v",
             "error",
             "-show_entries",
-            "stream=codec_type,codec_name,width,height,avg_frame_rate,pix_fmt:format=duration",
+            "stream=codec_type,codec_name,width,height,avg_frame_rate,pix_fmt,sample_rate,channels:format=duration",
             "-of",
             "json",
             str(media),
@@ -207,6 +210,8 @@ def probe_video(path, *, ffprobe_binary="ffprobe", timeout=30):
         stream = next(stream for stream in streams if stream.get("codec_type") == "video")
         duration = float(payload["format"]["duration"])
         fps = float(Fraction(stream["avg_frame_rate"]))
+        audio_streams = [candidate for candidate in streams if candidate.get("codec_type") == "audio"]
+        audio_stream = audio_streams[0] if len(audio_streams) == 1 else {}
         metadata = VideoMetadata(
             width=int(stream["width"]),
             height=int(stream["height"]),
@@ -217,6 +222,13 @@ def probe_video(path, *, ffprobe_binary="ffprobe", timeout=30):
                 candidate.get("codec_type") == "audio" for candidate in streams
             ),
             pixel_format=str(stream.get("pix_fmt", "")),
+            audio_codec=str(audio_stream.get("codec_name", "")),
+            audio_sample_rate=(
+                int(audio_stream["sample_rate"]) if audio_stream.get("sample_rate") else None
+            ),
+            audio_channels=(
+                int(audio_stream["channels"]) if audio_stream.get("channels") else None
+            ),
         )
     except (KeyError, IndexError, StopIteration, TypeError, ValueError, ZeroDivisionError) as exc:
         raise MediaToolError("ffprobe returned incomplete video metadata.") from exc

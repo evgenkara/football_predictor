@@ -1,5 +1,15 @@
 # Architecture
 
+## Content audiovisual finishing
+
+Magicscore content presentation is downstream of the canonical football and
+prediction layers. Deterministic `content.v1` first produces a preserved silent
+FC-005C motion render. FC-006 then derives local phrase narration and ASS captions,
+assembles an exact-duration voice track, and persists a separate audiovisual
+render with operational source provenance. It introduces no upstream football or
+prediction architecture change and no publication behavior. See
+[Content Audio](CONTENT_AUDIO.md) and [Content Rendering](CONTENT_RENDERING.md).
+
 Football Predictor / Magicscore separates provider collection, the canonical
 football domain, and prediction workflows. The existing high-level flow and
 the intended presentation layers are:

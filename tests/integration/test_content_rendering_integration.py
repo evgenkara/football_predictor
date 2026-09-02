@@ -9,6 +9,7 @@ from django.test import TestCase
 from PIL import Image, ImageDraw, ImageFont
 
 from content_engine.assets.service import register_team_crest
+from content_engine.audio.renderer import render_audiovisual_video
 from content_engine.models import ContentItem
 from content_engine.rendering.ffmpeg import probe_video
 from content_engine.rendering.renderer import render_vertical_video, sha256_file
@@ -38,8 +39,8 @@ def create_synthetic_crest(path, *, initials, primary, secondary):
 
 class RealVerticalRenderTests(TestCase):
     def test_real_synthetic_content_renders_and_probes(self):
-        if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
-            self.skipTest("Local ffmpeg and ffprobe are required.")
+        if not shutil.which("ffmpeg") or not shutil.which("ffprobe") or not shutil.which("espeak-ng"):
+            self.skipTest("Local ffmpeg, ffprobe, and espeak-ng are required.")
         with tempfile.TemporaryDirectory() as root:
             root_path = Path(root)
             asset_root = root_path / "assets"
@@ -97,6 +98,25 @@ class RealVerticalRenderTests(TestCase):
                 probability=0.52,
                 team="North City",
             )
+            payload["narrative"]["sections"].extend(
+                [
+                    {
+                        "kind": "primary_signal",
+                        "text": "The model probability for Both teams to score — Yes is 68%.",
+                        "facts": [],
+                    },
+                    {
+                        "kind": "supporting_signals",
+                        "text": "Other published signals are Over 2.5 goals at 61% and North City win at 52%.",
+                        "facts": [],
+                    },
+                    {
+                        "kind": "cta",
+                        "text": payload["cta"]["text"],
+                        "facts": [],
+                    },
+                ]
+            )
             item = ContentItem.objects.create(
                 content_key="integration:fc005c:synthetic",
                 content_type=ContentItem.ContentType.PREDICTION_OF_DAY,
@@ -139,4 +159,45 @@ class RealVerticalRenderTests(TestCase):
                 f"sha256={render.artifact_sha256} file_size={artifact.stat().st_size} "
                 f"home_crest_sha256={home_asset.artifact_sha256} "
                 f"away_crest_sha256={away_asset.artifact_sha256}"
+            )
+
+            final = render_audiovisual_video(
+                item,
+                source_render=render,
+                render_key="render:integration:fc006:1",
+                artifact_root=root,
+                now=datetime(2026, 9, 2, tzinfo=timezone.utc),
+                timeout=240,
+            )
+            final_artifact = Path(root) / final.artifact_path
+            final_metadata = probe_video(final_artifact)
+            self.assertEqual((final_metadata.width, final_metadata.height), (1080, 1920))
+            self.assertEqual(final_metadata.codec, "h264")
+            self.assertEqual(final_metadata.pixel_format, "yuv420p")
+            self.assertAlmostEqual(final_metadata.fps, 30.0, places=2)
+            self.assertEqual(final_metadata.duration_ms, 20400)
+            self.assertEqual(final_metadata.audio_stream_count, 1)
+            self.assertEqual(final_metadata.audio_codec, "aac")
+            self.assertEqual(final_metadata.audio_sample_rate, 48000)
+            self.assertEqual(final_metadata.audio_channels, 1)
+            self.assertEqual(final.artifact_sha256, sha256_file(final_artifact))
+
+            demo_root = Path(__file__).resolve().parents[2] / "artifacts/content/demo"
+            demo_root.mkdir(parents=True, exist_ok=True)
+            final_demo = demo_root / "fc006-voice-caption-demo.mp4"
+            shutil.copy2(final_artifact, final_demo)
+            caption = next((root_path / "artifacts/content/captions").rglob("*.ass"))
+            manifest = next((root_path / "artifacts/content/manifests").rglob("*.json"))
+            shutil.copy2(caption, demo_root / "fc006-voice-caption-demo.ass")
+            shutil.copy2(manifest, demo_root / "fc006-voice-caption-demo-manifest.json")
+            print(
+                "FC006_REAL_RENDER "
+                f"resolution={final_metadata.width}x{final_metadata.height} "
+                f"codec={final_metadata.codec} pixel_format={final_metadata.pixel_format} "
+                f"fps={final_metadata.fps:g} duration_ms={final_metadata.duration_ms} "
+                f"audio_codec={final_metadata.audio_codec} "
+                f"audio_sample_rate={final_metadata.audio_sample_rate} "
+                f"audio_channels={final_metadata.audio_channels} "
+                f"audio_streams={final_metadata.audio_stream_count} "
+                f"sha256={final.artifact_sha256} file_size={final_artifact.stat().st_size}"
             )

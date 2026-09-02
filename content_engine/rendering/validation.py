@@ -47,13 +47,20 @@ def _optional_team_id(value, name):
     return value
 
 
-def validate_content_item(content_item, *, presentation_context=None):
+def validate_content_item(content_item, *, presentation_context=None, allowed_statuses=None):
     """Return only the presentation data needed downstream by the renderer."""
 
     if not isinstance(content_item, ContentItem) or content_item.pk is None:
         raise RenderInputError("A persisted ContentItem is required.")
-    if content_item.status != ContentItem.Status.READY:
-        raise RenderInputError("Only READY ContentItem records may be rendered.")
+    statuses = (
+        frozenset((ContentItem.Status.READY,))
+        if allowed_statuses is None
+        else frozenset(allowed_statuses)
+    )
+    if content_item.status not in statuses:
+        raise RenderInputError(
+            "ContentItem status is not valid for this downstream render stage."
+        )
     if content_item.payload_version != CONTENT_PAYLOAD_VERSION:
         raise RenderInputError(
             f"Unsupported payload version {content_item.payload_version!r}."

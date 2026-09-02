@@ -27,6 +27,23 @@ prediction execution, persistence, and official publication selection. The Conte
 Engine reads those layers; it never becomes a football data source or prediction
 engine.
 
+The implemented downstream presentation path now keeps structured facts and media
+finishing distinct:
+
+```text
+READY content.v1
+        ↓ deterministic motion render
+silent visual ContentRender
+        ↓ local voice/caption synchronization
+final audiovisual ContentRender
+        ↓
+future publication pipeline (not implemented by FC-006)
+```
+
+Voiceover and captions read only stored content and the immutable scene timeline.
+They do not become a football, prediction, provider, or text-generation boundary.
+See [Magicscore Voiceover and Captions](CONTENT_AUDIO.md).
+
 ## Canonical identity and provenance
 
 `ContentItem.content_key` is the stable application identity supplied by its caller.
