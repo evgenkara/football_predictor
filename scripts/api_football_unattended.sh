@@ -134,8 +134,9 @@ run_retry \
     "$PYTHON" \
     manage.py \
     collect_api_football_global \
-    --max-requests 6000 \
+    --max-requests 7000 \
     --request-interval 0.25 \
+    --daily-reserve 100 \
 || {
     STATUS=1
     FAILED_STAGES+=(

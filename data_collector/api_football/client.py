@@ -325,6 +325,7 @@ class ApiFootballClient:
         endpoint,
         params=None,
         use_cache=True,
+        before_request=None,
     ):
 
         endpoint = (
@@ -353,6 +354,9 @@ class ApiFootballClient:
         for attempt in range(
             self.max_retries + 1
         ):
+            if before_request is not None:
+                before_request()
+
             if (
                 self.daily_remaining
                 is not None
