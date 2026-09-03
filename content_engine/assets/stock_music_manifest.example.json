@@ -84,6 +84,23 @@
       "source_provider": "pixabay",
       "title": "TRACK TITLE",
       "usage_approved": false
+    },
+    {
+      "acquisition_date": "YYYY-MM-DD",
+      "author": "CREATOR NAME",
+      "content_id_registered": null,
+      "duration_ms": 0,
+      "intended_formats": ["round_in_60"],
+      "internal_key": "round-in-60-stock-v1",
+      "license_name": "VERIFIED LICENSE NAME",
+      "license_url": "https://PROVIDER-LICENSE-PAGE",
+      "local_relative_path": "artifacts/content/music/stock/round-in-60-track.mp3",
+      "sample_rate": 0,
+      "sha256": "MEASURED LOWERCASE SHA-256",
+      "source_page_url": "https://PROVIDER-TRACK-PAGE",
+      "source_provider": "pixabay",
+      "title": "TRACK TITLE",
+      "usage_approved": false
     }
   ],
   "version": "stock-music.v1"

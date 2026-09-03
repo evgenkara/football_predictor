@@ -173,12 +173,25 @@ def _weekend_sample(t, beat, beat_phase, theme, index):
     return 0.30 * kick + 0.065 * clap + 0.22 * bass + 0.07 * guide_tick
 
 
+def _round_recap_sample(t, beat, beat_phase, theme, index):
+    bar_beat = int(beat) % 4
+    kick = math.sin(2 * math.pi * (54 + 32 * _envelope(beat_phase, 9)) * t) * _envelope(beat_phase, 12)
+    snare_phase = (beat + 0.5) % 2
+    snare = _noise(theme.seed, index) * _envelope(snare_phase, 26) if snare_phase < 1 else 0
+    note = (1.0, 1.259921, 1.498307, 1.122462)[bar_beat]
+    bass = math.sin(2 * math.pi * theme.tonal_center_hz * note * t) * (0.66 if beat_phase < 0.52 else 0.15)
+    ticker = math.sin(2 * math.pi * 1318.5 * t) * _envelope((beat * 4) % 1, 44)
+    brass = math.sin(2 * math.pi * theme.tonal_center_hz * 4 * t) * (0.20 + 0.12 * math.sin(2 * math.pi * 0.25 * t))
+    return 0.32 * kick + 0.07 * snare + 0.23 * bass + 0.05 * ticker + 0.10 * brass
+
+
 _SYNTHESIZERS = {
     "prediction_pulse": _prediction_sample,
     "preview_rise": _preview_sample,
     "stat_ticks": _stat_sample,
     "recap_weight": _recap_sample,
     "weekend_tick": _weekend_sample,
+    "round_recap": _round_recap_sample,
 }
 
 _PROTOTYPE_CONFIGS = {
@@ -187,6 +200,7 @@ _PROTOTYPE_CONFIGS = {
     "clean_data_groove": ProceduralMusicConfig("clean_data_groove", 96, 70031, PROTOTYPE_GENERATOR_VERSION, "stat_ticks", 65.41, 320, 750),
     "dark_sports_recap": ProceduralMusicConfig("dark_sports_recap", 90, 70041, PROTOTYPE_GENERATOR_VERSION, "recap_weight", 43.65, 420, 1100),
     "weekend_anticipation": ProceduralMusicConfig("weekend_anticipation", 105, 70051, PROTOTYPE_GENERATOR_VERSION, "weekend_tick", 58.27, 380, 900),
+    "sports_broadcast_recap": ProceduralMusicConfig("sports_broadcast_recap", 104, 70061, PROTOTYPE_GENERATOR_VERSION, "round_recap", 55.0, 360, 900),
 }
 
 

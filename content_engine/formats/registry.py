@@ -39,6 +39,7 @@ def _load_builtins():
     from content_engine.formats.prediction_of_day import DEFINITION as prediction_of_day
     from content_engine.formats.stat_battle import DEFINITION as stat_battle
     from content_engine.formats.weekend_radar import DEFINITION as weekend_radar
+    from content_engine.formats.round_in_60 import DEFINITION as round_in_60
 
     for definition in (
         prediction_of_day,
@@ -46,6 +47,7 @@ def _load_builtins():
         stat_battle,
         post_match_review,
         weekend_radar,
+        round_in_60,
     ):
         register_content_format(definition)
     _BUILTINS_LOADED = True

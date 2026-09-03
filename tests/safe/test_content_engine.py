@@ -154,6 +154,7 @@ class ContentItemTests(ContentEngineFixtureMixin, TestCase):
                 "post_match_recap",
                 "stat_battle",
                 "weekend_radar",
+                "round_in_60",
                 "daily_top_matches",
                 "data_story",
             },

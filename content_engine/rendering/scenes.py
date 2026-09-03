@@ -16,6 +16,13 @@ WEEKEND_INTRO_MS = 1500
 WEEKEND_FIXTURE_MS = 4000
 WEEKEND_NUMBER_ONE_MS = 5000
 WEEKEND_CTA_MS = 2000
+ROUND_TITLE_MS = 3000
+ROUND_NUMBERS_MS = 6000
+ROUND_RESULT_BOARD_MS = 6000
+ROUND_HIGHLIGHT_MS = 5500
+ROUND_SUMMARY_MS = 4000
+ROUND_CTA_MS = 2000
+ROUND_RESULTS_PER_BOARD = 5
 
 
 def _timeline(specs):
@@ -246,6 +253,113 @@ def build_weekend_radar_timeline(content):
             eyebrow="WEEKEND RADAR",
             headline=content.cta,
             duration_ms=WEEKEND_CTA_MS,
+        )
+    )
+    return _timeline(specs)
+
+
+def build_round_in_60_timeline(content):
+    data = content.format_data
+    specs = [
+        dict(
+            scene_type=SceneType.BRAND_INTRO,
+            key="brand-intro",
+            eyebrow="MAGICSCORE",
+            headline="ROUND IN 60",
+            duration_ms=BRAND_IMPACT_MS,
+        ),
+        dict(
+            scene_type=SceneType.ROUND_TITLE,
+            key="round-title",
+            eyebrow=data.tournament.upper(),
+            headline=data.tournament,
+            body=data.season,
+            duration_ms=ROUND_TITLE_MS,
+            round_number=data.round_number,
+        ),
+        dict(
+            scene_type=SceneType.ROUND_NUMBERS,
+            key="round-numbers",
+            eyebrow=f"{data.tournament.upper()} • ROUND {data.round_number}",
+            headline=f"{data.total_goals} GOALS",
+            body=f"{data.result_match_count} RESULTS",
+            duration_ms=ROUND_NUMBERS_MS,
+            round_number=data.round_number,
+            result_match_count=data.result_match_count,
+            total_goals=data.total_goals,
+            home_wins=data.home_wins,
+            away_wins=data.away_wins,
+            draws=data.draws,
+        ),
+    ]
+    pages = tuple(
+        data.result_matches[index:index + ROUND_RESULTS_PER_BOARD]
+        for index in range(0, len(data.result_matches), ROUND_RESULTS_PER_BOARD)
+    )
+    for page_index, rows in enumerate(pages, start=1):
+        first_position = rows[0].position + 1
+        last_position = rows[-1].position + 1
+        specs.append(
+            dict(
+                scene_type=SceneType.ROUND_RESULTS,
+                key=f"round-results-{page_index}",
+                eyebrow=f"RESULTS {first_position}–{last_position}",
+                headline=f"ROUND {data.round_number} SCOREBOARD",
+                body=f"PAGE {page_index} OF {len(pages)}",
+                duration_ms=ROUND_RESULT_BOARD_MS,
+                round_number=data.round_number,
+                result_rows=rows,
+                result_match_count=data.result_match_count,
+            )
+        )
+    if data.biggest_winning_margin is not None:
+        result = data.biggest_winning_margin
+        specs.append(
+            dict(
+                scene_type=SceneType.ROUND_HIGHLIGHT,
+                key="biggest-margin",
+                eyebrow="BIGGEST WINNING MARGIN",
+                headline=f"{result.home_team}\n{result.home_score}–{result.away_score}\n{result.away_team}",
+                body=f"MARGIN {abs(result.goal_difference)}",
+                duration_ms=ROUND_HIGHLIGHT_MS,
+                result_rows=(result,),
+            )
+        )
+    highest = data.highest_scoring_match
+    specs.append(
+        dict(
+            scene_type=SceneType.ROUND_HIGHLIGHT,
+            key="highest-scoring",
+            eyebrow="HIGHEST-SCORING MATCH",
+            headline=f"{highest.home_team}\n{highest.home_score}–{highest.away_score}\n{highest.away_team}",
+            body=f"{highest.total_goals} TOTAL GOALS",
+            duration_ms=ROUND_HIGHLIGHT_MS,
+            result_rows=(highest,),
+        )
+    )
+    specs.extend(
+        (
+            dict(
+                scene_type=SceneType.ROUND_SUMMARY,
+                key="round-summary",
+                eyebrow=f"{data.tournament.upper()} • ROUND {data.round_number}",
+                headline=f"{data.result_match_count} RESULTS • {data.total_goals} GOALS",
+                body="PERSISTED ROUND FACTS",
+                duration_ms=ROUND_SUMMARY_MS,
+                persisted_member_count=data.persisted_member_count,
+                result_match_count=data.result_match_count,
+                total_goals=data.total_goals,
+                postponed_count=data.postponed_count,
+                cancelled_count=data.cancelled_count,
+                abandoned_count=data.abandoned_count,
+            ),
+            dict(
+                scene_type=SceneType.CTA,
+                key="cta",
+                eyebrow="ROUND IN 60",
+                headline=content.cta,
+                duration_ms=ROUND_CTA_MS,
+            ),
         )
     )
     return _timeline(specs)

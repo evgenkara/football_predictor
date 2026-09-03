@@ -49,6 +49,8 @@ and `cta` fields. FC-007A adds only optional format-owned namespaces:
   recent-form metrics;
 - `post_match_review` for the persisted final score, deterministically pre-selected
   review signals, pre-match probabilities, and settlement outcomes.
+- `round_in_60` for one closed canonical round, result-only aggregate facts, and
+  ordered finished-result cards supplied by `RoundFactsService`.
 
 The namespaces are required only for their corresponding formats. No old JSON is
 rewritten, no JSON migration is performed, and historical Prediction-of-the-Day
@@ -178,6 +180,33 @@ The payload stores rank `1..n` in descending editorial quality. Relational
 that list only for the visible #5 → #1 countdown. Each card may show one pinned
 signal, but narration mentions it only for ranks #1–#3.
 
+### Round in 60 (`round_in_60`)
+
+Round in 60 is a factual completed-round recap. Its canonical key is
+`round-in-60:t<tournament-id>:s<season-id>:r<round-number>:v1`. Eligibility comes
+from an explicit reviewed canonical Tournament-ID allowlist plus
+`football.services.round_facts.RoundFactsService`: facts must be closed,
+data-quality valid, and contain at least one valid finished result. The allowlist
+defaults empty and uses only canonical primary keys. Names, slugs, country codes,
+provider IDs/JSON, round labels, and observed round sizes are not eligibility
+signals.
+
+The allowlist is an operational V1 guard, not canonical competition-type or stage
+classification. A future canonical competition model may replace it. Generation
+revalidates the allowlist through the normal selector before persisting content.
+
+The payload mirrors the service's persisted-member counts, result aggregates,
+ordered result facts, and deterministic highlights. Every result Match is attached
+through ordered `ContentMatchProvenance`; no PredictionSnapshot is attached. A
+postponed, cancelled, abandoned, awarded, or walkover member remains in the
+persisted count but is terminal non-result content. No expected schedule size is
+inferred.
+
+The scoreboard shows every result in kickoff/Match-ID order, paged at five readable
+rows. Deterministic narration covers aggregate facts and at most the biggest-margin
+and highest-scoring highlights rather than reading every score. The format contains
+no standings, prediction, upset, provider, or external editorial claims.
+
 ## Multi-match boundary
 
 FC-007B.1 now provides `ContentMatchProvenance` as the shared relational foundation
@@ -188,7 +217,6 @@ writing; the deterministic query helper preloads match facts and snapshots. Sour
 rows cannot be replaced, reordered, or deleted after rendering begins or a render
 attempt exists.
 
-Weekend Radar now uses this boundary. Top Predictions, Daily Top Matches, Round in
-60, and League Pulse remain unimplemented. Existing single-match formats continue
-to use `primary_match` and `prediction_snapshot`; no historical content is
+Weekend Radar and Round in 60 use this boundary. Existing single-match formats
+continue to use `primary_match` and `prediction_snapshot`; no historical content is
 rewritten. See [Multi-Match Content Provenance](CONTENT_MULTI_MATCH.md).

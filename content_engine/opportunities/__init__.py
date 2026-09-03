@@ -14,6 +14,10 @@ from content_engine.opportunities.weekend_radar import (
     select_weekend_radar,
     weekend_window,
 )
+from content_engine.opportunities.round_in_60 import (
+    RoundIn60Selection,
+    select_round_in_60,
+)
 from content_engine.opportunities.selector import select_content_opportunities
 
 __all__ = [
@@ -22,6 +26,8 @@ __all__ = [
     "WeekendRadarCandidate",
     "WeekendRadarSelection",
     "WeekendWindow",
+    "RoundIn60Selection",
+    "select_round_in_60",
     "select_weekend_radar",
     "weekend_window",
     "OpportunityFeatures",

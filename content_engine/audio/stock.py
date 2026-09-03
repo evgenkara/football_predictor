@@ -20,6 +20,7 @@ SUPPORTED_PROVIDERS = {
 SUPPORTED_FORMATS = {
     "prediction_of_day", "match_preview", "stat_battle", "post_match_recap",
     "weekend_radar",
+    "round_in_60",
 }
 STOCK_MANIFEST_VERSION = "stock-music.v1"
 STOCK_PREPARER_VERSION = "ffmpeg-stock-preparer.v1"

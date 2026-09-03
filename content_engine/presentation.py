@@ -248,6 +248,26 @@ _PROFILES = (
             0.18, 0.31, 380, 900,
         ),
     ),
+    FormatPresentationProfile(
+        "round_in_60",
+        VisualTheme(
+            "round_recap", "broadcast_scoreboard_grid", "broadcast",
+            (7, 11, 13), (12, 24, 21), (14, 29, 25), (24, 46, 38),
+            (43, 207, 119), (247, 184, 57), (242, 247, 243),
+            (250, 253, 250), (188, 207, 196), (50, 91, 73),
+            (43, 207, 119), (247, 184, 57), (72, 190, 116), (221, 67, 67),
+            (235, 255, 244), (1, 5, 6),
+        ),
+        MotionProfile(
+            "scoreboard_roll", "scoreboard_roll", "results_lockup",
+            1.006, 0.30, 0.92, 0.58, 0.36, 0.24, 0.16, -1,
+        ),
+        MusicTheme(
+            "sports_broadcast_recap", "sports broadcast / energetic factual recap",
+            "round-in-60-stock-v1", 95, 110, "medium-high",
+            0.18, 0.30, 360, 900,
+        ),
+    ),
 )
 
 

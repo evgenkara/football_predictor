@@ -86,6 +86,44 @@ def _validate_weekend_radar_provenance(content_item, format_data):
             )
 
 
+def _validate_round_in_60_provenance(content_item, format_data):
+    """Cross-check every factual result against ordered canonical provenance."""
+
+    from content_engine.services.provenance import ordered_match_provenance
+
+    if content_item.prediction_snapshot_id is not None:
+        raise RenderInputError("Round in 60 cannot reference a PredictionSnapshot.")
+    rows = tuple(ordered_match_provenance(content_item))
+    results = format_data.result_matches
+    if len(rows) != len(results):
+        raise RenderInputError(
+            "Round in 60 payload and relational provenance counts differ."
+        )
+    for position, (row, result) in enumerate(zip(rows, results)):
+        match = row.match
+        if (
+            row.position != position
+            or result.position != position
+            or row.match_id != result.match_id
+            or row.prediction_snapshot_id is not None
+        ):
+            raise RenderInputError(
+                "Round in 60 payload order or source identity differs from provenance."
+            )
+        if (
+            match.tournament_id != format_data.tournament_id
+            or match.season_id != format_data.season_id
+            or match.round_number != format_data.round_number
+            or match.home_team_id != result.home_team_id
+            or match.away_team_id != result.away_team_id
+            or match.home_score != result.home_score
+            or match.away_score != result.away_score
+        ):
+            raise RenderInputError(
+                "Round in 60 payload facts differ from canonical provenance."
+            )
+
+
 def validate_content_item(content_item, *, presentation_context=None, allowed_statuses=None):
     """Return only the presentation data needed downstream by the renderer."""
 
@@ -202,6 +240,8 @@ def validate_content_item(content_item, *, presentation_context=None, allowed_st
 
     if content_type == ContentItem.ContentType.WEEKEND_RADAR:
         _validate_weekend_radar_provenance(content_item, format_data)
+    elif content_type == ContentItem.ContentType.ROUND_IN_60:
+        _validate_round_in_60_provenance(content_item, format_data)
 
     return RenderContent(
         content_type=content_type,

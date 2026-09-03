@@ -137,10 +137,18 @@ def render_vertical_video(
                 stored_item,
                 presentation_context=presentation_context or RenderPresentationContext(),
             )
-            if validated.content_type == ContentItem.ContentType.WEEKEND_RADAR:
+            if validated.content_type in {
+                ContentItem.ContentType.WEEKEND_RADAR,
+                ContentItem.ContentType.ROUND_IN_60,
+            }:
+                multi_matches = (
+                    validated.format_data.matches
+                    if validated.content_type == ContentItem.ContentType.WEEKEND_RADAR
+                    else validated.format_data.result_matches
+                )
                 team_ids = tuple(
                     team_id
-                    for fixture in validated.format_data.matches
+                    for fixture in multi_matches
                     for team_id in (fixture.home_team_id, fixture.away_team_id)
                 )
                 assets = resolve_team_crest_set(team_ids, asset_root=asset_root)

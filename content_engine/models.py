@@ -41,6 +41,7 @@ class ContentItem(models.Model):
         POST_MATCH_RECAP = "post_match_recap", "Post-match recap"
         STAT_BATTLE = "stat_battle", "Stat battle"
         WEEKEND_RADAR = "weekend_radar", "Weekend radar"
+        ROUND_IN_60 = "round_in_60", "Round in 60"
         DAILY_TOP_MATCHES = "daily_top_matches", "Daily top matches"
         DATA_STORY = "data_story", "Data story"
 

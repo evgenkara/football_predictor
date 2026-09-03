@@ -149,6 +149,11 @@ def transition_for_scene(scene_type, motion_profile=None):
         SceneType.REVIEW_SIGNAL: Transition.ACCENT_SWEEP,
         SceneType.WEEKEND_INTRO: Transition.ACCENT_SWEEP,
         SceneType.WEEKEND_FIXTURE: Transition.SURFACE_SLIDE,
+        SceneType.ROUND_TITLE: Transition.PITCH_LINE_WIPE,
+        SceneType.ROUND_NUMBERS: Transition.ACCENT_SWEEP,
+        SceneType.ROUND_RESULTS: Transition.SURFACE_SLIDE,
+        SceneType.ROUND_HIGHLIGHT: Transition.ACCENT_SWEEP,
+        SceneType.ROUND_SUMMARY: Transition.PITCH_LINE_WIPE,
         SceneType.CTA: Transition.ACCENT_SWEEP,
     }
     format_overrides = {
@@ -174,6 +179,15 @@ def transition_for_scene(scene_type, motion_profile=None):
             SceneType.BRAND_INTRO: Transition.ACCENT_SWEEP,
             SceneType.WEEKEND_INTRO: Transition.PITCH_LINE_WIPE,
             SceneType.WEEKEND_FIXTURE: Transition.SURFACE_SLIDE,
+            SceneType.CTA: Transition.ACCENT_SWEEP,
+        },
+        "scoreboard_roll": {
+            SceneType.BRAND_INTRO: Transition.ACCENT_SWEEP,
+            SceneType.ROUND_TITLE: Transition.PITCH_LINE_WIPE,
+            SceneType.ROUND_NUMBERS: Transition.ACCENT_SWEEP,
+            SceneType.ROUND_RESULTS: Transition.SURFACE_SLIDE,
+            SceneType.ROUND_HIGHLIGHT: Transition.ACCENT_SWEEP,
+            SceneType.ROUND_SUMMARY: Transition.PITCH_LINE_WIPE,
             SceneType.CTA: Transition.ACCENT_SWEEP,
         },
     }
@@ -339,6 +353,13 @@ _FINAL_STATE_START_MS = {
     SceneType.STAT_COMPARISON: 1800,
     SceneType.FINAL_SCORE: 1800,
     SceneType.REVIEW_SIGNAL: 1800,
+    SceneType.WEEKEND_INTRO: 1500,
+    SceneType.WEEKEND_FIXTURE: 1800,
+    SceneType.ROUND_TITLE: 1800,
+    SceneType.ROUND_NUMBERS: 1800,
+    SceneType.ROUND_RESULTS: 1800,
+    SceneType.ROUND_HIGHLIGHT: 1800,
+    SceneType.ROUND_SUMMARY: 1800,
     SceneType.CTA: 1500,
 }
 
@@ -363,6 +384,10 @@ def _light_sweep_progress(scene_type, local, profile):
         SceneType.PRIMARY_SIGNAL: 2450,
         SceneType.FINAL_SCORE: 2100,
         SceneType.REVIEW_SIGNAL: 2100,
+        SceneType.ROUND_TITLE: 1900,
+        SceneType.ROUND_NUMBERS: 2100,
+        SceneType.ROUND_HIGHLIGHT: 2100,
+        SceneType.ROUND_SUMMARY: 2100,
         SceneType.CTA: 1350,
     }
     start = starts.get(scene_type)

@@ -131,6 +131,10 @@ USE_TZ = True
 # human kickoff labels use this explicit IANA presentation timezone.
 CONTENT_PRESENTATION_TIMEZONE = "Europe/Kyiv"
 
+# Operational V1 guard: only explicitly reviewed canonical Tournament primary
+# keys may generate Round in 60 content. Empty is intentionally fail closed.
+ROUND_IN_60_TOURNAMENT_ALLOWLIST = ()
+
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/

@@ -131,6 +131,7 @@ class FrameRenderer:
             "analytical_split_grid": self._build_analytical_background,
             "graphite_scoreboard": self._build_scoreboard_background,
             "weekend_schedule_grid": self._build_weekend_background,
+            "broadcast_scoreboard_grid": self._build_broadcast_scoreboard_background,
         }
         return builders[self.presentation_profile.visual.background_style]()
 
@@ -203,6 +204,22 @@ class FrameRenderer:
             )
         return image
 
+    def _build_broadcast_scoreboard_background(self):
+        image, draw = self._gradient()
+        for y in range(170, 1780, 96):
+            draw.line((42, y, FRAME_WIDTH - 42, y), fill=self.colors.line, width=2)
+        for x in (42, 132, 492, 588, 948, 1038):
+            draw.line((x, 170, x, 1780), fill=self.colors.line, width=2)
+        draw.rectangle((0, 148, FRAME_WIDTH, 178), fill=self.colors.primary)
+        draw.rectangle((0, 1748, FRAME_WIDTH, 1780), fill=self.colors.secondary)
+        for index in range(8):
+            left = 52 + index * 130
+            draw.rectangle(
+                (left, 1810, left + 82, 1820),
+                fill=self.colors.primary if index % 2 == 0 else self.colors.secondary,
+            )
+        return image
+
     def _build_ambient_layer(self):
         layer = Image.new("RGBA", (FRAME_WIDTH, FRAME_HEIGHT), (0, 0, 0, 0))
         draw = ImageDraw.Draw(layer)
@@ -214,6 +231,11 @@ class FrameRenderer:
             draw.polygon(((820, 150), (1020, 150), (920, 1510), (570, 1510)), fill=_rgba(self.colors.glow, 0.055 * intensity))
         elif self.presentation_profile.visual.background_style == "graphite_scoreboard":
             draw.ellipse((220, 620, 860, 1260), outline=_rgba(self.colors.negative, 0.11), width=7)
+        elif self.presentation_profile.visual.background_style == "broadcast_scoreboard_grid":
+            draw.rectangle(
+                (70, 320, 1010, 390),
+                fill=_rgba(self.colors.primary, 0.08 * intensity),
+            )
         return layer
 
     def _build_pitch_layer(self):
@@ -314,7 +336,7 @@ class FrameRenderer:
             assets = dict(self.assets.team_crests)
             asset = assets.get(team_id)
             if asset is None:
-                raise ValueError("Weekend Radar crest bundle is incomplete.")
+                raise ValueError("Multi-match crest bundle is incomplete.")
             with Image.open(asset.path) as source:
                 source.load()
                 self._crest_images[key] = source.convert("RGBA")
@@ -483,6 +505,10 @@ class FrameRenderer:
         elif style == "scoreboard":
             draw.rectangle((box[0], box[1], box[0] + 14, box[3]), fill=_rgba(self.colors.negative, opacity * 0.82))
             draw.line((box[0] + 36, box[1] + 190, box[2] - 24, box[1] + 190), fill=_rgba(self.colors.line, opacity), width=3)
+        elif style == "broadcast":
+            draw.rectangle((box[0], box[1], box[2], box[1] + 14), fill=_rgba(self.colors.primary, opacity * 0.92))
+            draw.rectangle((box[0], box[3] - 10, box[2], box[3]), fill=_rgba(self.colors.secondary, opacity * 0.82))
+            draw.line((box[0] + 28, box[1] + 178, box[2] - 28, box[1] + 178), fill=_rgba(self.colors.line, opacity), width=3)
 
     def _trace_border(self, draw, box, progress, opacity):
         left, top, right, bottom = box
@@ -1050,6 +1076,302 @@ class FrameRenderer:
                 opacity=state.opacity * state.body_progress, spacing=7,
             )
 
+    def _draw_round_title(self, draw, scene, state):
+        self._eyebrow(draw, scene, state)
+        round_font = self._font(236)
+        round_text = str(scene.round_number)
+        width = draw.textlength(round_text, font=round_font)
+        draw.text(
+            ((FRAME_WIDTH - width) / 2, 390 + state.translate_y),
+            round_text,
+            font=round_font,
+            fill=_rgba(self.colors.secondary, state.opacity * state.primary_progress),
+        )
+        label_font = self._font(42)
+        label = "ROUND"
+        label_width = draw.textlength(label, font=label_font)
+        draw.text(
+            ((FRAME_WIDTH - label_width) / 2, 690 + state.translate_y),
+            label,
+            font=label_font,
+            fill=_rgba(self.colors.primary, state.opacity * state.secondary_progress),
+        )
+        tournament = self._fit(
+            scene,
+            "round-tournament",
+            scene.headline,
+            Bounds(150, 830, 930, 1080),
+            max_size=72,
+            min_size=34,
+            max_lines=3,
+            spacing=14,
+        )
+        self._draw_centered(
+            draw,
+            tournament,
+            self.colors.text_primary,
+            opacity=state.opacity * state.body_progress,
+        )
+        season = self._fit(
+            scene,
+            "round-season",
+            scene.body,
+            Bounds(220, 1120, 860, 1230),
+            max_size=38,
+            min_size=26,
+            max_lines=1,
+        )
+        self._draw_centered(
+            draw,
+            season,
+            self.colors.text_secondary,
+            opacity=state.opacity * state.accent_progress,
+        )
+
+    def _draw_round_numbers(self, draw, scene, state):
+        self._eyebrow(draw, scene, state)
+        goals_font = self._font(188)
+        goals = str(scene.total_goals)
+        goals_width = draw.textlength(goals, font=goals_font)
+        draw.text(
+            ((FRAME_WIDTH - goals_width) / 2, 390 + state.translate_y),
+            goals,
+            font=goals_font,
+            fill=_rgba(self.colors.text_primary, state.opacity * state.primary_progress),
+        )
+        label_font = self._font(48)
+        label = "TOTAL GOALS"
+        label_width = draw.textlength(label, font=label_font)
+        draw.text(
+            ((FRAME_WIDTH - label_width) / 2, 650 + state.translate_y),
+            label,
+            font=label_font,
+            fill=_rgba(self.colors.secondary, state.opacity * state.secondary_progress),
+        )
+        values = (
+            ("HOME", scene.home_wins, self.colors.primary),
+            ("AWAY", scene.away_wins, self.colors.secondary),
+            ("DRAWS", scene.draws, self.colors.text_primary),
+        )
+        for index, (name, value, color) in enumerate(values):
+            left = 126 + index * 286
+            right = left + 254
+            draw.rounded_rectangle(
+                (left, 900, right, 1190),
+                radius=12,
+                fill=_rgba(self.colors.surface_alt, state.opacity * 0.95),
+                outline=_rgba(color, state.opacity * state.accent_progress),
+                width=3,
+            )
+            value_font = self._font(98)
+            value_text = str(value)
+            value_width = draw.textlength(value_text, font=value_font)
+            draw.text(
+                (left + (254 - value_width) / 2, 940),
+                value_text,
+                font=value_font,
+                fill=_rgba(color, state.opacity * state.body_progress),
+            )
+            name_font = self._font(28)
+            name_width = draw.textlength(name, font=name_font)
+            draw.text(
+                (left + (254 - name_width) / 2, 1090),
+                name,
+                font=name_font,
+                fill=_rgba(self.colors.text_secondary, state.opacity * state.body_progress),
+            )
+
+    def _draw_round_results(self, layer, draw, scene, state):
+        self._eyebrow(draw, scene, state)
+        for index, result in enumerate(scene.result_rows):
+            row_progress = max(0.0, min(1.0, state.body_progress * 2.2 - index * 0.16))
+            top = 410 + index * 222 + round((1.0 - row_progress) * 42)
+            bottom = top + 188
+            draw.rectangle(
+                (118, top, 962, bottom),
+                fill=_rgba(self.colors.surface_alt, state.opacity * row_progress * 0.96),
+                outline=_rgba(self.colors.line, state.opacity * row_progress),
+                width=2,
+            )
+            draw.rectangle(
+                (118, top, 128, bottom),
+                fill=_rgba(
+                    self.colors.primary if index % 2 == 0 else self.colors.secondary,
+                    state.opacity * row_progress,
+                ),
+            )
+            self._draw_team_crest(
+                layer,
+                draw,
+                result.home_team_id,
+                Bounds(144, top + 34, 256, bottom - 34),
+                row_progress,
+                state.effects,
+                opacity=state.opacity,
+            )
+            self._draw_team_crest(
+                layer,
+                draw,
+                result.away_team_id,
+                Bounds(824, top + 34, 936, bottom - 34),
+                row_progress,
+                state.effects,
+                opacity=state.opacity,
+            )
+            for role, name, bounds in (
+                (f"round-home-{result.match_id}", result.home_team, Bounds(270, top + 22, 462, bottom - 22)),
+                (f"round-away-{result.match_id}", result.away_team, Bounds(618, top + 22, 810, bottom - 22)),
+            ):
+                fitted = self._fit(
+                    scene,
+                    role,
+                    name,
+                    bounds,
+                    max_size=34,
+                    min_size=18,
+                    max_lines=3,
+                    spacing=5,
+                )
+                self._draw_centered(
+                    draw,
+                    fitted,
+                    self.colors.text_primary,
+                    opacity=state.opacity * row_progress,
+                    spacing=5,
+                )
+            score = f"{result.home_score}–{result.away_score}"
+            score_font = self._font(48)
+            score_width = draw.textlength(score, font=score_font)
+            draw.text(
+                ((FRAME_WIDTH - score_width) / 2, top + 59),
+                score,
+                font=score_font,
+                fill=_rgba(self.colors.secondary, state.opacity * row_progress),
+            )
+        page_font = self._font(25)
+        page_width = draw.textlength(scene.body, font=page_font)
+        draw.text(
+            ((FRAME_WIDTH - page_width) / 2, 1530),
+            scene.body,
+            font=page_font,
+            fill=_rgba(self.colors.text_secondary, state.opacity * state.accent_progress),
+        )
+
+    def _draw_round_highlight(self, layer, draw, scene, state):
+        self._eyebrow(draw, scene, state)
+        result = scene.result_rows[0]
+        self._draw_team_crest(
+            layer,
+            draw,
+            result.home_team_id,
+            Bounds(152, 430, 372, 650),
+            state.primary_progress,
+            state.effects,
+            opacity=state.opacity,
+        )
+        self._draw_team_crest(
+            layer,
+            draw,
+            result.away_team_id,
+            Bounds(708, 430, 928, 650),
+            state.secondary_progress,
+            state.effects,
+            opacity=state.opacity,
+        )
+        score = f"{result.home_score}–{result.away_score}"
+        score_font = self._font(154)
+        score_width = draw.textlength(score, font=score_font)
+        draw.text(
+            ((FRAME_WIDTH - score_width) / 2, 690 + state.translate_y),
+            score,
+            font=score_font,
+            fill=_rgba(self.colors.secondary, state.opacity * state.body_progress),
+        )
+        for role, name, bounds in (
+            ("highlight-home", result.home_team, Bounds(122, 950, 488, 1160)),
+            ("highlight-away", result.away_team, Bounds(592, 950, 958, 1160)),
+        ):
+            fitted = self._fit(
+                scene,
+                role,
+                name,
+                bounds,
+                max_size=48,
+                min_size=25,
+                max_lines=3,
+                spacing=8,
+            )
+            self._draw_centered(
+                draw,
+                fitted,
+                self.colors.text_primary,
+                opacity=state.opacity * state.body_progress,
+                spacing=8,
+            )
+        metric_font = self._font(34)
+        metric_width = draw.textlength(scene.body, font=metric_font)
+        draw.text(
+            ((FRAME_WIDTH - metric_width) / 2, 1280),
+            scene.body,
+            font=metric_font,
+            fill=_rgba(self.colors.primary, state.opacity * state.accent_progress),
+        )
+
+    def _draw_round_summary(self, draw, scene, state):
+        self._eyebrow(draw, scene, state)
+        headline = self._fit(
+            scene,
+            "round-summary-headline",
+            scene.headline,
+            Bounds(130, 460, 950, 700),
+            max_size=66,
+            min_size=34,
+            max_lines=3,
+            spacing=12,
+        )
+        self._draw_centered(
+            draw,
+            headline,
+            self.colors.text_primary,
+            opacity=state.opacity * state.primary_progress,
+            spacing=12,
+        )
+        rows = [
+            ("PERSISTED MEMBERS", scene.persisted_member_count),
+            ("RESULTS", scene.result_match_count),
+        ]
+        for label, value in (
+            ("POSTPONED", scene.postponed_count),
+            ("CANCELLED", scene.cancelled_count),
+            ("ABANDONED", scene.abandoned_count),
+        ):
+            if value:
+                rows.append((label, value))
+        for index, (label, value) in enumerate(rows):
+            top = 790 + index * 150
+            draw.rectangle(
+                (188, top, 892, top + 112),
+                fill=_rgba(self.colors.surface_alt, state.opacity * state.secondary_progress),
+                outline=_rgba(self.colors.line, state.opacity * state.secondary_progress),
+                width=2,
+            )
+            label_font = self._font(29)
+            value_font = self._font(55)
+            draw.text(
+                (224, top + 36),
+                label,
+                font=label_font,
+                fill=_rgba(self.colors.text_secondary, state.opacity * state.body_progress),
+            )
+            value_text = str(value)
+            value_width = draw.textlength(value_text, font=value_font)
+            draw.text(
+                (850 - value_width, top + 20),
+                value_text,
+                font=value_font,
+                fill=_rgba(self.colors.secondary, state.opacity * state.body_progress),
+            )
+
     def render(self, scene, state, output_path):
         image = self._compose_background(state)
         surface_layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
@@ -1085,6 +1407,16 @@ class FrameRenderer:
             self._draw_weekend_intro(draw, scene, state)
         elif scene.scene_type == SceneType.WEEKEND_FIXTURE:
             self._draw_weekend_fixture(content_layer, draw, scene, state)
+        elif scene.scene_type == SceneType.ROUND_TITLE:
+            self._draw_round_title(draw, scene, state)
+        elif scene.scene_type == SceneType.ROUND_NUMBERS:
+            self._draw_round_numbers(draw, scene, state)
+        elif scene.scene_type == SceneType.ROUND_RESULTS:
+            self._draw_round_results(content_layer, draw, scene, state)
+        elif scene.scene_type == SceneType.ROUND_HIGHLIGHT:
+            self._draw_round_highlight(content_layer, draw, scene, state)
+        elif scene.scene_type == SceneType.ROUND_SUMMARY:
+            self._draw_round_summary(draw, scene, state)
         elif scene.scene_type == SceneType.CTA:
             self._draw_context_or_cta(draw, scene, state, cta=True)
         else:

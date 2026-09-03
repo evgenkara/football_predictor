@@ -1,6 +1,6 @@
 # Magicscore Show Identity System
 
-## One brand, five shows
+## One brand, six shows
 
 FC-007A.1 adds an immutable presentation registry keyed by canonical content format.
 It does not add format-specific rendering engines:
@@ -57,6 +57,11 @@ FFmpeg filter supplied by content payloads.
   `fixture_card_stack` motion make the #5 → #1 listing continuous rather than five
   Prediction videos joined together. The #1 card receives the strongest orange
   rank treatment and a distinct top-fixture label.
+- Round in 60 is a Saturday-results sports-broadcast package: midnight charcoal,
+  broadcast green, bright white, scoreboard amber, and restrained red. Procedural
+  scoreboard grids, pitch geometry, result ribbons, and `scoreboard_roll` motion
+  carry aggregate numbers into readable five-row result pages and factual result
+  highlights.
 
 No crest pixels are recolored and themes are not derived from crest colors.
 
@@ -98,6 +103,7 @@ at the safe relative paths declared inside it. Required keys are:
 | `stat_battle` | `stat-battle-stock-v1` | clean technical/data groove |
 | `post_match_recap` | `post-match-stock-v1` | sports recap/newsroom, darker beat |
 | `weekend_radar` | `weekend-radar-stock-v1` | upbeat sports guide, weekend anticipation, energetic but not cinematic trailer, 100–110 BPM |
+| `round_in_60` | `round-in-60-stock-v1` | confident sports-broadcast recap, slightly dramatic but not epic trailer, 95–110 BPM |
 
 The unpopulated Weekend Radar path is
 `artifacts/content/music/stock/weekend-radar-track.mp3`. Production resolution
@@ -105,10 +111,16 @@ fails closed until a human reviews the license and track, fills the manifest ent
 and marks it approved. Prototype FakeTTS rendering may explicitly opt into the
 existing procedural non-production bed; it never becomes a production fallback.
 
+The unpopulated Round in 60 path is
+`artifacts/content/music/stock/round-in-60-track.mp3`. It has the same fail-closed
+human review, license, manifest, and approval requirements. Its procedural bed is
+prototype-only.
+
 Every entry must include the exact track page (not a search page), exact creator and
 title displayed there, provider, current license name and license page, local
 acquisition date, measured source SHA-256/duration/sample rate, `usage_approved=true`,
-and only its intended canonical format. The four approved hashes must differ.
+and only its intended canonical format. Approved format tracks must have distinct
+hashes.
 
 ## Voice mix and ducking
 

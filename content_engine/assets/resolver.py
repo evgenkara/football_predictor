@@ -72,7 +72,7 @@ def resolve_team_crest_set(team_ids, *, asset_root=None):
     normalized = tuple(dict.fromkeys(team_ids))
     if (
         not normalized
-        or len(normalized) > 10
+        or len(normalized) > 80
         or any(
             isinstance(team_id, bool)
             or not isinstance(team_id, int)
@@ -80,7 +80,7 @@ def resolve_team_crest_set(team_ids, *, asset_root=None):
             for team_id in normalized
         )
     ):
-        raise MissingTeamCrest("One to ten canonical team IDs are required.")
+        raise MissingTeamCrest("One to eighty canonical team IDs are required.")
     assets = {
         asset.team_id: asset
         for asset in TeamCrestAsset.objects.filter(team_id__in=normalized)

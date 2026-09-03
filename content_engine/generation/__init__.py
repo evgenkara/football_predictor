@@ -5,6 +5,10 @@ from content_engine.generation.weekend_radar import (
     build_weekend_radar_content_key,
     generate_weekend_radar_content,
 )
+from content_engine.generation.round_in_60 import (
+    build_round_in_60_content_key,
+    generate_round_in_60_content,
+)
 from content_engine.generation.models import (
     ContentGenerationError,
     ContentGenerationResult,
@@ -38,6 +42,8 @@ __all__ = [
     "UnavailablePrediction",
     "UnsupportedContentType",
     "generate_content_from_opportunity",
+    "build_round_in_60_content_key",
+    "generate_round_in_60_content",
     "build_weekend_radar_content_key",
     "generate_weekend_radar_content",
 ]

@@ -69,16 +69,16 @@ def _segment_rms(path, start_ms, end_ms):
 
 
 class PresentationRegistryTests(SimpleTestCase):
-    def test_five_immutable_profiles_have_unique_identifiers_and_palettes(self):
+    def test_six_immutable_profiles_have_unique_identifiers_and_palettes(self):
         profiles = registered_presentation_profiles()
-        self.assertEqual(len(profiles), 5)
-        self.assertEqual(len(PRESENTATION_PROFILES), 5)
-        self.assertEqual(len({profile.content_type for profile in profiles}), 5)
-        self.assertEqual(len({profile.visual.palette_signature for profile in profiles}), 5)
-        self.assertEqual(len({profile.visual.background_style for profile in profiles}), 5)
-        self.assertEqual(len({profile.motion.key for profile in profiles}), 5)
-        self.assertEqual(len({profile.music.key for profile in profiles}), 5)
-        self.assertEqual(len({profile.music.asset_key for profile in profiles}), 5)
+        self.assertEqual(len(profiles), 6)
+        self.assertEqual(len(PRESENTATION_PROFILES), 6)
+        self.assertEqual(len({profile.content_type for profile in profiles}), 6)
+        self.assertEqual(len({profile.visual.palette_signature for profile in profiles}), 6)
+        self.assertEqual(len({profile.visual.background_style for profile in profiles}), 6)
+        self.assertEqual(len({profile.motion.key for profile in profiles}), 6)
+        self.assertEqual(len({profile.music.key for profile in profiles}), 6)
+        self.assertEqual(len({profile.music.asset_key for profile in profiles}), 6)
         with self.assertRaises(TypeError):
             PRESENTATION_PROFILES["new"] = profiles[0]
 
@@ -94,12 +94,16 @@ class PresentationRegistryTests(SimpleTestCase):
         prediction = get_presentation_profile("prediction_of_day")
         stats = get_presentation_profile("stat_battle")
         review = get_presentation_profile("post_match_recap")
+        round_recap = get_presentation_profile("round_in_60")
         self.assertEqual(prediction.visual.key, "neon_analytics")
         self.assertEqual(prediction.visual.background_style, "neon_data_pitch")
         self.assertTrue(stats.visual.high_key)
         self.assertGreater(sum(stats.visual.background), 650)
         self.assertNotEqual(review.visual.positive, review.visual.negative)
         self.assertEqual(review.visual.background_style, "graphite_scoreboard")
+        self.assertEqual(round_recap.visual.key, "round_recap")
+        self.assertEqual(round_recap.motion.key, "scoreboard_roll")
+        self.assertEqual(round_recap.music.asset_key, "round-in-60-stock-v1")
 
     def test_background_families_render_distinct_deterministic_frames(self):
         scene = Scene("brand", 0, 1500, SceneType.BRAND_INTRO, "MAGICSCORE", "Show identity")
@@ -112,7 +116,7 @@ class PresentationRegistryTests(SimpleTestCase):
                 with Image.open(output) as image:
                     self.assertEqual(image.size, (1080, 1920))
                 hashes.append(hashlib.sha256(output.read_bytes()).hexdigest())
-        self.assertEqual(len(set(hashes)), 5)
+        self.assertEqual(len(set(hashes)), 6)
 
 
 class ProceduralMusicTests(SimpleTestCase):
@@ -130,7 +134,7 @@ class ProceduralMusicTests(SimpleTestCase):
                 self.assertGreater(first.rms, 0.005)
                 self.assertLess(first.peak, 1.0)
                 hashes.append(first.sha256)
-            self.assertEqual(len(set(hashes)), 5)
+            self.assertEqual(len(set(hashes)), 6)
 
     def test_smooth_cue_ducking_is_measurable_and_duration_exact(self):
         profile = get_presentation_profile("prediction_of_day")

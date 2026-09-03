@@ -18,6 +18,11 @@ class SceneType(str, Enum):
     REVIEW_SIGNAL = "review_signal"
     WEEKEND_INTRO = "weekend_intro"
     WEEKEND_FIXTURE = "weekend_fixture"
+    ROUND_TITLE = "round_title"
+    ROUND_NUMBERS = "round_numbers"
+    ROUND_RESULTS = "round_results"
+    ROUND_HIGHLIGHT = "round_highlight"
+    ROUND_SUMMARY = "round_summary"
     CTA = "cta"
 
 
@@ -103,6 +108,49 @@ class RenderWeekendRadar:
 
 
 @dataclass(frozen=True, slots=True)
+class RenderRoundResult:
+    position: int
+    match_id: int
+    home_team_id: int
+    away_team_id: int
+    home_team: str
+    away_team: str
+    kickoff_at: str
+    home_score: int
+    away_score: int
+    total_goals: int
+    goal_difference: int
+    winner: str
+    clean_sheet: bool
+
+
+@dataclass(frozen=True, slots=True)
+class RenderRoundIn60:
+    tournament_id: int
+    tournament: str
+    season_id: int
+    season: str
+    round_number: int
+    persisted_member_count: int
+    result_match_count: int
+    postponed_count: int
+    cancelled_count: int
+    abandoned_count: int
+    awarded_count: int
+    walkover_count: int
+    total_goals: int
+    home_wins: int
+    away_wins: int
+    draws: int
+    clean_sheet_wins: int
+    result_matches: tuple[RenderRoundResult, ...]
+    highest_scoring_match: RenderRoundResult
+    biggest_winning_margin: RenderRoundResult | None
+    highest_scoring_draw: RenderRoundResult | None
+    most_goals_by_one_team_match: RenderRoundResult
+
+
+@dataclass(frozen=True, slots=True)
 class RenderContent:
     content_type: str
     title: str
@@ -140,6 +188,17 @@ class Scene:
     home_team_id: int | None = None
     away_team_id: int | None = None
     signal_label: str | None = None
+    round_number: int | None = None
+    result_rows: tuple[RenderRoundResult, ...] = ()
+    result_match_count: int | None = None
+    persisted_member_count: int | None = None
+    total_goals: int | None = None
+    home_wins: int | None = None
+    away_wins: int | None = None
+    draws: int | None = None
+    postponed_count: int | None = None
+    cancelled_count: int | None = None
+    abandoned_count: int | None = None
 
     @property
     def end_ms(self):

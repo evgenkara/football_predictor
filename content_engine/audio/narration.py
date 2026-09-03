@@ -486,6 +486,90 @@ def build_weekend_radar_narration_plan(
     return _finish_plan(cues, timeline)
 
 
+def build_round_in_60_narration_plan(
+    content_item, render_content, timeline, *, presentation_timezone="UTC"
+):
+    payload, sections = _validate_narration_input(content_item)
+    scenes = {scene.key: scene for scene in timeline.scenes}
+    data = render_content.format_data
+    title_text = f"{data.tournament}. Round {data.round_number}."
+    numbers_text = (
+        f"{data.result_match_count} results. {data.total_goals} goals. "
+        f"{data.home_wins} home wins, {data.away_wins} away, {data.draws} draws."
+    )
+    cues = [
+        _cue(
+            scenes["round-title"],
+            "round-title",
+            title_text,
+            head_ms=100,
+            tail_ms=100,
+            caption_text=f"ROUND {data.round_number}",
+        ),
+        _cue(
+            scenes["round-numbers"],
+            "round-numbers",
+            numbers_text,
+            head_ms=150,
+            tail_ms=150,
+            caption_text=(
+                f"{data.result_match_count} RESULTS · {data.total_goals} GOALS · "
+                f"{data.home_wins} HOME · {data.away_wins} AWAY · {data.draws} DRAWS"
+            ),
+        ),
+    ]
+    if data.biggest_winning_margin is not None:
+        cues.append(
+            _cue(
+                scenes["biggest-margin"],
+                "biggest-margin",
+                sections["biggest_margin"],
+                head_ms=100,
+                tail_ms=100,
+                caption_text=(
+                    f"{data.biggest_winning_margin.home_score}-"
+                    f"{data.biggest_winning_margin.away_score} · BIGGEST MARGIN"
+                ),
+            )
+        )
+    cues.append(
+        _cue(
+            scenes["highest-scoring"],
+            "highest-scoring",
+            sections["highest_scoring"],
+            head_ms=100,
+            tail_ms=100,
+            caption_text=(
+                f"{data.highest_scoring_match.home_score}-"
+                f"{data.highest_scoring_match.away_score} · HIGHEST-SCORING MATCH"
+            ),
+        )
+    )
+    cues.append(
+        _cue(
+            scenes["round-summary"],
+            "round-summary",
+            sections["round_summary"],
+            head_ms=100,
+            tail_ms=100,
+        )
+    )
+    cta_text = payload.get("cta", {}).get("text")
+    if not isinstance(cta_text, str) or not cta_text.strip():
+        raise NarrationError("content.v1 CTA text is required.")
+    cues.append(
+        _cue(
+            scenes["cta"],
+            "cta",
+            "More in Magicscore.",
+            head_ms=50,
+            tail_ms=50,
+            caption_text=cta_text,
+        )
+    )
+    return _finish_plan(cues, timeline)
+
+
 def build_narration_plan(
     content_item, render_content, timeline, *, presentation_timezone="UTC"
 ):

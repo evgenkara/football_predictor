@@ -51,6 +51,7 @@ class FormatRegistryTests(SimpleTestCase):
                 "stat_battle",
                 "post_match_recap",
                 "weekend_radar",
+                "round_in_60",
             },
         )
 
