@@ -147,9 +147,15 @@ score is numerically comparable with a Prediction-of-the-Day score.
 
 ## Multi-match boundary
 
-FC-007A intentionally keeps one `primary_match` and at most one pinned prediction
-snapshot. Top Predictions, Daily Top Matches, Weekend Preview, and league-wide
-roundups are not implemented. FC-007B must first define ordered multi-match
-provenance that pins every canonical match and every exact prediction snapshot used,
-including idempotent identity and historical immutability; `primary_match` alone is
-not sufficient for those formats.
+FC-007B.1 now provides `ContentMatchProvenance` as the shared relational foundation
+for future multi-match formats. It records each canonical Match once per ContentItem
+in explicit zero-based order and may pin the exact immutable PredictionSnapshot used
+for that match. The atomic service validates the whole typed input collection before
+writing; the deterministic query helper preloads match facts and snapshots. Source
+rows cannot be replaced, reordered, or deleted after rendering begins or a render
+attempt exists.
+
+This task does not implement Weekend Radar, Top Predictions, Daily Top Matches,
+Round in 60, League Pulse, or any new rendering, music, or narration. Existing
+single-match formats continue to use `primary_match` and `prediction_snapshot`; no
+historical content is migrated. See [Multi-Match Content Provenance](CONTENT_MULTI_MATCH.md).

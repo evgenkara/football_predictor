@@ -15,6 +15,11 @@ and the shared media stack. Visual, motion, and music identity remain trusted
 application code and do not alter content.v1 or upstream football/prediction
 provenance. See [Content Presentation](CONTENT_PRESENTATION.md).
 
+FC-007B.1 adds the shared ordered relational provenance foundation required before
+any multi-match format is built. `ContentMatchProvenance` pins each canonical Match
+and optional exact PredictionSnapshot in an explicit zero-based order. See
+[Multi-Match Content Provenance](CONTENT_MULTI_MATCH.md).
+
 ```text
 Content opportunity
    ├─ Prediction of the Day
@@ -82,6 +87,13 @@ A content item may reference:
 - `prediction_snapshot`: nullable `PROTECT` foreign key to the exact immutable
   `predictions.PredictionSnapshot` used to make the content.
 
+Multi-match content additionally uses `ContentMatchProvenance`, with one row per
+canonical source match. Each row stores an explicit nonnegative `position` and an
+optional direct pointer to the exact immutable prediction snapshot used for that
+match. `(content_item, position)` and `(content_item, match)` are unique, so order is
+deterministic and one canonical match cannot silently appear twice. Relational rows,
+not JSON IDs, are the authority for multi-match source identity.
+
 Both are nullable because daily collections and broader data stories may not have a
 single primary match, and not every content type uses a prediction. When both are
 present, the snapshot must belong to the primary match. Provider IDs, raw provider
@@ -99,6 +111,18 @@ source change once a render attempt exists or the stored item has entered a
 rendering-or-later lifecycle state. Renderer outputs are separate rows rather than
 mutable fields on `ContentItem`. Bulk database operations can bypass Django model
 validation and are not an authorized content workflow.
+
+The same lifecycle boundary governs ordered multi-match provenance. Draft and ready
+items without a render attempt may atomically set or revise their complete ordered
+source list. Once rendering begins, or any render-attempt row exists, supported
+services reject attachment, replacement, reordering, and deletion. The write service
+locks the ContentItem, validates every typed input before changing any row, and
+replaces the editable collection inside one transaction. Read paths receive explicit
+position order with canonical match relationships and pinned snapshots preloaded.
+
+Existing single-match `primary_match` and `prediction_snapshot` fields remain the
+contract for Prediction of the Day, Match Preview, Stat Battle, and Post-match
+Review. No historical ContentItem is backfilled into the new relation.
 
 ## Official-prediction-only rule
 

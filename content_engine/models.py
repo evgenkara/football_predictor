@@ -143,6 +143,114 @@ class ContentItem(models.Model):
         return f"{self.content_key} | {self.content_type} | {self.status}"
 
 
+class ContentMatchProvenance(models.Model):
+    """One explicitly ordered canonical match source for a content item."""
+
+    content_item = models.ForeignKey(
+        ContentItem,
+        on_delete=models.PROTECT,
+        related_name="match_provenance",
+    )
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="content_match_provenance",
+    )
+    position = models.PositiveIntegerField(validators=[MinValueValidator(0)])
+    prediction_snapshot = models.ForeignKey(
+        "predictions.PredictionSnapshot",
+        on_delete=models.PROTECT,
+        related_name="content_match_provenance",
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(position__gte=0),
+                name="content_match_provenance_position_nonnegative",
+            ),
+            models.UniqueConstraint(
+                fields=["content_item", "position"],
+                name="content_match_provenance_position_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["content_item", "match"],
+                name="content_match_provenance_match_unique",
+            ),
+        ]
+
+    def _content_provenance_is_locked(self, content_item_id=None):
+        selected_id = content_item_id or self.content_item_id
+        content_item = ContentItem.objects.filter(pk=selected_id).first()
+        return content_item is not None and (
+            content_item.status in ContentItem._PROVENANCE_LOCKED_STATUSES
+            or ContentRender.objects.filter(content_item_id=selected_id).exists()
+        )
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if (
+            self.match_id
+            and self.prediction_snapshot_id
+            and self.prediction_snapshot.match_id != self.match_id
+        ):
+            errors["prediction_snapshot"] = (
+                "Prediction snapshot must belong to the provenance match."
+            )
+
+        stored = None
+        if not self._state.adding:
+            stored = ContentMatchProvenance.objects.filter(pk=self.pk).only(
+                "content_item_id",
+                "match_id",
+                "position",
+                "prediction_snapshot_id",
+            ).first()
+        provenance_locked = self.content_item_id and (
+            self._content_provenance_is_locked()
+            or (
+                stored is not None
+                and self._content_provenance_is_locked(stored.content_item_id)
+            )
+        )
+        if provenance_locked:
+            if self._state.adding:
+                errors["content_item"] = (
+                    "Match provenance cannot be attached after rendering has begun."
+                )
+            else:
+                if stored and (
+                    stored.content_item_id != self.content_item_id
+                    or stored.match_id != self.match_id
+                    or stored.position != self.position
+                    or stored.prediction_snapshot_id != self.prediction_snapshot_id
+                ):
+                    errors["content_item"] = (
+                        "Match provenance cannot change after rendering has begun."
+                    )
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if self._content_provenance_is_locked():
+            raise ValidationError(
+                "Match provenance cannot be deleted after rendering has begun."
+            )
+        return super().delete(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.content_item_id} | {self.position} | match {self.match_id}"
+
+
 class ContentRender(models.Model):
     """One renderer attempt or output for a content item."""
 
