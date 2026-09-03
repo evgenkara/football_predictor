@@ -1,6 +1,7 @@
 import math
 import re
 from pathlib import PurePosixPath
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -956,3 +957,183 @@ class PublicationJob(models.Model):
 
     def __str__(self):
         return f"{self.publication_key} | {self.destination}/{self.placement} | {self.status}"
+
+
+class DailyContentPlan(models.Model):
+    """One deterministic editorial plan for a local calendar day."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        READY_FOR_REVIEW = "ready_for_review", "Ready for review"
+        CANCELLED = "cancelled", "Cancelled"
+
+    ALLOWED_TRANSITIONS = {
+        Status.DRAFT: {Status.READY_FOR_REVIEW, Status.CANCELLED},
+        Status.READY_FOR_REVIEW: set(),
+        Status.CANCELLED: set(),
+    }
+
+    plan_key = models.CharField(max_length=255, unique=True)
+    planning_date = models.DateField()
+    timezone = models.CharField(max_length=64)
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+    policy_version = models.CharField(max_length=32)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-planning_date", "timezone", "policy_version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["planning_date", "timezone", "policy_version"],
+                name="content_daily_plan_identity_unique",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["planning_date", "status"],
+                name="content_plan_date_status_idx",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        try:
+            ZoneInfo(self.timezone)
+        except (ZoneInfoNotFoundError, ValueError, TypeError):
+            errors["timezone"] = "Plan timezone must be a valid IANA timezone."
+        expected_key = (
+            f"daily-content-plan:{self.planning_date.isoformat()}:"
+            f"{self.timezone}:{self.policy_version}"
+            if self.planning_date and self.timezone and self.policy_version
+            else None
+        )
+        if expected_key and self.plan_key != expected_key:
+            errors["plan_key"] = "Plan key must match its date, timezone, and policy."
+
+        stored = None
+        if self.pk:
+            stored = DailyContentPlan.objects.filter(pk=self.pk).first()
+        if self._state.adding and self.status != self.Status.DRAFT:
+            errors["status"] = "Daily content plans must be created as drafts."
+        elif stored and stored.status != self.status:
+            allowed = self.ALLOWED_TRANSITIONS.get(stored.status, set())
+            if self.status not in allowed:
+                errors["status"] = (
+                    f"Invalid daily plan transition: {stored.status} -> {self.status}."
+                )
+        if stored and (
+            stored.plan_key != self.plan_key
+            or stored.planning_date != self.planning_date
+            or stored.timezone != self.timezone
+            or stored.policy_version != self.policy_version
+        ):
+            errors["plan_key"] = "Daily plan identity is immutable."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.plan_key} | {self.status}"
+
+
+class DailyContentPlanItem(models.Model):
+    """One destination intent within an ordered editorial selection group."""
+
+    class RationaleCode(models.TextChoices):
+        PRE_MATCH_PRIORITY = "pre_match_priority", "Pre-match priority"
+        DAILY_PREDICTION = "daily_prediction", "Daily prediction"
+        WEEKEND_RADAR = "weekend_radar", "Weekend Radar"
+        ROUND_RECAP = "round_recap", "Round recap"
+        RECENT_POST_MATCH = "recent_post_match", "Recent post-match"
+        FALLBACK_AVAILABLE_CONTENT = (
+            "fallback_available_content",
+            "Fallback available content",
+        )
+
+    plan = models.ForeignKey(
+        DailyContentPlan,
+        on_delete=models.CASCADE,
+        related_name="items",
+    )
+    position = models.PositiveIntegerField(validators=[MinValueValidator(0)])
+    slot_key = models.CharField(max_length=64)
+    selection_group_key = models.CharField(max_length=255)
+    publication_job = models.OneToOneField(
+        PublicationJob,
+        on_delete=models.PROTECT,
+        related_name="daily_plan_item",
+    )
+    scheduled_for = models.DateTimeField()
+    rationale_code = models.CharField(
+        max_length=32,
+        choices=RationaleCode.choices,
+    )
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(position__gte=0),
+                name="content_daily_plan_position_nonnegative",
+            ),
+            models.UniqueConstraint(
+                fields=["plan", "position"],
+                name="content_daily_plan_position_unique",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["plan", "selection_group_key"],
+                name="content_plan_selection_idx",
+            ),
+        ]
+
+    @property
+    def content_item(self):
+        job = self.publication_job
+        if job.render_id:
+            return job.render.content_item
+        if job.graphic_render_id:
+            return job.graphic_render.content_item
+        return job.carousel_render.content_item
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.scheduled_for and timezone.is_naive(self.scheduled_for):
+            errors["scheduled_for"] = "Planned publication time must be timezone-aware."
+        if self.plan_id and self.scheduled_for and not timezone.is_naive(
+            self.scheduled_for
+        ):
+            try:
+                local_date = self.scheduled_for.astimezone(
+                    ZoneInfo(self.plan.timezone)
+                ).date()
+            except (ZoneInfoNotFoundError, ValueError, TypeError):
+                local_date = None
+            if local_date != self.plan.planning_date:
+                errors["scheduled_for"] = (
+                    "Planned publication time must fall on the plan's local date."
+                )
+        if self.publication_job_id and self.publication_job.scheduled_for is not None:
+            errors["publication_job"] = (
+                "Daily plan time must not be copied to an unapproved publication job."
+            )
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.plan_id} | {self.position} | {self.slot_key}"

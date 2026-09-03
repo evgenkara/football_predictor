@@ -131,6 +131,10 @@ USE_TZ = True
 # human kickoff labels use this explicit IANA presentation timezone.
 CONTENT_PRESENTATION_TIMEZONE = "Europe/Kyiv"
 
+# CP-002 editorial planning uses its own explicit IANA timezone while retaining
+# the established Kyiv presentation default.
+CONTENT_PLANNING_TIMEZONE = "Europe/Kyiv"
+
 # Operational V1 guard: only explicitly reviewed canonical Tournament primary
 # keys may generate Round in 60 content. Empty is intentionally fail closed.
 ROUND_IN_60_TOURNAMENT_ALLOWLIST = ()

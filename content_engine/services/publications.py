@@ -168,7 +168,9 @@ def _carousel_contract(render: CarouselRender) -> tuple[dict, tuple[str, ...], s
         raise ValidationError("Carousel manifest identity is invalid.")
     _require_sha256(render.manifest_sha256, label="Carousel manifest hash")
 
-    slides = list(render.slides.order_by("position", "id"))
+    # CarouselSlideRender.Meta already governs position/id ordering. Using the
+    # related manager directly also honors a planner-side prefetch cache.
+    slides = list(render.slides.all())
     if len(slides) != render.slide_count:
         raise ValidationError("Carousel slide count does not match its manifest metadata.")
     positions = [slide.position for slide in slides]
@@ -383,6 +385,20 @@ def _assert_artifact_unchanged(job: PublicationJob):
     if _artifact_fingerprint(contract) != job.artifact_fingerprint:
         raise ValidationError("Pinned publication artifact changed after selection.")
     return artifact, contract, paths, manifest
+
+
+def validate_publication_artifact(*, content_item, artifact):
+    """Validate one persisted artifact through the CP-001 publication contract."""
+
+    return _assert_content_and_artifact(content_item, artifact)
+
+
+def validate_pinned_publication_artifact(job):
+    """Verify that an existing job still pins its original artifact contract."""
+
+    if not isinstance(job, PublicationJob) or job.pk is None:
+        raise ValidationError("A persisted PublicationJob is required.")
+    return _assert_artifact_unchanged(job)
 
 
 @transaction.atomic

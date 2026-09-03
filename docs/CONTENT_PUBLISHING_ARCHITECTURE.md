@@ -10,6 +10,10 @@ ContentItem
     ↓
 exact persisted ContentRender | GraphicRender | CarouselRender
     ↓
+Daily Content Planner (optional editorial orchestration)
+    ↓
+DailyContentPlan → ordered DailyContentPlanItem
+    ↓
 PublicationJob (destination, placement, caption, idempotency identity)
     ↓
 human review and explicit approval
@@ -29,6 +33,13 @@ providers, prediction execution, or renderers.
 
 CP-001 also adds no video or graphic format. Visual presentation remains frozen
 until the separate VS-001 milestone.
+
+CP-002 adds the deterministic daily editorial orchestration described in
+[Daily Content Planner](DAILY_CONTENT_PLANNER.md). It selects only already persisted,
+already rendered content and creates or reuses CP-001 DRAFT jobs. Its plan-item time
+is intended editorial time, not an approved PublicationJob schedule. Finalization
+moves the plan and its jobs only to READY_FOR_REVIEW; it never approves, schedules,
+or sends them.
 
 ## Generate, preview, approve, publish
 
@@ -207,7 +218,6 @@ uncertain-delivery reconciliation belong to CP-005, not CP-001.
 
 Future milestones, not implemented here:
 
-- CP-002 — Daily Content Planner
 - CP-003 — Approval / Review Queue
 - CP-004 — Platform Adapter Foundation
 - CP-005 — Scheduler / Worker / Retry
