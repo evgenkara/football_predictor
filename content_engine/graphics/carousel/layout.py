@@ -27,6 +27,7 @@ class CarouselSlideLayout:
     crest_elements: tuple[GraphicCrestElement, ...] = ()
     rank: int | None = None
     match_id: int | None = None
+    match_ids: tuple[int, ...] = ()
 
     def text(self, key):
         for element in self.text_elements:
@@ -164,6 +165,7 @@ def build_match_layout(content, fixture, position, profile, draw, *, fonts=None)
         ),
         rank=fixture.rank,
         match_id=fixture.match_id,
+        match_ids=(fixture.match_id,),
     )
 
 

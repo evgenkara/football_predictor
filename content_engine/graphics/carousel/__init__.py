@@ -6,13 +6,20 @@ from content_engine.graphics.carousel.models import (
     CarouselSlideRole,
     CarouselSurface,
 )
-from content_engine.graphics.carousel.renderer import CarouselRenderError, render_carousel
+from content_engine.graphics.carousel.renderer import (
+    CAROUSEL_FORMAT_ADAPTERS,
+    CarouselRenderError,
+    registered_carousel_formats,
+    render_carousel,
+)
 
 __all__ = (
     "CarouselRenderError",
+    "CAROUSEL_FORMAT_ADAPTERS",
     "CarouselRenderResult",
     "CarouselSlideResult",
     "CarouselSlideRole",
     "CarouselSurface",
+    "registered_carousel_formats",
     "render_carousel",
 )

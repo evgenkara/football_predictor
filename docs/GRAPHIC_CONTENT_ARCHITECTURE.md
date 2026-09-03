@@ -238,8 +238,8 @@ width, height, format, sha256, file_size_bytes,
 renderer_name, renderer_version, created_at
 ```
 
-The additive `content_engine` migrations introduced by GC-001 and GC-004 must not be
-applied to production as part of either implementation task.
+The additive `content_engine` migrations introduced by GC-001, GC-004, and GC-005
+must not be applied to production as part of their implementation tasks.
 
 ## Single-image and carousel boundary
 
@@ -247,7 +247,7 @@ applied to production as part of either implementation task.
 `render_graphic(...)`, continues to return one `GraphicRenderResult` for POST or
 STORY. Carousel semantics are not encoded into its surface or metadata.
 
-GC-004 adds the separate public entry point:
+The shared carousel subsystem exposes the separate public entry point:
 
 ```python
 render_carousel(content_item)
@@ -259,6 +259,12 @@ It returns one `CarouselRenderResult` containing an ordered tuple of
 arbitrary-dimension mode. A slide is a static carousel member, never a video frame;
 the package has no scenes, timeline, FPS, duration, motion, FFmpeg, audio, music,
 TTS, or caption contract.
+
+Carousel dispatch uses one explicit immutable format-adapter registry. It supports
+exactly `weekend_radar` and `round_in_60`; any third content type fails closed.
+Both products share validation, approved-crest resolution, render identity, PNG
+encoding, atomic staging, persistence, and the `carousel.v1` manifest rather than
+implementing separate carousel engines.
 
 ## Weekend Radar carousel
 
@@ -308,22 +314,79 @@ kickoff, both persisted team names, VS, and both approved canonical crests. When
 optional signal exists, its exact stored label and probability are displayed; an
 absent signal is not replaced by an inferred one.
 
+## Round Results carousel
+
+Round Results consumes only a persisted, render-compatible `ContentItem` with
+`content_type = round_in_60`. Eligibility remains upstream in the existing Round in
+60 selection and generation workflow. Rendering does not invoke
+`RoundFactsService`, rediscover round members, select a prediction publication, or
+recalculate round facts. The governed `content.v1` validator and ordered
+`ContentMatchProvenance` cross-check form the presentation boundary.
+
+The carousel uses the exact stored tournament/season/round identity, terminal
+counts, aggregates, ordered results, factual highlight references, and CTA. Result
+order remains kickoff ascending then canonical Match ID ascending, as resolved and
+persisted by Round in 60. Each result row shows both approved crests, both persisted
+team names, and the exact non-null stored score. Provider IDs, standings, table
+impact, prediction/upset analysis, fabricated statuses, and awarded or walkover
+score interpretation are absent.
+
+The fixed slide rhythm is:
+
+```text
+cover → summary → one or more result boards → highlights → CTA
+```
+
+Result pagination uses the deterministic `paginate_results(...)` helper and a
+governed maximum of five rows per 1080 × 1350 board. It preserves order, creates no
+empty page, and neither drops nor duplicates a result. Thus 5, 6, and 10 results
+produce 1, 2, and 2 result boards respectively; a ten-result round produces six
+slides overall rather than one slide per match.
+
+The immutable Round Results profiles are:
+
+| Role | Profile | Purpose |
+| --- | --- | --- |
+| `cover` | `round_results_cover.v1` | competition, round, goals/results, terminal exceptions, swipe cue |
+| `summary` | `round_results_summary.v1` | exact total goals, home/away wins, draws, clean-sheet wins |
+| `result_board` | `round_results_board.v1` | up to five ordered factual score rows |
+| `highlights` | `round_results_highlights.v1` | persisted biggest winning margin when present and highest-scoring match |
+| `cta` | `round_results_cta.v1` | exact persisted CTA within the Magicscore close |
+
+Its identity is the static derivative of the existing `round_recap` broadcast
+theme: midnight charcoal, broadcast green, bright white, scoreboard amber, and
+restrained red. Horizontal broadcast bands, score wells, compact crest positions,
+and result panels distinguish it from Weekend Radar's forest/chartreuse editorial
+magazine treatment.
+
+A closed eligible round with nine valid results and one postponed member remains a
+valid carousel. It says `9 RESULTS` and `1 POSTPONED` on factual summary surfaces,
+renders nine score rows, and never creates a score for the postponed member. The
+same exact-count policy applies to persisted cancelled, abandoned, awarded, and
+walkover terminal members. It never claims that all expected fixtures were played.
+
 ## Carousel persistence and manifest
 
-The additive GC-004 persistence boundary is:
+The additive carousel persistence boundary is:
 
 ```text
 CarouselRender
   └── ordered CarouselSlideRender rows
+        └── ordered CarouselSlideMatchProvenance rows
 ```
 
 `CarouselRender` owns one content item, deterministic render key, carousel format,
 slide count, manifest path/hash/size, and renderer identity. `CarouselSlideRender`
-owns unique ordered position, governed role, optional canonical protected Match and
-rank for match roles, PNG path/dimensions/hash/size, and format. Deleting a parent
-carousel cascades only to its subordinate slide metadata; canonical ContentItem and
-Match relationships use `PROTECT`. The presence of a carousel render locks content
-match provenance just as existing graphic/video rendering does.
+owns unique ordered position, governed role, optional legacy canonical protected
+Match and rank for Weekend Radar match roles, PNG path/dimensions/hash/size, and
+format. `CarouselSlideMatchProvenance` is the normalized ordered match set visibly
+represented by a slide. It supports zero matches for cover/summary/CTA, multiple
+matches for result boards and highlights, unique slide/match identity, and
+`PROTECT` for canonical Match. No arbitrary single Match is attached to a
+multi-match slide. Deleting a parent carousel cascades only to subordinate carousel
+metadata; canonical ContentItem and Match relationships use `PROTECT`. The presence
+of a carousel render locks content match provenance just as existing graphic/video
+rendering does.
 
 Production output defaults below:
 
@@ -335,8 +398,9 @@ Filenames are `00-cover.png`, ordered `NN-rank-R.png`, final `NN-cta.png`, and
 `manifest.json`. The deterministic UTF-8 JSON manifest uses sorted keys and compact
 separators plus one terminal newline. It includes version, content key/item ID,
 carousel format, renderer name/version, surface, slide count, and for each ordered
-slide its position, role, optional rank/match ID, path, dimensions, PNG format,
-SHA-256, and byte size. No render timestamp enters its content body. The manifest's
+slide its position, role, optional rank/match ID or ordered `match_ids`, path,
+dimensions, PNG format, SHA-256, and byte size. No render timestamp enters its
+content body. The manifest's
 SHA-256 and size are stored on `CarouselRender`.
 
 ## Carousel atomicity and determinism
@@ -382,10 +446,15 @@ Repeating the same render reuses one metadata row and the same bytes. An occupie
 requested path with different bytes fails instead of silently overwriting another
 artifact.
 
-## Roadmap
+## Initial graphic phase status
 
-The next planned static artifact is:
+The planned initial Graphic Content Engine roadmap is complete:
 
-1. GC-005 — Round Results Carousel
+- Prediction Card;
+- Match Preview Card;
+- Stat Battle Card;
+- Weekend Radar Carousel; and
+- Round Results Carousel.
 
-GC-005 is not implemented by GC-004.
+No GC-006 format is implied. The next safe phase is review of actual outputs,
+publishing workflow, scheduling/distribution, and production asset readiness.

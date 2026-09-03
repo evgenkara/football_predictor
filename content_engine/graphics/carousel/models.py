@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from content_engine.rendering.models import RenderWeekendFixture
+from content_engine.rendering.models import RenderRoundIn60, RenderRoundResult, RenderWeekendFixture
 
 
 class CarouselSurface(str, Enum):
@@ -13,6 +13,9 @@ class CarouselSurface(str, Enum):
 
 class CarouselSlideRole(str, Enum):
     COVER = "cover"
+    SUMMARY = "summary"
+    RESULT_BOARD = "result_board"
+    HIGHLIGHTS = "highlights"
     MATCH = "match"
     TOP_FIXTURE = "top_fixture"
     CTA = "cta"
@@ -30,11 +33,24 @@ class WeekendRadarCarouselContent:
 
 
 @dataclass(frozen=True, slots=True)
+class RoundResultsCarouselContent:
+    content_item_id: int
+    content_key: str
+    facts: RenderRoundIn60
+    cta: str
+
+    @property
+    def matches(self) -> tuple[RenderRoundResult, ...]:
+        return self.facts.result_matches
+
+
+@dataclass(frozen=True, slots=True)
 class CarouselSlideResult:
     position: int
     role: CarouselSlideRole
     rank: int | None
     match_id: int | None
+    match_ids: tuple[int, ...]
     path: Path
     artifact_path: str
     width: int

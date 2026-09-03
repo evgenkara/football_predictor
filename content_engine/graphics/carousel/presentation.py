@@ -16,6 +16,7 @@ class CarouselPresentationProfile:
     central_hierarchy: str
     spec: GraphicSurfaceSpec
     regions: tuple[tuple[str, Bounds], ...]
+    content_type: str = "weekend_radar"
 
     def __post_init__(self):
         if not self.key or not self.central_hierarchy or not self.regions:
@@ -34,7 +35,7 @@ class CarouselPresentationProfile:
 
     @property
     def visual(self):
-        return get_presentation_profile("weekend_radar").visual
+        return get_presentation_profile(self.content_type).visual
 
     def bounds(self, name):
         for key, value in self.regions:

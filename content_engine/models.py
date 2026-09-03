@@ -412,6 +412,7 @@ class CarouselRender(models.Model):
 
     class CarouselFormat(models.TextChoices):
         WEEKEND_RADAR = "weekend_radar", "Weekend Radar"
+        ROUND_IN_60 = "round_in_60", "Round Results"
 
     render_key = models.CharField(max_length=255, unique=True)
     content_item = models.ForeignKey(
@@ -455,6 +456,23 @@ class CarouselRender(models.Model):
             errors["slide_count"] = (
                 "Weekend Radar carousels must contain five to seven slides."
             )
+        if (
+            self.carousel_format == self.CarouselFormat.ROUND_IN_60
+            and self.content_item_id
+            and not ContentItem.objects.filter(
+                pk=self.content_item_id,
+                content_type=ContentItem.ContentType.ROUND_IN_60,
+            ).exists()
+        ):
+            errors["content_item"] = (
+                "Round Results carousel renders require Round in 60 content."
+            )
+        if self.carousel_format == self.CarouselFormat.ROUND_IN_60 and not (
+            5 <= self.slide_count <= 12
+        ):
+            errors["slide_count"] = (
+                "Round Results carousels must contain five to twelve slides."
+            )
         path = PurePosixPath(self.manifest_path) if self.manifest_path else None
         if path and (
             path.parts[:3] != ("artifacts", "content", "graphics")
@@ -482,6 +500,9 @@ class CarouselSlideRender(models.Model):
 
     class Role(models.TextChoices):
         COVER = "cover", "Cover"
+        SUMMARY = "summary", "Summary"
+        RESULT_BOARD = "result_board", "Result board"
+        HIGHLIGHTS = "highlights", "Highlights"
         MATCH = "match", "Ranked match"
         TOP_FIXTURE = "top_fixture", "Top fixture"
         CTA = "cta", "CTA"
@@ -565,6 +586,42 @@ class CarouselSlideRender(models.Model):
 
     def __str__(self):
         return f"{self.carousel_render_id} | {self.position} | {self.role}"
+
+
+class CarouselSlideMatchProvenance(models.Model):
+    """One ordered canonical Match visibly represented on a carousel slide."""
+
+    slide = models.ForeignKey(
+        CarouselSlideRender,
+        on_delete=models.CASCADE,
+        related_name="match_provenance",
+    )
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="carousel_slide_match_provenance",
+    )
+    position = models.PositiveIntegerField(validators=[MinValueValidator(0)])
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(position__gte=0),
+                name="carousel_slide_match_position_nonnegative",
+            ),
+            models.UniqueConstraint(
+                fields=["slide", "position"],
+                name="carousel_slide_match_position_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["slide", "match"],
+                name="carousel_slide_match_unique",
+            ),
+        ]
+
+    def __str__(self):
+        return f"slide {self.slide_id} | {self.position} | match {self.match_id}"
 
 
 class TeamCrestAsset(models.Model):

@@ -1,4 +1,4 @@
-"""Atomic deterministic renderer for ordered Weekend Radar PNG carousels."""
+"""Atomic deterministic renderer for registered ordered PNG carousels."""
 
 from dataclasses import dataclass
 import hashlib
@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import tempfile
+from types import MappingProxyType
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -32,7 +33,21 @@ from content_engine.graphics.carousel.presentation import (
 )
 from content_engine.graphics.carousel.validation import (
     CarouselInputError,
+    validate_round_results_carousel,
     validate_weekend_radar_carousel,
+)
+from content_engine.graphics.carousel.round_layout import (
+    build_highlights_layout,
+    build_result_board_layout,
+    build_round_cover_layout,
+    build_round_cta_layout,
+    build_round_summary_layout,
+    governed_highlights,
+    paginate_results,
+)
+from content_engine.graphics.carousel.round_presentation import (
+    ROUND_RESULTS_PRESENTATION_PROFILES,
+    get_round_results_profile,
 )
 from content_engine.graphics.layout import GraphicLayoutError
 from content_engine.graphics.renderer import (
@@ -42,13 +57,18 @@ from content_engine.graphics.renderer import (
     _png_bytes,
     _safe_component,
 )
-from content_engine.models import CarouselRender, CarouselSlideRender, ContentItem
+from content_engine.models import (
+    CarouselRender,
+    CarouselSlideMatchProvenance,
+    CarouselSlideRender,
+    ContentItem,
+)
 from content_engine.rendering.layout import Bounds, FontBook
 from content_engine.rendering.presentation import RenderPresentationContext
 
 
 RENDERER_NAME = "magicscore_carousel"
-RENDERER_VERSION = "gc004.v1"
+RENDERER_VERSION = "gc005.v1"
 CAROUSEL_ARTIFACT_ROOT = PurePosixPath("artifacts/content/graphics/carousels")
 GRAPHIC_ARTIFACT_ROOT = PurePosixPath("artifacts/content/graphics")
 MANIFEST_VERSION = "carousel.v1"
@@ -233,6 +253,179 @@ def compose_weekend_radar_cta(content, position, profile):
     return image, layout
 
 
+def _round_background(profile):
+    visual = profile.visual
+    width, height = profile.spec.width, profile.spec.height
+    image = Image.new("RGB", (width, height), visual.background)
+    draw = ImageDraw.Draw(image)
+    for index in range(75):
+        ratio = index / 74
+        color = _mix(visual.background, visual.background_secondary, ratio * 0.7)
+        top = round(index * height / 75)
+        bottom = round((index + 1) * height / 75)
+        draw.rectangle((0, top, width, bottom), fill=color)
+    for y in range(170, height, 94):
+        draw.line((0, y, width, y), fill=_mix(visual.line, visual.background, 0.35), width=1)
+    draw.rectangle((0, 0, 18, height), fill=visual.primary)
+    draw.rectangle((18, 0, 24, height), fill=visual.secondary)
+    return image
+
+
+def _round_header(draw, layout):
+    visual = layout.profile.visual
+    safe = layout.profile.spec.safe_bounds
+    draw.line((safe.left, 148, safe.right, 148), fill=visual.line, width=2)
+    draw.line((safe.left, 148, safe.left + 260, 148), fill=visual.primary, width=7)
+
+
+def _draw_scoreboard_crest(image, crest, bounds, *, visual):
+    """Compose approved crests legibly inside compact broadcast-scoreboard slots."""
+
+    draw = ImageDraw.Draw(image)
+    panel = Bounds(bounds.left + 3, bounds.top + 3, bounds.right - 3, bounds.bottom - 3)
+    draw.ellipse(
+        (panel.left + 5, panel.top + 8, panel.right + 5, panel.bottom + 8),
+        fill=_mix(visual.shadow, visual.background, 0.20),
+    )
+    draw.ellipse(
+        (panel.left, panel.top, panel.right, panel.bottom),
+        fill=visual.surface, outline=visual.line, width=3,
+    )
+    with Image.open(crest.path) as source:
+        source.load()
+        rgba = source.convert("RGBA")
+    maximum = (max(1, panel.width - 22), max(1, panel.height - 22))
+    rgba.thumbnail(maximum, Image.Resampling.LANCZOS)
+    left = panel.left + (panel.width - rgba.width) // 2
+    top = panel.top + (panel.height - rgba.height) // 2
+    image.paste(rgba, (left, top), rgba)
+
+
+def compose_round_results_cover(content, profile):
+    image = _round_background(profile)
+    draw = ImageDraw.Draw(image)
+    fonts = FontBook()
+    layout = build_round_cover_layout(content, profile, draw, fonts=fonts)
+    visual = profile.visual
+    _round_header(draw, layout)
+    draw.rounded_rectangle(
+        (72, 300, 1008, 602), radius=30,
+        fill=_mix(visual.surface, visual.background, 0.10),
+        outline=visual.primary, width=3,
+    )
+    for left, right in ((92, 520), (560, 988)):
+        draw.rounded_rectangle(
+            (left, 642, right, 840), radius=24,
+            fill=visual.surface, outline=visual.line, width=2,
+        )
+    draw.line((540, 676, 540, 808), fill=visual.secondary, width=3)
+    _draw_layout_text(draw, layout, fonts)
+    return image, layout
+
+
+def compose_round_results_summary(content, position, profile):
+    image = _round_background(profile)
+    draw = ImageDraw.Draw(image)
+    fonts = FontBook()
+    layout = build_round_summary_layout(content, position, profile, draw, fonts=fonts)
+    visual = profile.visual
+    _round_header(draw, layout)
+    draw.rounded_rectangle(
+        (92, 330, 988, 586), radius=30,
+        fill=visual.surface, outline=visual.secondary, width=3,
+    )
+    for left, right in ((72, 386), (386, 694), (694, 1008)):
+        draw.rounded_rectangle(
+            (left + 10, 624, right - 10, 846), radius=24,
+            fill=_mix(visual.surface_alt, visual.background, 0.08),
+            outline=visual.line, width=2,
+        )
+    draw.rounded_rectangle(
+        (92, 910, 988, 1136), radius=24,
+        fill=visual.surface, outline=visual.primary, width=3,
+    )
+    _draw_layout_text(draw, layout, fonts)
+    return image, layout
+
+
+def compose_round_results_board(
+    content, results, position, page_number, page_count, profile, crest_map
+):
+    image = _round_background(profile)
+    draw = ImageDraw.Draw(image)
+    fonts = FontBook()
+    layout = build_result_board_layout(
+        content, results, position, page_number, page_count, profile, draw, fonts=fonts
+    )
+    visual = profile.visual
+    _round_header(draw, layout)
+    for row, result in enumerate(results):
+        top = 268 + row * 188
+        bottom = top + 142
+        draw.rounded_rectangle(
+            (72, top, 1008, bottom), radius=20,
+            fill=visual.surface if row % 2 == 0 else visual.surface_alt,
+            outline=visual.line, width=2,
+        )
+        draw.rectangle((506, top + 14, 574, bottom - 14), fill=visual.background)
+        _draw_scoreboard_crest(
+            image, crest_map[result.home_team_id],
+            profile.bounds(f"home_crest_{row}"), visual=visual,
+        )
+        _draw_scoreboard_crest(
+            image, crest_map[result.away_team_id],
+            profile.bounds(f"away_crest_{row}"), visual=visual,
+        )
+    _draw_layout_text(draw, layout, fonts)
+    return image, layout
+
+
+def compose_round_results_highlights(content, position, profile, crest_map):
+    image = _round_background(profile)
+    draw = ImageDraw.Draw(image)
+    fonts = FontBook()
+    layout = build_highlights_layout(content, position, profile, draw, fonts=fonts)
+    visual = profile.visual
+    _round_header(draw, layout)
+    for index, (_label, result) in enumerate(governed_highlights(content.facts)):
+        top = 286 + index * 436
+        bottom = top + 390
+        draw.rounded_rectangle(
+            (84, top, 996, bottom), radius=28,
+            fill=visual.surface, outline=visual.secondary if index == 0 else visual.primary,
+            width=3,
+        )
+        _draw_scoreboard_crest(
+            image, crest_map[result.home_team_id],
+            profile.bounds(f"home_crest_{index}"), visual=visual,
+        )
+        _draw_scoreboard_crest(
+            image, crest_map[result.away_team_id],
+            profile.bounds(f"away_crest_{index}"), visual=visual,
+        )
+    _draw_layout_text(draw, layout, fonts)
+    return image, layout
+
+
+def compose_round_results_cta(content, position, profile):
+    image = _round_background(profile)
+    draw = ImageDraw.Draw(image)
+    fonts = FontBook()
+    layout = build_round_cta_layout(content, position, profile, draw, fonts=fonts)
+    visual = profile.visual
+    _round_header(draw, layout)
+    draw.rounded_rectangle(
+        (92, 382, 988, 930), radius=42,
+        fill=visual.surface, outline=visual.primary, width=3,
+    )
+    draw.rectangle((92, 382, 988, 394), fill=visual.secondary)
+    draw.ellipse((460, 948, 620, 1108), outline=visual.primary, width=5)
+    draw.line((500, 1038, 540, 996, 580, 1038),
+              fill=visual.secondary, width=8, joint="curve")
+    _draw_layout_text(draw, layout, fonts)
+    return image, layout
+
+
 def _logical_directory(content_key, identity, requested):
     if requested is None:
         return CAROUSEL_ARTIFACT_ROOT / (
@@ -262,8 +455,8 @@ def _logical_directory(content_key, identity, requested):
     return path
 
 
-def _render_identity(content_item, content, crest_map):
-    provenance = [
+def _weekend_provenance(content):
+    return [
         {
             "position": fixture.rank - 1,
             "rank": fixture.rank,
@@ -272,6 +465,38 @@ def _render_identity(content_item, content, crest_map):
         }
         for fixture in content.matches
     ]
+
+
+def _round_provenance(content):
+    return [
+        {
+            "position": result.position,
+            "match_id": result.match_id,
+            "prediction_snapshot_id": None,
+        }
+        for result in content.matches
+    ]
+
+
+def _team_ids(content):
+    return tuple(
+        team_id
+        for item in content.matches
+        for team_id in (item.home_team_id, item.away_team_id)
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class CarouselFormatAdapter:
+    content_type: str
+    validator: object
+    profiles: object
+    provenance: object
+    prepare_slides: object
+    include_match_ids: bool = False
+
+
+def _render_identity(content_item, content, crest_map, adapter):
     identity = {
         "assets": [
             [team_id, crest_map[team_id].sha256]
@@ -283,9 +508,9 @@ def _render_identity(content_item, content, crest_map):
         "payload_version": content_item.payload_version,
         "profiles": [
             [role.value, profile.key, profile.central_hierarchy]
-            for role, profile in CAROUSEL_PRESENTATION_PROFILES.items()
+            for role, profile in adapter.profiles.items()
         ],
-        "provenance": provenance,
+        "provenance": adapter.provenance(content),
         "renderer_name": RENDERER_NAME,
         "renderer_version": RENDERER_VERSION,
         "surface": CarouselSurface.POST.value,
@@ -296,7 +521,7 @@ def _render_identity(content_item, content, crest_map):
     return hashlib.sha256(serialized).hexdigest()
 
 
-def _prepare_slides(content, logical_directory, crest_map):
+def _prepare_weekend_slides(content, logical_directory, crest_map):
     prepared = []
     cover_profile = get_carousel_presentation_profile(CarouselSlideRole.COVER)
     image, layout = compose_weekend_radar_cover(content, cover_profile)
@@ -349,7 +574,99 @@ def _prepare_slides(content, logical_directory, crest_map):
     return tuple(prepared)
 
 
-def _manifest_bytes(content, prepared):
+def _prepared(layout, logical_path, image):
+    value = _png_bytes(image, expected_size=(1080, 1350))
+    return _PreparedSlide(
+        layout, logical_path, value, hashlib.sha256(value).hexdigest()
+    )
+
+
+def _prepare_round_results_slides(content, logical_directory, crest_map):
+    prepared = []
+    profile = get_round_results_profile(CarouselSlideRole.COVER)
+    image, layout = compose_round_results_cover(content, profile)
+    prepared.append(_prepared(layout, logical_directory / "00-cover.png", image))
+
+    position = 1
+    profile = get_round_results_profile(CarouselSlideRole.SUMMARY)
+    image, layout = compose_round_results_summary(content, position, profile)
+    prepared.append(_prepared(layout, logical_directory / "01-summary.png", image))
+
+    pages = paginate_results(content.matches)
+    for page_number, results in enumerate(pages, start=1):
+        position += 1
+        profile = get_round_results_profile(CarouselSlideRole.RESULT_BOARD)
+        image, layout = compose_round_results_board(
+            content,
+            results,
+            position,
+            page_number,
+            len(pages),
+            profile,
+            crest_map,
+        )
+        prepared.append(
+            _prepared(
+                layout,
+                logical_directory / f"{position:02d}-results-{page_number}.png",
+                image,
+            )
+        )
+
+    position += 1
+    profile = get_round_results_profile(CarouselSlideRole.HIGHLIGHTS)
+    image, layout = compose_round_results_highlights(
+        content, position, profile, crest_map
+    )
+    prepared.append(
+        _prepared(layout, logical_directory / f"{position:02d}-highlights.png", image)
+    )
+
+    position += 1
+    profile = get_round_results_profile(CarouselSlideRole.CTA)
+    image, layout = compose_round_results_cta(content, position, profile)
+    prepared.append(
+        _prepared(layout, logical_directory / f"{position:02d}-cta.png", image)
+    )
+    return tuple(prepared)
+
+
+_ADAPTERS = (
+    CarouselFormatAdapter(
+        ContentItem.ContentType.WEEKEND_RADAR,
+        validate_weekend_radar_carousel,
+        CAROUSEL_PRESENTATION_PROFILES,
+        _weekend_provenance,
+        _prepare_weekend_slides,
+    ),
+    CarouselFormatAdapter(
+        ContentItem.ContentType.ROUND_IN_60,
+        validate_round_results_carousel,
+        ROUND_RESULTS_PRESENTATION_PROFILES,
+        _round_provenance,
+        _prepare_round_results_slides,
+        True,
+    ),
+)
+CAROUSEL_FORMAT_ADAPTERS = MappingProxyType(
+    {adapter.content_type: adapter for adapter in _ADAPTERS}
+)
+
+
+def get_carousel_format_adapter(content_type):
+    try:
+        return CAROUSEL_FORMAT_ADAPTERS[content_type]
+    except (KeyError, TypeError) as exc:
+        raise CarouselInputError(
+            f"Static carousels do not support content format {content_type!r}."
+        ) from exc
+
+
+def registered_carousel_formats():
+    return tuple(CAROUSEL_FORMAT_ADAPTERS)
+
+
+def _manifest_bytes(content, prepared, adapter):
     slides = []
     for slide in prepared:
         entry = {
@@ -365,9 +682,11 @@ def _manifest_bytes(content, prepared):
         if slide.layout.rank is not None:
             entry["rank"] = slide.layout.rank
             entry["match_id"] = slide.layout.match_id
+        if adapter.include_match_ids and slide.layout.match_ids:
+            entry["match_ids"] = list(slide.layout.match_ids)
         slides.append(entry)
     manifest = {
-        "carousel_format": ContentItem.ContentType.WEEKEND_RADAR,
+        "carousel_format": adapter.content_type,
         "content_item_id": content.content_item_id,
         "content_key": content.content_key,
         "renderer_name": RENDERER_NAME,
@@ -405,12 +724,19 @@ def _validate_existing_bytes(paths_and_values):
 
 
 def _result(render, *, root):
+    slide_rows = render.slides.prefetch_related("match_provenance").order_by(
+        "position", "id"
+    )
     slides = tuple(
         CarouselSlideResult(
             position=slide.position,
             role=CarouselSlideRole(slide.role),
             rank=slide.rank,
             match_id=slide.match_id,
+            match_ids=tuple(
+                row.match_id
+                for row in slide.match_provenance.all()
+            ) or ((slide.match_id,) if slide.match_id is not None else ()),
             path=_absolute_path(root, PurePosixPath(slide.artifact_path)),
             artifact_path=slide.artifact_path,
             width=slide.width,
@@ -420,7 +746,7 @@ def _result(render, *, root):
             file_size_bytes=slide.file_size_bytes,
             carousel_slide_render_id=slide.pk,
         )
-        for slide in render.slides.order_by("position", "id")
+        for slide in slide_rows
     )
     return CarouselRenderResult(
         content_key=render.content_item.content_key,
@@ -446,7 +772,7 @@ def render_carousel(
     artifact_directory=None,
     presentation_context=None,
 ):
-    """Render one persisted Weekend Radar as cover, ranked matches, CTA, manifest."""
+    """Render one persisted content item through the explicit carousel registry."""
 
     created_paths = []
     try:
@@ -466,18 +792,15 @@ def render_carousel(
         except ContentItem.DoesNotExist as exc:
             raise CarouselInputError("ContentItem is no longer persisted.") from exc
         context = presentation_context or RenderPresentationContext()
-        content = validate_weekend_radar_carousel(
+        adapter = get_carousel_format_adapter(stored_item.content_type)
+        content = adapter.validator(
             stored_item, presentation_context=context
         )
 
-        team_ids = tuple(
-            team_id
-            for fixture in content.matches
-            for team_id in (fixture.home_team_id, fixture.away_team_id)
-        )
+        team_ids = _team_ids(content)
         bundle = resolve_team_crest_set(team_ids, asset_root=asset_root)
         crest_map = dict(bundle.team_crests)
-        identity = _render_identity(stored_item, content, crest_map)
+        identity = _render_identity(stored_item, content, crest_map, adapter)
         logical_directory = _logical_directory(
             content.content_key, identity, artifact_directory
         )
@@ -485,12 +808,12 @@ def render_carousel(
         render_identity = hashlib.sha256(
             f"{identity}\0{manifest_logical_path.as_posix()}".encode("utf-8")
         ).hexdigest()
-        render_key = f"carousel:weekend_radar:{render_identity}"
+        render_key = f"carousel:{adapter.content_type}:{render_identity}"
 
         # All validation, asset resolution, composition and PNG decoding happen
         # before the first final artifact or database row is written.
-        prepared = _prepare_slides(content, logical_directory, crest_map)
-        manifest_value = _manifest_bytes(content, prepared)
+        prepared = adapter.prepare_slides(content, logical_directory, crest_map)
+        manifest_value = _manifest_bytes(content, prepared, adapter)
         manifest_sha256 = hashlib.sha256(manifest_value).hexdigest()
         root = Path(artifact_root or settings.BASE_DIR).resolve()
         final_values = tuple(
@@ -502,7 +825,7 @@ def render_carousel(
         stage_parent = _absolute_path(root, logical_directory).parent
         stage_parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(
-            prefix=".gc004-carousel-stage-", dir=stage_parent
+            prefix=".gc005-carousel-stage-", dir=stage_parent
         ) as stage_name:
             stage = Path(stage_name)
             staged = []
@@ -515,16 +838,18 @@ def render_carousel(
                 locked_item = ContentItem.objects.select_for_update().get(
                     pk=stored_item.pk
                 )
-                locked_content = validate_weekend_radar_carousel(
+                locked_adapter = get_carousel_format_adapter(locked_item.content_type)
+                locked_content = locked_adapter.validator(
                     locked_item, presentation_context=context
                 )
                 if (
-                    locked_item.structured_payload != stored_item.structured_payload
+                    locked_adapter != adapter
+                    or locked_item.structured_payload != stored_item.structured_payload
                     or locked_item.payload_version != stored_item.payload_version
                     or locked_content != content
                 ):
                     raise CarouselRenderError(
-                        "Weekend Radar content or provenance changed during rendering."
+                        "Carousel content or provenance changed during rendering."
                     )
 
                 for staged_path, (target, _value) in zip(staged, final_values):
@@ -536,7 +861,7 @@ def render_carousel(
 
                 metadata = {
                     "content_item": locked_item,
-                    "carousel_format": CarouselRender.CarouselFormat.WEEKEND_RADAR,
+                    "carousel_format": adapter.content_type,
                     "slide_count": len(prepared),
                     "manifest_path": manifest_logical_path.as_posix(),
                     "manifest_sha256": manifest_sha256,
@@ -550,7 +875,7 @@ def render_carousel(
                 )
                 expected_render = {
                     "content_item_id": locked_item.pk,
-                    "carousel_format": CarouselRender.CarouselFormat.WEEKEND_RADAR,
+                    "carousel_format": adapter.content_type,
                     "slide_count": len(prepared),
                     "manifest_path": manifest_logical_path.as_posix(),
                     "manifest_sha256": manifest_sha256,
@@ -587,8 +912,22 @@ def render_carousel(
                     )
                     expected_slides.append(values)
                 if created:
-                    for values in expected_slides:
-                        CarouselSlideRender.objects.create(**values)
+                    for prepared_slide, values in zip(prepared, expected_slides):
+                        slide_row = CarouselSlideRender.objects.create(**values)
+                        CarouselSlideMatchProvenance.objects.bulk_create(
+                            [
+                                CarouselSlideMatchProvenance(
+                                    slide=slide_row,
+                                    match_id=match_id,
+                                    position=position,
+                                )
+                                for position, match_id in enumerate(
+                                    prepared_slide.layout.match_ids
+                                    if adapter.include_match_ids
+                                    else ()
+                                )
+                            ]
+                        )
                 else:
                     actual = tuple(
                         (
@@ -623,6 +962,21 @@ def render_carousel(
                     if actual != expected:
                         raise CarouselRenderError(
                             "Existing carousel slide identity has conflicting metadata."
+                        )
+                    actual_match_ids = tuple(
+                        tuple(
+                            row.match_id
+                            for row in slide.match_provenance.order_by("position", "id")
+                        )
+                        for slide in render.slides.order_by("position", "id")
+                    )
+                    expected_match_ids = tuple(
+                        slide.layout.match_ids if adapter.include_match_ids else ()
+                        for slide in prepared
+                    )
+                    if actual_match_ids != expected_match_ids:
+                        raise CarouselRenderError(
+                            "Existing carousel slide provenance has conflicting metadata."
                         )
         created_paths.clear()
         return _result(render, root=root)
