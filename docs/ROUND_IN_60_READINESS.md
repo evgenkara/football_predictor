@@ -1,19 +1,19 @@
-# Round in 60 Data Readiness Audit
+# Round in 60 Data Readiness
 
 ## Executive decision
 
-**B — one small canonical football-data foundation task is required first.**
+**FC-007B.3B update — the canonical round-number foundation is implemented.**
 
-The current canonical database cannot deterministically answer “Which completed
-matches belong to tournament X, season Y, round Z?” `football.Match` has canonical
-tournament and season relations, kickoff, status, teams, and nullable scores, but it
-has no round, matchday, stage, phase, or week field. Neither the model nor any
-`football` migration provides an equivalent. Provider JSON is not a suitable query
-or public content contract.
+`football.Match.round_number` now provides nullable, provider-neutral ordinary
+round identity, backed by a `(tournament, season, round_number)` index. Canonical
+rows populated by supported normalization can deterministically answer “Which
+matches belong to tournament X, season Y, round Z?” without querying provider JSON.
+Historical rows were not backfilled by FC-007B.3B and therefore remain null unless
+they are collected or updated through a supported normalization path later.
 
-A result-only Round in 60 V1 becomes feasible after adding and normalizing one
-provider-neutral league round number. V1 can be restricted to an explicit allowlist
-of canonical `Tournament.id` values known by configuration to be ordinary domestic
+A result-only Round in 60 V1 can now proceed to the separately reviewed round
+completeness and facts service. V1 can be restricted to an explicit allowlist of
+canonical `Tournament.id` values known by configuration to be ordinary domestic
 leagues. That is an auditable restriction, but it is not a claim that the current
 `Tournament` schema classifies competitions.
 
@@ -31,17 +31,19 @@ another network request.
 Relevant evidence:
 
 - `football/models.py` defines the canonical entities and match indexes.
-- `football/migrations/0001_initial.py` through
-  `football/migrations/0007_rawmatchdata_normalization_attempts_and_more.py` contain
-  no round, competition-type, or standings schema.
+- `football/migrations/0008_match_round_number_and_more.py` adds only the nullable
+  canonical round field and its authorized composite index. There is still no
+  competition-type or standings schema.
 - `football/application/matches.py` owns public status normalization and deterministic
   kickoff ordering.
 - `football/services/collector.py`, `football/services/history.py`, and
   `football/services/tournament_history.py` persist SofaScore event status, current
-  scores, and full event/tournament/season JSON without normalizing a round.
+  scores, and full event/tournament/season JSON. No repository fixture proves a
+  stable, unambiguous SofaScore ordinary-round source, so these paths leave the
+  canonical field null.
 - `data_collector/api_football/global_collector.py` maps API-Football statuses and
-  persists canonical scores. It also stores a fixture envelope in `RawMatchData` and
-  a reduced full fixture block in `Match.raw_data`, but does not extract a round.
+  persists canonical scores. It now strictly normalizes supported API-Football
+  `league.round` labels into `Match.round_number` on create and refresh.
 - `predictions/models.py` and `predictions/services/snapshots.py` define immutable,
   provider-neutral probability snapshots and the mutable official-publication
   pointer.
@@ -50,8 +52,9 @@ Relevant evidence:
 - `tests/api/test_matches.py`, `tests/safe/test_prediction_snapshots.py`,
   `tests/safe/test_content_formats.py`, and
   `tests/safe/test_content_multi_match.py` exercise canonical status, scores,
-  pre-match probabilities, and provenance. No repository test or fixture establishes
-  canonical round semantics.
+  pre-match probabilities, and provenance. `tests/safe/test_round_number.py` and
+  `data_collector/tests/test_api_football_rounds.py` establish the canonical round
+  contract, model/index behavior, and offline API-Football create/refresh behavior.
 
 ## Current canonical data map
 
@@ -64,6 +67,7 @@ Relevant evidence:
 | `Match` | `start_timestamp` | `DateTimeField` | API-Football `fixture.date`; SofaScore `startTimestamp` | Canonical kickoff; collectors parse/store aware time | No | Field index plus three composite indexes |
 | `Match` | `status` | `CharField(max_length=50)` | API-Football status short code mapped by `STATUS_MAP`; SofaScore `event.status.type` stored directly | Mixed historical aliases, normalized on read by `normalize_public_status` | Database non-null; empty string allowed | No status index |
 | `Match` | `home_score`, `away_score` | `IntegerField` | API-Football `goals.home/away`; SofaScore `homeScore.current/awayScore.current` | Canonical score columns | Yes | None |
+| `Match` | `round_number` | `PositiveIntegerField` | Strict normalization of proven provider input; currently API-Football `league.round` | Ordinary numeric competition matchday/round only | Yes; null means unavailable, ambiguous, or unsupported | Composite `(tournament, season, round_number)` |
 | `Match` | `raw_data` | `JSONField` | Provider event/fixture copy | Provider-specific audit/convenience JSON, not a canonical field contract | Empty object allowed | None |
 | `Tournament` | `name`, `slug`, `country_code` | Text fields | Provider tournament/league data | Canonical presentation identity; no format/type semantics | Text may be blank except model validation for `name` | No type index because no type field exists |
 | `Season` | `name`, `tournament` | Text plus FK | Provider season data | Canonical season identity | Relation non-null | Automatic tournament FK index |
@@ -71,30 +75,30 @@ Relevant evidence:
 
 ### Round / matchday representation
 
-There is **no canonical representation** of round, matchday, fixture round, regular
-season round, stage, competition phase, or week on `Match`, `Season`, or
-`Tournament`.
+`Match.round_number` is the canonical representation of an ordinary numeric
+matchday/round. It intentionally does not represent a stage, phase, group, playoff,
+week, provider enum, or provider identity. Unsupported or ambiguous values remain
+null.
 
 `ApiFootballHistoricalCursor.phase` in `data_collector/models.py` means collector
 workflow state (`discovery`, `details`, `complete`). It is unrelated to a football
 competition phase and must never be used as one.
 
-The JSON fields on `Match`, `Tournament`, and `Season` are provider-specific. They
-are deliberately not treated as normalized round fields. No test fixture supplies a
-round example, so this audit does not assert a universal raw key or value shape that
-the repository itself does not validate.
+The JSON fields on `Match`, `Tournament`, and `Season` remain provider-specific and
+are not query contracts. Deterministic API-Football test fixtures establish only
+`Regular Season - N` and `Round N` as supported full-label shapes. No universal raw
+round shape is assumed.
 
 ## Primary query answer
 
-Current persisted canonical data can answer the tournament and season parts, and it
-can classify completed candidates by normalized status plus score presence. It
-cannot answer the round part. Filtering by dates, gaps between fixtures, or inferred
-team participation would be heuristic and would fail for split weekends, rescheduled
-fixtures, cups, playoffs, and postponed matches.
+For rows with a non-null canonical round number, persisted data can answer the
+tournament, season, and round parts and classify completed candidates by normalized
+status plus score presence. Null rows remain ineligible; date gaps and inferred team
+participation must never substitute for missing round identity.
 
-Therefore the primary question is answered **No**: the current canonical schema
-cannot deterministically identify all completed matches in league X, season Y,
-round Z.
+Therefore the schema can now deterministically select the persisted members of
+league X, season Y, round Z. A separate completeness service is still required to
+validate whether that persisted member set is suitable for facts-only generation.
 
 ## Competition type support
 
@@ -185,9 +189,8 @@ though canonical relationships themselves are required.
 
 ## Preferred bounded ORM query design
 
-No correct round query can be written against the current model. After adding the
-proposed `round_number`, the selection service should query **all** round members,
-not only finished matches, so it can determine the denominator and detect partial or
+The canonical selection service should query **all** round members, not only
+finished matches, so it can determine the denominator and detect partial or
 postponed rounds:
 
 ```python
@@ -210,11 +213,10 @@ queries. If an optional upset feature is requested, one additional bulk
 `PredictionPublication`/`PredictionSnapshot` query is expected; no single-match
 lookup loop is acceptable.
 
-Existing automatic FK indexes and `(tournament, season, start_timestamp)` help bound
-a tournament-season scan, but there is no round or status index. The foundation task
-should add `(tournament, season, round_number)`. A status index is not necessary for
-the intended small per-round result set unless query-plan evidence later establishes
-otherwise. Scores do not need indexes for this query.
+The implemented `(tournament, season, round_number)` composite index supports this
+lookup. A status index is not necessary for the intended small per-round result set
+unless query-plan evidence later establishes otherwise. Scores do not need indexes
+for this query.
 
 ## Round closure and postponed matches
 
@@ -243,8 +245,9 @@ editorially approved revised format must use an explicit new semantic version/ke
 silent regeneration would rewrite the historical story.
 
 This policy depends on the provider continuing to retain the match's normalized
-round membership when its kickoff changes. The proposed round foundation must test
-that behavior.
+round membership when its kickoff changes. The API-Football refresh path recomputes
+the same safe canonical round from the fixture label independently of kickoff, and a
+deterministic regression test covers a changed kickoff.
 
 ## Partial rounds
 
@@ -260,10 +263,8 @@ not provide.
 
 ## Stable round identity and content key
 
-Today, canonical `Tournament.id` and `Season.id` are available; no canonical round
-value exists, so a complete stable key cannot yet be formed.
-
-After the proposed foundation, the exact V1 key should be:
+Canonical `Tournament.id`, `Season.id`, and `Match.round_number` are now available.
+The exact V1 key should be:
 
 ```text
 round-in-60:t<tournament-id>:s<season-id>:r<round-number>:v1
@@ -428,8 +429,8 @@ make table-motion claims.
 | Canonical teams and kickoff | GREEN | Required relations/timestamp exist and relationships can be eager-loaded |
 | Canonical result scores | YELLOW | Direct canonical columns exist but are nullable and have no period/shootout breakdown |
 | Completed-match classification | YELLOW | Shared alias normalizer exists; stored status is free text and must be paired with both scores |
-| Round/matchday identity | RED | No canonical field or migration |
-| Complete-round membership/denominator | RED | Impossible without round identity |
+| Round/matchday identity | GREEN | Nullable canonical field, strict normalizer, migration, and composite lookup index implemented |
+| Complete-round membership/denominator | YELLOW | Canonical membership is queryable; completeness policy/service remains to be implemented |
 | Domestic-league restriction from persisted type | RED | No canonical competition type/stage fields |
 | Domestic-league restriction by configured canonical allowlist | GREEN | Deterministic and provider-neutral, but operationally curated |
 | Multi-match ordered provenance | GREEN | FC-007B.1 is sufficient |
@@ -439,9 +440,9 @@ make table-motion claims.
 | Result-only Round in 60 after round foundation | GREEN | Existing query, content, and provenance boundaries can support it |
 | Full concept including Table Impact | RED | Requires a separate standings foundation |
 
-## Smallest round schema gap
+## Implemented canonical round foundation
 
-The smallest provider-neutral V1 change is:
+FC-007B.3B implemented the smallest provider-neutral V1 change:
 
 ```text
 Model: football.Match
@@ -455,19 +456,22 @@ The field must contain only the normalized integer, never an API-Football label,
 fixture ID, SofaScore ID, or opaque provider token. Null means unavailable,
 ambiguous, or unsupported; null rows are ineligible.
 
-The future normalization task should map explicitly validated provider round data.
-For API-Football, the stored fixture envelope preserves the provider `league` block,
-so a validated `league.round` value, when present, is the natural input. Labels such
-as an ordinary regular-season round must be parsed to an unambiguous positive
-integer; cup/group/playoff labels must not be guessed into this V1 field. The current
-repository does not include a fixture test proving all raw shapes. The foundation
-must add representative deterministic fixtures for every supported provider before
-backfill or collection changes are authorized.
+`normalize_round_number(label)` uses full-string, case-sensitive patterns and
+returns `int | None` without guessing. Supported labels are `Regular Season - N`
+and `Round N`, where `N` is a positive base-10 integer within the canonical database
+field range. API-Football normalization passes `league.round` through this contract.
+
+Examples accepted by deterministic fixtures are `Regular Season - 1`,
+`Regular Season - 7`, `Regular Season - 38`, and `Round 5`. Empty or malformed
+values and labels such as `Final`, `Semi-finals`, `Quarter-finals`, `Playoffs`,
+`Group A - 3`, `Championship Round`, `Knockout Stage`, and `unknown` normalize to
+null. The parser does not use a “last integer wins” rule.
 
 SofaScore collectors preserve the full event JSON but do not currently assert or
-extract a round key. Its exact raw source contract must likewise be established with
-repository fixtures before normalization. The content layer must never read either
-provider JSON path.
+extract a proven ordinary-round key. Its exact raw source contract must be
+established with deterministic repository fixtures before normalization, so
+FC-007B.3B leaves SofaScore-origin round values null. The content layer must never
+read either provider JSON path.
 
 This single integer is intentionally narrow. It supports allowlisted ordinary
 league matchdays. If split stages, duplicate round numbers within a season, groups,
@@ -477,44 +481,37 @@ overloading `round_number`.
 ## Raw data and normalization evidence
 
 API-Football discovery passes each fixture row to `_upsert_fixture`. Canonical create
-and refresh copy status and `goals.home/away`. `_base_fixture` retains every top-level
+and refresh copy status and `goals.home/away` and now set `round_number` from a
+strictly parsed `league.round`. `_base_fixture` continues to retain every top-level
 fixture-row member except detailed event/lineup/statistics/player arrays in
-`Match.raw_data["api_football"]`. Detail collection stores the same base fixture in
-the `RawMatchData` fixture envelope at `data.response[0]`. Therefore useful provider
-round metadata may already be retained inside the provider `league` block, but it is
-not canonical, indexed, validated, or guaranteed by a repository fixture.
+`Match.raw_data["api_football"]`; raw responses are unchanged.
 
 SofaScore normalization similarly persists full event JSON to `Match.raw_data` and
 `RawMatchData` while promoting only selected identity, kickoff, status, and score
-facts. No inspected normalizer promotes round, matchday, stage, competition type, or
-standings.
+facts. It deliberately leaves `round_number` null because no inspected repository
+fixture establishes an unambiguous ordinary-round source contract.
 
-Round in 60 must query only the future canonical `round_number` and canonical match
+Round in 60 must query only canonical `round_number` and canonical match
 facts. Any raw-to-canonical extraction or historical backfill belongs in `football`
 normalization/`data_collector`, with no provider access from `content_engine`.
 
 ## Recommended implementation sequence
 
-1. **FC round foundation audit fixtures:** add deterministic saved provider payload
-   fixtures that prove supported round shapes and document ambiguity behavior. Do
-   not call live providers.
-2. **Authorized canonical schema task:** add nullable `Match.round_number` and the
-   `(tournament, season, round_number)` index; create but do not automatically apply
-   the reported migration.
-3. **Authorized normalization/backfill design:** populate the field through provider
-   adapters, preserve raw responses, reject ambiguous/non-league labels, and verify
-   postponed/rescheduled fixtures retain membership. Any historical backfill must be
-   separately reviewed for database safety.
-4. **Readiness/data-quality audit:** without mutating data, measure nulls,
-   tournament-season consistency, duplicate team appearances, round sizes, statuses,
-   and score completeness for explicitly targeted canonical tournaments.
-5. **Result-only Round in 60 implementation:** use the configured canonical league
+1. **FC-007B.3B canonical round foundation — complete:** nullable field, strict
+   parser, API-Football create/refresh population, composite index, deterministic
+   fixtures, and schema migration. No historical backfill was performed.
+2. **FC-007B.3C — Round Completeness + Facts Service:** validate canonical
+   tournament-season membership, duplicate team appearances, round sizes, statuses,
+   score completeness, and deterministic fact construction.
+3. **Separately authorized historical population:** only after a reviewed data plan;
+   do not infer missing values or scan/backfill production data implicitly.
+4. **Result-only Round in 60 implementation:** use the configured canonical league
    allowlist, one bounded all-members query, the closure policy above, kickoff/ID
    ordering, Match-only provenance, and fact-safe score stories. Omit Table Impact
    and optional upset from the minimum version.
-6. **Optional upset enhancement:** preselect and pin consistently eligible pre-match
+5. **Optional upset enhancement:** preselect and pin consistently eligible pre-match
    snapshots before using the exact formula above; omit when comparison coverage is
    insufficient.
-7. **Separate standings foundation:** design and implement canonical effective-dated
+6. **Separate standings foundation:** design and implement canonical effective-dated
    standings before adding Table Impact or League Pulse. This is not part of the
    small round foundation or the result-only V1.

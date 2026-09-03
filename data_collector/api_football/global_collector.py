@@ -25,6 +25,9 @@ from football.models import (
     ExternalSeasonId,
     ExternalMatchId,
 )
+from football.services.rounds import (
+    normalize_round_number,
+)
 
 
 PROVIDER = ExternalProvider.API_FOOTBALL
@@ -924,6 +927,12 @@ class GlobalApiFootballCollector:
                 goals.get("away")
             ),
 
+            round_number=(
+                normalize_round_number(
+                    league_data.get("round")
+                )
+            ),
+
             raw_data={
                 "api_football":
                     self._base_fixture(
@@ -976,6 +985,15 @@ class GlobalApiFootballCollector:
             goals.get("away")
         )
 
+        match.round_number = (
+            normalize_round_number(
+                (
+                    row.get("league")
+                    or {}
+                ).get("round")
+            )
+        )
+
         # Preserve canonical SofaScore timestamps.
         # We already discovered a real 1-hour
         # API-Football DST discrepancy in LaLiga.
@@ -1017,6 +1035,7 @@ class GlobalApiFootballCollector:
                 "status",
                 "home_score",
                 "away_score",
+                "round_number",
                 "start_timestamp",
                 "raw_data",
                 "updated_at",

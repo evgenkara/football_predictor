@@ -136,7 +136,9 @@ The canonical football domain owns teams, tournaments, seasons, matches,
 external-provider identity mappings, provider-response audit data such as
 `RawMatchData`, normalization, and reusable football feature services.
 Canonical relationships and raw-source traceability belong here rather than in
-presentation code.
+presentation code. `Match.round_number` is the nullable provider-neutral ordinary
+round/matchday number; ambiguous stages and unsupported provider labels remain null
+and provider-specific round text remains raw data rather than a canonical value.
 
 ### `data_collector`
 

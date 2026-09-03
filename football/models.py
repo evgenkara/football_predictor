@@ -151,6 +151,15 @@ class Match(TimeStampedModel):
         blank=True,
     )
 
+    round_number = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Normalized ordinary competition round number; "
+            "null when unavailable or ambiguous."
+        ),
+    )
+
     raw_data = models.JSONField(
         default=dict,
         blank=True,
@@ -175,6 +184,13 @@ class Match(TimeStampedModel):
                     "tournament",
                     "season",
                     "start_timestamp",
+                ]
+            ),
+            models.Index(
+                fields=[
+                    "tournament",
+                    "season",
+                    "round_number",
                 ]
             ),
         ]
