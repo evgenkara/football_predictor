@@ -1,6 +1,6 @@
 # Magicscore Show Identity System
 
-## One brand, four shows
+## One brand, five shows
 
 FC-007A.1 adds an immutable presentation registry keyed by canonical content format.
 It does not add format-specific rendering engines:
@@ -51,6 +51,12 @@ FFmpeg filter supplied by content payloads.
   clean technical/data stock-music slot. It is not presented as a probability screen.
 - Post-match Review uses graphite, cream, crimson, scoreboard bands, restrained
   outcome accents, heavier result wipes, and a darker sports-recap/newsroom slot.
+- Weekend Radar is a football TV guide/event poster: deep forest and dark teal
+  schedule surfaces, bright chartreuse, warm ivory, and electric orange. Its
+  procedural calendar grid, date blocks, ticket-strip stack, and
+  `fixture_card_stack` motion make the #5 → #1 listing continuous rather than five
+  Prediction videos joined together. The #1 card receives the strongest orange
+  rank treatment and a distinct top-fixture label.
 
 No crest pixels are recolored and themes are not derived from crest colors.
 
@@ -80,7 +86,7 @@ is absent.
 
 ## Local ingestion slots
 
-The human reviewer supplies four different audio files and completes
+The human reviewer supplies distinct audio files and completes
 `content_engine/assets/stock_music_manifest.example.json`. The production manifest
 is placed at `artifacts/content/music/approved/manifest.json` by default, with files
 at the safe relative paths declared inside it. Required keys are:
@@ -91,6 +97,13 @@ at the safe relative paths declared inside it. Required keys are:
 | `match_preview` | `match-preview-stock-v1` | cinematic football anticipation |
 | `stat_battle` | `stat-battle-stock-v1` | clean technical/data groove |
 | `post_match_recap` | `post-match-stock-v1` | sports recap/newsroom, darker beat |
+| `weekend_radar` | `weekend-radar-stock-v1` | upbeat sports guide, weekend anticipation, energetic but not cinematic trailer, 100–110 BPM |
+
+The unpopulated Weekend Radar path is
+`artifacts/content/music/stock/weekend-radar-track.mp3`. Production resolution
+fails closed until a human reviews the license and track, fills the manifest entry,
+and marks it approved. Prototype FakeTTS rendering may explicitly opt into the
+existing procedural non-production bed; it never becomes a production fallback.
 
 Every entry must include the exact track page (not a search page), exact creator and
 title displayed there, provider, current license name and license page, local

@@ -406,6 +406,70 @@ def build_post_match_review_narration_plan(
     return _finish_plan(cues, timeline)
 
 
+_RANK_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}
+
+
+def _weekend_kickoff_phrase(iso_timestamp, timezone_name):
+    try:
+        value = datetime.fromisoformat(iso_timestamp.replace("Z", "+00:00"))
+        local = value.astimezone(ZoneInfo(timezone_name))
+    except (ValueError, ZoneInfoNotFoundError) as exc:
+        raise NarrationError("Weekend Radar kickoff is invalid.") from exc
+    if local.hour < 12:
+        period = "morning"
+    elif local.hour < 17:
+        period = "afternoon"
+    else:
+        period = "evening"
+    return f"{local:%A} {period}"
+
+
+def build_weekend_radar_narration_plan(
+    content_item, render_content, timeline, *, presentation_timezone="UTC"
+):
+    payload, _sections = _validate_narration_input(content_item)
+    scenes = {scene.key: scene for scene in timeline.scenes}
+    data = render_content.format_data
+    cues = [
+        _cue(
+            scenes["weekend-intro"],
+            "weekend-intro",
+            f"{len(data.matches)} matches to watch this weekend.",
+            head_ms=100,
+            tail_ms=100,
+            caption_text=f"{len(data.matches)} MATCHES TO WATCH",
+        )
+    ]
+    for fixture in reversed(data.matches):
+        rank_word = _RANK_WORDS[fixture.rank]
+        prefix = "For our number one match" if fixture.rank == 1 else f"At number {rank_word}"
+        text = (
+            f"{prefix}, {fixture.home_team} face {fixture.away_team}, "
+            f"{_weekend_kickoff_phrase(fixture.kickoff_at, data.timezone)}."
+        )
+        if fixture.rank <= 3 and fixture.signal_label is not None:
+            text += (
+                f" Magicscore has {fixture.signal_label} at "
+                f"{percentage_speech(fixture.signal_probability)}."
+            )
+        caption = (
+            f"#{fixture.rank} {fixture.home_team} vs {fixture.away_team}. "
+            f"{fixture.kickoff_display}."
+        )
+        cues.append(
+            _cue(
+                scenes[f"weekend-match-{fixture.rank}"],
+                f"weekend-match-{fixture.rank}",
+                text,
+                head_ms=100,
+                tail_ms=100,
+                caption_text=caption,
+            )
+        )
+    cues.append(_cta_cue(payload, scenes))
+    return _finish_plan(cues, timeline)
+
+
 def build_narration_plan(
     content_item, render_content, timeline, *, presentation_timezone="UTC"
 ):

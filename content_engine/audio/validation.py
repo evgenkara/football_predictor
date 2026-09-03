@@ -24,6 +24,7 @@ def resolve_source_render(content_item, source_render, *, artifact_root, ffprobe
     if source_render.renderer_name != "magicscore_vertical" or source_render.renderer_version not in {
         "fc005c.v1",
         "fc007a1.visual.v1",
+        "fc007b2.visual.v1",
     }:
         raise AudioRenderValidationError("Source render must be a supported Magicscore visual baseline.")
     root = Path(artifact_root).resolve()

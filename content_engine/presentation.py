@@ -228,6 +228,26 @@ _PROFILES = (
         MotionProfile("scoreboard_snap", "result_wipe", "final_whistle_ripple", 1.010, 0.46, 1.18, 0.72, 0.12, 0.30, 0.30, 1),
         MusicTheme("dark_sports_recap", "sports recap / newsroom / darker beat", "post-match-stock-v1", 85, 95, "medium", 0.19, 0.30, 420, 1100),
     ),
+    FormatPresentationProfile(
+        "weekend_radar",
+        VisualTheme(
+            "weekend_guide", "weekend_schedule_grid", "fixture_ticket",
+            (7, 31, 30), (10, 47, 43), (14, 57, 51), (22, 76, 65),
+            (190, 239, 48), (244, 235, 205), (255, 119, 37),
+            (248, 247, 237), (207, 218, 202), (61, 108, 91),
+            (190, 239, 48), (255, 119, 37), (76, 190, 116), (230, 74, 62),
+            (220, 255, 112), (2, 13, 13),
+        ),
+        MotionProfile(
+            "fixture_card_stack", "fixture_stack", "calendar_lock",
+            1.008, 0.40, 1.05, 0.70, 0.30, 0.28, 0.24, 1,
+        ),
+        MusicTheme(
+            "weekend_anticipation", "upbeat sports guide / weekend anticipation",
+            "weekend-radar-stock-v1", 100, 110, "medium-high",
+            0.18, 0.31, 380, 900,
+        ),
+    ),
 )
 
 

@@ -130,6 +130,7 @@ class FrameRenderer:
             "stadium_floodlights": self._build_stadium_background,
             "analytical_split_grid": self._build_analytical_background,
             "graphite_scoreboard": self._build_scoreboard_background,
+            "weekend_schedule_grid": self._build_weekend_background,
         }
         return builders[self.presentation_profile.visual.background_style]()
 
@@ -180,6 +181,26 @@ class FrameRenderer:
             draw.rectangle((0, y, FRAME_WIDTH, y + 3), fill=self.colors.line)
         draw.rectangle((0, 1320, FRAME_WIDTH, 1510), fill=self.colors.background)
         draw.rectangle((0, 1320, 18, 1510), fill=self.colors.negative)
+        return image
+
+    def _build_weekend_background(self):
+        image, draw = self._gradient()
+        for x in range(54, FRAME_WIDTH, 108):
+            draw.line((x, 170, x, 1770), fill=self.colors.line, width=2)
+        for y in range(210, 1770, 120):
+            draw.line((38, y, FRAME_WIDTH - 38, y), fill=self.colors.line, width=2)
+        for index, label in enumerate(("FRI", "SAT", "SUN")):
+            left = 68 + index * 326
+            draw.rounded_rectangle(
+                (left, 170, left + 270, 250), radius=18,
+                fill=self.colors.surface_alt,
+            )
+            font = self._font(28)
+            width = draw.textlength(label, font=font)
+            draw.text(
+                (left + (270 - width) / 2, 190), label, font=font,
+                fill=self.colors.secondary,
+            )
         return image
 
     def _build_ambient_layer(self):
@@ -284,6 +305,63 @@ class FrameRenderer:
                 source.load()
                 self._crest_images[role] = source.convert("RGBA")
         return self._crest_images[role]
+
+    def _team_crest_source(self, team_id):
+        if self.assets is None:
+            return None
+        key = f"team:{team_id}"
+        if key not in self._crest_images:
+            assets = dict(self.assets.team_crests)
+            asset = assets.get(team_id)
+            if asset is None:
+                raise ValueError("Weekend Radar crest bundle is incomplete.")
+            with Image.open(asset.path) as source:
+                source.load()
+                self._crest_images[key] = source.convert("RGBA")
+        return self._crest_images[key]
+
+    def _draw_team_crest(
+        self, layer, draw, team_id, bounds, progress, effects, *, opacity=1.0
+    ):
+        source = self._team_crest_source(team_id)
+        if source is None:
+            return
+        progress = max(0.0, min(1.0, float(progress)))
+        scale = 0.86 + 0.14 * progress
+        inset_x = round(bounds.width * (1 - scale) / 2)
+        inset_y = round(bounds.height * (1 - scale) / 2)
+        target = Bounds(
+            bounds.left + inset_x,
+            bounds.top + inset_y + round((1 - progress) * 20),
+            bounds.right - inset_x,
+            bounds.bottom - inset_y + round((1 - progress) * 20),
+        )
+        draw.rounded_rectangle(
+            (target.left - 12, target.top - 12, target.right + 12, target.bottom + 12),
+            radius=26,
+            fill=_rgba(self.colors.surface_alt, opacity * progress * 0.95),
+            outline=_rgba(self.colors.line, opacity * progress),
+            width=2,
+        )
+        size = contained_size(source.size, target)
+        variant_key = (f"team:{team_id}", size)
+        if variant_key not in self._crest_variants:
+            self._crest_variants[variant_key] = source.resize(
+                size, Image.Resampling.LANCZOS
+            )
+        crest = self._crest_variants[variant_key].copy()
+        crest.putalpha(
+            crest.getchannel("A").point(
+                lambda value: round(value * opacity * progress)
+            )
+        )
+        layer.alpha_composite(
+            crest,
+            (
+                target.left + (target.width - size[0]) // 2,
+                target.top + (target.height - size[1]) // 2,
+            ),
+        )
 
     def _draw_crest(self, layer, draw, role, bounds, progress, effects, *, opacity=1.0):
         source = self._crest_source(role)
@@ -850,6 +928,128 @@ class FrameRenderer:
                 dy=state.translate_y + text_y,
             )
 
+    def _draw_weekend_intro(self, draw, scene, state):
+        self._eyebrow(draw, scene, state)
+        for index in range(3):
+            y = 480 + index * 310 + round((1 - state.primary_progress) * 60)
+            inset = index * 34
+            draw.rounded_rectangle(
+                (SIDE_SAFE + 80 + inset, y, FRAME_WIDTH - SIDE_SAFE - 80 - inset, y + 230),
+                radius=24,
+                fill=_rgba(self.colors.surface_alt, state.opacity * (0.42 + index * 0.12)),
+                outline=_rgba(self.colors.line, state.opacity * 0.8),
+                width=3,
+            )
+        headline = self._fit(
+            scene, "weekend-intro", scene.headline,
+            Bounds(SIDE_SAFE + 130, 570, FRAME_WIDTH - SIDE_SAFE - 130, 1120),
+            max_size=106, min_size=48, max_lines=3, spacing=24,
+        )
+        self._draw_centered(
+            draw, headline, self.colors.text_primary,
+            opacity=state.opacity * state.secondary_progress,
+            dy=state.translate_y,
+            spacing=24,
+        )
+        footer = self._fit(
+            scene, "weekend-days", scene.body,
+            Bounds(SIDE_SAFE + 170, 1260, FRAME_WIDTH - SIDE_SAFE - 170, 1390),
+            max_size=40, min_size=28, max_lines=1,
+        )
+        self._draw_centered(
+            draw, footer, self.colors.secondary,
+            opacity=state.opacity * state.body_progress,
+        )
+
+    def _draw_weekend_fixture(self, layer, draw, scene, state):
+        self._eyebrow(draw, scene, state)
+        rank = scene.rank
+        rank_color = self.colors.accent if rank == 1 else self.colors.primary
+        # Recurring ticket strips create one continuous countdown rather than
+        # five isolated prediction layouts.
+        for index in range(3):
+            offset = (2 - index) * 24 + round((1 - state.primary_progress) * 70)
+            draw.rounded_rectangle(
+                (SIDE_SAFE + 62 + offset, 350 - offset, FRAME_WIDTH - SIDE_SAFE - 62 + offset, 1450 - offset),
+                radius=28,
+                fill=_rgba(self.colors.surface_alt, state.opacity * (0.22 + index * 0.13)),
+                outline=_rgba(self.colors.line, state.opacity * 0.52),
+                width=2,
+            )
+        rank_font = self._font(164 if rank == 1 else 142)
+        rank_text = f"#{rank}"
+        draw.text(
+            (SIDE_SAFE + 92, 330 + state.translate_y),
+            rank_text,
+            font=rank_font,
+            fill=_rgba(rank_color, state.opacity * state.primary_progress),
+        )
+        if rank == 1:
+            draw.rounded_rectangle(
+                (FRAME_WIDTH - SIDE_SAFE - 315, 380, FRAME_WIDTH - SIDE_SAFE - 85, 438),
+                radius=18,
+                fill=_rgba(self.colors.accent, state.opacity * state.accent_progress),
+            )
+            label_font = self._font(25)
+            draw.text(
+                (FRAME_WIDTH - SIDE_SAFE - 274, 394), "TOP FIXTURE",
+                font=label_font, fill=_rgba(self.colors.background, state.opacity),
+            )
+        crest_top = 625
+        self._draw_team_crest(
+            layer, draw, scene.home_team_id, Bounds(142, crest_top, 362, crest_top + 220),
+            state.secondary_progress, state.effects, opacity=state.opacity,
+        )
+        self._draw_team_crest(
+            layer, draw, scene.away_team_id, Bounds(718, crest_top, 938, crest_top + 220),
+            state.secondary_progress, state.effects, opacity=state.opacity,
+        )
+        home, away = scene.headline.splitlines()
+        for role, name, bounds in (
+            ("weekend-home", home, Bounds(92, 875, 465, 1050)),
+            ("weekend-away", away, Bounds(615, 875, 988, 1050)),
+        ):
+            fitted = self._fit(
+                scene, role, name, bounds,
+                max_size=52, min_size=27, max_lines=3, spacing=9,
+            )
+            self._draw_centered(
+                draw, fitted, self.colors.text_primary,
+                opacity=state.opacity * state.body_progress, spacing=9,
+            )
+        vs_font = self._font(31)
+        draw.text(
+            (520, 918), "VS", font=vs_font,
+            fill=_rgba(self.colors.text_secondary, state.opacity * state.body_progress),
+        )
+        kickoff = self._fit(
+            scene, "weekend-kickoff", scene.body,
+            Bounds(SIDE_SAFE + 140, 1090, FRAME_WIDTH - SIDE_SAFE - 140, 1190),
+            max_size=38, min_size=26, max_lines=2,
+        )
+        self._draw_centered(
+            draw, kickoff, self.colors.secondary,
+            opacity=state.opacity * state.accent_progress,
+        )
+        if scene.signal_label is not None:
+            signal = f"{scene.signal_label}  •  {probability_percentage(scene.probability)}%"
+            draw.rounded_rectangle(
+                (SIDE_SAFE + 150, 1250, FRAME_WIDTH - SIDE_SAFE - 150, 1350),
+                radius=28,
+                fill=_rgba(rank_color, state.opacity * 0.18),
+                outline=_rgba(rank_color, state.opacity * 0.82),
+                width=3,
+            )
+            fitted = self._fit(
+                scene, "weekend-signal", signal,
+                Bounds(SIDE_SAFE + 175, 1260, FRAME_WIDTH - SIDE_SAFE - 175, 1340),
+                max_size=33, min_size=23, max_lines=2, spacing=7,
+            )
+            self._draw_centered(
+                draw, fitted, self.colors.text_primary,
+                opacity=state.opacity * state.body_progress, spacing=7,
+            )
+
     def render(self, scene, state, output_path):
         image = self._compose_background(state)
         surface_layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
@@ -881,6 +1081,10 @@ class FrameRenderer:
             self._draw_final_score(content_layer, draw, scene, state)
         elif scene.scene_type == SceneType.REVIEW_SIGNAL:
             self._draw_review_signal(content_layer, draw, scene, state)
+        elif scene.scene_type == SceneType.WEEKEND_INTRO:
+            self._draw_weekend_intro(draw, scene, state)
+        elif scene.scene_type == SceneType.WEEKEND_FIXTURE:
+            self._draw_weekend_fixture(content_layer, draw, scene, state)
         elif scene.scene_type == SceneType.CTA:
             self._draw_context_or_cta(draw, scene, state, cta=True)
         else:

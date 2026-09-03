@@ -25,7 +25,7 @@ unless a local schema-free manifest pins an approved Pixabay/Mixkit file, its so
 and license pages, acquisition date, exact SHA, media metadata, and intended format.
 Rendering makes no download or external request. The procedural backend is retained
 only for explicitly marked prototype/tests and is never a production fallback.
-The audiovisual renderer version is `fc007a1.av.v1`. See
+The audiovisual renderer version is `fc007b2.av.v1`. See
 [Content Presentation](CONTENT_PRESENTATION.md).
 
 ## FC-006B neural production candidate
@@ -214,7 +214,8 @@ sidecar remains as a Git-ignored operational debugging artifact.
 
 The caller supplies the exact source `ContentRender`; FC-006 never chooses an
 arbitrary latest file. Validation requires SUCCEEDED status, the same ContentItem,
-`magicscore_vertical/fc007a1.visual.v1` (with historical `fc005c.v1` compatibility),
+`magicscore_vertical/fc007b2.visual.v1` (with historical `fc005c.v1` and
+`fc007a1.visual.v1` compatibility),
 a safe existing local file, matching SHA-256,
 1080x1920 H.264/yuv420p at 30 fps, positive matching duration, and no audio stream.
 
@@ -241,7 +242,7 @@ All are Git-ignored.
 ## Lifecycle, failure, and retry
 
 Every FC-007A.1 attempt is a new `ContentRender` with
-`magicscore_vertical/fc007a1.av.v1`. Historical FC-006B attempts retain
+`magicscore_vertical/fc007b2.av.v1`. Historical FC-006B/FC-007A.1 attempts retain
 `fc006b.v1`. QUEUED advances to RENDERING and then SUCCEEDED or FAILED. Success
 persists only validated final-media metadata and streaming SHA-256.
 The `ContentItem` remains RENDERED throughout. No `PublicationJob` is created.

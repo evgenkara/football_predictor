@@ -64,3 +64,62 @@ def resolve_team_crests(*, home_team_id, away_team_id, asset_root=None):
             assets.get(away_team_id), role="away", asset_root=asset_root
         ),
     )
+
+
+def resolve_team_crest_set(team_ids, *, asset_root=None):
+    """Resolve a bounded canonical team set with one metadata query."""
+
+    normalized = tuple(dict.fromkeys(team_ids))
+    if (
+        not normalized
+        or len(normalized) > 10
+        or any(
+            isinstance(team_id, bool)
+            or not isinstance(team_id, int)
+            or team_id <= 0
+            for team_id in normalized
+        )
+    ):
+        raise MissingTeamCrest("One to ten canonical team IDs are required.")
+    assets = {
+        asset.team_id: asset
+        for asset in TeamCrestAsset.objects.filter(team_id__in=normalized)
+    }
+    verified = tuple(
+        (
+            team_id,
+            _verified_crest(
+                assets.get(team_id),
+                role=f"team {team_id}",
+                asset_root=asset_root,
+            ),
+        )
+        for team_id in normalized
+    )
+    first = verified[0][1]
+    second = verified[1][1] if len(verified) > 1 else first
+    return RenderAssetBundle(first, second, verified)
+
+
+def verified_team_crest_ids(team_ids, *, asset_root=None):
+    """Return IDs whose approved crest files pass the production checks."""
+
+    normalized = tuple(dict.fromkeys(team_ids))
+    if len(normalized) > 100:
+        raise MissingTeamCrest("Crest eligibility checks must remain bounded.")
+    assets = {
+        asset.team_id: asset
+        for asset in TeamCrestAsset.objects.filter(team_id__in=normalized)
+    }
+    verified = set()
+    for team_id in normalized:
+        try:
+            _verified_crest(
+                assets.get(team_id),
+                role=f"team {team_id}",
+                asset_root=asset_root,
+            )
+        except MissingTeamCrest:
+            continue
+        verified.add(team_id)
+    return frozenset(verified)

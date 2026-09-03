@@ -11,6 +11,7 @@ class OpportunityContentType(str, Enum):
     PREDICTION_OF_DAY = "prediction_of_day"
     STAT_BATTLE = "stat_battle"
     POST_MATCH_REVIEW = "post_match_recap"
+    WEEKEND_RADAR = "weekend_radar"
 
 
 def _validate_unit_interval(value, field_name):

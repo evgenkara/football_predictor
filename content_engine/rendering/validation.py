@@ -48,6 +48,44 @@ def _optional_team_id(value, name):
     return value
 
 
+def _validate_weekend_radar_provenance(content_item, format_data):
+    """Cross-check presentation JSON against authoritative ordered relations."""
+
+    from content_engine.services.provenance import ordered_match_provenance
+
+    rows = tuple(ordered_match_provenance(content_item))
+    fixtures = format_data.matches
+    if len(rows) != len(fixtures):
+        raise RenderInputError(
+            "Weekend Radar payload and relational provenance counts differ."
+        )
+    for position, (row, fixture) in enumerate(zip(rows, fixtures)):
+        expected_snapshot_id = fixture.prediction_snapshot_id
+        if (
+            row.position != position
+            or fixture.rank != position + 1
+            or row.match_id != fixture.match_id
+            or row.prediction_snapshot_id != expected_snapshot_id
+        ):
+            raise RenderInputError(
+                "Weekend Radar payload order or source identity differs from provenance."
+            )
+        if (
+            row.match.home_team_id != fixture.home_team_id
+            or row.match.away_team_id != fixture.away_team_id
+        ):
+            raise RenderInputError(
+                "Weekend Radar payload team identity differs from provenance."
+            )
+        if row.prediction_snapshot is not None and (
+            row.prediction_snapshot.match_id != row.match_id
+            or row.prediction_snapshot.created_at >= row.match.start_timestamp
+        ):
+            raise RenderInputError(
+                "Weekend Radar pinned snapshot is not valid before kickoff."
+            )
+
+
 def validate_content_item(content_item, *, presentation_context=None, allowed_statuses=None):
     """Return only the presentation data needed downstream by the renderer."""
 
@@ -161,6 +199,9 @@ def validate_content_item(content_item, *, presentation_context=None, allowed_st
         )
     except (UnsupportedContentFormat, ValueError) as exc:
         raise RenderInputError(str(exc)) from exc
+
+    if content_type == ContentItem.ContentType.WEEKEND_RADAR:
+        _validate_weekend_radar_provenance(content_item, format_data)
 
     return RenderContent(
         content_type=content_type,

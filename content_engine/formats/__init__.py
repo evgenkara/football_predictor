@@ -1,4 +1,4 @@
-"""Explicit single-match content-format registry."""
+"""Explicit shared content-format registry."""
 
 from content_engine.formats.base import ContentFormatDefinition
 from content_engine.formats.registry import (

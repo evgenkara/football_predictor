@@ -16,6 +16,8 @@ class SceneType(str, Enum):
     STAT_COMPARISON = "stat_comparison"
     FINAL_SCORE = "final_score"
     REVIEW_SIGNAL = "review_signal"
+    WEEKEND_INTRO = "weekend_intro"
+    WEEKEND_FIXTURE = "weekend_fixture"
     CTA = "cta"
 
 
@@ -76,6 +78,31 @@ class RenderPostMatchReview:
 
 
 @dataclass(frozen=True, slots=True)
+class RenderWeekendFixture:
+    rank: int
+    match_id: int
+    home_team_id: int
+    away_team_id: int
+    home_team: str
+    away_team: str
+    tournament: str
+    kickoff_at: str
+    kickoff_display: str
+    prediction_snapshot_id: int | None
+    signal_market: str | None = None
+    signal_label: str | None = None
+    signal_probability: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RenderWeekendRadar:
+    timezone: str
+    weekend_start: str
+    weekend_end: str
+    matches: tuple[RenderWeekendFixture, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class RenderContent:
     content_type: str
     title: str
@@ -109,6 +136,10 @@ class Scene:
     away_score: int | None = None
     market: str | None = None
     outcome_status: str | None = None
+    rank: int | None = None
+    home_team_id: int | None = None
+    away_team_id: int | None = None
+    signal_label: str | None = None
 
     @property
     def end_ms(self):

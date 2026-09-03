@@ -40,6 +40,7 @@ class ContentItem(models.Model):
         PREDICTION_OF_DAY = "prediction_of_day", "Prediction of the day"
         POST_MATCH_RECAP = "post_match_recap", "Post-match recap"
         STAT_BATTLE = "stat_battle", "Stat battle"
+        WEEKEND_RADAR = "weekend_radar", "Weekend radar"
         DAILY_TOP_MATCHES = "daily_top_matches", "Daily top matches"
         DATA_STORY = "data_story", "Data story"
 

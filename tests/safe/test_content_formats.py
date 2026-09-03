@@ -42,10 +42,16 @@ from predictions.services.snapshots import (
 
 
 class FormatRegistryTests(SimpleTestCase):
-    def test_required_four_formats_are_registered(self):
+    def test_required_formats_are_registered(self):
         self.assertEqual(
             set(registered_content_formats()),
-            {"prediction_of_day", "match_preview", "stat_battle", "post_match_recap"},
+            {
+                "prediction_of_day",
+                "match_preview",
+                "stat_battle",
+                "post_match_recap",
+                "weekend_radar",
+            },
         )
 
     def test_prediction_of_day_maps_to_regression_definition(self):

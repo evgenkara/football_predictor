@@ -10,7 +10,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from content_engine.assets.resolver import resolve_team_crests
+from content_engine.assets.resolver import resolve_team_crest_set, resolve_team_crests
 from content_engine.models import ContentItem, ContentRender
 from content_engine.presentation import get_presentation_profile
 from content_engine.rendering.design import FPS, FRAME_HEIGHT, FRAME_WIDTH
@@ -23,7 +23,7 @@ from content_engine.services.renders import create_render_attempt
 
 
 RENDERER_NAME = "magicscore_vertical"
-RENDERER_VERSION = "fc007a1.visual.v1"
+RENDERER_VERSION = "fc007b2.visual.v1"
 MAX_ERROR_LENGTH = 500
 
 
@@ -137,19 +137,27 @@ def render_vertical_video(
                 stored_item,
                 presentation_context=presentation_context or RenderPresentationContext(),
             )
-            home_team_id = validated.match.home_team_id
-            away_team_id = validated.match.away_team_id
-            if (home_team_id is None or away_team_id is None) and stored_item.primary_match_id:
-                # content.v1 predates explicit team IDs. Read only canonical FK IDs;
-                # names and all presentation facts remain payload-owned.
-                canonical_match = stored_item.primary_match
-                home_team_id = canonical_match.home_team_id
-                away_team_id = canonical_match.away_team_id
-            assets = resolve_team_crests(
-                home_team_id=home_team_id,
-                away_team_id=away_team_id,
-                asset_root=asset_root,
-            )
+            if validated.content_type == ContentItem.ContentType.WEEKEND_RADAR:
+                team_ids = tuple(
+                    team_id
+                    for fixture in validated.format_data.matches
+                    for team_id in (fixture.home_team_id, fixture.away_team_id)
+                )
+                assets = resolve_team_crest_set(team_ids, asset_root=asset_root)
+            else:
+                home_team_id = validated.match.home_team_id
+                away_team_id = validated.match.away_team_id
+                if (home_team_id is None or away_team_id is None) and stored_item.primary_match_id:
+                    # content.v1 predates explicit team IDs. Read only canonical FK IDs;
+                    # names and all presentation facts remain payload-owned.
+                    canonical_match = stored_item.primary_match
+                    home_team_id = canonical_match.home_team_id
+                    away_team_id = canonical_match.away_team_id
+                assets = resolve_team_crests(
+                    home_team_id=home_team_id,
+                    away_team_id=away_team_id,
+                    asset_root=asset_root,
+                )
             stored_item.status = ContentItem.Status.RENDERING
             stored_item.save(update_fields=["status", "updated_at"])
             content_item.status = ContentItem.Status.RENDERING

@@ -25,7 +25,7 @@ are neon data/pitch, stadium floodlights, high-key analytical split grid, and
 graphite scoreboard. The shared wordmark, typography, crest treatment, safe zones,
 scene validation, and output contract do not vary. Motion profiles tune existing
 algorithms rather than supplying renderer code. New silent attempts use renderer
-version `fc007a1.visual.v1`. See [Content Presentation](CONTENT_PRESENTATION.md).
+version `fc007b2.visual.v1`. See [Content Presentation](CONTENT_PRESENTATION.md).
 
 ## Boundary and identity
 
@@ -51,7 +51,7 @@ silent validated MP4
 
 FC-005C attempts historically persisted `renderer_name=magicscore_vertical` and
 `renderer_version=fc005c.v1`. FC-007A.1 visual attempts persist
-`fc007a1.visual.v1`; existing `fc004.v1`, `fc005.v1`, `fc005b.v1`, and `fc005c.v1`
+`fc007b2.visual.v1`; existing `fc004.v1`, `fc005.v1`, `fc005b.v1`, `fc005c.v1`, and `fc007a1.visual.v1`
 attempts remain historical. The caller-supplied render key remains idempotency
 identity; retries use a new key.
 

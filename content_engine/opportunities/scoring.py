@@ -80,11 +80,17 @@ POST_MATCH_REVIEW_WEIGHTS = WeightProfile(
     data_completeness=0.05,
 )
 
+# Weekend Radar owns collection-level ranking in opportunities.weekend_radar.
+# This profile exists only to keep the generic single-match selector exhaustive;
+# callers should use select_weekend_radar() for the canonical format.
+WEEKEND_RADAR_WEIGHTS = MATCH_PREVIEW_WEIGHTS
+
 WEIGHT_PROFILES = {
     OpportunityContentType.MATCH_PREVIEW: MATCH_PREVIEW_WEIGHTS,
     OpportunityContentType.PREDICTION_OF_DAY: PREDICTION_OF_DAY_WEIGHTS,
     OpportunityContentType.STAT_BATTLE: STAT_BATTLE_WEIGHTS,
     OpportunityContentType.POST_MATCH_REVIEW: POST_MATCH_REVIEW_WEIGHTS,
+    OpportunityContentType.WEEKEND_RADAR: WEEKEND_RADAR_WEIGHTS,
 }
 
 

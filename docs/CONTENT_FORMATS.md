@@ -1,4 +1,4 @@
-# Magicscore Single-Match Content Formats
+# Magicscore Content Formats
 
 ## Purpose and boundary
 
@@ -145,6 +145,39 @@ editorial purposes, mixed selections rank independently within each requested
 format and return in stable format order. FC-007A does not claim that a Stat Battle
 score is numerically comparable with a Prediction-of-the-Day score.
 
+## Weekend Radar (`weekend_radar`)
+
+Weekend Radar is the first canonical multi-match format. Its idempotent key is
+`weekend-radar:<local-Friday-date>:v1`. The configured presentation timezone is
+`Europe/Kyiv`; selection converts the local Friday 12:00 through Monday 00:00
+half-open boundary to UTC before querying canonical kickoff timestamps. This is
+equivalent to Friday 12:00 through Sunday 23:59:59.999… locally.
+
+The format selects three to five future, scheduled, complete canonical fixtures
+with approved renderable crests. Fewer than three is ineligible. It uses no
+provider calls and predictions are optional. The explainable V1 score is:
+
+- configured canonical-tournament priority: 30%;
+- closeness of persisted 1X2 probabilities: 15%;
+- persisted BTTS Yes / Over 2.5 goal interest: 20%;
+- mean persisted prediction-group separation: 10%;
+- valid official prediction availability: 10%; and
+- canonical data completeness: 15%.
+
+The neutral minimum score is `0.30`, which keeps a complete fixture without a
+prediction eligible. Snapshot contributions require the official persisted
+snapshot's `created_at`, `generated_at`, and `data_cutoff_at` all to precede
+kickoff. Team identity is unique across the collection. The greedy diversity pass
+limits a tournament to two fixtures while alternatives at or above `0.30` can
+fill the target; it relaxes only that tournament cap when otherwise unable to
+form the collection. Sorting is score descending, kickoff ascending, then
+canonical Match ID.
+
+The payload stores rank `1..n` in descending editorial quality. Relational
+`ContentMatchProvenance.position 0` is rank #1. The shared scene builder reverses
+that list only for the visible #5 → #1 countdown. Each card may show one pinned
+signal, but narration mentions it only for ranks #1–#3.
+
 ## Multi-match boundary
 
 FC-007B.1 now provides `ContentMatchProvenance` as the shared relational foundation
@@ -155,7 +188,7 @@ writing; the deterministic query helper preloads match facts and snapshots. Sour
 rows cannot be replaced, reordered, or deleted after rendering begins or a render
 attempt exists.
 
-This task does not implement Weekend Radar, Top Predictions, Daily Top Matches,
-Round in 60, League Pulse, or any new rendering, music, or narration. Existing
-single-match formats continue to use `primary_match` and `prediction_snapshot`; no
-historical content is migrated. See [Multi-Match Content Provenance](CONTENT_MULTI_MATCH.md).
+Weekend Radar now uses this boundary. Top Predictions, Daily Top Matches, Round in
+60, and League Pulse remain unimplemented. Existing single-match formats continue
+to use `primary_match` and `prediction_snapshot`; no historical content is
+rewritten. See [Multi-Match Content Provenance](CONTENT_MULTI_MATCH.md).

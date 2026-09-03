@@ -69,16 +69,16 @@ def _segment_rms(path, start_ms, end_ms):
 
 
 class PresentationRegistryTests(SimpleTestCase):
-    def test_four_immutable_profiles_have_unique_identifiers_and_palettes(self):
+    def test_five_immutable_profiles_have_unique_identifiers_and_palettes(self):
         profiles = registered_presentation_profiles()
-        self.assertEqual(len(profiles), 4)
-        self.assertEqual(len(PRESENTATION_PROFILES), 4)
-        self.assertEqual(len({profile.content_type for profile in profiles}), 4)
-        self.assertEqual(len({profile.visual.palette_signature for profile in profiles}), 4)
-        self.assertEqual(len({profile.visual.background_style for profile in profiles}), 4)
-        self.assertEqual(len({profile.motion.key for profile in profiles}), 4)
-        self.assertEqual(len({profile.music.key for profile in profiles}), 4)
-        self.assertEqual(len({profile.music.asset_key for profile in profiles}), 4)
+        self.assertEqual(len(profiles), 5)
+        self.assertEqual(len(PRESENTATION_PROFILES), 5)
+        self.assertEqual(len({profile.content_type for profile in profiles}), 5)
+        self.assertEqual(len({profile.visual.palette_signature for profile in profiles}), 5)
+        self.assertEqual(len({profile.visual.background_style for profile in profiles}), 5)
+        self.assertEqual(len({profile.motion.key for profile in profiles}), 5)
+        self.assertEqual(len({profile.music.key for profile in profiles}), 5)
+        self.assertEqual(len({profile.music.asset_key for profile in profiles}), 5)
         with self.assertRaises(TypeError):
             PRESENTATION_PROFILES["new"] = profiles[0]
 
@@ -112,7 +112,7 @@ class PresentationRegistryTests(SimpleTestCase):
                 with Image.open(output) as image:
                     self.assertEqual(image.size, (1080, 1920))
                 hashes.append(hashlib.sha256(output.read_bytes()).hexdigest())
-        self.assertEqual(len(set(hashes)), 4)
+        self.assertEqual(len(set(hashes)), 5)
 
 
 class ProceduralMusicTests(SimpleTestCase):
@@ -130,7 +130,7 @@ class ProceduralMusicTests(SimpleTestCase):
                 self.assertGreater(first.rms, 0.005)
                 self.assertLess(first.peak, 1.0)
                 hashes.append(first.sha256)
-            self.assertEqual(len(set(hashes)), 4)
+            self.assertEqual(len(set(hashes)), 5)
 
     def test_smooth_cue_ducking_is_measurable_and_duration_exact(self):
         profile = get_presentation_profile("prediction_of_day")

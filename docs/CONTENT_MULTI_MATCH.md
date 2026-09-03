@@ -63,6 +63,23 @@ replacing, reordering, and deleting provenance. Model validation also rejects
 ordinary row mutation or deletion across that boundary. Raw SQL and bulk ORM writes
 are not supported content workflows.
 
+## Weekend Radar ordering and consistency
+
+FC-007B.2 uses this relation for every Weekend Radar source. The selection tuple,
+payload list, and provenance rows are rank #1 first: `position 0 = rank #1`,
+`position 1 = rank #2`, and so on. The renderer reverses only the scene traversal
+to show the editorial countdown from the lowest selected rank to #1.
+
+Generation attaches the complete collection atomically with
+`require_pre_kickoff_snapshot=True`. A payload match repeats the canonical Match
+ID and optional exact snapshot ID for presentation, but the relation remains
+authoritative. Render validation rejects count, order, Match, team, snapshot, or
+pre-kickoff identity mismatches before crest resolution or frame production.
+
+Weekend selection uses the explicit `Europe/Kyiv` content presentation policy:
+Friday at 12:00 local through Monday at 00:00 local, converted to a half-open UTC
+query window. It returns three to five matches and never pads an ineligible set.
+
 ## Backward compatibility and future use
 
 `ContentItem.primary_match` and `ContentItem.prediction_snapshot` are unchanged.
@@ -71,12 +88,12 @@ use them, and historical ContentItems are not backfilled.
 
 The new relation is sufficient provenance for later format-specific work:
 
-- Weekend Radar can order future matches and optionally pin their snapshots.
+- Weekend Radar orders future matches and optionally pins their exact snapshots.
 - Top Predictions can order matches while pinning every exact selected snapshot and
   enabling the pre-kickoff rule.
 - Round in 60 can order completed matches with optional prediction provenance.
 - League Pulse can identify its ordered relevant canonical matches and pin snapshots
   only where predictions are actually used.
 
-Those formats, their payloads, generation rules, rendering, narration, and music are
-outside FC-007B.1.
+The remaining formats, their payloads, generation rules, rendering, narration, and
+music remain outside FC-007B.1/FC-007B.2.

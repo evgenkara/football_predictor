@@ -14,3 +14,4 @@ class RenderCrestAsset:
 class RenderAssetBundle:
     home_crest: RenderCrestAsset
     away_crest: RenderCrestAsset
+    team_crests: tuple[tuple[int, RenderCrestAsset], ...] = ()

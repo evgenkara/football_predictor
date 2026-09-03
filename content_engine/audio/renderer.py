@@ -43,7 +43,7 @@ from content_engine.services.renders import create_render_attempt
 
 
 RENDERER_NAME = "magicscore_vertical"
-RENDERER_VERSION = "fc007a1.av.v1"
+RENDERER_VERSION = "fc007b2.av.v1"
 DEFAULT_VOICE_CONFIG = VoiceConfig(
     backend="espeak-ng",
     voice="en-us",

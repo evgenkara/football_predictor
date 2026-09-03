@@ -153,6 +153,7 @@ class ContentItemTests(ContentEngineFixtureMixin, TestCase):
                 "prediction_of_day",
                 "post_match_recap",
                 "stat_battle",
+                "weekend_radar",
                 "daily_top_matches",
                 "data_story",
             },
@@ -494,4 +495,3 @@ class ContentEngineBoundaryTests(SimpleTestCase):
                                 violations.append(f"{source_path.name}: {alias.name}")
 
         self.assertEqual(violations, [])
-

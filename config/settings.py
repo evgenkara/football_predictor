@@ -127,6 +127,10 @@ USE_I18N = True
 
 USE_TZ = True
 
+# Canonical UTC remains the storage policy. Editorial weekend boundaries and
+# human kickoff labels use this explicit IANA presentation timezone.
+CONTENT_PRESENTATION_TIMEZONE = "Europe/Kyiv"
+
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/

@@ -147,6 +147,8 @@ def transition_for_scene(scene_type, motion_profile=None):
         SceneType.STAT_COMPARISON: Transition.SURFACE_SLIDE,
         SceneType.FINAL_SCORE: Transition.PITCH_LINE_WIPE,
         SceneType.REVIEW_SIGNAL: Transition.ACCENT_SWEEP,
+        SceneType.WEEKEND_INTRO: Transition.ACCENT_SWEEP,
+        SceneType.WEEKEND_FIXTURE: Transition.SURFACE_SLIDE,
         SceneType.CTA: Transition.ACCENT_SWEEP,
     }
     format_overrides = {
@@ -167,6 +169,12 @@ def transition_for_scene(scene_type, motion_profile=None):
             SceneType.FINAL_SCORE: Transition.PITCH_LINE_WIPE,
             SceneType.REVIEW_SIGNAL: Transition.ACCENT_SWEEP,
             SceneType.CTA: Transition.PITCH_LINE_WIPE,
+        },
+        "fixture_stack": {
+            SceneType.BRAND_INTRO: Transition.ACCENT_SWEEP,
+            SceneType.WEEKEND_INTRO: Transition.PITCH_LINE_WIPE,
+            SceneType.WEEKEND_FIXTURE: Transition.SURFACE_SLIDE,
+            SceneType.CTA: Transition.ACCENT_SWEEP,
         },
     }
     try:

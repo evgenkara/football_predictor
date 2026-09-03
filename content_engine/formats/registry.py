@@ -38,12 +38,14 @@ def _load_builtins():
     from content_engine.formats.post_match_review import DEFINITION as post_match_review
     from content_engine.formats.prediction_of_day import DEFINITION as prediction_of_day
     from content_engine.formats.stat_battle import DEFINITION as stat_battle
+    from content_engine.formats.weekend_radar import DEFINITION as weekend_radar
 
     for definition in (
         prediction_of_day,
         match_preview,
         stat_battle,
         post_match_review,
+        weekend_radar,
     ):
         register_content_format(definition)
     _BUILTINS_LOADED = True

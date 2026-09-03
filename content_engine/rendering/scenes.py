@@ -12,6 +12,10 @@ PRIMARY_FOCUS_MS = 5000
 SUPPORTING_FOCUS_MS = 3800
 MATCH_CONTEXT_MS = 3600
 CTA_CLOSE_MS = 2500
+WEEKEND_INTRO_MS = 1500
+WEEKEND_FIXTURE_MS = 4000
+WEEKEND_NUMBER_ONE_MS = 5000
+WEEKEND_CTA_MS = 2000
 
 
 def _timeline(specs):
@@ -191,6 +195,59 @@ def build_post_match_review_timeline(content):
         headline=content.cta,
         duration_ms=CTA_CLOSE_MS,
     ))
+    return _timeline(specs)
+
+
+def build_weekend_radar_timeline(content):
+    data = content.format_data
+    specs = [
+        dict(
+            scene_type=SceneType.BRAND_INTRO,
+            key="brand-intro",
+            eyebrow="MAGICSCORE",
+            headline="WEEKEND RADAR",
+            duration_ms=BRAND_IMPACT_MS,
+        ),
+        dict(
+            scene_type=SceneType.WEEKEND_INTRO,
+            key="weekend-intro",
+            eyebrow="WEEKEND RADAR",
+            headline=f"{len(data.matches)} MATCHES\nTO WATCH",
+            body="FRIDAY → SUNDAY",
+            duration_ms=WEEKEND_INTRO_MS,
+        ),
+    ]
+    # Payload/provenance is rank #1 first. Presentation is a countdown.
+    for fixture in reversed(data.matches):
+        specs.append(
+            dict(
+                scene_type=SceneType.WEEKEND_FIXTURE,
+                key=f"weekend-match-{fixture.rank}",
+                eyebrow=fixture.tournament.upper(),
+                headline=f"{fixture.home_team}\n{fixture.away_team}",
+                body=fixture.kickoff_display,
+                duration_ms=(
+                    WEEKEND_NUMBER_ONE_MS
+                    if fixture.rank == 1
+                    else WEEKEND_FIXTURE_MS
+                ),
+                rank=fixture.rank,
+                home_team_id=fixture.home_team_id,
+                away_team_id=fixture.away_team_id,
+                probability=fixture.signal_probability,
+                signal_label=fixture.signal_label,
+                market=fixture.signal_market,
+            )
+        )
+    specs.append(
+        dict(
+            scene_type=SceneType.CTA,
+            key="cta",
+            eyebrow="WEEKEND RADAR",
+            headline=content.cta,
+            duration_ms=WEEKEND_CTA_MS,
+        )
+    )
     return _timeline(specs)
 
 

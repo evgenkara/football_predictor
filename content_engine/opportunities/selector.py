@@ -29,6 +29,7 @@ CONTENT_TYPE_ORDER = {
     OpportunityContentType.PREDICTION_OF_DAY: 1,
     OpportunityContentType.STAT_BATTLE: 2,
     OpportunityContentType.POST_MATCH_REVIEW: 3,
+    OpportunityContentType.WEEKEND_RADAR: 4,
 }
 
 
@@ -260,6 +261,10 @@ def select_content_opportunities(
     ):
         raise ValueError("limit must be a positive integer or None.")
     normalized_types = _normalize_content_types(content_types)
+    if OpportunityContentType.WEEKEND_RADAR in normalized_types:
+        raise ValueError(
+            "Weekend Radar is a collection; use select_weekend_radar()."
+        )
     competition_priorities = dict(competition_priorities or {})
     # Validate all overrides even when the candidate set is empty.
     competition_priority(None, competition_priorities)
