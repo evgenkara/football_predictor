@@ -13,6 +13,7 @@ from django.db import transaction
 from data_collector.api_football.global_collector import (
     GlobalApiFootballCollector,
     FINISHED_STATUSES,
+    HistoricalBackfillPaused,
 )
 
 
@@ -90,7 +91,7 @@ class Command(BaseCommand):
                 options["days_forward"] + 1,
             ):
 
-                if not collector._has_budget():
+                if not collector.quota_available():
                     break
 
                 day = (
@@ -106,7 +107,7 @@ class Command(BaseCommand):
                 )
 
                 data = (
-                    collector.client.get(
+                    collector._request(
                         "fixtures",
                         {
                             "date":
@@ -172,7 +173,7 @@ class Command(BaseCommand):
                     collector.BATCH_SIZE,
                 ):
 
-                    if not collector._has_budget():
+                    if not collector.quota_available():
                         break
 
                     batch = pending[
@@ -182,8 +183,7 @@ class Command(BaseCommand):
                     ]
 
                     detail = (
-                        collector.client
-                        .get(
+                        collector._request(
                             "fixtures",
                             {
                                 "ids":
@@ -202,6 +202,13 @@ class Command(BaseCommand):
                             data=detail,
                         )
                     )
+
+        except HistoricalBackfillPaused:
+
+            # The retry-level guard can stop between
+            # attempts after fresh quota headers arrive.
+            # This is an expected, restartable pause.
+            pass
 
         finally:
 
