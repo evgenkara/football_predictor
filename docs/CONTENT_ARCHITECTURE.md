@@ -1,5 +1,27 @@
 # Magicscore Content Engine Architecture
 
+## Static graphic presentation
+
+GC-001 adds a sibling output path downstream of the existing `ContentItem` contract:
+
+```text
+prediction_of_day ContentItem + pinned PredictionSnapshot
+        ↓
+Graphic Content Engine + approved TeamCrestAsset resolution
+        ├── POST 1080×1350 PNG
+        └── STORY 1080×1920 PNG
+```
+
+Static graphics use their own immutable surfaces, presentation profiles, Pillow
+composition, artifact paths, and `GraphicRender` metadata. They do not use the video
+scene/timeline, FFmpeg, motion, audio, or caption layers, and they do not change
+football or prediction behavior. See
+[Graphic Content Engine](GRAPHIC_CONTENT_ARCHITECTURE.md).
+
+The new-video-format phase is feature-frozen. Existing video formats remain
+supported; Round in 60 final production audio remains deferred and does not block
+graphic output work.
+
 ## Purpose and boundary
 
 FC-007A adds an explicit single-match format registry downstream of opportunity

@@ -129,6 +129,7 @@ class ContentItem(models.Model):
             if provenance_changed and (
                 stored.status in self._PROVENANCE_LOCKED_STATUSES
                 or ContentRender.objects.filter(content_item_id=self.pk).exists()
+                or GraphicRender.objects.filter(content_item_id=self.pk).exists()
             ):
                 errors["prediction_snapshot"] = (
                     "Source provenance cannot change after rendering has begun."
@@ -190,6 +191,7 @@ class ContentMatchProvenance(models.Model):
         return content_item is not None and (
             content_item.status in ContentItem._PROVENANCE_LOCKED_STATUSES
             or ContentRender.objects.filter(content_item_id=selected_id).exists()
+            or GraphicRender.objects.filter(content_item_id=selected_id).exists()
         )
 
     def clean(self):
@@ -330,6 +332,77 @@ class ContentRender(models.Model):
 
     def __str__(self):
         return f"{self.render_key} | {self.render_type} | {self.status}"
+
+
+class GraphicRender(models.Model):
+    """One deterministic static graphic artifact for a content item."""
+
+    class Surface(models.TextChoices):
+        POST = "post", "Post"
+        STORY = "story", "Story"
+
+    class Format(models.TextChoices):
+        PNG = "png", "PNG"
+
+    render_key = models.CharField(max_length=255, unique=True)
+    content_item = models.ForeignKey(
+        ContentItem,
+        on_delete=models.PROTECT,
+        related_name="graphic_renders",
+    )
+    surface = models.CharField(max_length=16, choices=Surface.choices)
+    artifact_path = models.CharField(
+        max_length=500,
+        validators=[validate_relative_artifact_path],
+    )
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    format = models.CharField(
+        max_length=16,
+        choices=Format.choices,
+        default=Format.PNG,
+    )
+    sha256 = models.CharField(max_length=64, validators=[validate_sha256])
+    file_size_bytes = models.PositiveBigIntegerField()
+    renderer_name = models.CharField(max_length=64)
+    renderer_version = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["content_item", "surface"])]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        dimensions = {
+            self.Surface.POST: (1080, 1350),
+            self.Surface.STORY: (1080, 1920),
+        }
+        expected = dimensions.get(self.surface)
+        if expected is not None and (self.width, self.height) != expected:
+            errors["width"] = (
+                f"{self.get_surface_display()} graphics must be "
+                f"{expected[0]}x{expected[1]}."
+            )
+        if self.format == self.Format.PNG and not self.artifact_path.endswith(".png"):
+            errors["artifact_path"] = "PNG graphic artifacts must use a .png path."
+        path = PurePosixPath(self.artifact_path) if self.artifact_path else None
+        if path and path.parts[:3] != ("artifacts", "content", "graphics"):
+            errors["artifact_path"] = (
+                "Graphic artifacts must stay under artifacts/content/graphics/."
+            )
+        if self.sha256 and self.sha256 != self.sha256.lower():
+            errors["sha256"] = "Artifact hash must use lowercase hexadecimal."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.render_key} | {self.surface} | {self.format}"
 
 
 class TeamCrestAsset(models.Model):

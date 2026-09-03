@@ -1,5 +1,17 @@
 # Architecture
 
+## Static graphic content
+
+GC-001 adds a separate deterministic still-image consumer of persisted Magicscore
+content. It supports Prediction of the Day cards as 1080×1350 POST and 1080×1920
+STORY PNGs, uses approved local crests, and pins the existing `ContentItem` prediction
+provenance. It has no video timeline, FFmpeg, audio, provider, inference, or
+publication dependency. See [Graphic Content Engine](GRAPHIC_CONTENT_ARCHITECTURE.md).
+
+The new-video-format phase is feature-frozen. Existing video formats remain
+supported. Round in 60 final production audio is deferred and is not an architectural
+blocker for graphics.
+
 ## Content audiovisual finishing
 
 FC-007A inserts an explicit format registry inside the downstream content boundary:

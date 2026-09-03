@@ -45,6 +45,7 @@ artifacts/content/audio/
 artifacts/content/music/
 artifacts/content/captions/
 artifacts/content/manifests/
+artifacts/content/graphics/
 
 # Old local SQLite database.
 # Our real database is PostgreSQL.

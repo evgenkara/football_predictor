@@ -3,7 +3,12 @@ from dataclasses import dataclass
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from content_engine.models import ContentItem, ContentMatchProvenance, ContentRender
+from content_engine.models import (
+    ContentItem,
+    ContentMatchProvenance,
+    ContentRender,
+    GraphicRender,
+)
 from football.models import Match
 from predictions.models import PredictionSnapshot
 
@@ -131,6 +136,7 @@ def _provenance_is_locked(content_item):
     return (
         content_item.status in ContentItem._PROVENANCE_LOCKED_STATUSES
         or ContentRender.objects.filter(content_item=content_item).exists()
+        or GraphicRender.objects.filter(content_item=content_item).exists()
     )
 
 
