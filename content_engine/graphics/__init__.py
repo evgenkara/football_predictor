@@ -2,5 +2,12 @@
 
 from content_engine.graphics.models import GraphicSurface
 from content_engine.graphics.renderer import GraphicRenderError, render_graphic
+from content_engine.graphics.carousel import CarouselRenderError, render_carousel
 
-__all__ = ("GraphicRenderError", "GraphicSurface", "render_graphic")
+__all__ = (
+    "CarouselRenderError",
+    "GraphicRenderError",
+    "GraphicSurface",
+    "render_carousel",
+    "render_graphic",
+)

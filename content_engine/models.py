@@ -130,6 +130,7 @@ class ContentItem(models.Model):
                 stored.status in self._PROVENANCE_LOCKED_STATUSES
                 or ContentRender.objects.filter(content_item_id=self.pk).exists()
                 or GraphicRender.objects.filter(content_item_id=self.pk).exists()
+                or CarouselRender.objects.filter(content_item_id=self.pk).exists()
             ):
                 errors["prediction_snapshot"] = (
                     "Source provenance cannot change after rendering has begun."
@@ -192,6 +193,7 @@ class ContentMatchProvenance(models.Model):
             content_item.status in ContentItem._PROVENANCE_LOCKED_STATUSES
             or ContentRender.objects.filter(content_item_id=selected_id).exists()
             or GraphicRender.objects.filter(content_item_id=selected_id).exists()
+            or CarouselRender.objects.filter(content_item_id=selected_id).exists()
         )
 
     def clean(self):
@@ -403,6 +405,166 @@ class GraphicRender(models.Model):
 
     def __str__(self):
         return f"{self.render_key} | {self.surface} | {self.format}"
+
+
+class CarouselRender(models.Model):
+    """One deterministic ordered static carousel and its manifest."""
+
+    class CarouselFormat(models.TextChoices):
+        WEEKEND_RADAR = "weekend_radar", "Weekend Radar"
+
+    render_key = models.CharField(max_length=255, unique=True)
+    content_item = models.ForeignKey(
+        ContentItem,
+        on_delete=models.PROTECT,
+        related_name="carousel_renders",
+    )
+    carousel_format = models.CharField(max_length=32, choices=CarouselFormat.choices)
+    slide_count = models.PositiveIntegerField()
+    manifest_path = models.CharField(
+        max_length=500,
+        validators=[validate_relative_artifact_path],
+    )
+    manifest_sha256 = models.CharField(max_length=64, validators=[validate_sha256])
+    manifest_file_size_bytes = models.PositiveBigIntegerField()
+    renderer_name = models.CharField(max_length=64)
+    renderer_version = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["content_item", "carousel_format"])]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if (
+            self.carousel_format == self.CarouselFormat.WEEKEND_RADAR
+            and self.content_item_id
+            and not ContentItem.objects.filter(
+                pk=self.content_item_id,
+                content_type=ContentItem.ContentType.WEEKEND_RADAR,
+            ).exists()
+        ):
+            errors["content_item"] = (
+                "Weekend Radar carousel renders require Weekend Radar content."
+            )
+        if self.carousel_format == self.CarouselFormat.WEEKEND_RADAR and not (
+            5 <= self.slide_count <= 7
+        ):
+            errors["slide_count"] = (
+                "Weekend Radar carousels must contain five to seven slides."
+            )
+        path = PurePosixPath(self.manifest_path) if self.manifest_path else None
+        if path and (
+            path.parts[:3] != ("artifacts", "content", "graphics")
+            or path.name != "manifest.json"
+        ):
+            errors["manifest_path"] = (
+                "Carousel manifests must be named manifest.json below "
+                "artifacts/content/graphics/."
+            )
+        if self.manifest_sha256 and self.manifest_sha256 != self.manifest_sha256.lower():
+            errors["manifest_sha256"] = "Manifest hash must use lowercase hexadecimal."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.render_key} | {self.carousel_format} | {self.slide_count} slides"
+
+
+class CarouselSlideRender(models.Model):
+    """One ordered PNG member of a deterministic static carousel."""
+
+    class Role(models.TextChoices):
+        COVER = "cover", "Cover"
+        MATCH = "match", "Ranked match"
+        TOP_FIXTURE = "top_fixture", "Top fixture"
+        CTA = "cta", "CTA"
+
+    class Format(models.TextChoices):
+        PNG = "png", "PNG"
+
+    carousel_render = models.ForeignKey(
+        CarouselRender,
+        on_delete=models.CASCADE,
+        related_name="slides",
+    )
+    position = models.PositiveIntegerField(validators=[MinValueValidator(0)])
+    role = models.CharField(max_length=16, choices=Role.choices)
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="carousel_slide_renders",
+        null=True,
+        blank=True,
+    )
+    rank = models.PositiveIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        null=True,
+        blank=True,
+    )
+    artifact_path = models.CharField(
+        max_length=500,
+        validators=[validate_relative_artifact_path],
+    )
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    format = models.CharField(
+        max_length=16,
+        choices=Format.choices,
+        default=Format.PNG,
+    )
+    sha256 = models.CharField(max_length=64, validators=[validate_sha256])
+    file_size_bytes = models.PositiveBigIntegerField()
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(position__gte=0),
+                name="carousel_slide_position_nonnegative",
+            ),
+            models.UniqueConstraint(
+                fields=["carousel_render", "position"],
+                name="carousel_slide_position_unique",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if (self.width, self.height) != (1080, 1350):
+            errors["width"] = "Carousel slides must be 1080x1350."
+        if self.format == self.Format.PNG and not self.artifact_path.endswith(".png"):
+            errors["artifact_path"] = "Carousel PNG artifacts must use a .png path."
+        path = PurePosixPath(self.artifact_path) if self.artifact_path else None
+        if path and path.parts[:3] != ("artifacts", "content", "graphics"):
+            errors["artifact_path"] = (
+                "Carousel artifacts must stay under artifacts/content/graphics/."
+            )
+        if self.sha256 and self.sha256 != self.sha256.lower():
+            errors["sha256"] = "Artifact hash must use lowercase hexadecimal."
+        match_role = self.role in {self.Role.MATCH, self.Role.TOP_FIXTURE}
+        if match_role != (self.match_id is not None and self.rank is not None):
+            errors["role"] = (
+                "Only ranked match slides may reference a Match and rank."
+            )
+        if self.role == self.Role.TOP_FIXTURE and self.rank != 1:
+            errors["rank"] = "Top fixture slides must use rank #1."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.carousel_render_id} | {self.position} | {self.role}"
 
 
 class TeamCrestAsset(models.Model):

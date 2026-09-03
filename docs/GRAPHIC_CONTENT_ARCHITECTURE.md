@@ -2,7 +2,8 @@
 
 ## Purpose and boundary
 
-GC-001 established, and GC-002/GC-003 extend, a static graphic presentation consumer
+GC-001 established, GC-002/GC-003 extended, and GC-004 adds an ordered-carousel
+artifact family to a static graphic presentation consumer
 downstream of canonical football, persisted content provenance, and `ContentItem`.
 It does not extend the video
 format family and does not use the video timeline, scenes, motion state, FFmpeg,
@@ -24,8 +25,9 @@ shared deterministic Pillow compositor
 approved local TeamCrestAsset resolution
         ↓
 deterministic Pillow composition
-        ├── POST  1080 × 1350 PNG
-        └── STORY 1080 × 1920 PNG
+        ├── single image: POST  1080 × 1350 PNG
+        ├── single image: STORY 1080 × 1920 PNG
+        └── carousel: ordered 1080 × 1350 PNG slides + JSON manifest
 ```
 
 Graphics are a downstream presentation layer. They never call API-Football,
@@ -85,7 +87,7 @@ for feed reading; STORY gives the crest header and each module independently tal
 vertical geometry. Neither surface scales the other, and neither reuses the dark
 Prediction Card or stadium Match Preview composition.
 
-## Supported static formats
+## Supported single-image formats
 
 The format-adapter registry supports exactly:
 
@@ -236,7 +238,126 @@ width, height, format, sha256, file_size_bytes,
 renderer_name, renderer_version, created_at
 ```
 
-The additive `content_engine` migration must not be applied to production by GC-001.
+The additive `content_engine` migrations introduced by GC-001 and GC-004 must not be
+applied to production as part of either implementation task.
+
+## Single-image and carousel boundary
+
+`GraphicRender` continues to mean exactly one static image. Its public entry point,
+`render_graphic(...)`, continues to return one `GraphicRenderResult` for POST or
+STORY. Carousel semantics are not encoded into its surface or metadata.
+
+GC-004 adds the separate public entry point:
+
+```python
+render_carousel(content_item)
+```
+
+It returns one `CarouselRenderResult` containing an ordered tuple of
+`CarouselSlideResult` values and one manifest identity. V1 exposes only the fixed
+`CarouselSurface.POST` (`carousel_post`) surface at 1080 × 1350. It has no STORY or
+arbitrary-dimension mode. A slide is a static carousel member, never a video frame;
+the package has no scenes, timeline, FPS, duration, motion, FFmpeg, audio, music,
+TTS, or caption contract.
+
+## Weekend Radar carousel
+
+Weekend Radar consumes only a persisted `ContentItem` with
+`content_type = weekend_radar`. The exact persisted `content.v1` namespace contains:
+
+- the configured IANA `timezone`, canonical Friday-noon `weekend_start`, and
+  Monday-midnight `weekend_end`;
+- three to five `matches`, stored strongest first with exact ranks `1..N`;
+- for every match: canonical match/home/away IDs, persisted home/away/tournament
+  text, canonical kickoff, optional pinned snapshot ID, ranking score, and the six
+  fixed ranking factors; and
+- an optional signal containing exact market, label, probability, and the same
+  pinned snapshot ID.
+
+Ranking scores and factors remain audit input and are never recalculated or shown as
+a newly inferred narrative. Rendering validates the payload through the governed
+Weekend Radar validator, then cross-checks every payload entry against ordered
+`ContentMatchProvenance`. It never invokes the selector, reads `MatchStatistics` or
+`RoundFacts`, queries `PredictionPublication`, chooses a new snapshot, or calculates
+a new probability.
+
+Source order stays rank #1 first. Swipe presentation alone reverses match traversal:
+
+```text
+cover → rank #N → ... → rank #2 → rank #1 → CTA
+```
+
+Thus slide count is always `match_count + 2`: five, six, or seven slides for three,
+four, or five matches respectively. Missing rankings are not padded. Rank #1 uses
+the deterministic `top_fixture` role and `TOP FIXTURE` editorial treatment; it does
+not make a betting-certainty claim.
+
+The immutable static slide profiles are:
+
+| Role | Profile | Purpose |
+| --- | --- | --- |
+| `cover` | `weekend_radar_cover.v1` | concept, match count, weekend, swipe cue |
+| `match` | `weekend_radar_match.v1` | ranks #N through #2 |
+| `top_fixture` | `weekend_radar_top_match.v1` | rank #1 editorial emphasis |
+| `cta` | `weekend_radar_cta.v1` | persisted Magicscore close |
+
+All use fixed 4:5 safe geometry and the existing `weekend_guide` forest/dark-teal,
+chartreuse, ivory, and orange visual identity. Rank-dependent line weight and accent
+are deterministic. Every match shows rank, competition, formatted persisted
+kickoff, both persisted team names, VS, and both approved canonical crests. When an
+optional signal exists, its exact stored label and probability are displayed; an
+absent signal is not replaced by an inferred one.
+
+## Carousel persistence and manifest
+
+The additive GC-004 persistence boundary is:
+
+```text
+CarouselRender
+  └── ordered CarouselSlideRender rows
+```
+
+`CarouselRender` owns one content item, deterministic render key, carousel format,
+slide count, manifest path/hash/size, and renderer identity. `CarouselSlideRender`
+owns unique ordered position, governed role, optional canonical protected Match and
+rank for match roles, PNG path/dimensions/hash/size, and format. Deleting a parent
+carousel cascades only to its subordinate slide metadata; canonical ContentItem and
+Match relationships use `PROTECT`. The presence of a carousel render locks content
+match provenance just as existing graphic/video rendering does.
+
+Production output defaults below:
+
+```text
+artifacts/content/graphics/carousels/<content-and-render-identity>/
+```
+
+Filenames are `00-cover.png`, ordered `NN-rank-R.png`, final `NN-cta.png`, and
+`manifest.json`. The deterministic UTF-8 JSON manifest uses sorted keys and compact
+separators plus one terminal newline. It includes version, content key/item ID,
+carousel format, renderer name/version, surface, slide count, and for each ordered
+slide its position, role, optional rank/match ID, path, dimensions, PNG format,
+SHA-256, and byte size. No render timestamp enters its content body. The manifest's
+SHA-256 and size are stored on `CarouselRender`.
+
+## Carousel atomicity and determinism
+
+Before any final carousel metadata is written, the renderer validates the complete
+persisted payload and provenance, resolves and verifies every required crest,
+composes every slide in memory, deterministic-encodes and decode-checks every PNG,
+and prepares the manifest. One missing or unsafe crest fails the whole attempt.
+
+Files are prepared in a temporary sibling staging directory. Existing target bytes
+are checked before promotion; a mismatch fails closed. Final slides are promoted in
+order and the manifest is promoted last inside the database transaction that creates
+or verifies the parent and every child row. Newly promoted files are removed if the
+operation fails. A composition failure therefore produces no complete carousel row,
+no slide rows, and no misleading manifest.
+
+Identity covers the exact stored payload/version, content identity, ordered match
+and pinned-snapshot provenance, all verified crest hashes, surface, immutable
+profile keys/hierarchies, renderer name/version, and selected logical directory.
+Repeating the same render produces identical ordered PNG bytes/hashes, manifest
+bytes/hash, render key, and persisted metadata, and reuses the existing rows.
 
 ## Artifact paths and idempotency
 
@@ -261,17 +382,10 @@ Repeating the same render reuses one metadata row and the same bytes. An occupie
 requested path with different bytes fails instead of silently overwriting another
 artifact.
 
-## Future carousel architecture
+## Roadmap
 
-Carousel is documented but not implemented. A future carousel surface should own an
-immutable ordered collection of independently validated slide profiles and return an
-ordered artifact manifest. Each slide should retain the same provenance, safe-path,
-asset-approval, text-fit, and deterministic-byte guarantees. It must not be modeled
-as video frames or as an animation timeline.
+The next planned static artifact is:
 
-Planned work, in order:
+1. GC-005 — Round Results Carousel
 
-1. GC-004 — Weekend Radar Carousel
-2. GC-005 — Round Results Carousel
-
-Only after those tasks should new graphic-native formats be considered.
+GC-005 is not implemented by GC-004.

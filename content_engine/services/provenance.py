@@ -7,6 +7,7 @@ from content_engine.models import (
     ContentItem,
     ContentMatchProvenance,
     ContentRender,
+    CarouselRender,
     GraphicRender,
 )
 from football.models import Match
@@ -137,6 +138,7 @@ def _provenance_is_locked(content_item):
         content_item.status in ContentItem._PROVENANCE_LOCKED_STATUSES
         or ContentRender.objects.filter(content_item=content_item).exists()
         or GraphicRender.objects.filter(content_item=content_item).exists()
+        or CarouselRender.objects.filter(content_item=content_item).exists()
     )
 
 
