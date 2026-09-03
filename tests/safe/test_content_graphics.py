@@ -15,19 +15,27 @@ from PIL import Image, ImageDraw
 
 from content_engine.assets.resolver import resolve_team_crests
 from content_engine.assets.service import register_team_crest
-from content_engine.graphics.layout import build_prediction_card_layout
+from content_engine.graphics.layout import (
+    build_match_preview_layout,
+    build_prediction_card_layout,
+)
 from content_engine.graphics.models import GraphicSurface
 from content_engine.graphics.presentation import (
+    GRAPHIC_FORMAT_PROFILES,
     GRAPHIC_PRESENTATION_PROFILES,
     get_graphic_presentation_profile,
 )
 from content_engine.graphics.renderer import (
+    GRAPHIC_FORMAT_ADAPTERS,
     RENDERER_NAME,
     RENDERER_VERSION,
     GraphicRenderError,
     render_graphic,
 )
-from content_engine.graphics.validation import validate_prediction_card
+from content_engine.graphics.validation import (
+    validate_match_preview_card,
+    validate_prediction_card,
+)
 from content_engine.models import ContentItem, GraphicRender
 from football.models import Match, Season, Team, Tournament
 from predictions.services.snapshots import MARKETS_SCHEMA_V1, create_prediction_snapshot
@@ -258,11 +266,11 @@ class PredictionCardRenderTests(PredictionCardFixtureMixin, TestCase):
         self.assertEqual(first.file_size_bytes, len(first_bytes))
         self.assertEqual(GraphicRender.objects.count(), 1)
 
-    def test_prediction_of_day_is_supported_and_other_format_fails_closed(self):
+    def test_prediction_of_day_is_supported_and_third_format_fails_closed(self):
         self.assertEqual(self.render(GraphicSurface.POST).content_key, self.item.content_key)
         unsupported = self.create_item(
             key="graphic:unsupported",
-            content_type=ContentItem.ContentType.MATCH_PREVIEW,
+            content_type=ContentItem.ContentType.STAT_BATTLE,
         )
         with self.assertRaisesRegex(GraphicRenderError, "do not support"):
             render_graphic(
@@ -389,3 +397,299 @@ class PredictionCardLayoutTests(PredictionCardFixtureMixin, TestCase):
             text=True,
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
+
+
+class MatchPreviewCardFixtureMixin(PredictionCardFixtureMixin):
+    def setUp(self):
+        super().setUp()
+        self.context_text = (
+            "The match is scheduled in Premier League on 5 September 2026 at 16:30 UTC."
+        )
+        self.signal_text = (
+            "Magicscore gives Arsenal win a model probability of 67%."
+        )
+        self.item.content_type = ContentItem.ContentType.MATCH_PREVIEW
+        self.item.title = "Arsenal vs Chelsea — Match Preview"
+        self.item.hook = "Arsenal face Chelsea in Premier League."
+        self.item.script_text = (
+            f"{self.item.hook} {self.context_text} {self.signal_text} "
+            "See the full match analysis in Magicscore."
+        )
+        self.item.structured_payload = self.preview_payload()
+        self.item.save()
+
+    def preview_payload(self, *, with_prediction=True, match=None):
+        match_values = {
+            "id": self.match.pk,
+            "home_team": self.home.name,
+            "away_team": self.away.name,
+            "tournament": self.tournament.name,
+            "country_code": "GB",
+            "kickoff_at": self.kickoff.isoformat().replace("+00:00", "Z"),
+        }
+        match_values.update(match or {})
+        sections = [
+            {
+                "kind": "hook",
+                "text": "Arsenal face Chelsea in Premier League.",
+                "facts": [{"name": "fixture", "value": "Arsenal vs Chelsea"}],
+            },
+            {
+                "kind": "context",
+                "text": self.context_text,
+                "facts": [{"name": "tournament", "value": match_values["tournament"]}],
+            },
+        ]
+        payload = {
+            "version": "content.v1",
+            "content_type": "match_preview",
+            "generator": {"name": "deterministic_template", "version": "fc003.v1"},
+            "match": match_values,
+            "narrative": {
+                "hook": "Arsenal face Chelsea in Premier League.",
+                "sections": sections,
+            },
+            "cta": {"text": "See the full match analysis in Magicscore."},
+        }
+        if with_prediction:
+            payload["prediction"] = {
+                "snapshot_id": self.snapshot.pk,
+                "signals": [
+                    {
+                        "market": "match_result",
+                        "label": "Arsenal win",
+                        "probability": 0.67,
+                        "separation": 0.472,
+                    }
+                ],
+            }
+            sections.append(
+                {
+                    "kind": "primary_signal",
+                    "text": self.signal_text,
+                    "facts": [
+                        {"name": "prediction_signal", "value": "Arsenal win"}
+                    ],
+                }
+            )
+        sections.append(
+            {
+                "kind": "cta",
+                "text": "See the full match analysis in Magicscore.",
+                "facts": [],
+            }
+        )
+        return payload
+
+    def layout(self, *, surface=GraphicSurface.POST, item=None):
+        content = validate_match_preview_card(item or self.item)
+        profile = get_graphic_presentation_profile(
+            surface,
+            content_type=ContentItem.ContentType.MATCH_PREVIEW,
+        )
+        image = Image.new("RGB", (profile.spec.width, profile.spec.height))
+        return build_match_preview_layout(content, profile, ImageDraw.Draw(image))
+
+
+class MatchPreviewCardRenderTests(MatchPreviewCardFixtureMixin, TestCase):
+    def test_match_preview_is_registered_alongside_prediction_card(self):
+        self.assertEqual(
+            tuple(GRAPHIC_FORMAT_ADAPTERS),
+            ("prediction_of_day", "match_preview"),
+        )
+        self.assertEqual(
+            self.render(GraphicSurface.POST).content_key,
+            self.item.content_key,
+        )
+
+    def test_post_and_story_are_exact_decodable_pngs(self):
+        for surface, expected_size in (
+            (GraphicSurface.POST, (1080, 1350)),
+            (GraphicSurface.STORY, (1080, 1920)),
+        ):
+            with self.subTest(surface=surface):
+                result = self.render(surface)
+                with Image.open(result.path) as image:
+                    image.load()
+                    self.assertEqual(
+                        (image.format, image.mode, image.size),
+                        ("PNG", "RGB", expected_size),
+                    )
+
+    def test_repeated_render_is_byte_and_hash_deterministic(self):
+        first = self.render(GraphicSurface.STORY)
+        second = self.render(GraphicSurface.STORY)
+        value = first.path.read_bytes()
+        self.assertEqual(first, second)
+        self.assertEqual(value, second.path.read_bytes())
+        self.assertEqual(first.sha256, hashlib.sha256(value).hexdigest())
+        self.assertEqual(GraphicRender.objects.count(), 1)
+
+    def test_renderer_reloads_persisted_content_item(self):
+        self.item.structured_payload["match"]["id"] = 999999
+        result = self.render(GraphicSurface.POST)
+        self.assertTrue(result.path.is_file())
+
+    def test_payload_match_identity_mismatch_fails(self):
+        payload = self.preview_payload(match={"id": self.match.pk + 1000})
+        ContentItem.objects.filter(pk=self.item.pk).update(structured_payload=payload)
+        with self.assertRaisesRegex(GraphicRenderError, "match.id must match"):
+            self.render(GraphicSurface.POST)
+
+    def test_optional_snapshot_must_match_exact_persisted_prediction(self):
+        payload = self.preview_payload()
+        payload["prediction"]["snapshot_id"] = self.snapshot.pk + 1000
+        ContentItem.objects.filter(pk=self.item.pk).update(structured_payload=payload)
+        with self.assertRaisesRegex(GraphicRenderError, "snapshot must match"):
+            self.render(GraphicSurface.POST)
+
+    def test_preview_without_prediction_renders_no_model_signal(self):
+        self.item.prediction_snapshot = None
+        self.item.structured_payload = self.preview_payload(with_prediction=False)
+        self.item.save()
+        content = validate_match_preview_card(self.item)
+        self.assertIsNone(content.prediction_snapshot_id)
+        self.assertEqual(tuple(fact.kind for fact in content.preview_facts), ("context",))
+        self.assertTrue(self.render(GraphicSurface.POST).path.is_file())
+
+    def test_render_queries_no_prediction_publication_and_opens_no_socket(self):
+        newer = self.create_snapshot("newer-preview", probability=0.79)
+        with patch.object(socket, "socket", side_effect=AssertionError("network access")):
+            with CaptureQueriesContext(connection) as queries:
+                result = self.render(GraphicSurface.POST)
+        sql = " ".join(query["sql"].lower() for query in queries.captured_queries)
+        self.assertEqual(result.prediction_snapshot_id, self.snapshot.pk)
+        self.assertNotEqual(result.prediction_snapshot_id, newer.pk)
+        self.assertNotIn("predictions_predictionpublication", sql)
+
+    def test_missing_preview_crest_is_a_controlled_failure(self):
+        self.home.content_crest_asset.delete()
+        with self.assertRaisesRegex(GraphicRenderError, "MissingTeamCrest"):
+            self.render(GraphicSurface.POST)
+        self.assertEqual(GraphicRender.objects.count(), 0)
+
+    def test_prediction_and_preview_render_identities_cannot_collide(self):
+        preview = self.render(GraphicSurface.POST)
+        prediction_item = self.create_item(key="prediction:same-match:identity")
+        prediction = render_graphic(
+            prediction_item,
+            surface=GraphicSurface.POST,
+            artifact_root=self.root,
+            asset_root=self.asset_root,
+        )
+        self.assertNotEqual(preview.render_key, prediction.render_key)
+        self.assertNotEqual(preview.sha256, prediction.sha256)
+
+
+class MatchPreviewCardLayoutTests(MatchPreviewCardFixtureMixin, TestCase):
+    def test_required_content_and_exact_persisted_facts_are_present(self):
+        layout = self.layout()
+        self.assertEqual(layout.text("brand"), "MAGICSCORE")
+        self.assertEqual(layout.text("title"), "MATCH PREVIEW")
+        self.assertEqual(layout.text("competition"), "PREMIER LEAGUE")
+        self.assertEqual(layout.text("kickoff"), "5 Sep • 16:30 UTC")
+        self.assertEqual(layout.text("home_team"), "ARSENAL")
+        self.assertEqual(layout.text("away_team"), "CHELSEA")
+        self.assertEqual(layout.text("versus"), "VS")
+        self.assertEqual(layout.text("preview_fact_0"), self.context_text)
+        self.assertEqual(layout.text("preview_fact_1"), self.signal_text)
+        self.assertIn("Magicscore", layout.text("cta"))
+        self.assertEqual(
+            tuple(element.key for element in layout.crest_elements),
+            ("home_crest", "away_crest"),
+        )
+
+    def test_all_regions_stay_inside_each_surface_safe_bounds(self):
+        for surface in GraphicSurface:
+            layout = self.layout(surface=surface)
+            safe = layout.profile.spec.safe_bounds
+            for key, bounds in layout.bounds():
+                with self.subTest(surface=surface, key=key):
+                    self.assertGreaterEqual(bounds.left, safe.left)
+                    self.assertGreaterEqual(bounds.top, safe.top)
+                    self.assertLessEqual(bounds.right, safe.right)
+                    self.assertLessEqual(bounds.bottom, safe.bottom)
+            panel_regions = (
+                ("preview_panel", layout.profile.preview_panel),
+                *tuple(
+                    (f"preview_fact_region_{index}", bounds)
+                    for index, bounds in enumerate(layout.profile.preview_fact_bounds)
+                ),
+            )
+            for key, bounds in panel_regions:
+                with self.subTest(surface=surface, key=key):
+                    self.assertGreaterEqual(bounds.left, safe.left)
+                    self.assertGreaterEqual(bounds.top, safe.top)
+                    self.assertLessEqual(bounds.right, safe.right)
+                    self.assertLessEqual(bounds.bottom, safe.bottom)
+
+    def test_required_long_team_and_tournament_names_fit_without_clipping(self):
+        cases = (
+            ("Borussia Mönchengladbach", "Wolverhampton Wanderers"),
+            ("Paris Saint-Germain", "Wolverhampton Wanderers"),
+        )
+        for index, (home_name, away_name) in enumerate(cases):
+            payload = self.preview_payload(
+                match={
+                    "home_team": home_name,
+                    "away_team": away_name,
+                    "tournament": (
+                        "International Champions Invitational Qualification League"
+                    ),
+                }
+            )
+            payload["narrative"]["sections"][1]["text"] = (
+                "The match is scheduled in International Champions Invitational "
+                "Qualification League on 5 September 2026 at 16:30 UTC."
+            )
+            item = self.item if index == 0 else self.create_item(key="preview:long:2")
+            item.content_type = ContentItem.ContentType.MATCH_PREVIEW
+            item.title = "Long fixture — Match Preview"
+            item.structured_payload = payload
+            item.save()
+            for surface in GraphicSurface:
+                layout = self.layout(surface=surface, item=item)
+                for key in ("home_team", "away_team", "competition"):
+                    element = next(e for e in layout.text_elements if e.key == key)
+                    self.assertGreaterEqual(element.fit.font_size, 20)
+
+    def test_control_characters_fail_safely(self):
+        for index, value in enumerate(
+            ("Paris\nSaint-Germain", "Paris\tSaint-Germain", "Paris\x00Saint-Germain")
+        ):
+            payload = self.preview_payload(match={"home_team": value})
+            item = self.create_item(key=f"preview:control:{index}")
+            item.content_type = ContentItem.ContentType.MATCH_PREVIEW
+            item.title = "Control fixture — Match Preview"
+            item.structured_payload = payload
+            item.save()
+            with self.subTest(value=repr(value)), self.assertRaisesRegex(
+                GraphicRenderError, "control"
+            ):
+                render_graphic(
+                    item,
+                    artifact_root=self.root,
+                    asset_root=self.asset_root,
+                )
+
+    def test_match_preview_profiles_are_visually_and_structurally_distinct(self):
+        for surface in GraphicSurface:
+            prediction = get_graphic_presentation_profile(surface)
+            preview = get_graphic_presentation_profile(
+                surface,
+                content_type=ContentItem.ContentType.MATCH_PREVIEW,
+            )
+            self.assertNotEqual(prediction.key, preview.key)
+            self.assertNotEqual(prediction.visual.key, preview.visual.key)
+            self.assertNotEqual(
+                prediction.central_hierarchy,
+                preview.central_hierarchy,
+            )
+            self.assertNotEqual(
+                prediction.home_crest_bounds,
+                preview.home_crest_bounds,
+            )
+        self.assertNotEqual(
+            GRAPHIC_FORMAT_PROFILES["match_preview"][GraphicSurface.POST].central_hierarchy,
+            GRAPHIC_FORMAT_PROFILES["match_preview"][GraphicSurface.STORY].central_hierarchy,
+        )

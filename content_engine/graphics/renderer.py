@@ -1,12 +1,14 @@
 """Synchronous deterministic PNG renderer for Magicscore static graphics."""
 
 from io import BytesIO
+from dataclasses import dataclass
 import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
 import tempfile
+from types import MappingProxyType
 
 from django.conf import settings
 from django.db import transaction
@@ -17,7 +19,7 @@ from content_engine.assets.resolver import MissingTeamCrest, resolve_team_crests
 from content_engine.graphics.layout import (
     GraphicLayoutError,
     GraphicTextElement,
-    PredictionCardLayout,
+    build_match_preview_layout,
     build_prediction_card_layout,
 )
 from content_engine.graphics.models import GraphicRenderResult, GraphicSurface
@@ -27,6 +29,8 @@ from content_engine.graphics.presentation import (
 )
 from content_engine.graphics.validation import (
     GraphicInputError,
+    UnsupportedGraphicFormat,
+    validate_match_preview_card,
     validate_prediction_card,
 )
 from content_engine.models import ContentItem, GraphicRender
@@ -35,7 +39,7 @@ from content_engine.rendering.presentation import RenderPresentationContext
 
 
 RENDERER_NAME = "magicscore_graphic"
-RENDERER_VERSION = "gc001.v1"
+RENDERER_VERSION = "gc002.v1"
 GRAPHIC_ARTIFACT_ROOT = PurePosixPath("artifacts/content/graphics")
 
 
@@ -207,6 +211,141 @@ def compose_prediction_card(content, profile, assets):
     return image, layout
 
 
+def compose_match_preview_card(content, profile, assets):
+    if not isinstance(assets, RenderAssetBundle):
+        raise TypeError("assets must be a RenderAssetBundle.")
+    image = _build_background(profile)
+    draw = ImageDraw.Draw(image)
+    fonts = FontBook()
+    layout = build_match_preview_layout(content, profile, draw, fonts=fonts)
+    visual = profile.visual
+
+    safe = profile.spec.safe_bounds
+    draw.line(
+        (safe.left, profile.title_bounds.bottom + 8, safe.right, profile.title_bounds.bottom + 8),
+        fill=visual.line,
+        width=2,
+    )
+    draw.line(
+        (safe.left, profile.title_bounds.bottom + 8, safe.left + 210, profile.title_bounds.bottom + 8),
+        fill=visual.primary,
+        width=6,
+    )
+
+    # Static matchday geometry: a restrained centre-circle and halfway line sit
+    # behind the fixture lockup without copying video scene composition.
+    fixture_top = min(profile.home_crest_bounds.top, profile.away_crest_bounds.top) - 22
+    fixture_bottom = max(profile.home_team_bounds.bottom, profile.away_team_bounds.bottom) + 10
+    draw.rounded_rectangle(
+        (safe.left + 10, fixture_top, safe.right - 10, fixture_bottom),
+        radius=48,
+        fill=_mix(visual.surface, visual.background, 0.18),
+        outline=visual.line,
+        width=2,
+    )
+    centre_x = profile.spec.width // 2
+    centre_y = (profile.versus_bounds.top + profile.versus_bounds.bottom) // 2
+    ring_radius = 80 if profile.surface == GraphicSurface.POST else 68
+    draw.ellipse(
+        (
+            centre_x - ring_radius,
+            centre_y - ring_radius,
+            centre_x + ring_radius,
+            centre_y + ring_radius,
+        ),
+        outline=_mix(visual.primary, visual.surface, 0.42),
+        width=3,
+    )
+    if profile.surface == GraphicSurface.POST:
+        draw.line(
+            (centre_x, fixture_top + 28, centre_x, fixture_bottom - 28),
+            fill=_mix(visual.line, visual.surface, 0.35),
+            width=2,
+        )
+    else:
+        draw.line(
+            (safe.left + 38, centre_y, safe.right - 38, centre_y),
+            fill=_mix(visual.line, visual.surface, 0.35),
+            width=2,
+        )
+
+    _rounded_surface(
+        draw,
+        profile.preview_panel,
+        fill=_mix(visual.surface, visual.background_secondary, 0.12),
+        outline=visual.primary,
+        width=3,
+        radius=34,
+    )
+    for index in range(1, len(content.preview_facts)):
+        divider_y = profile.preview_fact_bounds[index].top - 10
+        draw.line(
+            (
+                profile.preview_panel.left + 38,
+                divider_y,
+                profile.preview_panel.right - 38,
+                divider_y,
+            ),
+            fill=visual.line,
+            width=2,
+        )
+
+    _draw_crest(image, assets.home_crest, profile.home_crest_bounds, visual=visual)
+    _draw_crest(image, assets.away_crest, profile.away_crest_bounds, visual=visual)
+    for element in layout.text_elements:
+        _draw_text(draw, element, fonts)
+
+    mark = profile.logo_bounds
+    mark_radius = mark.width // 2
+    mark_x = mark.left + mark_radius
+    mark_y = mark.top + mark.height // 2
+    draw.ellipse(
+        (mark_x - mark_radius, mark_y - mark_radius, mark_x + mark_radius, mark_y + mark_radius),
+        outline=visual.primary,
+        width=4,
+    )
+    draw.line(
+        (mark_x - 9, mark_y + 4, mark_x, mark_y - 8, mark_x + 9, mark_y + 4),
+        fill=visual.primary,
+        width=4,
+        joint="curve",
+    )
+    return image, layout
+
+
+@dataclass(frozen=True, slots=True)
+class GraphicFormatAdapter:
+    content_type: str
+    validator: object
+    compositor: object
+
+
+_ADAPTERS = (
+    GraphicFormatAdapter(
+        ContentItem.ContentType.PREDICTION_OF_DAY,
+        validate_prediction_card,
+        compose_prediction_card,
+    ),
+    GraphicFormatAdapter(
+        ContentItem.ContentType.MATCH_PREVIEW,
+        validate_match_preview_card,
+        compose_match_preview_card,
+    ),
+)
+GRAPHIC_FORMAT_ADAPTERS = MappingProxyType(
+    {adapter.content_type: adapter for adapter in _ADAPTERS}
+)
+
+
+def _format_adapter(content_type):
+    try:
+        return GRAPHIC_FORMAT_ADAPTERS[content_type]
+    except (KeyError, TypeError) as exc:
+        raise UnsupportedGraphicFormat(
+            f"Static graphics do not support content format {content_type!r}."
+        ) from exc
+
+
 def _png_bytes(image, *, expected_size):
     if image.mode not in {"RGB", "RGBA"} or image.size != expected_size:
         raise GraphicRenderError("Composed graphic has invalid mode or dimensions.")
@@ -225,7 +364,7 @@ def _png_bytes(image, *, expected_size):
     return value
 
 
-def _render_identity(content_item, content, surface, assets):
+def _render_identity(content_item, content, surface, profile, assets):
     identity = {
         "asset_sha256": [assets.home_crest.sha256, assets.away_crest.sha256],
         "content_item_id": content_item.pk,
@@ -233,6 +372,9 @@ def _render_identity(content_item, content, surface, assets):
         "payload": content_item.structured_payload,
         "payload_version": content_item.payload_version,
         "prediction_snapshot_id": content.prediction_snapshot_id,
+        "profile_key": profile.key,
+        "profile_theme_key": profile.visual.key,
+        "profile_hierarchy": profile.central_hierarchy,
         "renderer_name": RENDERER_NAME,
         "renderer_version": RENDERER_VERSION,
         "surface": surface.value,
@@ -319,7 +461,7 @@ def render_graphic(
     artifact_path=None,
     presentation_context=None,
 ):
-    """Render one persisted Prediction of the Day item as a POST or STORY PNG."""
+    """Render one supported persisted content item as a POST or STORY PNG."""
 
     try:
         selected_surface = coerce_graphic_surface(surface)
@@ -338,7 +480,8 @@ def render_graphic(
             )
         except ContentItem.DoesNotExist as exc:
             raise GraphicInputError("ContentItem is no longer persisted.") from exc
-        content = validate_prediction_card(
+        adapter = _format_adapter(stored_item.content_type)
+        content = adapter.validator(
             stored_item,
             presentation_context=presentation_context or RenderPresentationContext(),
         )
@@ -347,8 +490,13 @@ def render_graphic(
             away_team_id=content.away_team_id,
             asset_root=asset_root,
         )
-        profile = get_graphic_presentation_profile(selected_surface)
-        identity = _render_identity(stored_item, content, selected_surface, assets)
+        profile = get_graphic_presentation_profile(
+            selected_surface,
+            content_type=adapter.content_type,
+        )
+        identity = _render_identity(
+            stored_item, content, selected_surface, profile, assets
+        )
         logical_path = _logical_artifact_path(
             content.content_key,
             selected_surface,
@@ -364,7 +512,7 @@ def render_graphic(
         if not absolute_path.is_relative_to(root):
             raise GraphicRenderError("Graphic artifact path escapes the artifact root.")
 
-        image, _layout = compose_prediction_card(content, profile, assets)
+        image, _layout = adapter.compositor(content, profile, assets)
         value = _png_bytes(image, expected_size=(profile.spec.width, profile.spec.height))
         digest = hashlib.sha256(value).hexdigest()
         _write_idempotent(absolute_path, value)

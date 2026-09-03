@@ -2,19 +2,24 @@
 
 ## Purpose and boundary
 
-GC-001 adds a static graphic presentation consumer downstream of canonical football,
-persisted prediction provenance, and `ContentItem`. It does not extend the video
+GC-001 established, and GC-002 extends, a static graphic presentation consumer
+downstream of canonical football, persisted content provenance, and `ContentItem`.
+It does not extend the video
 format family and does not use the video timeline, scenes, motion state, FFmpeg,
 audio, captions, TTS, or music stack.
 
 ```text
 canonical football data
         ↓
-exact persisted PredictionSnapshot
+persisted Match and optional pinned PredictionSnapshot
         ↓
-prediction_of_day ContentItem (content.v1)
+supported ContentItem (content.v1)
         ↓
-Graphic Content Engine
+graphic format adapter and validated DTO
+        ↓
+format/surface presentation profile and layout builder
+        ↓
+shared deterministic Pillow compositor
         ↓
 approved local TeamCrestAsset resolution
         ↓
@@ -51,22 +56,37 @@ content regions. STORY is therefore not a scaled or stretched POST.
 
 ## Presentation profile
 
-The static profile describes only still-image concerns: canvas and safe bounds,
+The static profile registry is keyed by content type and surface and describes only
+still-image concerns: canvas and safe bounds,
 brand and title hierarchy, competition and kickoff positions, crest and team-name
 regions, the prediction panel, probability emphasis, and CTA placement. It reuses
 the visual color portion of the established Magicscore Prediction of the Day identity
 and the existing deterministic local font helper. It does not expose animation,
 timing, camera, audio, caption, or music controls.
 
-The initial visual system is a bright, high-contrast midnight/cyan/violet football
+Prediction Card retains its bright, high-contrast midnight/cyan/violet football
 analytics card. Decorative geometry remains subordinate to match identity and the
 prediction. Untinted approved crests, measured typography, a restrained prediction
 surface, and whitespace are composed specifically for still-image reading.
 
-## V1 format: Prediction Card
+Match Preview uses immutable `match_preview_post.v1` and
+`match_preview_story.v1` profiles derived from the established `stadium_night`
+visual identity: royal and deep blue, stadium gold, sky blue, white, and deep navy.
+Its large matchday fixture lockup, restrained pitch geometry, and context panel are
+structurally distinct from Prediction Card. The STORY profile has a true vertical
+home/VS/away hierarchy; it is not a stretched POST.
 
-GC-001 supports exactly `prediction_of_day`. Any other `ContentItem.content_type`
-raises a controlled unsupported-format error. The renderer displays:
+## Supported static formats
+
+The format-adapter registry supports exactly:
+
+- `prediction_of_day` — Prediction Card (`prediction_card_post.v1` and
+  `prediction_card_story.v1`); and
+- `match_preview` — Match Preview Card (`match_preview_post.v1` and
+  `match_preview_story.v1`).
+
+Any other `ContentItem.content_type` raises a controlled unsupported-format error.
+Prediction Card displays:
 
 - MAGICSCORE and Prediction of the Day identity;
 - persisted competition and human-readable UTC kickoff;
@@ -80,18 +100,31 @@ No secondary signal is selected and no stronger or newer market is searched duri
 rendering. Prohibited certainty language and control-character contamination fail
 before composition.
 
+Match Preview displays MAGICSCORE, Match Preview identity, the persisted tournament,
+human-readable kickoff, both persisted team names, both canonical approved local
+crests, VS, and the persisted CTA. Its additional panel is limited to the exact
+persisted `context` narrative text and, when present, the exact persisted
+`primary_signal` narrative text. The context `tournament` fact must match the payload
+match tournament. A displayed primary-signal section must carry a
+`prediction_signal` fact matching the sole stored preview signal and its snapshot
+must match relational provenance. A preview without stored prediction provenance
+shows no model signal or probability.
+
 ## Data and provenance boundary
 
 The renderer accepts a persisted `ContentItem`, reloads it with its direct
-`primary_match` and `prediction_snapshot` relationships, and validates the complete
-`content.v1` identity. The payload match ID and prediction snapshot ID must equal the
-direct relational provenance. The pinned snapshot must belong to the pinned match.
+`primary_match` and optional `prediction_snapshot` relationships, selects a registered
+format adapter, and validates the complete `content.v1` identity. The payload match
+ID must equal direct relational provenance. When a Match Preview payload contains a
+prediction, the payload snapshot ID must equal the pinned relation and the pinned
+snapshot must belong to the pinned match. Payload and relational prediction
+provenance must either both exist or both be absent.
 
-The presentation facts and ordered first signal come from the stored `ContentItem`
-payload. The canonical match supplies team IDs solely for approved crest resolution.
-The renderer never reads `PredictionPublication`, so a later official-publication
-change cannot alter an existing card's prediction. A persisted `GraphicRender`, like
-a video render attempt, locks match and snapshot provenance against later mutation.
+All presentation facts come from the stored `ContentItem` payload. The canonical
+match supplies team IDs solely for approved crest resolution. The renderer never
+reads `PredictionPublication`, so later publication changes cannot alter a card. A
+persisted `GraphicRender`, like a video render attempt, locks match and snapshot
+provenance against later mutation.
 
 ## Assets
 
@@ -126,7 +159,8 @@ render_graphic(content_item, surface=GraphicSurface.STORY)
 The lifecycle is:
 
 1. validate the surface and reload the persisted content with pinned provenance;
-2. validate `prediction_of_day` and its stored primary signal;
+2. dispatch through the fail-closed graphic-format registry and validate the exact
+   stored format contract;
 3. resolve and verify both approved local crests;
 4. select the immutable surface profile and build measured layout;
 5. compose one RGB image and encode deterministic PNG bytes without metadata;
@@ -166,12 +200,15 @@ Ordinary output is grouped by surface. Synthetic review files live under
 Git; generated PNGs are never committed.
 
 The render identity hashes the content ID/key, complete stored payload and payload
-version, exact pinned snapshot ID, surface, renderer identity, and both verified
-crest hashes. The same inputs on the same supported runtime produce identical PNG
-bytes and SHA-256. There are no clocks, random values, external resources, or image
-metadata in composition. Repeating the same render reuses one metadata row and the
-same bytes. An occupied requested path with different bytes fails instead of
-silently overwriting another artifact.
+version, optional exact pinned snapshot ID, content-bearing format/profile identity,
+static theme key, central hierarchy key, surface, renderer identity, and both
+verified crest hashes. Prediction Card and Match Preview therefore cannot collide
+even for the same match, and a profile-version change invalidates identity. The same
+inputs on the same supported runtime produce identical PNG bytes and SHA-256. There
+are no clocks, random values, external resources, or image metadata in composition.
+Repeating the same render reuses one metadata row and the same bytes. An occupied
+requested path with different bytes fails instead of silently overwriting another
+artifact.
 
 ## Future carousel architecture
 
@@ -183,9 +220,8 @@ as video frames or as an animation timeline.
 
 Planned work, in order:
 
-1. GC-002 — Match Preview Card
-2. GC-003 — Stat Battle Card
-3. GC-004 — Weekend Radar Carousel
-4. GC-005 — Round Results Carousel
+1. GC-003 — Stat Battle Card
+2. GC-004 — Weekend Radar Carousel
+3. GC-005 — Round Results Carousel
 
 Only after those tasks should new graphic-native formats be considered.

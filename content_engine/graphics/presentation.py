@@ -11,6 +11,8 @@ from content_engine.rendering.layout import Bounds
 @dataclass(frozen=True, slots=True)
 class GraphicPresentationProfile:
     key: str
+    content_type: str
+    central_hierarchy: str
     surface: GraphicSurface
     spec: GraphicSurfaceSpec
     logo_bounds: Bounds
@@ -23,14 +25,16 @@ class GraphicPresentationProfile:
     home_team_bounds: Bounds
     away_team_bounds: Bounds
     versus_bounds: Bounds
-    prediction_panel: Bounds
-    prediction_label_bounds: Bounds
-    probability_bounds: Bounds
+    prediction_panel: Bounds | None
+    prediction_label_bounds: Bounds | None
+    probability_bounds: Bounds | None
     cta_bounds: Bounds
+    preview_panel: Bounds | None = None
+    preview_fact_bounds: tuple[Bounds, ...] = ()
 
     def __post_init__(self):
-        if not self.key:
-            raise ValueError("Graphic profile key must be non-empty.")
+        if not self.key or not self.content_type or not self.central_hierarchy:
+            raise ValueError("Graphic profile identifiers must be non-empty.")
         safe = self.spec.safe_bounds
         for name in (
             "logo_bounds",
@@ -43,9 +47,6 @@ class GraphicPresentationProfile:
             "home_team_bounds",
             "away_team_bounds",
             "versus_bounds",
-            "prediction_panel",
-            "prediction_label_bounds",
-            "probability_bounds",
             "cta_bounds",
         ):
             bounds = getattr(self, name)
@@ -54,16 +55,33 @@ class GraphicPresentationProfile:
                 and safe.top <= bounds.top < bounds.bottom <= safe.bottom
             ):
                 raise ValueError(f"{name} must remain inside the graphic safe area.")
+        optional_bounds = (
+            ("prediction_panel", self.prediction_panel),
+            ("prediction_label_bounds", self.prediction_label_bounds),
+            ("probability_bounds", self.probability_bounds),
+            ("preview_panel", self.preview_panel),
+        ) + tuple(
+            (f"preview_fact_bounds[{index}]", bounds)
+            for index, bounds in enumerate(self.preview_fact_bounds)
+        )
+        for name, bounds in optional_bounds:
+            if bounds is not None and not (
+                safe.left <= bounds.left < bounds.right <= safe.right
+                and safe.top <= bounds.top < bounds.bottom <= safe.bottom
+            ):
+                raise ValueError(f"{name} must remain inside the graphic safe area.")
 
     @property
     def visual(self):
-        # The palette is the generic visual portion of the established prediction
-        # identity. Motion and music profiles are deliberately not exposed here.
-        return get_presentation_profile("prediction_of_day").visual
+        # Only the established static palette is exposed. Motion and music
+        # controls remain outside the graphic architecture.
+        return get_presentation_profile(self.content_type).visual
 
 
 _POST = GraphicPresentationProfile(
     key="prediction_card_post.v1",
+    content_type="prediction_of_day",
+    central_hierarchy="side_by_side_probability",
     surface=GraphicSurface.POST,
     spec=GraphicSurfaceSpec(GraphicSurface.POST, 1080, 1350, 72, 64, 72, 72),
     logo_bounds=Bounds(72, 84, 112, 124),
@@ -84,6 +102,8 @@ _POST = GraphicPresentationProfile(
 
 _STORY = GraphicPresentationProfile(
     key="prediction_card_story.v1",
+    content_type="prediction_of_day",
+    central_hierarchy="side_by_side_probability",
     surface=GraphicSurface.STORY,
     spec=GraphicSurfaceSpec(GraphicSurface.STORY, 1080, 1920, 76, 112, 76, 132),
     logo_bounds=Bounds(76, 143, 124, 191),
@@ -102,8 +122,74 @@ _STORY = GraphicPresentationProfile(
     cta_bounds=Bounds(100, 1640, 980, 1748),
 )
 
+_MATCH_PREVIEW_POST = GraphicPresentationProfile(
+    key="match_preview_post.v1",
+    content_type="match_preview",
+    central_hierarchy="matchday_side_by_side",
+    surface=GraphicSurface.POST,
+    spec=GraphicSurfaceSpec(GraphicSurface.POST, 1080, 1350, 72, 64, 72, 72),
+    logo_bounds=Bounds(72, 84, 112, 124),
+    brand_bounds=Bounds(72, 74, 1008, 134),
+    title_bounds=Bounds(72, 148, 1008, 214),
+    competition_bounds=Bounds(112, 246, 968, 292),
+    kickoff_bounds=Bounds(112, 300, 968, 344),
+    home_crest_bounds=Bounds(104, 382, 444, 722),
+    away_crest_bounds=Bounds(636, 382, 976, 722),
+    home_team_bounds=Bounds(82, 738, 470, 838),
+    away_team_bounds=Bounds(610, 738, 998, 838),
+    versus_bounds=Bounds(474, 526, 606, 616),
+    prediction_panel=None,
+    prediction_label_bounds=None,
+    probability_bounds=None,
+    preview_panel=Bounds(86, 866, 994, 1166),
+    preview_fact_bounds=(
+        Bounds(130, 892, 950, 1018),
+        Bounds(130, 1034, 950, 1142),
+    ),
+    cta_bounds=Bounds(100, 1192, 980, 1266),
+)
+
+_MATCH_PREVIEW_STORY = GraphicPresentationProfile(
+    key="match_preview_story.v1",
+    content_type="match_preview",
+    central_hierarchy="matchday_vertical_fixture",
+    surface=GraphicSurface.STORY,
+    spec=GraphicSurfaceSpec(GraphicSurface.STORY, 1080, 1920, 76, 112, 76, 132),
+    logo_bounds=Bounds(76, 143, 124, 191),
+    brand_bounds=Bounds(76, 130, 1004, 202),
+    title_bounds=Bounds(76, 232, 1004, 304),
+    competition_bounds=Bounds(108, 346, 972, 400),
+    kickoff_bounds=Bounds(108, 412, 972, 464),
+    home_crest_bounds=Bounds(350, 500, 730, 880),
+    away_crest_bounds=Bounds(350, 1054, 730, 1434),
+    home_team_bounds=Bounds(130, 886, 950, 966),
+    away_team_bounds=Bounds(130, 1440, 950, 1518),
+    versus_bounds=Bounds(450, 970, 630, 1050),
+    prediction_panel=None,
+    prediction_label_bounds=None,
+    probability_bounds=None,
+    preview_panel=Bounds(92, 1538, 988, 1718),
+    preview_fact_bounds=(
+        Bounds(132, 1556, 948, 1634),
+        Bounds(132, 1646, 948, 1704),
+    ),
+    cta_bounds=Bounds(100, 1738, 980, 1788),
+)
+
 GRAPHIC_PRESENTATION_PROFILES = MappingProxyType(
     {profile.surface: profile for profile in (_POST, _STORY)}
+)
+
+GRAPHIC_FORMAT_PROFILES = MappingProxyType(
+    {
+        "prediction_of_day": GRAPHIC_PRESENTATION_PROFILES,
+        "match_preview": MappingProxyType(
+            {
+                profile.surface: profile
+                for profile in (_MATCH_PREVIEW_POST, _MATCH_PREVIEW_STORY)
+            }
+        ),
+    }
 )
 
 
@@ -116,6 +202,9 @@ def coerce_graphic_surface(surface):
         raise ValueError(f"Unsupported graphic surface: {surface!r}.") from exc
 
 
-def get_graphic_presentation_profile(surface):
+def get_graphic_presentation_profile(surface, *, content_type="prediction_of_day"):
     selected = coerce_graphic_surface(surface)
-    return GRAPHIC_PRESENTATION_PROFILES[selected]
+    try:
+        return GRAPHIC_FORMAT_PROFILES[content_type][selected]
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"Unsupported graphic format: {content_type!r}.") from exc

@@ -50,6 +50,28 @@ class PredictionCardContent:
 
 
 @dataclass(frozen=True, slots=True)
+class MatchPreviewFact:
+    kind: str
+    label: str
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class MatchPreviewCardContent:
+    content_item_id: int
+    content_key: str
+    prediction_snapshot_id: int | None
+    home_team_id: int
+    away_team_id: int
+    home_team: str
+    away_team: str
+    competition: str
+    kickoff_display: str
+    preview_facts: tuple[MatchPreviewFact, ...]
+    cta: str
+
+
+@dataclass(frozen=True, slots=True)
 class GraphicRenderResult:
     content_key: str
     surface: GraphicSurface
@@ -63,5 +85,5 @@ class GraphicRenderResult:
     sha256: str
     file_size_bytes: int
     render_key: str
-    prediction_snapshot_id: int
+    prediction_snapshot_id: int | None
     graphic_render_id: int
