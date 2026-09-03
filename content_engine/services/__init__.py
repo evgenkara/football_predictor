@@ -3,7 +3,16 @@ from content_engine.services.items import (
     create_content_item,
     create_prediction_backed_content_item,
 )
-from content_engine.services.publications import create_publication_job
+from content_engine.services.publications import (
+    PublicationPackage,
+    approve_publication_job,
+    build_publication_package,
+    cancel_publication_job,
+    create_publication_job,
+    replace_publication_artifact,
+    schedule_publication_job,
+    submit_publication_job_for_review,
+)
 from content_engine.services.provenance import (
     MatchProvenanceInput,
     attach_match_provenance,
@@ -23,5 +32,12 @@ __all__ = [
     "ordered_match_provenance",
     "validate_prediction_snapshot_provenance",
     "create_publication_job",
+    "submit_publication_job_for_review",
+    "approve_publication_job",
+    "schedule_publication_job",
+    "cancel_publication_job",
+    "replace_publication_artifact",
+    "build_publication_package",
+    "PublicationPackage",
     "create_render_attempt",
 ]

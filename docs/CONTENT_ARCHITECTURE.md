@@ -487,18 +487,16 @@ are not stored. Future renderers should write a relative logical value such as
 
 ## PublicationJob lifecycle
 
-Each `PublicationJob` is one idempotent publication intent or attempt for one
-successful `ContentRender`, linked with `PROTECT`. Its caller supplies a unique
-`publication_key`; an external post ID is outcome metadata, not internal identity.
+CP-001 extends the existing `PublicationJob` into the provider-neutral queue for
+video, single-image, and carousel artifacts. Each job pins exactly one protected
+persisted render, separates destination from placement, requires explicit approval,
+supports timezone-aware scheduling, and exposes a stable offline package for a
+future adapter. See [Content Publishing Queue](CONTENT_PUBLISHING_ARCHITECTURE.md).
 
-Initial platforms are YouTube Shorts, Instagram Reels, TikTok, and Facebook Reels.
-States are draft, queued, publishing, published, failed, and cancelled. Attempt count
-is nonnegative, and `published_at` is accepted only for the published state (and is
-required by it). External URL and post ID can remain blank before publication.
-
-These rows never store API keys, OAuth access or refresh tokens, passwords, client
-secrets, or provider credentials. Future adapters must obtain credentials from
-environment/configuration and must keep secret material out of persistence and logs.
+The governed lifecycle is draft, ready for review, approved, scheduled, publishing,
+published/failed, with terminal cancellation. CP-001 implements no social API and no
+worker. Rows never store API keys, OAuth tokens, passwords, client secrets, or other
+provider credentials.
 
 ## Vertical renderer and future publisher boundary
 
@@ -550,7 +548,7 @@ synchronous application service; orchestration remains future work.
 5. FC-005 Magicscore Motion Design System
 6. FC-006 Voiceover + Captions
 7. FC-007 Render Pipeline
-8. FC-008 Publication Queue
+8. FC-008 Publication Queue (superseded by the CP-001 foundation)
 9. FC-009 Social Platform Adapters
 10. FC-010 Content Analytics Feedback Loop
 

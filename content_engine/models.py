@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 
 CONTENT_PAYLOAD_VERSION = "content.v1"
@@ -684,35 +685,112 @@ class TeamCrestAsset(models.Model):
 
 
 class PublicationJob(models.Model):
-    """A persisted intent or attempt to publish one successful render."""
+    """One governed publication intent pinned to exactly one persisted artifact."""
 
     class Platform(models.TextChoices):
+        """Legacy FC-001 combined platform values; not the CP-001 contract."""
+
         YOUTUBE_SHORTS = "youtube_shorts", "YouTube Shorts"
         INSTAGRAM_REELS = "instagram_reels", "Instagram Reels"
         TIKTOK = "tiktok", "TikTok"
         FACEBOOK_REELS = "facebook_reels", "Facebook Reels"
 
+    class Destination(models.TextChoices):
+        FACEBOOK = "facebook", "Facebook"
+        INSTAGRAM = "instagram", "Instagram"
+        TIKTOK = "tiktok", "TikTok"
+        YOUTUBE = "youtube", "YouTube"
+
+    class Placement(models.TextChoices):
+        FEED = "feed", "Feed"
+        REEL = "reel", "Reel"
+        CAROUSEL = "carousel", "Carousel"
+        VIDEO = "video", "Video"
+        SHORT = "short", "Short"
+
+    class MediaKind(models.TextChoices):
+        VIDEO = "video", "Video"
+        SINGLE_IMAGE = "single_image", "Single image"
+        CAROUSEL = "carousel", "Carousel"
+
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
-        QUEUED = "queued", "Queued"
+        READY_FOR_REVIEW = "ready_for_review", "Ready for review"
+        APPROVED = "approved", "Approved"
+        SCHEDULED = "scheduled", "Scheduled"
         PUBLISHING = "publishing", "Publishing"
         PUBLISHED = "published", "Published"
         FAILED = "failed", "Failed"
         CANCELLED = "cancelled", "Cancelled"
+
+    IDENTITY_LOCKED_STATUSES = {
+        Status.APPROVED,
+        Status.SCHEDULED,
+        Status.PUBLISHING,
+        Status.PUBLISHED,
+        Status.FAILED,
+        Status.CANCELLED,
+    }
+    APPROVED_STATUSES = {
+        Status.APPROVED,
+        Status.SCHEDULED,
+        Status.PUBLISHING,
+        Status.PUBLISHED,
+        Status.FAILED,
+    }
+    ALLOWED_TRANSITIONS = {
+        Status.DRAFT: {Status.READY_FOR_REVIEW, Status.CANCELLED},
+        Status.READY_FOR_REVIEW: {Status.APPROVED, Status.CANCELLED},
+        Status.APPROVED: {Status.SCHEDULED, Status.CANCELLED},
+        Status.SCHEDULED: {Status.PUBLISHING, Status.CANCELLED},
+        Status.PUBLISHING: {Status.PUBLISHED, Status.FAILED},
+        Status.FAILED: {Status.CANCELLED},
+        Status.PUBLISHED: set(),
+        Status.CANCELLED: set(),
+    }
 
     publication_key = models.CharField(max_length=255, unique=True)
     render = models.ForeignKey(
         ContentRender,
         on_delete=models.PROTECT,
         related_name="publication_jobs",
+        null=True,
+        blank=True,
     )
-    platform = models.CharField(max_length=32, choices=Platform.choices)
+    graphic_render = models.ForeignKey(
+        GraphicRender,
+        on_delete=models.PROTECT,
+        related_name="publication_jobs",
+        null=True,
+        blank=True,
+    )
+    carousel_render = models.ForeignKey(
+        CarouselRender,
+        on_delete=models.PROTECT,
+        related_name="publication_jobs",
+        null=True,
+        blank=True,
+    )
+    platform = models.CharField(
+        max_length=32,
+        choices=Platform.choices,
+        blank=True,
+        default="",
+    )
+    destination = models.CharField(max_length=16, choices=Destination.choices)
+    placement = models.CharField(max_length=16, choices=Placement.choices)
+    media_kind = models.CharField(max_length=16, choices=MediaKind.choices)
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
         default=Status.DRAFT,
     )
     caption_text = models.TextField(blank=True, default="")
+    artifact_fingerprint = models.CharField(
+        max_length=64,
+        validators=[validate_sha256],
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
     scheduled_for = models.DateTimeField(null=True, blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
     external_post_id = models.CharField(max_length=255, blank=True, default="")
@@ -731,24 +809,144 @@ class PublicationJob(models.Model):
             models.CheckConstraint(
                 condition=Q(attempt_count__gte=0),
                 name="content_publication_attempt_nonnegative",
-            )
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        render__isnull=False,
+                        graphic_render__isnull=True,
+                        carousel_render__isnull=True,
+                    )
+                    | Q(
+                        render__isnull=True,
+                        graphic_render__isnull=False,
+                        carousel_render__isnull=True,
+                    )
+                    | Q(
+                        render__isnull=True,
+                        graphic_render__isnull=True,
+                        carousel_render__isnull=False,
+                    )
+                ),
+                name="content_publication_exactly_one_artifact",
+            ),
+            models.UniqueConstraint(
+                fields=["render", "destination", "placement"],
+                condition=Q(render__isnull=False, platform=""),
+                name="content_publication_video_destination_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["graphic_render", "destination", "placement"],
+                condition=Q(graphic_render__isnull=False, platform=""),
+                name="content_publication_graphic_destination_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["carousel_render", "destination", "placement"],
+                condition=Q(carousel_render__isnull=False, platform=""),
+                name="content_publication_carousel_destination_unique",
+            ),
         ]
         indexes = [
             models.Index(fields=["status", "scheduled_for"]),
-            models.Index(fields=["platform", "status"]),
+            models.Index(
+                fields=["destination", "status"],
+                name="content_pub_dest_status_idx",
+            ),
         ]
+
+    @property
+    def content_item_id(self):
+        if self.render_id:
+            return self.render.content_item_id
+        if self.graphic_render_id:
+            return self.graphic_render.content_item_id
+        if self.carousel_render_id:
+            return self.carousel_render.content_item_id
+        return None
+
+    @property
+    def idempotency_key(self):
+        return self.publication_key
 
     def clean(self):
         super().clean()
         errors = {}
+        artifacts = (
+            (self.render_id, self.MediaKind.VIDEO, "render"),
+            (self.graphic_render_id, self.MediaKind.SINGLE_IMAGE, "graphic_render"),
+            (self.carousel_render_id, self.MediaKind.CAROUSEL, "carousel_render"),
+        )
+        selected = [entry for entry in artifacts if entry[0] is not None]
+        if len(selected) != 1:
+            errors["media_kind"] = "Publication jobs require exactly one artifact."
+        elif self.media_kind != selected[0][1]:
+            errors["media_kind"] = "Media kind must match the pinned artifact family."
         if self.render_id and self.render.status != ContentRender.Status.SUCCEEDED:
-            errors["render"] = "Publication jobs require a successful render."
+            errors["render"] = "Video publication jobs require a successful render."
+
+        supported = {
+            (self.Destination.INSTAGRAM, self.Placement.FEED): self.MediaKind.SINGLE_IMAGE,
+            (self.Destination.INSTAGRAM, self.Placement.CAROUSEL): self.MediaKind.CAROUSEL,
+            (self.Destination.INSTAGRAM, self.Placement.REEL): self.MediaKind.VIDEO,
+            (self.Destination.FACEBOOK, self.Placement.FEED): self.MediaKind.SINGLE_IMAGE,
+            (self.Destination.FACEBOOK, self.Placement.REEL): self.MediaKind.VIDEO,
+            (self.Destination.TIKTOK, self.Placement.VIDEO): self.MediaKind.VIDEO,
+            (self.Destination.YOUTUBE, self.Placement.SHORT): self.MediaKind.VIDEO,
+        }
+        expected_kind = supported.get((self.destination, self.placement))
+        if expected_kind is None:
+            errors["placement"] = "Placement is not supported for this destination."
+        elif self.media_kind != expected_kind:
+            errors["media_kind"] = "Media kind is incompatible with the destination placement."
+
+        if (
+            self.scheduled_for is not None
+            and hasattr(self.scheduled_for, "utcoffset")
+            and timezone.is_naive(self.scheduled_for)
+        ):
+            errors["scheduled_for"] = "Scheduled publication time must be timezone-aware."
+        if self.status == self.Status.SCHEDULED and self.scheduled_for is None:
+            errors["scheduled_for"] = "Scheduled jobs require a publication time."
+        if self.status in {self.Status.DRAFT, self.Status.READY_FOR_REVIEW}:
+            if self.approved_at is not None:
+                errors["approved_at"] = "Unapproved jobs cannot have an approval timestamp."
+            if self.scheduled_for is not None:
+                errors["scheduled_for"] = "Unapproved jobs cannot be scheduled."
+        elif self.status in self.APPROVED_STATUSES and self.approved_at is None:
+            errors["approved_at"] = "Approved publication state requires explicit approval."
         if self.status == self.Status.PUBLISHED and self.published_at is None:
             errors["published_at"] = "Published jobs require a publication timestamp."
         elif self.status != self.Status.PUBLISHED and self.published_at is not None:
             errors["published_at"] = (
                 "Publication timestamp is only valid for published jobs."
             )
+
+        stored = None
+        if self.pk:
+            stored = PublicationJob.objects.filter(pk=self.pk).first()
+        if self._state.adding and self.status != self.Status.DRAFT:
+            errors["status"] = "Publication jobs must be created as drafts."
+        elif stored and stored.status != self.status:
+            allowed = self.ALLOWED_TRANSITIONS.get(stored.status, set())
+            if self.status not in allowed:
+                errors["status"] = (
+                    f"Invalid publication transition: {stored.status} -> {self.status}."
+                )
+
+        if stored and stored.status in self.IDENTITY_LOCKED_STATUSES:
+            identity_fields = (
+                "publication_key",
+                "render_id",
+                "graphic_render_id",
+                "carousel_render_id",
+                "destination",
+                "placement",
+                "media_kind",
+                "caption_text",
+                "artifact_fingerprint",
+            )
+            if any(getattr(stored, field) != getattr(self, field) for field in identity_fields):
+                errors["status"] = "Approved publication identity is immutable."
         if errors:
             raise ValidationError(errors)
 
@@ -757,4 +955,4 @@ class PublicationJob(models.Model):
         return super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.publication_key} | {self.platform} | {self.status}"
+        return f"{self.publication_key} | {self.destination}/{self.placement} | {self.status}"

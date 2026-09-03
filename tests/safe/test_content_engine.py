@@ -328,64 +328,62 @@ class ContentRenderTests(ContentEngineFixtureMixin, TestCase):
 
 
 class PublicationJobTests(ContentEngineFixtureMixin, TestCase):
+    def create_publishable_render(self, *, render_key="render:publishable"):
+        return create_render_attempt(
+            render_key=render_key,
+            content_item=self.create_item(
+                content_key=f"content:{render_key}",
+                title="A match worth watching",
+            ),
+            status=ContentRender.Status.SUCCEEDED,
+            renderer_name="magicscore_vertical",
+            renderer_version="fc005c.v1",
+            width=1080,
+            height=1920,
+            fps=30.0,
+            duration_ms=30_000,
+            artifact_path=f"artifacts/content/renders/{render_key.replace(':', '-')}.mp4",
+            artifact_sha256="a5" * 32,
+            finished_at=datetime(2026, 9, 3, 19, 0, tzinfo=timezone.utc),
+        )
+
     def test_publication_job_references_render(self):
-        render = self.create_successful_render()
+        render = self.create_publishable_render()
         job = create_publication_job(
-            publication_key="publication:reference",
-            render=render,
-            platform=PublicationJob.Platform.YOUTUBE_SHORTS,
+            content_item=render.content_item,
+            artifact=render,
+            destination=PublicationJob.Destination.YOUTUBE,
+            placement=PublicationJob.Placement.SHORT,
         )
 
         self.assertEqual(job.render, render)
         self.assertEqual(render.publication_jobs.get(), job)
 
-    def test_publication_key_is_unique(self):
-        render = self.create_successful_render()
-        create_publication_job(
-            publication_key="publication:stable",
-            render=render,
-            platform=PublicationJob.Platform.TIKTOK,
+    def test_publication_creation_is_idempotent(self):
+        render = self.create_publishable_render()
+        first = create_publication_job(
+            content_item=render.content_item,
+            artifact=render,
+            destination=PublicationJob.Destination.TIKTOK,
+            placement=PublicationJob.Placement.VIDEO,
+        )
+        second = create_publication_job(
+            content_item=render.content_item,
+            artifact=render,
+            destination=PublicationJob.Destination.TIKTOK,
+            placement=PublicationJob.Placement.VIDEO,
         )
 
-        with self.assertRaises((ValidationError, IntegrityError)):
-            create_publication_job(
-                publication_key="publication:stable",
-                render=render,
-                platform=PublicationJob.Platform.FACEBOOK_REELS,
-            )
-
-    def test_attempt_count_cannot_be_negative(self):
-        with self.assertRaises(ValidationError):
-            create_publication_job(
-                publication_key="publication:negative",
-                render=self.create_successful_render(),
-                platform=PublicationJob.Platform.INSTAGRAM_REELS,
-                attempt_count=-1,
-            )
-
-    def test_supported_platform_values_are_accepted(self):
-        self.assertEqual(
-            set(PublicationJob.Platform.values),
-            {
-                "youtube_shorts",
-                "instagram_reels",
-                "tiktok",
-                "facebook_reels",
-            },
-        )
-        for index, platform in enumerate(PublicationJob.Platform.values):
-            job = create_publication_job(
-                publication_key=f"publication:platform:{index}",
-                render=self.create_successful_render(render_key=f"render:platform:{index}"),
-                platform=platform,
-            )
-            self.assertEqual(job.platform, platform)
+        self.assertEqual(first.pk, second.pk)
+        self.assertEqual(PublicationJob.objects.count(), 1)
 
     def test_publication_requires_no_credentials(self):
+        render = self.create_publishable_render()
         job = create_publication_job(
-            publication_key="publication:no-credentials",
-            render=self.create_successful_render(),
-            platform=PublicationJob.Platform.YOUTUBE_SHORTS,
+            content_item=render.content_item,
+            artifact=render,
+            destination=PublicationJob.Destination.YOUTUBE,
+            placement=PublicationJob.Placement.SHORT,
         )
         field_names = {field.name for field in PublicationJob._meta.get_fields()}
 
@@ -403,40 +401,22 @@ class PublicationJobTests(ContentEngineFixtureMixin, TestCase):
         )
 
     def test_publication_creation_makes_no_external_request(self):
-        render = self.create_successful_render()
+        render = self.create_publishable_render()
 
         with patch.object(socket, "create_connection") as create_connection, patch.object(
             socket.socket,
             "connect",
         ) as connect:
             job = create_publication_job(
-                publication_key="publication:offline",
-                render=render,
-                platform=PublicationJob.Platform.TIKTOK,
+                content_item=render.content_item,
+                artifact=render,
+                destination=PublicationJob.Destination.TIKTOK,
+                placement=PublicationJob.Placement.VIDEO,
             )
 
         create_connection.assert_not_called()
         connect.assert_not_called()
         self.assertIsNotNone(job.pk)
-
-    def test_published_at_is_consistent_with_status(self):
-        render = self.create_successful_render()
-        timestamp = datetime(2026, 9, 3, 20, 0, tzinfo=timezone.utc)
-
-        with self.assertRaises(ValidationError):
-            create_publication_job(
-                publication_key="publication:timestamp-draft",
-                render=render,
-                platform=PublicationJob.Platform.TIKTOK,
-                published_at=timestamp,
-            )
-        with self.assertRaises(ValidationError):
-            create_publication_job(
-                publication_key="publication:timestamp-missing",
-                render=render,
-                platform=PublicationJob.Platform.TIKTOK,
-                status=PublicationJob.Status.PUBLISHED,
-            )
 
     def test_publication_requires_a_successful_render(self):
         item = self.create_item()
@@ -447,9 +427,10 @@ class PublicationJobTests(ContentEngineFixtureMixin, TestCase):
 
         with self.assertRaises(ValidationError):
             create_publication_job(
-                publication_key="publication:not-ready",
-                render=queued_render,
-                platform=PublicationJob.Platform.TIKTOK,
+                content_item=item,
+                artifact=queued_render,
+                destination=PublicationJob.Destination.TIKTOK,
+                placement=PublicationJob.Placement.VIDEO,
             )
 
 

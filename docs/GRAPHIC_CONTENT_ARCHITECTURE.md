@@ -458,3 +458,6 @@ The planned initial Graphic Content Engine roadmap is complete:
 
 No GC-006 format is implied. The next safe phase is review of actual outputs,
 publishing workflow, scheduling/distribution, and production asset readiness.
+The internal artifact-pinning, approval, and scheduling foundation is documented in
+[Content Publishing Queue](CONTENT_PUBLISHING_ARCHITECTURE.md); it does not add or
+redesign a graphic format.
