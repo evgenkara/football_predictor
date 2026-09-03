@@ -307,6 +307,17 @@ class WeekendRadarGenerationAndFormatTests(WeekendRadarFixtureMixin, TestCase):
             "weekend-match-5", "weekend-match-4", "weekend-match-3",
             "weekend-match-2", "weekend-match-1",
         ])
+        self.assertEqual(first_plan.cues[0].text, "Top five.")
+        self.assertEqual(first_plan.cues[0].caption_text, "5 MATCHES TO WATCH")
+        self.assertEqual(first_plan.cues[-1].text, "More in Magicscore.")
+        self.assertEqual(
+            first_plan.cues[-1].caption_text,
+            result.content_item.structured_payload["cta"]["text"],
+        )
+        self.assertTrue(all(
+            cue.text.startswith(f"Number {rank}.")
+            for cue, rank in zip(first_plan.cues[1:6], ("five", "four", "three", "two", "one"))
+        ))
         self.assertNotIn("percent", first_plan.cues[1].text.lower())
         self.assertIn("percent", first_plan.cues[-2].text.lower())
 

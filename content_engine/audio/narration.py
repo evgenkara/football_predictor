@@ -424,6 +424,16 @@ def _weekend_kickoff_phrase(iso_timestamp, timezone_name):
     return f"{local:%A} {period}"
 
 
+def _weekend_signal_speech(label, probability):
+    """Keep dense ranked-card speech inside the approved neural cue window."""
+
+    if label == "BTTS Yes":
+        label = "Both score"
+    elif label == "BTTS No":
+        label = "Both do not score"
+    return f"{label}: {percentage_speech(probability)}."
+
+
 def build_weekend_radar_narration_plan(
     content_item, render_content, timeline, *, presentation_timezone="UTC"
 ):
@@ -434,7 +444,7 @@ def build_weekend_radar_narration_plan(
         _cue(
             scenes["weekend-intro"],
             "weekend-intro",
-            f"{len(data.matches)} matches to watch this weekend.",
+            f"Top {_RANK_WORDS[len(data.matches)]}.",
             head_ms=100,
             tail_ms=100,
             caption_text=f"{len(data.matches)} MATCHES TO WATCH",
@@ -442,15 +452,15 @@ def build_weekend_radar_narration_plan(
     ]
     for fixture in reversed(data.matches):
         rank_word = _RANK_WORDS[fixture.rank]
-        prefix = "For our number one match" if fixture.rank == 1 else f"At number {rank_word}"
-        text = (
-            f"{prefix}, {fixture.home_team} face {fixture.away_team}, "
-            f"{_weekend_kickoff_phrase(fixture.kickoff_at, data.timezone)}."
-        )
         if fixture.rank <= 3 and fixture.signal_label is not None:
-            text += (
-                f" Magicscore has {fixture.signal_label} at "
-                f"{percentage_speech(fixture.signal_probability)}."
+            text = (
+                f"Number {rank_word}. "
+                f"{_weekend_signal_speech(fixture.signal_label, fixture.signal_probability)}"
+            )
+        else:
+            text = (
+                f"Number {rank_word}. "
+                f"{fixture.home_team}, {fixture.away_team}."
             )
         caption = (
             f"#{fixture.rank} {fixture.home_team} vs {fixture.away_team}. "
@@ -466,7 +476,13 @@ def build_weekend_radar_narration_plan(
                 caption_text=caption,
             )
         )
-    cues.append(_cta_cue(payload, scenes))
+    cta_text = payload.get("cta", {}).get("text")
+    if not isinstance(cta_text, str) or not cta_text.strip():
+        raise NarrationError("content.v1 CTA text is required.")
+    cues.append(_cue(
+        scenes["cta"], "cta", "More in Magicscore.",
+        head_ms=50, tail_ms=50, caption_text=cta_text,
+    ))
     return _finish_plan(cues, timeline)
 
 

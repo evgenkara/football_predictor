@@ -1,5 +1,6 @@
-"""Opt-in local-only FC-007B.2 FakeTTS prototype generation."""
+"""Opt-in local-only FC-007B.2 prototype or production demo generation."""
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import json
 import os
@@ -12,9 +13,10 @@ from django.test import TestCase
 from PIL import Image, ImageDraw, ImageFont
 
 from content_engine.assets.service import register_team_crest
+from content_engine.audio.profiles import PRODUCTION_CANDIDATE_VOICE_CONFIG
 from content_engine.audio.models import VoiceConfig
 from content_engine.audio.renderer import manifest_logical_path, render_audiovisual_video
-from content_engine.audio.tts import DeterministicFakeTtsBackend
+from content_engine.audio.tts import ChatterboxTtsBackend, DeterministicFakeTtsBackend
 from content_engine.generation import generate_weekend_radar_content
 from content_engine.models import ContentItem
 from content_engine.opportunities.weekend_radar import select_weekend_radar
@@ -110,9 +112,9 @@ class Fc007b2DemoIntegrationTests(TestCase):
             sheet.paste(frame, ((index % 4) * 270, (index // 4) * 480))
         sheet.save(destination, format="PNG")
 
-    def test_generate_weekend_radar_prototype(self):
+    def test_generate_weekend_radar_demo(self):
         if os.environ.get("RUN_FC007B2_DEMO") != "1":
-            self.skipTest("Set RUN_FC007B2_DEMO=1 for local prototype rendering.")
+            self.skipTest("Set RUN_FC007B2_DEMO=1 for local demo rendering.")
         if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
             self.skipTest("Local ffmpeg and ffprobe are required.")
 
@@ -212,40 +214,67 @@ class Fc007b2DemoIntegrationTests(TestCase):
                 now=datetime(2026, 9, 3, 7, tzinfo=timezone.utc),
                 timeout=600,
             )
-            backend = DeterministicFakeTtsBackend(milliseconds_per_word=90)
-            voice = VoiceConfig("fake-test-tts", "synthetic", 165, 185)
+            neural = os.environ.get("FC007B2_NEURAL_TTS") == "1"
+            voice = (
+                replace(
+                    PRODUCTION_CANDIDATE_VOICE_CONFIG,
+                    device=os.environ.get("FC007B2_TTS_DEVICE", "cuda"),
+                )
+                if neural
+                else VoiceConfig("fake-test-tts", "synthetic", 165, 185)
+            )
+            backend = (
+                ChatterboxTtsBackend(voice, timeout=3600)
+                if neural
+                else DeterministicFakeTtsBackend(milliseconds_per_word=90)
+            )
             render_time = datetime(2026, 9, 3, 8, tzinfo=timezone.utc)
+            render_key = (
+                "fc007b2-weekend-radar:production"
+                if neural
+                else "fc007b2-weekend-radar:prototype"
+            )
             final = render_audiovisual_video(
                 item,
                 source_render=silent,
-                render_key="fc007b2-weekend-radar:prototype",
+                render_key=render_key,
                 artifact_root=root,
                 tts_backend=backend,
                 voice_config=voice,
                 now=render_time,
                 timeout=600,
-                allow_prototype_music=True,
+                stock_music_manifest=(
+                    repo / "artifacts/content/music/approved/manifest.json"
+                    if neural else None
+                ),
+                music_asset_root=repo if neural else None,
+                allow_prototype_music=not neural,
             )
             demo_root = repo / "artifacts/content/demo"
             demo_root.mkdir(parents=True, exist_ok=True)
-            destination = demo_root / "fc007b2-weekend-radar-prototype.mp4"
+            artifact_stem = (
+                "fc007b2-weekend-radar-demo"
+                if neural else "fc007b2-weekend-radar-prototype"
+            )
+            destination = demo_root / f"{artifact_stem}.mp4"
             shutil.copy2(root / final.artifact_path, destination)
             source_manifest = root / manifest_logical_path(
-                item, "fc007b2-weekend-radar:prototype", render_time
+                item, render_key, render_time
             )
-            manifest_destination = (
-                demo_root / "fc007b2-weekend-radar-prototype-manifest.json"
-            )
+            manifest_destination = demo_root / f"{artifact_stem}-manifest.json"
             shutil.copy2(source_manifest, manifest_destination)
             manifest = json.loads(manifest_destination.read_text(encoding="utf-8"))
-            self.assertIs(manifest["voice_is_fake"], True)
-            self.assertIs(manifest["production_eligible"], False)
+            self.assertIs(manifest["voice_is_fake"], not neural)
+            self.assertIs(manifest["production_eligible"], neural)
 
             content = validate_content_item(
                 item, allowed_statuses=(ContentItem.Status.RENDERED,)
             )
             timeline = build_timeline(content)
-            contact = demo_root / "fc007b2-weekend-radar-contact-sheet.png"
+            contact = demo_root / (
+                "fc007b2-weekend-radar-production-contact-sheet.png"
+                if neural else "fc007b2-weekend-radar-contact-sheet.png"
+            )
             self._contact_sheet(destination, timeline, contact, root / "contact")
             metadata = probe_video(destination)
             self.assertEqual((metadata.width, metadata.height), (1080, 1920))
@@ -259,6 +288,7 @@ class Fc007b2DemoIntegrationTests(TestCase):
                 "FC007B2_DEMO "
                 + json.dumps(
                     {
+                        "audio": "chatterbox" if neural else "fake-test-tts",
                         "codec": metadata.codec,
                         "duration_ms": metadata.duration_ms,
                         "path": destination.relative_to(repo).as_posix(),
@@ -268,6 +298,7 @@ class Fc007b2DemoIntegrationTests(TestCase):
                         "sha256": sha256_file(destination),
                         "size": destination.stat().st_size,
                         "voice_is_fake": manifest["voice_is_fake"],
+                        "cuda": backend.last_worker_metadata if neural else None,
                     },
                     sort_keys=True,
                 )
