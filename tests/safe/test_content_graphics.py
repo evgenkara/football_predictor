@@ -1,4 +1,5 @@
 import ast
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import hashlib
 from pathlib import Path
@@ -18,6 +19,8 @@ from content_engine.assets.service import register_team_crest
 from content_engine.graphics.layout import (
     build_match_preview_layout,
     build_prediction_card_layout,
+    build_stat_battle_layout,
+    comparison_bar_widths,
 )
 from content_engine.graphics.models import GraphicSurface
 from content_engine.graphics.presentation import (
@@ -33,8 +36,10 @@ from content_engine.graphics.renderer import (
     render_graphic,
 )
 from content_engine.graphics.validation import (
+    GraphicInputError,
     validate_match_preview_card,
     validate_prediction_card,
+    validate_stat_battle_card,
 )
 from content_engine.models import ContentItem, GraphicRender
 from football.models import Match, Season, Team, Tournament
@@ -266,11 +271,11 @@ class PredictionCardRenderTests(PredictionCardFixtureMixin, TestCase):
         self.assertEqual(first.file_size_bytes, len(first_bytes))
         self.assertEqual(GraphicRender.objects.count(), 1)
 
-    def test_prediction_of_day_is_supported_and_third_format_fails_closed(self):
+    def test_prediction_of_day_is_supported_and_fourth_format_fails_closed(self):
         self.assertEqual(self.render(GraphicSurface.POST).content_key, self.item.content_key)
         unsupported = self.create_item(
             key="graphic:unsupported",
-            content_type=ContentItem.ContentType.STAT_BATTLE,
+            content_type=ContentItem.ContentType.POST_MATCH_RECAP,
         )
         with self.assertRaisesRegex(GraphicRenderError, "do not support"):
             render_graphic(
@@ -495,7 +500,7 @@ class MatchPreviewCardRenderTests(MatchPreviewCardFixtureMixin, TestCase):
     def test_match_preview_is_registered_alongside_prediction_card(self):
         self.assertEqual(
             tuple(GRAPHIC_FORMAT_ADAPTERS),
-            ("prediction_of_day", "match_preview"),
+            ("prediction_of_day", "match_preview", "stat_battle"),
         )
         self.assertEqual(
             self.render(GraphicSurface.POST).content_key,
@@ -693,3 +698,392 @@ class MatchPreviewCardLayoutTests(MatchPreviewCardFixtureMixin, TestCase):
             GRAPHIC_FORMAT_PROFILES["match_preview"][GraphicSurface.POST].central_hierarchy,
             GRAPHIC_FORMAT_PROFILES["match_preview"][GraphicSurface.STORY].central_hierarchy,
         )
+
+
+class StatBattleCardFixtureMixin(PredictionCardFixtureMixin):
+    def setUp(self):
+        super().setUp()
+        self.item.content_type = ContentItem.ContentType.STAT_BATTLE
+        self.item.prediction_snapshot = None
+        self.item.title = "Arsenal vs Chelsea — Stat Battle"
+        self.item.hook = "Recent form for Arsenal and Chelsea."
+        self.item.script_text = (
+            "Recent form for Arsenal and Chelsea. Four persisted metrics compare "
+            "both teams. See the full match analysis in Magicscore."
+        )
+        self.item.structured_payload = self.stat_payload()
+        self.item.save()
+
+    def _history(self, side):
+        rows = {
+            "home": ((2, 0, 3), (3, 1, 3), (1, 1, 1), (0, 2, 0), (2, 1, 3)),
+            "away": ((1, 0, 3), (1, 1, 1), (0, 2, 0), (2, 0, 3), (1, 2, 0)),
+        }[side]
+        base = 10000 if side == "home" else 20000
+        return [
+            {
+                "match_id": base + index,
+                "kickoff_at": (self.kickoff - timedelta(days=6 - index))
+                .isoformat()
+                .replace("+00:00", "Z"),
+                "status": "finished",
+                "goals_for": goals_for,
+                "goals_against": goals_against,
+                "points": points,
+            }
+            for index, (goals_for, goals_against, points) in enumerate(rows, start=1)
+        ]
+
+    def stat_payload(self, *, match=None):
+        match_values = {
+            "id": self.match.pk,
+            "home_team": self.home.name,
+            "away_team": self.away.name,
+            "tournament": self.tournament.name,
+            "country_code": "GB",
+            "kickoff_at": self.kickoff.isoformat().replace("+00:00", "Z"),
+        }
+        match_values.update(match or {})
+        return {
+            "version": "content.v1",
+            "content_type": "stat_battle",
+            "generator": {"name": "deterministic_template", "version": "fc007a.v1"},
+            "match": match_values,
+            "narrative": {
+                "hook": "Recent form for Arsenal and Chelsea.",
+                "sections": [
+                    {
+                        "kind": "context",
+                        "text": "Recent form uses completed matches before kickoff.",
+                        "facts": [
+                            {
+                                "name": "history_policy",
+                                "value": "overall last 5 before kickoff",
+                            }
+                        ],
+                    }
+                ],
+            },
+            "cta": {"text": "See the full match analysis in Magicscore."},
+            "stat_battle": {
+                "window": 5,
+                "history_policy": "overall_last_completed_before_kickoff",
+                "sample_size": {"home": 5, "away": 5},
+                "history": {
+                    "home": self._history("home"),
+                    "away": self._history("away"),
+                },
+                "metrics": [
+                    {
+                        "key": "points_per_match",
+                        "label": "POINTS PER MATCH",
+                        "home": 2.0,
+                        "away": 1.4,
+                        "unit": "decimal",
+                        "lower_is_better": False,
+                    },
+                    {
+                        "key": "goals_scored_per_match",
+                        "label": "GOALS SCORED / MATCH",
+                        "home": 1.6,
+                        "away": 1.0,
+                        "unit": "decimal",
+                        "lower_is_better": False,
+                    },
+                    {
+                        "key": "goals_conceded_per_match",
+                        "label": "GOALS CONCEDED / MATCH",
+                        "home": 1.0,
+                        "away": 1.0,
+                        "unit": "decimal",
+                        "lower_is_better": True,
+                    },
+                    {
+                        "key": "win_rate",
+                        "label": "WIN RATE",
+                        "home": 60.0,
+                        "away": 40.0,
+                        "unit": "percent",
+                        "lower_is_better": False,
+                    },
+                ],
+            },
+        }
+
+    def layout(self, *, surface=GraphicSurface.POST, item=None):
+        selected_item = item or self.item
+        content = validate_stat_battle_card(selected_item)
+        profile = get_graphic_presentation_profile(
+            surface,
+            content_type=ContentItem.ContentType.STAT_BATTLE,
+        )
+        image = Image.new("RGB", (profile.spec.width, profile.spec.height))
+        return build_stat_battle_layout(content, profile, ImageDraw.Draw(image))
+
+    def persist_payload(self, payload):
+        ContentItem.objects.filter(pk=self.item.pk).update(structured_payload=payload)
+
+
+class StatBattleCardRenderTests(StatBattleCardFixtureMixin, TestCase):
+    def test_registry_contains_exactly_three_supported_formats(self):
+        self.assertEqual(
+            tuple(GRAPHIC_FORMAT_ADAPTERS),
+            ("prediction_of_day", "match_preview", "stat_battle"),
+        )
+        self.assertEqual(tuple(GRAPHIC_FORMAT_PROFILES), tuple(GRAPHIC_FORMAT_ADAPTERS))
+        self.assertTrue(self.render(GraphicSurface.POST).path.is_file())
+
+    def test_post_and_story_are_exact_rgb_pngs(self):
+        for surface, expected_size in (
+            (GraphicSurface.POST, (1080, 1350)),
+            (GraphicSurface.STORY, (1080, 1920)),
+        ):
+            with self.subTest(surface=surface):
+                result = self.render(surface)
+                with Image.open(result.path) as image:
+                    image.load()
+                    self.assertEqual(
+                        (image.format, image.mode, image.size),
+                        ("PNG", "RGB", expected_size),
+                    )
+
+    def test_repeated_render_is_byte_hash_metadata_and_key_deterministic(self):
+        first = self.render(GraphicSurface.STORY)
+        first_bytes = first.path.read_bytes()
+        second = self.render(GraphicSurface.STORY)
+        self.assertEqual(first, second)
+        self.assertEqual(first_bytes, second.path.read_bytes())
+        self.assertEqual(first.sha256, hashlib.sha256(first_bytes).hexdigest())
+        self.assertEqual(GraphicRender.objects.count(), 1)
+
+    def test_renderer_reloads_content_and_queries_no_mutable_data_source(self):
+        self.item.structured_payload["match"]["id"] = self.match.pk + 999
+        with patch.object(socket, "socket", side_effect=AssertionError("network access")):
+            with CaptureQueriesContext(connection) as queries:
+                result = self.render(GraphicSurface.POST)
+        sql = " ".join(query["sql"].lower() for query in queries.captured_queries)
+        self.assertTrue(result.path.is_file())
+        self.assertIsNone(result.prediction_snapshot_id)
+        self.assertNotIn("football_matchstatistics", sql)
+        self.assertNotIn("predictions_predictionpublication", sql)
+
+    def test_missing_either_crest_is_controlled(self):
+        for side in ("home", "away"):
+            with self.subTest(side=side):
+                getattr(self, side).content_crest_asset.delete()
+                with self.assertRaisesRegex(GraphicRenderError, "MissingTeamCrest"):
+                    self.render(GraphicSurface.POST)
+                self.assertEqual(GraphicRender.objects.count(), 0)
+                self.register_crests()
+
+    def test_stat_battle_identity_cannot_collide_with_existing_cards(self):
+        stat = self.render(GraphicSurface.POST)
+        prediction_item = self.create_item(key="prediction:same-match:stat-identity")
+        prediction = render_graphic(
+            prediction_item,
+            surface=GraphicSurface.POST,
+            artifact_root=self.root,
+            asset_root=self.asset_root,
+        )
+        self.context_text = (
+            "The match is scheduled in Premier League on 5 September 2026 at 16:30 UTC."
+        )
+        self.signal_text = "Magicscore gives Arsenal win a model probability of 67%."
+        preview_payload = MatchPreviewCardFixtureMixin.preview_payload(self)
+        preview_item = self.create_item(
+            key="preview:same-match:stat-identity",
+            content_type=ContentItem.ContentType.MATCH_PREVIEW,
+            structured_payload=preview_payload,
+            title="Arsenal vs Chelsea — Match Preview",
+        )
+        preview = render_graphic(
+            preview_item,
+            surface=GraphicSurface.POST,
+            artifact_root=self.root,
+            asset_root=self.asset_root,
+        )
+        self.assertEqual(len({stat.render_key, prediction.render_key, preview.render_key}), 3)
+        self.assertEqual(len({stat.sha256, prediction.sha256, preview.sha256}), 3)
+
+
+class StatBattleCardLayoutTests(StatBattleCardFixtureMixin, TestCase):
+    def test_all_persisted_display_content_and_crests_are_present(self):
+        layout = self.layout()
+        self.assertEqual(layout.text("brand"), "MAGICSCORE")
+        self.assertEqual(layout.text("title"), "STAT BATTLE")
+        self.assertEqual(layout.text("competition"), "PREMIER LEAGUE")
+        self.assertEqual(layout.text("kickoff"), "5 Sep • 16:30 UTC")
+        self.assertEqual(layout.text("home_team"), "ARSENAL")
+        self.assertEqual(layout.text("away_team"), "CHELSEA")
+        self.assertEqual(layout.text("versus"), "VS")
+        self.assertIn("Magicscore", layout.text("cta"))
+        self.assertEqual(
+            tuple(element.key for element in layout.crest_elements),
+            ("home_crest", "away_crest"),
+        )
+        expected = (
+            ("POINTS PER MATCH", "2.0", "1.4"),
+            ("GOALS SCORED / MATCH", "1.6", "1.0"),
+            ("GOALS CONCEDED / MATCH", "1.0", "1.0"),
+            ("WIN RATE", "60%", "40%"),
+        )
+        for index, (label, home_value, away_value) in enumerate(expected):
+            self.assertEqual(layout.text(f"metric_{index}_label"), label)
+            self.assertEqual(layout.text(f"metric_{index}_home_value"), home_value)
+            self.assertEqual(layout.text(f"metric_{index}_away_value"), away_value)
+
+    def test_every_content_and_comparison_region_is_inside_safe_metric_geometry(self):
+        for surface in GraphicSurface:
+            layout = self.layout(surface=surface)
+            safe = layout.profile.spec.safe_bounds
+            metric_panel = layout.profile.metric_panel_bounds
+            for key, bounds in layout.bounds():
+                with self.subTest(surface=surface, key=key):
+                    self.assertGreaterEqual(bounds.left, safe.left)
+                    self.assertGreaterEqual(bounds.top, safe.top)
+                    self.assertLessEqual(bounds.right, safe.right)
+                    self.assertLessEqual(bounds.bottom, safe.bottom)
+            for bar in layout.comparison_bars:
+                row = next(
+                    row
+                    for row in layout.profile.metric_row_bounds
+                    if row.top <= bar.track_bounds.top < row.bottom
+                )
+                self.assertGreaterEqual(bar.track_bounds.left, row.left)
+                self.assertLessEqual(bar.track_bounds.right, row.right)
+                self.assertGreaterEqual(bar.fill_bounds.left, bar.track_bounds.left)
+                self.assertLessEqual(bar.fill_bounds.right, bar.track_bounds.right)
+                self.assertGreaterEqual(bar.track_bounds.left, metric_panel.left)
+                self.assertLessEqual(bar.track_bounds.right, metric_panel.right)
+
+    def test_pair_local_comparison_geometry_handles_all_required_relations(self):
+        self.assertEqual(comparison_bar_widths(2.0, 1.0, 300), (300, 150))
+        self.assertEqual(comparison_bar_widths(1.0, 2.0, 300), (150, 300))
+        self.assertEqual(comparison_bar_widths(1.0, 1.0, 300), (300, 300))
+        self.assertEqual(comparison_bar_widths(0.0, 0.0, 300), (0, 0))
+        layout = self.layout()
+        conceded = [
+            bar for bar in layout.comparison_bars
+            if bar.key == "goals_conceded_per_match"
+        ]
+        self.assertEqual(conceded[0].fill_bounds.width, conceded[1].fill_bounds.width)
+
+    def test_long_governed_labels_and_required_team_names_fit_without_clipping(self):
+        cases = (
+            ("Borussia Mönchengladbach", "Wolverhampton Wanderers"),
+            ("Paris Saint-Germain", "Wolverhampton Wanderers"),
+        )
+        for home_name, away_name in cases:
+            Team.objects.filter(pk=self.home.pk).update(name=home_name)
+            Team.objects.filter(pk=self.away.pk).update(name=away_name)
+            payload = self.stat_payload(
+                match={"home_team": home_name, "away_team": away_name}
+            )
+            self.persist_payload(payload)
+            item = ContentItem.objects.select_related(
+                "primary_match__home_team", "primary_match__away_team"
+            ).get(pk=self.item.pk)
+            for surface in GraphicSurface:
+                layout = self.layout(surface=surface, item=item)
+                for key in ("home_team", "away_team", "metric_2_label"):
+                    element = next(e for e in layout.text_elements if e.key == key)
+                    self.assertGreaterEqual(element.fit.font_size, 15)
+
+    def test_stat_profiles_are_distinct_from_both_existing_formats(self):
+        for surface in GraphicSurface:
+            stat = get_graphic_presentation_profile(
+                surface, content_type=ContentItem.ContentType.STAT_BATTLE
+            )
+            prediction = get_graphic_presentation_profile(surface)
+            preview = get_graphic_presentation_profile(
+                surface, content_type=ContentItem.ContentType.MATCH_PREVIEW
+            )
+            self.assertTrue(stat.visual.high_key)
+            self.assertEqual(stat.visual.key, "comparison_lab")
+            self.assertNotEqual(stat.key, prediction.key)
+            self.assertNotEqual(stat.key, preview.key)
+            self.assertNotEqual(stat.visual.key, prediction.visual.key)
+            self.assertNotEqual(stat.visual.key, preview.visual.key)
+            self.assertNotEqual(stat.central_hierarchy, prediction.central_hierarchy)
+            self.assertNotEqual(stat.central_hierarchy, preview.central_hierarchy)
+            self.assertIsNotNone(stat.metric_panel_bounds)
+            self.assertEqual(len(stat.metric_row_bounds), 4)
+            self.assertIsNone(prediction.metric_panel_bounds)
+            self.assertIsNone(preview.metric_panel_bounds)
+        self.assertNotEqual(
+            GRAPHIC_FORMAT_PROFILES["stat_battle"][GraphicSurface.POST].central_hierarchy,
+            GRAPHIC_FORMAT_PROFILES["stat_battle"][GraphicSurface.STORY].central_hierarchy,
+        )
+
+
+class StatBattleCardBadDataTests(StatBattleCardFixtureMixin, TestCase):
+    def assert_payload_rejected(self, payload, pattern):
+        self.item.structured_payload = payload
+        with self.assertRaisesRegex(GraphicInputError, pattern):
+            validate_stat_battle_card(self.item)
+
+    def test_nonfinite_wrong_type_and_missing_side_fail_closed(self):
+        cases = []
+        invalid = self.stat_payload()
+        invalid["stat_battle"]["metrics"][0]["home"] = float("nan")
+        cases.append((invalid, "finite non-negative"))
+        invalid = self.stat_payload()
+        invalid["stat_battle"]["metrics"][0]["home"] = "2.0"
+        cases.append((invalid, "finite non-negative"))
+        invalid = self.stat_payload()
+        del invalid["stat_battle"]["metrics"][0]["away"]
+        cases.append((invalid, "finite non-negative"))
+        for payload, pattern in cases:
+            with self.subTest(pattern=pattern):
+                self.assert_payload_rejected(payload, pattern)
+
+    def test_duplicate_or_invalid_metric_order_fails_closed(self):
+        duplicate = self.stat_payload()
+        duplicate["stat_battle"]["metrics"][1] = deepcopy(
+            duplicate["stat_battle"]["metrics"][0]
+        )
+        self.assert_payload_rejected(duplicate, "order/schema")
+        reordered = self.stat_payload()
+        reordered["stat_battle"]["metrics"][0:2] = reversed(
+            reordered["stat_battle"]["metrics"][0:2]
+        )
+        self.assert_payload_rejected(reordered, "order/schema")
+
+    def test_match_and_team_identity_mismatches_are_controlled_render_failures(self):
+        for name, match_change, pattern in (
+            ("match", {"id": self.match.pk + 999}, "match.id must match"),
+            ("team", {"home_team": "Different Team"}, "team identities"),
+        ):
+            with self.subTest(name=name):
+                self.persist_payload(self.stat_payload(match=match_change))
+                with self.assertRaisesRegex(GraphicRenderError, pattern):
+                    self.render(GraphicSurface.POST)
+
+    def test_control_characters_fail_closed(self):
+        for index, value in enumerate(
+            ("Paris\nSaint-Germain", "Paris\tSaint-Germain", "Paris\x00Saint-Germain")
+        ):
+            payload = self.stat_payload(match={"home_team": value})
+            self.persist_payload(payload)
+            with self.subTest(index=index), self.assertRaisesRegex(
+                GraphicRenderError, "control"
+            ):
+                self.render(GraphicSurface.POST)
+
+    def test_metric_values_must_match_persisted_source_history(self):
+        payload = self.stat_payload()
+        payload["stat_battle"]["metrics"][0]["home"] = 2.2
+        self.assert_payload_rejected(payload, "must match their source results")
+
+    def test_history_policy_is_the_exact_persisted_v1_contract(self):
+        payload = self.stat_payload()
+        payload["stat_battle"]["history_policy"] = "home_only_last_five"
+        self.assert_payload_rejected(payload, "history_policy is invalid")
+
+    def test_prediction_provenance_is_not_part_of_stat_battle_v1(self):
+        payload = self.stat_payload()
+        payload["prediction"] = {
+            "snapshot_id": self.snapshot.pk,
+            "signals": [],
+        }
+        self.assert_payload_rejected(payload, "cannot contain prediction")

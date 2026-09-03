@@ -1,5 +1,6 @@
 """Fail-closed validation of persisted content for static graphics."""
 
+from dataclasses import dataclass
 import math
 import unicodedata
 
@@ -7,6 +8,8 @@ from content_engine.graphics.models import (
     MatchPreviewCardContent,
     MatchPreviewFact,
     PredictionCardContent,
+    StatBattleCardContent,
+    StatBattleMetric,
 )
 from content_engine.models import CONTENT_PAYLOAD_VERSION, ContentItem
 from content_engine.rendering.presentation import (
@@ -36,6 +39,11 @@ GRAPHIC_COMPATIBLE_STATUSES = frozenset(
 )
 
 _CERTAINTY_LANGUAGE = ("guaranteed", "sure win", "100% safe")
+
+
+@dataclass(frozen=True, slots=True)
+class _StatPayloadMatch:
+    kickoff_at: str
 
 
 def _object(value, name):
@@ -324,5 +332,126 @@ def validate_match_preview_card(content_item, *, presentation_context=None):
         competition=competition,
         kickoff_display=kickoff_display,
         preview_facts=tuple(preview_facts),
+        cta=cta_text,
+    )
+
+
+def validate_stat_battle_card(content_item, *, presentation_context=None):
+    """Validate the exact persisted Stat Battle v1 contract for graphics."""
+
+    if not isinstance(content_item, ContentItem) or content_item.pk is None:
+        raise GraphicInputError("A persisted ContentItem is required.")
+    if content_item.status not in GRAPHIC_COMPATIBLE_STATUSES:
+        raise GraphicInputError(
+            "ContentItem status is not valid for static graphic rendering."
+        )
+    if content_item.content_type != ContentItem.ContentType.STAT_BATTLE:
+        raise UnsupportedGraphicFormat(
+            f"Static graphics do not support content format {content_item.content_type!r}."
+        )
+    if content_item.payload_version != CONTENT_PAYLOAD_VERSION:
+        raise GraphicInputError(
+            f"Unsupported payload version {content_item.payload_version!r}."
+        )
+    if content_item.primary_match_id is None:
+        raise GraphicInputError("Stat Battle Card requires pinned Match provenance.")
+    if content_item.prediction_snapshot_id is not None:
+        raise GraphicInputError("Stat Battle v1 cannot reference prediction provenance.")
+
+    payload = _object(content_item.structured_payload, "structured_payload")
+    if payload.get("version") != CONTENT_PAYLOAD_VERSION:
+        raise GraphicInputError("structured_payload.version must be 'content.v1'.")
+    if payload.get("content_type") != content_item.content_type:
+        raise GraphicInputError("Payload content_type must match ContentItem.content_type.")
+    if "prediction" in payload:
+        raise GraphicInputError("Stat Battle v1 cannot contain prediction payload data.")
+    generator = _object(payload.get("generator"), "generator")
+    _text(generator.get("name"), "generator.name")
+    _text(generator.get("version"), "generator.version")
+
+    match = _object(payload.get("match"), "match")
+    match_id = _positive_id(match.get("id"), "match.id")
+    if match_id != content_item.primary_match_id:
+        raise GraphicInputError("Payload match.id must match ContentItem.primary_match.")
+    home_team = _text(match.get("home_team"), "match.home_team")
+    away_team = _text(match.get("away_team"), "match.away_team")
+    competition = _text(match.get("tournament"), "match.tournament")
+    kickoff_at = _text(match.get("kickoff_at"), "match.kickoff_at")
+    canonical_match = content_item.primary_match
+    if (
+        home_team != canonical_match.home_team.name
+        or away_team != canonical_match.away_team.name
+    ):
+        raise GraphicInputError(
+            "Payload team identities must match the pinned canonical match."
+        )
+    try:
+        kickoff_display = format_kickoff(
+            kickoff_at,
+            presentation_context or RenderPresentationContext(),
+        )
+    except PresentationError as exc:
+        raise GraphicInputError(str(exc)) from exc
+
+    # Reuse the governed format validator. It checks the fixed four-metric
+    # schema/order, units, side values, sample sizes, source histories, and
+    # recomputes every value from strictly pre-kickoff finished results.
+    from content_engine.formats.stat_battle import validate_payload
+
+    try:
+        validated = validate_payload(
+            payload,
+            match=_StatPayloadMatch(kickoff_at),
+            signals=(),
+            content_item=content_item,
+        )
+    except ValueError as exc:
+        raise GraphicInputError(str(exc)) from exc
+    if payload["stat_battle"].get("history_policy") != (
+        "overall_last_completed_before_kickoff"
+    ):
+        raise GraphicInputError("Stat Battle history_policy is invalid.")
+
+    cta = _object(payload.get("cta"), "cta")
+    cta_text = _text(cta.get("text"), "cta.text")
+    displayed_text = (
+        home_team,
+        away_team,
+        competition,
+        cta_text,
+        *(metric.label for metric in validated.metrics),
+    )
+    if any(
+        phrase in text.casefold()
+        for text in displayed_text
+        for phrase in _CERTAINTY_LANGUAGE
+    ):
+        raise GraphicInputError("Graphic text contains prohibited certainty language.")
+
+    return StatBattleCardContent(
+        content_item_id=content_item.pk,
+        content_key=_text(content_item.content_key, "ContentItem.content_key"),
+        match_id=match_id,
+        prediction_snapshot_id=None,
+        home_team_id=canonical_match.home_team_id,
+        away_team_id=canonical_match.away_team_id,
+        home_team=home_team,
+        away_team=away_team,
+        competition=competition,
+        kickoff_display=kickoff_display,
+        window=validated.window,
+        home_sample_size=validated.home_sample_size,
+        away_sample_size=validated.away_sample_size,
+        metrics=tuple(
+            StatBattleMetric(
+                key=metric.key,
+                label=metric.label,
+                home_value=metric.home_value,
+                away_value=metric.away_value,
+                unit=metric.unit,
+                lower_is_better=metric.lower_is_better,
+            )
+            for metric in validated.metrics
+        ),
         cta=cta_text,
     )

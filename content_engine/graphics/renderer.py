@@ -21,6 +21,7 @@ from content_engine.graphics.layout import (
     GraphicTextElement,
     build_match_preview_layout,
     build_prediction_card_layout,
+    build_stat_battle_layout,
 )
 from content_engine.graphics.models import GraphicRenderResult, GraphicSurface
 from content_engine.graphics.presentation import (
@@ -32,6 +33,7 @@ from content_engine.graphics.validation import (
     UnsupportedGraphicFormat,
     validate_match_preview_card,
     validate_prediction_card,
+    validate_stat_battle_card,
 )
 from content_engine.models import ContentItem, GraphicRender
 from content_engine.rendering.layout import Bounds, FontBook
@@ -39,7 +41,7 @@ from content_engine.rendering.presentation import RenderPresentationContext
 
 
 RENDERER_NAME = "magicscore_graphic"
-RENDERER_VERSION = "gc002.v1"
+RENDERER_VERSION = "gc003.v1"
 GRAPHIC_ARTIFACT_ROOT = PurePosixPath("artifacts/content/graphics")
 
 
@@ -81,23 +83,35 @@ def _build_background(profile):
         bottom = round((index + 1) * height / bands)
         draw.rectangle((0, top, width, bottom), fill=color)
 
-    grid_color = _mix(visual.line, visual.background, 0.42)
+    grid_color = _mix(
+        visual.line,
+        visual.background,
+        0.72 if visual.high_key else 0.42,
+    )
     spacing = 90 if profile.surface == GraphicSurface.POST else 108
-    for x in range(-height, width + height, spacing):
-        draw.line((x, 0, x + height, height), fill=grid_color, width=1)
+    if visual.high_key:
+        for x in range(0, width, spacing):
+            draw.line((x, 0, x, height), fill=grid_color, width=1)
+    else:
+        for x in range(-height, width + height, spacing):
+            draw.line((x, 0, x + height, height), fill=grid_color, width=1)
     for y in range(0, height, spacing):
         draw.line((0, y, width, y), fill=grid_color, width=1)
 
     glow = Image.new("RGBA", image.size, (0, 0, 0, 0))
     glow_draw = ImageDraw.Draw(glow)
-    glow_draw.ellipse(
-        (-280, -200, 610, 690),
-        fill=(*visual.primary, 28),
-    )
-    glow_draw.ellipse(
-        (560, height - 660, 1370, height + 140),
-        fill=(*visual.secondary, 24),
-    )
+    if visual.high_key:
+        glow_draw.rectangle((0, 0, width // 2, height), fill=(*visual.primary, 7))
+        glow_draw.rectangle((width // 2, 0, width, height), fill=(*visual.secondary, 6))
+    else:
+        glow_draw.ellipse(
+            (-280, -200, 610, 690),
+            fill=(*visual.primary, 28),
+        )
+        glow_draw.ellipse(
+            (560, height - 660, 1370, height + 140),
+            fill=(*visual.secondary, 24),
+        )
     return Image.alpha_composite(image.convert("RGBA"), glow).convert("RGB")
 
 
@@ -313,6 +327,116 @@ def compose_match_preview_card(content, profile, assets):
     return image, layout
 
 
+def compose_stat_battle_card(content, profile, assets):
+    if not isinstance(assets, RenderAssetBundle):
+        raise TypeError("assets must be a RenderAssetBundle.")
+    image = _build_background(profile)
+    draw = ImageDraw.Draw(image)
+    fonts = FontBook()
+    layout = build_stat_battle_layout(content, profile, draw, fonts=fonts)
+    visual = profile.visual
+    safe = profile.spec.safe_bounds
+
+    draw.line(
+        (safe.left, profile.title_bounds.bottom + 6, safe.right, profile.title_bounds.bottom + 6),
+        fill=visual.line,
+        width=2,
+    )
+    draw.line(
+        (safe.left, profile.title_bounds.bottom + 6, safe.left + 190, profile.title_bounds.bottom + 6),
+        fill=visual.primary,
+        width=5,
+    )
+
+    # The light comparison laboratory is a balanced split, with neither team
+    # treated as the visual default. Metrics remain the dominant card content.
+    header_top = min(profile.home_crest_bounds.top, profile.away_crest_bounds.top) - 10
+    header_bottom = max(profile.home_team_bounds.bottom, profile.away_team_bounds.bottom) + 4
+    draw.rounded_rectangle(
+        (safe.left + 10, header_top, safe.right - 10, header_bottom),
+        radius=34,
+        fill=_mix(visual.surface, visual.background, 0.16),
+        outline=visual.line,
+        width=2,
+    )
+    centre_x = profile.spec.width // 2
+    draw.line(
+        (centre_x, header_top + 22, centre_x, header_bottom - 22),
+        fill=_mix(visual.line, visual.surface, 0.30),
+        width=2,
+    )
+
+    _rounded_surface(
+        draw,
+        profile.metric_panel_bounds,
+        fill=_mix(visual.surface_alt, visual.background, 0.32),
+        outline=visual.line,
+        width=2,
+        radius=32,
+    )
+    for index, row in enumerate(profile.metric_row_bounds):
+        draw.rounded_rectangle(
+            (row.left, row.top, row.right, row.bottom),
+            radius=22,
+            fill=visual.surface,
+            outline=_mix(visual.line, visual.surface, 0.24),
+            width=2,
+        )
+        if index:
+            marker_y = row.top - 5
+            draw.ellipse(
+                (centre_x - 3, marker_y - 3, centre_x + 3, marker_y + 3),
+                fill=visual.accent,
+            )
+
+    for bar in layout.comparison_bars:
+        track = bar.track_bounds
+        draw.rounded_rectangle(
+            (track.left, track.top, track.right, track.bottom),
+            radius=track.height // 2,
+            fill=visual.surface_alt,
+        )
+        fill = bar.fill_bounds
+        if fill.width:
+            draw.rounded_rectangle(
+                (fill.left, fill.top, fill.right, fill.bottom),
+                radius=min(fill.height // 2, max(1, fill.width // 2)),
+                fill=visual.home_side if bar.side == "home" else visual.away_side,
+            )
+    draw.line(
+        (
+            centre_x,
+            profile.metric_row_bounds[0].top + 40,
+            centre_x,
+            profile.metric_row_bounds[-1].bottom - 12,
+        ),
+        fill=_mix(visual.line, visual.surface, 0.12),
+        width=2,
+    )
+
+    _draw_crest(image, assets.home_crest, profile.home_crest_bounds, visual=visual)
+    _draw_crest(image, assets.away_crest, profile.away_crest_bounds, visual=visual)
+    for element in layout.text_elements:
+        _draw_text(draw, element, fonts)
+
+    mark = profile.logo_bounds
+    mark_radius = mark.width // 2
+    mark_x = mark.left + mark_radius
+    mark_y = mark.top + mark.height // 2
+    draw.ellipse(
+        (mark_x - mark_radius, mark_y - mark_radius, mark_x + mark_radius, mark_y + mark_radius),
+        outline=visual.primary,
+        width=4,
+    )
+    draw.line(
+        (mark_x - 9, mark_y + 4, mark_x, mark_y - 8, mark_x + 9, mark_y + 4),
+        fill=visual.primary,
+        width=4,
+        joint="curve",
+    )
+    return image, layout
+
+
 @dataclass(frozen=True, slots=True)
 class GraphicFormatAdapter:
     content_type: str
@@ -330,6 +454,11 @@ _ADAPTERS = (
         ContentItem.ContentType.MATCH_PREVIEW,
         validate_match_preview_card,
         compose_match_preview_card,
+    ),
+    GraphicFormatAdapter(
+        ContentItem.ContentType.STAT_BATTLE,
+        validate_stat_battle_card,
+        compose_stat_battle_card,
     ),
 )
 GRAPHIC_FORMAT_ADAPTERS = MappingProxyType(

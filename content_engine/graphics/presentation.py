@@ -31,6 +31,8 @@ class GraphicPresentationProfile:
     cta_bounds: Bounds
     preview_panel: Bounds | None = None
     preview_fact_bounds: tuple[Bounds, ...] = ()
+    metric_panel_bounds: Bounds | None = None
+    metric_row_bounds: tuple[Bounds, ...] = ()
 
     def __post_init__(self):
         if not self.key or not self.content_type or not self.central_hierarchy:
@@ -60,9 +62,13 @@ class GraphicPresentationProfile:
             ("prediction_label_bounds", self.prediction_label_bounds),
             ("probability_bounds", self.probability_bounds),
             ("preview_panel", self.preview_panel),
+            ("metric_panel_bounds", self.metric_panel_bounds),
         ) + tuple(
             (f"preview_fact_bounds[{index}]", bounds)
             for index, bounds in enumerate(self.preview_fact_bounds)
+        ) + tuple(
+            (f"metric_row_bounds[{index}]", bounds)
+            for index, bounds in enumerate(self.metric_row_bounds)
         )
         for name, bounds in optional_bounds:
             if bounds is not None and not (
@@ -70,6 +76,17 @@ class GraphicPresentationProfile:
                 and safe.top <= bounds.top < bounds.bottom <= safe.bottom
             ):
                 raise ValueError(f"{name} must remain inside the graphic safe area.")
+        if self.metric_row_bounds and self.metric_panel_bounds is None:
+            raise ValueError("Metric rows require a metric panel.")
+        for index, bounds in enumerate(self.metric_row_bounds):
+            panel = self.metric_panel_bounds
+            if not (
+                panel.left <= bounds.left < bounds.right <= panel.right
+                and panel.top <= bounds.top < bounds.bottom <= panel.bottom
+            ):
+                raise ValueError(
+                    f"metric_row_bounds[{index}] must remain inside the metric panel."
+                )
 
     @property
     def visual(self):
@@ -176,6 +193,64 @@ _MATCH_PREVIEW_STORY = GraphicPresentationProfile(
     cta_bounds=Bounds(100, 1738, 980, 1788),
 )
 
+_STAT_BATTLE_POST = GraphicPresentationProfile(
+    key="stat_battle_post.v1",
+    content_type="stat_battle",
+    central_hierarchy="horizontal_metric_comparison_lab",
+    surface=GraphicSurface.POST,
+    spec=GraphicSurfaceSpec(GraphicSurface.POST, 1080, 1350, 72, 64, 72, 72),
+    logo_bounds=Bounds(72, 82, 112, 122),
+    brand_bounds=Bounds(72, 72, 1008, 130),
+    title_bounds=Bounds(72, 134, 1008, 188),
+    competition_bounds=Bounds(104, 202, 976, 238),
+    kickoff_bounds=Bounds(104, 240, 976, 276),
+    home_crest_bounds=Bounds(128, 292, 328, 492),
+    away_crest_bounds=Bounds(752, 292, 952, 492),
+    home_team_bounds=Bounds(82, 500, 454, 566),
+    away_team_bounds=Bounds(626, 500, 998, 566),
+    versus_bounds=Bounds(478, 350, 602, 424),
+    prediction_panel=None,
+    prediction_label_bounds=None,
+    probability_bounds=None,
+    metric_panel_bounds=Bounds(76, 584, 1004, 1158),
+    metric_row_bounds=(
+        Bounds(96, 600, 984, 728),
+        Bounds(96, 738, 984, 866),
+        Bounds(96, 876, 984, 1004),
+        Bounds(96, 1014, 984, 1142),
+    ),
+    cta_bounds=Bounds(100, 1190, 980, 1264),
+)
+
+_STAT_BATTLE_STORY = GraphicPresentationProfile(
+    key="stat_battle_story.v1",
+    content_type="stat_battle",
+    central_hierarchy="vertical_metric_comparison_lab",
+    surface=GraphicSurface.STORY,
+    spec=GraphicSurfaceSpec(GraphicSurface.STORY, 1080, 1920, 76, 112, 76, 132),
+    logo_bounds=Bounds(76, 142, 124, 190),
+    brand_bounds=Bounds(76, 128, 1004, 202),
+    title_bounds=Bounds(76, 218, 1004, 286),
+    competition_bounds=Bounds(104, 310, 976, 358),
+    kickoff_bounds=Bounds(104, 364, 976, 412),
+    home_crest_bounds=Bounds(130, 454, 410, 734),
+    away_crest_bounds=Bounds(670, 454, 950, 734),
+    home_team_bounds=Bounds(84, 748, 458, 838),
+    away_team_bounds=Bounds(622, 748, 996, 838),
+    versus_bounds=Bounds(478, 550, 602, 638),
+    prediction_panel=None,
+    prediction_label_bounds=None,
+    probability_bounds=None,
+    metric_panel_bounds=Bounds(82, 872, 998, 1638),
+    metric_row_bounds=(
+        Bounds(104, 894, 976, 1062),
+        Bounds(104, 1074, 976, 1242),
+        Bounds(104, 1254, 976, 1422),
+        Bounds(104, 1434, 976, 1602),
+    ),
+    cta_bounds=Bounds(100, 1680, 980, 1780),
+)
+
 GRAPHIC_PRESENTATION_PROFILES = MappingProxyType(
     {profile.surface: profile for profile in (_POST, _STORY)}
 )
@@ -187,6 +262,12 @@ GRAPHIC_FORMAT_PROFILES = MappingProxyType(
             {
                 profile.surface: profile
                 for profile in (_MATCH_PREVIEW_POST, _MATCH_PREVIEW_STORY)
+            }
+        ),
+        "stat_battle": MappingProxyType(
+            {
+                profile.surface: profile
+                for profile in (_STAT_BATTLE_POST, _STAT_BATTLE_STORY)
             }
         ),
     }

@@ -2,7 +2,7 @@
 
 ## Purpose and boundary
 
-GC-001 established, and GC-002 extends, a static graphic presentation consumer
+GC-001 established, and GC-002/GC-003 extend, a static graphic presentation consumer
 downstream of canonical football, persisted content provenance, and `ContentItem`.
 It does not extend the video
 format family and does not use the video timeline, scenes, motion state, FFmpeg,
@@ -76,6 +76,15 @@ Its large matchday fixture lockup, restrained pitch geometry, and context panel 
 structurally distinct from Prediction Card. The STORY profile has a true vertical
 home/VS/away hierarchy; it is not a stretched POST.
 
+Stat Battle uses immutable `stat_battle_post.v1` and `stat_battle_story.v1`
+profiles derived from the established high-key `comparison_lab` identity: ice-white
+surfaces, cobalt home accents, coral away accents, dark editorial text, and a
+restrained orthogonal technical grid. Its central hierarchy is a balanced team
+split followed by four horizontal comparison modules. POST compacts those modules
+for feed reading; STORY gives the crest header and each module independently taller
+vertical geometry. Neither surface scales the other, and neither reuses the dark
+Prediction Card or stadium Match Preview composition.
+
 ## Supported static formats
 
 The format-adapter registry supports exactly:
@@ -83,7 +92,9 @@ The format-adapter registry supports exactly:
 - `prediction_of_day` — Prediction Card (`prediction_card_post.v1` and
   `prediction_card_story.v1`); and
 - `match_preview` — Match Preview Card (`match_preview_post.v1` and
-  `match_preview_story.v1`).
+  `match_preview_story.v1`); and
+- `stat_battle` — Stat Battle Card (`stat_battle_post.v1` and
+  `stat_battle_story.v1`).
 
 Any other `ContentItem.content_type` raises a controlled unsupported-format error.
 Prediction Card displays:
@@ -110,18 +121,52 @@ match tournament. A displayed primary-signal section must carry a
 must match relational provenance. A preview without stored prediction provenance
 shows no model signal or probability.
 
+Stat Battle displays MAGICSCORE, Stat Battle identity, the persisted competition
+and kickoff, both persisted team names, both canonical approved local crests, all
+four fixed and ordered Stat Battle v1 metrics, both persisted values for each
+metric, and the persisted CTA. The exact metric contract is:
+
+| Order | Key | Label | Unit | Lower is better |
+| ---: | --- | --- | --- | --- |
+| 1 | `points_per_match` | `POINTS PER MATCH` | `decimal` | no |
+| 2 | `goals_scored_per_match` | `GOALS SCORED / MATCH` | `decimal` | no |
+| 3 | `goals_conceded_per_match` | `GOALS CONCEDED / MATCH` | `decimal` | yes |
+| 4 | `win_rate` | `WIN RATE` | `percent` | no |
+
+These metrics come only from the persisted `stat_battle` namespace. That namespace
+also pins `window = 5`, the
+`overall_last_completed_before_kickoff` history policy, exact home/away sample
+sizes, and 3–5 source-result records per side. Each source record contains
+`match_id`, timezone-aware `kickoff_at`, `status = finished`, non-negative integer
+`goals_for` / `goals_against`, and points in `{0, 1, 3}`. The shared governed Stat
+Battle validator recomputes the one-decimal metric values from those persisted
+source records and rejects mismatches. The graphic renderer does not query match
+statistics or recalculate/select form from canonical data.
+
+Within each metric only, both bars share the same track width and the larger
+persisted value becomes the local visual reference. The other bar is proportional
+to it; equal values remain equal, and two zero values produce equal empty tracks.
+This is a pair-local visual comparison, not analytical normalization and not a
+claim about a universal or league maximum. Decimal and percentage rendering follows
+the governed `unit`; labels are never inspected to guess a type.
+
 ## Data and provenance boundary
 
 The renderer accepts a persisted `ContentItem`, reloads it with its direct
 `primary_match` and optional `prediction_snapshot` relationships, selects a registered
 format adapter, and validates the complete `content.v1` identity. The payload match
-ID must equal direct relational provenance. When a Match Preview payload contains a
+ID must equal direct relational provenance. Stat Battle additionally requires its
+persisted team names to match the home/away identities on that pinned match. When a
+Match Preview payload contains a
 prediction, the payload snapshot ID must equal the pinned relation and the pinned
 snapshot must belong to the pinned match. Payload and relational prediction
-provenance must either both exist or both be absent.
+provenance must either both exist or both be absent. Stat Battle v1 has no
+`PredictionSnapshot` provenance and rejects either a snapshot relation or a
+prediction payload namespace rather than introducing prediction inference.
 
 All presentation facts come from the stored `ContentItem` payload. The canonical
-match supplies team IDs solely for approved crest resolution. The renderer never
+match supplies team IDs for approved crest resolution and, for Stat Battle, the
+pinned home/away identity cross-check. The renderer never
 reads `PredictionPublication`, so later publication changes cannot alter a card. A
 persisted `GraphicRender`, like a video render attempt, locks match and snapshot
 provenance against later mutation.
@@ -146,6 +191,12 @@ names may reduce deterministically and wrap to two lines. Competition, kickoff,
 prediction, probability, brand, and CTA each have explicit line and minimum-size
 limits. Text that cannot fit raises a controlled layout error; it is never cropped or
 silently truncated.
+
+Stat Battle metric labels and values have independent measured regions within each
+governed comparison row. The longest v1 label, `GOALS CONCEDED / MATCH`, is covered
+by the same deterministic fit guarantee. Four metrics exactly fill both v1 profile
+capacities; missing, reordered, duplicated, additional, or arbitrarily selected
+metrics fail closed rather than being dropped.
 
 ## Render lifecycle and artifact contract
 
@@ -202,7 +253,7 @@ Git; generated PNGs are never committed.
 The render identity hashes the content ID/key, complete stored payload and payload
 version, optional exact pinned snapshot ID, content-bearing format/profile identity,
 static theme key, central hierarchy key, surface, renderer identity, and both
-verified crest hashes. Prediction Card and Match Preview therefore cannot collide
+verified crest hashes. Prediction Card, Match Preview, and Stat Battle therefore cannot collide
 even for the same match, and a profile-version change invalidates identity. The same
 inputs on the same supported runtime produce identical PNG bytes and SHA-256. There
 are no clocks, random values, external resources, or image metadata in composition.
@@ -220,8 +271,7 @@ as video frames or as an animation timeline.
 
 Planned work, in order:
 
-1. GC-003 — Stat Battle Card
-2. GC-004 — Weekend Radar Carousel
-3. GC-005 — Round Results Carousel
+1. GC-004 — Weekend Radar Carousel
+2. GC-005 — Round Results Carousel
 
 Only after those tasks should new graphic-native formats be considered.

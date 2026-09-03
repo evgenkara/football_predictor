@@ -72,6 +72,35 @@ class MatchPreviewCardContent:
 
 
 @dataclass(frozen=True, slots=True)
+class StatBattleMetric:
+    key: str
+    label: str
+    home_value: float
+    away_value: float
+    unit: str
+    lower_is_better: bool
+
+
+@dataclass(frozen=True, slots=True)
+class StatBattleCardContent:
+    content_item_id: int
+    content_key: str
+    match_id: int
+    prediction_snapshot_id: None
+    home_team_id: int
+    away_team_id: int
+    home_team: str
+    away_team: str
+    competition: str
+    kickoff_display: str
+    window: int
+    home_sample_size: int
+    away_sample_size: int
+    metrics: tuple[StatBattleMetric, ...]
+    cta: str
+
+
+@dataclass(frozen=True, slots=True)
 class GraphicRenderResult:
     content_key: str
     surface: GraphicSurface
