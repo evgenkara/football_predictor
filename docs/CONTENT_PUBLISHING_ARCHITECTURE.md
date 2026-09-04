@@ -20,9 +20,11 @@ human review and explicit approval
     ↓
 optional timezone-aware schedule
     ↓
-PublicationPackage
+PublicationPackage (CP-001 authority)
     ↓
-future platform adapter
+CP-004 PlatformAdapterRegistry → PlatformAdapter → AdapterDeliveryResult
+    ↓
+future CP-005 worker/retry and explicitly configured live transport
 ```
 
 **NO SOCIAL NETWORK API IS IMPLEMENTED BY CP-001.** There are no credentials,
@@ -47,6 +49,13 @@ card per `selection_group_key`, previews only the exact pinned artifact, and use
 CP-001 services for atomic group approval, scheduling, and cancellation. Approval
 copies the CP-002 intended time into each approved `PublicationJob.scheduled_for`.
 It contains no delivery adapter and never enters publishing or published states.
+
+CP-004 adds the transport-neutral, no-network adapter foundation described in
+[Platform Adapter Foundation](CONTENT_PLATFORM_ADAPTERS.md). It requires a
+`SCHEDULED` job for delivery preparation, passes the exact CP-001 package to one
+explicitly registered destination adapter, and returns an immutable delivery
+result. It neither mutates publication state nor provides a default live or fake
+production adapter. Worker state orchestration and retry remain CP-005 concerns.
 
 ## Generate, preview, approve, publish
 
@@ -215,18 +224,19 @@ intents.
 The package is available only after approval, and artifact identity is revalidated
 at build time. It contains no API credentials and no provider-specific request JSON.
 
-## Future adapter and failure boundary
+## Adapter and failure boundary
 
-A future adapter will accept `PublicationPackage`, translate it to one platform
-protocol, and persist result/failure metadata on the existing job through governed
-services. Adapter implementations must treat the idempotency key as the logical
-delivery identity. Retry policy, attempt accounting, backoff, rate limiting, and
-uncertain-delivery reconciliation belong to CP-005, not CP-001.
+CP-004 adapters accept the exact `PublicationPackage`, validate declared
+destination/placement/media capabilities, and return an immutable
+`AdapterDeliveryResult`. Adapter implementations must treat the idempotency key as
+the logical delivery identity. CP-004 does not persist results or change job state.
+Retry policy, attempt accounting, backoff, rate limiting, uncertain-delivery
+reconciliation, and governed result persistence belong to CP-005.
 
 Future milestones, not implemented here:
 
-- CP-004 — Platform Adapter Foundation
 - CP-005 — Scheduler / Worker / Retry
+- Live platform integrations through the CP-004 contract
 
 VS-001 — Magicscore Unified Visual System is a separate future concern. Its purpose
 is to unify app, video, static, and carousel presentation around near-black

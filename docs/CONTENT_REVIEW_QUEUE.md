@@ -116,11 +116,18 @@ READY_FOR_REVIEW
         ↓ staff preview / edit / approve or reject
 SCHEDULED PublicationJob or CANCELLED audit outcome
         ↓
-future adapter and worker boundary
+CP-004 provider-neutral adapter boundary
+        ↓
+future CP-005 worker/retry and live transport
 ```
 
-Future milestones, not implemented by CP-003:
+CP-004 consumes only the exact scheduled CP-001 package and does not alter review
+or scheduling behavior. Its explicitly injected recording adapter supports offline
+tests; no fake or live adapter is registered by default. See
+[Platform Adapter Foundation](CONTENT_PLATFORM_ADAPTERS.md).
 
-- CP-004 — Platform Adapter Foundation
+Future milestones, not implemented here:
+
 - CP-005 — Scheduler / Worker / Retry
+- Live platform integrations through the CP-004 contract
 - VS-001 — Unified Visual System
