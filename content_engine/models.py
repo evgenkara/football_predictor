@@ -965,11 +965,13 @@ class DailyContentPlan(models.Model):
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
         READY_FOR_REVIEW = "ready_for_review", "Ready for review"
+        REVIEWED = "reviewed", "Reviewed"
         CANCELLED = "cancelled", "Cancelled"
 
     ALLOWED_TRANSITIONS = {
         Status.DRAFT: {Status.READY_FOR_REVIEW, Status.CANCELLED},
-        Status.READY_FOR_REVIEW: set(),
+        Status.READY_FOR_REVIEW: {Status.REVIEWED},
+        Status.REVIEWED: set(),
         Status.CANCELLED: set(),
     }
 
@@ -982,6 +984,7 @@ class DailyContentPlan(models.Model):
         default=Status.DRAFT,
     )
     policy_version = models.CharField(max_length=32)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -1027,6 +1030,18 @@ class DailyContentPlan(models.Model):
                 errors["status"] = (
                     f"Invalid daily plan transition: {stored.status} -> {self.status}."
                 )
+        if self.status == self.Status.REVIEWED and self.reviewed_at is None:
+            errors["reviewed_at"] = "Reviewed daily plans require a review timestamp."
+        elif self.status != self.Status.REVIEWED and self.reviewed_at is not None:
+            errors["reviewed_at"] = (
+                "A review timestamp is only valid for reviewed daily plans."
+            )
+        if (
+            stored
+            and stored.status == self.Status.REVIEWED
+            and stored.reviewed_at != self.reviewed_at
+        ):
+            errors["reviewed_at"] = "The completed review timestamp is immutable."
         if stored and (
             stored.plan_key != self.plan_key
             or stored.planning_date != self.planning_date

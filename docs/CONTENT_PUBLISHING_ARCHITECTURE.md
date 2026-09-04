@@ -41,6 +41,13 @@ is intended editorial time, not an approved PublicationJob schedule. Finalizatio
 moves the plan and its jobs only to READY_FOR_REVIEW; it never approves, schedules,
 or sends them.
 
+CP-003 adds the staff-only application and presentation layer described in
+[Internal Content Review Queue](CONTENT_REVIEW_QUEUE.md). It presents one editorial
+card per `selection_group_key`, previews only the exact pinned artifact, and uses the
+CP-001 services for atomic group approval, scheduling, and cancellation. Approval
+copies the CP-002 intended time into each approved `PublicationJob.scheduled_for`.
+It contains no delivery adapter and never enters publishing or published states.
+
 ## Generate, preview, approve, publish
 
 The mandatory safety workflow is:
@@ -218,7 +225,6 @@ uncertain-delivery reconciliation belong to CP-005, not CP-001.
 
 Future milestones, not implemented here:
 
-- CP-003 — Approval / Review Queue
 - CP-004 — Platform Adapter Foundation
 - CP-005 — Scheduler / Worker / Retry
 
@@ -226,4 +232,4 @@ VS-001 — Magicscore Unified Visual System is a separate future concern. Its pu
 is to unify app, video, static, and carousel presentation around near-black
 backgrounds, graphite surfaces, white primary typography, a lime primary accent,
 restrained decoration, stronger whitespace, and one coherent brand language.
-CP-001 does not implement or modify that visual system.
+CP-001 through CP-003 do not implement or modify that visual system.

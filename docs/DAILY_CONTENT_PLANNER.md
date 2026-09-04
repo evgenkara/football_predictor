@@ -131,17 +131,19 @@ one-to-one reference to the authoritative PublicationJob. Artifact, media,
 ContentItem, destination, placement, and caption identity remain on PublicationJob
 and are not duplicated.
 
-The editorial lifecycle is narrow:
+CP-002 owns planning and finalization; CP-003 adds the terminal human-review state:
 
 ```text
-DRAFT → READY_FOR_REVIEW
+DRAFT → READY_FOR_REVIEW → REVIEWED
    └──→ CANCELLED
 ```
 
 New plans are drafts. Repeating `build_daily_content_plan(...)` returns the existing
 logical plan and items; it does not silently rebuild a draft or a finalized plan.
 CP-002 exposes no automatic regeneration operation. A cancelled plan cannot be
-finalized.
+finalized. CP-003 keeps a plan ready for review while any editorial selection is
+pending, then records `REVIEWED` and `reviewed_at` after every selection group has a
+uniform scheduled or cancelled decision. Reviewed and cancelled plans are terminal.
 
 ## Existing intent and idempotency behavior
 
@@ -162,7 +164,9 @@ rows.
 `DailyContentPlanItem.scheduled_for` is editorial intent only. CP-002 never calls
 `schedule_publication_job()` and leaves `PublicationJob.scheduled_for` null. This is
 required because CP-001 permits scheduling only after explicit human approval.
-CP-003/CP-005 may later govern transfer of an approved intended time to the queue.
+CP-003 governs the transfer: after temporal and fingerprint revalidation, its atomic
+approval service calls CP-001 approval and then scheduling for every destination in
+the selection group. Time edits before approval remain plan-item intent only.
 
 ## Finalization and human approval
 
@@ -173,7 +177,9 @@ pinned CP-001 fingerprint remains unchanged. It then submits DRAFT jobs to
 READY_FOR_REVIEW and moves the plan to READY_FOR_REVIEW atomically.
 
 Finalization never calls `approve_publication_job()`, never sets `approved_at`, never
-schedules a job, and never publishes. CP-003 owns future human review and approval.
+schedules a job, and never publishes. CP-003 owns the downstream staff-only human
+review queue, grouped approval/rejection, caption/time editing, and plan completion.
+See [Internal Content Review Queue](CONTENT_REVIEW_QUEUE.md).
 
 ## Bounded reads
 
@@ -185,7 +191,6 @@ that planning run; the planner never scans the unlimited ContentItem history.
 
 ## Future milestones
 
-- CP-003 — Approval / Review Queue
 - CP-004 — Platform Adapter Foundation
 - CP-005 — Scheduler / Worker / Retry
 - VS-001 — Unified Visual System

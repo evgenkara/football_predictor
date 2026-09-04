@@ -285,6 +285,27 @@ def _temporal_eligibility(
     return None
 
 
+def validate_daily_content_plan_time(
+    content_item, *, scheduled_for, planning_timezone
+):
+    """Revalidate one intended time through the CP-002 V1 temporal policy."""
+
+    if not isinstance(content_item, ContentItem) or content_item.pk is None:
+        raise ValidationError("A persisted ContentItem is required.")
+    if not isinstance(scheduled_for, datetime) or timezone.is_naive(scheduled_for):
+        raise ValidationError("Planned publication time must be timezone-aware.")
+    _planning_zone(planning_timezone)
+    result = _temporal_eligibility(
+        content_item,
+        scheduled_for=scheduled_for,
+        planning_timezone=planning_timezone,
+        policy=DailyContentPolicyV1,
+    )
+    if result is None:
+        raise ValidationError("Daily plan content is no longer temporally eligible.")
+    return result
+
+
 def _valid_artifact_map(items, media_kind, policy):
     item_ids = [item.pk for item in items]
     if not item_ids:
@@ -557,14 +578,14 @@ def finalize_daily_content_plan(plan, *, now=None):
         }:
             raise ValidationError("Daily plan contains a job outside the review boundary.")
         if item.scheduled_for <= now:
-            raise ValidationError("Daily plan contains a publication time that is no longer future.")
-        if _temporal_eligibility(
+            raise ValidationError(
+                "Daily plan contains a publication time that is no longer future."
+            )
+        validate_daily_content_plan_time(
             item.content_item,
             scheduled_for=item.scheduled_for,
             planning_timezone=locked.timezone,
-            policy=DailyContentPolicyV1,
-        ) is None:
-            raise ValidationError("Daily plan content is no longer temporally eligible.")
+        )
         validate_pinned_publication_artifact(job)
 
     for item in items:

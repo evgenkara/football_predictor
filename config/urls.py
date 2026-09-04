@@ -19,6 +19,10 @@ from django.urls import include, path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path(
+        'internal/content/review/',
+        include(('content_engine.urls', 'content_review'), namespace='content_review'),
+    ),
     path('api/', include('api.urls')),
     path('', include('webapp.urls')),
 ]

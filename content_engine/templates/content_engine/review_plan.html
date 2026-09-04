@@ -1,0 +1,134 @@
+{% extends 'content_engine/review_base.html' %}
+
+{% block title %}Plan {{ plan.planning_date|date:'Y-m-d' }}{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{% url 'content_review:queue' %}">← Review queue</a>
+<section class="plan-header">
+    <div>
+        <p class="eyebrow">Daily content plan</p>
+        <h1>{{ plan.planning_date|date:'l, d F Y' }}</h1>
+        <p>{{ plan.timezone }} · Policy {{ plan.policy_version }}</p>
+        {% if plan.reviewed_local_label %}<p>Reviewed {{ plan.reviewed_local_label }}</p>{% endif %}
+    </div>
+    <span class="status status--{{ plan.status }}">{{ plan.status_label }}</span>
+    <dl class="summary-grid plan-header__summary">
+        <div><dt>Selections</dt><dd>{{ plan.selection_count }}</dd></div>
+        <div><dt>Destination jobs</dt><dd>{{ plan.job_count }}</dd></div>
+        <div><dt>Reviewed</dt><dd>{{ plan.reviewed_count }} / {{ plan.selection_count }}</dd></div>
+        <div><dt>Pending</dt><dd>{{ plan.pending_count }}</dd></div>
+    </dl>
+    {% if plan.pending_count %}
+        <form method="post" action="{% url 'content_review:approve-all' plan.id %}">
+            {% csrf_token %}
+            <button class="button button--primary button--wide" type="submit">Approve all remaining</button>
+        </form>
+    {% elif plan.selection_count == 0 and plan.status == 'ready_for_review' %}
+        <form method="post" action="{% url 'content_review:approve-all' plan.id %}">
+            {% csrf_token %}
+            <button class="button button--secondary button--wide" type="submit">Complete empty review</button>
+        </form>
+    {% endif %}
+</section>
+
+{% for selection in plan.selections %}
+<article class="selection-card" id="selection-{{ forloop.counter }}">
+    <header class="selection-card__header">
+        <div>
+            <div class="selection-meta">
+                <span>{{ selection.slot_label }}</span>
+                <span>{{ selection.scheduled_local_label }}</span>
+                <span>{{ selection.rationale }}</span>
+            </div>
+            <p class="eyebrow">{{ selection.content_type_label }} · {{ selection.artifact.media_label }}</p>
+            <h2>{{ selection.title|default:selection.hook }}</h2>
+            {% if selection.title and selection.hook %}<p class="selection-hook">{{ selection.hook }}</p>{% endif %}
+        </div>
+        <span class="status status--{{ selection.decision }}">{{ selection.decision|title }}</span>
+    </header>
+
+    <div class="destination-list" aria-label="Publication destinations">
+        {% for destination in selection.destinations %}
+            <span class="destination-badge"><strong>{{ destination.name }}</strong> · {{ destination.placement }}</span>
+        {% endfor %}
+    </div>
+
+    {% if selection.artifact.validation_error %}
+        <p class="artifact-error" role="alert">Preview unavailable: {{ selection.artifact.validation_error }}</p>
+    {% elif selection.artifact.media_kind == 'video' %}
+        <div class="video-frame">
+            <video controls preload="metadata" playsinline>
+                <source src="{% url 'content_review:artifact-preview' selection.artifact.publication_job_id %}" type="video/mp4">
+                Your browser cannot preview this video.
+            </video>
+        </div>
+    {% elif selection.artifact.media_kind == 'single_image' %}
+        <div class="image-frame">
+            <img src="{% url 'content_review:artifact-preview' selection.artifact.publication_job_id %}" alt="Pinned {{ selection.content_type_label }} publication image">
+        </div>
+    {% elif selection.artifact.media_kind == 'carousel' %}
+        <div class="carousel" aria-label="Ordered carousel slides">
+            {% for slide in selection.artifact.slides %}
+                <figure>
+                    <img src="{% url 'content_review:artifact-slide-preview' selection.artifact.publication_job_id slide.position %}" alt="Slide {{ slide.number }}: {{ slide.role }}" {% if not forloop.first %}loading="lazy"{% endif %}>
+                    <figcaption>{{ slide.number }} / {{ selection.artifact.slide_count }} · {{ slide.role }}</figcaption>
+                </figure>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <details class="artifact-details">
+        <summary>Artifact details</summary>
+        <dl>
+            <div><dt>Family</dt><dd>{{ selection.artifact.media_label }}</dd></div>
+            <div><dt>Dimensions</dt><dd>{{ selection.artifact.dimensions }}</dd></div>
+            {% if selection.artifact.duration_seconds %}<div><dt>Duration</dt><dd>{{ selection.artifact.duration_seconds }} seconds</dd></div>{% endif %}
+            {% if selection.artifact.slide_count %}<div><dt>Slides</dt><dd>{{ selection.artifact.slide_count }}</dd></div>{% endif %}
+            <div><dt>Renderer</dt><dd>{{ selection.artifact.renderer }}</dd></div>
+        </dl>
+    </details>
+
+    <section class="caption-panel">
+        <h3>Persisted publication caption</h3>
+        {% if selection.is_reviewable %}
+            <form method="post" action="{% url 'content_review:edit-caption' plan.id selection.group_key %}">
+                {% csrf_token %}
+                <label class="visually-hidden" for="caption-{{ forloop.counter }}">Publication caption</label>
+                <textarea id="caption-{{ forloop.counter }}" name="caption_text" maxlength="5000" required>{{ selection.caption }}</textarea>
+                <button class="button button--secondary" type="submit">Save caption</button>
+            </form>
+        {% else %}
+            <p class="caption-readonly">{{ selection.caption }}</p>
+        {% endif %}
+    </section>
+
+    {% if selection.is_reviewable %}
+        <section class="review-controls" aria-label="Review actions">
+            <form class="time-form" method="post" action="{% url 'content_review:edit-planned-time' plan.id selection.group_key %}">
+                {% csrf_token %}
+                <label for="time-{{ forloop.counter }}">Intended local publication time</label>
+                <div>
+                    <input id="time-{{ forloop.counter }}" type="datetime-local" name="scheduled_for" value="{{ selection.scheduled_local_input }}" required>
+                    <button class="button button--secondary" type="submit">Update time</button>
+                </div>
+            </form>
+            <div class="decision-buttons">
+                <form method="post" action="{% url 'content_review:reject-group' plan.id selection.group_key %}">
+                    {% csrf_token %}
+                    <button class="button button--danger" type="submit">Reject selection</button>
+                </form>
+                <form method="post" action="{% url 'content_review:approve-group' plan.id selection.group_key %}">
+                    {% csrf_token %}
+                    <button class="button button--primary" type="submit">Approve &amp; schedule</button>
+                </form>
+            </div>
+        </section>
+    {% endif %}
+</article>
+{% empty %}
+    <section class="empty-state">
+        <h2>This plan has no editorial selections</h2>
+        <p>It can be completed without creating or scheduling any publication job.</p>
+    </section>
+{% endfor %}
+{% endblock %}
