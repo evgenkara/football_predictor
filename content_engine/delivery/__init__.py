@@ -14,6 +14,9 @@ from content_engine.delivery.errors import (
     AdapterError,
     AdapterPermanentError,
     AdapterTransientError,
+    PublicationClaimError,
+    PublicationClaimOwnershipError,
+    PublicationWorkerError,
 )
 from content_engine.delivery.models import (
     AdapterCapabilities,
@@ -23,7 +26,24 @@ from content_engine.delivery.models import (
 from content_engine.delivery.registry import PlatformAdapterRegistry
 from content_engine.delivery.services import (
     deliver_with_adapter,
+    prepare_claimed_publication_delivery,
     prepare_publication_delivery,
+)
+from content_engine.delivery.worker import (
+    DELIVERY_LEASE_DURATION,
+    DELIVERY_RETRY_POLICY,
+    ClaimedDelivery,
+    DeliveryRetryPolicy,
+    PublicationProcessingResult,
+    StaleClaimRecoveryResult,
+    WorkerBatchResult,
+    claim_due_publication,
+    finalize_publication_failure,
+    finalize_publication_success,
+    find_due_publications,
+    process_due_publications,
+    process_publication_job,
+    recover_stale_publication_claims,
 )
 
 __all__ = [
@@ -37,7 +57,25 @@ __all__ = [
     "PlatformAdapter",
     "PlatformAdapterRegistry",
     "PreparedDelivery",
+    "PublicationClaimError",
+    "PublicationClaimOwnershipError",
+    "PublicationWorkerError",
     "RecordingPlatformAdapter",
     "deliver_with_adapter",
+    "DELIVERY_LEASE_DURATION",
+    "DELIVERY_RETRY_POLICY",
+    "ClaimedDelivery",
+    "DeliveryRetryPolicy",
+    "PublicationProcessingResult",
+    "StaleClaimRecoveryResult",
+    "WorkerBatchResult",
+    "claim_due_publication",
+    "finalize_publication_failure",
+    "finalize_publication_success",
+    "find_due_publications",
+    "process_due_publications",
+    "process_publication_job",
+    "recover_stale_publication_claims",
+    "prepare_claimed_publication_delivery",
     "prepare_publication_delivery",
 ]

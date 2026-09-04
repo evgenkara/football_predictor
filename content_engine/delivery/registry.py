@@ -48,3 +48,9 @@ class PlatformAdapterRegistry:
 
     def contains(self, destination: str) -> bool:
         return destination in self._adapters
+
+    @property
+    def registered_destinations(self) -> tuple[str, ...]:
+        """Return an immutable deterministic snapshot for worker preflight checks."""
+
+        return tuple(sorted(self._adapters))

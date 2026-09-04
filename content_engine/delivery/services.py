@@ -31,6 +31,25 @@ def prepare_publication_delivery(
     return PreparedDelivery(package=package, adapter=adapter)
 
 
+def prepare_claimed_publication_delivery(
+    job: PublicationJob, registry: PlatformAdapterRegistry
+) -> PreparedDelivery:
+    """Rebuild and validate the exact CP-001 package for a claimed worker job."""
+
+    if not isinstance(job, PublicationJob) or job.pk is None:
+        raise ValidationError("A persisted PublicationJob is required for delivery.")
+    persisted = PublicationJob.objects.filter(pk=job.pk).first()
+    if persisted is None:
+        raise ValidationError("A persisted PublicationJob is required for delivery.")
+    if persisted.status != PublicationJob.Status.PUBLISHING:
+        raise ValidationError("Only claimed publishing jobs are worker-delivery-ready.")
+
+    package = build_publication_package(persisted)
+    adapter = registry.get(package.destination)
+    validate_adapter_package(adapter.capabilities(), package)
+    return PreparedDelivery(package=package, adapter=adapter)
+
+
 def deliver_with_adapter(
     job: PublicationJob, registry: PlatformAdapterRegistry
 ) -> AdapterDeliveryResult:

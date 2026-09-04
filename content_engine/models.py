@@ -720,6 +720,7 @@ class PublicationJob(models.Model):
         APPROVED = "approved", "Approved"
         SCHEDULED = "scheduled", "Scheduled"
         PUBLISHING = "publishing", "Publishing"
+        RETRY_WAIT = "retry_wait", "Retry wait"
         PUBLISHED = "published", "Published"
         FAILED = "failed", "Failed"
         CANCELLED = "cancelled", "Cancelled"
@@ -728,6 +729,7 @@ class PublicationJob(models.Model):
         Status.APPROVED,
         Status.SCHEDULED,
         Status.PUBLISHING,
+        Status.RETRY_WAIT,
         Status.PUBLISHED,
         Status.FAILED,
         Status.CANCELLED,
@@ -736,6 +738,7 @@ class PublicationJob(models.Model):
         Status.APPROVED,
         Status.SCHEDULED,
         Status.PUBLISHING,
+        Status.RETRY_WAIT,
         Status.PUBLISHED,
         Status.FAILED,
     }
@@ -744,7 +747,8 @@ class PublicationJob(models.Model):
         Status.READY_FOR_REVIEW: {Status.APPROVED, Status.CANCELLED},
         Status.APPROVED: {Status.SCHEDULED, Status.CANCELLED},
         Status.SCHEDULED: {Status.PUBLISHING, Status.CANCELLED},
-        Status.PUBLISHING: {Status.PUBLISHED, Status.FAILED},
+        Status.PUBLISHING: {Status.RETRY_WAIT, Status.PUBLISHED, Status.FAILED},
+        Status.RETRY_WAIT: {Status.PUBLISHING},
         Status.FAILED: {Status.CANCELLED},
         Status.PUBLISHED: set(),
         Status.CANCELLED: set(),
@@ -801,6 +805,10 @@ class PublicationJob(models.Model):
         validators=[MinValueValidator(0)],
     )
     last_error = models.TextField(blank=True, default="")
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    delivery_claim_token = models.UUIDField(null=True, blank=True, editable=False)
+    delivery_claimed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    delivery_lease_until = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -849,6 +857,10 @@ class PublicationJob(models.Model):
         ]
         indexes = [
             models.Index(fields=["status", "scheduled_for"]),
+            models.Index(
+                fields=["status", "next_attempt_at"],
+                name="content_pub_status_retry_idx",
+            ),
             models.Index(
                 fields=["destination", "status"],
                 name="content_pub_dest_status_idx",
@@ -908,6 +920,35 @@ class PublicationJob(models.Model):
             errors["scheduled_for"] = "Scheduled publication time must be timezone-aware."
         if self.status == self.Status.SCHEDULED and self.scheduled_for is None:
             errors["scheduled_for"] = "Scheduled jobs require a publication time."
+        if self.status == self.Status.RETRY_WAIT and self.next_attempt_at is None:
+            errors["next_attempt_at"] = "Retry-wait jobs require a next attempt time."
+        elif self.status != self.Status.RETRY_WAIT and self.next_attempt_at is not None:
+            errors["next_attempt_at"] = "Next attempt time is only valid for retry-wait jobs."
+        for field_name in (
+            "next_attempt_at",
+            "delivery_claimed_at",
+            "delivery_lease_until",
+        ):
+            value = getattr(self, field_name)
+            if value is not None and timezone.is_naive(value):
+                errors[field_name] = "Publication worker timestamps must be timezone-aware."
+        claim_values = (
+            self.delivery_claim_token,
+            self.delivery_claimed_at,
+            self.delivery_lease_until,
+        )
+        if self.status == self.Status.PUBLISHING and any(
+            value is None for value in claim_values
+        ):
+            errors["delivery_claim_token"] = (
+                "Publishing jobs require a complete delivery claim."
+            )
+        elif self.status != self.Status.PUBLISHING and any(
+            value is not None for value in claim_values
+        ):
+            errors["delivery_claim_token"] = (
+                "Delivery claims are only valid for publishing jobs."
+            )
         if self.status in {self.Status.DRAFT, self.Status.READY_FOR_REVIEW}:
             if self.approved_at is not None:
                 errors["approved_at"] = "Unapproved jobs cannot have an approval timestamp."
@@ -957,6 +998,185 @@ class PublicationJob(models.Model):
 
     def __str__(self):
         return f"{self.publication_key} | {self.destination}/{self.placement} | {self.status}"
+
+
+class DeliveryAttempt(models.Model):
+    """One durable, ordered execution attempt for a publication job."""
+
+    class Status(models.TextChoices):
+        STARTED = "started", "Started"
+        SUCCEEDED = "succeeded", "Succeeded"
+        RETRYABLE_FAILURE = "retryable_failure", "Retryable failure"
+        PERMANENT_FAILURE = "permanent_failure", "Permanent failure"
+        UNCERTAIN = "uncertain", "Uncertain"
+
+    TERMINAL_STATUSES = {
+        Status.SUCCEEDED,
+        Status.RETRYABLE_FAILURE,
+        Status.PERMANENT_FAILURE,
+        Status.UNCERTAIN,
+    }
+
+    publication_job = models.ForeignKey(
+        PublicationJob,
+        on_delete=models.PROTECT,
+        related_name="delivery_attempts",
+    )
+    attempt_number = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    status = models.CharField(
+        max_length=24,
+        choices=Status.choices,
+        default=Status.STARTED,
+    )
+    idempotency_key = models.CharField(max_length=255)
+    destination = models.CharField(
+        max_length=16,
+        choices=PublicationJob.Destination.choices,
+    )
+    started_at = models.DateTimeField()
+    finished_at = models.DateTimeField(null=True, blank=True)
+    provider_status = models.CharField(max_length=255, blank=True, default="")
+    external_publication_id = models.CharField(max_length=255, blank=True, default="")
+    external_url = models.URLField(max_length=500, blank=True, default="")
+    error_classification = models.CharField(max_length=64, blank=True, default="")
+    error_message = models.TextField(blank=True, default="")
+    retryable = models.BooleanField(default=False)
+    next_retry_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["attempt_number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["publication_job", "attempt_number"],
+                name="content_delivery_attempt_number_unique",
+            ),
+            models.CheckConstraint(
+                condition=Q(attempt_number__gte=1),
+                name="content_delivery_attempt_positive",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["status", "started_at"],
+                name="content_da_status_start_idx",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.publication_job_id:
+            job = self.publication_job
+            if self.idempotency_key != job.publication_key:
+                errors["idempotency_key"] = (
+                    "Delivery attempts must retain the publication idempotency key."
+                )
+            if self.destination != job.destination:
+                errors["destination"] = (
+                    "Delivery attempt destination must match its publication job."
+                )
+        for field_name in ("started_at", "finished_at", "next_retry_at"):
+            value = getattr(self, field_name)
+            if value is not None and timezone.is_naive(value):
+                errors[field_name] = "Delivery attempt timestamps must be timezone-aware."
+
+        if self.status == self.Status.STARTED:
+            if self.finished_at is not None:
+                errors["finished_at"] = "Started attempts cannot be finished."
+            if self.retryable or self.next_retry_at is not None:
+                errors["retryable"] = "Started attempts cannot be retryable."
+            if any(
+                (
+                    self.provider_status,
+                    self.external_publication_id,
+                    self.external_url,
+                    self.error_classification,
+                    self.error_message,
+                )
+            ):
+                errors["status"] = "Started attempts cannot contain terminal results."
+        else:
+            if self.finished_at is None:
+                errors["finished_at"] = "Terminal attempts require a finish time."
+            if self.status == self.Status.RETRYABLE_FAILURE:
+                if not self.retryable or self.next_retry_at is None:
+                    errors["retryable"] = (
+                        "Retryable failures require a next retry time."
+                    )
+            elif self.retryable or self.next_retry_at is not None:
+                errors["retryable"] = (
+                    "Only retryable failures may schedule another attempt."
+                )
+            if self.status in {
+                self.Status.RETRYABLE_FAILURE,
+                self.Status.PERMANENT_FAILURE,
+                self.Status.UNCERTAIN,
+            } and not self.error_classification:
+                errors["error_classification"] = (
+                    "Failed attempts require an error classification."
+                )
+            if self.status == self.Status.SUCCEEDED and any(
+                (self.error_classification, self.error_message)
+            ):
+                errors["error_classification"] = (
+                    "Successful attempts cannot contain failure details."
+                )
+
+        stored = None
+        if self.pk:
+            stored = DeliveryAttempt.objects.filter(pk=self.pk).first()
+        if self._state.adding and self.status != self.Status.STARTED:
+            errors["status"] = "Delivery attempts must be created as started."
+        elif stored:
+            identity_fields = (
+                "publication_job_id",
+                "attempt_number",
+                "idempotency_key",
+                "destination",
+                "started_at",
+            )
+            if any(
+                getattr(stored, field) != getattr(self, field)
+                for field in identity_fields
+            ):
+                errors["status"] = "Delivery attempt identity is immutable."
+            if stored.status != self.status:
+                if (
+                    stored.status != self.Status.STARTED
+                    or self.status not in self.TERMINAL_STATUSES
+                ):
+                    errors["status"] = (
+                        f"Invalid delivery attempt transition: "
+                        f"{stored.status} -> {self.status}."
+                    )
+            elif stored.status in self.TERMINAL_STATUSES:
+                terminal_fields = (
+                    "finished_at",
+                    "provider_status",
+                    "external_publication_id",
+                    "external_url",
+                    "error_classification",
+                    "error_message",
+                    "retryable",
+                    "next_retry_at",
+                )
+                if any(
+                    getattr(stored, field) != getattr(self, field)
+                    for field in terminal_fields
+                ):
+                    errors["status"] = "Terminal delivery attempts are immutable."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return (
+            f"{self.publication_job_id} attempt {self.attempt_number} | {self.status}"
+        )
 
 
 class DailyContentPlan(models.Model):

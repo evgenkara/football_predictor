@@ -20,11 +20,13 @@ human review and explicit approval
     ↓
 optional timezone-aware schedule
     ↓
+CP-005 due selection → claim → STARTED DeliveryAttempt
+    ↓
 PublicationPackage (CP-001 authority)
     ↓
-CP-004 PlatformAdapterRegistry → PlatformAdapter → AdapterDeliveryResult
+CP-004 PlatformAdapterRegistry → explicitly injected PlatformAdapter
     ↓
-future CP-005 worker/retry and explicitly configured live transport
+AdapterDeliveryResult → CP-005 token-guarded finalization
 ```
 
 **NO SOCIAL NETWORK API IS IMPLEMENTED BY CP-001.** There are no credentials,
@@ -56,6 +58,12 @@ CP-004 adds the transport-neutral, no-network adapter foundation described in
 explicitly registered destination adapter, and returns an immutable delivery
 result. It neither mutates publication state nor provides a default live or fake
 production adapter. Worker state orchestration and retry remain CP-005 concerns.
+
+CP-005 adds the durable worker described in
+[Publication Delivery Worker](CONTENT_DELIVERY_WORKER.md). It selects bounded due
+jobs, atomically claims one job and creates a `DeliveryAttempt`, invokes the CP-004
+adapter outside the database lock, and finalizes success, retry, terminal failure,
+or conservative uncertain delivery. It still provides no live platform adapter.
 
 ## Generate, preview, approve, publish
 
@@ -136,15 +144,17 @@ The lifecycle is strict:
 DRAFT → READY_FOR_REVIEW → APPROVED → SCHEDULED
                                       ↓
                                  PUBLISHING
-                                  ↙      ↘
-                              FAILED   PUBLISHED
+                                  ↓  ↘
+                         RETRY_WAIT   PUBLISHED
+                              ↓
+                         PUBLISHING → FAILED
 ```
 
 Cancellation is allowed from draft, ready-for-review, approved, or scheduled.
-Published and cancelled jobs are terminal. CP-001 defines publishing, published,
-and failed for the future adapter boundary but provides no service that enters
-those states. A future retry design may move a failed job back into a governed
-queue; CP-001 deliberately does not define that policy.
+Published and cancelled jobs are terminal. CP-005 alone governs worker transitions
+through `PUBLISHING` and `RETRY_WAIT`; a failed job is not automatically replayed.
+An expired publishing claim becomes a terminal `uncertain_delivery` outcome rather
+than returning to the schedule.
 
 Invalid transitions fail validation. Important publication identity—including the
 artifact reference and fingerprint, destination, placement, media kind, caption,
@@ -229,13 +239,12 @@ at build time. It contains no API credentials and no provider-specific request J
 CP-004 adapters accept the exact `PublicationPackage`, validate declared
 destination/placement/media capabilities, and return an immutable
 `AdapterDeliveryResult`. Adapter implementations must treat the idempotency key as
-the logical delivery identity. CP-004 does not persist results or change job state.
-Retry policy, attempt accounting, backoff, rate limiting, uncertain-delivery
-reconciliation, and governed result persistence belong to CP-005.
+the logical delivery identity. CP-004 itself does not persist results or change job
+state. CP-005 consumes that contract and owns attempt accounting, deterministic
+backoff, leases, uncertain-delivery recovery, and governed result persistence.
 
 Future milestones, not implemented here:
 
-- CP-005 — Scheduler / Worker / Retry
 - Live platform integrations through the CP-004 contract
 
 VS-001 — Magicscore Unified Visual System is a separate future concern. Its purpose

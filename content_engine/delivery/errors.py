@@ -31,3 +31,15 @@ class AdapterPermanentError(AdapterError):
     """A future remote rejection not useful to retry without changing input."""
 
     classification = "permanent"
+
+
+class PublicationWorkerError(Exception):
+    """Base class for controlled publication worker failures."""
+
+
+class PublicationClaimError(PublicationWorkerError):
+    """A publication job was not due and claimable."""
+
+
+class PublicationClaimOwnershipError(PublicationWorkerError):
+    """A finalizer does not own the active durable claim."""

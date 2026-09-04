@@ -23,8 +23,8 @@ immutable AdapterDeliveryResult
 
 CP-004 owns package preparation, adapter lookup, capability checks, and invocation.
 It does not own scheduling, polling, job claiming, retries, backoff, cron, Celery,
-worker leases, attempt persistence, or `PublicationJob` state orchestration. Those
-belong to CP-005.
+worker leases, attempt persistence, or `PublicationJob` state orchestration. CP-005
+supplies those concerns downstream without changing the adapter protocol.
 
 **CP-004 DOES NOT IMPLEMENT LIVE FACEBOOK, INSTAGRAM, TIKTOK, OR YOUTUBE API
 DELIVERY.** It performs no OAuth or network request and contains no credentials or
@@ -54,6 +54,12 @@ serves more than one lifecycle concern. The narrower CP-004
 `prepare_publication_delivery(job, registry)` service requires the persisted job to
 be exactly `SCHEDULED`. It does not transition it to `PUBLISHING`; CP-005 will own
 that claim and state transition.
+
+After a CP-005 claim commits, the sibling
+`prepare_claimed_publication_delivery(job, registry)` path requires exactly
+`PUBLISHING` and rebuilds the package immediately before worker invocation. This
+retains CP-001 artifact pinning and CP-004 capability validation without holding a
+database row lock across transport.
 
 ## Adapter contract
 
@@ -118,7 +124,9 @@ This table describes internal contract compatibility, not live API support.
 external-publication ID, external URL, provider status, retryability, and a narrow
 immutable string metadata mapping. CP-004 returns this value only to the caller; it
 does not copy it into `PublicationJob.external_post_id`, `external_url`, or status
-fields. CP-005 will govern result persistence and lifecycle transitions.
+fields. CP-005 governs result persistence and lifecycle transitions; a successful
+worker result must match the claimed destination and provide a stable external ID
+or URL.
 
 ## Error taxonomy
 
@@ -139,7 +147,7 @@ adapter must map the then-current official response contract into this taxonomy.
 ## Recording adapter
 
 `RecordingPlatformAdapter` is an explicitly constructed offline fake for tests and
-future CP-005 development. It declares one destination and configurable governed
+CP-005 regression coverage. It declares one destination and configurable governed
 capabilities, records each exact `PublicationPackage` object in memory, and returns
 a deterministic successful result. Its synthetic external ID is derived from the
 CP-001 idempotency key with SHA-256; it contains no randomness. Repeating an
@@ -158,6 +166,11 @@ or error fields. In particular, an invocation leaves the job `SCHEDULED`. CP-004
 adds no delivery-attempt, retry-schedule, lease, outbox, or task-queue model and
 requires no migration.
 
+CP-005 adds durable attempts, claim/lease ownership, retry, and finalization around
+this unchanged CP-004 boundary. Direct calls to CP-004 preparation/invocation still
+do not mutate job state. See
+[Publication Delivery Worker](CONTENT_DELIVERY_WORKER.md).
+
 Future live adapters require separate work based on current official API
 documentation, platform app/account setup, OAuth credentials, platform permissions
 or review where applicable, and secure secret configuration. Meta Graph, TikTok
@@ -166,7 +179,5 @@ here.
 
 ## Future milestones
 
-- CP-005 — Scheduler / Worker / Retry
-- Live platform integrations enabled one platform at a time through CP-004 after
-  CP-005
+- Live platform integrations enabled one platform at a time through CP-004
 - VS-001 — Unified Visual System (separate)

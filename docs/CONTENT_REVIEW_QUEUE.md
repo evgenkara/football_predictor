@@ -116,9 +116,11 @@ READY_FOR_REVIEW
         ↓ staff preview / edit / approve or reject
 SCHEDULED PublicationJob or CANCELLED audit outcome
         ↓
-CP-004 provider-neutral adapter boundary
+CP-005 due selection, claim, and durable attempt
         ↓
-future CP-005 worker/retry and live transport
+CP-004 explicitly configured adapter boundary
+        ↓
+CP-005 success, retry, terminal failure, or uncertain recovery
 ```
 
 CP-004 consumes only the exact scheduled CP-001 package and does not alter review
@@ -126,8 +128,12 @@ or scheduling behavior. Its explicitly injected recording adapter supports offli
 tests; no fake or live adapter is registered by default. See
 [Platform Adapter Foundation](CONTENT_PLATFORM_ADAPTERS.md).
 
+CP-005 consumes the scheduled jobs as independent destination delivery units. The
+group-atomic review decision does not create a distributed publication transaction:
+one destination may become `RETRY_WAIT` or `FAILED` while successful siblings stay
+`PUBLISHED`. See [Publication Delivery Worker](CONTENT_DELIVERY_WORKER.md).
+
 Future milestones, not implemented here:
 
-- CP-005 — Scheduler / Worker / Retry
 - Live platform integrations through the CP-004 contract
 - VS-001 — Unified Visual System
