@@ -47,6 +47,11 @@ artifacts/content/captions/
 artifacts/content/manifests/
 artifacts/content/graphics/
 
+# Local Codex workflow state
+.codex/state.json
+.codex/task.md
+.codex/decisions.md
+
 # Old local SQLite database.
 # Our real database is PostgreSQL.
 db.sqlite3

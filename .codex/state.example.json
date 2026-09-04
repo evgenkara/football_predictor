@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "task_id": "LP-014",
+  "title": "Add live-platform match adapter",
+  "baseline_commit": "4e8f1b2",
+  "phase": "adapter contract tests",
+  "status": "in_progress",
+  "completed_steps": ["Mapped provider payload fields to canonical match inputs", "Added fixture for a scheduled live-platform match"],
+  "current_files": ["data_collector/adapters/live_platform.py", "data_collector/tests/test_live_platform_adapter.py"],
+  "validations": [{"name": "adapter unit tests", "status": "pending", "detail": "Run after implementing status normalization"}],
+  "decisions": ["Keep provider status mapping inside the collection adapter"],
+  "open_issues": ["Confirm postponed-match status value from recorded fixtures"],
+  "next_action": "Implement status normalization using the existing canonical status mapping",
+  "last_commit": null
+}

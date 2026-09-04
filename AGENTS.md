@@ -141,6 +141,19 @@ For every task:
 5. Add deterministic tests where practical.
 6. Never claim tests passed unless they were actually executed.
 
+## Stateful Codex Workflow
+
+If `.codex/state.json` exists:
+
+1. Read `AGENTS.md`.
+2. Read `.codex/task.md`.
+3. Read `.codex/state.json`.
+4. Continue from recorded state instead of reconstructing completed history.
+5. Read only files required for the current next action.
+6. After every meaningful phase, update `.codex/state.json`.
+7. Record only durable architectural decisions in `.codex/decisions.md`.
+8. Keep state concise; do not copy terminal transcripts into it.
+
 ## Completion Report
 
 Every implementation task must finish with all of these sections, including explicit `None` or `Not run` entries where applicable:

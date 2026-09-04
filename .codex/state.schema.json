@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://magicscore.local/schemas/codex-state.schema.json",
+  "title": "Codex Task State",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "task_id", "title", "baseline_commit", "phase", "status", "completed_steps", "current_files", "validations", "decisions", "open_issues", "next_action", "last_commit"],
+  "properties": {
+    "version": {"type": "integer", "const": 1},
+    "task_id": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "baseline_commit": {"type": ["string", "null"]},
+    "phase": {"type": "string", "minLength": 1},
+    "status": {"type": "string", "enum": ["planned", "in_progress", "blocked", "complete"]},
+    "completed_steps": {"type": "array", "items": {"type": "string"}},
+    "current_files": {"type": "array", "items": {"type": "string"}},
+    "validations": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "status"], "properties": {"name": {"type": "string"}, "status": {"type": "string", "enum": ["pending", "passed", "failed", "not_run"]}, "detail": {"type": "string"}}}},
+    "decisions": {"type": "array", "items": {"type": "string"}},
+    "open_issues": {"type": "array", "items": {"type": "string"}},
+    "next_action": {"type": ["string", "null"]},
+    "last_commit": {"type": ["string", "null"]}
+  }
+}
