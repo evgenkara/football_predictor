@@ -72,10 +72,11 @@ class InstagramFoundationTests(NoNetworkMixin, SimpleTestCase):
             self.assertNotIn(TOKEN, str(caught.exception))
             self.assertNotIn(SECRET, str(caught.exception))
 
-    def test_live_factory_fails_closed_and_optional_secret_is_not_required(self):
+    def test_live_factory_requires_explicit_timeout_and_optional_secret_is_not_required(self):
         replace(config(), app_secret=None).validate()
-        with self.assertRaisesRegex(AdapterConfigurationError, "unavailable"):
+        with self.assertRaises(TypeError):
             create_live_instagram_client(config())
+        self.assertIsInstance(create_live_instagram_client(config(), timeout_seconds=10), InstagramClient)
 
     def test_secrets_absent_from_repr_and_transport_exception_chain(self):
         token = LongLivedToken(TOKEN, NOW)
@@ -116,7 +117,7 @@ class InstagramFoundationTests(NoNetworkMixin, SimpleTestCase):
             error = map_failure(replace(failure, http_status=status))
             self.assertIsInstance(error, AdapterTransientError)
             self.assertTrue(error.retryable)
-        self.assertIsInstance(map_failure(replace(failure, http_status=403)), AdapterPermanentError)
+        self.assertIsInstance(map_failure(replace(failure, http_status=403)), AdapterConfigurationError)
         self.assertIsInstance(map_failure(InstagramFailure(is_transient=True)), AdapterTransientError)
         self.assertIsInstance(map_failure(InstagramFailure(network_failure=True)), AdapterTransientError)
         polluted = InstagramFailure.from_graph({"error": {

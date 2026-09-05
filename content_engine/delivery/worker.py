@@ -17,6 +17,7 @@ from content_engine.delivery.errors import (
     AdapterConfigurationError,
     AdapterError,
     AdapterTransientError,
+    AdapterUncertainError,
     PublicationClaimError,
     PublicationClaimOwnershipError,
 )
@@ -389,7 +390,11 @@ def finalize_publication_failure(
         classification = (
             "retry_exhausted" if is_retryable else _failure_classification(error)
         )
-        attempt.status = DeliveryAttempt.Status.PERMANENT_FAILURE
+        attempt.status = (
+            DeliveryAttempt.Status.UNCERTAIN
+            if isinstance(error, AdapterUncertainError)
+            else DeliveryAttempt.Status.PERMANENT_FAILURE
+        )
         attempt.retryable = False
         attempt.next_retry_at = None
         job.status = PublicationJob.Status.FAILED

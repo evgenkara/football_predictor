@@ -2,10 +2,12 @@
 
 from dataclasses import dataclass
 from enum import Enum
+import re
 from typing import Mapping
 
 from content_engine.delivery.errors import (
     AdapterConfigurationError, AdapterPermanentError, AdapterTransientError,
+    AdapterUncertainError,
 )
 
 
@@ -23,6 +25,8 @@ class InstagramFailure:
     error_subcode: int | None = None
     is_transient: bool = False
     operation: FailureOperation = FailureOperation.PUBLISHING
+    ambiguous_publish: bool = False
+    container_id: str | None = None
 
     def __post_init__(self):
         # Keep only bounded, typed diagnostics. Never retain provider messages,
@@ -33,10 +37,12 @@ class InstagramFailure:
                 object.__setattr__(self, name, None)
         if self.graph_type not in ("OAuthException", "GraphMethodException"):
             object.__setattr__(self, "graph_type", None)
-        for name in ("network_failure", "is_transient"):
+        for name in ("network_failure", "is_transient", "ambiguous_publish"):
             object.__setattr__(self, name, getattr(self, name) is True)
         if not isinstance(self.operation, FailureOperation):
             object.__setattr__(self, "operation", FailureOperation.PUBLISHING)
+        if not isinstance(self.container_id, str) or not re.fullmatch(r"[0-9]{1,64}", self.container_id):
+            object.__setattr__(self, "container_id", None)
 
     @classmethod
     def from_graph(cls, payload: Mapping, *, http_status=None,
@@ -52,7 +58,8 @@ class InstagramFailure:
 class _InstagramError:
     def __init__(self, failure: InstagramFailure):
         self.failure = failure
-        super().__init__(f"Instagram {failure.operation.value} failed ({self.classification}).")
+        diagnostic = f" Container ID: {failure.container_id}." if failure.container_id else ""
+        super().__init__(f"Instagram {failure.operation.value} failed ({self.classification}).{diagnostic}")
 
 
 class InstagramConfigurationError(_InstagramError, AdapterConfigurationError):
@@ -67,13 +74,21 @@ class InstagramPermanentError(_InstagramError, AdapterPermanentError):
     pass
 
 
+class InstagramUncertainError(_InstagramError, AdapterUncertainError):
+    pass
+
+
 def map_failure(failure: InstagramFailure):
-    # Graph numeric codes/subcodes are retained for LIVE-001B's verified mapping.
-    # Do not guess code-specific retry/credential semantics in this foundation.
-    if failure.http_status == 401:
+    if failure.ambiguous_publish:
+        return InstagramUncertainError(failure)
+    if failure.http_status in (401, 403):
         return InstagramConfigurationError(failure)
     if (failure.network_failure or failure.is_transient
             or failure.http_status in (408, 429)
             or failure.http_status is not None and 500 <= failure.http_status < 600):
         return InstagramTransientError(failure)
+    # Confirmed Graph auth/permission signals; never classify by OAuthException
+    # type alone, since Graph also uses that type for deterministic input errors.
+    if failure.code in (10, 190, 200):
+        return InstagramConfigurationError(failure)
     return InstagramPermanentError(failure)

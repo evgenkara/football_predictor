@@ -1,22 +1,24 @@
-# LIVE-001A: Instagram delivery foundation
+# Instagram delivery: LIVE-001A foundation and LIVE-001B integration
 
-**LIVE-001A is not a live publisher.** It adds no registered Instagram adapter,
-HTTP implementation, hosting provider, OAuth flow, token database, scheduler,
-model change or migration. Existing CP-004 recording adapters and CP-005 worker
-claims, retry policy and idempotency remain unchanged.
+**LIVE-001A is not a live publisher. LIVE-001B contains production-capable code,
+but the live adapter is not connected to a runtime composition root and has not
+been executed against Meta.** There is no hosting provider, OAuth UI, token
+database, scheduler, model change or migration. CP-005 retains retry authority.
 
 ```text
 PublicationPackage
       ↓
-InstagramAdapter (future LIVE-001B)
+InstagramPlatformAdapter
       ↓
-MediaStaging
+exact pinned media
       ↓
 transport derivative if required
       ↓
-public temporary HTTPS URL
+MediaStaging → public temporary HTTPS URL
       ↓
 InstagramClient
+      ↓
+Graph API
 ```
 
 The staging preparation phase creates a derivative before calling `stage()`.
@@ -50,9 +52,10 @@ Future transports must use the same rules and must never log request/config/toke
 objects or serialize their private fields into diagnostic records. Signed staging
 URLs are hidden from staging/request repr and are never canonical asset URLs.
 
-`create_live_instagram_client()` fails closed even with valid config because
-LIVE-001A has no live transport. Tests explicitly inject synthetic values; normal
-worker registry construction does not register any Instagram implementation.
+`create_live_instagram_client(config, timeout_seconds=...)` explicitly constructs
+an HTTP transport without opening a connection. Its timeout is required; there
+is no default registry registration. Calling client methods can perform HTTP, so
+tests inject offline connections and synthetic credentials instead.
 
 ## Client and failure contracts
 
@@ -60,15 +63,41 @@ worker registry construction does not register any Instagram implementation.
 it returns typed results or `InstagramFailure`. `InstagramClient` exposes profile,
 image container, video/Reel container, image/video carousel children, ordered
 carousel parent, container status, publish, and long-lived token refresh methods.
-No HTTP endpoints or payload serializer are implemented. `RecordingInstagramTransport`
-returns deterministic offline IDs and records only operation names. Those IDs do
-not establish remote publish idempotency or simulate remote container lifecycle.
+`RecordingInstagramTransport` remains an offline fake; its IDs do not establish
+remote publish idempotency or simulate remote container lifecycle.
+
+`InstagramHTTPTransport` uses Python's `http.client.HTTPSConnection`, verified TLS,
+a fixed `graph.instagram.com` host and explicit socket timeout. Each execution
+creates/closes one connection and sends at most one request. There are no redirects,
+automatic retries, proxy-environment lookup, HTTP logging or wire debug output.
+Responses are limited to 1 MiB and validated as JSON objects with operation-specific
+fields; unknown IDs/statuses and malformed results fail closed. No response body is
+attached to exceptions. A connection-close error cannot discard a confirmed post ID.
+
+| Operation | Serialization |
+| --- | --- |
+| Profile | `GET /{version}/me?fields=user_id,username` |
+| Image | `POST /{version}/{user_id}/media`, form `image_url`, `caption` |
+| Reel/video child | Same POST, `video_url`, `media_type=REELS` or child `VIDEO` |
+| Carousel child | Image/video form with `is_carousel_item=true`; no child caption |
+| Carousel parent | Same POST, `media_type=CAROUSEL`, ordered comma-separated `children`, `caption` |
+| Status | `GET /{version}/{container_id}?fields=status_code` |
+| Publish | `POST /{version}/{user_id}/media_publish`, form `creation_id` |
+| Refresh | `GET /refresh_access_token`, `grant_type=ig_refresh_token`, explicit input token |
+
+Graph data routes always use `INSTAGRAM_API_VERSION`. The token lifecycle refresh
+endpoint uses its documented fixed unversioned route, not an implicit/latest Graph
+version. Normal operations use only Bearer Authorization for tokens; signed media
+URLs stay in POST form bodies. Refresh is the sole query-token exception, following
+its documented `access_token` parameter; no speculative header-only fallback or
+retry is performed. This path must never be logged. App Secret is not transmitted.
 
 Container statuses parse strictly as `IN_PROGRESS`, `FINISHED`, `ERROR`, `EXPIRED`,
-and `PUBLISHED`. Unknown statuses fail closed. Future LIVE-001B owns polling,
-readiness gates, expired-container handling, and reconciliation before republishing;
-`IN_PROGRESS` must not be treated as published and `PUBLISHED` requires reconciliation.
-This client foundation does not poll or enforce a publishing state machine.
+and `PUBLISHED`. `wait_until_ready()` accepts an explicit `PollingPolicy` and injected
+monotonic clock/sleeper. `IN_PROGRESS` polls within attempt/time limits; `FINISHED`
+permits publishing. `ERROR`/`EXPIRED` are permanent; `PUBLISHED` raises an uncertain
+reconciliation error and never triggers publish. Unknown states fail closed.
+Polling exhaustion is transient, but does not revoke media still being ingested.
 
 Failures retain bounded integer HTTP status, Graph `code` and `error_subcode`,
 network-failure and transient flags, and allowlisted Graph `type` values
@@ -76,13 +105,16 @@ network-failure and transient flags, and allowlisted Graph `type` values
 
 | Signal | Existing CP-004/005 classification |
 | --- | --- |
-| Missing/invalid config, HTTP 401 | configuration |
+| Missing/invalid config, HTTP 401/403, Graph codes 10/190/200 | configuration |
 | Unsupported local media/container contract | capability |
 | Network failure, HTTP 408/429/5xx, explicit Graph transient flag | transient/retryable |
 | Other rejection, malformed result, unknown container status | permanent |
+| Ambiguous publish result or already-PUBLISHED container | uncertain_delivery, no retry |
 
-Graph code/subcode-specific semantics deliberately await verification in LIVE-001B;
-this is conservative foundation mapping, not a complete Meta error catalog.
+This is a conservative mapping, not a complete Meta error catalog. Unknown numeric
+codes/subcodes remain diagnostics; provider messages are never parsed for decisions.
+For conflicting signals, ambiguity takes precedence, then HTTP auth, then network/
+transient HTTP flags, then the small Graph auth/permission allowlist.
 Refresh errors carry `operation=token_refresh`, including eligibility failures;
 publishing-side errors carry `operation=publishing`. Transient errors subclass
 `AdapterTransientError`, as required by CP-005's retry decision.
@@ -92,8 +124,53 @@ minimum age and refresh-before duration. Eligibility excludes tokens before the
 minimum age and at/after known expiry; `due()` selects eligible tokens approaching
 expiry. Unknown expiry allows explicit eligible refresh but has no inferred due
 date. All timestamps are aware. Future transport must refresh the token explicitly
-passed to `refresh_long_lived_token`, and return new lifecycle metadata. No token
+passed to `refresh_long_lived_token`; HTTP transport returns new issuance/expiry
+metadata from the validated response. No token
 is persisted and no background job is scheduled.
+
+## Adapter execution and duplicate safety
+
+`InstagramPlatformAdapter` takes client, staging, exact-pin resolver, byte reader,
+wall/monotonic clocks, sleeper, TTL and polling policy through injection. No dependency
+is created inside `publish()`. The resolver should be `resolve_pinned_media`; the
+optional `LocalArtifactReader(root)` reads under an explicit root, rejects paths
+resolving outside it and verifies the source hash. Every master is verified before
+the first stage/create call. Unsupported media combinations fail before transport.
+
+Single images use a JPEG derivative when the pinned master is PNG; videos stage the
+exact MP4 bytes. Both create a container, wait for FINISHED, and publish once.
+Carousels preserve CP-001 order: stage/create each child, wait for readiness, create
+the ordered parent, wait for readiness, and publish only that parent. No filename
+sorting or newest-render selection occurs. Success returns the validated remote
+media ID, no invented permalink, and only allowlisted staging-cleanup metadata.
+
+The complete adapter budget defaults to 600 seconds and must be shorter than
+CP-005's 15-minute lease. Every new remote operation, especially publish, is gated
+by that deadline; polling shares the same deadline across all children. Staging TTL
+must exceed the complete delivery budget. Injected dependencies must be bounded;
+socket timeout bounds blocking IO inactivity, not arbitrary execution time in an
+injected reader/stager. A worker crash/lease overrun still uses CP-005 stale-claim
+recovery, never an automatic second publish.
+
+`AdapterUncertainError` is an additive, nonretryable CP-004 error. CP-005 maps it to
+existing `DeliveryAttempt.UNCERTAIN` and `PublicationJob.FAILED`, clears retry time
+and retains the claim-ownership checks. No schema changes are needed. Safe numeric
+container IDs are included in error diagnostics for later reconciliation.
+
+After publish submission, network/write/read failures, 408/5xx, redirects, malformed
+JSON and success responses without a valid media ID are uncertain. Only an explicit
+structured 4xx Graph rejection (excluding 408) is treated as a known rejection;
+429 may then follow CP-005 retry policy. The client also treats unknown exceptions
+or malformed typed results during publish as uncertain. There is no transport or
+adapter retry of `media_publish`. CP-005 will not reclaim a FAILED job. Operators
+must reconcile before any separately authorized new publication intent; no remote
+exactly-once guarantee is claimed.
+
+Staging is revoked after confirmed publication or controlled permanent failure.
+Pending/transient processing and ambiguous publication retain staged bytes until
+their configured expiry; select sufficient TTL for the reconciliation window.
+Cleanup failures after success return `staging_cleanup=deferred` and cannot cause
+another publish. Recovery/expiry cleanup execution is a future hosting concern.
 
 ## Exact pins, derivatives and staging leases
 
@@ -106,8 +183,8 @@ staging modules have no collector, football-domain or inference integration.
 
 `PinnedMedia.identity` hashes the CP-001 fingerprint, exact path, source content
 hash and media type. `TransportMedia` retains that pin and hashes its own bytes.
-Unconverted media must match the pinned hash. The caller supplies local immutable
-bytes; this milestone adds no filesystem discovery or artifact reader.
+Unconverted media must match the pinned hash. The injected reader supplies immutable
+bytes from the selected path; there is no filesystem discovery.
 
 `create_jpeg_derivative()` verifies the master PNG hash, decodes it with the existing
 Pillow dependency, and writes JPEG into a new in-memory buffer. It never writes a
@@ -136,7 +213,20 @@ Cleanup and revocation delete staging copies only, never CP-001 artifacts.
 
 ## Validation
 
-Focused coverage: `tests.safe.test_instagram_foundation`.
+Focused coverage: `tests.safe.test_instagram_foundation`, `tests.safe.test_instagram_live`,
+and `tests.safe.test_publication_worker`.
 Full safe suite: `tests.safe tests.api tests.web --settings=config.settings_test`.
 Use isolated environment variables, disable dotenv loading and block network
 connections while running these tests. Only in-memory SQLite is required.
+
+## API references and remaining runtime verification
+
+Serialization follows the [Meta-owned Instagram collection](https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api?entity=request-23987686-ab559ffb-8e2c-4b0a-b43a-5737b6d2f672)
+for publishing parameters, Bearer authorization and ordered carousel children.
+The narrow auth/permission mapping is corroborated by the
+[Facebook SDK error mapper](https://github.com/facebookarchive/php-graph-sdk/blob/5.x/src/Facebook/Exceptions/FacebookResponseException.php).
+The [refresh reference](https://developers.facebook.com/docs/instagram-platform/reference/refresh_access_token/)
+documents the token lifecycle route; the developer-site fetch was rate-limited
+during this task. No live compatibility test was attempted. Before runtime activation,
+verify the chosen API version, permissions, refresh behavior, production media
+constraints, staging reachability and retention in a separately authorized smoke test.

@@ -33,6 +33,12 @@ class AdapterPermanentError(AdapterError):
     classification = "permanent"
 
 
+class AdapterUncertainError(AdapterError):
+    """Remote publication may exist; reconciliation must precede any new attempt."""
+
+    classification = "uncertain_delivery"
+
+
 class PublicationWorkerError(Exception):
     """Base class for controlled publication worker failures."""
 

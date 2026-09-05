@@ -1,7 +1,4 @@
-"""Typed client operations over an explicitly injected, network-free foundation.
-
-No endpoint/request serialization or HTTP implementation is supplied here.
-"""
+"""Typed Instagram operations over an explicitly injected transport."""
 
 import hashlib
 from dataclasses import dataclass, field, replace
@@ -97,13 +94,19 @@ class InstagramClient:
                 InstagramRequest(operation, **arguments), config=self._config
             )
         except OSError:
-            result = InstagramFailure(network_failure=True)
+            result = InstagramFailure(network_failure=True, ambiguous_publish=operation == Operation.PUBLISH)
         except Exception:
-            result = InstagramFailure()
+            result = InstagramFailure(ambiguous_publish=operation == Operation.PUBLISH)
         if isinstance(result, InstagramFailure):
-            raise map_failure(replace(result, operation=failure_operation))
+            raise map_failure(replace(result, operation=failure_operation,
+                                      ambiguous_publish=result.ambiguous_publish or (
+                                          operation == Operation.PUBLISH and result.network_failure
+                                      ),
+                                      container_id=arguments.get("container_id")))
         if not isinstance(result, expected):
-            raise map_failure(InstagramFailure(operation=failure_operation))
+            raise map_failure(InstagramFailure(operation=failure_operation,
+                                               ambiguous_publish=operation == Operation.PUBLISH,
+                                               container_id=arguments.get("container_id")))
         return result
 
     def get_account_profile(self) -> AccountProfile:
@@ -187,6 +190,9 @@ class RecordingInstagramTransport:
         return Container(f"offline:{digest}")
 
 
-def create_live_instagram_client(config: InstagramConfig) -> InstagramClient:
+def create_live_instagram_client(config: InstagramConfig, *, timeout_seconds: float) -> InstagramClient:
+    """Explicit opt-in construction only; no registry registration or HTTP call."""
+    from .http import InstagramHTTPTransport
+
     config.validate()
-    raise AdapterConfigurationError("Live Instagram transport is unavailable in LIVE-001A.")
+    return InstagramClient(config, transport=InstagramHTTPTransport(timeout_seconds=timeout_seconds))
