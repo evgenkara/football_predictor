@@ -1,0 +1,219 @@
+"""Offline one-shot command checks using the real CP-005 worker and SQLite."""
+
+import json
+import traceback
+from contextlib import nullcontext
+from dataclasses import replace
+from datetime import timedelta
+from io import StringIO
+from unittest.mock import patch
+
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import TestCase
+
+from content_engine.delivery.errors import (
+    AdapterConfigurationError, AdapterPermanentError, AdapterTransientError, AdapterUncertainError,
+)
+from content_engine.delivery.models import AdapterDeliveryResult
+from content_engine.delivery.worker import DELIVERY_RETRY_POLICY, claim_due_publication
+from content_engine.management.commands import deliver_publication_job as command
+from content_engine.models import DeliveryAttempt, PublicationJob
+from tests.safe.test_content_publications import NOW
+from tests.safe.test_publication_worker import PublicationWorkerFixtureMixin
+
+
+class DeliverPublicationJobTests(PublicationWorkerFixtureMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.enterContext(patch.dict('os.environ', {'INSTAGRAM_DELIVERY_ENABLED': 'true'}, clear=True))
+        self.enterContext(patch.object(command.timezone, 'now', return_value=NOW))
+        self.guards = [self.enterContext(patch(target, side_effect=AssertionError('Forbidden IO')))
+                       for target in ('socket.create_connection', 'socket.getaddrinfo',
+                                      'socket.socket.connect', 'socket.socket.connect_ex',
+                                      'dotenv.load_dotenv')]
+        self.addCleanup(self.assert_no_io)
+        self.adapter = self.raising(PublicationJob.Destination.INSTAGRAM, None)
+        self.adapter.result = AdapterDeliveryResult(
+            destination='instagram', success=True, external_publication_id='17890000000001',
+        )
+        self.factory = self.enterContext(patch.object(
+            command, 'build_publication_delivery_registry', return_value=self.registry(self.adapter),
+        ))
+
+    def assert_no_io(self):
+        for guard in self.guards:
+            guard.assert_not_called()
+
+    def invoke(self, job_id, *, error=None, confirm=True):
+        stdout, stderr = StringIO(), StringIO()
+        args = [str(job_id)] + (['--confirm-live-delivery'] if confirm else [])
+        if error:
+            with self.assertRaises(CommandError) as caught:
+                call_command('deliver_publication_job', *args, stdout=stdout, stderr=stderr)
+            summary = json.loads(str(caught.exception))
+            self.assertEqual(summary['error_classification'], error)
+            self.assertIsNone(caught.exception.__context__)
+            self.assertEqual(stdout.getvalue(), '')
+        else:
+            call_command('deliver_publication_job', *args, stdout=stdout, stderr=stderr)
+            summary = json.loads(stdout.getvalue())
+        self.assertEqual(stderr.getvalue(), '')
+        self.assertEqual(summary['job_id'], job_id)
+        return summary
+
+    def test_confirmation_required_before_database_or_composition(self):
+        with self.assertNumQueries(0):
+            self.invoke(1, confirm=False, error='confirmation_required')
+        self.factory.assert_not_called()
+
+    def test_explicit_job_id_required(self):
+        with self.assertRaises(CommandError):
+            call_command('deliver_publication_job', '--confirm-live-delivery')
+        self.factory.assert_not_called()
+
+    def test_flag_off_or_not_explicit_true_fails_before_database(self):
+        for flag in ('', 'false', '0', 'off', 'no', '1', 'yes', 'on', 'synthetic-secret'):
+            with self.subTest(flag=flag), patch.dict('os.environ', {'INSTAGRAM_DELIVERY_ENABLED': flag}):
+                with self.assertNumQueries(0):
+                    self.invoke(1, error='delivery_disabled')
+        with patch.dict('os.environ', {}, clear=True), self.assertNumQueries(0):
+            self.invoke(1, error='delivery_disabled')
+        self.factory.assert_not_called()
+
+    def test_nonexistent_job(self):
+        self.invoke(999999, error='job_not_found')
+        self.factory.assert_not_called()
+
+    def test_non_instagram(self):
+        _, job = self.schedule_video('facebook', destination=PublicationJob.Destination.FACEBOOK)
+        self.invoke(job.pk, error='unsupported_destination')
+        self.factory.assert_not_called()
+        self.assertFalse(DeliveryAttempt.objects.exists())
+
+    def test_non_processable_statuses(self):
+        for status in PublicationJob.Status.values:
+            if status in ('scheduled', 'retry_wait'):
+                continue
+            _, job = self.schedule_video(status)
+            PublicationJob.objects.filter(pk=job.pk).update(status=status)
+            with self.subTest(status=status):
+                self.invoke(job.pk, error='job_not_processable')
+        self.factory.assert_not_called()
+        self.assertFalse(DeliveryAttempt.objects.exists())
+
+    def test_due_times_and_attempt_ceiling(self):
+        for index, fields in enumerate((
+            {'scheduled_for': NOW + timedelta(seconds=1)},
+            {'status': 'retry_wait', 'next_attempt_at': NOW + timedelta(seconds=1)},
+            {'status': 'retry_wait', 'next_attempt_at': None},
+            {'attempt_count': DELIVERY_RETRY_POLICY.max_attempts},
+        )):
+            _, job = self.schedule_video(f'not-due-{index}')
+            PublicationJob.objects.filter(pk=job.pk).update(**fields)
+            self.invoke(job.pk, error='job_not_processable')
+        self.factory.assert_not_called()
+        self.assertFalse(DeliveryAttempt.objects.exists())
+
+    def test_success_processes_only_explicit_job_and_repeat_does_not_publish(self):
+        _, other = self.schedule_video('other')
+        _, job = self.schedule_video('explicit')
+        count = PublicationJob.objects.count()
+        summary = self.invoke(job.pk)
+        self.assertEqual(summary, {
+            'job_id': job.pk, 'outcome': 'published', 'final_status': 'published',
+            'external_post_id': '17890000000001',
+        })
+        self.factory.assert_called_once_with()
+        self.invoke(job.pk, error='job_not_processable')
+        self.assertEqual(len(self.adapter.invocations), 1)
+        self.assertEqual(PublicationJob.objects.count(), count)
+        self.assertEqual(DeliveryAttempt.objects.count(), 1)
+        attempt = DeliveryAttempt.objects.get(publication_job=job)
+        self.assertEqual(attempt.idempotency_key, job.publication_key)
+        self.assertEqual(attempt.status, DeliveryAttempt.Status.SUCCEEDED)
+        other.refresh_from_db()
+        self.assertEqual(other.status, 'scheduled')
+
+    def test_uncertain_is_terminal_without_retry_or_second_delivery(self):
+        _, job = self.schedule_video('uncertain')
+        self.adapter.error = AdapterUncertainError('synthetic remote uncertainty')
+        summary = self.invoke(job.pk, error='uncertain_delivery')
+        self.assertEqual(summary['final_status'], 'failed')
+        self.assertEqual(summary['outcome'], 'failed')
+        job.refresh_from_db()
+        self.assertIsNone(job.next_attempt_at)
+        self.assertIsNone(job.delivery_claim_token)
+        attempt = DeliveryAttempt.objects.get(publication_job=job)
+        self.assertEqual(attempt.status, DeliveryAttempt.Status.UNCERTAIN)
+        self.assertFalse(attempt.retryable)
+        self.invoke(job.pk, error='job_not_processable')
+        self.assertEqual(len(self.adapter.invocations), 1)
+        self.assertEqual(DeliveryAttempt.objects.count(), 1)
+
+    def test_transient_preserves_backoff_and_due_retry(self):
+        _, job = self.schedule_video('retry')
+        self.adapter.error = AdapterTransientError('synthetic transient')
+        summary = self.invoke(job.pk, error='transient')
+        self.assertEqual(summary['outcome'], 'retry_scheduled')
+        job.refresh_from_db()
+        self.assertEqual(job.next_attempt_at, NOW + timedelta(minutes=5))
+        self.invoke(job.pk, error='job_not_processable')
+        self.adapter.error = None
+        with patch.object(command.timezone, 'now', return_value=job.next_attempt_at):
+            self.invoke(job.pk)
+        self.assertEqual(len(self.adapter.invocations), 2)
+        self.assertEqual(DeliveryAttempt.objects.filter(publication_job=job).count(), 2)
+
+    def test_worker_rechecks_claim_after_preflight(self):
+        _, job = self.schedule_video('claim-race')
+        def concurrent_claim():
+            claim_due_publication(job.pk, now=NOW)
+            return self.registry(self.adapter)
+        self.factory.side_effect = concurrent_claim
+        summary = self.invoke(job.pk, error='job_not_claimed')
+        self.assertEqual(summary['outcome'], 'skipped')
+        self.assertEqual(summary['final_status'], 'publishing')
+        self.assertEqual(self.adapter.invocations, [])
+        self.assertEqual(DeliveryAttempt.objects.count(), 1)
+
+    def test_sensitive_errors_never_reach_output_or_exception_chain(self):
+        secret = ('synthetic-token synthetic-app-secret synthetic-r2-key '
+                  'https://r2.example.test/media?X-Amz-Signature=synthetic-signature '
+                  '{"raw_graph": "synthetic-graph"} raw-s3-error')
+        for index, stage in enumerate(('config', 'unexpected', 'adapter', 'classification', 'worker', 'database')):
+            _, job = self.schedule_video(f'secrets-{index}')
+            self.factory.side_effect = None
+            self.adapter.error = None
+            error = RuntimeError(secret)
+            target = None
+            if stage in ('config', 'unexpected'):
+                self.factory.side_effect = AdapterConfigurationError(secret) if stage == 'config' else error
+            elif stage in ('adapter', 'classification'):
+                self.adapter.error = AdapterPermanentError(secret)
+                if stage == 'classification':
+                    self.adapter.error.classification = secret
+            else:
+                target = 'process_publication_job' if stage == 'worker' else None
+            stdout, stderr = StringIO(), StringIO()
+            guard = nullcontext()
+            if target:
+                guard = patch.object(command, target, side_effect=error)
+            elif stage == 'database':
+                guard = patch.object(PublicationJob.objects, 'filter', side_effect=error)
+            with guard:
+                with self.assertRaises(CommandError) as caught:
+                    call_command('deliver_publication_job', str(job.pk), '--confirm-live-delivery',
+                                 stdout=stdout, stderr=stderr, traceback=True)
+            rendered = stdout.getvalue() + stderr.getvalue() + ''.join(traceback.format_exception(caught.exception))
+            for token in secret.split():
+                self.assertNotIn(token, rendered)
+            self.assertIsNone(caught.exception.__context__)
+
+    def test_success_does_not_echo_untrusted_external_identity(self):
+        _, job = self.schedule_video('unsafe-id')
+        self.adapter.result = replace(
+            self.adapter.result, external_publication_id='https://r2.example.test/?secret=synthetic',
+        )
+        summary = self.invoke(job.pk)
+        self.assertNotIn('external_post_id', summary)
