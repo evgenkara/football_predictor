@@ -1,0 +1,84 @@
+"""Explicit CP-005 production composition; importing this module performs no IO."""
+
+import math
+import os
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from time import monotonic, sleep
+from typing import Mapping
+
+from django.conf import settings
+
+from content_engine.delivery.errors import AdapterConfigurationError
+from content_engine.delivery.instagram.adapter import InstagramPlatformAdapter, LocalArtifactReader
+from content_engine.delivery.instagram.client import create_live_instagram_client
+from content_engine.delivery.instagram.config import InstagramConfig
+from content_engine.delivery.instagram.readiness import PollingPolicy
+from content_engine.delivery.pinned_media import resolve_pinned_media
+from content_engine.delivery.r2_staging import R2Config, R2MediaStaging
+from content_engine.delivery.registry import PlatformAdapterRegistry
+from content_engine.delivery.worker import DELIVERY_LEASE_DURATION
+
+
+def _number(values, name, default, *, integer=False):
+    value = None
+    try:
+        value = (int if integer else float)(values.get(name, str(default)))
+        if not math.isfinite(value):
+            value = None
+    except (TypeError, ValueError, OverflowError):
+        value = None
+    if value is None or value <= 0:
+        # Raise outside the handler so invalid values cannot leak via context.
+        raise AdapterConfigurationError(f"{name} must be finite and positive.")
+    return value
+
+
+def build_publication_delivery_registry(
+    environ: Mapping[str, str] | None = None,
+) -> PlatformAdapterRegistry:
+    """Build once per worker process, then explicitly pass to CP-005.
+
+    Only true/1/yes/on enable Instagram. Missing/empty/false/0/no/off leave
+    the registry empty, regardless of credentials. Invalid flags fail closed.
+    No artifacts, provider requests or worker jobs are processed here.
+    """
+    values = os.environ if environ is None else environ
+    registry = PlatformAdapterRegistry()
+    enabled = values.get("INSTAGRAM_DELIVERY_ENABLED", "").strip().lower()
+    if enabled in ("", "false", "0", "no", "off"):
+        return registry
+    if enabled not in ("true", "1", "yes", "on"):
+        raise AdapterConfigurationError("INSTAGRAM_DELIVERY_ENABLED must be an explicit boolean.")
+
+    instagram = InstagramConfig.from_environment(values)
+    r2 = R2Config.from_environment(values)
+    r2.validate()
+    http_timeout = _number(values, "INSTAGRAM_HTTP_TIMEOUT_SECONDS", 30)
+    delivery_timeout = _number(values, "INSTAGRAM_DELIVERY_TIMEOUT_SECONDS", 600)
+    ttl_seconds = _number(values, "INSTAGRAM_STAGING_TTL_SECONDS", 1800, integer=True)
+    polling = PollingPolicy(
+        interval_seconds=_number(values, "INSTAGRAM_POLLING_INTERVAL_SECONDS", 1),
+        max_attempts=_number(values, "INSTAGRAM_POLLING_MAX_ATTEMPTS", 5, integer=True),
+        timeout_seconds=_number(values, "INSTAGRAM_POLLING_TIMEOUT_SECONDS", 60),
+    )
+    if not http_timeout <= delivery_timeout < DELIVERY_LEASE_DURATION.total_seconds():
+        raise AdapterConfigurationError("Instagram HTTP and delivery budgets must fit the worker lease.")
+    if not delivery_timeout < ttl_seconds <= R2MediaStaging.MAX_TTL.total_seconds():
+        raise AdapterConfigurationError("Staging TTL must exceed delivery budget and fit R2 limits.")
+
+    # Renderers and CP-001 pins use BASE_DIR-relative artifacts/content/... paths.
+    # CONTENT_ASSET_ROOT is for input assets (e.g. crests), not rendered artifacts.
+    root = Path(settings.BASE_DIR)
+    if not root.is_absolute():
+        raise AdapterConfigurationError("Content artifact BASE_DIR must be absolute.")
+    reader = LocalArtifactReader(root)
+    client = create_live_instagram_client(instagram, timeout_seconds=http_timeout)
+    staging = R2MediaStaging(r2)
+    registry.register(InstagramPlatformAdapter(
+        client=client, staging=staging, resolver=resolve_pinned_media, reader=reader,
+        clock=lambda: datetime.now(timezone.utc), monotonic=monotonic, sleeper=sleep,
+        staging_ttl=timedelta(seconds=ttl_seconds), polling=polling,
+        delivery_timeout_seconds=delivery_timeout,
+    ))
+    return registry

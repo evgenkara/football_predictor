@@ -1,8 +1,8 @@
 # Instagram delivery: LIVE-001A foundation and LIVE-001B integration
 
 **LIVE-001A is not a live publisher. LIVE-001B contains production-capable code,
-but the live adapter is not connected to a runtime composition root and has not
-been executed against Meta.** There is no hosting provider, OAuth UI, token
+and LIVE-001C2 provides an explicit, default-OFF runtime composition root.
+It has not been executed against Meta.** There is no hosting provider, OAuth UI, token
 database, scheduler, model change or migration. CP-005 retains retry authority.
 
 ```text
@@ -246,7 +246,7 @@ Instagram fetch
 ```
 
 `content_engine.delivery.r2_staging.R2MediaStaging` implements the existing
-`MediaStaging` contract. It is not wired into the Instagram runtime. Construct it
+`MediaStaging` contract. LIVE-001C2 wires it into the opt-in runtime below. Construct it
 explicitly with `R2Config` (or lazy `os.environ` configuration), optionally injecting
 an S3 client and UTC clock for offline testing. Imports do not create clients or
 load dotenv. Configuration is validated only when live staging is constructed.
@@ -304,3 +304,50 @@ live R2, Cloudflare or Instagram. LIVE-001C1 validation uses fake S3 clients and
 socket/DNS guards; it does not load the user's `.env` or use real credentials.
 Focused tests: `tests.safe.test_r2_staging`; relevant existing contract tests:
 `tests.safe.test_instagram_foundation.MediaStagingTests` (staging only).
+
+
+## LIVE-001C2: explicit CP-005 runtime composition
+
+`content_engine.delivery.runtime.build_publication_delivery_registry(environ=None)`
+returns a new `PlatformAdapterRegistry`. Call it once per worker process and pass
+that registry to the existing CP-005 worker functions. Construction never starts
+jobs, reads artifact bytes, sends HTTP requests, uploads objects or signs URLs.
+There is no management command or automatic worker activation.
+
+`INSTAGRAM_DELIVERY_ENABLED` defaults OFF. Missing, empty, `false`, `0`, `no`,
+`off` return an empty registry even when credentials exist. Only `true`, `1`,
+`yes`, `on` enable construction (case-insensitive, surrounding whitespace ignored).
+Other values raise `AdapterConfigurationError`. Enabled delivery requires all
+Instagram and R2 configuration listed above; missing or invalid configuration
+fails with a sanitized `AdapterConfigurationError`. Secrets and IDs have no
+usable defaults. API version remains explicitly required.
+
+The root validates configuration, calls `create_live_instagram_client` to build
+`InstagramHTTPTransport` / `InstagramClient`, constructs `R2MediaStaging` and
+`LocalArtifactReader`, and registers only `InstagramPlatformAdapter`, using
+`resolve_pinned_media`, UTC time, monotonic time and sleep. The SDK client is
+created only during this explicit call. Imports do not construct live dependencies.
+Existing manually assembled recording registries and CP-005 worker logic are unchanged.
+
+The governed artifact root is the existing absolute `settings.BASE_DIR`, matching
+renderers and CP-001 paths such as `artifacts/content/graphics/...`; cwd is never
+used. `CONTENT_ASSET_ROOT` governs input assets, not these rendered outputs.
+`PinnedMedia` rejects absolute/traversal paths; `LocalArtifactReader` resolves
+paths and rejects escapes (including symlinks) outside its configured root.
+
+Optional operational environment values:
+
+| Variable | Default | Constraint |
+| --- | --- | --- |
+| `INSTAGRAM_HTTP_TIMEOUT_SECONDS` | 30 | Positive, no greater than delivery budget |
+| `INSTAGRAM_DELIVERY_TIMEOUT_SECONDS` | 600 | Positive, less than CP-005 lease |
+| `INSTAGRAM_STAGING_TTL_SECONDS` | 1800 | Whole seconds, greater than delivery budget, at most 3600 |
+| `INSTAGRAM_POLLING_INTERVAL_SECONDS` | 1 | Finite and positive |
+| `INSTAGRAM_POLLING_MAX_ATTEMPTS` | 5 | Integer, 1–100 |
+| `INSTAGRAM_POLLING_TIMEOUT_SECONDS` | 60 | Finite and positive; readiness also respects delivery deadline |
+
+R2 retains its existing bounded SDK timeouts and single-attempt policy.
+Focused composition tests: `tests.safe.test_delivery_runtime`. Validation uses
+synthetic configuration, disabled dotenv, blocked sockets/DNS and in-memory SQLite.
+The full suite is unnecessary because worker semantics are unchanged. No live
+smoke test belongs to this milestone; LIVE-001C3 requires separate authorization.
