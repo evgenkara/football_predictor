@@ -68,7 +68,7 @@ class FacebookAdapterTests(SimpleTestCase):
                                hashlib.sha256(self.master).hexdigest(), "image/png")
         self.package = PublicationPackage(1, 2, PublicationJob.Destination.FACEBOOK,
             PublicationJob.Placement.FEED, PublicationJob.MediaKind.SINGLE_IMAGE,
-            (self.pin.artifact_path,), None, "  Точный caption\n& #tag 🙂  ", NOW, "persisted-key")
+            (self.pin.artifact_path,), None, "  Точный caption\n& #tag 🙂  ", NOW, "persisted-key", title="", visibility="")
         self.staging = TrackingStaging()
         self.transport = RecordingFacebookTransport()
         self.client = Mock(wraps=FacebookClient(config(), transport=self.transport))

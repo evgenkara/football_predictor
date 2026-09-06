@@ -702,6 +702,11 @@ class PublicationJob(models.Model):
         TIKTOK = "tiktok", "TikTok"
         YOUTUBE = "youtube", "YouTube"
 
+    class Visibility(models.TextChoices):
+        PRIVATE = "private", "Private"
+        UNLISTED = "unlisted", "Unlisted"
+        PUBLIC = "public", "Public"
+
     class Placement(models.TextChoices):
         FEED = "feed", "Feed"
         REEL = "reel", "Reel"
@@ -790,6 +795,8 @@ class PublicationJob(models.Model):
         choices=Status.choices,
         default=Status.DRAFT,
     )
+    title_text = models.CharField(max_length=100, blank=True, default="")
+    visibility = models.CharField(max_length=8, choices=Visibility.choices, blank=True, default="")
     caption_text = models.TextField(blank=True, default="")
     artifact_fingerprint = models.CharField(
         max_length=64,
@@ -906,6 +913,15 @@ class PublicationJob(models.Model):
             (self.Destination.TIKTOK, self.Placement.VIDEO): self.MediaKind.VIDEO,
             (self.Destination.YOUTUBE, self.Placement.SHORT): self.MediaKind.VIDEO,
         }
+        if self.destination == self.Destination.YOUTUBE:
+            from content_engine.publication_metadata import valid_youtube_title
+            if not valid_youtube_title(self.title_text):
+                errors["title_text"] = "YouTube requires a valid title of at most 100 characters."
+            if self.visibility not in self.Visibility.values:
+                errors["visibility"] = "YouTube requires explicit publication visibility."
+        elif self.visibility != "":
+            errors["visibility"] = "This destination does not use governed visibility."
+
         expected_kind = supported.get((self.destination, self.placement))
         if expected_kind is None:
             errors["placement"] = "Placement is not supported for this destination."
@@ -985,6 +1001,8 @@ class PublicationJob(models.Model):
                 "placement",
                 "media_kind",
                 "caption_text",
+                "title_text",
+                "visibility",
                 "artifact_fingerprint",
             )
             if any(getattr(stored, field) != getattr(self, field) for field in identity_fields):

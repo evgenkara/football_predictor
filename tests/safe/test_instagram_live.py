@@ -335,7 +335,7 @@ class AdapterTests(NoNetworkMixin, SimpleTestCase):
         self.pins = tuple(PinnedMedia("a" * 64, path, hashlib.sha256(master).hexdigest(), media_type) for path in paths)
         self.reader = Mock(return_value=master)
         return PublicationPackage(1, 2, "instagram", {"single_image": "feed", "video": "reel", "carousel": "carousel"}[kind],
-                                  kind, paths, None, "exact caption", NOW, "publication:synthetic")
+                                  kind, paths, None, "exact caption", NOW, "publication:synthetic", title="", visibility="")
 
     def adapter(self, *responses):
         self.http = HTTPFactory(*responses, events=self.events)

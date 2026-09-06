@@ -18,6 +18,7 @@ from content_engine.services.publications import (
     replace_publication_artifact,
     schedule_publication_job,
     submit_publication_job_for_review,
+    update_publication_metadata,
     validate_pinned_publication_artifact,
     validate_publication_artifact,
 )
@@ -53,5 +54,6 @@ __all__ = [
     "validate_publication_artifact",
     "validate_pinned_publication_artifact",
     "PublicationPackage",
+    "update_publication_metadata",
     "create_render_attempt",
 ]

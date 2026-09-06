@@ -1,13 +1,13 @@
 """YouTube provider foundation only. No runtime registration or live composition."""
 from .client import (
     RecordingYouTubeTransport, YouTubeClient, YouTubeRequest, YouTubeTransport,
-    YouTubeUploadSession, YouTubeVideo, create_live_youtube_client,
+    YouTubePreparedUpload, YouTubeUploadSession, YouTubeVideo, create_live_youtube_client,
 )
 from .config import YouTubeConfig
 from .tokens import OAuthToken, RecordingTokenProvider, TokenProvider
 
 __all__ = [
     "RecordingYouTubeTransport", "YouTubeClient", "YouTubeRequest", "YouTubeTransport",
-    "YouTubeUploadSession", "YouTubeVideo", "create_live_youtube_client", "YouTubeConfig",
+    "YouTubePreparedUpload", "YouTubeUploadSession", "YouTubeVideo", "create_live_youtube_client", "YouTubeConfig",
     "OAuthToken", "RecordingTokenProvider", "TokenProvider",
 ]

@@ -4,8 +4,12 @@ import json
 import re
 import time
 from dataclasses import dataclass, field, replace
+from threading import Lock
 from typing import Protocol
 from urllib.parse import parse_qsl, urlsplit
+from weakref import WeakKeyDictionary
+
+from content_engine.publication_metadata import valid_youtube_title
 
 from .config import YouTubeConfig
 from .errors import Phase, YouTubeFailure, map_failure
@@ -21,8 +25,7 @@ class YouTubeRequest:
     mime_type: str = "video/mp4"
 
     def __post_init__(self):
-        valid = (isinstance(self.title, str) and bool(self.title.strip())
-                 and len(self.title) <= 100 and not any(c in self.title for c in "<>\r\n"))
+        valid = valid_youtube_title(self.title)
         try:
             valid = (valid and isinstance(self.description, str)
                      and len(self.title.encode("utf-8")) <= 400
@@ -103,15 +106,32 @@ class YouTubeTransport(Protocol):
         ...
 
 
+class YouTubePreparedUpload:
+    """Opaque process-local capability; all upload data stays in its owner client."""
+    __slots__ = ("__weakref__",)
+
+    def __repr__(self):
+        return "YouTubePreparedUpload(<redacted>)"
+
+
 class YouTubeClient:
     def __init__(self, *, transport: YouTubeTransport, token_provider: TokenProvider, clock=time.time):
         self._transport = transport
         self._tokens = token_provider
         self._clock = clock
+        self._prepared = WeakKeyDictionary()
+        self._prepared_lock = Lock()
 
     def upload_video(self, request: YouTubeRequest) -> YouTubeVideo:
+        return self.finish_upload(self.start_upload(request))
+
+    def start_upload(self, request: YouTubeRequest) -> YouTubePreparedUpload:
+        """Acquire token and create a session. Never submit MP4 bytes here."""
         if not isinstance(request, YouTubeRequest):
             raise map_failure(YouTubeFailure(Phase.SESSION))
+        # Snapshot into the exact base type: caller retains no reference to it.
+        request = YouTubeRequest(request.title, request.description, request.privacy_status,
+                                 request.video_bytes, request.mime_type)
         # Catch outside the eventual raise: raw exceptions must not survive as context.
         try:
             token = self._tokens.get_token()
@@ -134,6 +154,27 @@ class YouTubeClient:
             raise map_failure(replace(session, phase=Phase.SESSION, ambiguous=False))
         if not isinstance(session, YouTubeUploadSession):
             raise map_failure(YouTubeFailure(Phase.SESSION))
+        if session.fingerprint != request.fingerprint():
+            raise map_failure(YouTubeFailure(Phase.SESSION))
+        prepared = YouTubePreparedUpload()
+        with self._prepared_lock:
+            self._prepared[prepared] = (self, session, request, token)
+        return prepared
+
+    def finish_upload(self, prepared: YouTubePreparedUpload) -> YouTubeVideo:
+        """Consume one owner-bound handle before attempting the exact byte PUT.
+
+        The caller may abandon the handle at the deadline without submitting media.
+        No request override, retry, session persistence or refresh occurs here.
+        """
+        if type(prepared) is not YouTubePreparedUpload:
+            raise map_failure(YouTubeFailure(Phase.SESSION))
+        with self._prepared_lock:
+            entry = self._prepared.get(prepared)
+            if entry is None or entry[0] is not self:
+                raise map_failure(YouTubeFailure(Phase.SESSION))
+            del self._prepared[prepared]
+        _, session, request, token = entry
         try:
             result = self._transport.upload(session, request, token)
         except Exception:

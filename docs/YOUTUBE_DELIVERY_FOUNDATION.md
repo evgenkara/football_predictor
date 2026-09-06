@@ -1,79 +1,102 @@
-# YouTube delivery foundation — YT-001A
+# YouTube delivery foundation — YT-001A / YT-001B1
 
 **Foundation only. Runtime disabled. OAuth onboarding not performed. No live upload.**
 
-## YT-001B status: blocked on governed metadata
+## YT-001B1: metadata and deadline blockers resolved
 
 ```text
-foundation             ✓
-platform adapter       ✗ (blocked; not implemented)
-runtime composition    ✗
-OAuth onboarding       ✗
-live upload            ✗
+governed title          ✓
+governed visibility     ✓
+package metadata        ✓
+two-phase upload client ✓
+platform adapter        still blocked/not implemented (separate YT-001B task)
+runtime                 ✗
+live OAuth              ✗
 ```
 
-YT-001B performs no live upload.
+The two foundation blockers are resolved. Adapter implementation and runtime
+composition remain separate, explicitly authorized future work. No upload,
+OAuth onboarding or token exchange was performed.
 
-At baseline `8489f1fcdc013b27338db4fffed895c285aedd19`,
-`PublicationJob.Destination.YOUTUBE` and `Placement.REEL` exist, but
-`PublicationPackage` carries only `caption` for publication text. The real
-`build_publication_package()` mapper supplies neither a separate title nor
-governed privacy. `YouTubeConfig` contains only OAuth credentials. Captions may
-contain newlines or exceed the title limit; using a filename, splitting or
-truncating the caption would invent publication semantics. There is no authorized
-source for privacy, and no implicit `public` (or other privacy) default is added.
-
-Per the task's explicit stop condition, no adapter is implemented and no model,
-package schema or runtime is changed. `tests/safe/test_youtube_adapter.py`
-documents this blocker using the real package builder with persistence mocked;
-these are characterization tests, not evidence of adapter acceptance or delivery.
-
-The intended path remains future work:
+### Governed publication metadata
 
 ```text
-PublicationJob
-→ future runtime
-→ YouTubePlatformAdapter
-→ exact pinned MP4 (resolve_pinned_media → LocalArtifactReader)
-→ YouTubeClient
-→ resumable upload
-→ YouTube
+ContentItem.title
+→ snapshotted into PublicationJob.title_text at intent creation
+→ immutable after approval
+→ PublicationPackage.title
+→ future YouTube title
+
+PublicationJob.visibility
+→ PublicationPackage.visibility
+→ future YouTube privacyStatus
+
+PublicationJob.caption_text
+→ PublicationPackage.caption
+→ future YouTube description
 ```
 
-Continuation requires an explicitly authorized persisted title/privacy contract
-and its mapping into the governed package. Exact path/SHA verification, direct
-unchanged MP4 bytes, YOUTUBE/VIDEO/REEL capabilities and safe result mapping remain
-unimplemented. No R2, staging, presigned URLs or transcoding is introduced.
+`create_publication_job(..., title_text=None, visibility=None)` snapshots the
+persisted content title for YouTube unless an explicit title override is supplied.
+A YouTube SHORT/VIDEO job requires a valid typed-request title and explicitly
+supplied `private`, `unlisted` or `public` visibility. No privacy fallback exists.
+The title validation is shared with the typed request: nonblank, at most 100
+characters/400 UTF-8 bytes, no angle brackets, CR/LF or prohibited controls.
+Title text is preserved exactly, without trimming, splitting or truncation.
 
-The foundation also exposes a single `upload_video(request)` call, without a
-deadline hook between token acquisition, session creation and byte upload. Its
-socket timeout is not a total delivery deadline. A future adapter must resolve
-that boundary to enforce CP-005's delivery budget without accessing private
-client internals. Foundation upload-phase transient errors must be treated
-conservatively when the consumed session cannot survive worker attempts;
-ambiguous uploads must remain terminal uncertain, with no blind session retry.
-No worker policy, client API or durable session persistence is changed here.
+The planner's existing typed `PublicationTarget` accepts optional visibility and
+forwards it to intent creation. Its default remains `None`: the current default
+policy cannot create YouTube intents until visibility is explicitly selected.
+The existing planner skips targets rejected by validation. Regression fixtures
+supply explicit synthetic `private` targets, retaining all cross-post/review
+assertions; no production privacy policy is selected by this change.
 
-```text
-PublicationPackage
-      ↓
-future YouTubePlatformAdapter
-      ↓
-exact pinned MP4
-      ↓
-YouTubeClient
-      ↓
-OAuth access token
-      ↓
-resumable upload
-      ↓
-YouTube
+Instagram/Facebook calls without new arguments retain blank title and visibility;
+non-YouTube visibility must stay blank, and a generic title is optional.
+`update_publication_metadata(job, title_text=..., visibility=...)` locks and
+validates the persisted row, permitting only DRAFT and READY_FOR_REVIEW. Title and
+visibility join the existing identity lock after approval. Existing-intent reuse
+checks title, visibility and caption; conflicts raise ValidationError without
+mutating the original intent. Changing ContentItem later cannot change a package.
+
+Migration `0013_publicationjob_governed_metadata` adds only two bounded fields.
+Existing rows receive empty strings; there is no ContentItem backfill or identity
+rewrite. The migration has only been exercised against isolated in-memory SQLite,
+not applied to production.
+
+### Two-phase client and CP-005 boundary
+
+```python
+prepared = client.start_upload(request)  # token + session only; no MP4 submission
+# Future adapter regains control and checks the CP-005 deadline here.
+video = client.finish_upload(prepared)   # one exact MP4 PUT attempt
 ```
 
-The provider package has no ORM imports or publication job logic. It reuses the
-CP-004/005 adapter error classes. Existing delivery package initialization still
-uses the project's Django application context; this task does not change shared
-imports. Nothing registers this provider with the runtime or registry.
+The client takes a private immutable request snapshot. The opaque process-local
+`YouTubePreparedUpload` has no payload attributes and its repr is
+`YouTubePreparedUpload(<redacted>)`. Token, session URL, exact bytes and metadata
+remain in the owning client's private weak-key storage. The session fingerprint
+must match the snapshot. Another client, forged/copied handles, request overrides
+and handle reuse are rejected before transport upload. Consumption occurs under
+a lock before the upload attempt, including failed attempts. No internal retry is
+performed. `upload_video(request)` remains a start/finish convenience wrapper.
+
+Abandoning the handle submits no MP4 and creates no publication uncertainty.
+Dropping it releases the client's private payload; the server session may expire
+naturally. No cleanup API, DB persistence or recovery/resume mechanism is added.
+The API provides the deadline boundary; future adapter code must enforce it.
+Socket timeout alone is still not a total delivery deadline.
+
+Token/session failures keep their existing configuration/permanent/transient
+classification and never imply publication uncertainty. Once byte submission may
+have occurred, ambiguous outcomes and unknown upload exceptions remain terminal
+`uncertain_delivery`, with no blind retry. The existing narrower transport proof
+of failure before byte submission retains its transient classification.
+
+The provider package has no ORM imports or publication job logic. The shared
+metadata validator is pure Python. No YouTubePlatformAdapter, runtime registry
+entry, enable flag, staging or transcoding is introduced. Future adapter
+capabilities must use YOUTUBE / SHORT / VIDEO and exact pinned MP4 bytes.
 
 ## OAuth boundary
 
@@ -163,17 +186,27 @@ records only phases/fingerprints. Neither it nor `RecordingTokenProvider` uses I
 
 ## Offline verification
 
-Run only the focused suite and existing generic error contract tests:
+Run the foundation-only suite or the broader isolated publication regressions:
 
 ```bash
 .venv/bin/python -m tests.safe.run_youtube_foundation
+.venv/bin/python -m tests.safe.run_publication_contracts
+.venv/bin/python -m tests.safe.run_publication_contracts --migration-check
 git diff --check
 ```
 
-The runner disables dotenv loading before Django initialization and blocks DNS,
-socket connections, and database connection establishment. Tests use
-`SimpleTestCase`; no database is created or queried. HTTP connections/responses
-are injected mocks. No real credentials, external requests or full suite are used.
+Both runners disable dotenv loading before Django initialization and block DNS
+and socket connections. The foundation runner additionally blocks every database
+connection. The broader runner permits only isolated in-memory SQLite and blocks
+PostgreSQL; it covers metadata/migration, publication services/review, CP-005,
+pinned media, Instagram/Facebook adapters, foundations and runtime/commands.
+HTTP connections/responses are injected mocks; credentials are synthetic.
+Neither runner requires live services or the full suite.
+
+YT-001B1 validation: 280 tests passed in the broader subset; the original
+foundation/blocker runner separately passed 33 overlapping tests. Migration
+autodetection, Django system checks and `git diff --check` passed. The full suite
+was not run.
 
 ## Before future live onboarding
 
@@ -184,6 +217,6 @@ requests were made in this offline task. The future scope must separately author
 OAuth onboarding, implement the refresh provider, and add an adapter with exact
 pinning and explicit persisted privacy metadata.
 
-No worker, runtime, registry, Facebook/Instagram adapter, R2 staging, model,
-migration, scheduler, thumbnail, playlist, analytics, captions, live stream,
+No worker policy, runtime registration, Facebook/Instagram adapter behavior, R2
+staging, scheduler, thumbnail, playlist, analytics, captions, live stream,
 delete/update operation, Shorts entity, TikTok or video-generation change is included.

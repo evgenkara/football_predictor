@@ -312,6 +312,7 @@ class PublicationDestinationTests(PublicationFixtureMixin, TestCase):
                     artifact=artifact,
                     destination=destination,
                     placement=placement,
+                    visibility="private" if destination == "youtube" else None,
                 )
                 self.assertEqual(job.destination, destination)
                 self.assertEqual(job.placement, placement)
@@ -346,6 +347,7 @@ class PublicationDestinationTests(PublicationFixtureMixin, TestCase):
                         artifact=artifact,
                         destination=destination,
                         placement=placement,
+                        visibility="private" if destination == "youtube" else None,
                     )
 
 
@@ -402,6 +404,7 @@ class PublicationSchedulingAndIdempotencyTests(PublicationFixtureMixin, TestCase
                 artifact=video,
                 destination=PublicationJob.Destination.YOUTUBE,
                 placement=PublicationJob.Placement.SHORT,
+                visibility="private",
             )
             job = submit_publication_job_for_review(job)
             job = approve_publication_job(job, approved_at=NOW)

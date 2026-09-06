@@ -1,4 +1,5 @@
 import socket
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 
@@ -16,6 +17,7 @@ from content_engine.models import (
     PublicationJob,
 )
 from content_engine.services.planning import (
+    DailyContentPolicyV1,
     build_daily_content_plan,
     finalize_daily_content_plan,
 )
@@ -36,6 +38,13 @@ def iso(value):
 class PlannerFixtureMixin:
     def setUp(self):
         super().setUp()
+        # Explicit synthetic policy choice; production defaults have no privacy fallback.
+        self.enterContext(patch.object(DailyContentPolicyV1, "slots", tuple(
+            replace(slot, targets=tuple(
+                replace(target, visibility="private") if target.destination == "youtube" else target
+                for target in slot.targets
+            )) for slot in DailyContentPolicyV1.slots
+        )))
         self.tournament = Tournament.objects.create(name="Planner League")
         self.season = Season.objects.create(
             tournament=self.tournament,
@@ -184,6 +193,17 @@ class PlannerFixtureMixin:
 
 
 class DailyPlannerBasicTests(PlannerFixtureMixin, TestCase):
+    def test_unspecified_target_visibility_does_not_invent_youtube_privacy(self):
+        match = self.create_match(datetime(2026, 9, 4, 18, tzinfo=timezone.utc))
+        item = self.create_single_match_content("match_preview", match, "no-visibility")
+        self.create_video(item, "no-visibility")
+        slots = tuple(replace(slot, targets=tuple(replace(target, visibility=None)
+                      for target in slot.targets)) for slot in DailyContentPolicyV1.slots)
+        with patch.object(DailyContentPolicyV1, "slots", slots):
+            build_daily_content_plan(planning_date=PLANNING_DATE, now=NOW)
+        self.assertEqual(set(PublicationJob.objects.values_list("destination", flat=True)),
+                         {"instagram", "facebook", "tiktok"})
+
     def test_representative_plan_is_ordered_diverse_and_cross_posted(self):
         first_match = self.create_match(datetime(2026, 9, 4, 18, tzinfo=timezone.utc))
         other_match = self.create_match(datetime(2026, 9, 5, 16, tzinfo=timezone.utc))

@@ -94,6 +94,7 @@ class PublicationWorkerFixtureMixin(PublicationFixtureMixin):
             artifact=render,
             destination=destination,
             placement=placement,
+            visibility="private" if destination == "youtube" else None,
         )
         job = submit_publication_job_for_review(job)
         job = approve_publication_job(job, approved_at=NOW - timedelta(hours=1))
@@ -538,6 +539,7 @@ class BatchAndDestinationIsolationTests(PublicationWorkerFixtureMixin, TestCase)
                 artifact=render,
                 destination=destination,
                 placement=placement,
+                visibility="private" if destination == "youtube" else None,
             )
             job = submit_publication_job_for_review(job)
             job = approve_publication_job(job, approved_at=NOW - timedelta(hours=1))

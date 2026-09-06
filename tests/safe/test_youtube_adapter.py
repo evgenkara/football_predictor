@@ -1,8 +1,4 @@
-"""YT-001B blocker evidence, not adapter acceptance tests.
-
-Replace these characterization tests when a governed metadata contract is
-authorized. No adapter or publication semantics are invented by this suite.
-"""
+"""YT-001B blockers resolved in B1; still not adapter acceptance tests."""
 from dataclasses import fields
 from unittest.mock import patch
 
@@ -16,13 +12,14 @@ from content_engine.services.publications import PublicationPackage, build_publi
 
 
 class YouTubeAdapterMetadataBlockerTests(SimpleTestCase):
-    def test_package_builder_preserves_caption_but_has_no_title_or_privacy(self):
+    def test_package_builder_carries_governed_title_and_visibility(self):
         caption = "Exact approved headline\n\nExact description. #Magicscore"
         job = PublicationJob(
             pk=17, destination=PublicationJob.Destination.YOUTUBE,
-            placement=PublicationJob.Placement.REEL,
+            placement=PublicationJob.Placement.SHORT,
             media_kind=PublicationJob.MediaKind.VIDEO,
             status=PublicationJob.Status.APPROVED,
+            title_text="Governed title", visibility="unlisted",
             caption_text=caption, publication_key="synthetic-publication-key",
         )
         path = "artifacts/content/renders/synthetic/video.mp4"
@@ -36,7 +33,10 @@ class YouTubeAdapterMetadataBlockerTests(SimpleTestCase):
         self.assertEqual(package.caption, caption)
         self.assertEqual(package.artifact_paths, (path,))
         names = {field.name for field in fields(PublicationPackage)}
-        self.assertTrue({"title", "description", "privacy_status", "metadata"}.isdisjoint(names))
+        self.assertTrue({"title", "visibility"} <= names)
+        self.assertTrue({"description", "privacy_status", "metadata"}.isdisjoint(names))
+        self.assertEqual(package.title, "Governed title")
+        self.assertEqual(package.visibility, "unlisted")
 
     def test_existing_config_has_no_governed_publication_metadata(self):
         self.assertEqual(

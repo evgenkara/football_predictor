@@ -33,6 +33,7 @@ from football.application.matches import normalize_public_status
 class PublicationTarget:
     destination: str
     placement: str
+    visibility: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -521,6 +522,7 @@ def build_daily_content_plan(
                         artifact=candidate.artifact,
                         destination=target.destination,
                         placement=target.placement,
+                        visibility=target.visibility,
                     )
                 except ValidationError:
                     continue

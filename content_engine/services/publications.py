@@ -40,6 +40,8 @@ class PublicationPackage:
     caption: str
     scheduled_for: datetime | None
     idempotency_key: str
+    title: str
+    visibility: str
 
 
 def _require_safe_path(path: str, *, prefix: tuple[str, ...], suffix: str) -> None:
@@ -313,7 +315,8 @@ def _assert_content_and_artifact(content_item, artifact):
 
 @transaction.atomic
 def create_publication_job(
-    *, content_item, artifact, destination, placement, caption_text=None
+    *, content_item, artifact, destination, placement, caption_text=None,
+    title_text=None, visibility=None
 ):
     """Create or return one deterministic draft intent without contacting a platform."""
 
@@ -324,6 +327,12 @@ def create_publication_job(
     artifact = _locked_artifact(artifact)
     contract, _, _ = _assert_content_and_artifact(locked_content, artifact)
     caption = _caption_from_content(locked_content, caption_text)
+    title = title_text if title_text is not None else (
+        locked_content.title if destination == PublicationJob.Destination.YOUTUBE else ""
+    )
+    if destination == PublicationJob.Destination.YOUTUBE and visibility is None:
+        raise ValidationError("YouTube visibility must be explicitly supplied.")
+    visibility = "" if visibility is None else visibility
     media_kind = contract["media_kind"]
     publication_key = _publication_key(
         content_item_id=locked_content.pk,
@@ -345,6 +354,8 @@ def create_publication_job(
             existing.content_item_id != locked_content.pk
             or existing.media_kind != media_kind
             or existing.caption_text != caption
+            or existing.title_text != title
+            or existing.visibility != visibility
         ):
             raise ValidationError("Existing publication intent conflicts with this request.")
         return existing
@@ -355,6 +366,8 @@ def create_publication_job(
         placement=placement,
         media_kind=media_kind,
         caption_text=caption,
+        title_text=title,
+        visibility=visibility,
         artifact_fingerprint=_artifact_fingerprint(contract),
         **artifact_fields,
     )
@@ -430,6 +443,18 @@ def replace_publication_artifact(*, job, content_item, artifact):
 
 
 @transaction.atomic
+def update_publication_metadata(job, *, title_text, visibility):
+    """Edit the governed snapshot explicitly before human approval."""
+    locked = _locked_job(job)
+    if locked.status not in {PublicationJob.Status.DRAFT, PublicationJob.Status.READY_FOR_REVIEW}:
+        raise ValidationError("Approved publication metadata is immutable.")
+    locked.title_text = title_text
+    locked.visibility = visibility
+    locked.save(update_fields=["title_text", "visibility", "updated_at"])
+    return locked
+
+
+@transaction.atomic
 def submit_publication_job_for_review(job):
     locked = _locked_job(job)
     locked.status = PublicationJob.Status.READY_FOR_REVIEW
@@ -497,6 +522,8 @@ def build_publication_package(job) -> PublicationPackage:
         artifact_paths=paths,
         manifest_path=manifest,
         caption=persisted.caption_text,
+        title=persisted.title_text,
+        visibility=persisted.visibility,
         scheduled_for=persisted.scheduled_for,
         idempotency_key=persisted.publication_key,
     )

@@ -115,6 +115,7 @@ class PlatformAdapterTests(PublicationFixtureMixin, TestCase):
             destination=destination,
             placement=placement,
             caption_text=caption,
+            visibility="private" if destination == "youtube" else None,
         )
         return video, self.schedule(job)
 
@@ -134,6 +135,7 @@ class PlatformAdapterTests(PublicationFixtureMixin, TestCase):
             destination=destination,
             placement=placement,
             caption_text=caption,
+            visibility="private" if destination == "youtube" else None,
         )
         return graphic, self.schedule(job)
 
