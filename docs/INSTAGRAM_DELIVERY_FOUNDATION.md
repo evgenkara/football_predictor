@@ -230,3 +230,77 @@ documents the token lifecycle route; the developer-site fetch was rate-limited
 during this task. No live compatibility test was attempted. Before runtime activation,
 verify the chosen API version, permissions, refresh behavior, production media
 constraints, staging reachability and retention in a separately authorized smoke test.
+
+## LIVE-001C1: private Cloudflare R2 media staging
+
+```text
+TransportMedia
+      ↓
+R2MediaStaging
+      ↓
+private R2 object
+      ↓
+short-lived presigned HTTPS GET
+      ↓
+Instagram fetch
+```
+
+`content_engine.delivery.r2_staging.R2MediaStaging` implements the existing
+`MediaStaging` contract. It is not wired into the Instagram runtime. Construct it
+explicitly with `R2Config` (or lazy `os.environ` configuration), optionally injecting
+an S3 client and UTC clock for offline testing. Imports do not create clients or
+load dotenv. Configuration is validated only when live staging is constructed.
+Required settings have no usable defaults:
+
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_ENDPOINT` — explicit HTTPS S3 endpoint origin, without a path or query.
+- `R2_BUCKET_NAME` — production operator value: `magicscore-media-staging`.
+
+The bucket must remain private; this code neither changes its policy nor sends
+public ACLs. It uploads exact `TransportMedia.content` with its exact `ContentType`
+and `CacheControl: no-store`, without reading or deleting master artifacts.
+Keys are `staging/v1/{transport_identity}/{lease_identity}`. Transport identity binds
+source provenance, exact byte hash, type and conversion policy. Lease identity hashes
+transport identity plus UTC start/expiry, matching the foundation convention.
+Filenames are never interpolated into keys. Repeated identical leases use the same
+key and may repeat an idempotent PUT. Later leases use separate keys, preserving
+transport identity while preventing an older revoke from deleting a newer lease.
+
+TTL must be 1–3600 whole seconds. GET signing uses the remaining lease seconds after
+PUT (rounded down), never a fresh full TTL on retry. Expired/future leases fail
+closed; production clocks must be synchronized. URLs pass HTTPS validation and are
+hidden from `StagedMedia` repr. They must not enter CP-005 diagnostics. Config repr
+is redacted; mapped exceptions contain only static messages, with no retained SDK
+exception context, provider response, credentials or URL. Do not enable SDK HTTP
+wire/debug logging in a deployment handling credentials or signed URLs.
+
+The boto3 client uses explicit credentials/endpoint, region `auto`, signature
+`s3v4`, path addressing, connect timeout 5s, read timeout 30s, and standard retry
+mode with `total_max_attempts=1` (no SDK retries). Checksums are requested only when
+required by the operation. Application delivery retry policy remains unchanged.
+Network/timeouts, throttling and 5xx map to transient failures; credential/access
+and bucket configuration failures map to configuration errors; deterministic
+object rejection and malformed local contracts map to permanent errors.
+
+`revoke(identity)` deletes only the exact known lease key and is idempotent,
+including `NoSuchKey` responses. Unknown valid identities cause no S3 request.
+`cleanup(now=...)` deletes only expired leases recorded by this instance, including
+potential objects from failed PUT/signing attempts. Failed deletes retain metadata
+for retry. No bucket listing or bulk deletion exists. Revoked leases cannot reopen
+within that instance; later leases remain valid.
+
+**Limitation:** bookkeeping and revocation tombstones are process-local. Keep the
+instance alive for its leases. Restarted/other processes cannot discover or revoke
+these objects; bytes may remain after URL expiry. Durable cleanup and revocation
+coordination need a separately authorized persistent lease index or operator-owned
+retention policy. No DB model, migration, cleanup worker or scheduler is added here.
+Concurrent calls on one instance are serialized; cross-instance ownership is not
+provided. This limitation must be addressed before production activation.
+
+The operator reported a successful manual R2 smoke test outside Codex: PUT,
+presigned GET, byte match, DELETE and deletion verification. Codex did not call
+live R2, Cloudflare or Instagram. LIVE-001C1 validation uses fake S3 clients and
+socket/DNS guards; it does not load the user's `.env` or use real credentials.
+Focused tests: `tests.safe.test_r2_staging`; relevant existing contract tests:
+`tests.safe.test_instagram_foundation.MediaStagingTests` (staging only).
