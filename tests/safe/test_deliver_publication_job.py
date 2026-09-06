@@ -75,23 +75,25 @@ class DeliverPublicationJobTests(PublicationWorkerFixtureMixin, TestCase):
             call_command('deliver_publication_job', '--confirm-live-delivery')
         self.factory.assert_not_called()
 
-    def test_flag_off_or_not_explicit_true_fails_before_database(self):
-        for flag in ('', 'false', '0', 'off', 'no', '1', 'yes', 'on', 'synthetic-secret'):
-            with self.subTest(flag=flag), patch.dict('os.environ', {'INSTAGRAM_DELIVERY_ENABLED': flag}):
-                with self.assertNumQueries(0):
-                    self.invoke(1, error='delivery_disabled')
-        with patch.dict('os.environ', {}, clear=True), self.assertNumQueries(0):
-            self.invoke(1, error='delivery_disabled')
-        self.factory.assert_not_called()
+    def test_disabled_destination_fails_before_claim(self):
+        _, job = self.schedule_video('disabled')
+        self.factory.return_value = self.registry()
+        with patch.object(command, 'process_publication_job') as worker:
+            self.invoke(job.pk, error='delivery_disabled')
+        worker.assert_not_called()
+        job.refresh_from_db()
+        self.assertEqual(job.status, 'scheduled')
+        self.assertEqual(job.attempt_count, 0)
+        self.assertFalse(DeliveryAttempt.objects.exists())
 
     def test_nonexistent_job(self):
         self.invoke(999999, error='job_not_found')
         self.factory.assert_not_called()
 
-    def test_non_instagram(self):
+    def test_facebook_without_registered_adapter(self):
         _, job = self.schedule_video('facebook', destination=PublicationJob.Destination.FACEBOOK)
-        self.invoke(job.pk, error='unsupported_destination')
-        self.factory.assert_not_called()
+        self.invoke(job.pk, error='delivery_disabled')
+        self.factory.assert_called_once_with()
         self.assertFalse(DeliveryAttempt.objects.exists())
 
     def test_non_processable_statuses(self):
@@ -262,3 +264,174 @@ class DeliverPublicationJobTests(PublicationWorkerFixtureMixin, TestCase):
         )
         summary = self.invoke(job.pk)
         self.assertNotIn('external_post_id', summary)
+
+
+class FacebookOneShotTests(PublicationWorkerFixtureMixin, TestCase):
+    invoke = DeliverPublicationJobTests.invoke
+    assert_no_io = DeliverPublicationJobTests.assert_no_io
+
+    def setUp(self):
+        super().setUp()
+        from content_engine.delivery import runtime
+        from tests.safe.test_delivery_runtime import facebook_environment
+        self.runtime = runtime
+        self.enterContext(patch.dict('os.environ', facebook_environment(), clear=True))
+        self.enterContext(patch.object(command.timezone, 'now', return_value=NOW))
+        self.guards = [self.enterContext(patch(target, side_effect=AssertionError('Forbidden IO')))
+                       for target in ('socket.create_connection', 'socket.getaddrinfo',
+                                      'socket.socket.connect', 'socket.socket.connect_ex',
+                                      'socket.socket.sendto', 'dotenv.load_dotenv')]
+        self.addCleanup(self.assert_no_io)
+
+    def test_runtime_flags_gate_each_destination_before_claim(self):
+        # Real runtime parsing/registration, deterministic adapters, real CP-005.
+        for instagram in (False, True):
+            for facebook in (False, True):
+                for destination in ('instagram', 'facebook'):
+                    with self.subTest(instagram=instagram, facebook=facebook, destination=destination):
+                        _, job = self.schedule_video(f'{instagram}-{facebook}-{destination}',
+                                                     destination=destination)
+                        ig = self.raising('instagram', None)
+                        fb = self.raising('facebook', None)
+                        enabled = instagram if destination == 'instagram' else facebook
+                        with patch.dict('os.environ', {
+                            'INSTAGRAM_DELIVERY_ENABLED': str(instagram),
+                            'FACEBOOK_DELIVERY_ENABLED': str(facebook),
+                        }), patch.object(self.runtime, '_build_instagram', return_value=ig), \
+                                patch.object(self.runtime, '_build_facebook', return_value=fb), \
+                                patch.object(command, 'process_publication_job',
+                                             wraps=command.process_publication_job) as worker:
+                            self.invoke(job.pk, error=None if enabled else 'delivery_disabled')
+                        job.refresh_from_db()
+                        self.assertEqual(job.status, 'published' if enabled else 'scheduled')
+                        self.assertEqual(job.attempt_count, int(enabled))
+                        self.assertEqual(DeliveryAttempt.objects.filter(publication_job=job).count(), int(enabled))
+                        self.assertEqual(len(ig.invocations), int(enabled and destination == 'instagram'))
+                        self.assertEqual(len(fb.invocations), int(enabled and destination == 'facebook'))
+                        if enabled:
+                            worker.assert_called_once()
+                            self.assertEqual(worker.call_args.args[0], job.pk)
+                            self.assertIs(worker.call_args.args[1].get(destination),
+                                          ig if destination == 'instagram' else fb)
+                        else:
+                            worker.assert_not_called()
+
+    def test_command_accepts_runtime_opt_in_variants_for_both_providers(self):
+        for destination in ('instagram', 'facebook'):
+            for flag in ('true', '1', 'yes', 'on', ' TRUE '):
+                _, job = self.schedule_video(f'{destination}-{flag}', destination=destination)
+                adapter = self.raising(destination, None)
+                with patch.dict('os.environ', {f'{destination.upper()}_DELIVERY_ENABLED': flag}, clear=True), \
+                        patch.object(self.runtime, f'_build_{destination}', return_value=adapter):
+                    self.invoke(job.pk)
+                self.assertEqual(len(adapter.invocations), 1)
+
+    def facebook_job_and_adapter(self, suffix, failure=None):
+        import hashlib
+        from io import BytesIO
+        from unittest.mock import Mock
+        from PIL import Image
+        from content_engine.delivery.facebook.adapter import FacebookPlatformAdapter
+        from content_engine.delivery.facebook.client import FacebookClient, RecordingFacebookTransport
+        from content_engine.models import ContentItem
+        from content_engine.services.publications import create_publication_job, schedule_publication_job
+        from tests.safe.test_facebook_adapter import TrackingStaging
+        from tests.safe.test_facebook_foundation import config
+        output = BytesIO()
+        Image.new('RGB', (12, 8), 'blue').save(output, format='PNG')
+        master = output.getvalue()
+        item = self.create_content(ContentItem.ContentType.PREDICTION_OF_DAY, suffix)
+        graphic = self.create_graphic(item, suffix, sha256=hashlib.sha256(master).hexdigest())
+        job = create_publication_job(content_item=item, artifact=graphic,
+                                     destination='facebook', placement='feed')
+        job = schedule_publication_job(self.approve(job), scheduled_for=NOW)
+        transport = RecordingFacebookTransport(failure=failure)
+        client = Mock(wraps=FacebookClient(config(), transport=transport))
+        adapter = FacebookPlatformAdapter(
+            client=client, staging=TrackingStaging(), reader=Mock(return_value=master),
+            clock=lambda: NOW, monotonic=lambda: 0, staging_ttl=timedelta(seconds=1800),
+            delivery_timeout_seconds=600,
+        )
+        return job, adapter, transport
+
+    def test_facebook_success_permanent_uncertain_and_retry_through_worker(self):
+        from content_engine.delivery.facebook.errors import FacebookFailure, Operation
+        from tests.safe.test_facebook_foundation import TOKEN as FB_TOKEN, IMAGE, SECRET as FB_SECRET
+        cases = (
+            (None, None, 'published', DeliveryAttempt.Status.SUCCEEDED),
+            (FacebookFailure(http_status=400, code=100), 'permanent', 'failed', DeliveryAttempt.Status.PERMANENT_FAILURE),
+            (FacebookFailure(ambiguous_publish=True), 'uncertain_delivery', 'failed', DeliveryAttempt.Status.UNCERTAIN),
+            (FacebookFailure(http_status=429, code=4), 'transient', 'retry_wait', DeliveryAttempt.Status.RETRYABLE_FAILURE),
+        )
+        for index, (failure, classification, status, attempt_status) in enumerate(cases):
+            job, adapter, transport = self.facebook_job_and_adapter(f'fb-outcome-{index}', failure)
+            with patch.object(self.runtime, '_build_facebook', return_value=adapter), \
+                    patch.object(command, 'process_publication_job', wraps=command.process_publication_job) as worker:
+                summary = self.invoke(job.pk, error=classification)
+                worker.assert_called_once()
+                self.assertEqual(worker.call_args.args[0], job.pk)
+                self.assertIs(worker.call_args.args[1].get('facebook'), adapter)
+                job.refresh_from_db()
+                attempt = DeliveryAttempt.objects.get(publication_job=job)
+                self.assertEqual(job.status, status)
+                self.assertEqual(summary['final_status'], status)
+                self.assertEqual(attempt.status, attempt_status)
+                self.assertIsNone(job.delivery_claim_token)
+                if classification is None:
+                    self.assertEqual(summary, dict(job_id=job.pk, outcome='published',
+                                                   final_status='published', external_post_id=job.external_post_id))
+                    self.assertTrue(job.external_post_id.isdecimal())
+                else:
+                    self.assertEqual(summary, dict(job_id=job.pk,
+                        outcome='retry_scheduled' if classification == 'transient' else 'failed',
+                        final_status=status, error_classification=classification))
+                rendered = json.dumps(summary) + attempt.error_message + job.last_error
+                for secret in (FB_TOKEN, IMAGE, FB_SECRET, 'Authorization', 'Bearer'):
+                    self.assertNotIn(secret, rendered)
+                self.invoke(job.pk, error='job_not_processable')
+                self.assertEqual(transport.operations, (Operation.PUBLISH_IMAGE,))
+                self.assertEqual(DeliveryAttempt.objects.filter(publication_job=job).count(), 1)
+                if classification == 'transient':
+                    self.assertTrue(attempt.retryable)
+                    self.assertEqual(job.next_attempt_at, NOW + timedelta(minutes=5))
+                    transport._failure = None
+                    with patch.object(command.timezone, 'now', return_value=job.next_attempt_at):
+                        self.invoke(job.pk)
+                    job.refresh_from_db()
+                    self.assertEqual(job.status, 'published')
+                    self.assertEqual(DeliveryAttempt.objects.filter(publication_job=job).count(), 2)
+                else:
+                    self.assertIsNone(job.next_attempt_at)
+                    self.assertFalse(attempt.retryable)
+
+    def test_facebook_graph_body_and_message_never_reach_operator_or_storage(self):
+        from content_engine.delivery.facebook.errors import FacebookFailure, Operation
+        from tests.safe.test_facebook_foundation import TOKEN as FB_TOKEN, IMAGE, SECRET as FB_SECRET
+        forbidden = (FB_TOKEN, IMAGE, FB_SECRET, 'raw-graph-body', 'graph-message-sentinel', 'Authorization')
+        payload = {'error': {'code': 100, 'message': ' '.join(forbidden), 'type': FB_SECRET},
+                   'raw': 'raw-graph-body'}
+        failure = FacebookFailure.from_graph(payload, operation=Operation.PUBLISH_IMAGE, http_status=400)
+        job, adapter, _ = self.facebook_job_and_adapter('fb-graph-redaction', failure)
+        with patch.object(self.runtime, '_build_facebook', return_value=adapter):
+            summary = self.invoke(job.pk, error='permanent')
+        job.refresh_from_db()
+        attempt = DeliveryAttempt.objects.get(publication_job=job)
+        rendered = json.dumps(summary) + attempt.error_message + job.last_error
+        for value in forbidden:
+            self.assertNotIn(value, rendered)
+
+    def test_runtime_configuration_failure_is_safe_and_precedes_claim(self):
+        _, job = self.schedule_video('fb-invalid-config', destination='facebook')
+        with patch.dict('os.environ', {
+            'FACEBOOK_DELIVERY_ENABLED': 'true',
+            'FACEBOOK_PAGE_ACCESS_TOKEN': 'synthetic-secret-token',
+            'FACEBOOK_PAGE_ID': 'synthetic-secret-invalid',
+            'FACEBOOK_API_VERSION': 'v99.0',
+        }, clear=True), patch.object(command, 'process_publication_job') as worker:
+            summary = self.invoke(job.pk, error='configuration')
+        self.assertEqual(summary['outcome'], 'rejected')
+        self.assertNotIn('synthetic-secret', json.dumps(summary))
+        worker.assert_not_called()
+        self.assertFalse(DeliveryAttempt.objects.exists())
+        job.refresh_from_db()
+        self.assertEqual(job.attempt_count, 0)

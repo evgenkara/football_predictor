@@ -1,7 +1,6 @@
-"""Explicit one-shot Instagram delivery through the CP-005 worker contract."""
+"""Explicit one-shot publication delivery through the CP-005 worker contract."""
 
 import json
-import os
 import re
 
 from django.core.management.base import BaseCommand, CommandError
@@ -24,7 +23,7 @@ SAFE_CLASSIFICATIONS = frozenset({
 
 
 class Command(BaseCommand):
-    help = "Deliver exactly one existing due Instagram job with explicit live confirmation."
+    help = "Deliver exactly one existing due publication job with explicit live confirmation."
     requires_system_checks = []
 
     def add_arguments(self, parser):
@@ -49,20 +48,18 @@ class Command(BaseCommand):
     def _deliver(self, options, summary):
         if not options["confirm_live_delivery"]:
             return "confirmation_required"
-        if os.environ.get("INSTAGRAM_DELIVERY_ENABLED", "").strip().lower() != "true":
-            return "delivery_disabled"
         job = PublicationJob.objects.filter(pk=options["job_id"]).first()
         if job is None:
             return "job_not_found"
         summary["final_status"] = (
             job.status if job.status in PublicationJob.Status.values else "unknown"
         )
-        if job.destination != PublicationJob.Destination.INSTAGRAM:
-            return "unsupported_destination"
         if not _is_due(job, timezone.now()) or job.attempt_count >= DELIVERY_RETRY_POLICY.max_attempts:
             return "job_not_processable"
 
         registry = build_publication_delivery_registry()
+        if not registry.contains(job.destination):
+            return "delivery_disabled"
         summary["outcome"] = "unknown"
         summary["final_status"] = "unknown"
         # CP-005 rechecks eligibility atomically and owns claim/retry/idempotency.

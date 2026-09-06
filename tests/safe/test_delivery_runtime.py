@@ -155,3 +155,121 @@ class DeliveryRuntimeTests(SimpleTestCase):
         self.assertEqual(adapter._polling.max_attempts, 12)
         self.assertEqual(adapter._polling.interval_seconds, 2.5)
         self.assertEqual(adapter._polling.timeout_seconds, 45)
+
+
+def facebook_environment():
+    values = environment()
+    values.pop('INSTAGRAM_DELIVERY_ENABLED')
+    return {**values, 'FACEBOOK_DELIVERY_ENABLED': 'true',
+            'FACEBOOK_PAGE_ACCESS_TOKEN': 'synthetic-facebook-token',
+            'FACEBOOK_PAGE_ID': '12345', 'FACEBOOK_API_VERSION': 'v99.0'}
+
+
+class FacebookRuntimeTests(SimpleTestCase):
+    """Independent Facebook compositions under the same offline guards."""
+
+    def setUp(self):
+        self.guards = [self.enterContext(patch(target, side_effect=AssertionError("Forbidden IO")))
+                       for target in ("socket.create_connection", "socket.getaddrinfo",
+                                      "socket.socket.connect", "socket.socket.connect_ex",
+                                      "socket.socket.sendto", "pathlib.Path.read_bytes", "dotenv.load_dotenv")]
+        self.addCleanup(self.assert_no_io)
+
+    assert_no_io = DeliveryRuntimeTests.assert_no_io
+
+    def test_four_flag_combinations(self):
+        for instagram in (False, True):
+            for facebook in (False, True):
+                values = {**facebook_environment(),
+                          'INSTAGRAM_DELIVERY_ENABLED': str(instagram),
+                          'FACEBOOK_DELIVERY_ENABLED': str(facebook)}
+                with self.subTest(instagram=instagram, facebook=facebook), patch('boto3.client'):
+                    registry = runtime.build_publication_delivery_registry(values)
+                expected = tuple(sorted(name for name, enabled in (
+                    ('instagram', instagram), ('facebook', facebook)) if enabled))
+                self.assertEqual(registry.registered_destinations, expected)
+                if instagram and facebook:
+                    self.assertIsNot(registry.get('instagram'), registry.get('facebook'))
+                    self.assertIsNot(registry.get('instagram')._staging, registry.get('facebook')._staging)
+
+    def test_facebook_disabled_variants_ignore_incomplete_config(self):
+        for flag in (None, '', 'false', 'FALSE', '0', 'no', 'off', ' Off '):
+            values = {} if flag is None else {'FACEBOOK_DELIVERY_ENABLED': flag}
+            with patch('boto3.client') as factory:
+                self.assertEqual(runtime.build_publication_delivery_registry(values).registered_destinations, ())
+                factory.assert_not_called()
+
+    @override_settings(BASE_DIR=Path('/tmp/governed-content-project'))
+    def test_facebook_real_composition_capabilities_defaults_and_redaction(self):
+        from content_engine.delivery.facebook.adapter import FacebookPlatformAdapter
+        from content_engine.delivery.facebook.http import FacebookHTTPTransport
+        from content_engine.delivery.artifacts import LocalArtifactReader
+        for flag in ('true', '1', 'yes', 'on', ' TRUE '):
+            values = {**facebook_environment(), 'FACEBOOK_DELIVERY_ENABLED': flag}
+            with patch.dict('os.environ', values, clear=True):
+                registry = runtime.build_publication_delivery_registry()
+            adapter = registry.get('facebook')
+            self.addCleanup(adapter._staging._client.close)
+            self.assertEqual(registry.registered_destinations, ('facebook',))
+            self.assertIsInstance(adapter, FacebookPlatformAdapter)
+            self.assertEqual(adapter.capabilities().destination, 'facebook')
+            self.assertEqual(adapter.capabilities().supported_placements, {'feed'})
+            self.assertEqual(adapter.capabilities().supported_media_kinds, {'single_image'})
+            self.assertIsInstance(adapter._client._transport, FacebookHTTPTransport)
+            self.assertIsInstance(adapter._staging, R2MediaStaging)
+            self.assertIsInstance(adapter._reader, LocalArtifactReader)
+            self.assertEqual(adapter._reader._root, Path('/tmp/governed-content-project'))
+            self.assertIs(adapter._resolver, runtime.resolve_pinned_media)
+            self.assertEqual(adapter._client._transport.timeout_seconds, 30)
+            self.assertEqual(adapter._delivery_timeout, 600)
+            self.assertEqual(adapter._ttl.total_seconds(), 1800)
+            self.assertIsNotNone(adapter._clock().utcoffset())
+            for obj in (registry, adapter, adapter._client, adapter._client._config,
+                        adapter._client._transport, adapter._staging, adapter._reader):
+                for key in ('FACEBOOK_PAGE_ACCESS_TOKEN', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'):
+                    self.assertNotIn(values[key], repr(obj))
+
+    def test_facebook_missing_config_fails_before_construction(self):
+        keys = ('FACEBOOK_PAGE_ACCESS_TOKEN', 'FACEBOOK_PAGE_ID', 'FACEBOOK_API_VERSION',
+                'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ENDPOINT', 'R2_BUCKET_NAME')
+        for key in keys:
+            values = facebook_environment()
+            del values[key]
+            with self.subTest(key=key), patch('boto3.client') as factory, \
+                    patch.object(runtime, 'create_live_facebook_client') as client:
+                with self.assertRaises(AdapterConfigurationError):
+                    runtime.build_publication_delivery_registry(values)
+                factory.assert_not_called()
+                client.assert_not_called()
+
+    def test_facebook_invalid_configuration_is_sanitized(self):
+        from content_engine.delivery.worker import DELIVERY_LEASE_DURATION
+        invalid = {
+            'FACEBOOK_DELIVERY_ENABLED': ('synthetic-secret-invalid',),
+            'FACEBOOK_PAGE_ACCESS_TOKEN': ('synthetic-secret-invalid\n',),
+            'FACEBOOK_PAGE_ID': ('synthetic-secret-invalid', '1' * 65),
+            'FACEBOOK_API_VERSION': ('synthetic-secret-invalid', 'v9.0'),
+            'FACEBOOK_HTTP_TIMEOUT_SECONDS': ('0', '-1', 'nan', 'inf', '601', 'synthetic-secret-invalid'),
+            'FACEBOOK_DELIVERY_TIMEOUT_SECONDS': ('0', '-1', 'nan', 'inf', '29',
+                                                  str(DELIVERY_LEASE_DURATION.total_seconds())),
+            'FACEBOOK_STAGING_TTL_SECONDS': ('0', '-1', '600', '3601', '1.5', 'nan', 'inf'),
+        }
+        for key, entries in invalid.items():
+            for value in entries:
+                with self.subTest(key=key, value=value), patch('boto3.client') as factory:
+                    with self.assertRaises(AdapterConfigurationError) as caught:
+                        runtime.build_publication_delivery_registry({**facebook_environment(), key: value})
+                    rendered = ''.join(traceback.format_exception(caught.exception))
+                    self.assertNotIn('synthetic-secret-invalid', rendered)
+                    self.assertNotIn('synthetic-facebook-token', rendered)
+                    self.assertIsNone(caught.exception.__context__)
+                    factory.assert_not_called()
+
+    def test_facebook_operational_overrides_and_r2_limit(self):
+        values = {**facebook_environment(), 'FACEBOOK_HTTP_TIMEOUT_SECONDS': '10',
+                  'FACEBOOK_DELIVERY_TIMEOUT_SECONDS': '300', 'FACEBOOK_STAGING_TTL_SECONDS': '3600'}
+        with patch('boto3.client'):
+            adapter = runtime.build_publication_delivery_registry(values).get('facebook')
+        self.assertEqual(adapter._client._transport.timeout_seconds, 10)
+        self.assertEqual(adapter._delivery_timeout, 300)
+        self.assertEqual(adapter._ttl, R2MediaStaging.MAX_TTL)

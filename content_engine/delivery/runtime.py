@@ -10,7 +10,11 @@ from typing import Mapping
 from django.conf import settings
 
 from content_engine.delivery.errors import AdapterConfigurationError
-from content_engine.delivery.instagram.adapter import InstagramPlatformAdapter, LocalArtifactReader
+from content_engine.delivery.artifacts import LocalArtifactReader
+from content_engine.delivery.facebook.adapter import FacebookPlatformAdapter
+from content_engine.delivery.facebook.client import create_live_facebook_client
+from content_engine.delivery.facebook.config import FacebookConfig
+from content_engine.delivery.instagram.adapter import InstagramPlatformAdapter
 from content_engine.delivery.instagram.client import create_live_instagram_client
 from content_engine.delivery.instagram.config import InstagramConfig
 from content_engine.delivery.instagram.readiness import PollingPolicy
@@ -34,23 +38,36 @@ def _number(values, name, default, *, integer=False):
     return value
 
 
+def _enabled(values, name):
+    flag = values.get(name, "").strip().lower()
+    if flag in ("", "false", "0", "no", "off"):
+        return False
+    if flag not in ("true", "1", "yes", "on"):
+        raise AdapterConfigurationError(f"{name} must be an explicit boolean.")
+    return True
+
+
 def build_publication_delivery_registry(
     environ: Mapping[str, str] | None = None,
 ) -> PlatformAdapterRegistry:
-    """Build once per worker process, then explicitly pass to CP-005.
+    """Build explicitly enabled adapters without artifact or network IO.
 
-    Only true/1/yes/on enable Instagram. Missing/empty/false/0/no/off leave
-    the registry empty, regardless of credentials. Invalid flags fail closed.
-    No artifacts, provider requests or worker jobs are processed here.
+    Each destination independently defaults OFF. Only true/1/yes/on enable
+    it; missing/empty/false/0/no/off disable it. Invalid flags fail closed.
+    Build once per worker process and pass this registry to CP-005.
     """
     values = os.environ if environ is None else environ
     registry = PlatformAdapterRegistry()
-    enabled = values.get("INSTAGRAM_DELIVERY_ENABLED", "").strip().lower()
-    if enabled in ("", "false", "0", "no", "off"):
-        return registry
-    if enabled not in ("true", "1", "yes", "on"):
-        raise AdapterConfigurationError("INSTAGRAM_DELIVERY_ENABLED must be an explicit boolean.")
+    instagram_enabled = _enabled(values, "INSTAGRAM_DELIVERY_ENABLED")
+    facebook_enabled = _enabled(values, "FACEBOOK_DELIVERY_ENABLED")
+    if instagram_enabled:
+        registry.register(_build_instagram(values))
+    if facebook_enabled:
+        registry.register(_build_facebook(values))
+    return registry
 
+
+def _build_instagram(values):
     instagram = InstagramConfig.from_environment(values)
     r2 = R2Config.from_environment(values)
     r2.validate()
@@ -75,10 +92,32 @@ def build_publication_delivery_registry(
     reader = LocalArtifactReader(root)
     client = create_live_instagram_client(instagram, timeout_seconds=http_timeout)
     staging = R2MediaStaging(r2)
-    registry.register(InstagramPlatformAdapter(
+    return InstagramPlatformAdapter(
         client=client, staging=staging, resolver=resolve_pinned_media, reader=reader,
         clock=lambda: datetime.now(timezone.utc), monotonic=monotonic, sleeper=sleep,
         staging_ttl=timedelta(seconds=ttl_seconds), polling=polling,
         delivery_timeout_seconds=delivery_timeout,
-    ))
-    return registry
+    )
+
+
+def _build_facebook(values):
+    facebook = FacebookConfig.from_environment(values)
+    r2 = R2Config.from_environment(values)
+    r2.validate()
+    http_timeout = _number(values, "FACEBOOK_HTTP_TIMEOUT_SECONDS", 30)
+    delivery_timeout = _number(values, "FACEBOOK_DELIVERY_TIMEOUT_SECONDS", 600)
+    ttl_seconds = _number(values, "FACEBOOK_STAGING_TTL_SECONDS", 1800, integer=True)
+    if not http_timeout <= delivery_timeout < DELIVERY_LEASE_DURATION.total_seconds():
+        raise AdapterConfigurationError("Facebook HTTP and delivery budgets must fit the worker lease.")
+    if not delivery_timeout < ttl_seconds <= R2MediaStaging.MAX_TTL.total_seconds():
+        raise AdapterConfigurationError("Staging TTL must exceed delivery budget and fit R2 limits.")
+    root = Path(settings.BASE_DIR)
+    if not root.is_absolute():
+        raise AdapterConfigurationError("Content artifact BASE_DIR must be absolute.")
+    return FacebookPlatformAdapter(
+        client=create_live_facebook_client(facebook, timeout_seconds=http_timeout),
+        staging=R2MediaStaging(r2), reader=LocalArtifactReader(root),
+        resolver=resolve_pinned_media, clock=lambda: datetime.now(timezone.utc),
+        monotonic=monotonic, staging_ttl=timedelta(seconds=ttl_seconds),
+        delivery_timeout_seconds=delivery_timeout,
+    )

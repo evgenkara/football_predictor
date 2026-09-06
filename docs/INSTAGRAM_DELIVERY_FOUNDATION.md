@@ -315,7 +315,8 @@ jobs, reads artifact bytes, sends HTTP requests, uploads objects or signs URLs.
 LIVE-001C3 adds the explicit one-shot command below; there is no automatic worker activation.
 
 `INSTAGRAM_DELIVERY_ENABLED` defaults OFF. Missing, empty, `false`, `0`, `no`,
-`off` return an empty registry even when credentials exist. Only `true`, `1`,
+`off` omit the Instagram adapter even when credentials exist. The registry is
+empty when Facebook is also disabled. Only `true`, `1`,
 `yes`, `on` enable construction (case-insensitive, surrounding whitespace ignored).
 Other values raise `AdapterConfigurationError`. Enabled delivery requires all
 Instagram and R2 configuration listed above; missing or invalid configuration
@@ -324,7 +325,7 @@ usable defaults. API version remains explicitly required.
 
 The root validates configuration, calls `create_live_instagram_client` to build
 `InstagramHTTPTransport` / `InstagramClient`, constructs `R2MediaStaging` and
-`LocalArtifactReader`, and registers only `InstagramPlatformAdapter`, using
+`LocalArtifactReader`, and registers `InstagramPlatformAdapter`, using
 `resolve_pinned_media`, UTC time, monotonic time and sleep. The SDK client is
 created only during this explicit call. Imports do not construct live dependencies.
 Existing manually assembled recording registries and CP-005 worker logic are unchanged.
@@ -381,9 +382,11 @@ Required environment names (no credential values):
 `INSTAGRAM_APP_SECRET` remains optional. Normal Django deployment settings are
 also required; this command does not provision them.
 
-`INSTAGRAM_DELIVERY_ENABLED` defaults OFF. The one-shot command specifically
-requires `true` (case-insensitive, whitespace ignored), even though the composition
-root accepts other enable spellings. Set it only in the authorized runtime.
+`INSTAGRAM_DELIVERY_ENABLED` defaults OFF. The provider-neutral one-shot command
+uses the runtime registry as the authority for enabled destinations (`true/1/yes/on`,
+case-insensitive, whitespace ignored). Facebook has its independent default-OFF
+`FACEBOOK_DELIVERY_ENABLED` flag; enabling one provider cannot authorize the other
+destination. Set flags only in the authorized runtime.
 After creating, reviewing, approving and scheduling a governed Instagram intent,
 run once with its explicit due job ID:
 

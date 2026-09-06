@@ -1,27 +1,85 @@
-# FB-001A / FB-001B — Facebook Page delivery foundation and adapter
+# FB-001A / FB-001B / FB-001C — Facebook Page delivery
 
 ```text
-foundation ✓
-platform adapter ✓
-runtime registration ✗
-live authorization ✗
-live publication ✗
+foundation             ✓
+platform adapter       ✓
+runtime composition    ✓
+one-shot integration   ✓
+live credentials       ✗
+live authorization     ✗
+live publication       ✗
 ```
 
-**FB-001B does not make Facebook live.** No registry entry, runtime flag, worker
-change, credentials, migration or live request is included.
+**FB-001C does NOT activate Facebook in production.** Feature flags default OFF.
+No live credentials, authorization or publication are part of this milestone.
 
-Future authorized flow:
+Operator architecture (only after separate live authorization):
 
 ```text
-PublicationJob
-→ CP-005
-→ FacebookPlatformAdapter
-→ JPEG transport
-→ R2MediaStaging
-→ graph.facebook.com
-→ Facebook Page
+FACEBOOK_DELIVERY_ENABLED=true
+        ↓
+runtime registry
+        ↓
+PublicationJob FACEBOOK
+        ↓
+CP-005
+        ↓
+FacebookPlatformAdapter
+        ↓
+existing R2MediaStaging
+        ↓
+Meta Graph API
 ```
+
+## FB-001C runtime and one-shot integration
+
+`build_publication_delivery_registry()` composes independent adapters, sharing
+existing contracts and R2 configuration. Construction performs no network or
+artifact IO. Each flag accepts `true/1/yes/on`, case-insensitive with surrounding
+whitespace ignored. Missing/empty/false/0/no/off disables that destination;
+other values fail closed with a sanitized configuration error.
+
+| Instagram enabled | Facebook enabled | Registry |
+| --- | --- | --- |
+| No | No | Empty |
+| Yes | No | Instagram only |
+| No | Yes | Facebook only |
+| Yes | Yes | Both, separate adapter and staging instances |
+
+Facebook opt-in requires `FACEBOOK_PAGE_ACCESS_TOKEN`, `FACEBOOK_PAGE_ID` and
+`FACEBOOK_API_VERSION` under the foundation contract below, plus existing
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET_NAME`.
+No new bucket or configuration format is introduced.
+
+| Runtime variable | Default (seconds) | Constraint |
+| --- | --- | --- |
+| `FACEBOOK_HTTP_TIMEOUT_SECONDS` | 30 | Finite, positive, ≤ delivery timeout |
+| `FACEBOOK_DELIVERY_TIMEOUT_SECONDS` | 600 | Finite, positive, < CP-005 lease |
+| `FACEBOOK_STAGING_TTL_SECONDS` | 1800 | Integer, > delivery timeout, ≤ R2 MAX_TTL (3600) |
+
+The root uses `FacebookConfig`, `create_live_facebook_client`, existing
+`R2MediaStaging`, shared `LocalArtifactReader` rooted at absolute `settings.BASE_DIR`,
+and `resolve_pinned_media`. Existing R2 IO bounds, TTL constraints and
+in-memory lease/restart limitations remain unchanged. There is no durable staging
+or reconciliation addition.
+
+The provider-neutral operator entrypoint remains:
+
+```sh
+python manage.py deliver_publication_job <job_id> --confirm-live-delivery
+```
+
+It requires confirmation, loads the explicit job, checks due/attempt policy, builds
+the runtime registry and verifies that the job's destination is registered before
+calling only `process_publication_job`. Enabling Instagram cannot enable a Facebook
+job, or vice versa. CP-005 owns claims, retries and finalization unchanged.
+Published and failed jobs cannot be manually reprocessed. Ambiguous publication
+persists an UNCERTAIN attempt and terminal FAILED job without automatic retry.
+
+Both destinations emit the same compact sanitized JSON: `job_id`, `outcome`,
+`final_status`, plus a validated numeric `external_post_id` on success or safe
+`error_classification` on failure. No tokens, signed URLs, Graph messages, raw
+exceptions or headers are printed. There is no provider endpoint logic in the command.
 
 ## Offline platform adapter
 
@@ -49,8 +107,9 @@ public HTTPS URL, and retain more than the full delivery budget at validation.
 The caller explicitly supplies a finite positive delivery timeout strictly below
 `DELIVERY_LEASE_DURATION`; staging TTL must exceed it. Deadlines are checked
 before staging and before the single `publish_image` invocation. As with the
-Instagram adapter, deadline checks do not interrupt blocking dependencies: future
-runtime wiring must bound staging/client IO within that budget. No polling occurs.
+Instagram adapter, deadline checks do not interrupt blocking dependencies: runtime
+wiring supplies bounded staging/client IO, retaining the existing deadline
+limitations. No polling occurs.
 
 The persisted caption is passed unchanged. A strictly valid `FacebookPost.id`
 becomes the stable external publication ID with status `published`; no external
@@ -144,8 +203,8 @@ neither retries nor reconciliation nor runtime activation.
 
 ## Offline validation
 
-Focused tests: `tests.safe.test_facebook_foundation` and
-`tests.safe.test_facebook_adapter`. Foundation and adapter unit cases use
+Focused tests include `tests.safe.test_facebook_foundation`,
+`tests.safe.test_facebook_adapter`, runtime and one-shot command coverage. Foundation and adapter unit cases use
 SimpleTestCase (no database); the authoritative resolver integration case uses
 only in-memory SQLite. Generic adapter and Instagram regression modules also use
 isolated SQLite where required. Run under `config.settings_test` with `dotenv.load_dotenv` patched
@@ -161,6 +220,7 @@ import os
 from contextlib import ExitStack
 from unittest.mock import patch
 with ExitStack() as stack:
+    stack.enter_context(patch.dict(os.environ, {'PATH': '/usr/bin:/bin'}, clear=True))
     stack.enter_context(patch('dotenv.load_dotenv', return_value=False))
     for target in ('socket.create_connection', 'socket.getaddrinfo',
                    'socket.socket.connect', 'socket.socket.connect_ex',
@@ -170,6 +230,10 @@ with ExitStack() as stack:
     from django.core.management import execute_from_command_line
     execute_from_command_line(['manage.py', 'test', 'tests.safe.test_facebook_foundation',
                                'tests.safe.test_facebook_adapter',
+                               'tests.safe.test_delivery_runtime',
+                               'tests.safe.test_deliver_publication_job',
+                               'tests.safe.test_publication_worker',
+                               'tests.safe.test_r2_staging',
                                'tests.safe.test_platform_adapters',
                                'tests.safe.test_instagram_foundation',
                                'tests.safe.test_instagram_live',
