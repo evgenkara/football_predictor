@@ -22,6 +22,10 @@ from content_engine.delivery.pinned_media import resolve_pinned_media
 from content_engine.delivery.r2_staging import R2Config, R2MediaStaging
 from content_engine.delivery.registry import PlatformAdapterRegistry
 from content_engine.delivery.worker import DELIVERY_LEASE_DURATION
+from content_engine.delivery.youtube.adapter import YouTubePlatformAdapter
+from content_engine.delivery.youtube.client import create_live_youtube_client
+from content_engine.delivery.youtube.config import YouTubeConfig
+from content_engine.delivery.youtube.oauth import create_live_youtube_token_provider
 
 
 def _number(values, name, default, *, integer=False):
@@ -60,11 +64,36 @@ def build_publication_delivery_registry(
     registry = PlatformAdapterRegistry()
     instagram_enabled = _enabled(values, "INSTAGRAM_DELIVERY_ENABLED")
     facebook_enabled = _enabled(values, "FACEBOOK_DELIVERY_ENABLED")
+    youtube_enabled = _enabled(values, "YOUTUBE_DELIVERY_ENABLED")
     if instagram_enabled:
         registry.register(_build_instagram(values))
     if facebook_enabled:
         registry.register(_build_facebook(values))
+    if youtube_enabled:
+        registry.register(_build_youtube(values))
     return registry
+
+
+def _build_youtube(values):
+    config = YouTubeConfig.from_environment(values)
+    config.validate()
+    oauth_timeout = _number(values, "YOUTUBE_OAUTH_HTTP_TIMEOUT_SECONDS", 30)
+    http_timeout = _number(values, "YOUTUBE_HTTP_TIMEOUT_SECONDS", 120)
+    delivery_timeout = _number(values, "YOUTUBE_DELIVERY_TIMEOUT_SECONDS", 600)
+    # Reserve an HTTP budget for a PUT started immediately before the deadline.
+    if not delivery_timeout + http_timeout < DELIVERY_LEASE_DURATION.total_seconds():
+        raise AdapterConfigurationError("YouTube delivery and HTTP budgets must fit inside the worker lease.")
+    root = Path(settings.BASE_DIR)
+    if not root.is_absolute():
+        raise AdapterConfigurationError("Content artifact BASE_DIR must be absolute.")
+    provider = create_live_youtube_token_provider(config, timeout_seconds=oauth_timeout)
+    client = create_live_youtube_client(
+        config=config, token_provider=provider, timeout_seconds=http_timeout,
+    )
+    return YouTubePlatformAdapter(
+        client=client, reader=LocalArtifactReader(root), resolver=resolve_pinned_media,
+        monotonic=monotonic, delivery_timeout_seconds=delivery_timeout,
+    )
 
 
 def _build_instagram(values):

@@ -1,6 +1,6 @@
-# YouTube delivery foundation — YT-001A / YT-001B1 / YT-001B / YT-001C1
+# YouTube delivery foundation — YT-001A / YT-001B1 / YT-001B / YT-001C1 / YT-001C2
 
-**Offline-tested adapter and production OAuth refresh provider implemented. Runtime disabled. OAuth onboarding not performed. No live upload.**
+**Runtime composition and provider-neutral one-shot integration implemented. YouTube defaults OFF. Production migration and OAuth onboarding not performed. No live upload.**
 
 ## YT-001B: platform adapter implemented
 
@@ -10,7 +10,9 @@ governed metadata          ✓
 two-phase upload client    ✓
 platform adapter           ✓
 OAuth refresh provider     ✓
-runtime composition        ✗
+runtime composition        ✓
+one-shot integration       ✓
+production migration       ✗
 OAuth onboarding           ✗
 live upload                ✗
 ```
@@ -137,9 +139,73 @@ of failure before byte submission retains its transient classification.
 
 The client/transport foundation has no ORM imports or publication job logic. The
 shared metadata validator is pure Python. The application-layer adapter reuses
-the existing publication resolver and CP-005 lease constant. It adds no runtime
-registry entry, enable flag, staging or transcoding.
+the existing publication resolver and CP-005 lease constant. The adapter itself owns no runtime
+registry entry, enable flag, staging or transcoding; C2 composes it externally.
 Its capabilities are YOUTUBE / SHORT / VIDEO with exact pinned MP4 bytes.
+
+## YT-001C2: runtime and one-shot command
+
+`YOUTUBE_DELIVERY_ENABLED` defaults OFF. The registry independently parses
+Instagram, Facebook and YouTube flags: `true` / `1` / `yes` / `on` opt in;
+missing / empty / `false` / `0` / `no` / `off` opt out (case and outer whitespace
+are normalized). Invalid flags fail closed with sanitized configuration errors.
+All eight combinations are supported; all OFF produces an empty registry.
+
+Required credential environment names (no values):
+
+- `YOUTUBE_CLIENT_ID`
+- `YOUTUBE_CLIENT_SECRET`
+- `YOUTUBE_REFRESH_TOKEN`
+
+Runtime tunables default to 30 seconds for `YOUTUBE_OAUTH_HTTP_TIMEOUT_SECONDS`,
+120 seconds for `YOUTUBE_HTTP_TIMEOUT_SECONDS`, and 600 seconds for
+`YOUTUBE_DELIVERY_TIMEOUT_SECONDS`. Each must be finite and positive.
+`delivery_timeout + youtube_http_timeout < DELIVERY_LEASE_DURATION` is strict:
+600 + 120 < 900, reserving 180 seconds before the 15-minute lease expires.
+This also ensures delivery_timeout < lease. The adapter checks its monotonic
+deadline after token/session preparation and immediately before the exact PUT.
+The reservation is a configured HTTP budget, not a hard wall-clock cancellation:
+existing transports use socket-operation timeouts, and slow multi-operation
+requests can exceed one timeout. Worker lease semantics and transports are unchanged.
+
+```text
+YOUTUBE_DELIVERY_ENABLED=true
+        ↓
+runtime registry
+        ↓
+PublicationJob YOUTUBE
+        ↓
+CP-005 worker
+        ↓
+YouTubePlatformAdapter
+        ↓
+GoogleRefreshTokenProvider
+        ↓
+YouTube resumable upload
+```
+
+`_build_youtube` validates `YouTubeConfig`, composes the live refresh provider
+and client with explicit timeouts, and injects `LocalArtifactReader(BASE_DIR)`,
+`resolve_pinned_media` and `monotonic` into the existing adapter. Construction
+performs no token refresh, HTTP connection, MP4 read or DB query. YouTube requires
+no R2 configuration and constructs no staging service. Only actual delivery
+acquires a token and submits the governed local MP4 bytes.
+
+The existing operator command remains:
+
+```bash
+python manage.py deliver_publication_job <job_id> --confirm-live-delivery
+```
+
+This command is documented here only; no live invocation occurred. Its registry
+is authoritative: a disabled destination is rejected before claim or provider
+invocation. The command delegates to CP-005 without OAuth or HTTP knowledge.
+Success remains `PublicationJob.PUBLISHED`, with attempt provider_status `uploaded`.
+CLI JSON emits external IDs only through destination-specific full-match
+allowlists: Instagram/Facebook `[0-9]{1,255}`, YouTube `[A-Za-z0-9_-]{11}`.
+Other destinations and invalid persisted IDs are not echoed. Errors remain
+sanitized; transient backoff and terminal uncertainty semantics are unchanged.
+Published and failed jobs cannot be manually rerun through this command.
 
 ## OAuth boundary
 
@@ -149,15 +215,15 @@ Missing values have no secret defaults. Validation is deferred to explicit live
 construction (`create_live_youtube_client`) or an explicit `validate()` call.
 No dotenv access, account/channel ID, API key, or database credential storage is
 introduced. The factory validates config but does not retain or send credentials;
-the future composition root must configure and inject its `TokenProvider`.
+the runtime composition root configures and injects its `TokenProvider`.
 
 ### YT-001C1: explicit refresh-token provider
 
 `create_live_youtube_token_provider(config, timeout_seconds=10)` validates the
 existing `YouTubeConfig` and constructs `GoogleRefreshTokenProvider` with
 `GoogleOAuthHTTPTransport`. Import, construction and factory execution perform no
-network requests or environment reads. Runtime composition must explicitly inject
-this provider in YT-001C2; registration and enable flags remain absent.
+network requests or environment reads. YT-001C2 runtime composition explicitly injects
+this provider with the OAuth timeout configured above.
 
 Only `get_token()` can initiate refresh. The transport sends exactly one
 `POST https://oauth2.googleapis.com/token` with
@@ -315,15 +381,25 @@ database setup was skipped. Dotenv loading was disabled. Only synthetic credenti
 and mocked HTTPS responses were used. System checks and `git diff --check` passed.
 The full suite was not run. No runtime registration or live token request occurred.
 
+YT-001C2 validation: 283 tests passed in the broad safe subset, including YouTube
+foundation/OAuth/adapter/boundary, runtime and one-shot command, generic
+adapter/error contracts, CP-005 worker, Instagram/Facebook regressions and
+migration metadata regression. The focused runtime/command run passed 43
+(overlapping) tests. Network and PostgreSQL were blocked before Django setup;
+dotenv loading was disabled, and only synthetic credentials and in-memory SQLite
+were used. Migration autodetection and system checks passed. `git diff --check`
+passed. Full suite not run. Production migration, onboarding and live upload
+remain unperformed.
+
 ## Before future live onboarding
 
 Current OAuth scopes, API endpoint/version requirements, upload Location format,
 metadata limits, consent/verification requirements and upload behavior must be
 rechecked against official Google/YouTube documentation. No documentation network
 requests were made in this offline task. The future scope must separately authorize
-OAuth onboarding and compose the adapter with the refresh provider in runtime
+production migration, OAuth onboarding and activation of the composed runtime
 with exact pinning and explicit persisted privacy metadata.
 
-No worker policy, runtime registration, Facebook/Instagram adapter behavior, R2
+No worker policy, Facebook/Instagram adapter behavior, R2
 staging, scheduler, thumbnail, playlist, analytics, captions, live stream,
 delete/update operation, Shorts entity, TikTok or video-generation change is included.

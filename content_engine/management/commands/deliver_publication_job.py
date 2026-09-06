@@ -21,6 +21,12 @@ SAFE_CLASSIFICATIONS = frozenset({
     "uncertain_delivery", "retry_exhausted", "artifact_validation", "internal_failure",
 })
 
+SAFE_EXTERNAL_ID_PATTERNS = {
+    PublicationJob.Destination.INSTAGRAM: r"[0-9]{1,255}",
+    PublicationJob.Destination.FACEBOOK: r"[0-9]{1,255}",
+    PublicationJob.Destination.YOUTUBE: r"[A-Za-z0-9_-]{11}",
+}
+
 
 class Command(BaseCommand):
     help = "Deliver exactly one existing due publication job with explicit live confirmation."
@@ -68,8 +74,9 @@ class Command(BaseCommand):
         summary["outcome"] = result.outcome
         summary["final_status"] = job.status if job.status in PublicationJob.Status.values else "unknown"
         if result.outcome == "published":
-            # Graph media IDs are decimal; never echo arbitrary persisted text/URLs.
-            if re.fullmatch(r"[0-9]{1,255}", job.external_post_id):
+            # Only echo the destination's allowlisted identity, never arbitrary text/URLs.
+            pattern = SAFE_EXTERNAL_ID_PATTERNS.get(job.destination)
+            if pattern and re.fullmatch(pattern, job.external_post_id):
                 summary["external_post_id"] = job.external_post_id
         elif result.outcome in {"failed", "retry_scheduled"}:
             attempt = DeliveryAttempt.objects.get(

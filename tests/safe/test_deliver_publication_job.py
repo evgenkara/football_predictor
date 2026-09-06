@@ -435,3 +435,160 @@ class FacebookOneShotTests(PublicationWorkerFixtureMixin, TestCase):
         self.assertFalse(DeliveryAttempt.objects.exists())
         job.refresh_from_db()
         self.assertEqual(job.attempt_count, 0)
+
+
+class YouTubeOneShotTests(PublicationWorkerFixtureMixin, TestCase):
+    invoke = DeliverPublicationJobTests.invoke
+    assert_no_io = DeliverPublicationJobTests.assert_no_io
+
+    def setUp(self):
+        super().setUp()
+        from content_engine.delivery import runtime
+        from tests.safe.test_delivery_runtime import youtube_environment
+        self.runtime = runtime
+        self.enterContext(patch.dict('os.environ', youtube_environment(), clear=True))
+        self.enterContext(patch.object(command.timezone, 'now', return_value=NOW))
+        self.guards = [self.enterContext(patch(target, side_effect=AssertionError('Forbidden IO')))
+                       for target in ('socket.create_connection', 'socket.getaddrinfo',
+                                      'socket.socket.connect', 'socket.socket.connect_ex',
+                                      'socket.socket.sendto', 'dotenv.load_dotenv')]
+        self.addCleanup(self.assert_no_io)
+
+    def job(self, suffix):
+        return self.schedule_video(suffix, destination='youtube', placement='short')[1]
+
+    def test_all_flags_select_youtube_or_block_before_claim(self):
+        from itertools import product
+        for ig, fb, yt in product((False, True), repeat=3):
+            job = self.job(f'yt-flags-{ig}-{fb}-{yt}')
+            adapters = {name: self.raising(name, None) for name in ('instagram', 'facebook', 'youtube')}
+            with self.subTest(ig=ig, fb=fb, yt=yt), patch.dict('os.environ', {
+                'INSTAGRAM_DELIVERY_ENABLED': str(ig), 'FACEBOOK_DELIVERY_ENABLED': str(fb),
+                'YOUTUBE_DELIVERY_ENABLED': str(yt),
+            }), patch.object(self.runtime, '_build_instagram', return_value=adapters['instagram']), \
+                    patch.object(self.runtime, '_build_facebook', return_value=adapters['facebook']), \
+                    patch.object(self.runtime, '_build_youtube', return_value=adapters['youtube']), \
+                    patch.object(command, 'process_publication_job', wraps=command.process_publication_job) as worker:
+                self.invoke(job.pk, error=None if yt else 'delivery_disabled')
+            job.refresh_from_db()
+            self.assertEqual(job.status, 'published' if yt else 'scheduled')
+            self.assertEqual(job.attempt_count, int(yt))
+            self.assertEqual(DeliveryAttempt.objects.filter(publication_job=job).count(), int(yt))
+            self.assertEqual(len(adapters['youtube'].invocations), int(yt))
+            self.assertEqual(adapters['instagram'].invocations, [])
+            self.assertEqual(adapters['facebook'].invocations, [])
+            if yt:
+                worker.assert_called_once()
+                self.assertIs(worker.call_args.args[1].get('youtube'), adapters['youtube'])
+            else:
+                worker.assert_not_called()
+
+    def test_confirmation_and_configuration_precede_claim(self):
+        job = self.job('yt-confirm')
+        with patch.object(command, 'process_publication_job') as worker:
+            self.invoke(job.pk, confirm=False, error='confirmation_required')
+            for values in ({'YOUTUBE_DELIVERY_ENABLED': 'true'},
+                           {'YOUTUBE_DELIVERY_ENABLED': 'synthetic-secret-invalid'}):
+                with patch.dict('os.environ', values, clear=True):
+                    self.invoke(job.pk, error='configuration')
+            worker.assert_not_called()
+        self.assertFalse(DeliveryAttempt.objects.exists())
+        job.refresh_from_db()
+        self.assertEqual(job.attempt_count, 0)
+
+    def test_real_runtime_adapter_client_worker_with_fake_transport(self):
+        import hashlib
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock
+        from django.test import override_settings
+        from content_engine.delivery.youtube.client import RecordingYouTubeTransport, YouTubeVideo
+        from content_engine.delivery.youtube.oauth import GoogleOAuthTokenResponse
+        from content_engine.delivery.youtube.errors import Phase, YouTubeFailure
+        from content_engine.models import ContentItem
+        from content_engine.services.publications import create_publication_job, schedule_publication_job
+        from tests.safe.test_youtube_foundation import RAW, TOKEN, SECRET, REFRESH, URL
+        forbidden = (TOKEN, SECRET, REFRESH, URL, 'Authorization', repr(RAW), 'raw-Google-body')
+        cases = ((None, None, 'published', DeliveryAttempt.Status.SUCCEEDED),
+                 (YouTubeFailure(Phase.UPLOAD, http_status=429), 'transient',
+                  'retry_wait', DeliveryAttempt.Status.RETRYABLE_FAILURE),
+                 (RuntimeError(' '.join(forbidden)), 'uncertain_delivery',
+                  'failed', DeliveryAttempt.Status.UNCERTAIN))
+        for index, (failure, classification, status, attempt_status) in enumerate(cases):
+            suffix = f'yt-real-{index}'
+            item = self.create_content(ContentItem.ContentType.MATCH_PREVIEW, suffix)
+            render = self.create_video(item, suffix)
+            render.artifact_sha256 = hashlib.sha256(RAW).hexdigest()
+            render.save(update_fields=['artifact_sha256'])
+            job = create_publication_job(content_item=item, artifact=render,
+                                         destination='youtube', placement='short', visibility='private')
+            job = schedule_publication_job(self.approve(job), scheduled_for=NOW)
+            transport = Mock(wraps=RecordingYouTubeTransport())
+            transport.upload.side_effect = failure if isinstance(failure, Exception) else None
+            transport.upload.return_value = failure if isinstance(failure, YouTubeFailure) else YouTubeVideo('AbCdEf123_-')
+            with TemporaryDirectory() as directory, override_settings(BASE_DIR=Path(directory)), \
+                    patch('content_engine.delivery.youtube.http.YouTubeHTTPTransport', return_value=transport), \
+                    patch('content_engine.delivery.youtube.oauth.GoogleOAuthHTTPTransport.refresh',
+                          return_value=GoogleOAuthTokenResponse('synthetic-access-token', 3600)) as refresh, \
+                    patch.object(command, 'process_publication_job', wraps=command.process_publication_job) as worker:
+                path = Path(directory) / render.artifact_path
+                path.parent.mkdir(parents=True)
+                path.write_bytes(RAW)
+                summary = self.invoke(job.pk, error=classification)
+                worker.assert_called_once()
+                self.assertIsInstance(worker.call_args.args[1].get('youtube'), self.runtime.YouTubePlatformAdapter)
+                refresh.assert_called_once()
+                transport.start_session.assert_called_once()
+                transport.upload.assert_called_once()
+                request = transport.upload.call_args.args[1]
+                self.assertEqual(request.video_bytes, RAW)
+                self.assertEqual(request.title, job.title_text)
+                self.assertEqual(request.description, job.caption_text)
+                self.assertEqual(request.privacy_status, 'private')
+                job.refresh_from_db()
+                attempt = DeliveryAttempt.objects.get(publication_job=job)
+                self.assertEqual(job.status, status)
+                self.assertEqual(attempt.status, attempt_status)
+                self.assertIsNone(job.delivery_claim_token)
+                if classification is None:
+                    self.assertEqual(job.external_post_id, 'AbCdEf123_-')
+                    self.assertEqual(summary, dict(job_id=job.pk, outcome='published',
+                                                  final_status='published', external_post_id='AbCdEf123_-'))
+                    self.assertEqual(attempt.provider_status, 'uploaded')
+                for value in forbidden:
+                    self.assertNotIn(value, json.dumps(summary) + attempt.error_message + job.last_error)
+                self.invoke(job.pk, error='job_not_processable')
+                transport.upload.assert_called_once()
+                if classification == 'transient':
+                    self.assertTrue(attempt.retryable)
+                    self.assertEqual(job.next_attempt_at, NOW + timedelta(minutes=5))
+                    transport.upload.return_value = YouTubeVideo('AbCdEf123_-')
+                    with patch.object(command.timezone, 'now', return_value=job.next_attempt_at):
+                        self.invoke(job.pk)
+                    job.refresh_from_db()
+                    self.assertEqual(job.status, 'published')
+                    self.assertEqual(DeliveryAttempt.objects.filter(publication_job=job).count(), 2)
+                else:
+                    self.assertIsNone(job.next_attempt_at)
+                    self.assertFalse(attempt.retryable)
+
+    def test_external_identity_allowlist_is_destination_specific(self):
+        cases = [('youtube', value, valid) for value, valid in (
+            ('AbCdEf123_-', True), ('12345678901', True), ('123', False),
+            ('a' * 10, False), ('a' * 12, False), ('abcdefghij!', False),
+            ('AbCdEf123_-\n', False), ('https://secret.test', False), ('я' * 11, False))]
+        cases += [(destination, value, valid) for destination in ('instagram', 'facebook')
+                  for value, valid in (('123', True), ('9' * 255, True), ('9' * 256, False),
+                                       ('AbCdEf123_-', False))]
+        cases += [('tiktok', '12345678901', False)]
+        for index, (destination, value, valid) in enumerate(cases):
+            placement = {'youtube': 'short', 'tiktok': 'video'}.get(destination, 'reel')
+            _, job = self.schedule_video(f'id-{index}', destination=destination, placement=placement)
+            adapter = self.raising(destination, None)
+            adapter.result = AdapterDeliveryResult(destination=destination, success=True,
+                                                   external_publication_id=value)
+            with patch.object(command, 'build_publication_delivery_registry', return_value=self.registry(adapter)):
+                summary = self.invoke(job.pk, error='configuration' if len(value) > 255 else None)
+            self.assertEqual('external_post_id' in summary, valid)
+            if valid:
+                self.assertEqual(summary['external_post_id'], value)

@@ -273,3 +273,122 @@ class FacebookRuntimeTests(SimpleTestCase):
         self.assertEqual(adapter._client._transport.timeout_seconds, 10)
         self.assertEqual(adapter._delivery_timeout, 300)
         self.assertEqual(adapter._ttl, R2MediaStaging.MAX_TTL)
+
+
+def youtube_environment():
+    return {'YOUTUBE_DELIVERY_ENABLED': 'true',
+            'YOUTUBE_CLIENT_ID': 'synthetic-youtube-client',
+            'YOUTUBE_CLIENT_SECRET': 'synthetic-youtube-secret',
+            'YOUTUBE_REFRESH_TOKEN': 'synthetic-youtube-refresh'}
+
+
+class YouTubeRuntimeTests(SimpleTestCase):
+    assert_no_io = DeliveryRuntimeTests.assert_no_io
+
+    def setUp(self):
+        super().setUp()
+        self.guards = [self.enterContext(patch(target, side_effect=AssertionError('Forbidden IO')))
+                       for target in ('socket.create_connection', 'socket.getaddrinfo',
+                                      'socket.socket.connect', 'socket.socket.connect_ex',
+                                      'socket.socket.sendto', 'http.client.HTTPSConnection',
+                                      'pathlib.Path.read_bytes', 'dotenv.load_dotenv')]
+        self.addCleanup(self.assert_no_io)
+        for target in ('content_engine.delivery.youtube.oauth.GoogleRefreshTokenProvider.get_token',
+                       'content_engine.delivery.youtube.oauth.GoogleOAuthHTTPTransport.refresh',
+                       'content_engine.delivery.youtube.http.YouTubeHTTPTransport._execute'):
+            self.guards.append(self.enterContext(patch(target, side_effect=AssertionError('Forbidden IO'))))
+
+    def test_all_eight_combinations(self):
+        from itertools import product
+        for ig, fb, yt in product((False, True), repeat=3):
+            flags = dict(instagram=ig, facebook=fb, youtube=yt)
+            values = {**facebook_environment(), **youtube_environment(),
+                      **{f'{name.upper()}_DELIVERY_ENABLED': str(flag) for name, flag in flags.items()}}
+            with self.subTest(flags=flags), patch('boto3.client'):
+                registry = runtime.build_publication_delivery_registry(values)
+            self.assertEqual(registry.registered_destinations,
+                             tuple(sorted(name for name, flag in flags.items() if flag)))
+
+    def test_disabled_ignores_missing_credentials_and_invalid_tunables(self):
+        for flag in ('', 'false', 'FALSE', '0', 'no', 'off', ' Off '):
+            with patch.object(runtime, '_build_youtube') as build:
+                registry = runtime.build_publication_delivery_registry({
+                    'YOUTUBE_DELIVERY_ENABLED': flag, 'YOUTUBE_HTTP_TIMEOUT_SECONDS': 'invalid'})
+            self.assertEqual(registry.registered_destinations, ())
+            build.assert_not_called()
+
+    @override_settings(BASE_DIR=Path('/tmp/governed-content-project'))
+    def test_real_youtube_composition_without_r2_or_io(self):
+        from content_engine.delivery.youtube.client import YouTubeClient
+        from content_engine.delivery.youtube.http import YouTubeHTTPTransport
+        from content_engine.delivery.youtube.oauth import GoogleRefreshTokenProvider, GoogleOAuthHTTPTransport
+        for flag in ('true', '1', 'yes', 'on', ' TRUE '):
+            values = {**youtube_environment(), 'YOUTUBE_DELIVERY_ENABLED': flag}
+            with patch.dict('os.environ', values, clear=True), patch.object(runtime, 'R2Config') as config, \
+                    patch.object(runtime, 'R2MediaStaging') as staging, patch('boto3.client') as sdk:
+                adapter = runtime.build_publication_delivery_registry().get('youtube')
+            config.assert_not_called()
+            staging.assert_not_called()
+            sdk.assert_not_called()
+            self.assertIsInstance(adapter, runtime.YouTubePlatformAdapter)
+            self.assertEqual(adapter.capabilities().destination, 'youtube')
+            self.assertEqual(adapter.capabilities().supported_placements, {'short'})
+            self.assertEqual(adapter.capabilities().supported_media_kinds, {'video'})
+            self.assertIsInstance(adapter._client, YouTubeClient)
+            self.assertIsInstance(adapter._client._transport, YouTubeHTTPTransport)
+            provider = adapter._client._tokens
+            self.assertIsInstance(provider, GoogleRefreshTokenProvider)
+            self.assertIsInstance(provider._transport, GoogleOAuthHTTPTransport)
+            self.assertIsNone(provider._cached)
+            self.assertEqual(provider._transport._timeout, 30)
+            self.assertEqual(adapter._client._transport._timeout, 120)
+            self.assertEqual(adapter._delivery_timeout, 600)
+            self.assertIsInstance(adapter._reader, LocalArtifactReader)
+            self.assertEqual(adapter._reader._root, Path('/tmp/governed-content-project'))
+            self.assertIs(adapter._resolver, runtime.resolve_pinned_media)
+            self.assertIs(adapter._monotonic, runtime.monotonic)
+            for obj in (adapter, adapter._client, provider, provider._config, provider._transport):
+                for key in ('YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET', 'YOUTUBE_REFRESH_TOKEN'):
+                    self.assertNotIn(values[key], repr(obj))
+
+    def test_invalid_youtube_config_fails_safely_before_factories(self):
+        invalid = {'YOUTUBE_DELIVERY_ENABLED': ('synthetic-invalid-secret',)}
+        for key in ('YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET', 'YOUTUBE_REFRESH_TOKEN'):
+            invalid[key] = ('', 'synthetic-invalid-secret\n')
+        for key in ('YOUTUBE_OAUTH_HTTP_TIMEOUT_SECONDS', 'YOUTUBE_HTTP_TIMEOUT_SECONDS',
+                    'YOUTUBE_DELIVERY_TIMEOUT_SECONDS'):
+            invalid[key] = ('0', '-1', 'nan', 'inf', '-inf', '', 'synthetic-invalid-secret')
+        invalid['YOUTUBE_DELIVERY_TIMEOUT_SECONDS'] += ('780', '900')
+        invalid['YOUTUBE_HTTP_TIMEOUT_SECONDS'] += ('300', '901')
+        with patch.object(runtime, 'create_live_youtube_token_provider') as provider, \
+                patch.object(runtime, 'create_live_youtube_client') as client:
+            for key, entries in invalid.items():
+                for value in entries:
+                    with self.subTest(key=key, value=value), self.assertRaises(AdapterConfigurationError) as caught:
+                        runtime.build_publication_delivery_registry({**youtube_environment(), key: value})
+                    self.assertNotIn('synthetic-invalid-secret', ''.join(traceback.format_exception(caught.exception)))
+                    self.assertIsNone(caught.exception.__context__)
+            for key in ('YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET', 'YOUTUBE_REFRESH_TOKEN'):
+                values = youtube_environment()
+                del values[key]
+                with self.assertRaises(AdapterConfigurationError):
+                    runtime.build_publication_delivery_registry(values)
+            provider.assert_not_called()
+            client.assert_not_called()
+
+    def test_overrides_and_strict_lease_boundary(self):
+        values = {**youtube_environment(), 'YOUTUBE_OAUTH_HTTP_TIMEOUT_SECONDS': '12.5',
+                  'YOUTUBE_HTTP_TIMEOUT_SECONDS': '100', 'YOUTUBE_DELIVERY_TIMEOUT_SECONDS': '799.5'}
+        adapter = runtime.build_publication_delivery_registry(values).get('youtube')
+        self.assertEqual(adapter._client._tokens._transport._timeout, 12.5)
+        self.assertEqual(adapter._client._transport._timeout, 100)
+        self.assertEqual(adapter._delivery_timeout, 799.5)
+        with self.assertRaises(AdapterConfigurationError):
+            runtime.build_publication_delivery_registry({**values, 'YOUTUBE_DELIVERY_TIMEOUT_SECONDS': '800'})
+
+    @override_settings(BASE_DIR=Path('relative-root'))
+    def test_youtube_relative_root_rejected_before_provider(self):
+        with patch.object(runtime, 'create_live_youtube_token_provider') as provider:
+            with self.assertRaises(AdapterConfigurationError):
+                runtime.build_publication_delivery_registry(youtube_environment())
+            provider.assert_not_called()
