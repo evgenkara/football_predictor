@@ -1,22 +1,63 @@
-# YouTube delivery foundation — YT-001A / YT-001B1
+# YouTube delivery foundation — YT-001A / YT-001B1 / YT-001B
 
-**Foundation only. Runtime disabled. OAuth onboarding not performed. No live upload.**
+**Offline adapter implemented. Runtime disabled. OAuth onboarding not performed. No live upload.**
 
-## YT-001B1: metadata and deadline blockers resolved
+## YT-001B: platform adapter implemented
 
 ```text
-governed title          ✓
-governed visibility     ✓
-package metadata        ✓
-two-phase upload client ✓
-platform adapter        still blocked/not implemented (separate YT-001B task)
-runtime                 ✗
-live OAuth              ✗
+foundation                 ✓
+governed metadata          ✓
+two-phase client           ✓
+platform adapter           ✓
+runtime composition        ✗
+OAuth onboarding           ✗
+live upload                ✗
 ```
 
-The two foundation blockers are resolved. Adapter implementation and runtime
-composition remain separate, explicitly authorized future work. No upload,
-OAuth onboarding or token exchange was performed.
+YT-001B performs no live upload.
+
+```text
+PublicationJob
+→ PublicationPackage
+→ YouTubePlatformAdapter
+→ exact MP4
+→ start resumable session
+→ deadline check
+→ upload exact bytes
+→ YouTube video ID
+```
+
+The explicitly constructed adapter supports only YOUTUBE / SHORT / VIDEO. It
+resolves exactly one `PinnedMedia` with `resolve_pinned_media`, requires an exact
+match with `package.artifact_paths` and MIME `video/mp4`, reads through the
+provider-neutral `LocalArtifactReader`, and verifies the SHA again before upload.
+Tests inject a resolver to avoid database access. No directory discovery,
+transcoding, derivative, staging or R2 is involved; original bytes are unchanged.
+
+Only the governed snapshot supplies `YouTubeRequest`: `package.title` → title,
+`package.caption` → description, `package.visibility` → privacy_status. The typed
+request validates these values; the adapter classifies invalid metadata as
+configuration. There are no title or privacy fallbacks.
+
+The injected client is called once with `start_upload(request)`, then once with
+`finish_upload(prepared)`. The adapter never calls the convenience wrapper.
+A finite positive delivery budget must be strictly below CP-005's worker lease.
+The monotonic deadline is checked before artifact processing, before session
+creation, after session creation and immediately before invoking byte upload.
+Expiry after session creation is transient: finish is never called, no MP4 is
+submitted, and the session is abandoned without cleanup or reconciliation.
+These checks gate submission; they cannot interrupt a synchronous in-flight PUT.
+
+Bounded typed YouTube diagnostics retain configuration/permanent/transient/
+uncertain classifications. Unknown preparation failures become safe configuration
+errors (OS/network failures are transient). Unknown failures during or after the
+finish invocation are conservatively uncertain. Raw exception messages and chains
+are discarded. No retry or second session is created within the adapter.
+
+Success returns the exact validated video ID and `provider_status="uploaded"`,
+without a watch URL or a claim of public visibility. Offline CP-005 finalizer tests
+verify accepted success, retry before bytes, and terminal UNCERTAIN after bytes;
+worker core and runtime registration are unchanged.
 
 ### Governed publication metadata
 
@@ -25,15 +66,15 @@ ContentItem.title
 → snapshotted into PublicationJob.title_text at intent creation
 → immutable after approval
 → PublicationPackage.title
-→ future YouTube title
+→ YouTube title
 
 PublicationJob.visibility
 → PublicationPackage.visibility
-→ future YouTube privacyStatus
+→ YouTube privacyStatus
 
 PublicationJob.caption_text
 → PublicationPackage.caption
-→ future YouTube description
+→ YouTube description
 ```
 
 `create_publication_job(..., title_text=None, visibility=None)` snapshots the
@@ -68,7 +109,7 @@ not applied to production.
 
 ```python
 prepared = client.start_upload(request)  # token + session only; no MP4 submission
-# Future adapter regains control and checks the CP-005 deadline here.
+# Adapter regains control and checks the CP-005 deadline here.
 video = client.finish_upload(prepared)   # one exact MP4 PUT attempt
 ```
 
@@ -84,7 +125,7 @@ performed. `upload_video(request)` remains a start/finish convenience wrapper.
 Abandoning the handle submits no MP4 and creates no publication uncertainty.
 Dropping it releases the client's private payload; the server session may expire
 naturally. No cleanup API, DB persistence or recovery/resume mechanism is added.
-The API provides the deadline boundary; future adapter code must enforce it.
+The adapter enforces the deadline at this API boundary.
 Socket timeout alone is still not a total delivery deadline.
 
 Token/session failures keep their existing configuration/permanent/transient
@@ -93,10 +134,11 @@ have occurred, ambiguous outcomes and unknown upload exceptions remain terminal
 `uncertain_delivery`, with no blind retry. The existing narrower transport proof
 of failure before byte submission retains its transient classification.
 
-The provider package has no ORM imports or publication job logic. The shared
-metadata validator is pure Python. No YouTubePlatformAdapter, runtime registry
-entry, enable flag, staging or transcoding is introduced. Future adapter
-capabilities must use YOUTUBE / SHORT / VIDEO and exact pinned MP4 bytes.
+The client/transport foundation has no ORM imports or publication job logic. The
+shared metadata validator is pure Python. The application-layer adapter reuses
+the existing publication resolver and CP-005 lease constant. It adds no runtime
+registry entry, enable flag, staging or transcoding.
+Its capabilities are YOUTUBE / SHORT / VIDEO with exact pinned MP4 bytes.
 
 ## OAuth boundary
 
@@ -129,7 +171,7 @@ privacy (`private`, `unlisted`, `public`) and nonempty immutable `bytes` with MI
 characters; description is at most 5000 UTF-8 bytes. Invalid control characters
 and angle brackets are rejected. Text is serialized without normalization.
 
-The future adapter must supply persisted metadata and exact pinned MP4 bytes.
+The adapter supplies governed metadata and exact pinned MP4 bytes.
 The foundation never reads files, transcodes, rewrites MP4 metadata, or generates
 media. This implementation uses a whole immutable byte buffer, not a file or
 mutable stream; memory therefore scales with video size. A Short is platform
@@ -186,7 +228,7 @@ records only phases/fingerprints. Neither it nor `RecordingTokenProvider` uses I
 
 ## Offline verification
 
-Run the foundation-only suite or the broader isolated publication regressions:
+Run the database-free foundation/adapter suite or the broader isolated publication regressions:
 
 ```bash
 .venv/bin/python -m tests.safe.run_youtube_foundation
@@ -208,14 +250,22 @@ foundation/blocker runner separately passed 33 overlapping tests. Migration
 autodetection, Django system checks and `git diff --check` passed. The full suite
 was not run.
 
+YT-001B validation: 107 tests passed in the selected metadata, two-phase client,
+foundation, adapter, generic worker and adapter/error subset. The database-free
+runner separately passed 65 overlapping tests, including 26 adapter/metadata
+regressions. Adapter/CP-005 seam tests used no database; persisted generic worker
+and metadata tests used only isolated SQLite `:memory:`. Network and PostgreSQL
+were blocked before setup, and dotenv loading was disabled. No migration files
+or shared implementation code changed. `git diff --check` passed; full suite not run.
+
 ## Before future live onboarding
 
 Current OAuth scopes, API endpoint/version requirements, upload Location format,
 metadata limits, consent/verification requirements and upload behavior must be
 rechecked against official Google/YouTube documentation. No documentation network
 requests were made in this offline task. The future scope must separately authorize
-OAuth onboarding, implement the refresh provider, and add an adapter with exact
-pinning and explicit persisted privacy metadata.
+OAuth onboarding, implement the refresh provider, and compose the adapter in runtime
+with exact pinning and explicit persisted privacy metadata.
 
 No worker policy, runtime registration, Facebook/Instagram adapter behavior, R2
 staging, scheduler, thumbnail, playlist, analytics, captions, live stream,

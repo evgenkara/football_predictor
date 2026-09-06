@@ -1,4 +1,4 @@
-"""Run YT foundation, adapter blockers and generic contracts with IO blocked before setup.
+"""Run YT foundation, adapter acceptance and generic contracts with IO blocked before setup.
 
 Usage: .venv/bin/python -m tests.safe.run_youtube_foundation
 """
@@ -15,7 +15,7 @@ def main():
         guards = [stack.enter_context(patch(target, side_effect=AssertionError("Network/DB forbidden")))
                   for target in (
                       "socket.create_connection", "socket.getaddrinfo", "socket.socket.connect",
-                      "socket.socket.connect_ex",
+                      "socket.socket.connect_ex", "socket.socket.sendto",
                       "django.db.backends.base.base.BaseDatabaseWrapper.ensure_connection",
                   )]
         import django
@@ -24,6 +24,7 @@ def main():
         failures = DiscoverRunner(verbosity=2).run_tests([
             "tests.safe.test_youtube_foundation",
             "tests.safe.test_youtube_adapter",
+            "tests.safe.test_youtube_boundary",
             "tests.safe.test_platform_adapters.AdapterRegistryTests",
             "tests.safe.test_platform_adapters.AdapterErrorContractTests",
         ])
