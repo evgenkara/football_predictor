@@ -408,6 +408,21 @@ class AdapterTests(NoNetworkMixin, SimpleTestCase):
         self.assertEqual(result.metadata, {"staging_cleanup": "deferred"})
         self.assertTrue(result.success)
 
+    def test_adapter_preserves_safe_graph_diagnostics_without_exception_chain(self):
+        package = self.package()
+        rejection = Response(400, {"error": {"code": 100, "error_subcode": 33,
+                             "message": TOKEN + SECRET + SIGNED_URL + "Authorization"}})
+        with self.assertRaises(AdapterPermanentError) as caught:
+            self.adapter(container_response(), status_response(), rejection).publish(package)
+        error = caught.exception
+        self.assertEqual(str(error), "Instagram publishing failed (classification=permanent, "
+                         "http_status=400, code=100, subcode=33, is_transient=false, container_id=101).")
+        self.assertIsNone(error.__context__)
+        self.assertIsNone(error.__cause__)
+        for value in (TOKEN, SECRET, SIGNED_URL, "Authorization"):
+            self.assertNotIn(value, "".join(traceback.format_exception(error)))
+        self.assertFalse(error.retryable)
+
     def test_modified_master_or_reordered_pins_fail_before_http(self):
         package = self.package("carousel")
         adapter = self.adapter()
@@ -471,7 +486,10 @@ class WorkerIntegrationTests(NoNetworkMixin, PublicationFixtureMixin, TestCase):
     def test_http_success_finishes_published_with_real_response_id(self):
         self.run_delivery(container_response("900"), uncertain=False)
 
-    def run_delivery(self, final_response, *, uncertain):
+    def test_confirmed_publish_stays_published_when_revoke_fails(self):
+        self.run_delivery(container_response("900"), uncertain=False, fail_revoke=True)
+
+    def run_delivery(self, final_response, *, uncertain, fail_revoke=False):
         output = BytesIO()
         Image.new("RGB", (10, 10), "blue").save(output, format="PNG")
         master = output.getvalue()
@@ -485,6 +503,7 @@ class WorkerIntegrationTests(NoNetworkMixin, PublicationFixtureMixin, TestCase):
         time = FakeTime()
         events = []
         staging = TrackingStaging(events)
+        staging.fail_revoke = fail_revoke
         factory = HTTPFactory(container_response(), status_response(), final_response)
         reader = Mock(return_value=master)
         adapter = InstagramPlatformAdapter(client=client_for(factory), staging=staging, resolver=resolve_pinned_media,
@@ -511,6 +530,10 @@ class WorkerIntegrationTests(NoNetworkMixin, PublicationFixtureMixin, TestCase):
         else:
             self.assertEqual(job.external_post_id, "900")
             self.assertEqual(job.external_url, "")
+            self.assertEqual(events[-1][0], "revoke")
+            self.assertEqual(attempt.error_message, "")
+            self.assertEqual(job.last_error, "")
+            self.assertFalse(attempt.retryable)
         for secret in (TOKEN, SECRET, SIGNED_URL):
             self.assertNotIn(secret, attempt.error_message + job.last_error)
         repeated = process_publication_job(job.pk, registry, now=NOW + timedelta(days=1))

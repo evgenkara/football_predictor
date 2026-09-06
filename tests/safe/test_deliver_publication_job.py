@@ -19,6 +19,9 @@ from content_engine.delivery.models import AdapterDeliveryResult
 from content_engine.delivery.worker import DELIVERY_RETRY_POLICY, claim_due_publication
 from content_engine.management.commands import deliver_publication_job as command
 from content_engine.models import DeliveryAttempt, PublicationJob
+from content_engine.delivery.instagram.client import Container
+from tests.safe.test_instagram_foundation import TOKEN, SECRET
+from tests.safe.test_instagram_live import HTTPFactory, Response, SIGNED_URL, client_for
 from tests.safe.test_content_publications import NOW
 from tests.safe.test_publication_worker import PublicationWorkerFixtureMixin
 
@@ -209,6 +212,48 @@ class DeliverPublicationJobTests(PublicationWorkerFixtureMixin, TestCase):
             for token in secret.split():
                 self.assertNotIn(token, rendered)
             self.assertIsNone(caught.exception.__context__)
+
+    def test_graph_diagnostics_persist_but_cli_only_reports_classification(self):
+        forbidden = (TOKEN, SECRET, SIGNED_URL, "Authorization", "Bearer",
+                     "synthetic-r2-key", "provider-message-sentinel", "raw-body-sentinel")
+        for transient in (False, True):
+            _, job = self.schedule_video(f'graph-diagnostics-{transient}')
+            payload = {"error": {"code": 100, "error_subcode": 33,
+                       "is_transient": transient, "type": " ".join(forbidden),
+                       "message": " ".join(forbidden)}, "raw": "raw-body-sentinel"}
+            factory = HTTPFactory(Response(400, payload))
+            client = client_for(factory)
+            expected = AdapterTransientError if transient else AdapterPermanentError
+            with self.assertRaises(expected) as caught:
+                client.publish_container(Container("101"))
+            self.assertIsNone(caught.exception.__context__)
+            self.assertIsNone(caught.exception.__cause__)
+            self.adapter.error = caught.exception
+            classification = 'transient' if transient else 'permanent'
+            summary = self.invoke(job.pk, error=classification)
+            self.assertEqual(summary, {
+                'job_id': job.pk, 'outcome': 'retry_scheduled' if transient else 'failed',
+                'final_status': 'retry_wait' if transient else 'failed',
+                'error_classification': classification,
+            })
+            job.refresh_from_db()
+            attempt = DeliveryAttempt.objects.get(publication_job=job)
+            expected_message = (
+                f"Instagram{classification.title()}Error: Instagram publishing failed "
+                f"(classification={classification}, http_status=400, code=100, subcode=33, "
+                f"is_transient={str(transient).lower()}, container_id=101)."
+            )
+            self.assertEqual(attempt.error_message, expected_message)
+            self.assertEqual(job.last_error, f"{classification}: {expected_message}")
+            self.assertEqual(attempt.retryable, transient)
+            rendered = (attempt.error_message + job.last_error + json.dumps(summary)
+                        + ''.join(traceback.format_exception(caught.exception)))
+            for value in (*forbidden, json.dumps(payload)):
+                self.assertNotIn(value, rendered)
+            self.assertEqual(len(factory.requests), 1)
+            if not transient:
+                self.assertIsNone(job.next_attempt_at)
+                self.invoke(job.pk, error='job_not_processable')
 
     def test_success_does_not_echo_untrusted_external_identity(self):
         _, job = self.schedule_video('unsafe-id')

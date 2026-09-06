@@ -130,6 +130,31 @@ class InstagramFoundationTests(NoNetworkMixin, SimpleTestCase):
             self.assertNotIn(TOKEN, repr(value))
             self.assertNotIn(SECRET, repr(value))
 
+    def test_diagnostic_format_uses_only_bounded_typed_fields(self):
+        failure = InstagramFailure(http_status=400, code=100, error_subcode=33,
+                                   container_id="101")
+        self.assertEqual(str(map_failure(failure)),
+                         "Instagram publishing failed (classification=permanent, http_status=400, "
+                         "code=100, subcode=33, is_transient=false, container_id=101).")
+        refreshed = map_failure(replace(failure, operation=FailureOperation.TOKEN_REFRESH,
+                                       is_transient=True))
+        self.assertIn("Instagram token_refresh failed (classification=transient", str(refreshed))
+        self.assertIn("is_transient=true", str(refreshed))
+        for value in (TOKEN, True, -1, 2**31, 1.5, {}, None):
+            with self.subTest(value=value):
+                error = map_failure(InstagramFailure(http_status=value, code=value,
+                                    error_subcode=value, container_id=value, operation=value,
+                                    is_transient=TOKEN, graph_type=value))
+                self.assertEqual(str(error), "Instagram publishing failed "
+                                 "(classification=permanent, is_transient=false).")
+        for identifier in ("1" * 64, "0"):
+            self.assertIn(f"container_id={identifier}",
+                          str(map_failure(replace(failure, container_id=identifier))))
+        for identifier in ("1" * 65, "101\n", "١٠١", "https://invalid.test/?token=sentinel"):
+            self.assertNotIn("container_id=", str(map_failure(replace(failure, container_id=identifier))))
+        bounded = map_failure(InstagramFailure(http_status=0, code=2**31 - 1, error_subcode=0))
+        self.assertIn("http_status=0, code=2147483647, subcode=0", str(bounded))
+
     def test_all_client_operations_are_offline_and_carousel_order_is_preserved(self):
         token = LongLivedToken(TOKEN, NOW)
         transport = RecordingInstagramTransport(refresh_result=token)

@@ -2,7 +2,7 @@
 
 **LIVE-001A is not a live publisher. LIVE-001B contains production-capable code,
 and LIVE-001C2 provides an explicit, default-OFF runtime composition root.
-It has not been executed against Meta.** There is no hosting provider, OAuth UI, token
+The operator has confirmed the first end-to-end live success (see LIVE-001C4 below).** There is no hosting provider, OAuth UI, token
 database, scheduler, model change or migration. CP-005 retains retry authority.
 
 ```text
@@ -312,7 +312,7 @@ Focused tests: `tests.safe.test_r2_staging`; relevant existing contract tests:
 returns a new `PlatformAdapterRegistry`. Call it once per worker process and pass
 that registry to the existing CP-005 worker functions. Construction never starts
 jobs, reads artifact bytes, sends HTTP requests, uploads objects or signs URLs.
-There is no management command or automatic worker activation.
+LIVE-001C3 adds the explicit one-shot command below; there is no automatic worker activation.
 
 `INSTAGRAM_DELIVERY_ENABLED` defaults OFF. Missing, empty, `false`, `0`, `no`,
 `off` return an empty registry even when credentials exist. Only `true`, `1`,
@@ -351,3 +351,88 @@ Focused composition tests: `tests.safe.test_delivery_runtime`. Validation uses
 synthetic configuration, disabled dotenv, blocked sockets/DNS and in-memory SQLite.
 The full suite is unnecessary because worker semantics are unchanged. No live
 smoke test belongs to this milestone; LIVE-001C3 requires separate authorization.
+
+
+## LIVE-001C4: operator runbook and safe diagnostics
+
+The operator confirmed this real end-to-end path before C4; Codex did not repeat
+it or query Meta/R2:
+
+```text
+private R2 → presigned GET → Instagram container → FINISHED
+           → media_publish → PUBLISHED
+```
+
+First live success: `PublicationJob #2`, destination `instagram`, status
+`published`, `external_post_id = 18069957611733868` (not a secret).
+Job #1 correctly ended in permanent failure because `INSTAGRAM_USER_ID` was
+incorrect. This smoke test confirms publishing, not token refresh or every format.
+
+### One-shot operation
+
+Keep credentials outside Git. Never provide `.env` to Codex, attach it to a
+conversation, or commit it. Supply runtime secrets through the operator-managed
+environment. Keep the R2 staging bucket private; only the temporary presigned GET
+allows Instagram to fetch the staged copy. Never log signed URLs or SDK wire data.
+
+Required environment names (no credential values):
+`INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_USER_ID`, `INSTAGRAM_API_VERSION`,
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET_NAME`.
+`INSTAGRAM_APP_SECRET` remains optional. Normal Django deployment settings are
+also required; this command does not provision them.
+
+`INSTAGRAM_DELIVERY_ENABLED` defaults OFF. The one-shot command specifically
+requires `true` (case-insensitive, whitespace ignored), even though the composition
+root accepts other enable spellings. Set it only in the authorized runtime.
+After creating, reviewing, approving and scheduling a governed Instagram intent,
+run once with its explicit due job ID:
+
+```sh
+python manage.py deliver_publication_job <job_id> --confirm-live-delivery
+```
+
+The command does not create an intent or bypass CP-005 claims, due times, retry
+budgets or governance. It emits compact safe JSON; a failed delivery returns a
+nonzero command exit with only the safe classification, not the detailed error.
+
+### Diagnosis and retry decisions
+
+Read `DeliveryAttempt.error_message` / `PublicationJob.last_error` for bounded
+sanitized diagnostics. For example (CP-005 also prefixes the exception class and,
+for `last_error`, classification):
+
+```text
+Instagram publishing failed (classification=permanent, http_status=400, code=100, subcode=33, is_transient=false, container_id=101).
+```
+
+Only the enum operation, fixed classification, bounded integer HTTP status/Graph
+code/subcode, boolean transient flag and validated 1–64 ASCII-digit container ID
+are rendered. Missing numeric fields/container ID are omitted. The flag retains
+existing semantics: only literal boolean true is true; absent/invalid is false.
+Graph messages, raw JSON, arbitrary Graph types, provider exception text/chains,
+headers, URLs and secrets are excluded. Existing historical errors are not rewritten.
+
+- **Permanent:** deterministic input/provider rejection; terminal, no retry.
+- **Configuration:** HTTP 401/403 or Graph auth/permission codes 10/190/200;
+  terminal. Existing precedence is unchanged: after HTTP 401/403, explicit
+  transient/network/408/429/5xx signals take precedence over Graph codes.
+- **Transient:** network, HTTP 408/429/5xx or explicit transient flag, unless
+  publish is ambiguous; CP-005 retains bounded backoff and retry authority.
+- **Uncertain delivery:** publication may already exist. Ambiguous publish takes
+  precedence over other signals; the attempt is `UNCERTAIN`, the job `FAILED`,
+  with no automatic retry. Reconcile the remote outcome before any new intent.
+
+Never manually rerun/reset a FAILED job or an UNCERTAIN attempt. Correct the
+underlying problem and create a new governed publication intent for a new attempt;
+for uncertain outcomes first reconcile to avoid duplicate publication. Do not
+reset Job #1 or rerun the already published Job #2.
+
+### Cleanup after confirmed publication
+
+Confirmed publish triggers revocation of the staged R2 object. A revoke failure
+leaves the confirmed job `PUBLISHED`, preserves its external ID and cannot turn
+success into a retry. The adapter reports `staging_cleanup=deferred` in its result
+metadata; CP-005 does not persist that metadata or include it in CLI output.
+R2 lifecycle expiry/deletion fallback is an operator-owned concern. Presigned URL
+expiry does not delete bytes. Process-local staging bookkeeping cannot recover
+leases after restart; C4 adds no durable lease DB/index or cleanup scheduler.

@@ -58,8 +58,16 @@ class InstagramFailure:
 class _InstagramError:
     def __init__(self, failure: InstagramFailure):
         self.failure = failure
-        diagnostic = f" Container ID: {failure.container_id}." if failure.container_id else ""
-        super().__init__(f"Instagram {failure.operation.value} failed ({self.classification}).{diagnostic}")
+        # Serialize only validated fields, never provider text or the full object.
+        diagnostics = [f"classification={self.classification}"]
+        for label, value in (("http_status", failure.http_status), ("code", failure.code),
+                             ("subcode", failure.error_subcode)):
+            if value is not None:
+                diagnostics.append(f"{label}={value}")
+        diagnostics.append(f"is_transient={str(failure.is_transient).lower()}")
+        if failure.container_id is not None:
+            diagnostics.append(f"container_id={failure.container_id}")
+        super().__init__(f"Instagram {failure.operation.value} failed ({', '.join(diagnostics)}).")
 
 
 class InstagramConfigurationError(_InstagramError, AdapterConfigurationError):
