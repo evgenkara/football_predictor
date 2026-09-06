@@ -2,6 +2,58 @@
 
 **Foundation only. Runtime disabled. OAuth onboarding not performed. No live upload.**
 
+## YT-001B status: blocked on governed metadata
+
+```text
+foundation             ✓
+platform adapter       ✗ (blocked; not implemented)
+runtime composition    ✗
+OAuth onboarding       ✗
+live upload            ✗
+```
+
+YT-001B performs no live upload.
+
+At baseline `8489f1fcdc013b27338db4fffed895c285aedd19`,
+`PublicationJob.Destination.YOUTUBE` and `Placement.REEL` exist, but
+`PublicationPackage` carries only `caption` for publication text. The real
+`build_publication_package()` mapper supplies neither a separate title nor
+governed privacy. `YouTubeConfig` contains only OAuth credentials. Captions may
+contain newlines or exceed the title limit; using a filename, splitting or
+truncating the caption would invent publication semantics. There is no authorized
+source for privacy, and no implicit `public` (or other privacy) default is added.
+
+Per the task's explicit stop condition, no adapter is implemented and no model,
+package schema or runtime is changed. `tests/safe/test_youtube_adapter.py`
+documents this blocker using the real package builder with persistence mocked;
+these are characterization tests, not evidence of adapter acceptance or delivery.
+
+The intended path remains future work:
+
+```text
+PublicationJob
+→ future runtime
+→ YouTubePlatformAdapter
+→ exact pinned MP4 (resolve_pinned_media → LocalArtifactReader)
+→ YouTubeClient
+→ resumable upload
+→ YouTube
+```
+
+Continuation requires an explicitly authorized persisted title/privacy contract
+and its mapping into the governed package. Exact path/SHA verification, direct
+unchanged MP4 bytes, YOUTUBE/VIDEO/REEL capabilities and safe result mapping remain
+unimplemented. No R2, staging, presigned URLs or transcoding is introduced.
+
+The foundation also exposes a single `upload_video(request)` call, without a
+deadline hook between token acquisition, session creation and byte upload. Its
+socket timeout is not a total delivery deadline. A future adapter must resolve
+that boundary to enforce CP-005's delivery budget without accessing private
+client internals. Foundation upload-phase transient errors must be treated
+conservatively when the consumed session cannot survive worker attempts;
+ambiguous uploads must remain terminal uncertain, with no blind session retry.
+No worker policy, client API or durable session persistence is changed here.
+
 ```text
 PublicationPackage
       ↓

@@ -1,4 +1,4 @@
-"""Run only YT foundation and generic error contracts with IO blocked before setup.
+"""Run YT foundation, adapter blockers and generic contracts with IO blocked before setup.
 
 Usage: .venv/bin/python -m tests.safe.run_youtube_foundation
 """
@@ -23,6 +23,8 @@ def main():
         from django.test.runner import DiscoverRunner
         failures = DiscoverRunner(verbosity=2).run_tests([
             "tests.safe.test_youtube_foundation",
+            "tests.safe.test_youtube_adapter",
+            "tests.safe.test_platform_adapters.AdapterRegistryTests",
             "tests.safe.test_platform_adapters.AdapterErrorContractTests",
         ])
         for guard in guards:
