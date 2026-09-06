@@ -1,14 +1,15 @@
-# YouTube delivery foundation — YT-001A / YT-001B1 / YT-001B
+# YouTube delivery foundation — YT-001A / YT-001B1 / YT-001B / YT-001C1
 
-**Offline adapter implemented. Runtime disabled. OAuth onboarding not performed. No live upload.**
+**Offline-tested adapter and production OAuth refresh provider implemented. Runtime disabled. OAuth onboarding not performed. No live upload.**
 
 ## YT-001B: platform adapter implemented
 
 ```text
 foundation                 ✓
 governed metadata          ✓
-two-phase client           ✓
+two-phase upload client    ✓
 platform adapter           ✓
+OAuth refresh provider     ✓
 runtime composition        ✗
 OAuth onboarding           ✗
 live upload                ✗
@@ -150,14 +151,63 @@ No dotenv access, account/channel ID, API key, or database credential storage is
 introduced. The factory validates config but does not retain or send credentials;
 the future composition root must configure and inject its `TokenProvider`.
 
-`TokenProvider.get_token()` returns a short-lived `OAuthToken` with absolute Unix
-expiry, or a bounded `YouTubeFailure` for the TOKEN phase. It represents a future
-offline/refreshable OAuth flow. The provider must obtain a fresh token before
-upload; tokens with less than 30 seconds remaining are rejected locally. There
-is no onboarding, token acquisition/exchange implementation, token scheduler,
-or token persistence here. Refresh rejection maps to configuration; refresh
-network/5xx maps to transient, never uncertain delivery. Recording tokens are
-fixed synthetic values with no authorization capability.
+### YT-001C1: explicit refresh-token provider
+
+`create_live_youtube_token_provider(config, timeout_seconds=10)` validates the
+existing `YouTubeConfig` and constructs `GoogleRefreshTokenProvider` with
+`GoogleOAuthHTTPTransport`. Import, construction and factory execution perform no
+network requests or environment reads. Runtime composition must explicitly inject
+this provider in YT-001C2; registration and enable flags remain absent.
+
+Only `get_token()` can initiate refresh. The transport sends exactly one
+`POST https://oauth2.googleapis.com/token` with
+`Content-Type: application/x-www-form-urlencoded` and these body fields:
+`client_id`, `client_secret`, `refresh_token`, `grant_type=refresh_token`.
+Credentials never enter the URL/query; no Authorization header is sent.
+Verified TLS, a finite positive explicit socket timeout, disabled wire debug,
+no redirects/retries/environment proxies, a 64 KiB response limit, JSON object
+validation and connection cleanup apply. The socket timeout is not a total
+wall-clock deadline.
+
+A successful response must contain a contract-valid `access_token`, exact
+`token_type="Bearer"`, and integer `expires_in` between 31 and 2147483647 seconds.
+Unknown fields are ignored. The provider creates `OAuthToken` with absolute Unix
+expiry `clock() + expires_in` when processing the response, then validates it
+through the existing token contract. The injectable clock defaults to `time.time`.
+The access token lives only in process memory. Calls reuse the same token object
+while more than 30 seconds remain, matching `OAuthToken.validate()`. Near-expired
+or expired tokens are discarded and refreshed once per call. A lock serializes
+cache access and refresh, so concurrent successful callers share the fresh token.
+Failure never returns a stale token or triggers an internal retry. A later
+explicit call may try again. There is no scheduler or token persistence; the saved
+refresh token remains the source credential.
+
+`get_token()` returns `OAuthToken` or a bounded `YouTubeFailure`, preserving the
+existing client's error mapping. Every failure has `Phase.TOKEN` and
+`ambiguous=False`. HTTP 400 with structured `invalid_grant`, `invalid_client` or
+`unauthorized_client`, and all 401/403 responses map to configuration. Network
+failures, 408/429/5xx, malformed/unavailable responses, invalid success payloads
+and redirects map to transient. Malformed/unavailable responses use the existing
+`network=True` availability indicator; no raw diagnostic is retained. Other
+structured OAuth 4xx rejections map to permanent. TOKEN failures never imply
+uncertain delivery because session creation and video upload have not started.
+
+Provider, transport and token-result reprs are redacted. Bodies, headers,
+credentials and Google `error_description` never enter public errors, logs or
+exception chains. Recording tokens remain synthetic and cannot authorize requests.
+
+Future onboarding must obtain consent with:
+
+```text
+scope:
+https://www.googleapis.com/auth/youtube.upload
+
+offline access:
+required to obtain refresh token
+```
+
+Browser authorization, authorization-code exchange, Google Cloud configuration,
+real token requests and live uploads are outside this implementation.
 
 Config, token and upload session reprs are redacted. Upload HTTP only receives the
 access token and places it in the Authorization Bearer header. Client secrets and
@@ -228,7 +278,7 @@ records only phases/fingerprints. Neither it nor `RecordingTokenProvider` uses I
 
 ## Offline verification
 
-Run the database-free foundation/adapter suite or the broader isolated publication regressions:
+Run the database-free foundation/OAuth provider/adapter suite or the broader isolated publication regressions:
 
 ```bash
 .venv/bin/python -m tests.safe.run_youtube_foundation
@@ -258,13 +308,20 @@ and metadata tests used only isolated SQLite `:memory:`. Network and PostgreSQL
 were blocked before setup, and dotenv loading was disabled. No migration files
 or shared implementation code changed. `git diff --check` passed; full suite not run.
 
+YT-001C1 validation: the database-free foundation runner passed 103 tests,
+including 38 OAuth provider tests, foundation, adapter/boundary regressions and
+generic registry/error contracts. Network and database guards were never called;
+database setup was skipped. Dotenv loading was disabled. Only synthetic credentials
+and mocked HTTPS responses were used. System checks and `git diff --check` passed.
+The full suite was not run. No runtime registration or live token request occurred.
+
 ## Before future live onboarding
 
 Current OAuth scopes, API endpoint/version requirements, upload Location format,
 metadata limits, consent/verification requirements and upload behavior must be
 rechecked against official Google/YouTube documentation. No documentation network
 requests were made in this offline task. The future scope must separately authorize
-OAuth onboarding, implement the refresh provider, and compose the adapter in runtime
+OAuth onboarding and compose the adapter with the refresh provider in runtime
 with exact pinning and explicit persisted privacy metadata.
 
 No worker policy, runtime registration, Facebook/Instagram adapter behavior, R2

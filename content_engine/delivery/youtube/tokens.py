@@ -1,4 +1,4 @@
-"""Refreshable OAuth seam only. No onboarding, exchange, scheduler or disk writes."""
+"""OAuth token contract; acquisition lives in the explicit oauth provider module."""
 import re
 from dataclasses import dataclass
 from typing import Protocol
@@ -28,7 +28,7 @@ class TokenProvider(Protocol):
 
         Rejected refresh credentials: configuration=True. Network/5xx: transient.
         Implementations must never expose raw exceptions, OAuth bodies or secrets.
-        Token acquisition is deliberately outside this foundation.
+        The production refresh implementation is explicitly constructed in oauth.
         """
 
 

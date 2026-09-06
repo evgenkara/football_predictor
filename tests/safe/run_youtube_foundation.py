@@ -23,6 +23,7 @@ def main():
         from django.test.runner import DiscoverRunner
         failures = DiscoverRunner(verbosity=2).run_tests([
             "tests.safe.test_youtube_foundation",
+            "tests.safe.test_youtube_oauth",
             "tests.safe.test_youtube_adapter",
             "tests.safe.test_youtube_boundary",
             "tests.safe.test_platform_adapters.AdapterRegistryTests",

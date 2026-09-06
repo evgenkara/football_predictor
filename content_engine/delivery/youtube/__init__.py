@@ -5,9 +5,11 @@ from .client import (
 )
 from .config import YouTubeConfig
 from .tokens import OAuthToken, RecordingTokenProvider, TokenProvider
+from .oauth import GoogleOAuthHTTPTransport, GoogleRefreshTokenProvider, create_live_youtube_token_provider
 
 __all__ = [
     "RecordingYouTubeTransport", "YouTubeClient", "YouTubeRequest", "YouTubeTransport",
     "YouTubePreparedUpload", "YouTubeUploadSession", "YouTubeVideo", "create_live_youtube_client", "YouTubeConfig",
     "OAuthToken", "RecordingTokenProvider", "TokenProvider",
+    "GoogleOAuthHTTPTransport", "GoogleRefreshTokenProvider", "create_live_youtube_token_provider",
 ]
