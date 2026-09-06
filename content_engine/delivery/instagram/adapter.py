@@ -2,10 +2,10 @@
 
 import math
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Callable
 
 from content_engine.delivery.adapters import validate_adapter_package
+from content_engine.delivery.artifacts import LocalArtifactReader  # Public compatibility import.
 from content_engine.delivery.errors import (
     AdapterCapabilityError, AdapterConfigurationError, AdapterError,
     AdapterPermanentError, AdapterTransientError, AdapterUncertainError,
@@ -21,26 +21,6 @@ from content_engine.services.publications import PublicationPackage
 from .client import InstagramClient
 from .errors import InstagramFailure, map_failure
 from .readiness import PollingPolicy, wait_until_ready
-
-
-class LocalArtifactReader:
-    """Read only below an explicitly supplied artifact root and verify CP-001 hash."""
-
-    def __init__(self, root: Path):
-        self._root = Path(root).resolve()
-
-    def __call__(self, pin: PinnedMedia) -> bytes:
-        content = None
-        try:
-            path = (self._root / pin.artifact_path).resolve()
-            if path.is_relative_to(self._root):
-                content = path.read_bytes()
-        except OSError:
-            pass
-        if content is None:
-            raise AdapterPermanentError("Pinned artifact is unavailable within its governed root.")
-        pin.verify(content)
-        return content
 
 
 class InstagramPlatformAdapter:

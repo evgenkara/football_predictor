@@ -1,27 +1,69 @@
-# FB-001A — Facebook Page delivery foundation
-
-**foundation only · runtime disabled · no live publication**
+# FB-001A / FB-001B — Facebook Page delivery foundation and adapter
 
 ```text
-PublicationPackage
-      ↓
-future FacebookPlatformAdapter
-      ↓
-existing R2MediaStaging
-      ↓
-presigned HTTPS media
-      ↓
-FacebookClient
-      ↓
-Meta Graph API
-      ↓
-Facebook Page
+foundation ✓
+platform adapter ✓
+runtime registration ✗
+live authorization ✗
+live publication ✗
 ```
 
-Only the provider foundation exists here. No registry entry, worker changes,
-adapter, R2 calls, storage, migrations, OAuth or token acquisition are included.
-FB-001B can use PNG master → existing JPEG derivative → existing R2MediaStaging
-→ `FacebookClient.publish_image(image_url=..., caption=...)`.
+**FB-001B does not make Facebook live.** No registry entry, runtime flag, worker
+change, credentials, migration or live request is included.
+
+Future authorized flow:
+
+```text
+PublicationJob
+→ CP-005
+→ FacebookPlatformAdapter
+→ JPEG transport
+→ R2MediaStaging
+→ graph.facebook.com
+→ Facebook Page
+```
+
+## Offline platform adapter
+
+`content_engine.delivery.facebook.adapter.FacebookPlatformAdapter` implements the
+existing `PlatformAdapter` protocol and declares only FACEBOOK / FEED /
+SINGLE_IMAGE. Other destinations, placements and media kinds fail before IO.
+
+The adapter accepts the authoritative `PublicationPackage`; its default resolver
+is the existing `resolve_pinned_media`, which revalidates against the persisted
+job. Tests can inject a deterministic resolver. Exactly one pin must match the
+package path, and source bytes must match its SHA-256 before staging. There is no
+filename discovery or fallback. `LocalArtifactReader` now lives in the shared
+`content_engine.delivery.artifacts` module; the Instagram adapter retains its
+public compatibility import and unchanged reader behavior.
+
+PNG masters use the existing in-memory `create_jpeg_derivative` with the unchanged
+`instagram-jpeg-v1` policy. JPEG pins pass their verified original bytes through
+without conversion. No master or derivative is written by the adapter. The
+current persisted graphic resolver emits PNG pins; JPEG transport support does
+not extend the existing publication model or artifact schema.
+
+`MediaStaging` is injected; the adapter does not import or construct R2. Staging
+must preserve source, transport identity, transport SHA and media type, supply a
+public HTTPS URL, and retain more than the full delivery budget at validation.
+The caller explicitly supplies a finite positive delivery timeout strictly below
+`DELIVERY_LEASE_DURATION`; staging TTL must exceed it. Deadlines are checked
+before staging and before the single `publish_image` invocation. As with the
+Instagram adapter, deadline checks do not interrupt blocking dependencies: future
+runtime wiring must bound staging/client IO within that budget. No polling occurs.
+
+The persisted caption is passed unchanged. A strictly valid `FacebookPost.id`
+becomes the stable external publication ID with status `published`; no external
+URL is inferred. Confirmed success attempts revoke and returns
+`staging_cleanup=complete|deferred`; cleanup failure cannot undo publication.
+Permanent/configuration/capability failures revoke any returned staging lease.
+Transient and uncertain failures retain staging until TTL, following the existing
+Instagram precedent; uncertain delivery is never automatically retried.
+
+Typed Facebook failures retain only their existing sanitized diagnostics.
+Untrusted dependency errors before publish retain safe taxonomy (unknown errors
+are permanent); after publish invocation they become uncertain. Raw exception
+text and chaining are discarded.
 
 ## Configuration and operator onboarding
 
@@ -102,8 +144,11 @@ neither retries nor reconciliation nor runtime activation.
 
 ## Offline validation
 
-Focused tests: `tests.safe.test_facebook_foundation`, using Django SimpleTestCase
-(no database). Run under `config.settings_test` with `dotenv.load_dotenv` patched
+Focused tests: `tests.safe.test_facebook_foundation` and
+`tests.safe.test_facebook_adapter`. Foundation and adapter unit cases use
+SimpleTestCase (no database); the authoritative resolver integration case uses
+only in-memory SQLite. Generic adapter and Instagram regression modules also use
+isolated SQLite where required. Run under `config.settings_test` with `dotenv.load_dotenv` patched
 out **before Django setup**, and socket connection/DNS/send entry points blocked
 before imports. All HTTP responses and credentials are synthetic. Do not invoke
 production settings, collectors, or the full suite for this task.
@@ -124,6 +169,10 @@ with ExitStack() as stack:
     os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings_test'
     from django.core.management import execute_from_command_line
     execute_from_command_line(['manage.py', 'test', 'tests.safe.test_facebook_foundation',
+                               'tests.safe.test_facebook_adapter',
+                               'tests.safe.test_platform_adapters',
+                               'tests.safe.test_instagram_foundation',
+                               'tests.safe.test_instagram_live',
                                '--settings=config.settings_test', '--verbosity=2'])
 PY
 ```
