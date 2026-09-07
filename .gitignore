@@ -55,3 +55,6 @@ artifacts/content/graphics/
 # Old local SQLite database.
 # Our real database is PostgreSQL.
 db.sqlite3
+
+# Generated research datasets (existing tracked legacy CSVs remain tracked)
+/datasets/
