@@ -255,6 +255,33 @@ def period_report(frame, interval):
             "rows": len(frame), "support": distribution(frame.target_result)}
 
 
+def fit_probabilities(train, validation, features, name, progress=None):
+    """Shared exact ML-003B TRAIN-only pipeline; one fit and validation prediction."""
+    y_train = train.target_result.to_numpy()
+    pipeline = make_pipeline()
+    if progress:
+        progress(f"Fitting {name}: {len(features)} features, TRAIN only")
+    with threadpool_limits(limits=1), warnings.catch_warnings():
+        warnings.simplefilter("error", ConvergenceWarning)
+        fit_start = perf_counter()
+        try:
+            pipeline.fit(train[list(features)], y_train)
+        except ConvergenceWarning as exc:
+            raise ValueError(f"{name} did not converge under fixed protocol; no tuning performed") from exc
+        fit_seconds = perf_counter() - fit_start
+        evaluation_start = perf_counter()
+        p = ordered_probabilities(pipeline.predict_proba(validation[list(features)]),
+                                  pipeline.named_steps["classifier"].classes_)
+    return pipeline, p, fit_seconds, evaluation_start
+
+
+def history_masks(validation):
+    """Exact ML-002/003B history definition; no audit-specific criterion."""
+    cold = ((validation.home_prior_matches < 5) | (validation.away_prior_matches < 5)).to_numpy()
+    return {"all_rows": np.ones(len(validation), dtype=bool),
+            "mature_history": ~cold, "cold_limited_history": cold}
+
+
 def evaluate(dataset, *, train_from, train_to, validation_from, validation_to, progress=None):
     started = perf_counter()
     intervals = date_intervals(train_from, train_to, validation_from, validation_to)
@@ -278,36 +305,22 @@ def evaluate(dataset, *, train_from, train_to, validation_from, validation_to, p
     }
     calibration, probabilities = {}, {}
     for name, features in (("elo_logistic", elo), ("core_logistic", core)):
-        pipeline = make_pipeline()
-        if progress:
-            progress(f"Fitting {name}: {len(features)} features, TRAIN only")
-        with threadpool_limits(limits=1), warnings.catch_warnings():
-            warnings.simplefilter("error", ConvergenceWarning)
-            fit_start = perf_counter()
-            try:
-                pipeline.fit(train[list(features)], y_train)
-            except ConvergenceWarning as exc:
-                raise ValueError(f"{name} did not converge under fixed protocol; no tuning performed") from exc
-            fit_seconds = perf_counter() - fit_start
-            evaluation_start = perf_counter()
-            p = ordered_probabilities(pipeline.predict_proba(validation[list(features)]),
-                                      pipeline.named_steps["classifier"].classes_)
-            models[name] = {
-                "name": "logistic_core_v1" if name == "core_logistic" else "logistic_elo_v1",
-                "methodology_version": METHODOLOGY_VERSION,
-                "features": list(features), "feature_count": len(features),
-                "parameters": dict(LOGISTIC_PARAMETERS),
-                "iterations": pipeline.named_steps["classifier"].n_iter_.tolist(),
-                **probability_metrics(y_valid, p),
-                "fit_seconds": fit_seconds,
-            }
-            calibration[name] = calibration_diagnostics(y_valid, p)
-            models[name]["evaluation_seconds"] = perf_counter() - evaluation_start
-            probabilities[name] = p
-    cold = ((validation.home_prior_matches < 5) | (validation.away_prior_matches < 5)).to_numpy()
+        pipeline, p, fit_seconds, evaluation_start = fit_probabilities(
+            train, validation, features, name, progress)
+        models[name] = {
+            "name": "logistic_core_v1" if name == "core_logistic" else "logistic_elo_v1",
+            "methodology_version": METHODOLOGY_VERSION,
+            "features": list(features), "feature_count": len(features),
+            "parameters": dict(LOGISTIC_PARAMETERS),
+            "iterations": pipeline.named_steps["classifier"].n_iter_.tolist(),
+            **probability_metrics(y_valid, p),
+            "fit_seconds": fit_seconds,
+        }
+        calibration[name] = calibration_diagnostics(y_valid, p)
+        models[name]["evaluation_seconds"] = perf_counter() - evaluation_start
+        probabilities[name] = p
     segments = {}
-    for name, mask in (("all_rows", np.ones(len(validation), dtype=bool)),
-                       ("mature_history", ~cold), ("cold_limited_history", cold)):
+    for name, mask in history_masks(validation).items():
         segments[name] = {"rows": int(mask.sum()), "models": {
             model: probability_metrics(y_valid[mask], p[mask]) if mask.any() else None
             for model, p in probabilities.items()
