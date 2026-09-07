@@ -1,4 +1,4 @@
-# ML-001 — Global training data readiness
+# ML-001 / ML-001A — Global training data readiness
 
 The audit reads the API-Football archive through canonical mappings:
 
@@ -23,23 +23,65 @@ From the production repository, with its normal Python environment:
 python manage.py audit_training_readiness
 ```
 
-Default output includes overall status/integrity, raw coverage, normalization,
-all 18 paired normalized fields, tiers, UTC calendar years, top 10 competitions
-and top 10 competition-season combinations, static compatibility findings and
-section elapsed times. `--json` emits the same report as valid JSON on stdout.
-`--by-competition` expands the competition-season list to at most 100 combinations;
-`seasons_truncated` explicitly reports omitted combinations. `--top 1..100`
-controls the tournament list and the default combination limit. Canonical IDs
-are primary; API-Football season identity is the stored `league_id:season_year`
-external mapping, not a SofaScore ID. Missing external mappings appear as null.
-No full dataset, feature builder, provider client or model is invoked.
+Default output includes linked/finished counts, integrity anomalies, CORE/STATS/XG,
+raw coverage, normalization statuses/attempts and safe error signatures, UTC
+calendar years, static compatibility findings, and at most 20 top tournaments.
+There is **no tournament-season matrix, detailed field coverage, distinct-team
+union, mapping multiplicity grouping, or history sample in the default run**.
+
+| Section key | Default | Failure policy |
+| --- | --- | --- |
+| `summary` | Yes: universe, status counts, data anomalies | Essential |
+| `tiers` | Yes: CORE, STATS, XG | Essential |
+| `raw` | Yes: raw coverage and normalization | Essential |
+| `yearly` | Yes: UTC yearly coverage | Essential |
+| `compatibility` | Yes: static code review, no DB queries | Essential |
+| `competitions` | Yes: top 20 tournaments | Optional on timeout |
+| `normalized` | Only `--field-coverage`: all 18 field pairs | Optional on timeout |
+| `details` | Only `--details`: distinct identities and mapping multiplicity | Optional on timeout |
+| `history` | Only `--history-sample N`, 1..200 | Optional on timeout |
+
+`--by-competition` additionally enables a competition-season breakdown capped
+at 100 rows, with `seasons_truncated` indicating omitted rows; it is deliberately
+not an unbounded full export. `--top 1..100` controls top tournaments only
+(default 20). Canonical IDs are primary; API-Football season identity is the
+stored `league_id:season_year` mapping. Missing mappings appear as null.
+No dataset, feature builder, provider client or model is invoked.
+
+Human mode flushes progress before every section and named SELECT, then reports
+`OK` with elapsed seconds or a safe failure diagnostic. `sections` includes
+status, essential flag, elapsed seconds, and per-query names/statuses/timings.
+A failing query also has `query_number`, `query_name`, SQLSTATE (if available),
+and a whitelisted database exception class. No SQL, DSN, credentials, exception
+body or provider JSON is printed. A failure during transaction setup has no
+query number (human output uses 0).
+
+`--json` emits one JSON object on stdout, including on essential section failure;
+progress is suppressed. A fatal command error is emitted by Django on stderr
+with a nonzero exit code. Do not merge stderr into stdout when parsing JSON.
+
+Section statuses are `ok`, `disabled`, `skipped_timeout`, or `failed`. A disabled
+or failed section has no data payload: missing data is never represented as zero.
+An optional timeout yields overall `status: partial` and exit code 0, preserves
+completed core results, rolls back that section and continues. Human diagnostics
+spell this `SKIPPED_TIMEOUT`. Essential failures and **all non-timeout DB errors**
+are fatal (`status: failed`), with completed sections still reported. Downstream
+consumers must inspect section status as well as the command exit code.
+
+For `SKIPPED_TIMEOUT`, use the completed essential counts and compatibility
+verdict; treat the skipped detail as unknown. Record its section/query name,
+SQLSTATE and elapsed time. Review database load and that query's plan in a
+separately authorized DBA session before retrying optional flags. Do not raise
+timeouts or infer readiness from missing coverage. Essential failure means the
+audit is incomplete and cannot support a global readiness conclusion.
 
 ## Scope and denominators
 
 * Universe: canonical matches with at least one API-Football ExternalMatchId.
   `EXISTS` prevents multiple external IDs from multiplying counts. Mapping rows,
   canonical matches with several API IDs, and repeated external-ID groups are
-  reported separately. Only `(provider, external_id)` is unique for match links;
+  reported under optional `details`. Duplicate external-ID groups are reported
+  as schema-guaranteed zero without a redundant scan. Only `(provider, external_id)` is unique for match links;
   several API fixture IDs can legitimately or incorrectly point at one match.
 * Status counts use current canonical status. Finished scored means `finished`
   with both non-null scores; includes AET/PEN normalized to finished. The audit
@@ -144,12 +186,60 @@ Separate sections can observe concurrent backfill changes; small differences
 between sections are possible and explicitly reported. SQLite test runs use
 the same SELECT logic without PostgreSQL-only SET commands.
 
-Production query plans and runtime have **not** been measured. Even aggregate
-scans can consume I/O; a timeout deliberately fails the command with no partial
-success report and a sanitized error. Do not blindly raise budgets or create
-indexes. Review load/query plans separately if the operator run cannot finish.
-The default does not run the optional history query. No production `.env` or
-PostgreSQL was accessed during implementation.
+The operator's ML-001 PostgreSQL dry run (~1.09M linked matches) exceeded the
+safe budget, but the old command did not identify the failing query. ML-001A
+cannot retrospectively attribute that failure. Production PostgreSQL was not
+accessed during hardening; performance at that scale remains to be measured.
+
+Timeouts remain **15 seconds per statement, 1 second for locks, 120 seconds
+before starting another SELECT**; an in-flight statement may add up to 15 seconds.
+SQLSTATE `57014` is classified as `timeout` (PostgreSQL also uses this for other
+query cancellations), `55P03` as `lock_timeout` (also lock-not-available), and the
+application guard as `total_budget`. Other database errors are never skipped.
+Each section owns a separate transaction, with `SET LOCAL` settings discarded
+on commit/rollback, including failed optional sections. Existing PostgreSQL
+atomic blocks and manually disabled autocommit are rejected before queries: otherwise local settings/locks could
+survive until the caller's outer commit. There is no audit-wide transaction or
+global/session timeout mutation. SELECT takes ordinary access-share locks; it
+does not take row-write locks or block ordinary collector DML, though DDL and
+I/O contention remain possible. SQLite tests mock PostgreSQL timeout behavior.
+
+### Query review and production scale philosophy
+
+Every ORM query in `predictions/services/readiness.py` was inspected. Query names
+below are emitted before execution and recorded with timings; they identify the
+exact aggregate that exhausted a budget without exposing its SQL.
+
+| Section / queries | Review and changes |
+| --- | --- |
+| `summary`: `status_counts`, `universe_and_anomalies` | Two scans; universe/finished totals and all integrity counters share one conditional aggregate. Removed separate totals scan. Status projection is grouped, not a match-row materialization. |
+| `tiers`: `core_stats_xg` | One conditional aggregate for all tiers; reuses summary denominator. Provider-filtered raw/stat joins have at most one row per match by existing `(match, provider, data_type)` / `(match, provider)` uniqueness. No `DISTINCT` or external-ID join multiplication. |
+| `raw`: `raw_type_counts`, `normalization_status_and_attempts`, `safe_error_signatures` | Provider-scoped raw rows use a direct external-match-ID semijoin, avoiding a nested Match universe scan. Removed `COUNT(DISTINCT match_id)` because each data type is unique per provider/match. Statuses and attempts now share one aggregate. Error signatures are whitelisted SQL CASE, capped at ten; JSON is never inspected. |
+| `yearly`: `yearly_coverage` | One grouped query, bounded by PostgreSQL calendar-year domain, ordered by UTC year. Same unique joins; no Python match materialization. |
+| `competitions`: `top_tournaments`, optional `competition_seasons`, `tournament_mappings`, `season_mappings` | Top 20 (configurable to 100); matrix not queried by default. Optional matrix reads 101 aggregate rows to detect truncation, returns 100. Mapping projections are restricted to those IDs. Empty ID lists do not issue SQL. LIMIT bounds output/sort result, **not the input scan/grouping cost**, so this section may time out and is optional. |
+| `normalized`: `all_field_pairs`, `provider_rows`, `linked_rows` | ML-001 already used one aggregate for all 54 home/away/both counters, not 54 scans. Retained it behind `--field-coverage`, removed denominator recount and repeated universe subquery (scored filtering now uses the match FK); two ancillary row-count queries remain optional. No JSON inspection. |
+| `details`: `scored_details`, `distinct_teams`, `mapping_rows`, `mapping_multiplicity` | Existing single-table DISTINCT aggregates, home/away UNION and mapping HAVING grouping moved out of default. The unique external-ID duplicate scan is removed. These queries can scan many rows and are optional. |
+| `history`: `sample_targets`, `prior_history_thresholds` | At most 200 target IDs and bounded scalar results. Eight correlated EXISTS/OFFSET probes per sampled target only. No global self-join. Disabled method is not called by run(). |
+
+Provider-scoped base querysets explicitly clear ordering. The canonical universe
+retains `EXISTS` on ExternalMatchId to avoid counting multiple API IDs twice;
+PostgreSQL may implement this as a semijoin, but no claim about its actual plan
+is made without EXPLAIN. Raw/stat base querysets use provider-scoped ID
+subqueries without redundant DISTINCT. Default denominators are cached from
+summary, with possible concurrent-backfill drift documented above. The populated
+SQLite fixture now executes nine SELECTs by default; optional field coverage
+executes three, independent of field count. No unbounded match/raw queryset is
+converted to Python objects.
+
+No new index is asserted necessary without production query-plan evidence.
+**RECOMMENDED INDEX FOR FUTURE REVIEW (conditional, not created):**
+`football_externalmatchid(provider, match_id)` if the universe/semijoin probes
+are the bottleneck. Existing indexes cover `(provider, external_id)` and the
+single-column match FK, but not this provider/match pair. A composite index
+could support provider-scoped ID projection and existence probes with fewer
+heap reads. Review actual plans, selectivity, storage and collector write cost
+before separately authorizing it. Existing raw/stat unique indexes already
+support the filtered joins; no additional raw/stat index is recommended here.
 
 ## Isolated verification
 

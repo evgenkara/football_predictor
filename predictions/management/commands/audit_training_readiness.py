@@ -4,7 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import DatabaseError
 
-from predictions.services.readiness import TrainingReadinessAudit
+from predictions.services.readiness import AuditFailure, TrainingReadinessAudit
 
 
 class Command(BaseCommand):
@@ -16,13 +16,38 @@ class Command(BaseCommand):
         parser.add_argument("--json", action="store_true", help="Machine-readable report on stdout")
         parser.add_argument("--by-competition", action="store_true", help="Expand competition-season report to at most 100 rows")
         parser.add_argument("--history-sample", type=int, default=0, help="Optional latest-N history estimate, 0..200 (default disabled)")
-        parser.add_argument("--top", type=int, default=10, help="Top competitions, 1..100 (default 10)")
+        parser.add_argument("--top", type=int, default=20, help="Top competitions, 1..100 (default 20)")
+
+        parser.add_argument("--field-coverage", action="store_true", help="Optional coverage of all 18 normalized field pairs")
+        parser.add_argument("--details", action="store_true", help="Optional distinct team/season counts and mapping multiplicity")
 
     def handle(self, *args, **options):
+        def progress(event, name, metadata):
+            if options["json"]:
+                return
+            if event == "start":
+                self.stdout.write(f"[{metadata['index']}/{metadata['total']}] {name}...")
+            elif event == "query":
+                self.stdout.write(f"  Query {metadata['query_number']}: {metadata['query_name']}...")
+            elif metadata["status"] == "ok":
+                self.stdout.write(f"OK — {metadata['elapsed_seconds']:.2f}s")
+            else:
+                self.stdout.write(
+                    f"{metadata['status'].upper()} — {metadata['classification']}\n"
+                    f"Section: {name}\nSQLSTATE: {metadata['sqlstate'] or 'unavailable'}\n"
+                    f"Exception: {metadata['exception_class']}\n"
+                    f"Query: {metadata.get('query_number', 0)}\nElapsed: {metadata['elapsed_seconds']:.2f}s")
+            self.stdout.flush()
+
+        failed = False
         try:
             report = TrainingReadinessAudit(
                 by_competition=options["by_competition"], history_sample=options["history_sample"], top=options["top"],
+                field_coverage=options["field_coverage"], details=options["details"], progress=progress,
             ).run()
+        except AuditFailure as exc:
+            report = exc.report
+            failed = True
         except ValueError as exc:
             raise CommandError(str(exc)) from None
         except (DatabaseError, TimeoutError):
@@ -30,57 +55,46 @@ class Command(BaseCommand):
             raise CommandError("Audit stopped: database error or read-only time/lock budget exceeded. No report completed; no data changed. Review database health before retrying.") from None
         if options["json"]:
             self.stdout.write(json.dumps(report, cls=DjangoJSONEncoder, indent=2, sort_keys=True))
-            return
-        self.stdout.write(render_human(report))
+        else:
+            self.stdout.write(render_human(report))
+        if failed:
+            raise CommandError("Audit stopped: essential section or non-timeout database failure; completed results are included above. No data changed.") from None
 
 
 def render_human(report):
     def dump(value):
         return json.dumps(value, cls=DjangoJSONEncoder, ensure_ascii=True, sort_keys=True)
 
-    summary = report["summary"]
     lines = ["=" * 60, "MAGICSCORE TRAINING DATA READINESS", "=" * 60,
-             f"API-Football linked: {summary['linked']:,}",
-             f"Finished scored: {summary['finished_scored']:,}",
-             "Statuses: " + dump(summary["statuses"]),
-             "Other statuses: " + dump(summary["other_statuses"]),
-             "Finished scored details: " + dump(summary["finished_scored_details"]),
-             "Anomalies: " + dump(summary["anomalies"]), "Mappings: " + dump(summary["mappings"]),
-             "", "TRAINING TIERS (% of finished scored)"]
-    for tier in ("CORE", "STATS", "XG"):
-        lines.append(f"{tier}: {dump(report['tiers'][tier])}")
-    lines.extend(["", "RAW COVERAGE (% of linked)"])
-    for field, values in report["raw"]["coverage"].items():
-        lines.append(f"{field}: {dump(values)}")
-    lines.extend(["", "NORMALIZATION", dump(report["raw"]["normalization"]),
-                  "Attempts: " + dump(report["raw"]["attempts"]),
-                  "Unknown statuses: " + str(report["raw"]["unknown_normalization_status_count"]),
-                  "Error signatures: " + dump(report["raw"]["error_signatures"]),
-                  "", "NORMALIZED COVERAGE (% of finished scored; includes absent rows as missing)",
-                  "Provider rows all: " + str(report["normalized"]["provider_rows_all"]),
-                  "Linked rows: " + str(report["normalized"]["linked_rows"]),
-                  "Finished scored rows: " + dump(report["normalized"]["finished_scored_rows"]),
-                  "field: home / away / both / partial / missing (counts)"])
-    for field, values in report["normalized"]["fields"].items():
-        lines.append(f"{field}: " + " / ".join(str(values[k]["count"]) for k in ("home", "away", "both", "partial", "missing"))
-                     + f"; both={values['both']['percentage']}%")
-    lines.extend(["", "TIME COVERAGE (UTC)"])
-    lines.extend(dump(row) for row in report["yearly"])
-    lines.extend(["", "TOP COMPETITIONS"])
-    lines.extend(dump(row) for row in report["competitions"]["top_tournaments"])
-    lines.append("COMPETITION / SEASON READINESS")
-    lines.extend(dump(row) for row in report["competitions"]["competition_seasons"])
-    lines.append("Competition seasons truncated: " + str(report["competitions"]["seasons_truncated"]))
-    lines.extend(["", "HISTORY DEPTH", dump(report["history"]), "", "ML COMPATIBILITY",
-                  "DatasetBuilder: " + report["compatibility"]["dataset_builder"],
-                  "Temporal leakage: " + report["compatibility"]["temporal_leakage"],
-                  "Provider neutrality: " + report["compatibility"]["provider_neutrality"]])
-    for finding in report["compatibility"]["findings"]:
-        lines.append(f"{finding['status']} [{finding['id']}]: {finding['detail']} ({finding['source']})")
-    lines.extend(["Canonical aliases: " + dump(report["compatibility"]["canonical_aliases"]),
-                  "Unsupported SofaScore features: " + dump(report["compatibility"]["unsupported_sofascore_features"]),
-                  report["compatibility"]["coverage_degradation"], "", "BLOCKERS"])
-    lines.extend(f"{i}. {detail}" for i, detail in enumerate(report["compatibility"]["blockers"], 1))
-    lines.extend(["", "RECOMMENDED NEXT STEP", report["compatibility"]["recommended_next_step"],
-                  report["consistency"], "Elapsed seconds: " + dump(report["elapsed_seconds"])])
+             "Report status: " + report["status"].upper()]
+    if "summary" in report:
+        summary = report["summary"]
+        lines.extend([f"API-Football linked: {summary['linked']:,}",
+                      f"Finished scored: {summary['finished_scored']:,}",
+                      "Statuses: " + dump(summary["statuses"]),
+                      "Other statuses: " + dump(summary["other_statuses"]),
+                      "Anomalies: " + dump(summary["anomalies"])])
+    if "tiers" in report:
+        for tier in ("CORE", "STATS", "XG"):
+            lines.append(f"{tier}: {dump(report['tiers'][tier])}")
+    for name, title in (("raw", "RAW COVERAGE / NORMALIZATION"),
+                        ("yearly", "TIME COVERAGE (UTC)"),
+                        ("competitions", "TOP COMPETITIONS"),
+                        ("normalized", "NORMALIZED FIELD COVERAGE"),
+                        ("details", "ARCHIVE DETAILS"), ("history", "HISTORY DEPTH")):
+        if name in report:
+            lines.extend(["", title, dump(report[name])])
+    if "compatibility" in report:
+        compatibility = report["compatibility"]
+        lines.extend(["", "ML COMPATIBILITY", "DatasetBuilder: " + compatibility["dataset_builder"],
+                      "Temporal leakage: " + compatibility["temporal_leakage"],
+                      "Provider neutrality: " + compatibility["provider_neutrality"],
+                      dump(compatibility["findings"]),
+                      "Canonical aliases: " + dump(compatibility["canonical_aliases"]),
+                      "Unsupported SofaScore features: " + dump(compatibility["unsupported_sofascore_features"]),
+                      compatibility["coverage_degradation"],
+                      "BLOCKERS", dump(compatibility["blockers"]),
+                      "RECOMMENDED NEXT STEP", compatibility["recommended_next_step"]])
+    lines.extend(["", "SECTIONS", dump(report["sections"]), report["consistency"],
+                  "Elapsed seconds: " + dump(report["elapsed_seconds"])])
     return "\n".join(lines)
