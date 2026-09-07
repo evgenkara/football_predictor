@@ -69,13 +69,31 @@ def feature_sets():
     return core, validate_feature_columns(elo)
 
 
-def load_splits(dataset, intervals, core):
-    validate_csv_header(dataset, PROFILE, strict=True)
-    # Read no statistics/xG, other targets or unused metadata values.
-    frame = pd.read_csv(
+def load_splits(dataset, intervals, core, *, profile=PROFILE, numeric_read=False):
+    validate_csv_header(dataset, profile, strict=True)
+    # Optional bounded string parsing preserves ML-003B pd.to_numeric semantics.
+    reader = pd.read_csv(
         dataset, usecols=["match_id", "start_timestamp", "target_result", *core],
         dtype="string", keep_default_na=False, na_values=[""], encoding="utf-8-sig",
+        **({"chunksize": 10000} if numeric_read else {}),
     )
+    if numeric_read:
+        parts = []
+        with reader:
+            for chunk in reader:
+                for column in core:
+                    original = chunk[column]
+                    values = pd.to_numeric(original, errors="raise").to_numpy(dtype=float, na_value=np.nan)
+                    if np.isinf(values).any() or (np.isnan(values) & original.notna().to_numpy()).any():
+                        raise ValueError(f"Non-finite feature {column}")
+                    chunk[column] = values
+                parts.append(chunk)
+        if not parts:
+            raise ValueError("Dataset is empty")
+        frame = pd.concat(parts, ignore_index=True)
+        del parts, chunk
+    else:
+        frame = reader
     stamps = frame["start_timestamp"]
     if stamps.isna().any() or not stamps.str.contains(r"(?:Z|[+-]\d{2}:\d{2})$", regex=True).all():
         raise ValueError("Kickoffs must be valid timezone-aware ISO timestamps")
