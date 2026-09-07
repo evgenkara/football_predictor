@@ -58,3 +58,6 @@ db.sqlite3
 
 # Generated research datasets (existing tracked legacy CSVs remain tracked)
 /datasets/
+
+# Generated ML evaluation reports
+/artifacts/ml/
