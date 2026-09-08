@@ -1,24 +1,29 @@
 {
   "audit_version": "ml006b_final_dataset_readiness_v1",
-  "execution": "IMPLEMENTATION_PREFLIGHT_ONLY",
-  "generated_at": "2026-09-08T04:39:45.000159+00:00",
+  "generated_at": "2026-09-08T04:44:23.458Z",
   "protocol": {
     "protocol_id": "magicscore_1x2_hgb_compact_v1",
-    "status": "FROZEN_FOR_FINAL_HOLDOUT",
     "verified": true,
+    "status": "FROZEN_FOR_FINAL_HOLDOUT",
     "freeze_commit": "d70143c"
   },
-  "verdict": "UNKNOWN",
   "final_holdout_blind_inventory": true,
-  "builder_compatibility": {
-    "compatible": true,
-    "dataset_schema": "global_api_football_v1",
-    "core": 130,
-    "compact": 18,
-    "total": 148,
-    "compact_recipe_identity": "f5b5e40663022f64cb0b6009ae803ddba3ca75d64b8ecd3d008c8e36d430b00f",
-    "core_identity": "a9960a873f281b1bf97ff3c0dd4dbf7088d94082251d9552178dc4f4bf74f08b",
-    "missing_source_columns": []
+  "blockers": [],
+  "warnings": [
+    "data_quality.same_team: 14",
+    "data_quality.season_tournament_mismatch: 84",
+    "data_quality.large_score_warning: 41",
+    "prior_history_quality.same_team: 17",
+    "prior_history_quality.season_tournament_mismatch: 84",
+    "prior_history_quality.large_score_warning: 41",
+    "Optional missing/EMPTY statistics are not blockers. LOW risk is not a consistent snapshot guarantee."
+  ],
+  "unavailable": {
+    "database_inventory": {
+      "classification": "timeout",
+      "sqlstate": "57014",
+      "exception_class": "OperationalError"
+    }
   },
   "point_in_time_semantics": {
     "source": "ML-002 GlobalDatasetBuilder._queryset/_batches/iter_rows; PointInTimeState",
@@ -31,52 +36,226 @@
   },
   "snapshot_consistency_requirement": "ML-006C requires one stable logical database state: A. completed backfill + stable DB; or later B. explicitly consistent PostgreSQL snapshot / repeatable-read extraction. This audit uses short per-section transactions, does not implement extraction or pause collectors.",
   "snapshot_mutation_risk": {
-    "level": "UNKNOWN",
+    "level": "ACTIVE",
     "reasons": [
-      "Production database was not accessed"
-    ]
+      "Historical backfill incomplete or inconsistent"
+    ],
+    "cursor_changed_during_audit": false,
+    "recent_activity_window_minutes": 15
   },
-  "blockers": [],
-  "warnings": [
-    "Operator must run audit with production environment supplied externally; this is not a production readiness result."
-  ],
   "final_test": {
     "locked": true,
     "evaluated": false,
     "predictions_generated": false,
     "outcome_distribution_exposed": false
   },
+  "builder_compatibility": {
+    "compatible": true,
+    "dataset_schema": "global_api_football_v1",
+    "core": 130,
+    "compact": 18,
+    "total": 148,
+    "compact_recipe_identity": "f5b5e40663022f64cb0b6009ae803ddba3ca75d64b8ecd3d008c8e36d430b00f",
+    "core_identity": "a9960a873f281b1bf97ff3c0dd4dbf7088d94082251d9552178dc4f4bf74f08b",
+    "missing_source_columns": []
+  },
   "historical_backfill": {
-    "available": false,
-    "reason": "Not run: production access excluded from implementation"
-  },
-  "database_inventory": {
-    "available": false,
-    "reason": "Not run: production access excluded from implementation"
-  },
-  "train_inventory": {
-    "available": false,
-    "reason": "Not run: production access excluded from implementation"
-  },
-  "final_holdout_inventory": {
-    "available": false,
-    "reason": "Not run: production access excluded from implementation",
-    "final_holdout_blind_inventory": true
+    "start_date": "2008-06-07",
+    "end_date": "2026-08-29",
+    "next_date": "2017-12-02",
+    "phase": "details",
+    "dates_completed": 3192,
+    "started_at": "2026-08-30T10:24:36.022Z",
+    "updated_at": "2026-09-08T01:13:24.859Z",
+    "last_run_at": "2026-09-08T01:13:24.859Z",
+    "completed_at": null,
+    "available": true,
+    "total_archive_days": 6658,
+    "completed_days": 3192,
+    "remaining_days": 3466,
+    "progress_percent": 47.94,
+    "complete": false,
+    "internally_consistent": true,
+    "historical_backfill_ready": false,
+    "completion_transition_pending": false
   },
   "normalization": {
-    "available": false,
-    "reason": "Not run: production access excluded from implementation"
+    "denominator": 1212700,
+    "coverage": {
+      "fixture": {
+        "present": 1211656,
+        "missing": 1044,
+        "percentage": 99.91
+      },
+      "event": {
+        "present": 1211656,
+        "missing": 1044,
+        "percentage": 99.91
+      },
+      "statistics": {
+        "present": 1211656,
+        "missing": 1044,
+        "percentage": 99.91
+      },
+      "lineups": {
+        "present": 1211656,
+        "missing": 1044,
+        "percentage": 99.91
+      },
+      "players": {
+        "present": 1211656,
+        "missing": 1044,
+        "percentage": 99.91
+      }
+    },
+    "normalization": {
+      "pending": 0,
+      "success": 792486,
+      "empty": 419168,
+      "error": 2
+    },
+    "unknown_normalization_status_count": 0,
+    "attempts": {
+      "0": 0,
+      "1": 1211654,
+      "2": 1,
+      "ge3": 1
+    },
+    "error_signatures": [
+      {
+        "signature": "RuntimeError: Could not map statistics blocks to home/away teams",
+        "count": 2
+      }
+    ]
+  },
+  "train_inventory": {
+    "canonical_rows": 763853,
+    "api_football_linked": 762986,
+    "eligible_target_rows": 708312,
+    "incomplete_non_final_count": 54677,
+    "missing_canonical_relations": 0,
+    "missing_required_raw_fixture": 0,
+    "first_kickoff": "2020-01-01T05:35:00Z",
+    "last_kickoff": "2024-12-31T19:50:00Z",
+    "annual_row_counts": {
+      "2020": 110930,
+      "2021": 156138,
+      "2022": 157524,
+      "2023": 166502,
+      "2024": 172759
+    }
+  },
+  "final_holdout_inventory": {
+    "canonical_rows": 168986,
+    "api_football_linked": 168055,
+    "eligible_target_rows": 166070,
+    "incomplete_non_final_count": 1991,
+    "missing_canonical_relations": 0,
+    "missing_required_raw_fixture": 0,
+    "first_kickoff": "2025-01-01T04:00:00Z",
+    "last_kickoff": "2025-12-31T19:00:00Z",
+    "normalization": {
+      "success": 109247,
+      "empty": 58808,
+      "error": 0,
+      "pending": 0
+    },
+    "final_holdout_blind_inventory": true
+  },
+  "research_range_inventory": {
+    "canonical_rows": 932839,
+    "api_football_linked": 931041,
+    "eligible_target_rows": 874382,
+    "incomplete_non_final_count": 56668,
+    "missing_canonical_relations": 0,
+    "missing_required_raw_fixture": 0,
+    "first_kickoff": "2020-01-01T05:35:00Z",
+    "last_kickoff": "2025-12-31T19:00:00Z"
   },
   "data_quality": {
-    "available": false,
-    "reason": "Not run: production access excluded from implementation"
+    "missing_home_team": 0,
+    "missing_away_team": 0,
+    "missing_tournament": 0,
+    "missing_season": 0,
+    "null_kickoff": 0,
+    "same_team": 14,
+    "season_tournament_mismatch": 84,
+    "negative_score": 0,
+    "large_score_warning": 41,
+    "multiple_provider_ids_per_match": 0,
+    "duplicate_provider_identity": 0
   },
-  "unavailable": {
-    "historical_backfill": "Not run: production access excluded from implementation",
-    "database_inventory": "Not run: production access excluded from implementation",
-    "train_inventory": "Not run: production access excluded from implementation",
-    "final_holdout_inventory": "Not run: production access excluded from implementation",
-    "normalization": "Not run: production access excluded from implementation",
-    "data_quality": "Not run: production access excluded from implementation"
-  }
+  "kickoff_integrity": {
+    "nonfinite_kickoff": 0
+  },
+  "prior_history_quality": {
+    "missing_home_team": 0,
+    "missing_away_team": 0,
+    "missing_tournament": 0,
+    "missing_season": 0,
+    "null_kickoff": 0,
+    "same_team": 17,
+    "season_tournament_mismatch": 84,
+    "negative_score": 0,
+    "large_score_warning": 41,
+    "multiple_provider_ids_per_match": 0,
+    "duplicate_provider_identity": 0
+  },
+  "normalization_errors": {
+    "count": 2,
+    "grouped_signatures": [
+      {
+        "research_period": "OUTSIDE",
+        "signature": "RuntimeError",
+        "count": 2
+      }
+    ],
+    "affected_matches": [
+      {
+        "match_id": 5001,
+        "match__start_timestamp": "2026-08-30T13:30:00Z",
+        "match__tournament_id": 392,
+        "match__tournament__name": "Oberliga - Mittelrhein",
+        "provider_external_id": "1610294",
+        "signature": "RuntimeError",
+        "research_period": "OUTSIDE"
+      },
+      {
+        "match_id": 638001,
+        "match__start_timestamp": "2026-09-06T16:00:00Z",
+        "match__tournament_id": 849,
+        "match__tournament__name": "3. Lig - Group 2",
+        "provider_external_id": "1590683",
+        "signature": "RuntimeError",
+        "research_period": "OUTSIDE"
+      }
+    ],
+    "details_truncated": false,
+    "required_history_errors": 0,
+    "note": "Statistics errors in pre-2026 history can change frozen compact coverage; missing/EMPTY statistics alone do not block."
+  },
+  "history_normalization_queue": {
+    "pending": 0
+  },
+  "historical_backfill_after": {
+    "start_date": "2008-06-07",
+    "end_date": "2026-08-29",
+    "next_date": "2017-12-02",
+    "phase": "details",
+    "dates_completed": 3192,
+    "started_at": "2026-08-30T10:24:36.022Z",
+    "updated_at": "2026-09-08T01:13:24.859Z",
+    "last_run_at": "2026-09-08T01:13:24.859Z",
+    "completed_at": null,
+    "available": true,
+    "total_archive_days": 6658,
+    "completed_days": 3192,
+    "remaining_days": 3466,
+    "progress_percent": 47.94,
+    "complete": false,
+    "internally_consistent": true,
+    "historical_backfill_ready": false,
+    "completion_transition_pending": false
+  },
+  "verdict": "WAITING_FOR_HISTORICAL_BACKFILL"
 }
