@@ -1,0 +1,611 @@
+{
+  "audit_version": "ml007a_multi_market_target_readiness_v1",
+  "status": "MULTI_MARKET_TARGET_READINESS_AUDIT",
+  "verdict": "BLOCKED_SCORE_SEMANTICS",
+  "dataset": {
+    "path": "datasets/ml003b_core_train2020_2023_validation2024.csv",
+    "schema_version": "global_api_football_v1",
+    "metadata_row_count": 708312,
+    "row_count_verified_against_body": false,
+    "date_range": {
+      "from": "2020-01-01",
+      "to": "2024-12-31"
+    },
+    "metadata_columns": [
+      "match_id",
+      "api_football_fixture_id",
+      "start_timestamp",
+      "tournament_id",
+      "tournament_name",
+      "season_id",
+      "season_name",
+      "home_team_id",
+      "away_team_id",
+      "home_team",
+      "away_team"
+    ],
+    "target_columns": [
+      "target_home_goals",
+      "target_away_goals",
+      "target_total_goals",
+      "target_goal_difference",
+      "target_result",
+      "target_home_win",
+      "target_draw",
+      "target_away_win",
+      "target_btts",
+      "target_over_1_5",
+      "target_over_2_5",
+      "target_over_3_5",
+      "target_home_over_0_5",
+      "target_home_over_1_5",
+      "target_away_over_0_5",
+      "target_away_over_1_5"
+    ],
+    "csv_columns": 565,
+    "feature_columns_count": 538,
+    "inspection": "Export metadata and CSV header only; zero outcome rows read; no rebuild."
+  },
+  "source_evidence": {
+    "football/models.py": {
+      "sha256": "a841827cedf9b45939c347b529a076d285b0cd096c5798d082a8ffeb7a305c53",
+      "finding": "Match.status, home_score, away_score: no period-specific scalar fields."
+    },
+    "data_collector/api_football/global_collector.py": {
+      "sha256": "b254eb4d0b1d32fffbbdb87b3f228a3b306ab499c8062c71b863518fc6e19dd3",
+      "finding": "STATUS_MAP; match creation and _refresh_match copy goals.home/away; _base_fixture and _store_detail_rows preserve supplied score/status in raw JSON."
+    },
+    "data_collector/management/commands/backfill_api_football.py": {
+      "sha256": "5a77b2f9ce9d5cf1b7dbaf896b3c1be1c91f5cb76596f529028bcbad6ef2c727",
+      "finding": "Legacy creation also copies goals.home/away; existing canonical matches can be linked."
+    },
+    "data_collector/management/commands/normalize_api_football_global.py": {
+      "sha256": "4caff6df7c2e145f278ca6a23766875ac4ef87974fb4625c4b0fef7c99ba3bdc",
+      "finding": "Statistics normalization writes MatchStatistics with raw_source; does not establish regulation Match scores."
+    },
+    "predictions/services/global_dataset.py": {
+      "sha256": "669c7a6f3cca194a64c5821cd11e4e8e5fc156c7262b43811a1b87affb687621",
+      "finding": "GlobalDatasetBuilder._queryset, _is_target, iter_rows; TARGET_COLUMNS and targets."
+    },
+    "predictions/services/readiness.py": {
+      "sha256": "a3dcc62047294f42d66f285683633fed7e68b56626badce548534fa0b0e852b9",
+      "finding": "ML-001 SCORED and CORE eligibility."
+    }
+  },
+  "score_semantics": {
+    "safe_for_regulation_markets": false,
+    "canonical_mapping": "API-Football top-level goals.home/away copied verbatim into Match.home_score/away_score.",
+    "dataset_mapping": "target_home_goals/target_away_goals copy canonical scores; existing binary labels derive from them.",
+    "regulation_guaranteed": false,
+    "extra_time_inclusion": "Not distinguished or converted by project code.",
+    "penalty_inclusion": "No explicit penalty addition/subtraction; provider goals interpretation is not established by code.",
+    "limitation": "Code proves the source mapping, not a 90-minute score contract. No provider payloads or external documentation read."
+  },
+  "eligibility": {
+    "source": "ML-001 CORE/SCORED; ML-002 GlobalDatasetBuilder._queryset and _is_target",
+    "rule": "Canonical status=finished; non-null, nonnegative home/away scores; non-null distinct teams; tournament and season present; season belongs to tournament; API-Football external match mapping present; kickoff in the development interval.",
+    "reused_without_changes": true,
+    "csv_limitation": "Canonical/provider status and season-tournament relationship cannot be revalidated from export alone.",
+    "new_exclusions_applied": false
+  },
+  "target_registry": {
+    "proposed_identity": "global_api_football_market_targets_v1",
+    "identity": null,
+    "status": "NOT_REGISTERED",
+    "targets": [],
+    "reason": "All candidates depend on unconfirmed regulation scores. No executable target specifications created.",
+    "push_markets_registered": false,
+    "handicaps_registered": false
+  },
+  "targets": {
+    "BTTS": {
+      "ready": false,
+      "status": "BLOCKED_SCORE_SEMANTICS",
+      "eligible_rows": null,
+      "registered_target_rows": 0,
+      "missing_source_rows": 708312,
+      "missing_source_rows_basis": "Metadata row count: regulation/status columns absent from entire schema.",
+      "invalid_score_rows": null,
+      "negative_scores": null,
+      "ambiguous_score_semantics_rows": null,
+      "semantics_unverified_rows": 708312,
+      "ambiguity_note": "Actual AET/PEN counts undetectable in CSV; unverified does not mean all matches had extra time.",
+      "target_class_counts": null,
+      "positive_rate": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "OVER_1_5": {
+      "ready": false,
+      "status": "BLOCKED_SCORE_SEMANTICS",
+      "eligible_rows": null,
+      "registered_target_rows": 0,
+      "missing_source_rows": 708312,
+      "missing_source_rows_basis": "Metadata row count: regulation/status columns absent from entire schema.",
+      "invalid_score_rows": null,
+      "negative_scores": null,
+      "ambiguous_score_semantics_rows": null,
+      "semantics_unverified_rows": 708312,
+      "ambiguity_note": "Actual AET/PEN counts undetectable in CSV; unverified does not mean all matches had extra time.",
+      "target_class_counts": null,
+      "positive_rate": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "OVER_2_5": {
+      "ready": false,
+      "status": "BLOCKED_SCORE_SEMANTICS",
+      "eligible_rows": null,
+      "registered_target_rows": 0,
+      "missing_source_rows": 708312,
+      "missing_source_rows_basis": "Metadata row count: regulation/status columns absent from entire schema.",
+      "invalid_score_rows": null,
+      "negative_scores": null,
+      "ambiguous_score_semantics_rows": null,
+      "semantics_unverified_rows": 708312,
+      "ambiguity_note": "Actual AET/PEN counts undetectable in CSV; unverified does not mean all matches had extra time.",
+      "target_class_counts": null,
+      "positive_rate": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "OVER_3_5": {
+      "ready": false,
+      "status": "BLOCKED_SCORE_SEMANTICS",
+      "eligible_rows": null,
+      "registered_target_rows": 0,
+      "missing_source_rows": 708312,
+      "missing_source_rows_basis": "Metadata row count: regulation/status columns absent from entire schema.",
+      "invalid_score_rows": null,
+      "negative_scores": null,
+      "ambiguous_score_semantics_rows": null,
+      "semantics_unverified_rows": 708312,
+      "ambiguity_note": "Actual AET/PEN counts undetectable in CSV; unverified does not mean all matches had extra time.",
+      "target_class_counts": null,
+      "positive_rate": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "HOME_OVER_0_5": {
+      "ready": false,
+      "status": "BLOCKED_SCORE_SEMANTICS",
+      "eligible_rows": null,
+      "registered_target_rows": 0,
+      "missing_source_rows": 708312,
+      "missing_source_rows_basis": "Metadata row count: regulation/status columns absent from entire schema.",
+      "invalid_score_rows": null,
+      "negative_scores": null,
+      "ambiguous_score_semantics_rows": null,
+      "semantics_unverified_rows": 708312,
+      "ambiguity_note": "Actual AET/PEN counts undetectable in CSV; unverified does not mean all matches had extra time.",
+      "target_class_counts": null,
+      "positive_rate": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "HOME_OVER_1_5": {
+      "ready": false,
+      "status": "BLOCKED_SCORE_SEMANTICS",
+      "eligible_rows": null,
+      "registered_target_rows": 0,
+      "missing_source_rows": 708312,
+      "missing_source_rows_basis": "Metadata row count: regulation/status columns absent from entire schema.",
+      "invalid_score_rows": null,
+      "negative_scores": null,
+      "ambiguous_score_semantics_rows": null,
+      "semantics_unverified_rows": 708312,
+      "ambiguity_note": "Actual AET/PEN counts undetectable in CSV; unverified does not mean all matches had extra time.",
+      "target_class_counts": null,
+      "positive_rate": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "AWAY_OVER_0_5": {
+      "ready": false,
+      "status": "BLOCKED_SCORE_SEMANTICS",
+      "eligible_rows": null,
+      "registered_target_rows": 0,
+      "missing_source_rows": 708312,
+      "missing_source_rows_basis": "Metadata row count: regulation/status columns absent from entire schema.",
+      "invalid_score_rows": null,
+      "negative_scores": null,
+      "ambiguous_score_semantics_rows": null,
+      "semantics_unverified_rows": 708312,
+      "ambiguity_note": "Actual AET/PEN counts undetectable in CSV; unverified does not mean all matches had extra time.",
+      "target_class_counts": null,
+      "positive_rate": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "AWAY_OVER_1_5": {
+      "ready": false,
+      "status": "BLOCKED_SCORE_SEMANTICS",
+      "eligible_rows": null,
+      "registered_target_rows": 0,
+      "missing_source_rows": 708312,
+      "missing_source_rows_basis": "Metadata row count: regulation/status columns absent from entire schema.",
+      "invalid_score_rows": null,
+      "negative_scores": null,
+      "ambiguous_score_semantics_rows": null,
+      "semantics_unverified_rows": 708312,
+      "ambiguity_note": "Actual AET/PEN counts undetectable in CSV; unverified does not mean all matches had extra time.",
+      "target_class_counts": null,
+      "positive_rate": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    }
+  },
+  "temporal_balance": {
+    "BTTS": {
+      "2020": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2021": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2022": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2023": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "overall_2020_2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      }
+    },
+    "OVER_1_5": {
+      "2020": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2021": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2022": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2023": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "overall_2020_2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      }
+    },
+    "OVER_2_5": {
+      "2020": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2021": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2022": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2023": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "overall_2020_2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      }
+    },
+    "OVER_3_5": {
+      "2020": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2021": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2022": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2023": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "overall_2020_2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      }
+    },
+    "HOME_OVER_0_5": {
+      "2020": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2021": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2022": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2023": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "overall_2020_2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      }
+    },
+    "HOME_OVER_1_5": {
+      "2020": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2021": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2022": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2023": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "overall_2020_2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      }
+    },
+    "AWAY_OVER_0_5": {
+      "2020": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2021": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2022": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2023": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "overall_2020_2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      }
+    },
+    "AWAY_OVER_1_5": {
+      "2020": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2021": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2022": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2023": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      },
+      "overall_2020_2024": {
+        "class_counts": null,
+        "positive_rate": null,
+        "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+      }
+    }
+  },
+  "competition_coverage": {
+    "BTTS": {
+      "tournaments_represented": null,
+      "top_competition_share": null,
+      "top_5_share": null,
+      "top_10_share": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "OVER_1_5": {
+      "tournaments_represented": null,
+      "top_competition_share": null,
+      "top_5_share": null,
+      "top_10_share": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "OVER_2_5": {
+      "tournaments_represented": null,
+      "top_competition_share": null,
+      "top_5_share": null,
+      "top_10_share": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "OVER_3_5": {
+      "tournaments_represented": null,
+      "top_competition_share": null,
+      "top_5_share": null,
+      "top_10_share": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "HOME_OVER_0_5": {
+      "tournaments_represented": null,
+      "top_competition_share": null,
+      "top_5_share": null,
+      "top_10_share": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "HOME_OVER_1_5": {
+      "tournaments_represented": null,
+      "top_competition_share": null,
+      "top_5_share": null,
+      "top_10_share": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "AWAY_OVER_0_5": {
+      "tournaments_represented": null,
+      "top_competition_share": null,
+      "top_5_share": null,
+      "top_10_share": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    },
+    "AWAY_OVER_1_5": {
+      "tournaments_represented": null,
+      "top_competition_share": null,
+      "top_5_share": null,
+      "top_10_share": null,
+      "reason": "Not computed: regulation score semantics and source columns are unavailable; no labels read."
+    }
+  },
+  "extra_time_penalty_semantics": {
+    "FT": "Mapped to finished.",
+    "AET": "Mapped to finished; original distinction lost in canonical status.",
+    "PEN": "Mapped to finished; original distinction lost in canonical status.",
+    "AWD": "Mapped to awarded; excluded by existing finished eligibility.",
+    "WO": "Mapped to walkover; excluded by existing finished eligibility.",
+    "raw_preservation": "Raw fixture storage preserves supplied score and fixture.status; availability/completeness not audited.",
+    "canonical_provenance": "External API mapping establishes identity, not exclusive score provenance; canonical matches can be shared across providers.",
+    "proposed_future_rule": "Retain existing CORE eligibility, require traceable API-Football fixture status and verified regulation score components. Use verified score.fulltime only after confirming its provider contract. Do not substitute top-level goals, score.extratime or score.penalty. Explicitly approve whether AET/PEN with valid regulation components remain eligible; otherwise record their semantic exclusion. AWD/WO remain outside finished eligibility. No such change is applied here."
+  },
+  "minimal_ml002_extension": {
+    "version": "Separate future multi-market dataset version; preserve existing V1.",
+    "required_columns": [
+      "provider_status_short",
+      "home_regulation_goals",
+      "away_regulation_goals",
+      "score_semantics_version",
+      "score_raw_source_id"
+    ],
+    "audit_columns": [
+      "provider_fulltime_home",
+      "provider_fulltime_away",
+      "provider_extratime_home",
+      "provider_extratime_away",
+      "provider_penalty_home",
+      "provider_penalty_away"
+    ],
+    "prerequisites": "Confirm raw field contracts and availability, define explicit special-status policy, reject null/noninteger/negative regulation scores, retain raw traceability without rewriting raw data.",
+    "rebuild_performed": false
+  },
+  "leakage_safety": {
+    "rule": "Targets may use final match outcomes; features may use only information available before kickoff.",
+    "target_fields_in_feature_columns": false,
+    "frozen_core_compact_inputs_modified": false
+  },
+  "blockers": [
+    "Canonical scores do not guarantee regulation semantics for finished FT/AET/PEN population.",
+    "CSV lacks original provider status, regulation components and score provenance."
+  ],
+  "warnings": [
+    "Existing ML-002 market labels are canonical prediction outcomes, not certified betting settlement labels.",
+    "Null statistics mean unavailable, not zero. Metadata counts are not body-verified.",
+    "No safely-defined target population exists; temporal balance and competition concentration are not assessable."
+  ],
+  "future_priority": [
+    "BTTS",
+    "OVER_2_5",
+    "OVER_1_5",
+    "OVER_3_5",
+    "team totals"
+  ],
+  "next_safe_step": "Authorize a separate ML-002 regulation-score provenance extension and resolve score semantics; rerun readiness before ML-007B BTTS / O-U 2.5 baselines on 2020-2024 only.",
+  "safety": {
+    "outcome_rows_read": 0,
+    "database_reads": 0,
+    "database_writes": 0,
+    "network_requests": 0,
+    "model_fits": 0,
+    "dataset_rebuilt": false
+  },
+  "v1_final_holdout": {
+    "protocol": "magicscore_1x2_hgb_compact_v1",
+    "untouched": true,
+    "guard": "[2020-01-01, 2025-01-01); metadata checked before opening CSV header; body never read."
+  }
+}
