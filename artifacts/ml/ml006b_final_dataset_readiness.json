@@ -1,0 +1,82 @@
+{
+  "audit_version": "ml006b_final_dataset_readiness_v1",
+  "execution": "IMPLEMENTATION_PREFLIGHT_ONLY",
+  "generated_at": "2026-09-08T04:39:45.000159+00:00",
+  "protocol": {
+    "protocol_id": "magicscore_1x2_hgb_compact_v1",
+    "status": "FROZEN_FOR_FINAL_HOLDOUT",
+    "verified": true,
+    "freeze_commit": "d70143c"
+  },
+  "verdict": "UNKNOWN",
+  "final_holdout_blind_inventory": true,
+  "builder_compatibility": {
+    "compatible": true,
+    "dataset_schema": "global_api_football_v1",
+    "core": 130,
+    "compact": 18,
+    "total": 148,
+    "compact_recipe_identity": "f5b5e40663022f64cb0b6009ae803ddba3ca75d64b8ecd3d008c8e36d430b00f",
+    "core_identity": "a9960a873f281b1bf97ff3c0dd4dbf7088d94082251d9552178dc4f4bf74f08b",
+    "missing_source_columns": []
+  },
+  "point_in_time_semantics": {
+    "source": "ML-002 GlobalDatasetBuilder._queryset/_batches/iter_rows; PointInTimeState",
+    "history": "All eligible canonical prior history across providers/competitions; no lower cutoff in history query.",
+    "elo": "All eligible prior canonical history warms recursive Elo, including before 2020.",
+    "rolling": "Overall and venue windows 5/10/20 and cumulative prior counts consume pre-2020 history.",
+    "coverage": "Historical API-Football MatchStatistics values feed coverage counts. Reader does not filter by raw normalization status; repairs can change compact inputs.",
+    "timing": "Results staged after emission; equal kickoff results committed only at next timestamp.",
+    "limitation": "Kickoff ordering does not establish historical availability of corrected/backfilled inputs."
+  },
+  "snapshot_consistency_requirement": "ML-006C requires one stable logical database state: A. completed backfill + stable DB; or later B. explicitly consistent PostgreSQL snapshot / repeatable-read extraction. This audit uses short per-section transactions, does not implement extraction or pause collectors.",
+  "snapshot_mutation_risk": {
+    "level": "UNKNOWN",
+    "reasons": [
+      "Production database was not accessed"
+    ]
+  },
+  "blockers": [],
+  "warnings": [
+    "Operator must run audit with production environment supplied externally; this is not a production readiness result."
+  ],
+  "final_test": {
+    "locked": true,
+    "evaluated": false,
+    "predictions_generated": false,
+    "outcome_distribution_exposed": false
+  },
+  "historical_backfill": {
+    "available": false,
+    "reason": "Not run: production access excluded from implementation"
+  },
+  "database_inventory": {
+    "available": false,
+    "reason": "Not run: production access excluded from implementation"
+  },
+  "train_inventory": {
+    "available": false,
+    "reason": "Not run: production access excluded from implementation"
+  },
+  "final_holdout_inventory": {
+    "available": false,
+    "reason": "Not run: production access excluded from implementation",
+    "final_holdout_blind_inventory": true
+  },
+  "normalization": {
+    "available": false,
+    "reason": "Not run: production access excluded from implementation"
+  },
+  "data_quality": {
+    "available": false,
+    "reason": "Not run: production access excluded from implementation"
+  },
+  "unavailable": {
+    "historical_backfill": "Not run: production access excluded from implementation",
+    "database_inventory": "Not run: production access excluded from implementation",
+    "train_inventory": "Not run: production access excluded from implementation",
+    "final_holdout_inventory": "Not run: production access excluded from implementation",
+    "normalization": "Not run: production access excluded from implementation",
+    "data_quality": "Not run: production access excluded from implementation"
+  }
+}
