@@ -74,7 +74,10 @@ class PostgresSource:
 
     def fetch(self, rows):
         ids = [r['match_id'] for r in rows]
-        canonical = {r[0]: r[1:] for r in self.connection.execute(
+        # psycopg returns session-zone datetimes. During a DST fold, Python's
+        # cross-zone equality can reject the SAME instant. Compare UTC instants
+        # exactly, retaining the tournament check and all identity guards.
+        canonical = {r[0]: (development_kickoff(r[1]), r[2]) for r in self.connection.execute(
             'SELECT id, start_timestamp, tournament_id FROM football_match '
             'WHERE id = ANY(%s) AND start_timestamp >= %s AND start_timestamp < %s', (ids, START, END))}
         mappings = {}
@@ -216,6 +219,7 @@ def build_population(source_csv, sidecar, metadata_path, audit_path, source_fact
             index.close()
     load_seconds = monotonic() - started
     reasons, quality, statuses, short_statuses = Counter(), Counter(), {}, Counter()
+    reason_combinations = Counter()
     tournaments, years = Counter(), Counter()
     positives = Counter()
     year_positive = {str(y): Counter() for y in range(2020, 2025)}
@@ -251,6 +255,8 @@ def build_population(source_csv, sidecar, metadata_path, audit_path, source_fact
                 identity_update(side_digest, row['match_id'])
                 matched += int(item.get('matched_raw', False))
                 reasons.update(issues)
+                if issues:
+                    reason_combinations['|'.join(sorted(issues))] += 1
                 quality.update(diagnostic)
                 quality['payload_hash_missing'] += int(item.get('matched_raw', False) and not row['source_payload_sha256'])
                 quality['duplicate_api_football_fixture_source'] += int(item.get('duplicate_raw', False))
@@ -316,6 +322,7 @@ def build_population(source_csv, sidecar, metadata_path, audit_path, source_fact
             matched_to_raw_fixture=matched, unmatched=total-matched, duplicate_identity_anomalies=duplicates),
         status_semantics={str(c): dict(statuses.get(str(c), dict(rows=0, safe_market_target_rows=0, unavailable_rows=0))) for c in TerminalClass},
         provider_status_counts=dict(short_statuses), unavailable_reasons=dict(reasons), data_quality=dict(quality),
+        unavailable_reconciliation=reconcile_reasons(reason_combinations),
         targets={a: dict(**balance(safe, positives[a], total), verdict='BLOCKED' if target_blockers[a] else 'READY_FOR_DEVELOPMENT_MODELING',
                          blockers=target_blockers[a]) for a in MARKETS},
         yearly={str(y): {a: balance(year_safe[str(y)], year_positive[str(y)][a], years[str(y)]) for a in MARKETS} for y in range(2020, 2025)},
@@ -340,6 +347,15 @@ def build_population(source_csv, sidecar, metadata_path, audit_path, source_fact
     return report
 
 
+def reconcile_reasons(combinations):
+    """Exclusive combinations partition rows; marginal reasons count events."""
+    return dict(unique_unavailable_rows=sum(combinations.values()),
+        reason_event_count=sum(len(k.split('|')) * n for k, n in combinations.items()),
+        multi_reason_rows=sum(n for k, n in combinations.items() if '|' in k),
+        exclusive_reason_counts=dict(sorted(combinations.items())),
+        semantics='Each row belongs to one sorted reason combination. Marginal unavailable_reasons overlap.')
+
+
 def print_report(report):
     print('MAGICSCORE MARKET TARGET POPULATION\n\nSOURCE FEATURE DATASET')
     print('rows:', report['population']['feature_rows'])
@@ -351,6 +367,7 @@ def print_report(report):
         fmt = lambda v: f'{v:.4%}' if v is not None else 'N/A'
         print(f"{name:19} {values['eligible']:9} {fmt(values['coverage']):>10} {fmt(values['positive_rate']):>10} {values['verdict']}")
     print('\nUNAVAILABLE REASONS\n' + json.dumps(report['unavailable_reasons'], sort_keys=True))
+    print('UNAVAILABLE ROWS / REASON EVENTS\n' + json.dumps(report['unavailable_reconciliation'], sort_keys=True))
     print('\nTARGET IDENTITY\nsidecar rows:', report['population']['sidecar_rows'])
     print('SHA256:', report['metadata']['target_sidecar_sha256'])
     print('\nOVERALL VERDICT\n' + report['overall_verdict'])
