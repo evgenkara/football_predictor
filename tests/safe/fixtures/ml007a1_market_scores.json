@@ -1,0 +1,370 @@
+{
+  "synthetic": true,
+  "note": "AET/PEN fulltime 1-1 is the intended semantic example, NOT provider-contract evidence. Adapter must fail closed until corroborated.",
+  "cases": [
+    {
+      "case": "normal_ft",
+      "payload": {
+        "get": "fixtures",
+        "parameters": {
+          "id": "101"
+        },
+        "errors": [],
+        "results": 1,
+        "response": [
+          {
+            "fixture": {
+              "id": 101,
+              "date": "2024-06-01T15:00:00+00:00",
+              "status": {
+                "short": "FT",
+                "long": "Match Finished",
+                "elapsed": 90
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 1
+            },
+            "score": {
+              "halftime": {
+                "home": 1,
+                "away": 0
+              },
+              "fulltime": {
+                "home": 2,
+                "away": 1
+              },
+              "extratime": {
+                "home": null,
+                "away": null
+              },
+              "penalty": {
+                "home": null,
+                "away": null
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "aet_unverified",
+      "payload": {
+        "get": "fixtures",
+        "parameters": {
+          "id": "101"
+        },
+        "errors": [],
+        "results": 1,
+        "response": [
+          {
+            "fixture": {
+              "id": 101,
+              "date": "2024-06-01T15:00:00+00:00",
+              "status": {
+                "short": "AET",
+                "long": "Match Finished After Extra Time",
+                "elapsed": 120
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 1
+            },
+            "score": {
+              "halftime": {
+                "home": 1,
+                "away": 0
+              },
+              "fulltime": {
+                "home": 1,
+                "away": 1
+              },
+              "extratime": {
+                "home": 2,
+                "away": 1
+              },
+              "penalty": {
+                "home": null,
+                "away": null
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "pen_unverified",
+      "payload": {
+        "get": "fixtures",
+        "parameters": {
+          "id": "101"
+        },
+        "errors": [],
+        "results": 1,
+        "response": [
+          {
+            "fixture": {
+              "id": 101,
+              "date": "2024-06-01T15:00:00+00:00",
+              "status": {
+                "short": "PEN",
+                "long": "Match Finished After Penalty",
+                "elapsed": 120
+              }
+            },
+            "goals": {
+              "home": 1,
+              "away": 1
+            },
+            "score": {
+              "halftime": {
+                "home": 1,
+                "away": 0
+              },
+              "fulltime": {
+                "home": 1,
+                "away": 1
+              },
+              "extratime": {
+                "home": 1,
+                "away": 1
+              },
+              "penalty": {
+                "home": 5,
+                "away": 4
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "zero_zero",
+      "payload": {
+        "get": "fixtures",
+        "parameters": {
+          "id": "101"
+        },
+        "errors": [],
+        "results": 1,
+        "response": [
+          {
+            "fixture": {
+              "id": 101,
+              "date": "2024-06-01T15:00:00+00:00",
+              "status": {
+                "short": "FT",
+                "long": "Match Finished",
+                "elapsed": 90
+              }
+            },
+            "goals": {
+              "home": 0,
+              "away": 0
+            },
+            "score": {
+              "halftime": {
+                "home": 0,
+                "away": 0
+              },
+              "fulltime": {
+                "home": 0,
+                "away": 0
+              },
+              "extratime": {
+                "home": null,
+                "away": null
+              },
+              "penalty": {
+                "home": null,
+                "away": null
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "awarded",
+      "payload": {
+        "get": "fixtures",
+        "parameters": {
+          "id": "101"
+        },
+        "errors": [],
+        "results": 1,
+        "response": [
+          {
+            "fixture": {
+              "id": 101,
+              "date": "2024-06-01T15:00:00+00:00",
+              "status": {
+                "short": "AWD",
+                "long": "Match Awarded",
+                "elapsed": 90
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 1
+            },
+            "score": {
+              "halftime": {
+                "home": 1,
+                "away": 0
+              },
+              "fulltime": {
+                "home": 2,
+                "away": 1
+              },
+              "extratime": {
+                "home": null,
+                "away": null
+              },
+              "penalty": {
+                "home": null,
+                "away": null
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "abandoned",
+      "payload": {
+        "get": "fixtures",
+        "parameters": {
+          "id": "101"
+        },
+        "errors": [],
+        "results": 1,
+        "response": [
+          {
+            "fixture": {
+              "id": 101,
+              "date": "2024-06-01T15:00:00+00:00",
+              "status": {
+                "short": "ABD",
+                "long": "Match Abandoned",
+                "elapsed": 90
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 1
+            },
+            "score": {
+              "halftime": {
+                "home": 1,
+                "away": 0
+              },
+              "fulltime": {
+                "home": 2,
+                "away": 1
+              },
+              "extratime": {
+                "home": null,
+                "away": null
+              },
+              "penalty": {
+                "home": null,
+                "away": null
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "missing_fulltime",
+      "payload": {
+        "get": "fixtures",
+        "parameters": {
+          "id": "101"
+        },
+        "errors": [],
+        "results": 1,
+        "response": [
+          {
+            "fixture": {
+              "id": 101,
+              "date": "2024-06-01T15:00:00+00:00",
+              "status": {
+                "short": "FT",
+                "long": "Match Finished",
+                "elapsed": 90
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 1
+            },
+            "score": {
+              "halftime": {
+                "home": 1,
+                "away": 0
+              },
+              "extratime": {
+                "home": null,
+                "away": null
+              },
+              "penalty": {
+                "home": null,
+                "away": null
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "case": "inconsistent",
+      "payload": {
+        "get": "fixtures",
+        "parameters": {
+          "id": "101"
+        },
+        "errors": [],
+        "results": 1,
+        "response": [
+          {
+            "fixture": {
+              "id": 101,
+              "date": "2024-06-01T15:00:00+00:00",
+              "status": {
+                "short": "FT",
+                "long": "Match Finished",
+                "elapsed": 90
+              }
+            },
+            "goals": {
+              "home": 4,
+              "away": 1
+            },
+            "score": {
+              "halftime": {
+                "home": 1,
+                "away": 0
+              },
+              "fulltime": {
+                "home": 2,
+                "away": 1
+              },
+              "extratime": {
+                "home": null,
+                "away": null
+              },
+              "penalty": {
+                "home": null,
+                "away": null
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,565 @@
+{
+  "status": "MARKET_SCORE_CONTRACT_BLOCKED",
+  "implementation": "Typed fail-closed source adapter and pure target registry implemented for verified FT only.",
+  "score_contract_version": "global_api_football_market_source_v1",
+  "provider_fields": [
+    "fixture.id",
+    "fixture.date",
+    "fixture.status.short",
+    "fixture.status.long",
+    "fixture.status.elapsed",
+    "goals.home",
+    "goals.away",
+    "score.halftime.home",
+    "score.halftime.away",
+    "score.fulltime.home",
+    "score.fulltime.away",
+    "score.extratime.home",
+    "score.extratime.away",
+    "score.penalty.home",
+    "score.penalty.away"
+  ],
+  "status_mapping": {
+    "FT": "REGULATION_FINAL",
+    "AET": "EXTRA_TIME_FINAL",
+    "PEN": "PENALTY_FINAL",
+    "AWD": "AWARDED_OR_ADMINISTRATIVE",
+    "WO": "AWARDED_OR_ADMINISTRATIVE",
+    "CANC": "AWARDED_OR_ADMINISTRATIVE",
+    "ABD": "ABANDONED_OR_INTERRUPTED",
+    "INT": "ABANDONED_OR_INTERRUPTED",
+    "SUSP": "ABANDONED_OR_INTERRUPTED",
+    "TBD": "NON_FINAL",
+    "NS": "NON_FINAL",
+    "1H": "NON_FINAL",
+    "HT": "NON_FINAL",
+    "2H": "NON_FINAL",
+    "ET": "NON_FINAL",
+    "BT": "NON_FINAL",
+    "P": "NON_FINAL",
+    "PST": "NON_FINAL",
+    "LIVE": "NON_FINAL"
+  },
+  "unknown_status_default": "UNKNOWN -> AMBIGUOUS -> unavailable",
+  "regulation_score_rule": "FT + Match Finished + elapsed=90 + complete nonnegative integer score.fulltime; top-level goals must agree, optional halftime must not exceed fulltime, extra/penalty components must be absent. Regulation is copied ONLY from score.fulltime. All AET/PEN remain AMBIGUOUS.",
+  "ambiguity_rules": [
+    "Unverified AET/PEN fulltime contract",
+    "Missing fulltime or contradictory components",
+    "Negative, boolean, string, float or partially populated scores",
+    "FT with extra-time/penalty scores or unconfirmed duration/long status",
+    "Unknown status; malformed/error/multiple-fixture envelope; identity/kickoff mismatch"
+  ],
+  "market_eligibility_rules": [
+    "Existing canonical ML-001/ML-002 eligibility remains an upstream prerequisite.",
+    "Only VERIFIED_REGULATION under this version may produce labels.",
+    "AWD/WO/CANC, ABD/INT/SUSP and all nonfinal statuses are ineligible.",
+    "AET/PEN are explicitly unavailable; no goals or canonical-score fallback."
+  ],
+  "raw_storage": {
+    "model": "RawMatchData",
+    "provider": "api_football",
+    "data_type": "fixture",
+    "shape": "get=fixtures; parameters.id; errors=[]; results=1; response=[fixture row]",
+    "uniqueness": [
+      "match",
+      "provider",
+      "data_type"
+    ],
+    "provenance": "raw_source_id + source_payload_sha256 + external fixture ID + canonical match ID + exact UTC kickoff + contract version",
+    "mutation_limit": "RawMatchData is updated in place by collection; raw ID alone is not an immutable snapshot. Adapter pins a canonical JSON payload hash; future extraction should also record fetched_at under a stable read snapshot."
+  },
+  "inspected_local_evidence": {
+    "scope": "Local API-Football cache metadata, then guarded single-fixture 2024 envelopes; no production DB.",
+    "representative_fixture_ids": [
+      1208064,
+      1208060,
+      1208065,
+      1208039
+    ],
+    "representative_dates": [
+      "2024-09-21",
+      "2024-09-15",
+      "2024-09-21",
+      "2024-08-24"
+    ],
+    "observed_shape": "FT / Match Finished / elapsed=90; fulltime equals goals; halftime present; extra/penalty null pairs.",
+    "aet_pen_evidence": "No locally inspected AET/PEN source establishes the fulltime regulation contract.",
+    "population_audit_performed": false
+  },
+  "provider_documentation": {
+    "url": "https://www.api-football.com/news/post/how-to-get-started-with-api-football-the-complete-beginners-guide",
+    "supports": "Separate halftime/fulltime/extra-time/penalty breakdown and FT/AET status distinction.",
+    "does_not_establish": "Exact fulltime semantics for AET/PEN; no extrapolation from synthetic examples.",
+    "detailed_docs": "https://www.api-football.com/documentation-v3",
+    "access_limitation": "No extractable body via web reader; direct public-page fetch returned HTTP 403."
+  },
+  "target_registry": {
+    "identity": "global_api_football_market_targets_v1",
+    "status": "ACTIVE_FOR_VERIFIED_FT_ONLY",
+    "scope_limitation": "AET/PEN remain AMBIGUOUS under score source V1; no implicit eligibility expansion.",
+    "targets": [
+      {
+        "target_id": "BTTS",
+        "family": "btts",
+        "threshold": null,
+        "classes": [
+          "NO",
+          "YES"
+        ],
+        "formula": "home > 0 and away > 0",
+        "formula_version": "regulation_binary_v1",
+        "score_contract_version": "global_api_football_market_source_v1",
+        "required_semantic_status": "VERIFIED_REGULATION",
+        "push_possible": false,
+        "settlement_scope": "regulation_time",
+        "required_source_columns": [
+          "regulation_home_goals",
+          "regulation_away_goals"
+        ]
+      },
+      {
+        "target_id": "OVER_1_5",
+        "family": "total",
+        "threshold": 1.5,
+        "classes": [
+          "UNDER",
+          "OVER"
+        ],
+        "formula": "home + away >= 2",
+        "formula_version": "regulation_binary_v1",
+        "score_contract_version": "global_api_football_market_source_v1",
+        "required_semantic_status": "VERIFIED_REGULATION",
+        "push_possible": false,
+        "settlement_scope": "regulation_time",
+        "required_source_columns": [
+          "regulation_home_goals",
+          "regulation_away_goals"
+        ]
+      },
+      {
+        "target_id": "OVER_2_5",
+        "family": "total",
+        "threshold": 2.5,
+        "classes": [
+          "UNDER",
+          "OVER"
+        ],
+        "formula": "home + away >= 3",
+        "formula_version": "regulation_binary_v1",
+        "score_contract_version": "global_api_football_market_source_v1",
+        "required_semantic_status": "VERIFIED_REGULATION",
+        "push_possible": false,
+        "settlement_scope": "regulation_time",
+        "required_source_columns": [
+          "regulation_home_goals",
+          "regulation_away_goals"
+        ]
+      },
+      {
+        "target_id": "OVER_3_5",
+        "family": "total",
+        "threshold": 3.5,
+        "classes": [
+          "UNDER",
+          "OVER"
+        ],
+        "formula": "home + away >= 4",
+        "formula_version": "regulation_binary_v1",
+        "score_contract_version": "global_api_football_market_source_v1",
+        "required_semantic_status": "VERIFIED_REGULATION",
+        "push_possible": false,
+        "settlement_scope": "regulation_time",
+        "required_source_columns": [
+          "regulation_home_goals",
+          "regulation_away_goals"
+        ]
+      },
+      {
+        "target_id": "HOME_OVER_0_5",
+        "family": "home_total",
+        "threshold": 0.5,
+        "classes": [
+          "UNDER",
+          "OVER"
+        ],
+        "formula": "home >= 1",
+        "formula_version": "regulation_binary_v1",
+        "score_contract_version": "global_api_football_market_source_v1",
+        "required_semantic_status": "VERIFIED_REGULATION",
+        "push_possible": false,
+        "settlement_scope": "regulation_time",
+        "required_source_columns": [
+          "regulation_home_goals",
+          "regulation_away_goals"
+        ]
+      },
+      {
+        "target_id": "HOME_OVER_1_5",
+        "family": "home_total",
+        "threshold": 1.5,
+        "classes": [
+          "UNDER",
+          "OVER"
+        ],
+        "formula": "home >= 2",
+        "formula_version": "regulation_binary_v1",
+        "score_contract_version": "global_api_football_market_source_v1",
+        "required_semantic_status": "VERIFIED_REGULATION",
+        "push_possible": false,
+        "settlement_scope": "regulation_time",
+        "required_source_columns": [
+          "regulation_home_goals",
+          "regulation_away_goals"
+        ]
+      },
+      {
+        "target_id": "AWAY_OVER_0_5",
+        "family": "away_total",
+        "threshold": 0.5,
+        "classes": [
+          "UNDER",
+          "OVER"
+        ],
+        "formula": "away >= 1",
+        "formula_version": "regulation_binary_v1",
+        "score_contract_version": "global_api_football_market_source_v1",
+        "required_semantic_status": "VERIFIED_REGULATION",
+        "push_possible": false,
+        "settlement_scope": "regulation_time",
+        "required_source_columns": [
+          "regulation_home_goals",
+          "regulation_away_goals"
+        ]
+      },
+      {
+        "target_id": "AWAY_OVER_1_5",
+        "family": "away_total",
+        "threshold": 1.5,
+        "classes": [
+          "UNDER",
+          "OVER"
+        ],
+        "formula": "away >= 2",
+        "formula_version": "regulation_binary_v1",
+        "score_contract_version": "global_api_football_market_source_v1",
+        "required_semantic_status": "VERIFIED_REGULATION",
+        "push_possible": false,
+        "settlement_scope": "regulation_time",
+        "required_source_columns": [
+          "regulation_home_goals",
+          "regulation_away_goals"
+        ]
+      }
+    ]
+  },
+  "dataset_extension_design": {
+    "proposed_identity": "global_api_football_market_v1",
+    "implemented_builder": false,
+    "composition": "Existing point-in-time metadata/features + separate source metadata + market labels; existing V1 binary goals targets are not used for market labels.",
+    "source_columns": [
+      "provider_status_short",
+      "provider_status_long",
+      "provider_elapsed",
+      "terminal_class",
+      "market_raw_source_id",
+      "market_provider",
+      "market_provider_external_id",
+      "score_contract_version",
+      "source_payload_sha256",
+      "goals_home_goals",
+      "goals_away_goals",
+      "halftime_home_goals",
+      "halftime_away_goals",
+      "fulltime_home_goals",
+      "fulltime_away_goals",
+      "extratime_home_goals",
+      "extratime_away_goals",
+      "penalty_home_goals",
+      "penalty_away_goals",
+      "regulation_home_goals",
+      "regulation_away_goals",
+      "regulation_score_source",
+      "regulation_score_available",
+      "market_target_eligible",
+      "extra_time_present",
+      "penalties_present",
+      "awarded_or_administrative",
+      "semantic_status",
+      "semantic_reasons"
+    ],
+    "raw_json_in_output": false,
+    "eligibility": "Apply existing CORE and API mapping eligibility first; record semantic exclusions separately. FT-only population is a visible restriction, not the full finished universe.",
+    "batch_loading_design": [
+      "Use bounded canonical pages (e.g. 500) with existing eligibility and 2020 <= kickoff < 2025.",
+      "Load ExternalMatchId mappings and RawMatchData metadata for page IDs in bulk; provider=api_football, data_type=fixture.",
+      "Project only raw ID, match ID, fetched_at, response length, response[0].fixture.id/date before selecting full data.",
+      "Reject unknown/multiple rows, conflicting aliases and any raw kickoff outside development bounds before payload fetch.",
+      "In the same stable read snapshot fetch data for approved raw IDs in one bounded query; run adapter, emit scalar columns.",
+      "No per-match queries, provider HTTP, canonical-score fallback or raw-source mutation. Pin source hash/fetched_at in the future export."
+    ]
+  },
+  "feature_leakage_guards": {
+    "source_columns_forbidden_in_features": true,
+    "helper": "market_targets.assert_feature_separation",
+    "architecture": "Raw JSON is label-side only; pre-match services and registries unchanged."
+  },
+  "synthetic_verification": {
+    "cases": [
+      {
+        "case": "normal_ft",
+        "terminal_class": "REGULATION_FINAL",
+        "semantic_status": "VERIFIED_REGULATION",
+        "reasons": [],
+        "regulation_home": 2,
+        "regulation_away": 1,
+        "target_result": {
+          "available": true,
+          "reason": [],
+          "targets": {
+            "BTTS": 1,
+            "OVER_1_5": 1,
+            "OVER_2_5": 1,
+            "OVER_3_5": 0,
+            "HOME_OVER_0_5": 1,
+            "HOME_OVER_1_5": 1,
+            "AWAY_OVER_0_5": 1,
+            "AWAY_OVER_1_5": 0
+          }
+        }
+      },
+      {
+        "case": "aet_unverified",
+        "terminal_class": "EXTRA_TIME_FINAL",
+        "semantic_status": "AMBIGUOUS",
+        "reasons": [
+          "UNVERIFIED_AET_PEN_FULLTIME_CONTRACT"
+        ],
+        "regulation_home": null,
+        "regulation_away": null,
+        "target_result": {
+          "available": false,
+          "reason": [
+            "UNVERIFIED_AET_PEN_FULLTIME_CONTRACT"
+          ],
+          "targets": {
+            "BTTS": null,
+            "OVER_1_5": null,
+            "OVER_2_5": null,
+            "OVER_3_5": null,
+            "HOME_OVER_0_5": null,
+            "HOME_OVER_1_5": null,
+            "AWAY_OVER_0_5": null,
+            "AWAY_OVER_1_5": null
+          }
+        }
+      },
+      {
+        "case": "pen_unverified",
+        "terminal_class": "PENALTY_FINAL",
+        "semantic_status": "AMBIGUOUS",
+        "reasons": [
+          "UNVERIFIED_AET_PEN_FULLTIME_CONTRACT"
+        ],
+        "regulation_home": null,
+        "regulation_away": null,
+        "target_result": {
+          "available": false,
+          "reason": [
+            "UNVERIFIED_AET_PEN_FULLTIME_CONTRACT"
+          ],
+          "targets": {
+            "BTTS": null,
+            "OVER_1_5": null,
+            "OVER_2_5": null,
+            "OVER_3_5": null,
+            "HOME_OVER_0_5": null,
+            "HOME_OVER_1_5": null,
+            "AWAY_OVER_0_5": null,
+            "AWAY_OVER_1_5": null
+          }
+        }
+      },
+      {
+        "case": "zero_zero",
+        "terminal_class": "REGULATION_FINAL",
+        "semantic_status": "VERIFIED_REGULATION",
+        "reasons": [],
+        "regulation_home": 0,
+        "regulation_away": 0,
+        "target_result": {
+          "available": true,
+          "reason": [],
+          "targets": {
+            "BTTS": 0,
+            "OVER_1_5": 0,
+            "OVER_2_5": 0,
+            "OVER_3_5": 0,
+            "HOME_OVER_0_5": 0,
+            "HOME_OVER_1_5": 0,
+            "AWAY_OVER_0_5": 0,
+            "AWAY_OVER_1_5": 0
+          }
+        }
+      },
+      {
+        "case": "awarded",
+        "terminal_class": "AWARDED_OR_ADMINISTRATIVE",
+        "semantic_status": "INELIGIBLE_STATUS",
+        "reasons": [
+          "EXCLUDED_PROVIDER_STATUS"
+        ],
+        "regulation_home": null,
+        "regulation_away": null,
+        "target_result": {
+          "available": false,
+          "reason": [
+            "EXCLUDED_PROVIDER_STATUS"
+          ],
+          "targets": {
+            "BTTS": null,
+            "OVER_1_5": null,
+            "OVER_2_5": null,
+            "OVER_3_5": null,
+            "HOME_OVER_0_5": null,
+            "HOME_OVER_1_5": null,
+            "AWAY_OVER_0_5": null,
+            "AWAY_OVER_1_5": null
+          }
+        }
+      },
+      {
+        "case": "abandoned",
+        "terminal_class": "ABANDONED_OR_INTERRUPTED",
+        "semantic_status": "INELIGIBLE_STATUS",
+        "reasons": [
+          "EXCLUDED_PROVIDER_STATUS"
+        ],
+        "regulation_home": null,
+        "regulation_away": null,
+        "target_result": {
+          "available": false,
+          "reason": [
+            "EXCLUDED_PROVIDER_STATUS"
+          ],
+          "targets": {
+            "BTTS": null,
+            "OVER_1_5": null,
+            "OVER_2_5": null,
+            "OVER_3_5": null,
+            "HOME_OVER_0_5": null,
+            "HOME_OVER_1_5": null,
+            "AWAY_OVER_0_5": null,
+            "AWAY_OVER_1_5": null
+          }
+        }
+      },
+      {
+        "case": "missing_fulltime",
+        "terminal_class": "REGULATION_FINAL",
+        "semantic_status": "AMBIGUOUS",
+        "reasons": [
+          "MISSING_FULLTIME",
+          "FT_GOALS_FULLTIME_MISMATCH"
+        ],
+        "regulation_home": null,
+        "regulation_away": null,
+        "target_result": {
+          "available": false,
+          "reason": [
+            "MISSING_FULLTIME",
+            "FT_GOALS_FULLTIME_MISMATCH"
+          ],
+          "targets": {
+            "BTTS": null,
+            "OVER_1_5": null,
+            "OVER_2_5": null,
+            "OVER_3_5": null,
+            "HOME_OVER_0_5": null,
+            "HOME_OVER_1_5": null,
+            "AWAY_OVER_0_5": null,
+            "AWAY_OVER_1_5": null
+          }
+        }
+      },
+      {
+        "case": "inconsistent",
+        "terminal_class": "REGULATION_FINAL",
+        "semantic_status": "AMBIGUOUS",
+        "reasons": [
+          "FT_GOALS_FULLTIME_MISMATCH"
+        ],
+        "regulation_home": null,
+        "regulation_away": null,
+        "target_result": {
+          "available": false,
+          "reason": [
+            "FT_GOALS_FULLTIME_MISMATCH"
+          ],
+          "targets": {
+            "BTTS": null,
+            "OVER_1_5": null,
+            "OVER_2_5": null,
+            "OVER_3_5": null,
+            "HOME_OVER_0_5": null,
+            "HOME_OVER_1_5": null,
+            "AWAY_OVER_0_5": null,
+            "AWAY_OVER_1_5": null
+          }
+        }
+      }
+    ],
+    "classification_counts": {
+      "REGULATION_FINAL": 4,
+      "EXTRA_TIME_FINAL": 1,
+      "PENALTY_FINAL": 1,
+      "AWARDED_OR_ADMINISTRATIVE": 1,
+      "ABANDONED_OR_INTERRUPTED": 1
+    },
+    "semantic_counts": {
+      "VERIFIED_REGULATION": 2,
+      "AMBIGUOUS": 4,
+      "INELIGIBLE_STATUS": 2
+    },
+    "aet_pen_expected_example_limitation": "Supplied 1-1 regulation examples are retained as synthetic intent; actual resolver returns unavailable because provider evidence was not established."
+  },
+  "protected_file_sha256": {
+    "football/models.py": "a841827cedf9b45939c347b529a076d285b0cd096c5798d082a8ffeb7a305c53",
+    "football/services/point_in_time.py": "0f3a68b410857bbf792a3f954d96efc40fd5c052dd2c88d452a1b5d10eb817ad",
+    "football/services/elo.py": "261f6e5824b1539f42b5027d82896a1248799a533826e1dc0003e6f935a78405",
+    "data_collector/api_football/global_collector.py": "b254eb4d0b1d32fffbbdb87b3f228a3b306ab499c8062c71b863518fc6e19dd3",
+    "data_collector/management/commands/normalize_api_football_global.py": "4caff6df7c2e145f278ca6a23766875ac4ef87974fb4625c4b0fef7c99ba3bdc",
+    "predictions/services/global_dataset.py": "669c7a6f3cca194a64c5821cd11e4e8e5fc156c7262b43811a1b87affb687621",
+    "predictions/services/feature_registry.py": "521d39e10539517b4dea870604ffc2e1c1ec5b7cf789240257d8b9cc0887c53d",
+    "predictions/services/frozen_1x2_protocol.py": "05eb846447f0d27e92fd07ee655256ace10fef44734bc57416965278fd274abb",
+    "predictions/services/coverage_signal_audit.py": "2d83da26e1803b58685fb27879ecc9e150361a1b140a0f5a38514311b84ad8cb",
+    "predictions/services/global_1x2_baseline.py": "0e3c89ccb6ebdb9d2b9cbb2c393cd07272a42f052f31831b1cbc88c8332659d3",
+    "predictions/services/nonlinear_challenger.py": "5c33b0bbb447e2e2bc022b2bf4da546c504d6e21d38fb36af76e67ef7ac10761",
+    "predictions/services/high_confidence_policy_audit.py": "66422bff7f354bd06bcc3ad7fa33efbd3fa3b79e25f84aa20955b9966b833307",
+    "predictions/services/hgb_walk_forward_robustness.py": "362a787a441f0ea842e1ad3dd6c7ff04680ebdc07a1e4ffd8970c621dfec8e66",
+    "predictions/services/stats_value_decomposition.py": "9925c7d225694c8024983d782c940b7d06c03ada8c0b1d9ef355b6b92b7c57d7",
+    "artifacts/ml/protocols/magicscore_1x2_hgb_compact_v1.freeze.json": "eac4a5e37f860a68dbd77e6df4d00434cfa2c6b67d1bd7b47f1c78a3c8855f9b"
+  },
+  "warnings": [
+    "FT rule is deliberately conservative; duration and long-status checks may exclude otherwise valid matches.",
+    "Research score contract is not a complete bookmaker void/settlement policy.",
+    "Cache examples establish observed structure, not global completeness or AET/PEN semantics.",
+    "AET/PEN tests verify fail-closed behavior, not successful 1-1 regulation resolution."
+  ],
+  "blockers": [
+    "Authoritative AET/PEN score.fulltime regulation semantics not established; source contract is partial."
+  ],
+  "v1_protocol": "magicscore_1x2_hgb_compact_v1",
+  "v1_protocol_untouched": true,
+  "development_guard": "[2020-01-01, 2025-01-01); canonical and raw timestamps checked before outcomes.",
+  "safety": {
+    "production_db_reads": 0,
+    "db_writes": 0,
+    "provider_api_requests": 0,
+    "model_fits": 0,
+    "dataset_builds": 0,
+    "holdout_labels_read": 0,
+    "verification_network_requests": 0,
+    "public_documentation_browsed_during_research": true
+  },
+  "next_safe_step": "Confirm AET/PEN fulltime contract from authoritative provider evidence before broad ML-007A2. Alternatively explicitly scope ML-007A2 to the verified FT subset; development 2020-2024 only. No training."
+}
