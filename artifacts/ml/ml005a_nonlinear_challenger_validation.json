@@ -1,0 +1,5022 @@
+{
+  "calibration_hgb_compact": {
+    "bins": [
+      {
+        "accuracy": 0.3712271518426274,
+        "calibration_gap": -0.006919380430724376,
+        "count": 23689,
+        "coverage": 0.13950379544075991,
+        "lower": 0.3,
+        "mean_confidence": 0.37814653227335177,
+        "upper": 0.4
+      },
+      {
+        "accuracy": 0.44599110886906074,
+        "calibration_gap": -0.0015852310777613732,
+        "count": 63434,
+        "coverage": 0.3735608831098469,
+        "lower": 0.4,
+        "mean_confidence": 0.4475763399468221,
+        "upper": 0.5
+      },
+      {
+        "accuracy": 0.5439623423818931,
+        "calibration_gap": -0.0015680120358055882,
+        "count": 41001,
+        "coverage": 0.24145363319965374,
+        "lower": 0.5,
+        "mean_confidence": 0.5455303544176987,
+        "upper": 0.6
+      },
+      {
+        "accuracy": 0.6397112849548342,
+        "calibration_gap": -0.005443758264429999,
+        "count": 23137,
+        "coverage": 0.1362530843477083,
+        "lower": 0.6,
+        "mean_confidence": 0.6451550432192642,
+        "upper": 0.7
+      },
+      {
+        "accuracy": 0.7337847760463408,
+        "calibration_gap": -0.010829581754229989,
+        "count": 12257,
+        "coverage": 0.07218109758611145,
+        "lower": 0.7,
+        "mean_confidence": 0.7446143578005708,
+        "upper": 0.8
+      },
+      {
+        "accuracy": 0.8522581824830865,
+        "calibration_gap": 0.011417220250264926,
+        "count": 5469,
+        "coverage": 0.03220677349257107,
+        "lower": 0.8,
+        "mean_confidence": 0.8408409622328216,
+        "upper": 0.9
+      },
+      {
+        "accuracy": 0.9537712895377128,
+        "calibration_gap": 0.03209038780963058,
+        "count": 822,
+        "coverage": 0.004840732823348586,
+        "lower": 0.9,
+        "mean_confidence": 0.9216809017280823,
+        "upper": 1.0
+      }
+    ],
+    "ece": 0.003982535127962232
+  },
+  "class_order": [
+    "H",
+    "D",
+    "A"
+  ],
+  "compact_feature_definitions": {
+    "away_stats_any_history": {
+      "normalization": "none",
+      "operation": "any_positive",
+      "sources": [
+        "away_overall_last_5_shots_count",
+        "away_overall_last_5_shots_on_goal_count",
+        "away_overall_last_5_shots_off_goal_count",
+        "away_overall_last_5_blocked_shots_count",
+        "away_overall_last_5_shots_inside_box_count",
+        "away_overall_last_5_shots_outside_box_count",
+        "away_overall_last_5_possession_count",
+        "away_overall_last_5_corners_count",
+        "away_overall_last_5_offsides_count",
+        "away_overall_last_5_fouls_count",
+        "away_overall_last_5_yellow_cards_count",
+        "away_overall_last_5_red_cards_count",
+        "away_overall_last_5_goalkeeper_saves_count",
+        "away_overall_last_5_passes_count",
+        "away_overall_last_5_passes_accurate_count",
+        "away_overall_last_5_passes_pct_count",
+        "away_overall_last_10_shots_count",
+        "away_overall_last_10_shots_on_goal_count",
+        "away_overall_last_10_shots_off_goal_count",
+        "away_overall_last_10_blocked_shots_count",
+        "away_overall_last_10_shots_inside_box_count",
+        "away_overall_last_10_shots_outside_box_count",
+        "away_overall_last_10_possession_count",
+        "away_overall_last_10_corners_count",
+        "away_overall_last_10_offsides_count",
+        "away_overall_last_10_fouls_count",
+        "away_overall_last_10_yellow_cards_count",
+        "away_overall_last_10_red_cards_count",
+        "away_overall_last_10_goalkeeper_saves_count",
+        "away_overall_last_10_passes_count",
+        "away_overall_last_10_passes_accurate_count",
+        "away_overall_last_10_passes_pct_count",
+        "away_overall_last_20_shots_count",
+        "away_overall_last_20_shots_on_goal_count",
+        "away_overall_last_20_shots_off_goal_count",
+        "away_overall_last_20_blocked_shots_count",
+        "away_overall_last_20_shots_inside_box_count",
+        "away_overall_last_20_shots_outside_box_count",
+        "away_overall_last_20_possession_count",
+        "away_overall_last_20_corners_count",
+        "away_overall_last_20_offsides_count",
+        "away_overall_last_20_fouls_count",
+        "away_overall_last_20_yellow_cards_count",
+        "away_overall_last_20_red_cards_count",
+        "away_overall_last_20_goalkeeper_saves_count",
+        "away_overall_last_20_passes_count",
+        "away_overall_last_20_passes_accurate_count",
+        "away_overall_last_20_passes_pct_count",
+        "away_venue_last_5_shots_count",
+        "away_venue_last_5_shots_on_goal_count",
+        "away_venue_last_5_shots_off_goal_count",
+        "away_venue_last_5_blocked_shots_count",
+        "away_venue_last_5_shots_inside_box_count",
+        "away_venue_last_5_shots_outside_box_count",
+        "away_venue_last_5_possession_count",
+        "away_venue_last_5_corners_count",
+        "away_venue_last_5_offsides_count",
+        "away_venue_last_5_fouls_count",
+        "away_venue_last_5_yellow_cards_count",
+        "away_venue_last_5_red_cards_count",
+        "away_venue_last_5_goalkeeper_saves_count",
+        "away_venue_last_5_passes_count",
+        "away_venue_last_5_passes_accurate_count",
+        "away_venue_last_5_passes_pct_count",
+        "away_venue_last_10_shots_count",
+        "away_venue_last_10_shots_on_goal_count",
+        "away_venue_last_10_shots_off_goal_count",
+        "away_venue_last_10_blocked_shots_count",
+        "away_venue_last_10_shots_inside_box_count",
+        "away_venue_last_10_shots_outside_box_count",
+        "away_venue_last_10_possession_count",
+        "away_venue_last_10_corners_count",
+        "away_venue_last_10_offsides_count",
+        "away_venue_last_10_fouls_count",
+        "away_venue_last_10_yellow_cards_count",
+        "away_venue_last_10_red_cards_count",
+        "away_venue_last_10_goalkeeper_saves_count",
+        "away_venue_last_10_passes_count",
+        "away_venue_last_10_passes_accurate_count",
+        "away_venue_last_10_passes_pct_count",
+        "away_venue_last_20_shots_count",
+        "away_venue_last_20_shots_on_goal_count",
+        "away_venue_last_20_shots_off_goal_count",
+        "away_venue_last_20_blocked_shots_count",
+        "away_venue_last_20_shots_inside_box_count",
+        "away_venue_last_20_shots_outside_box_count",
+        "away_venue_last_20_possession_count",
+        "away_venue_last_20_corners_count",
+        "away_venue_last_20_offsides_count",
+        "away_venue_last_20_fouls_count",
+        "away_venue_last_20_yellow_cards_count",
+        "away_venue_last_20_red_cards_count",
+        "away_venue_last_20_goalkeeper_saves_count",
+        "away_venue_last_20_passes_count",
+        "away_venue_last_20_passes_accurate_count",
+        "away_venue_last_20_passes_pct_count"
+      ]
+    },
+    "away_stats_available_measurements_count": {
+      "normalization": "none",
+      "operation": "positive_count",
+      "sources": [
+        "away_overall_last_5_shots_count",
+        "away_overall_last_5_shots_on_goal_count",
+        "away_overall_last_5_shots_off_goal_count",
+        "away_overall_last_5_blocked_shots_count",
+        "away_overall_last_5_shots_inside_box_count",
+        "away_overall_last_5_shots_outside_box_count",
+        "away_overall_last_5_possession_count",
+        "away_overall_last_5_corners_count",
+        "away_overall_last_5_offsides_count",
+        "away_overall_last_5_fouls_count",
+        "away_overall_last_5_yellow_cards_count",
+        "away_overall_last_5_red_cards_count",
+        "away_overall_last_5_goalkeeper_saves_count",
+        "away_overall_last_5_passes_count",
+        "away_overall_last_5_passes_accurate_count",
+        "away_overall_last_5_passes_pct_count",
+        "away_overall_last_10_shots_count",
+        "away_overall_last_10_shots_on_goal_count",
+        "away_overall_last_10_shots_off_goal_count",
+        "away_overall_last_10_blocked_shots_count",
+        "away_overall_last_10_shots_inside_box_count",
+        "away_overall_last_10_shots_outside_box_count",
+        "away_overall_last_10_possession_count",
+        "away_overall_last_10_corners_count",
+        "away_overall_last_10_offsides_count",
+        "away_overall_last_10_fouls_count",
+        "away_overall_last_10_yellow_cards_count",
+        "away_overall_last_10_red_cards_count",
+        "away_overall_last_10_goalkeeper_saves_count",
+        "away_overall_last_10_passes_count",
+        "away_overall_last_10_passes_accurate_count",
+        "away_overall_last_10_passes_pct_count",
+        "away_overall_last_20_shots_count",
+        "away_overall_last_20_shots_on_goal_count",
+        "away_overall_last_20_shots_off_goal_count",
+        "away_overall_last_20_blocked_shots_count",
+        "away_overall_last_20_shots_inside_box_count",
+        "away_overall_last_20_shots_outside_box_count",
+        "away_overall_last_20_possession_count",
+        "away_overall_last_20_corners_count",
+        "away_overall_last_20_offsides_count",
+        "away_overall_last_20_fouls_count",
+        "away_overall_last_20_yellow_cards_count",
+        "away_overall_last_20_red_cards_count",
+        "away_overall_last_20_goalkeeper_saves_count",
+        "away_overall_last_20_passes_count",
+        "away_overall_last_20_passes_accurate_count",
+        "away_overall_last_20_passes_pct_count",
+        "away_venue_last_5_shots_count",
+        "away_venue_last_5_shots_on_goal_count",
+        "away_venue_last_5_shots_off_goal_count",
+        "away_venue_last_5_blocked_shots_count",
+        "away_venue_last_5_shots_inside_box_count",
+        "away_venue_last_5_shots_outside_box_count",
+        "away_venue_last_5_possession_count",
+        "away_venue_last_5_corners_count",
+        "away_venue_last_5_offsides_count",
+        "away_venue_last_5_fouls_count",
+        "away_venue_last_5_yellow_cards_count",
+        "away_venue_last_5_red_cards_count",
+        "away_venue_last_5_goalkeeper_saves_count",
+        "away_venue_last_5_passes_count",
+        "away_venue_last_5_passes_accurate_count",
+        "away_venue_last_5_passes_pct_count",
+        "away_venue_last_10_shots_count",
+        "away_venue_last_10_shots_on_goal_count",
+        "away_venue_last_10_shots_off_goal_count",
+        "away_venue_last_10_blocked_shots_count",
+        "away_venue_last_10_shots_inside_box_count",
+        "away_venue_last_10_shots_outside_box_count",
+        "away_venue_last_10_possession_count",
+        "away_venue_last_10_corners_count",
+        "away_venue_last_10_offsides_count",
+        "away_venue_last_10_fouls_count",
+        "away_venue_last_10_yellow_cards_count",
+        "away_venue_last_10_red_cards_count",
+        "away_venue_last_10_goalkeeper_saves_count",
+        "away_venue_last_10_passes_count",
+        "away_venue_last_10_passes_accurate_count",
+        "away_venue_last_10_passes_pct_count",
+        "away_venue_last_20_shots_count",
+        "away_venue_last_20_shots_on_goal_count",
+        "away_venue_last_20_shots_off_goal_count",
+        "away_venue_last_20_blocked_shots_count",
+        "away_venue_last_20_shots_inside_box_count",
+        "away_venue_last_20_shots_outside_box_count",
+        "away_venue_last_20_possession_count",
+        "away_venue_last_20_corners_count",
+        "away_venue_last_20_offsides_count",
+        "away_venue_last_20_fouls_count",
+        "away_venue_last_20_yellow_cards_count",
+        "away_venue_last_20_red_cards_count",
+        "away_venue_last_20_goalkeeper_saves_count",
+        "away_venue_last_20_passes_count",
+        "away_venue_last_20_passes_accurate_count",
+        "away_venue_last_20_passes_pct_count"
+      ]
+    },
+    "away_stats_coverage_last10_mean": {
+      "normalization": "each count / its window size",
+      "operation": "mean",
+      "sources": [
+        "away_overall_last_10_shots_count",
+        "away_overall_last_10_shots_on_goal_count",
+        "away_overall_last_10_shots_off_goal_count",
+        "away_overall_last_10_blocked_shots_count",
+        "away_overall_last_10_shots_inside_box_count",
+        "away_overall_last_10_shots_outside_box_count",
+        "away_overall_last_10_possession_count",
+        "away_overall_last_10_corners_count",
+        "away_overall_last_10_offsides_count",
+        "away_overall_last_10_fouls_count",
+        "away_overall_last_10_yellow_cards_count",
+        "away_overall_last_10_red_cards_count",
+        "away_overall_last_10_goalkeeper_saves_count",
+        "away_overall_last_10_passes_count",
+        "away_overall_last_10_passes_accurate_count",
+        "away_overall_last_10_passes_pct_count",
+        "away_venue_last_10_shots_count",
+        "away_venue_last_10_shots_on_goal_count",
+        "away_venue_last_10_shots_off_goal_count",
+        "away_venue_last_10_blocked_shots_count",
+        "away_venue_last_10_shots_inside_box_count",
+        "away_venue_last_10_shots_outside_box_count",
+        "away_venue_last_10_possession_count",
+        "away_venue_last_10_corners_count",
+        "away_venue_last_10_offsides_count",
+        "away_venue_last_10_fouls_count",
+        "away_venue_last_10_yellow_cards_count",
+        "away_venue_last_10_red_cards_count",
+        "away_venue_last_10_goalkeeper_saves_count",
+        "away_venue_last_10_passes_count",
+        "away_venue_last_10_passes_accurate_count",
+        "away_venue_last_10_passes_pct_count"
+      ]
+    },
+    "away_stats_coverage_last20_mean": {
+      "normalization": "each count / its window size",
+      "operation": "mean",
+      "sources": [
+        "away_overall_last_20_shots_count",
+        "away_overall_last_20_shots_on_goal_count",
+        "away_overall_last_20_shots_off_goal_count",
+        "away_overall_last_20_blocked_shots_count",
+        "away_overall_last_20_shots_inside_box_count",
+        "away_overall_last_20_shots_outside_box_count",
+        "away_overall_last_20_possession_count",
+        "away_overall_last_20_corners_count",
+        "away_overall_last_20_offsides_count",
+        "away_overall_last_20_fouls_count",
+        "away_overall_last_20_yellow_cards_count",
+        "away_overall_last_20_red_cards_count",
+        "away_overall_last_20_goalkeeper_saves_count",
+        "away_overall_last_20_passes_count",
+        "away_overall_last_20_passes_accurate_count",
+        "away_overall_last_20_passes_pct_count",
+        "away_venue_last_20_shots_count",
+        "away_venue_last_20_shots_on_goal_count",
+        "away_venue_last_20_shots_off_goal_count",
+        "away_venue_last_20_blocked_shots_count",
+        "away_venue_last_20_shots_inside_box_count",
+        "away_venue_last_20_shots_outside_box_count",
+        "away_venue_last_20_possession_count",
+        "away_venue_last_20_corners_count",
+        "away_venue_last_20_offsides_count",
+        "away_venue_last_20_fouls_count",
+        "away_venue_last_20_yellow_cards_count",
+        "away_venue_last_20_red_cards_count",
+        "away_venue_last_20_goalkeeper_saves_count",
+        "away_venue_last_20_passes_count",
+        "away_venue_last_20_passes_accurate_count",
+        "away_venue_last_20_passes_pct_count"
+      ]
+    },
+    "away_stats_coverage_last5_mean": {
+      "normalization": "each count / its window size",
+      "operation": "mean",
+      "sources": [
+        "away_overall_last_5_shots_count",
+        "away_overall_last_5_shots_on_goal_count",
+        "away_overall_last_5_shots_off_goal_count",
+        "away_overall_last_5_blocked_shots_count",
+        "away_overall_last_5_shots_inside_box_count",
+        "away_overall_last_5_shots_outside_box_count",
+        "away_overall_last_5_possession_count",
+        "away_overall_last_5_corners_count",
+        "away_overall_last_5_offsides_count",
+        "away_overall_last_5_fouls_count",
+        "away_overall_last_5_yellow_cards_count",
+        "away_overall_last_5_red_cards_count",
+        "away_overall_last_5_goalkeeper_saves_count",
+        "away_overall_last_5_passes_count",
+        "away_overall_last_5_passes_accurate_count",
+        "away_overall_last_5_passes_pct_count",
+        "away_venue_last_5_shots_count",
+        "away_venue_last_5_shots_on_goal_count",
+        "away_venue_last_5_shots_off_goal_count",
+        "away_venue_last_5_blocked_shots_count",
+        "away_venue_last_5_shots_inside_box_count",
+        "away_venue_last_5_shots_outside_box_count",
+        "away_venue_last_5_possession_count",
+        "away_venue_last_5_corners_count",
+        "away_venue_last_5_offsides_count",
+        "away_venue_last_5_fouls_count",
+        "away_venue_last_5_yellow_cards_count",
+        "away_venue_last_5_red_cards_count",
+        "away_venue_last_5_goalkeeper_saves_count",
+        "away_venue_last_5_passes_count",
+        "away_venue_last_5_passes_accurate_count",
+        "away_venue_last_5_passes_pct_count"
+      ]
+    },
+    "away_stats_coverage_max": {
+      "normalization": "each count / its window size",
+      "operation": "max",
+      "sources": [
+        "away_overall_last_5_shots_count",
+        "away_overall_last_5_shots_on_goal_count",
+        "away_overall_last_5_shots_off_goal_count",
+        "away_overall_last_5_blocked_shots_count",
+        "away_overall_last_5_shots_inside_box_count",
+        "away_overall_last_5_shots_outside_box_count",
+        "away_overall_last_5_possession_count",
+        "away_overall_last_5_corners_count",
+        "away_overall_last_5_offsides_count",
+        "away_overall_last_5_fouls_count",
+        "away_overall_last_5_yellow_cards_count",
+        "away_overall_last_5_red_cards_count",
+        "away_overall_last_5_goalkeeper_saves_count",
+        "away_overall_last_5_passes_count",
+        "away_overall_last_5_passes_accurate_count",
+        "away_overall_last_5_passes_pct_count",
+        "away_overall_last_10_shots_count",
+        "away_overall_last_10_shots_on_goal_count",
+        "away_overall_last_10_shots_off_goal_count",
+        "away_overall_last_10_blocked_shots_count",
+        "away_overall_last_10_shots_inside_box_count",
+        "away_overall_last_10_shots_outside_box_count",
+        "away_overall_last_10_possession_count",
+        "away_overall_last_10_corners_count",
+        "away_overall_last_10_offsides_count",
+        "away_overall_last_10_fouls_count",
+        "away_overall_last_10_yellow_cards_count",
+        "away_overall_last_10_red_cards_count",
+        "away_overall_last_10_goalkeeper_saves_count",
+        "away_overall_last_10_passes_count",
+        "away_overall_last_10_passes_accurate_count",
+        "away_overall_last_10_passes_pct_count",
+        "away_overall_last_20_shots_count",
+        "away_overall_last_20_shots_on_goal_count",
+        "away_overall_last_20_shots_off_goal_count",
+        "away_overall_last_20_blocked_shots_count",
+        "away_overall_last_20_shots_inside_box_count",
+        "away_overall_last_20_shots_outside_box_count",
+        "away_overall_last_20_possession_count",
+        "away_overall_last_20_corners_count",
+        "away_overall_last_20_offsides_count",
+        "away_overall_last_20_fouls_count",
+        "away_overall_last_20_yellow_cards_count",
+        "away_overall_last_20_red_cards_count",
+        "away_overall_last_20_goalkeeper_saves_count",
+        "away_overall_last_20_passes_count",
+        "away_overall_last_20_passes_accurate_count",
+        "away_overall_last_20_passes_pct_count",
+        "away_venue_last_5_shots_count",
+        "away_venue_last_5_shots_on_goal_count",
+        "away_venue_last_5_shots_off_goal_count",
+        "away_venue_last_5_blocked_shots_count",
+        "away_venue_last_5_shots_inside_box_count",
+        "away_venue_last_5_shots_outside_box_count",
+        "away_venue_last_5_possession_count",
+        "away_venue_last_5_corners_count",
+        "away_venue_last_5_offsides_count",
+        "away_venue_last_5_fouls_count",
+        "away_venue_last_5_yellow_cards_count",
+        "away_venue_last_5_red_cards_count",
+        "away_venue_last_5_goalkeeper_saves_count",
+        "away_venue_last_5_passes_count",
+        "away_venue_last_5_passes_accurate_count",
+        "away_venue_last_5_passes_pct_count",
+        "away_venue_last_10_shots_count",
+        "away_venue_last_10_shots_on_goal_count",
+        "away_venue_last_10_shots_off_goal_count",
+        "away_venue_last_10_blocked_shots_count",
+        "away_venue_last_10_shots_inside_box_count",
+        "away_venue_last_10_shots_outside_box_count",
+        "away_venue_last_10_possession_count",
+        "away_venue_last_10_corners_count",
+        "away_venue_last_10_offsides_count",
+        "away_venue_last_10_fouls_count",
+        "away_venue_last_10_yellow_cards_count",
+        "away_venue_last_10_red_cards_count",
+        "away_venue_last_10_goalkeeper_saves_count",
+        "away_venue_last_10_passes_count",
+        "away_venue_last_10_passes_accurate_count",
+        "away_venue_last_10_passes_pct_count",
+        "away_venue_last_20_shots_count",
+        "away_venue_last_20_shots_on_goal_count",
+        "away_venue_last_20_shots_off_goal_count",
+        "away_venue_last_20_blocked_shots_count",
+        "away_venue_last_20_shots_inside_box_count",
+        "away_venue_last_20_shots_outside_box_count",
+        "away_venue_last_20_possession_count",
+        "away_venue_last_20_corners_count",
+        "away_venue_last_20_offsides_count",
+        "away_venue_last_20_fouls_count",
+        "away_venue_last_20_yellow_cards_count",
+        "away_venue_last_20_red_cards_count",
+        "away_venue_last_20_goalkeeper_saves_count",
+        "away_venue_last_20_passes_count",
+        "away_venue_last_20_passes_accurate_count",
+        "away_venue_last_20_passes_pct_count"
+      ]
+    },
+    "away_stats_coverage_min": {
+      "normalization": "each count / its window size",
+      "operation": "min",
+      "sources": [
+        "away_overall_last_5_shots_count",
+        "away_overall_last_5_shots_on_goal_count",
+        "away_overall_last_5_shots_off_goal_count",
+        "away_overall_last_5_blocked_shots_count",
+        "away_overall_last_5_shots_inside_box_count",
+        "away_overall_last_5_shots_outside_box_count",
+        "away_overall_last_5_possession_count",
+        "away_overall_last_5_corners_count",
+        "away_overall_last_5_offsides_count",
+        "away_overall_last_5_fouls_count",
+        "away_overall_last_5_yellow_cards_count",
+        "away_overall_last_5_red_cards_count",
+        "away_overall_last_5_goalkeeper_saves_count",
+        "away_overall_last_5_passes_count",
+        "away_overall_last_5_passes_accurate_count",
+        "away_overall_last_5_passes_pct_count",
+        "away_overall_last_10_shots_count",
+        "away_overall_last_10_shots_on_goal_count",
+        "away_overall_last_10_shots_off_goal_count",
+        "away_overall_last_10_blocked_shots_count",
+        "away_overall_last_10_shots_inside_box_count",
+        "away_overall_last_10_shots_outside_box_count",
+        "away_overall_last_10_possession_count",
+        "away_overall_last_10_corners_count",
+        "away_overall_last_10_offsides_count",
+        "away_overall_last_10_fouls_count",
+        "away_overall_last_10_yellow_cards_count",
+        "away_overall_last_10_red_cards_count",
+        "away_overall_last_10_goalkeeper_saves_count",
+        "away_overall_last_10_passes_count",
+        "away_overall_last_10_passes_accurate_count",
+        "away_overall_last_10_passes_pct_count",
+        "away_overall_last_20_shots_count",
+        "away_overall_last_20_shots_on_goal_count",
+        "away_overall_last_20_shots_off_goal_count",
+        "away_overall_last_20_blocked_shots_count",
+        "away_overall_last_20_shots_inside_box_count",
+        "away_overall_last_20_shots_outside_box_count",
+        "away_overall_last_20_possession_count",
+        "away_overall_last_20_corners_count",
+        "away_overall_last_20_offsides_count",
+        "away_overall_last_20_fouls_count",
+        "away_overall_last_20_yellow_cards_count",
+        "away_overall_last_20_red_cards_count",
+        "away_overall_last_20_goalkeeper_saves_count",
+        "away_overall_last_20_passes_count",
+        "away_overall_last_20_passes_accurate_count",
+        "away_overall_last_20_passes_pct_count",
+        "away_venue_last_5_shots_count",
+        "away_venue_last_5_shots_on_goal_count",
+        "away_venue_last_5_shots_off_goal_count",
+        "away_venue_last_5_blocked_shots_count",
+        "away_venue_last_5_shots_inside_box_count",
+        "away_venue_last_5_shots_outside_box_count",
+        "away_venue_last_5_possession_count",
+        "away_venue_last_5_corners_count",
+        "away_venue_last_5_offsides_count",
+        "away_venue_last_5_fouls_count",
+        "away_venue_last_5_yellow_cards_count",
+        "away_venue_last_5_red_cards_count",
+        "away_venue_last_5_goalkeeper_saves_count",
+        "away_venue_last_5_passes_count",
+        "away_venue_last_5_passes_accurate_count",
+        "away_venue_last_5_passes_pct_count",
+        "away_venue_last_10_shots_count",
+        "away_venue_last_10_shots_on_goal_count",
+        "away_venue_last_10_shots_off_goal_count",
+        "away_venue_last_10_blocked_shots_count",
+        "away_venue_last_10_shots_inside_box_count",
+        "away_venue_last_10_shots_outside_box_count",
+        "away_venue_last_10_possession_count",
+        "away_venue_last_10_corners_count",
+        "away_venue_last_10_offsides_count",
+        "away_venue_last_10_fouls_count",
+        "away_venue_last_10_yellow_cards_count",
+        "away_venue_last_10_red_cards_count",
+        "away_venue_last_10_goalkeeper_saves_count",
+        "away_venue_last_10_passes_count",
+        "away_venue_last_10_passes_accurate_count",
+        "away_venue_last_10_passes_pct_count",
+        "away_venue_last_20_shots_count",
+        "away_venue_last_20_shots_on_goal_count",
+        "away_venue_last_20_shots_off_goal_count",
+        "away_venue_last_20_blocked_shots_count",
+        "away_venue_last_20_shots_inside_box_count",
+        "away_venue_last_20_shots_outside_box_count",
+        "away_venue_last_20_possession_count",
+        "away_venue_last_20_corners_count",
+        "away_venue_last_20_offsides_count",
+        "away_venue_last_20_fouls_count",
+        "away_venue_last_20_yellow_cards_count",
+        "away_venue_last_20_red_cards_count",
+        "away_venue_last_20_goalkeeper_saves_count",
+        "away_venue_last_20_passes_count",
+        "away_venue_last_20_passes_accurate_count",
+        "away_venue_last_20_passes_pct_count"
+      ]
+    },
+    "away_stats_coverage_overall_mean": {
+      "normalization": "each count / its window size",
+      "operation": "mean",
+      "sources": [
+        "away_overall_last_5_shots_count",
+        "away_overall_last_5_shots_on_goal_count",
+        "away_overall_last_5_shots_off_goal_count",
+        "away_overall_last_5_blocked_shots_count",
+        "away_overall_last_5_shots_inside_box_count",
+        "away_overall_last_5_shots_outside_box_count",
+        "away_overall_last_5_possession_count",
+        "away_overall_last_5_corners_count",
+        "away_overall_last_5_offsides_count",
+        "away_overall_last_5_fouls_count",
+        "away_overall_last_5_yellow_cards_count",
+        "away_overall_last_5_red_cards_count",
+        "away_overall_last_5_goalkeeper_saves_count",
+        "away_overall_last_5_passes_count",
+        "away_overall_last_5_passes_accurate_count",
+        "away_overall_last_5_passes_pct_count",
+        "away_overall_last_10_shots_count",
+        "away_overall_last_10_shots_on_goal_count",
+        "away_overall_last_10_shots_off_goal_count",
+        "away_overall_last_10_blocked_shots_count",
+        "away_overall_last_10_shots_inside_box_count",
+        "away_overall_last_10_shots_outside_box_count",
+        "away_overall_last_10_possession_count",
+        "away_overall_last_10_corners_count",
+        "away_overall_last_10_offsides_count",
+        "away_overall_last_10_fouls_count",
+        "away_overall_last_10_yellow_cards_count",
+        "away_overall_last_10_red_cards_count",
+        "away_overall_last_10_goalkeeper_saves_count",
+        "away_overall_last_10_passes_count",
+        "away_overall_last_10_passes_accurate_count",
+        "away_overall_last_10_passes_pct_count",
+        "away_overall_last_20_shots_count",
+        "away_overall_last_20_shots_on_goal_count",
+        "away_overall_last_20_shots_off_goal_count",
+        "away_overall_last_20_blocked_shots_count",
+        "away_overall_last_20_shots_inside_box_count",
+        "away_overall_last_20_shots_outside_box_count",
+        "away_overall_last_20_possession_count",
+        "away_overall_last_20_corners_count",
+        "away_overall_last_20_offsides_count",
+        "away_overall_last_20_fouls_count",
+        "away_overall_last_20_yellow_cards_count",
+        "away_overall_last_20_red_cards_count",
+        "away_overall_last_20_goalkeeper_saves_count",
+        "away_overall_last_20_passes_count",
+        "away_overall_last_20_passes_accurate_count",
+        "away_overall_last_20_passes_pct_count"
+      ]
+    },
+    "away_stats_coverage_venue_mean": {
+      "normalization": "each count / its window size",
+      "operation": "mean",
+      "sources": [
+        "away_venue_last_5_shots_count",
+        "away_venue_last_5_shots_on_goal_count",
+        "away_venue_last_5_shots_off_goal_count",
+        "away_venue_last_5_blocked_shots_count",
+        "away_venue_last_5_shots_inside_box_count",
+        "away_venue_last_5_shots_outside_box_count",
+        "away_venue_last_5_possession_count",
+        "away_venue_last_5_corners_count",
+        "away_venue_last_5_offsides_count",
+        "away_venue_last_5_fouls_count",
+        "away_venue_last_5_yellow_cards_count",
+        "away_venue_last_5_red_cards_count",
+        "away_venue_last_5_goalkeeper_saves_count",
+        "away_venue_last_5_passes_count",
+        "away_venue_last_5_passes_accurate_count",
+        "away_venue_last_5_passes_pct_count",
+        "away_venue_last_10_shots_count",
+        "away_venue_last_10_shots_on_goal_count",
+        "away_venue_last_10_shots_off_goal_count",
+        "away_venue_last_10_blocked_shots_count",
+        "away_venue_last_10_shots_inside_box_count",
+        "away_venue_last_10_shots_outside_box_count",
+        "away_venue_last_10_possession_count",
+        "away_venue_last_10_corners_count",
+        "away_venue_last_10_offsides_count",
+        "away_venue_last_10_fouls_count",
+        "away_venue_last_10_yellow_cards_count",
+        "away_venue_last_10_red_cards_count",
+        "away_venue_last_10_goalkeeper_saves_count",
+        "away_venue_last_10_passes_count",
+        "away_venue_last_10_passes_accurate_count",
+        "away_venue_last_10_passes_pct_count",
+        "away_venue_last_20_shots_count",
+        "away_venue_last_20_shots_on_goal_count",
+        "away_venue_last_20_shots_off_goal_count",
+        "away_venue_last_20_blocked_shots_count",
+        "away_venue_last_20_shots_inside_box_count",
+        "away_venue_last_20_shots_outside_box_count",
+        "away_venue_last_20_possession_count",
+        "away_venue_last_20_corners_count",
+        "away_venue_last_20_offsides_count",
+        "away_venue_last_20_fouls_count",
+        "away_venue_last_20_yellow_cards_count",
+        "away_venue_last_20_red_cards_count",
+        "away_venue_last_20_goalkeeper_saves_count",
+        "away_venue_last_20_passes_count",
+        "away_venue_last_20_passes_accurate_count",
+        "away_venue_last_20_passes_pct_count"
+      ]
+    },
+    "home_stats_any_history": {
+      "normalization": "none",
+      "operation": "any_positive",
+      "sources": [
+        "home_overall_last_5_shots_count",
+        "home_overall_last_5_shots_on_goal_count",
+        "home_overall_last_5_shots_off_goal_count",
+        "home_overall_last_5_blocked_shots_count",
+        "home_overall_last_5_shots_inside_box_count",
+        "home_overall_last_5_shots_outside_box_count",
+        "home_overall_last_5_possession_count",
+        "home_overall_last_5_corners_count",
+        "home_overall_last_5_offsides_count",
+        "home_overall_last_5_fouls_count",
+        "home_overall_last_5_yellow_cards_count",
+        "home_overall_last_5_red_cards_count",
+        "home_overall_last_5_goalkeeper_saves_count",
+        "home_overall_last_5_passes_count",
+        "home_overall_last_5_passes_accurate_count",
+        "home_overall_last_5_passes_pct_count",
+        "home_overall_last_10_shots_count",
+        "home_overall_last_10_shots_on_goal_count",
+        "home_overall_last_10_shots_off_goal_count",
+        "home_overall_last_10_blocked_shots_count",
+        "home_overall_last_10_shots_inside_box_count",
+        "home_overall_last_10_shots_outside_box_count",
+        "home_overall_last_10_possession_count",
+        "home_overall_last_10_corners_count",
+        "home_overall_last_10_offsides_count",
+        "home_overall_last_10_fouls_count",
+        "home_overall_last_10_yellow_cards_count",
+        "home_overall_last_10_red_cards_count",
+        "home_overall_last_10_goalkeeper_saves_count",
+        "home_overall_last_10_passes_count",
+        "home_overall_last_10_passes_accurate_count",
+        "home_overall_last_10_passes_pct_count",
+        "home_overall_last_20_shots_count",
+        "home_overall_last_20_shots_on_goal_count",
+        "home_overall_last_20_shots_off_goal_count",
+        "home_overall_last_20_blocked_shots_count",
+        "home_overall_last_20_shots_inside_box_count",
+        "home_overall_last_20_shots_outside_box_count",
+        "home_overall_last_20_possession_count",
+        "home_overall_last_20_corners_count",
+        "home_overall_last_20_offsides_count",
+        "home_overall_last_20_fouls_count",
+        "home_overall_last_20_yellow_cards_count",
+        "home_overall_last_20_red_cards_count",
+        "home_overall_last_20_goalkeeper_saves_count",
+        "home_overall_last_20_passes_count",
+        "home_overall_last_20_passes_accurate_count",
+        "home_overall_last_20_passes_pct_count",
+        "home_venue_last_5_shots_count",
+        "home_venue_last_5_shots_on_goal_count",
+        "home_venue_last_5_shots_off_goal_count",
+        "home_venue_last_5_blocked_shots_count",
+        "home_venue_last_5_shots_inside_box_count",
+        "home_venue_last_5_shots_outside_box_count",
+        "home_venue_last_5_possession_count",
+        "home_venue_last_5_corners_count",
+        "home_venue_last_5_offsides_count",
+        "home_venue_last_5_fouls_count",
+        "home_venue_last_5_yellow_cards_count",
+        "home_venue_last_5_red_cards_count",
+        "home_venue_last_5_goalkeeper_saves_count",
+        "home_venue_last_5_passes_count",
+        "home_venue_last_5_passes_accurate_count",
+        "home_venue_last_5_passes_pct_count",
+        "home_venue_last_10_shots_count",
+        "home_venue_last_10_shots_on_goal_count",
+        "home_venue_last_10_shots_off_goal_count",
+        "home_venue_last_10_blocked_shots_count",
+        "home_venue_last_10_shots_inside_box_count",
+        "home_venue_last_10_shots_outside_box_count",
+        "home_venue_last_10_possession_count",
+        "home_venue_last_10_corners_count",
+        "home_venue_last_10_offsides_count",
+        "home_venue_last_10_fouls_count",
+        "home_venue_last_10_yellow_cards_count",
+        "home_venue_last_10_red_cards_count",
+        "home_venue_last_10_goalkeeper_saves_count",
+        "home_venue_last_10_passes_count",
+        "home_venue_last_10_passes_accurate_count",
+        "home_venue_last_10_passes_pct_count",
+        "home_venue_last_20_shots_count",
+        "home_venue_last_20_shots_on_goal_count",
+        "home_venue_last_20_shots_off_goal_count",
+        "home_venue_last_20_blocked_shots_count",
+        "home_venue_last_20_shots_inside_box_count",
+        "home_venue_last_20_shots_outside_box_count",
+        "home_venue_last_20_possession_count",
+        "home_venue_last_20_corners_count",
+        "home_venue_last_20_offsides_count",
+        "home_venue_last_20_fouls_count",
+        "home_venue_last_20_yellow_cards_count",
+        "home_venue_last_20_red_cards_count",
+        "home_venue_last_20_goalkeeper_saves_count",
+        "home_venue_last_20_passes_count",
+        "home_venue_last_20_passes_accurate_count",
+        "home_venue_last_20_passes_pct_count"
+      ]
+    },
+    "home_stats_available_measurements_count": {
+      "normalization": "none",
+      "operation": "positive_count",
+      "sources": [
+        "home_overall_last_5_shots_count",
+        "home_overall_last_5_shots_on_goal_count",
+        "home_overall_last_5_shots_off_goal_count",
+        "home_overall_last_5_blocked_shots_count",
+        "home_overall_last_5_shots_inside_box_count",
+        "home_overall_last_5_shots_outside_box_count",
+        "home_overall_last_5_possession_count",
+        "home_overall_last_5_corners_count",
+        "home_overall_last_5_offsides_count",
+        "home_overall_last_5_fouls_count",
+        "home_overall_last_5_yellow_cards_count",
+        "home_overall_last_5_red_cards_count",
+        "home_overall_last_5_goalkeeper_saves_count",
+        "home_overall_last_5_passes_count",
+        "home_overall_last_5_passes_accurate_count",
+        "home_overall_last_5_passes_pct_count",
+        "home_overall_last_10_shots_count",
+        "home_overall_last_10_shots_on_goal_count",
+        "home_overall_last_10_shots_off_goal_count",
+        "home_overall_last_10_blocked_shots_count",
+        "home_overall_last_10_shots_inside_box_count",
+        "home_overall_last_10_shots_outside_box_count",
+        "home_overall_last_10_possession_count",
+        "home_overall_last_10_corners_count",
+        "home_overall_last_10_offsides_count",
+        "home_overall_last_10_fouls_count",
+        "home_overall_last_10_yellow_cards_count",
+        "home_overall_last_10_red_cards_count",
+        "home_overall_last_10_goalkeeper_saves_count",
+        "home_overall_last_10_passes_count",
+        "home_overall_last_10_passes_accurate_count",
+        "home_overall_last_10_passes_pct_count",
+        "home_overall_last_20_shots_count",
+        "home_overall_last_20_shots_on_goal_count",
+        "home_overall_last_20_shots_off_goal_count",
+        "home_overall_last_20_blocked_shots_count",
+        "home_overall_last_20_shots_inside_box_count",
+        "home_overall_last_20_shots_outside_box_count",
+        "home_overall_last_20_possession_count",
+        "home_overall_last_20_corners_count",
+        "home_overall_last_20_offsides_count",
+        "home_overall_last_20_fouls_count",
+        "home_overall_last_20_yellow_cards_count",
+        "home_overall_last_20_red_cards_count",
+        "home_overall_last_20_goalkeeper_saves_count",
+        "home_overall_last_20_passes_count",
+        "home_overall_last_20_passes_accurate_count",
+        "home_overall_last_20_passes_pct_count",
+        "home_venue_last_5_shots_count",
+        "home_venue_last_5_shots_on_goal_count",
+        "home_venue_last_5_shots_off_goal_count",
+        "home_venue_last_5_blocked_shots_count",
+        "home_venue_last_5_shots_inside_box_count",
+        "home_venue_last_5_shots_outside_box_count",
+        "home_venue_last_5_possession_count",
+        "home_venue_last_5_corners_count",
+        "home_venue_last_5_offsides_count",
+        "home_venue_last_5_fouls_count",
+        "home_venue_last_5_yellow_cards_count",
+        "home_venue_last_5_red_cards_count",
+        "home_venue_last_5_goalkeeper_saves_count",
+        "home_venue_last_5_passes_count",
+        "home_venue_last_5_passes_accurate_count",
+        "home_venue_last_5_passes_pct_count",
+        "home_venue_last_10_shots_count",
+        "home_venue_last_10_shots_on_goal_count",
+        "home_venue_last_10_shots_off_goal_count",
+        "home_venue_last_10_blocked_shots_count",
+        "home_venue_last_10_shots_inside_box_count",
+        "home_venue_last_10_shots_outside_box_count",
+        "home_venue_last_10_possession_count",
+        "home_venue_last_10_corners_count",
+        "home_venue_last_10_offsides_count",
+        "home_venue_last_10_fouls_count",
+        "home_venue_last_10_yellow_cards_count",
+        "home_venue_last_10_red_cards_count",
+        "home_venue_last_10_goalkeeper_saves_count",
+        "home_venue_last_10_passes_count",
+        "home_venue_last_10_passes_accurate_count",
+        "home_venue_last_10_passes_pct_count",
+        "home_venue_last_20_shots_count",
+        "home_venue_last_20_shots_on_goal_count",
+        "home_venue_last_20_shots_off_goal_count",
+        "home_venue_last_20_blocked_shots_count",
+        "home_venue_last_20_shots_inside_box_count",
+        "home_venue_last_20_shots_outside_box_count",
+        "home_venue_last_20_possession_count",
+        "home_venue_last_20_corners_count",
+        "home_venue_last_20_offsides_count",
+        "home_venue_last_20_fouls_count",
+        "home_venue_last_20_yellow_cards_count",
+        "home_venue_last_20_red_cards_count",
+        "home_venue_last_20_goalkeeper_saves_count",
+        "home_venue_last_20_passes_count",
+        "home_venue_last_20_passes_accurate_count",
+        "home_venue_last_20_passes_pct_count"
+      ]
+    },
+    "home_stats_coverage_last10_mean": {
+      "normalization": "each count / its window size",
+      "operation": "mean",
+      "sources": [
+        "home_overall_last_10_shots_count",
+        "home_overall_last_10_shots_on_goal_count",
+        "home_overall_last_10_shots_off_goal_count",
+        "home_overall_last_10_blocked_shots_count",
+        "home_overall_last_10_shots_inside_box_count",
+        "home_overall_last_10_shots_outside_box_count",
+        "home_overall_last_10_possession_count",
+        "home_overall_last_10_corners_count",
+        "home_overall_last_10_offsides_count",
+        "home_overall_last_10_fouls_count",
+        "home_overall_last_10_yellow_cards_count",
+        "home_overall_last_10_red_cards_count",
+        "home_overall_last_10_goalkeeper_saves_count",
+        "home_overall_last_10_passes_count",
+        "home_overall_last_10_passes_accurate_count",
+        "home_overall_last_10_passes_pct_count",
+        "home_venue_last_10_shots_count",
+        "home_venue_last_10_shots_on_goal_count",
+        "home_venue_last_10_shots_off_goal_count",
+        "home_venue_last_10_blocked_shots_count",
+        "home_venue_last_10_shots_inside_box_count",
+        "home_venue_last_10_shots_outside_box_count",
+        "home_venue_last_10_possession_count",
+        "home_venue_last_10_corners_count",
+        "home_venue_last_10_offsides_count",
+        "home_venue_last_10_fouls_count",
+        "home_venue_last_10_yellow_cards_count",
+        "home_venue_last_10_red_cards_count",
+        "home_venue_last_10_goalkeeper_saves_count",
+        "home_venue_last_10_passes_count",
+        "home_venue_last_10_passes_accurate_count",
+        "home_venue_last_10_passes_pct_count"
+      ]
+    },
+    "home_stats_coverage_last20_mean": {
+      "normalization": "each count / its window size",
+      "operation": "mean",
+      "sources": [
+        "home_overall_last_20_shots_count",
+        "home_overall_last_20_shots_on_goal_count",
+        "home_overall_last_20_shots_off_goal_count",
+        "home_overall_last_20_blocked_shots_count",
+        "home_overall_last_20_shots_inside_box_count",
+        "home_overall_last_20_shots_outside_box_count",
+        "home_overall_last_20_possession_count",
+        "home_overall_last_20_corners_count",
+        "home_overall_last_20_offsides_count",
+        "home_overall_last_20_fouls_count",
+        "home_overall_last_20_yellow_cards_count",
+        "home_overall_last_20_red_cards_count",
+        "home_overall_last_20_goalkeeper_saves_count",
+        "home_overall_last_20_passes_count",
+        "home_overall_last_20_passes_accurate_count",
+        "home_overall_last_20_passes_pct_count",
+        "home_venue_last_20_shots_count",
+        "home_venue_last_20_shots_on_goal_count",
+        "home_venue_last_20_shots_off_goal_count",
+        "home_venue_last_20_blocked_shots_count",
+        "home_venue_last_20_shots_inside_box_count",
+        "home_venue_last_20_shots_outside_box_count",
+        "home_venue_last_20_possession_count",
+        "home_venue_last_20_corners_count",
+        "home_venue_last_20_offsides_count",
+        "home_venue_last_20_fouls_count",
+        "home_venue_last_20_yellow_cards_count",
+        "home_venue_last_20_red_cards_count",
+        "home_venue_last_20_goalkeeper_saves_count",
+        "home_venue_last_20_passes_count",
+        "home_venue_last_20_passes_accurate_count",
+        "home_venue_last_20_passes_pct_count"
+      ]
+    },
+    "home_stats_coverage_last5_mean": {
+      "normalization": "each count / its window size",
+      "operation": "mean",
+      "sources": [
+        "home_overall_last_5_shots_count",
+        "home_overall_last_5_shots_on_goal_count",
+        "home_overall_last_5_shots_off_goal_count",
+        "home_overall_last_5_blocked_shots_count",
+        "home_overall_last_5_shots_inside_box_count",
+        "home_overall_last_5_shots_outside_box_count",
+        "home_overall_last_5_possession_count",
+        "home_overall_last_5_corners_count",
+        "home_overall_last_5_offsides_count",
+        "home_overall_last_5_fouls_count",
+        "home_overall_last_5_yellow_cards_count",
+        "home_overall_last_5_red_cards_count",
+        "home_overall_last_5_goalkeeper_saves_count",
+        "home_overall_last_5_passes_count",
+        "home_overall_last_5_passes_accurate_count",
+        "home_overall_last_5_passes_pct_count",
+        "home_venue_last_5_shots_count",
+        "home_venue_last_5_shots_on_goal_count",
+        "home_venue_last_5_shots_off_goal_count",
+        "home_venue_last_5_blocked_shots_count",
+        "home_venue_last_5_shots_inside_box_count",
+        "home_venue_last_5_shots_outside_box_count",
+        "home_venue_last_5_possession_count",
+        "home_venue_last_5_corners_count",
+        "home_venue_last_5_offsides_count",
+        "home_venue_last_5_fouls_count",
+        "home_venue_last_5_yellow_cards_count",
+        "home_venue_last_5_red_cards_count",
+        "home_venue_last_5_goalkeeper_saves_count",
+        "home_venue_last_5_passes_count",
+        "home_venue_last_5_passes_accurate_count",
+        "home_venue_last_5_passes_pct_count"
+      ]
+    },
+    "home_stats_coverage_max": {
+      "normalization": "each count / its window size",
+      "operation": "max",
+      "sources": [
+        "home_overall_last_5_shots_count",
+        "home_overall_last_5_shots_on_goal_count",
+        "home_overall_last_5_shots_off_goal_count",
+        "home_overall_last_5_blocked_shots_count",
+        "home_overall_last_5_shots_inside_box_count",
+        "home_overall_last_5_shots_outside_box_count",
+        "home_overall_last_5_possession_count",
+        "home_overall_last_5_corners_count",
+        "home_overall_last_5_offsides_count",
+        "home_overall_last_5_fouls_count",
+        "home_overall_last_5_yellow_cards_count",
+        "home_overall_last_5_red_cards_count",
+        "home_overall_last_5_goalkeeper_saves_count",
+        "home_overall_last_5_passes_count",
+        "home_overall_last_5_passes_accurate_count",
+        "home_overall_last_5_passes_pct_count",
+        "home_overall_last_10_shots_count",
+        "home_overall_last_10_shots_on_goal_count",
+        "home_overall_last_10_shots_off_goal_count",
+        "home_overall_last_10_blocked_shots_count",
+        "home_overall_last_10_shots_inside_box_count",
+        "home_overall_last_10_shots_outside_box_count",
+        "home_overall_last_10_possession_count",
+        "home_overall_last_10_corners_count",
+        "home_overall_last_10_offsides_count",
+        "home_overall_last_10_fouls_count",
+        "home_overall_last_10_yellow_cards_count",
+        "home_overall_last_10_red_cards_count",
+        "home_overall_last_10_goalkeeper_saves_count",
+        "home_overall_last_10_passes_count",
+        "home_overall_last_10_passes_accurate_count",
+        "home_overall_last_10_passes_pct_count",
+        "home_overall_last_20_shots_count",
+        "home_overall_last_20_shots_on_goal_count",
+        "home_overall_last_20_shots_off_goal_count",
+        "home_overall_last_20_blocked_shots_count",
+        "home_overall_last_20_shots_inside_box_count",
+        "home_overall_last_20_shots_outside_box_count",
+        "home_overall_last_20_possession_count",
+        "home_overall_last_20_corners_count",
+        "home_overall_last_20_offsides_count",
+        "home_overall_last_20_fouls_count",
+        "home_overall_last_20_yellow_cards_count",
+        "home_overall_last_20_red_cards_count",
+        "home_overall_last_20_goalkeeper_saves_count",
+        "home_overall_last_20_passes_count",
+        "home_overall_last_20_passes_accurate_count",
+        "home_overall_last_20_passes_pct_count",
+        "home_venue_last_5_shots_count",
+        "home_venue_last_5_shots_on_goal_count",
+        "home_venue_last_5_shots_off_goal_count",
+        "home_venue_last_5_blocked_shots_count",
+        "home_venue_last_5_shots_inside_box_count",
+        "home_venue_last_5_shots_outside_box_count",
+        "home_venue_last_5_possession_count",
+        "home_venue_last_5_corners_count",
+        "home_venue_last_5_offsides_count",
+        "home_venue_last_5_fouls_count",
+        "home_venue_last_5_yellow_cards_count",
+        "home_venue_last_5_red_cards_count",
+        "home_venue_last_5_goalkeeper_saves_count",
+        "home_venue_last_5_passes_count",
+        "home_venue_last_5_passes_accurate_count",
+        "home_venue_last_5_passes_pct_count",
+        "home_venue_last_10_shots_count",
+        "home_venue_last_10_shots_on_goal_count",
+        "home_venue_last_10_shots_off_goal_count",
+        "home_venue_last_10_blocked_shots_count",
+        "home_venue_last_10_shots_inside_box_count",
+        "home_venue_last_10_shots_outside_box_count",
+        "home_venue_last_10_possession_count",
+        "home_venue_last_10_corners_count",
+        "home_venue_last_10_offsides_count",
+        "home_venue_last_10_fouls_count",
+        "home_venue_last_10_yellow_cards_count",
+        "home_venue_last_10_red_cards_count",
+        "home_venue_last_10_goalkeeper_saves_count",
+        "home_venue_last_10_passes_count",
+        "home_venue_last_10_passes_accurate_count",
+        "home_venue_last_10_passes_pct_count",
+        "home_venue_last_20_shots_count",
+        "home_venue_last_20_shots_on_goal_count",
+        "home_venue_last_20_shots_off_goal_count",
+        "home_venue_last_20_blocked_shots_count",
+        "home_venue_last_20_shots_inside_box_count",
+        "home_venue_last_20_shots_outside_box_count",
+        "home_venue_last_20_possession_count",
+        "home_venue_last_20_corners_count",
+        "home_venue_last_20_offsides_count",
+        "home_venue_last_20_fouls_count",
+        "home_venue_last_20_yellow_cards_count",
+        "home_venue_last_20_red_cards_count",
+        "home_venue_last_20_goalkeeper_saves_count",
+        "home_venue_last_20_passes_count",
+        "home_venue_last_20_passes_accurate_count",
+        "home_venue_last_20_passes_pct_count"
+      ]
+    },
+    "home_stats_coverage_min": {
+      "normalization": "each count / its window size",
+      "operation": "min",
+      "sources": [
+        "home_overall_last_5_shots_count",
+        "home_overall_last_5_shots_on_goal_count",
+        "home_overall_last_5_shots_off_goal_count",
+        "home_overall_last_5_blocked_shots_count",
+        "home_overall_last_5_shots_inside_box_count",
+        "home_overall_last_5_shots_outside_box_count",
+        "home_overall_last_5_possession_count",
+        "home_overall_last_5_corners_count",
+        "home_overall_last_5_offsides_count",
+        "home_overall_last_5_fouls_count",
+        "home_overall_last_5_yellow_cards_count",
+        "home_overall_last_5_red_cards_count",
+        "home_overall_last_5_goalkeeper_saves_count",
+        "home_overall_last_5_passes_count",
+        "home_overall_last_5_passes_accurate_count",
+        "home_overall_last_5_passes_pct_count",
+        "home_overall_last_10_shots_count",
+        "home_overall_last_10_shots_on_goal_count",
+        "home_overall_last_10_shots_off_goal_count",
+        "home_overall_last_10_blocked_shots_count",
+        "home_overall_last_10_shots_inside_box_count",
+        "home_overall_last_10_shots_outside_box_count",
+        "home_overall_last_10_possession_count",
+        "home_overall_last_10_corners_count",
+        "home_overall_last_10_offsides_count",
+        "home_overall_last_10_fouls_count",
+        "home_overall_last_10_yellow_cards_count",
+        "home_overall_last_10_red_cards_count",
+        "home_overall_last_10_goalkeeper_saves_count",
+        "home_overall_last_10_passes_count",
+        "home_overall_last_10_passes_accurate_count",
+        "home_overall_last_10_passes_pct_count",
+        "home_overall_last_20_shots_count",
+        "home_overall_last_20_shots_on_goal_count",
+        "home_overall_last_20_shots_off_goal_count",
+        "home_overall_last_20_blocked_shots_count",
+        "home_overall_last_20_shots_inside_box_count",
+        "home_overall_last_20_shots_outside_box_count",
+        "home_overall_last_20_possession_count",
+        "home_overall_last_20_corners_count",
+        "home_overall_last_20_offsides_count",
+        "home_overall_last_20_fouls_count",
+        "home_overall_last_20_yellow_cards_count",
+        "home_overall_last_20_red_cards_count",
+        "home_overall_last_20_goalkeeper_saves_count",
+        "home_overall_last_20_passes_count",
+        "home_overall_last_20_passes_accurate_count",
+        "home_overall_last_20_passes_pct_count",
+        "home_venue_last_5_shots_count",
+        "home_venue_last_5_shots_on_goal_count",
+        "home_venue_last_5_shots_off_goal_count",
+        "home_venue_last_5_blocked_shots_count",
+        "home_venue_last_5_shots_inside_box_count",
+        "home_venue_last_5_shots_outside_box_count",
+        "home_venue_last_5_possession_count",
+        "home_venue_last_5_corners_count",
+        "home_venue_last_5_offsides_count",
+        "home_venue_last_5_fouls_count",
+        "home_venue_last_5_yellow_cards_count",
+        "home_venue_last_5_red_cards_count",
+        "home_venue_last_5_goalkeeper_saves_count",
+        "home_venue_last_5_passes_count",
+        "home_venue_last_5_passes_accurate_count",
+        "home_venue_last_5_passes_pct_count",
+        "home_venue_last_10_shots_count",
+        "home_venue_last_10_shots_on_goal_count",
+        "home_venue_last_10_shots_off_goal_count",
+        "home_venue_last_10_blocked_shots_count",
+        "home_venue_last_10_shots_inside_box_count",
+        "home_venue_last_10_shots_outside_box_count",
+        "home_venue_last_10_possession_count",
+        "home_venue_last_10_corners_count",
+        "home_venue_last_10_offsides_count",
+        "home_venue_last_10_fouls_count",
+        "home_venue_last_10_yellow_cards_count",
+        "home_venue_last_10_red_cards_count",
+        "home_venue_last_10_goalkeeper_saves_count",
+        "home_venue_last_10_passes_count",
+        "home_venue_last_10_passes_accurate_count",
+        "home_venue_last_10_passes_pct_count",
+        "home_venue_last_20_shots_count",
+        "home_venue_last_20_shots_on_goal_count",
+        "home_venue_last_20_shots_off_goal_count",
+        "home_venue_last_20_blocked_shots_count",
+        "home_venue_last_20_shots_inside_box_count",
+        "home_venue_last_20_shots_outside_box_count",
+        "home_venue_last_20_possession_count",
+        "home_venue_last_20_corners_count",
+        "home_venue_last_20_offsides_count",
+        "home_venue_last_20_fouls_count",
+        "home_venue_last_20_yellow_cards_count",
+        "home_venue_last_20_red_cards_count",
+        "home_venue_last_20_goalkeeper_saves_count",
+        "home_venue_last_20_passes_count",
+        "home_venue_last_20_passes_accurate_count",
+        "home_venue_last_20_passes_pct_count"
+      ]
+    },
+    "home_stats_coverage_overall_mean": {
+      "normalization": "each count / its window size",
+      "operation": "mean",
+      "sources": [
+        "home_overall_last_5_shots_count",
+        "home_overall_last_5_shots_on_goal_count",
+        "home_overall_last_5_shots_off_goal_count",
+        "home_overall_last_5_blocked_shots_count",
+        "home_overall_last_5_shots_inside_box_count",
+        "home_overall_last_5_shots_outside_box_count",
+        "home_overall_last_5_possession_count",
+        "home_overall_last_5_corners_count",
+        "home_overall_last_5_offsides_count",
+        "home_overall_last_5_fouls_count",
+        "home_overall_last_5_yellow_cards_count",
+        "home_overall_last_5_red_cards_count",
+        "home_overall_last_5_goalkeeper_saves_count",
+        "home_overall_last_5_passes_count",
+        "home_overall_last_5_passes_accurate_count",
+        "home_overall_last_5_passes_pct_count",
+        "home_overall_last_10_shots_count",
+        "home_overall_last_10_shots_on_goal_count",
+        "home_overall_last_10_shots_off_goal_count",
+        "home_overall_last_10_blocked_shots_count",
+        "home_overall_last_10_shots_inside_box_count",
+        "home_overall_last_10_shots_outside_box_count",
+        "home_overall_last_10_possession_count",
+        "home_overall_last_10_corners_count",
+        "home_overall_last_10_offsides_count",
+        "home_overall_last_10_fouls_count",
+        "home_overall_last_10_yellow_cards_count",
+        "home_overall_last_10_red_cards_count",
+        "home_overall_last_10_goalkeeper_saves_count",
+        "home_overall_last_10_passes_count",
+        "home_overall_last_10_passes_accurate_count",
+        "home_overall_last_10_passes_pct_count",
+        "home_overall_last_20_shots_count",
+        "home_overall_last_20_shots_on_goal_count",
+        "home_overall_last_20_shots_off_goal_count",
+        "home_overall_last_20_blocked_shots_count",
+        "home_overall_last_20_shots_inside_box_count",
+        "home_overall_last_20_shots_outside_box_count",
+        "home_overall_last_20_possession_count",
+        "home_overall_last_20_corners_count",
+        "home_overall_last_20_offsides_count",
+        "home_overall_last_20_fouls_count",
+        "home_overall_last_20_yellow_cards_count",
+        "home_overall_last_20_red_cards_count",
+        "home_overall_last_20_goalkeeper_saves_count",
+        "home_overall_last_20_passes_count",
+        "home_overall_last_20_passes_accurate_count",
+        "home_overall_last_20_passes_pct_count"
+      ]
+    },
+    "home_stats_coverage_venue_mean": {
+      "normalization": "each count / its window size",
+      "operation": "mean",
+      "sources": [
+        "home_venue_last_5_shots_count",
+        "home_venue_last_5_shots_on_goal_count",
+        "home_venue_last_5_shots_off_goal_count",
+        "home_venue_last_5_blocked_shots_count",
+        "home_venue_last_5_shots_inside_box_count",
+        "home_venue_last_5_shots_outside_box_count",
+        "home_venue_last_5_possession_count",
+        "home_venue_last_5_corners_count",
+        "home_venue_last_5_offsides_count",
+        "home_venue_last_5_fouls_count",
+        "home_venue_last_5_yellow_cards_count",
+        "home_venue_last_5_red_cards_count",
+        "home_venue_last_5_goalkeeper_saves_count",
+        "home_venue_last_5_passes_count",
+        "home_venue_last_5_passes_accurate_count",
+        "home_venue_last_5_passes_pct_count",
+        "home_venue_last_10_shots_count",
+        "home_venue_last_10_shots_on_goal_count",
+        "home_venue_last_10_shots_off_goal_count",
+        "home_venue_last_10_blocked_shots_count",
+        "home_venue_last_10_shots_inside_box_count",
+        "home_venue_last_10_shots_outside_box_count",
+        "home_venue_last_10_possession_count",
+        "home_venue_last_10_corners_count",
+        "home_venue_last_10_offsides_count",
+        "home_venue_last_10_fouls_count",
+        "home_venue_last_10_yellow_cards_count",
+        "home_venue_last_10_red_cards_count",
+        "home_venue_last_10_goalkeeper_saves_count",
+        "home_venue_last_10_passes_count",
+        "home_venue_last_10_passes_accurate_count",
+        "home_venue_last_10_passes_pct_count",
+        "home_venue_last_20_shots_count",
+        "home_venue_last_20_shots_on_goal_count",
+        "home_venue_last_20_shots_off_goal_count",
+        "home_venue_last_20_blocked_shots_count",
+        "home_venue_last_20_shots_inside_box_count",
+        "home_venue_last_20_shots_outside_box_count",
+        "home_venue_last_20_possession_count",
+        "home_venue_last_20_corners_count",
+        "home_venue_last_20_offsides_count",
+        "home_venue_last_20_fouls_count",
+        "home_venue_last_20_yellow_cards_count",
+        "home_venue_last_20_red_cards_count",
+        "home_venue_last_20_goalkeeper_saves_count",
+        "home_venue_last_20_passes_count",
+        "home_venue_last_20_passes_accurate_count",
+        "home_venue_last_20_passes_pct_count"
+      ]
+    }
+  },
+  "compact_recipe": "core_compact_coverage_v1",
+  "comparisons": {
+    "hgb_compact_vs_hgb_core": {
+      "accuracy_delta": 0.0028914839613919385,
+      "balanced_accuracy_delta": 0.002299650352404037,
+      "brier_improvement": 0.0022244487417086845,
+      "ece_improvement": 0.0016602323715468777,
+      "log_loss_improvement": 0.0031016735748318203,
+      "mean_max_probability_delta": 0.0008026512210230763,
+      "median_max_probability_delta": 0.0005620166093632806,
+      "predicted_count_delta": {
+        "A": -588,
+        "D": 61,
+        "H": 527
+      }
+    },
+    "hgb_compact_vs_logistic_compact": {
+      "accuracy_delta": 0.0023202539323593507,
+      "balanced_accuracy_delta": 0.0009305018776236129,
+      "brier_improvement": 0.0019276323155243968,
+      "ece_improvement": 0.010438867581097128,
+      "log_loss_improvement": 0.0031646656484559665,
+      "mean_max_probability_delta": -0.00916471928893603,
+      "median_max_probability_delta": -0.01139580324948225,
+      "predicted_count_delta": {
+        "A": -3504,
+        "D": 616,
+        "H": 2888
+      }
+    },
+    "hgb_core_vs_logistic_core": {
+      "accuracy_delta": 0.001890359168241984,
+      "balanced_accuracy_delta": 0.0001665506416821394,
+      "brier_improvement": 0.002180460669283457,
+      "ece_improvement": 0.011481589859979,
+      "log_loss_improvement": 0.003493165691793809,
+      "mean_max_probability_delta": -0.010208735963113336,
+      "median_max_probability_delta": -0.012164397328514542,
+      "predicted_count_delta": {
+        "A": -4245,
+        "D": 579,
+        "H": 3666
+      }
+    }
+  },
+  "confidence_tables": {
+    "hgb_compact": [
+      {
+        "accuracy": 0.5463591568573775,
+        "balanced_accuracy": 0.44948894599195616,
+        "coverage_percent": 86.04962045592401,
+        "low_support": false,
+        "mean_confidence": 0.5486498696404618,
+        "predicted_class_distribution": {
+          "A": 43547,
+          "D": 12,
+          "H": 102561
+        },
+        "predictions_count": 146120,
+        "support": {
+          "A": 46883,
+          "D": 32628,
+          "H": 66609
+        },
+        "threshold": 0.4
+      },
+      {
+        "accuracy": 0.5835152643069325,
+        "balanced_accuracy": 0.4695613057227068,
+        "coverage_percent": 65.81747728330065,
+        "low_support": false,
+        "mean_confidence": 0.5866521750454553,
+        "predicted_class_distribution": {
+          "A": 31513,
+          "D": 1,
+          "H": 80250
+        },
+        "predictions_count": 111764,
+        "support": {
+          "A": 34772,
+          "D": 23663,
+          "H": 53329
+        },
+        "threshold": 0.45
+      },
+      {
+        "accuracy": 0.6233582468616211,
+        "balanced_accuracy": 0.49133155653611366,
+        "coverage_percent": 48.69353214493931,
+        "low_support": false,
+        "mean_confidence": 0.6261901821792994,
+        "predicted_class_distribution": {
+          "A": 22611,
+          "D": 0,
+          "H": 60075
+        },
+        "predictions_count": 82686,
+        "support": {
+          "A": 24953,
+          "D": 16386,
+          "H": 41347
+        },
+        "threshold": 0.5
+      },
+      {
+        "accuracy": 0.6630537229029217,
+        "balanced_accuracy": 0.5127070553582281,
+        "coverage_percent": 34.98990041752793,
+        "low_support": false,
+        "mean_confidence": 0.6662550783781935,
+        "predicted_class_distribution": {
+          "A": 15988,
+          "D": 0,
+          "H": 43428
+        },
+        "predictions_count": 59416,
+        "support": {
+          "A": 17365,
+          "D": 10877,
+          "H": 31174
+        },
+        "threshold": 0.55
+      },
+      {
+        "accuracy": 0.7014513614009835,
+        "balanced_accuracy": 0.5341154057677184,
+        "coverage_percent": 24.548168824973942,
+        "low_support": false,
+        "mean_confidence": 0.705526480561293,
+        "predicted_class_distribution": {
+          "A": 11186,
+          "D": 0,
+          "H": 30499
+        },
+        "predictions_count": 41685,
+        "support": {
+          "A": 11940,
+          "D": 6976,
+          "H": 22769
+        },
+        "threshold": 0.6
+      },
+      {
+        "accuracy": 0.7407185839462294,
+        "balanced_accuracy": 0.5546183225961828,
+        "coverage_percent": 16.734684262907148,
+        "low_support": false,
+        "mean_confidence": 0.7436721276703714,
+        "predicted_class_distribution": {
+          "A": 7618,
+          "D": 0,
+          "H": 20799
+        },
+        "predictions_count": 28417,
+        "support": {
+          "A": 7962,
+          "D": 4248,
+          "H": 16207
+        },
+        "threshold": 0.65
+      },
+      {
+        "accuracy": 0.7784666810437783,
+        "balanced_accuracy": 0.5741886404332859,
+        "coverage_percent": 10.92286039020311,
+        "low_support": false,
+        "mean_confidence": 0.7808345431978316,
+        "predicted_class_distribution": {
+          "A": 4979,
+          "D": 0,
+          "H": 13569
+        },
+        "predictions_count": 18548,
+        "support": {
+          "A": 5095,
+          "D": 2432,
+          "H": 11021
+        },
+        "threshold": 0.7
+      },
+      {
+        "accuracy": 0.8229294883066643,
+        "balanced_accuracy": 0.5941746202912485,
+        "coverage_percent": 6.698113763110318,
+        "low_support": false,
+        "mean_confidence": 0.8168175271059774,
+        "predicted_class_distribution": {
+          "A": 3059,
+          "D": 0,
+          "H": 8315
+        },
+        "predictions_count": 11374,
+        "support": {
+          "A": 3111,
+          "D": 1210,
+          "H": 7053
+        },
+        "threshold": 0.75
+      },
+      {
+        "accuracy": 0.8655221745350501,
+        "balanced_accuracy": 0.615562656414178,
+        "coverage_percent": 3.704750631591965,
+        "low_support": false,
+        "mean_confidence": 0.8514037392579535,
+        "predicted_class_distribution": {
+          "A": 1673,
+          "D": 0,
+          "H": 4618
+        },
+        "predictions_count": 6291,
+        "support": {
+          "A": 1668,
+          "D": 540,
+          "H": 4083
+        },
+        "threshold": 0.8
+      },
+      {
+        "accuracy": 0.9093172119487909,
+        "balanced_accuracy": 0.6329740879803457,
+        "coverage_percent": 1.6559781872574482,
+        "low_support": false,
+        "mean_confidence": 0.886411866761614,
+        "predicted_class_distribution": {
+          "A": 764,
+          "D": 0,
+          "H": 2048
+        },
+        "predictions_count": 2812,
+        "support": {
+          "A": 765,
+          "D": 167,
+          "H": 1880
+        },
+        "threshold": 0.85
+      },
+      {
+        "accuracy": 0.9537712895377128,
+        "balanced_accuracy": 0.6502715951245364,
+        "coverage_percent": 0.4840732823348586,
+        "low_support": false,
+        "mean_confidence": 0.9216809017280823,
+        "predicted_class_distribution": {
+          "A": 208,
+          "D": 0,
+          "H": 614
+        },
+        "predictions_count": 822,
+        "support": {
+          "A": 204,
+          "D": 26,
+          "H": 592
+        },
+        "threshold": 0.9
+      }
+    ],
+    "hgb_core": [
+      {
+        "accuracy": 0.5422804929760489,
+        "balanced_accuracy": 0.4467336527779929,
+        "coverage_percent": 86.10497676801583,
+        "low_support": false,
+        "mean_confidence": 0.5475485390330825,
+        "predicted_class_distribution": {
+          "A": 44085,
+          "D": 10,
+          "H": 102119
+        },
+        "predictions_count": 146214,
+        "support": {
+          "A": 46953,
+          "D": 32724,
+          "H": 66537
+        },
+        "threshold": 0.4
+      },
+      {
+        "accuracy": 0.579841024311299,
+        "balanced_accuracy": 0.467151608358985,
+        "coverage_percent": 65.86282234746098,
+        "low_support": false,
+        "mean_confidence": 0.5852277644884275,
+        "predicted_class_distribution": {
+          "A": 31736,
+          "D": 0,
+          "H": 80105
+        },
+        "predictions_count": 111841,
+        "support": {
+          "A": 34812,
+          "D": 23761,
+          "H": 53268
+        },
+        "threshold": 0.45
+      },
+      {
+        "accuracy": 0.6190163535777251,
+        "balanced_accuracy": 0.48900108196401953,
+        "coverage_percent": 48.433828595657474,
+        "low_support": false,
+        "mean_confidence": 0.6251753617869141,
+        "predicted_class_distribution": {
+          "A": 22605,
+          "D": 0,
+          "H": 59640
+        },
+        "predictions_count": 82245,
+        "support": {
+          "A": 24791,
+          "D": 16444,
+          "H": 41010
+        },
+        "threshold": 0.5
+      },
+      {
+        "accuracy": 0.6590854884323145,
+        "balanced_accuracy": 0.5101806367127634,
+        "coverage_percent": 34.56707241665636,
+        "low_support": false,
+        "mean_confidence": 0.6657294859222193,
+        "predicted_class_distribution": {
+          "A": 15883,
+          "D": 0,
+          "H": 42815
+        },
+        "predictions_count": 58698,
+        "support": {
+          "A": 17206,
+          "D": 10804,
+          "H": 30688
+        },
+        "threshold": 0.55
+      },
+      {
+        "accuracy": 0.6991072735255378,
+        "balanced_accuracy": 0.5330406373565815,
+        "coverage_percent": 24.143596629153933,
+        "low_support": false,
+        "mean_confidence": 0.705423649476295,
+        "predicted_class_distribution": {
+          "A": 11100,
+          "D": 0,
+          "H": 29898
+        },
+        "predictions_count": 40998,
+        "support": {
+          "A": 11794,
+          "D": 6891,
+          "H": 22313
+        },
+        "threshold": 0.6
+      },
+      {
+        "accuracy": 0.7366250717154331,
+        "balanced_accuracy": 0.5533678259659279,
+        "coverage_percent": 16.42315778315637,
+        "low_support": false,
+        "mean_confidence": 0.7438576181522121,
+        "predicted_class_distribution": {
+          "A": 7580,
+          "D": 0,
+          "H": 20308
+        },
+        "predictions_count": 27888,
+        "support": {
+          "A": 7889,
+          "D": 4219,
+          "H": 15780
+        },
+        "threshold": 0.65
+      },
+      {
+        "accuracy": 0.778633513037738,
+        "balanced_accuracy": 0.5739634196853775,
+        "coverage_percent": 10.70496852345871,
+        "low_support": false,
+        "mean_confidence": 0.7813412910508164,
+        "predicted_class_distribution": {
+          "A": 5026,
+          "D": 0,
+          "H": 13152
+        },
+        "predictions_count": 18178,
+        "support": {
+          "A": 5102,
+          "D": 2339,
+          "H": 10737
+        },
+        "threshold": 0.7
+      },
+      {
+        "accuracy": 0.8223531512229959,
+        "balanced_accuracy": 0.596465520521308,
+        "coverage_percent": 6.596823489921029,
+        "low_support": false,
+        "mean_confidence": 0.8172750673382487,
+        "predicted_class_distribution": {
+          "A": 3108,
+          "D": 0,
+          "H": 8094
+        },
+        "predictions_count": 11202,
+        "support": {
+          "A": 3102,
+          "D": 1203,
+          "H": 6897
+        },
+        "threshold": 0.75
+      },
+      {
+        "accuracy": 0.86032,
+        "balanced_accuracy": 0.6138094496773127,
+        "coverage_percent": 3.680605857168937,
+        "low_support": false,
+        "mean_confidence": 0.851931363789828,
+        "predicted_class_distribution": {
+          "A": 1708,
+          "D": 0,
+          "H": 4542
+        },
+        "predictions_count": 6250,
+        "support": {
+          "A": 1683,
+          "D": 548,
+          "H": 4019
+        },
+        "threshold": 0.8
+      },
+      {
+        "accuracy": 0.9042590637099612,
+        "balanced_accuracy": 0.6318895042194093,
+        "coverage_percent": 1.6730561984347119,
+        "low_support": false,
+        "mean_confidence": 0.8860876535767598,
+        "predicted_class_distribution": {
+          "A": 779,
+          "D": 0,
+          "H": 2062
+        },
+        "predictions_count": 2841,
+        "support": {
+          "A": 768,
+          "D": 177,
+          "H": 1896
+        },
+        "threshold": 0.85
+      },
+      {
+        "accuracy": 0.9566787003610109,
+        "balanced_accuracy": 0.6488171845314703,
+        "coverage_percent": 0.48937335476918187,
+        "low_support": false,
+        "mean_confidence": 0.9207861928136646,
+        "predicted_class_distribution": {
+          "A": 225,
+          "D": 0,
+          "H": 606
+        },
+        "predictions_count": 831,
+        "support": {
+          "A": 222,
+          "D": 21,
+          "H": 588
+        },
+        "threshold": 0.9
+      }
+    ],
+    "logistic_compact": [
+      {
+        "accuracy": 0.5415200823338692,
+        "balanced_accuracy": 0.4481568371321951,
+        "coverage_percent": 87.5471853670889,
+        "low_support": false,
+        "mean_confidence": 0.5560914123594443,
+        "predicted_class_distribution": {
+          "A": 47169,
+          "D": 0,
+          "H": 101494
+        },
+        "predictions_count": 148663,
+        "support": {
+          "A": 47986,
+          "D": 33285,
+          "H": 67392
+        },
+        "threshold": 0.4
+      },
+      {
+        "accuracy": 0.5752575026520207,
+        "balanced_accuracy": 0.4670658155270619,
+        "coverage_percent": 68.83734077699062,
+        "low_support": false,
+        "mean_confidence": 0.5917192557817845,
+        "predicted_class_distribution": {
+          "A": 34804,
+          "D": 0,
+          "H": 82088
+        },
+        "predictions_count": 116892,
+        "support": {
+          "A": 36685,
+          "D": 25081,
+          "H": 55126
+        },
+        "threshold": 0.45
+      },
+      {
+        "accuracy": 0.6126110866447598,
+        "balanced_accuracy": 0.48684737898229224,
+        "coverage_percent": 52.15094606292953,
+        "low_support": false,
+        "mean_confidence": 0.6292731258717417,
+        "predicted_class_distribution": {
+          "A": 25062,
+          "D": 0,
+          "H": 63495
+        },
+        "predictions_count": 88557,
+        "support": {
+          "A": 27019,
+          "D": 17878,
+          "H": 43660
+        },
+        "threshold": 0.5
+      },
+      {
+        "accuracy": 0.649060562120137,
+        "balanced_accuracy": 0.5055304123657921,
+        "coverage_percent": 38.17583284749336,
+        "low_support": false,
+        "mean_confidence": 0.6677930367750623,
+        "predicted_class_distribution": {
+          "A": 17703,
+          "D": 0,
+          "H": 47123
+        },
+        "predictions_count": 64826,
+        "support": {
+          "A": 19152,
+          "D": 12219,
+          "H": 33455
+        },
+        "threshold": 0.55
+      },
+      {
+        "accuracy": 0.6873333624721361,
+        "balanced_accuracy": 0.5251106736212746,
+        "coverage_percent": 26.946746049973793,
+        "low_support": false,
+        "mean_confidence": 0.7068677884049651,
+        "predicted_class_distribution": {
+          "A": 12198,
+          "D": 0,
+          "H": 33560
+        },
+        "predictions_count": 45758,
+        "support": {
+          "A": 13187,
+          "D": 7892,
+          "H": 24679
+        },
+        "threshold": 0.6
+      },
+      {
+        "accuracy": 0.7267258572991057,
+        "balanced_accuracy": 0.5451527075946588,
+        "coverage_percent": 18.30645018815257,
+        "low_support": false,
+        "mean_confidence": 0.7459979923164763,
+        "predicted_class_distribution": {
+          "A": 8151,
+          "D": 0,
+          "H": 22935
+        },
+        "predictions_count": 31086,
+        "support": {
+          "A": 8675,
+          "D": 4828,
+          "H": 17583
+        },
+        "threshold": 0.65
+      },
+      {
+        "accuracy": 0.7666517657577112,
+        "balanced_accuracy": 0.5637279430034884,
+        "coverage_percent": 11.856262035581153,
+        "low_support": false,
+        "mean_confidence": 0.7853887305691601,
+        "predicted_class_distribution": {
+          "A": 5229,
+          "D": 0,
+          "H": 14904
+        },
+        "predictions_count": 20133,
+        "support": {
+          "A": 5472,
+          "D": 2705,
+          "H": 11956
+        },
+        "threshold": 0.7
+      },
+      {
+        "accuracy": 0.8059617093464738,
+        "balanced_accuracy": 0.5822572300802982,
+        "coverage_percent": 7.289955184943083,
+        "low_support": false,
+        "mean_confidence": 0.8242383652867045,
+        "predicted_class_distribution": {
+          "A": 3136,
+          "D": 0,
+          "H": 9243
+        },
+        "predictions_count": 12379,
+        "support": {
+          "A": 3288,
+          "D": 1422,
+          "H": 7669
+        },
+        "threshold": 0.75
+      },
+      {
+        "accuracy": 0.8433988764044944,
+        "balanced_accuracy": 0.5975151929260131,
+        "coverage_percent": 4.192946192486853,
+        "low_support": false,
+        "mean_confidence": 0.8618465416617258,
+        "predicted_class_distribution": {
+          "A": 1741,
+          "D": 0,
+          "H": 5379
+        },
+        "predictions_count": 7120,
+        "support": {
+          "A": 1805,
+          "D": 669,
+          "H": 4646
+        },
+        "threshold": 0.8
+      },
+      {
+        "accuracy": 0.879485072582854,
+        "balanced_accuracy": 0.6110347343546637,
+        "coverage_percent": 2.1500627175238063,
+        "low_support": false,
+        "mean_confidence": 0.898875633482344,
+        "predicted_class_distribution": {
+          "A": 856,
+          "D": 0,
+          "H": 2795
+        },
+        "predictions_count": 3651,
+        "support": {
+          "A": 895,
+          "D": 265,
+          "H": 2491
+        },
+        "threshold": 0.85
+      },
+      {
+        "accuracy": 0.9213410702772404,
+        "balanced_accuracy": 0.6283378820521038,
+        "coverage_percent": 0.9133791495150434,
+        "low_support": false,
+        "mean_confidence": 0.9342909832784174,
+        "predicted_class_distribution": {
+          "A": 342,
+          "D": 0,
+          "H": 1209
+        },
+        "predictions_count": 1551,
+        "support": {
+          "A": 347,
+          "D": 71,
+          "H": 1133
+        },
+        "threshold": 0.9
+      }
+    ],
+    "logistic_core": [
+      {
+        "accuracy": 0.5380297030368633,
+        "balanced_accuracy": 0.4463458285653557,
+        "coverage_percent": 87.59194153431208,
+        "low_support": false,
+        "mean_confidence": 0.556253816615449,
+        "predicted_class_distribution": {
+          "A": 48536,
+          "D": 0,
+          "H": 100203
+        },
+        "predictions_count": 148739,
+        "support": {
+          "A": 48075,
+          "D": 33353,
+          "H": 67311
+        },
+        "threshold": 0.4
+      },
+      {
+        "accuracy": 0.5704511438956597,
+        "balanced_accuracy": 0.4650078718476478,
+        "coverage_percent": 68.85677437591647,
+        "low_support": false,
+        "mean_confidence": 0.5920090201986568,
+        "predicted_class_distribution": {
+          "A": 36018,
+          "D": 0,
+          "H": 80907
+        },
+        "predictions_count": 116925,
+        "support": {
+          "A": 36822,
+          "D": 25211,
+          "H": 54892
+        },
+        "threshold": 0.45
+      },
+      {
+        "accuracy": 0.6072202166064982,
+        "balanced_accuracy": 0.4851123678083193,
+        "coverage_percent": 52.19982450871273,
+        "low_support": false,
+        "mean_confidence": 0.6295415857107081,
+        "predicted_class_distribution": {
+          "A": 25960,
+          "D": 0,
+          "H": 62680
+        },
+        "predictions_count": 88640,
+        "support": {
+          "A": 27163,
+          "D": 18060,
+          "H": 43417
+        },
+        "threshold": 0.5
+      },
+      {
+        "accuracy": 0.6450247760918408,
+        "balanced_accuracy": 0.5050237772390314,
+        "coverage_percent": 38.2677007696883,
+        "low_support": false,
+        "mean_confidence": 0.6679066230238601,
+        "predicted_class_distribution": {
+          "A": 18380,
+          "D": 0,
+          "H": 46602
+        },
+        "predictions_count": 64982,
+        "support": {
+          "A": 19395,
+          "D": 12327,
+          "H": 33260
+        },
+        "threshold": 0.55
+      },
+      {
+        "accuracy": 0.681054844091963,
+        "balanced_accuracy": 0.5235308546071397,
+        "coverage_percent": 27.177004752398283,
+        "low_support": false,
+        "mean_confidence": 0.706173754424909,
+        "predicted_class_distribution": {
+          "A": 12710,
+          "D": 0,
+          "H": 33439
+        },
+        "predictions_count": 46149,
+        "support": {
+          "A": 13379,
+          "D": 8084,
+          "H": 24686
+        },
+        "threshold": 0.6
+      },
+      {
+        "accuracy": 0.7200229306665817,
+        "balanced_accuracy": 0.5419957525207019,
+        "coverage_percent": 18.490774929479592,
+        "low_support": false,
+        "mean_confidence": 0.7448776292558458,
+        "predicted_class_distribution": {
+          "A": 8451,
+          "D": 0,
+          "H": 22948
+        },
+        "predictions_count": 31399,
+        "support": {
+          "A": 8890,
+          "D": 4919,
+          "H": 17590
+        },
+        "threshold": 0.65
+      },
+      {
+        "accuracy": 0.7587227952425604,
+        "balanced_accuracy": 0.5614238953934518,
+        "coverage_percent": 11.932818637410266,
+        "low_support": false,
+        "mean_confidence": 0.7839769483510057,
+        "predicted_class_distribution": {
+          "A": 5311,
+          "D": 0,
+          "H": 14952
+        },
+        "predictions_count": 20263,
+        "support": {
+          "A": 5492,
+          "D": 2831,
+          "H": 11940
+        },
+        "threshold": 0.7
+      },
+      {
+        "accuracy": 0.8017095395532619,
+        "balanced_accuracy": 0.5800617613686948,
+        "coverage_percent": 7.302910917560318,
+        "low_support": false,
+        "mean_confidence": 0.822333067884677,
+        "predicted_class_distribution": {
+          "A": 3178,
+          "D": 0,
+          "H": 9223
+        },
+        "predictions_count": 12401,
+        "support": {
+          "A": 3312,
+          "D": 1438,
+          "H": 7651
+        },
+        "threshold": 0.75
+      },
+      {
+        "accuracy": 0.8407625053748029,
+        "balanced_accuracy": 0.5960746553893249,
+        "coverage_percent": 4.108733930474828,
+        "low_support": false,
+        "mean_confidence": 0.860624701825079,
+        "predicted_class_distribution": {
+          "A": 1697,
+          "D": 0,
+          "H": 5280
+        },
+        "predictions_count": 6977,
+        "support": {
+          "A": 1754,
+          "D": 662,
+          "H": 4561
+        },
+        "threshold": 0.8
+      },
+      {
+        "accuracy": 0.8805714285714286,
+        "balanced_accuracy": 0.61237856346552,
+        "coverage_percent": 2.0611392800146047,
+        "low_support": false,
+        "mean_confidence": 0.8981050475134221,
+        "predicted_class_distribution": {
+          "A": 810,
+          "D": 0,
+          "H": 2690
+        },
+        "predictions_count": 3500,
+        "support": {
+          "A": 832,
+          "D": 253,
+          "H": 2415
+        },
+        "threshold": 0.85
+      },
+      {
+        "accuracy": 0.9199726402188783,
+        "balanced_accuracy": 0.6268031834296894,
+        "coverage_percent": 0.8609673221089578,
+        "low_support": false,
+        "mean_confidence": 0.9339686329303839,
+        "predicted_class_distribution": {
+          "A": 314,
+          "D": 0,
+          "H": 1148
+        },
+        "predictions_count": 1462,
+        "support": {
+          "A": 315,
+          "D": 68,
+          "H": 1079
+        },
+        "threshold": 0.9
+      }
+    ]
+  },
+  "coverage_segments_hgb_compact": {
+    "stats_history_available": {
+      "accuracy": 0.5216422217357559,
+      "balanced_accuracy": 0.4441839998992614,
+      "brier": 0.5859158313350401,
+      "confusion_matrix": [
+        [
+          18056,
+          68,
+          3746
+        ],
+        [
+          8538,
+          85,
+          3614
+        ],
+        [
+          7971,
+          100,
+          8071
+        ]
+      ],
+      "ece": 0.00881346405496381,
+      "fixed_075": {
+        "accuracy": 0.8269427402862985,
+        "actual": {
+          "A": 1060,
+          "D": 434,
+          "H": 2418
+        },
+        "coverage": 0.07785229556807101,
+        "mean_confidence": 0.8164823795354345,
+        "n": 3912,
+        "predicted": {
+          "A": 1013,
+          "D": 0,
+          "H": 2899
+        },
+        "wilson_95": {
+          "lower": 0.8147690368225978,
+          "upper": 0.8384749790294571
+        }
+      },
+      "log_loss": 0.9834981176913301,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.528795286265554,
+      "median_max_probability": 0.49857882285596217,
+      "n": 50249,
+      "predicted_class_distribution": {
+        "A": 15431,
+        "D": 253,
+        "H": 34565
+      },
+      "support": {
+        "A": 16142,
+        "D": 12237,
+        "H": 21870
+      }
+    },
+    "stats_history_unavailable": {
+      "accuracy": 0.5220475075276012,
+      "balanced_accuracy": 0.43568633125842676,
+      "brier": 0.5879322563382997,
+      "confusion_matrix": [
+        [
+          42968,
+          203,
+          10008
+        ],
+        [
+          18752,
+          185,
+          8314
+        ],
+        [
+          19694,
+          173,
+          19263
+        ]
+      ],
+      "ece": 0.0037870987122112843,
+      "fixed_075": {
+        "accuracy": 0.8208255159474672,
+        "actual": {
+          "A": 2051,
+          "D": 776,
+          "H": 4635
+        },
+        "coverage": 0.062412177985948475,
+        "mean_confidence": 0.8169932303083314,
+        "n": 7462,
+        "predicted": {
+          "A": 2046,
+          "D": 0,
+          "H": 5416
+        },
+        "wilson_95": {
+          "lower": 0.8119598151312448,
+          "upper": 0.829361062951842
+        }
+      },
+      "log_loss": 0.9859990518947827,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5232117582413004,
+      "median_max_probability": 0.49464582322905204,
+      "n": 119560,
+      "predicted_class_distribution": {
+        "A": 37585,
+        "D": 561,
+        "H": 81414
+      },
+      "support": {
+        "A": 39130,
+        "D": 27251,
+        "H": 53179
+      }
+    }
+  },
+  "dataset": "datasets/ml003b_core_train2020_2023_validation2024.csv",
+  "dataset_schema": "global_api_football_v1",
+  "draw_diagnostics": {
+    "hgb_compact": {
+      "f1_D": 0.013398838767306834,
+      "max_D_probability": 0.4566405868669827,
+      "max_D_probability_among_predicted_D": 0.4566405868669827,
+      "mean_D_probability_actual_D": 0.2441226853446678,
+      "mean_D_probability_actual_non_D": 0.226003431837756,
+      "precision_D": 0.3316953316953317,
+      "predicted_D_confidence_ge_050": 0,
+      "predicted_D_confidence_ge_060": 0,
+      "predicted_D_confidence_ge_075": 0,
+      "predicted_D_count": 814,
+      "predicted_D_share": 0.004793621068376823,
+      "recall_D": 0.006837520259319287
+    },
+    "hgb_core": {
+      "f1_D": 0.012574240202778262,
+      "max_D_probability": 0.4265075072757232,
+      "max_D_probability_among_predicted_D": 0.4265075072757232,
+      "mean_D_probability_actual_D": 0.2431086936977069,
+      "mean_D_probability_actual_non_D": 0.22545112703373305,
+      "precision_D": 0.33598937583001326,
+      "predicted_D_confidence_ge_050": 0,
+      "predicted_D_confidence_ge_060": 0,
+      "predicted_D_confidence_ge_075": 0,
+      "predicted_D_count": 753,
+      "predicted_D_share": 0.004434393936717135,
+      "recall_D": 0.006407009724473257
+    },
+    "logistic_compact": {
+      "f1_D": 0.0035276923852240083,
+      "max_D_probability": 0.3770604362972946,
+      "max_D_probability_among_predicted_D": 0.3770604362972946,
+      "mean_D_probability_actual_D": 0.24269423856598246,
+      "mean_D_probability_actual_non_D": 0.22510152696900043,
+      "precision_D": 0.35353535353535354,
+      "predicted_D_confidence_ge_050": 0,
+      "predicted_D_confidence_ge_060": 0,
+      "predicted_D_confidence_ge_075": 0,
+      "predicted_D_count": 198,
+      "predicted_D_share": 0.0011660159355511193,
+      "recall_D": 0.0017726904376012965
+    },
+    "logistic_core": {
+      "f1_D": 0.003227270435177248,
+      "max_D_probability": 0.3812111507298673,
+      "max_D_probability_among_predicted_D": 0.3812111507298673,
+      "mean_D_probability_actual_D": 0.24223521245599247,
+      "mean_D_probability_actual_non_D": 0.22501106004886243,
+      "precision_D": 0.367816091954023,
+      "predicted_D_confidence_ge_050": 0,
+      "predicted_D_confidence_ge_060": 0,
+      "predicted_D_confidence_ge_075": 0,
+      "predicted_D_count": 174,
+      "predicted_D_share": 0.001024680670635832,
+      "recall_D": 0.0016207455429497568
+    }
+  },
+  "final_test": {
+    "evaluated": false,
+    "features_read": false,
+    "locked": true
+  },
+  "fixed_075": {
+    "hgb_compact": {
+      "accuracy": 0.8229294883066643,
+      "actual": {
+        "A": 3111,
+        "D": 1210,
+        "H": 7053
+      },
+      "coverage": 0.06698113763110318,
+      "mean_confidence": 0.8168175271059774,
+      "n": 11374,
+      "predicted": {
+        "A": 3059,
+        "D": 0,
+        "H": 8315
+      },
+      "wilson_95": {
+        "lower": 0.8158055012548163,
+        "upper": 0.8298354163644918
+      }
+    },
+    "hgb_core": {
+      "accuracy": 0.8223531512229959,
+      "actual": {
+        "A": 3102,
+        "D": 1203,
+        "H": 6897
+      },
+      "coverage": 0.06596823489921029,
+      "mean_confidence": 0.8172750673382487,
+      "n": 11202,
+      "predicted": {
+        "A": 3108,
+        "D": 0,
+        "H": 8094
+      },
+      "wilson_95": {
+        "lower": 0.8151650341140623,
+        "upper": 0.8293202574670705
+      }
+    },
+    "logistic_compact": {
+      "accuracy": 0.8059617093464738,
+      "actual": {
+        "A": 3288,
+        "D": 1422,
+        "H": 7669
+      },
+      "coverage": 0.07289955184943082,
+      "mean_confidence": 0.8242383652867045,
+      "n": 12379,
+      "predicted": {
+        "A": 3136,
+        "D": 0,
+        "H": 9243
+      },
+      "wilson_95": {
+        "lower": 0.7989008613959123,
+        "upper": 0.8128327237582516
+      }
+    },
+    "logistic_core": {
+      "accuracy": 0.8017095395532619,
+      "actual": {
+        "A": 3312,
+        "D": 1438,
+        "H": 7651
+      },
+      "coverage": 0.07302910917560318,
+      "mean_confidence": 0.822333067884677,
+      "n": 12401,
+      "predicted": {
+        "A": 3178,
+        "D": 0,
+        "H": 9223
+      },
+      "wilson_95": {
+        "lower": 0.7945991249773772,
+        "upper": 0.8086330908345447
+      }
+    }
+  },
+  "generated_at": "2026-09-08T03:39:45.102727+00:00",
+  "history_segments": {
+    "hgb_compact": {
+      "all": {
+        "accuracy": 0.5219275774546697,
+        "balanced_accuracy": 0.43816524204737456,
+        "brier": 0.5873355662924907,
+        "confusion_matrix": [
+          [
+            61024,
+            271,
+            13754
+          ],
+          [
+            27290,
+            270,
+            11928
+          ],
+          [
+            27665,
+            273,
+            27334
+          ]
+        ],
+        "ece": 0.003982535127962232,
+        "fixed_075": {
+          "accuracy": 0.8229294883066643,
+          "actual": {
+            "A": 3111,
+            "D": 1210,
+            "H": 7053
+          },
+          "coverage": 0.06698113763110318,
+          "mean_confidence": 0.8168175271059774,
+          "n": 11374,
+          "predicted": {
+            "A": 3059,
+            "D": 0,
+            "H": 8315
+          },
+          "wilson_95": {
+            "lower": 0.8158055012548163,
+            "upper": 0.8298354163644918
+          }
+        },
+        "log_loss": 0.9852589883952669,
+        "max_probability_sum_error": 2.220446049250313e-16,
+        "mean_max_probability": 0.5248640069424336,
+        "median_max_probability": 0.49572798526754175,
+        "n": 169809,
+        "predicted_class_distribution": {
+          "A": 53016,
+          "D": 814,
+          "H": 115979
+        },
+        "support": {
+          "A": 55272,
+          "D": 39488,
+          "H": 75049
+        }
+      },
+      "cold_limited_history": {
+        "accuracy": 0.5706121551818881,
+        "balanced_accuracy": 0.46213782888261257,
+        "brier": 0.5535945789280449,
+        "confusion_matrix": [
+          [
+            2941,
+            0,
+            957
+          ],
+          [
+            942,
+            1,
+            694
+          ],
+          [
+            1312,
+            2,
+            2250
+          ]
+        ],
+        "ece": 0.013705318448818248,
+        "fixed_075": {
+          "accuracy": 0.8176845943482224,
+          "actual": {
+            "A": 509,
+            "D": 112,
+            "H": 476
+          },
+          "coverage": 0.12056269919771403,
+          "mean_confidence": 0.8228729746737151,
+          "n": 1097,
+          "predicted": {
+            "A": 545,
+            "D": 0,
+            "H": 552
+          },
+          "wilson_95": {
+            "lower": 0.7937409255683118,
+            "upper": 0.839411100470642
+          }
+        },
+        "log_loss": 0.9351342670666273,
+        "max_probability_sum_error": 2.220446049250313e-16,
+        "mean_max_probability": 0.5682456849961143,
+        "median_max_probability": 0.5427987869109608,
+        "n": 9099,
+        "predicted_class_distribution": {
+          "A": 3901,
+          "D": 3,
+          "H": 5195
+        },
+        "support": {
+          "A": 3564,
+          "D": 1637,
+          "H": 3898
+        }
+      },
+      "mature_history": {
+        "accuracy": 0.5191711778980773,
+        "balanced_accuracy": 0.43618325859826707,
+        "brier": 0.5892458969752677,
+        "confusion_matrix": [
+          [
+            58083,
+            271,
+            12797
+          ],
+          [
+            26348,
+            269,
+            11234
+          ],
+          [
+            26353,
+            271,
+            25084
+          ]
+        ],
+        "ece": 0.004455619847773468,
+        "fixed_075": {
+          "accuracy": 0.8234893451396322,
+          "actual": {
+            "A": 2602,
+            "D": 1098,
+            "H": 6577
+          },
+          "coverage": 0.06394748304399228,
+          "mean_confidence": 0.8161711491764446,
+          "n": 10277,
+          "predicted": {
+            "A": 2514,
+            "D": 0,
+            "H": 7763
+          },
+          "wilson_95": {
+            "lower": 0.8159978085206159,
+            "upper": 0.8307391367607777
+          }
+        },
+        "log_loss": 0.9880969252963265,
+        "max_probability_sum_error": 2.220446049250313e-16,
+        "mean_max_probability": 0.5224078443600776,
+        "median_max_probability": 0.49359038169336816,
+        "n": 160710,
+        "predicted_class_distribution": {
+          "A": 49115,
+          "D": 811,
+          "H": 110784
+        },
+        "support": {
+          "A": 51708,
+          "D": 37851,
+          "H": 71151
+        }
+      }
+    },
+    "hgb_core": {
+      "all": {
+        "accuracy": 0.5190360934932777,
+        "balanced_accuracy": 0.4358655916949705,
+        "brier": 0.5895600150341994,
+        "confusion_matrix": [
+          [
+            60582,
+            264,
+            14203
+          ],
+          [
+            27136,
+            253,
+            12099
+          ],
+          [
+            27734,
+            236,
+            27302
+          ]
+        ],
+        "ece": 0.005642767499509109,
+        "fixed_075": {
+          "accuracy": 0.8223531512229959,
+          "actual": {
+            "A": 3102,
+            "D": 1203,
+            "H": 6897
+          },
+          "coverage": 0.06596823489921029,
+          "mean_confidence": 0.8172750673382487,
+          "n": 11202,
+          "predicted": {
+            "A": 3108,
+            "D": 0,
+            "H": 8094
+          },
+          "wilson_95": {
+            "lower": 0.8151650341140623,
+            "upper": 0.8293202574670705
+          }
+        },
+        "log_loss": 0.9883606619700988,
+        "max_probability_sum_error": 2.220446049250313e-16,
+        "mean_max_probability": 0.5240613557214105,
+        "median_max_probability": 0.49516596865817847,
+        "n": 169809,
+        "predicted_class_distribution": {
+          "A": 53604,
+          "D": 753,
+          "H": 115452
+        },
+        "support": {
+          "A": 55272,
+          "D": 39488,
+          "H": 75049
+        }
+      },
+      "cold_limited_history": {
+        "accuracy": 0.5677546983184966,
+        "balanced_accuracy": 0.4600806606473616,
+        "brier": 0.5550450507400158,
+        "confusion_matrix": [
+          [
+            2908,
+            2,
+            988
+          ],
+          [
+            939,
+            2,
+            696
+          ],
+          [
+            1306,
+            2,
+            2256
+          ]
+        ],
+        "ece": 0.012654511027761889,
+        "fixed_075": {
+          "accuracy": 0.8154106689246401,
+          "actual": {
+            "A": 539,
+            "D": 125,
+            "H": 517
+          },
+          "coverage": 0.12979448291020992,
+          "mean_confidence": 0.8235167837822032,
+          "n": 1181,
+          "predicted": {
+            "A": 602,
+            "D": 0,
+            "H": 579
+          },
+          "wilson_95": {
+            "lower": 0.7922736976961631,
+            "upper": 0.8365024093971178
+          }
+        },
+        "log_loss": 0.9372092440052201,
+        "max_probability_sum_error": 2.220446049250313e-16,
+        "mean_max_probability": 0.5734470667407569,
+        "median_max_probability": 0.5478459539304633,
+        "n": 9099,
+        "predicted_class_distribution": {
+          "A": 3940,
+          "D": 6,
+          "H": 5153
+        },
+        "support": {
+          "A": 3564,
+          "D": 1637,
+          "H": 3898
+        }
+      },
+      "mature_history": {
+        "accuracy": 0.5162777674071308,
+        "balanced_accuracy": 0.43386366431210716,
+        "brier": 0.5915141663633809,
+        "confusion_matrix": [
+          [
+            57674,
+            262,
+            13215
+          ],
+          [
+            26197,
+            251,
+            11403
+          ],
+          [
+            26428,
+            234,
+            25046
+          ]
+        ],
+        "ece": 0.005780283148839088,
+        "fixed_075": {
+          "accuracy": 0.8231713401856102,
+          "actual": {
+            "A": 2563,
+            "D": 1078,
+            "H": 6380
+          },
+          "coverage": 0.06235455167693361,
+          "mean_confidence": 0.8165394653903084,
+          "n": 10021,
+          "predicted": {
+            "A": 2506,
+            "D": 0,
+            "H": 7515
+          },
+          "wilson_95": {
+            "lower": 0.81557802100252,
+            "upper": 0.8305169847495154
+          }
+        },
+        "log_loss": 0.9912567278780224,
+        "max_probability_sum_error": 2.220446049250313e-16,
+        "mean_max_probability": 0.5212652597437798,
+        "median_max_probability": 0.4927771650741919,
+        "n": 160710,
+        "predicted_class_distribution": {
+          "A": 49664,
+          "D": 747,
+          "H": 110299
+        },
+        "support": {
+          "A": 51708,
+          "D": 37851,
+          "H": 71151
+        }
+      }
+    }
+  },
+  "ignored_rows": 0,
+  "logistic_regression_checks": {
+    "checks": {
+      "logistic_compact": {
+        "absolute_tolerance": 1e-10,
+        "passed": true
+      },
+      "logistic_core": {
+        "absolute_tolerance": 1e-10,
+        "passed": true
+      }
+    },
+    "reference": "/data/projects/football_predictor_codex/artifacts/ml/ml004c_coverage_signal_audit.json"
+  },
+  "matched_coverage": {
+    "label": "MATCHED COVERAGE DIAGNOSTIC",
+    "models": {
+      "hgb_compact": {
+        "accuracy": 0.8167864932547055,
+        "actual": {
+          "A": 3392,
+          "D": 1357,
+          "H": 7630
+        },
+        "coverage": 0.07289955184943082,
+        "identity": {
+          "count": 12379,
+          "match_ids_sha256": "6e1fef92e3b8823c72574143fc5b05b0dc34a0118d78e2aba5c4e50adb57bf3a"
+        },
+        "label": "MATCHED COVERAGE DIAGNOSTIC; not threshold policy",
+        "mean_confidence": 0.8110603208998657,
+        "n": 12379,
+        "predicted": {
+          "A": 3326,
+          "D": 0,
+          "H": 9053
+        }
+      },
+      "hgb_core": {
+        "accuracy": 0.8129897406898781,
+        "actual": {
+          "A": 3442,
+          "D": 1388,
+          "H": 7549
+        },
+        "coverage": 0.07289955184943082,
+        "identity": {
+          "count": 12379,
+          "match_ids_sha256": "041df9df968ee104bdc926bb5ea636585814fb348a59f02596c06d7ed41b8e63"
+        },
+        "label": "MATCHED COVERAGE DIAGNOSTIC; not threshold policy",
+        "mean_confidence": 0.8104170154415384,
+        "n": 12379,
+        "predicted": {
+          "A": 3445,
+          "D": 0,
+          "H": 8934
+        }
+      },
+      "logistic_compact": {
+        "accuracy": 0.8059617093464738,
+        "actual": {
+          "A": 3288,
+          "D": 1422,
+          "H": 7669
+        },
+        "coverage": 0.07289955184943082,
+        "identity": {
+          "count": 12379,
+          "match_ids_sha256": "35d32b01046568babcb0d6a440a94bcf68fdaa7d2051cfe39fcbe7aa417cec9e"
+        },
+        "label": "MATCHED COVERAGE DIAGNOSTIC; not threshold policy",
+        "mean_confidence": 0.8242383652867044,
+        "n": 12379,
+        "predicted": {
+          "A": 3136,
+          "D": 0,
+          "H": 9243
+        }
+      },
+      "logistic_core": {
+        "accuracy": 0.8015994829953954,
+        "actual": {
+          "A": 3305,
+          "D": 1437,
+          "H": 7637
+        },
+        "coverage": 0.07289955184943082,
+        "identity": {
+          "count": 12379,
+          "match_ids_sha256": "f04c2f78cfad203c38cd4b54735ddd78478eeb5c2a3e7200a23f509b6c4793d9"
+        },
+        "label": "MATCHED COVERAGE DIAGNOSTIC; not threshold policy",
+        "mean_confidence": 0.8224615027950807,
+        "n": 12379,
+        "predicted": {
+          "A": 3172,
+          "D": 0,
+          "H": 9207
+        }
+      }
+    },
+    "n": 12379,
+    "reference": "logistic_compact fixed >=0.75",
+    "tie_break": "max probability descending, UTC kickoff ascending, numeric match_id ascending"
+  },
+  "models": {
+    "hgb_compact": {
+      "accuracy": 0.5219275774546697,
+      "balanced_accuracy": 0.43816524204737456,
+      "brier": 0.5873355662924907,
+      "confusion_matrix": [
+        [
+          61024,
+          271,
+          13754
+        ],
+        [
+          27290,
+          270,
+          11928
+        ],
+        [
+          27665,
+          273,
+          27334
+        ]
+      ],
+      "ece": 0.003982535127962232,
+      "feature_count": 148,
+      "features": [
+        "home_prior_matches",
+        "home_days_since_previous_match",
+        "away_prior_matches",
+        "away_days_since_previous_match",
+        "home_overall_last_5_matches",
+        "home_overall_last_5_points_per_match",
+        "home_overall_last_5_win_rate",
+        "home_overall_last_5_draw_rate",
+        "home_overall_last_5_loss_rate",
+        "home_overall_last_5_goals_for_avg",
+        "home_overall_last_5_goals_against_avg",
+        "home_overall_last_5_goal_difference_avg",
+        "home_overall_last_5_clean_sheet_rate",
+        "home_overall_last_5_failed_to_score_rate",
+        "home_overall_last_10_matches",
+        "home_overall_last_10_points_per_match",
+        "home_overall_last_10_win_rate",
+        "home_overall_last_10_draw_rate",
+        "home_overall_last_10_loss_rate",
+        "home_overall_last_10_goals_for_avg",
+        "home_overall_last_10_goals_against_avg",
+        "home_overall_last_10_goal_difference_avg",
+        "home_overall_last_10_clean_sheet_rate",
+        "home_overall_last_10_failed_to_score_rate",
+        "home_overall_last_20_matches",
+        "home_overall_last_20_points_per_match",
+        "home_overall_last_20_win_rate",
+        "home_overall_last_20_draw_rate",
+        "home_overall_last_20_loss_rate",
+        "home_overall_last_20_goals_for_avg",
+        "home_overall_last_20_goals_against_avg",
+        "home_overall_last_20_goal_difference_avg",
+        "home_overall_last_20_clean_sheet_rate",
+        "home_overall_last_20_failed_to_score_rate",
+        "home_venue_last_5_matches",
+        "home_venue_last_5_points_per_match",
+        "home_venue_last_5_win_rate",
+        "home_venue_last_5_draw_rate",
+        "home_venue_last_5_loss_rate",
+        "home_venue_last_5_goals_for_avg",
+        "home_venue_last_5_goals_against_avg",
+        "home_venue_last_5_goal_difference_avg",
+        "home_venue_last_5_clean_sheet_rate",
+        "home_venue_last_5_failed_to_score_rate",
+        "home_venue_last_10_matches",
+        "home_venue_last_10_points_per_match",
+        "home_venue_last_10_win_rate",
+        "home_venue_last_10_draw_rate",
+        "home_venue_last_10_loss_rate",
+        "home_venue_last_10_goals_for_avg",
+        "home_venue_last_10_goals_against_avg",
+        "home_venue_last_10_goal_difference_avg",
+        "home_venue_last_10_clean_sheet_rate",
+        "home_venue_last_10_failed_to_score_rate",
+        "home_venue_last_20_matches",
+        "home_venue_last_20_points_per_match",
+        "home_venue_last_20_win_rate",
+        "home_venue_last_20_draw_rate",
+        "home_venue_last_20_loss_rate",
+        "home_venue_last_20_goals_for_avg",
+        "home_venue_last_20_goals_against_avg",
+        "home_venue_last_20_goal_difference_avg",
+        "home_venue_last_20_clean_sheet_rate",
+        "home_venue_last_20_failed_to_score_rate",
+        "away_overall_last_5_matches",
+        "away_overall_last_5_points_per_match",
+        "away_overall_last_5_win_rate",
+        "away_overall_last_5_draw_rate",
+        "away_overall_last_5_loss_rate",
+        "away_overall_last_5_goals_for_avg",
+        "away_overall_last_5_goals_against_avg",
+        "away_overall_last_5_goal_difference_avg",
+        "away_overall_last_5_clean_sheet_rate",
+        "away_overall_last_5_failed_to_score_rate",
+        "away_overall_last_10_matches",
+        "away_overall_last_10_points_per_match",
+        "away_overall_last_10_win_rate",
+        "away_overall_last_10_draw_rate",
+        "away_overall_last_10_loss_rate",
+        "away_overall_last_10_goals_for_avg",
+        "away_overall_last_10_goals_against_avg",
+        "away_overall_last_10_goal_difference_avg",
+        "away_overall_last_10_clean_sheet_rate",
+        "away_overall_last_10_failed_to_score_rate",
+        "away_overall_last_20_matches",
+        "away_overall_last_20_points_per_match",
+        "away_overall_last_20_win_rate",
+        "away_overall_last_20_draw_rate",
+        "away_overall_last_20_loss_rate",
+        "away_overall_last_20_goals_for_avg",
+        "away_overall_last_20_goals_against_avg",
+        "away_overall_last_20_goal_difference_avg",
+        "away_overall_last_20_clean_sheet_rate",
+        "away_overall_last_20_failed_to_score_rate",
+        "away_venue_last_5_matches",
+        "away_venue_last_5_points_per_match",
+        "away_venue_last_5_win_rate",
+        "away_venue_last_5_draw_rate",
+        "away_venue_last_5_loss_rate",
+        "away_venue_last_5_goals_for_avg",
+        "away_venue_last_5_goals_against_avg",
+        "away_venue_last_5_goal_difference_avg",
+        "away_venue_last_5_clean_sheet_rate",
+        "away_venue_last_5_failed_to_score_rate",
+        "away_venue_last_10_matches",
+        "away_venue_last_10_points_per_match",
+        "away_venue_last_10_win_rate",
+        "away_venue_last_10_draw_rate",
+        "away_venue_last_10_loss_rate",
+        "away_venue_last_10_goals_for_avg",
+        "away_venue_last_10_goals_against_avg",
+        "away_venue_last_10_goal_difference_avg",
+        "away_venue_last_10_clean_sheet_rate",
+        "away_venue_last_10_failed_to_score_rate",
+        "away_venue_last_20_matches",
+        "away_venue_last_20_points_per_match",
+        "away_venue_last_20_win_rate",
+        "away_venue_last_20_draw_rate",
+        "away_venue_last_20_loss_rate",
+        "away_venue_last_20_goals_for_avg",
+        "away_venue_last_20_goals_against_avg",
+        "away_venue_last_20_goal_difference_avg",
+        "away_venue_last_20_clean_sheet_rate",
+        "away_venue_last_20_failed_to_score_rate",
+        "elo_home",
+        "elo_away",
+        "elo_diff",
+        "elo_expected_home",
+        "elo_home_matches",
+        "elo_away_matches",
+        "home_stats_any_history",
+        "home_stats_available_measurements_count",
+        "home_stats_coverage_last5_mean",
+        "home_stats_coverage_last10_mean",
+        "home_stats_coverage_last20_mean",
+        "home_stats_coverage_overall_mean",
+        "home_stats_coverage_venue_mean",
+        "home_stats_coverage_min",
+        "home_stats_coverage_max",
+        "away_stats_any_history",
+        "away_stats_available_measurements_count",
+        "away_stats_coverage_last5_mean",
+        "away_stats_coverage_last10_mean",
+        "away_stats_coverage_last20_mean",
+        "away_stats_coverage_overall_mean",
+        "away_stats_coverage_venue_mean",
+        "away_stats_coverage_min",
+        "away_stats_coverage_max"
+      ],
+      "iterations": 200,
+      "log_loss": 0.9852589883952669,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5248640069424336,
+      "median_max_probability": 0.49572798526754175,
+      "methodology_version": "hist_gradient_boosting_native_nan_v1",
+      "n": 169809,
+      "parameters": {
+        "categorical_features": null,
+        "class_weight": null,
+        "early_stopping": false,
+        "interaction_cst": null,
+        "l2_regularization": 1.0,
+        "learning_rate": 0.05,
+        "loss": "log_loss",
+        "max_bins": 255,
+        "max_depth": null,
+        "max_features": 1.0,
+        "max_iter": 200,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 100,
+        "monotonic_cst": null,
+        "n_iter_no_change": 10,
+        "random_state": 0,
+        "scoring": "loss",
+        "tol": 1e-07,
+        "validation_fraction": 0.1,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "per_class": {
+        "A": {
+          "f1": 0.5048389479905437,
+          "precision": 0.5155802022031085,
+          "predicted": 53016,
+          "recall": 0.49453611231726735,
+          "support": 55272
+        },
+        "D": {
+          "f1": 0.013398838767306834,
+          "precision": 0.3316953316953317,
+          "predicted": 814,
+          "recall": 0.006837520259319287,
+          "support": 39488
+        },
+        "H": {
+          "f1": 0.6389011035031513,
+          "precision": 0.5261642193845437,
+          "predicted": 115979,
+          "recall": 0.8131220935655372,
+          "support": 75049
+        }
+      },
+      "predicted_class_distribution": {
+        "A": 53016,
+        "D": 814,
+        "H": 115979
+      },
+      "support": {
+        "A": 55272,
+        "D": 39488,
+        "H": 75049
+      },
+      "train_identity": {
+        "count": 538503,
+        "match_ids_sha256": "42dba9ad8b16f83a6ef2c1f7c77661f62b488259571c500787055d5d7d34a7e4"
+      },
+      "validation_identity": {
+        "count": 169809,
+        "match_ids_sha256": "c16ab441f69a381e2d42df109fd79fa7e9e7dc978c9c38d27ba064732ed22869"
+      }
+    },
+    "hgb_core": {
+      "accuracy": 0.5190360934932777,
+      "balanced_accuracy": 0.4358655916949705,
+      "brier": 0.5895600150341994,
+      "confusion_matrix": [
+        [
+          60582,
+          264,
+          14203
+        ],
+        [
+          27136,
+          253,
+          12099
+        ],
+        [
+          27734,
+          236,
+          27302
+        ]
+      ],
+      "ece": 0.005642767499509109,
+      "feature_count": 130,
+      "features": [
+        "home_prior_matches",
+        "home_days_since_previous_match",
+        "away_prior_matches",
+        "away_days_since_previous_match",
+        "home_overall_last_5_matches",
+        "home_overall_last_5_points_per_match",
+        "home_overall_last_5_win_rate",
+        "home_overall_last_5_draw_rate",
+        "home_overall_last_5_loss_rate",
+        "home_overall_last_5_goals_for_avg",
+        "home_overall_last_5_goals_against_avg",
+        "home_overall_last_5_goal_difference_avg",
+        "home_overall_last_5_clean_sheet_rate",
+        "home_overall_last_5_failed_to_score_rate",
+        "home_overall_last_10_matches",
+        "home_overall_last_10_points_per_match",
+        "home_overall_last_10_win_rate",
+        "home_overall_last_10_draw_rate",
+        "home_overall_last_10_loss_rate",
+        "home_overall_last_10_goals_for_avg",
+        "home_overall_last_10_goals_against_avg",
+        "home_overall_last_10_goal_difference_avg",
+        "home_overall_last_10_clean_sheet_rate",
+        "home_overall_last_10_failed_to_score_rate",
+        "home_overall_last_20_matches",
+        "home_overall_last_20_points_per_match",
+        "home_overall_last_20_win_rate",
+        "home_overall_last_20_draw_rate",
+        "home_overall_last_20_loss_rate",
+        "home_overall_last_20_goals_for_avg",
+        "home_overall_last_20_goals_against_avg",
+        "home_overall_last_20_goal_difference_avg",
+        "home_overall_last_20_clean_sheet_rate",
+        "home_overall_last_20_failed_to_score_rate",
+        "home_venue_last_5_matches",
+        "home_venue_last_5_points_per_match",
+        "home_venue_last_5_win_rate",
+        "home_venue_last_5_draw_rate",
+        "home_venue_last_5_loss_rate",
+        "home_venue_last_5_goals_for_avg",
+        "home_venue_last_5_goals_against_avg",
+        "home_venue_last_5_goal_difference_avg",
+        "home_venue_last_5_clean_sheet_rate",
+        "home_venue_last_5_failed_to_score_rate",
+        "home_venue_last_10_matches",
+        "home_venue_last_10_points_per_match",
+        "home_venue_last_10_win_rate",
+        "home_venue_last_10_draw_rate",
+        "home_venue_last_10_loss_rate",
+        "home_venue_last_10_goals_for_avg",
+        "home_venue_last_10_goals_against_avg",
+        "home_venue_last_10_goal_difference_avg",
+        "home_venue_last_10_clean_sheet_rate",
+        "home_venue_last_10_failed_to_score_rate",
+        "home_venue_last_20_matches",
+        "home_venue_last_20_points_per_match",
+        "home_venue_last_20_win_rate",
+        "home_venue_last_20_draw_rate",
+        "home_venue_last_20_loss_rate",
+        "home_venue_last_20_goals_for_avg",
+        "home_venue_last_20_goals_against_avg",
+        "home_venue_last_20_goal_difference_avg",
+        "home_venue_last_20_clean_sheet_rate",
+        "home_venue_last_20_failed_to_score_rate",
+        "away_overall_last_5_matches",
+        "away_overall_last_5_points_per_match",
+        "away_overall_last_5_win_rate",
+        "away_overall_last_5_draw_rate",
+        "away_overall_last_5_loss_rate",
+        "away_overall_last_5_goals_for_avg",
+        "away_overall_last_5_goals_against_avg",
+        "away_overall_last_5_goal_difference_avg",
+        "away_overall_last_5_clean_sheet_rate",
+        "away_overall_last_5_failed_to_score_rate",
+        "away_overall_last_10_matches",
+        "away_overall_last_10_points_per_match",
+        "away_overall_last_10_win_rate",
+        "away_overall_last_10_draw_rate",
+        "away_overall_last_10_loss_rate",
+        "away_overall_last_10_goals_for_avg",
+        "away_overall_last_10_goals_against_avg",
+        "away_overall_last_10_goal_difference_avg",
+        "away_overall_last_10_clean_sheet_rate",
+        "away_overall_last_10_failed_to_score_rate",
+        "away_overall_last_20_matches",
+        "away_overall_last_20_points_per_match",
+        "away_overall_last_20_win_rate",
+        "away_overall_last_20_draw_rate",
+        "away_overall_last_20_loss_rate",
+        "away_overall_last_20_goals_for_avg",
+        "away_overall_last_20_goals_against_avg",
+        "away_overall_last_20_goal_difference_avg",
+        "away_overall_last_20_clean_sheet_rate",
+        "away_overall_last_20_failed_to_score_rate",
+        "away_venue_last_5_matches",
+        "away_venue_last_5_points_per_match",
+        "away_venue_last_5_win_rate",
+        "away_venue_last_5_draw_rate",
+        "away_venue_last_5_loss_rate",
+        "away_venue_last_5_goals_for_avg",
+        "away_venue_last_5_goals_against_avg",
+        "away_venue_last_5_goal_difference_avg",
+        "away_venue_last_5_clean_sheet_rate",
+        "away_venue_last_5_failed_to_score_rate",
+        "away_venue_last_10_matches",
+        "away_venue_last_10_points_per_match",
+        "away_venue_last_10_win_rate",
+        "away_venue_last_10_draw_rate",
+        "away_venue_last_10_loss_rate",
+        "away_venue_last_10_goals_for_avg",
+        "away_venue_last_10_goals_against_avg",
+        "away_venue_last_10_goal_difference_avg",
+        "away_venue_last_10_clean_sheet_rate",
+        "away_venue_last_10_failed_to_score_rate",
+        "away_venue_last_20_matches",
+        "away_venue_last_20_points_per_match",
+        "away_venue_last_20_win_rate",
+        "away_venue_last_20_draw_rate",
+        "away_venue_last_20_loss_rate",
+        "away_venue_last_20_goals_for_avg",
+        "away_venue_last_20_goals_against_avg",
+        "away_venue_last_20_goal_difference_avg",
+        "away_venue_last_20_clean_sheet_rate",
+        "away_venue_last_20_failed_to_score_rate",
+        "elo_home",
+        "elo_away",
+        "elo_diff",
+        "elo_expected_home",
+        "elo_home_matches",
+        "elo_away_matches"
+      ],
+      "iterations": 200,
+      "log_loss": 0.9883606619700988,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5240613557214105,
+      "median_max_probability": 0.49516596865817847,
+      "methodology_version": "hist_gradient_boosting_native_nan_v1",
+      "n": 169809,
+      "parameters": {
+        "categorical_features": null,
+        "class_weight": null,
+        "early_stopping": false,
+        "interaction_cst": null,
+        "l2_regularization": 1.0,
+        "learning_rate": 0.05,
+        "loss": "log_loss",
+        "max_bins": 255,
+        "max_depth": null,
+        "max_features": 1.0,
+        "max_iter": 200,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 100,
+        "monotonic_cst": null,
+        "n_iter_no_change": 10,
+        "random_state": 0,
+        "scoring": "loss",
+        "tol": 1e-07,
+        "validation_fraction": 0.1,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "per_class": {
+        "A": {
+          "f1": 0.5015246702670928,
+          "precision": 0.5093276621147675,
+          "predicted": 53604,
+          "recall": 0.4939571573310175,
+          "support": 55272
+        },
+        "D": {
+          "f1": 0.012574240202778262,
+          "precision": 0.33598937583001326,
+          "predicted": 753,
+          "recall": 0.006407009724473257,
+          "support": 39488
+        },
+        "H": {
+          "f1": 0.6360281573325074,
+          "precision": 0.5247375532688909,
+          "predicted": 115452,
+          "recall": 0.8072326080294208,
+          "support": 75049
+        }
+      },
+      "predicted_class_distribution": {
+        "A": 53604,
+        "D": 753,
+        "H": 115452
+      },
+      "support": {
+        "A": 55272,
+        "D": 39488,
+        "H": 75049
+      },
+      "train_identity": {
+        "count": 538503,
+        "match_ids_sha256": "42dba9ad8b16f83a6ef2c1f7c77661f62b488259571c500787055d5d7d34a7e4"
+      },
+      "validation_identity": {
+        "count": 169809,
+        "match_ids_sha256": "c16ab441f69a381e2d42df109fd79fa7e9e7dc978c9c38d27ba064732ed22869"
+      }
+    },
+    "logistic_compact": {
+      "accuracy": 0.5196073235223103,
+      "balanced_accuracy": 0.43723474016975095,
+      "brier": 0.5892631986080151,
+      "confusion_matrix": [
+        [
+          59811,
+          65,
+          15173
+        ],
+        [
+          26424,
+          70,
+          12994
+        ],
+        [
+          26856,
+          63,
+          28353
+        ]
+      ],
+      "ece": 0.01442140270905936,
+      "feature_count": 148,
+      "features": [
+        "home_prior_matches",
+        "home_days_since_previous_match",
+        "away_prior_matches",
+        "away_days_since_previous_match",
+        "home_overall_last_5_matches",
+        "home_overall_last_5_points_per_match",
+        "home_overall_last_5_win_rate",
+        "home_overall_last_5_draw_rate",
+        "home_overall_last_5_loss_rate",
+        "home_overall_last_5_goals_for_avg",
+        "home_overall_last_5_goals_against_avg",
+        "home_overall_last_5_goal_difference_avg",
+        "home_overall_last_5_clean_sheet_rate",
+        "home_overall_last_5_failed_to_score_rate",
+        "home_overall_last_10_matches",
+        "home_overall_last_10_points_per_match",
+        "home_overall_last_10_win_rate",
+        "home_overall_last_10_draw_rate",
+        "home_overall_last_10_loss_rate",
+        "home_overall_last_10_goals_for_avg",
+        "home_overall_last_10_goals_against_avg",
+        "home_overall_last_10_goal_difference_avg",
+        "home_overall_last_10_clean_sheet_rate",
+        "home_overall_last_10_failed_to_score_rate",
+        "home_overall_last_20_matches",
+        "home_overall_last_20_points_per_match",
+        "home_overall_last_20_win_rate",
+        "home_overall_last_20_draw_rate",
+        "home_overall_last_20_loss_rate",
+        "home_overall_last_20_goals_for_avg",
+        "home_overall_last_20_goals_against_avg",
+        "home_overall_last_20_goal_difference_avg",
+        "home_overall_last_20_clean_sheet_rate",
+        "home_overall_last_20_failed_to_score_rate",
+        "home_venue_last_5_matches",
+        "home_venue_last_5_points_per_match",
+        "home_venue_last_5_win_rate",
+        "home_venue_last_5_draw_rate",
+        "home_venue_last_5_loss_rate",
+        "home_venue_last_5_goals_for_avg",
+        "home_venue_last_5_goals_against_avg",
+        "home_venue_last_5_goal_difference_avg",
+        "home_venue_last_5_clean_sheet_rate",
+        "home_venue_last_5_failed_to_score_rate",
+        "home_venue_last_10_matches",
+        "home_venue_last_10_points_per_match",
+        "home_venue_last_10_win_rate",
+        "home_venue_last_10_draw_rate",
+        "home_venue_last_10_loss_rate",
+        "home_venue_last_10_goals_for_avg",
+        "home_venue_last_10_goals_against_avg",
+        "home_venue_last_10_goal_difference_avg",
+        "home_venue_last_10_clean_sheet_rate",
+        "home_venue_last_10_failed_to_score_rate",
+        "home_venue_last_20_matches",
+        "home_venue_last_20_points_per_match",
+        "home_venue_last_20_win_rate",
+        "home_venue_last_20_draw_rate",
+        "home_venue_last_20_loss_rate",
+        "home_venue_last_20_goals_for_avg",
+        "home_venue_last_20_goals_against_avg",
+        "home_venue_last_20_goal_difference_avg",
+        "home_venue_last_20_clean_sheet_rate",
+        "home_venue_last_20_failed_to_score_rate",
+        "away_overall_last_5_matches",
+        "away_overall_last_5_points_per_match",
+        "away_overall_last_5_win_rate",
+        "away_overall_last_5_draw_rate",
+        "away_overall_last_5_loss_rate",
+        "away_overall_last_5_goals_for_avg",
+        "away_overall_last_5_goals_against_avg",
+        "away_overall_last_5_goal_difference_avg",
+        "away_overall_last_5_clean_sheet_rate",
+        "away_overall_last_5_failed_to_score_rate",
+        "away_overall_last_10_matches",
+        "away_overall_last_10_points_per_match",
+        "away_overall_last_10_win_rate",
+        "away_overall_last_10_draw_rate",
+        "away_overall_last_10_loss_rate",
+        "away_overall_last_10_goals_for_avg",
+        "away_overall_last_10_goals_against_avg",
+        "away_overall_last_10_goal_difference_avg",
+        "away_overall_last_10_clean_sheet_rate",
+        "away_overall_last_10_failed_to_score_rate",
+        "away_overall_last_20_matches",
+        "away_overall_last_20_points_per_match",
+        "away_overall_last_20_win_rate",
+        "away_overall_last_20_draw_rate",
+        "away_overall_last_20_loss_rate",
+        "away_overall_last_20_goals_for_avg",
+        "away_overall_last_20_goals_against_avg",
+        "away_overall_last_20_goal_difference_avg",
+        "away_overall_last_20_clean_sheet_rate",
+        "away_overall_last_20_failed_to_score_rate",
+        "away_venue_last_5_matches",
+        "away_venue_last_5_points_per_match",
+        "away_venue_last_5_win_rate",
+        "away_venue_last_5_draw_rate",
+        "away_venue_last_5_loss_rate",
+        "away_venue_last_5_goals_for_avg",
+        "away_venue_last_5_goals_against_avg",
+        "away_venue_last_5_goal_difference_avg",
+        "away_venue_last_5_clean_sheet_rate",
+        "away_venue_last_5_failed_to_score_rate",
+        "away_venue_last_10_matches",
+        "away_venue_last_10_points_per_match",
+        "away_venue_last_10_win_rate",
+        "away_venue_last_10_draw_rate",
+        "away_venue_last_10_loss_rate",
+        "away_venue_last_10_goals_for_avg",
+        "away_venue_last_10_goals_against_avg",
+        "away_venue_last_10_goal_difference_avg",
+        "away_venue_last_10_clean_sheet_rate",
+        "away_venue_last_10_failed_to_score_rate",
+        "away_venue_last_20_matches",
+        "away_venue_last_20_points_per_match",
+        "away_venue_last_20_win_rate",
+        "away_venue_last_20_draw_rate",
+        "away_venue_last_20_loss_rate",
+        "away_venue_last_20_goals_for_avg",
+        "away_venue_last_20_goals_against_avg",
+        "away_venue_last_20_goal_difference_avg",
+        "away_venue_last_20_clean_sheet_rate",
+        "away_venue_last_20_failed_to_score_rate",
+        "elo_home",
+        "elo_away",
+        "elo_diff",
+        "elo_expected_home",
+        "elo_home_matches",
+        "elo_away_matches",
+        "home_stats_any_history",
+        "home_stats_available_measurements_count",
+        "home_stats_coverage_last5_mean",
+        "home_stats_coverage_last10_mean",
+        "home_stats_coverage_last20_mean",
+        "home_stats_coverage_overall_mean",
+        "home_stats_coverage_venue_mean",
+        "home_stats_coverage_min",
+        "home_stats_coverage_max",
+        "away_stats_any_history",
+        "away_stats_available_measurements_count",
+        "away_stats_coverage_last5_mean",
+        "away_stats_coverage_last10_mean",
+        "away_stats_coverage_last20_mean",
+        "away_stats_coverage_overall_mean",
+        "away_stats_coverage_venue_mean",
+        "away_stats_coverage_min",
+        "away_stats_coverage_max"
+      ],
+      "iterations": [
+        128
+      ],
+      "log_loss": 0.9884236540437229,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5340287262313697,
+      "median_max_probability": 0.507123788517024,
+      "methodology_version": "multinomial_logistic_standardized_median_v1",
+      "n": 169809,
+      "parameters": {
+        "C": 1.0,
+        "class_weight": null,
+        "fit_intercept": true,
+        "l1_ratio": 0.0,
+        "max_iter": 5000,
+        "random_state": 0,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "warm_start": false
+      },
+      "per_class": {
+        "A": {
+          "f1": 0.5072455989695148,
+          "precision": 0.5016454352441614,
+          "predicted": 56520,
+          "recall": 0.51297221016066,
+          "support": 55272
+        },
+        "D": {
+          "f1": 0.0035276923852240083,
+          "precision": 0.35353535353535354,
+          "predicted": 198,
+          "recall": 0.0017726904376012965,
+          "support": 39488
+        },
+        "H": {
+          "f1": 0.6358137557138301,
+          "precision": 0.5288749767886038,
+          "predicted": 113091,
+          "recall": 0.7969593199109914,
+          "support": 75049
+        }
+      },
+      "predicted_class_distribution": {
+        "A": 56520,
+        "D": 198,
+        "H": 113091
+      },
+      "support": {
+        "A": 55272,
+        "D": 39488,
+        "H": 75049
+      },
+      "train_identity": {
+        "count": 538503,
+        "match_ids_sha256": "42dba9ad8b16f83a6ef2c1f7c77661f62b488259571c500787055d5d7d34a7e4"
+      },
+      "validation_identity": {
+        "count": 169809,
+        "match_ids_sha256": "c16ab441f69a381e2d42df109fd79fa7e9e7dc978c9c38d27ba064732ed22869"
+      }
+    },
+    "logistic_core": {
+      "accuracy": 0.5171457343250357,
+      "balanced_accuracy": 0.4356990410532884,
+      "brier": 0.5917404757034829,
+      "confusion_matrix": [
+        [
+          59182,
+          56,
+          15811
+        ],
+        [
+          25956,
+          64,
+          13468
+        ],
+        [
+          26648,
+          54,
+          28570
+        ]
+      ],
+      "ece": 0.01712435735948811,
+      "feature_count": 130,
+      "features": [
+        "home_prior_matches",
+        "home_days_since_previous_match",
+        "away_prior_matches",
+        "away_days_since_previous_match",
+        "home_overall_last_5_matches",
+        "home_overall_last_5_points_per_match",
+        "home_overall_last_5_win_rate",
+        "home_overall_last_5_draw_rate",
+        "home_overall_last_5_loss_rate",
+        "home_overall_last_5_goals_for_avg",
+        "home_overall_last_5_goals_against_avg",
+        "home_overall_last_5_goal_difference_avg",
+        "home_overall_last_5_clean_sheet_rate",
+        "home_overall_last_5_failed_to_score_rate",
+        "home_overall_last_10_matches",
+        "home_overall_last_10_points_per_match",
+        "home_overall_last_10_win_rate",
+        "home_overall_last_10_draw_rate",
+        "home_overall_last_10_loss_rate",
+        "home_overall_last_10_goals_for_avg",
+        "home_overall_last_10_goals_against_avg",
+        "home_overall_last_10_goal_difference_avg",
+        "home_overall_last_10_clean_sheet_rate",
+        "home_overall_last_10_failed_to_score_rate",
+        "home_overall_last_20_matches",
+        "home_overall_last_20_points_per_match",
+        "home_overall_last_20_win_rate",
+        "home_overall_last_20_draw_rate",
+        "home_overall_last_20_loss_rate",
+        "home_overall_last_20_goals_for_avg",
+        "home_overall_last_20_goals_against_avg",
+        "home_overall_last_20_goal_difference_avg",
+        "home_overall_last_20_clean_sheet_rate",
+        "home_overall_last_20_failed_to_score_rate",
+        "home_venue_last_5_matches",
+        "home_venue_last_5_points_per_match",
+        "home_venue_last_5_win_rate",
+        "home_venue_last_5_draw_rate",
+        "home_venue_last_5_loss_rate",
+        "home_venue_last_5_goals_for_avg",
+        "home_venue_last_5_goals_against_avg",
+        "home_venue_last_5_goal_difference_avg",
+        "home_venue_last_5_clean_sheet_rate",
+        "home_venue_last_5_failed_to_score_rate",
+        "home_venue_last_10_matches",
+        "home_venue_last_10_points_per_match",
+        "home_venue_last_10_win_rate",
+        "home_venue_last_10_draw_rate",
+        "home_venue_last_10_loss_rate",
+        "home_venue_last_10_goals_for_avg",
+        "home_venue_last_10_goals_against_avg",
+        "home_venue_last_10_goal_difference_avg",
+        "home_venue_last_10_clean_sheet_rate",
+        "home_venue_last_10_failed_to_score_rate",
+        "home_venue_last_20_matches",
+        "home_venue_last_20_points_per_match",
+        "home_venue_last_20_win_rate",
+        "home_venue_last_20_draw_rate",
+        "home_venue_last_20_loss_rate",
+        "home_venue_last_20_goals_for_avg",
+        "home_venue_last_20_goals_against_avg",
+        "home_venue_last_20_goal_difference_avg",
+        "home_venue_last_20_clean_sheet_rate",
+        "home_venue_last_20_failed_to_score_rate",
+        "away_overall_last_5_matches",
+        "away_overall_last_5_points_per_match",
+        "away_overall_last_5_win_rate",
+        "away_overall_last_5_draw_rate",
+        "away_overall_last_5_loss_rate",
+        "away_overall_last_5_goals_for_avg",
+        "away_overall_last_5_goals_against_avg",
+        "away_overall_last_5_goal_difference_avg",
+        "away_overall_last_5_clean_sheet_rate",
+        "away_overall_last_5_failed_to_score_rate",
+        "away_overall_last_10_matches",
+        "away_overall_last_10_points_per_match",
+        "away_overall_last_10_win_rate",
+        "away_overall_last_10_draw_rate",
+        "away_overall_last_10_loss_rate",
+        "away_overall_last_10_goals_for_avg",
+        "away_overall_last_10_goals_against_avg",
+        "away_overall_last_10_goal_difference_avg",
+        "away_overall_last_10_clean_sheet_rate",
+        "away_overall_last_10_failed_to_score_rate",
+        "away_overall_last_20_matches",
+        "away_overall_last_20_points_per_match",
+        "away_overall_last_20_win_rate",
+        "away_overall_last_20_draw_rate",
+        "away_overall_last_20_loss_rate",
+        "away_overall_last_20_goals_for_avg",
+        "away_overall_last_20_goals_against_avg",
+        "away_overall_last_20_goal_difference_avg",
+        "away_overall_last_20_clean_sheet_rate",
+        "away_overall_last_20_failed_to_score_rate",
+        "away_venue_last_5_matches",
+        "away_venue_last_5_points_per_match",
+        "away_venue_last_5_win_rate",
+        "away_venue_last_5_draw_rate",
+        "away_venue_last_5_loss_rate",
+        "away_venue_last_5_goals_for_avg",
+        "away_venue_last_5_goals_against_avg",
+        "away_venue_last_5_goal_difference_avg",
+        "away_venue_last_5_clean_sheet_rate",
+        "away_venue_last_5_failed_to_score_rate",
+        "away_venue_last_10_matches",
+        "away_venue_last_10_points_per_match",
+        "away_venue_last_10_win_rate",
+        "away_venue_last_10_draw_rate",
+        "away_venue_last_10_loss_rate",
+        "away_venue_last_10_goals_for_avg",
+        "away_venue_last_10_goals_against_avg",
+        "away_venue_last_10_goal_difference_avg",
+        "away_venue_last_10_clean_sheet_rate",
+        "away_venue_last_10_failed_to_score_rate",
+        "away_venue_last_20_matches",
+        "away_venue_last_20_points_per_match",
+        "away_venue_last_20_win_rate",
+        "away_venue_last_20_draw_rate",
+        "away_venue_last_20_loss_rate",
+        "away_venue_last_20_goals_for_avg",
+        "away_venue_last_20_goals_against_avg",
+        "away_venue_last_20_goal_difference_avg",
+        "away_venue_last_20_clean_sheet_rate",
+        "away_venue_last_20_failed_to_score_rate",
+        "elo_home",
+        "elo_away",
+        "elo_diff",
+        "elo_expected_home",
+        "elo_home_matches",
+        "elo_away_matches"
+      ],
+      "iterations": [
+        125
+      ],
+      "log_loss": 0.9918538276618926,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5342700916845239,
+      "median_max_probability": 0.507330365986693,
+      "methodology_version": "multinomial_logistic_standardized_median_v1",
+      "n": 169809,
+      "parameters": {
+        "C": 1.0,
+        "class_weight": null,
+        "fit_intercept": true,
+        "l1_ratio": 0.0,
+        "max_iter": 5000,
+        "random_state": 0,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "warm_start": false
+      },
+      "per_class": {
+        "A": {
+          "f1": 0.5051228330725507,
+          "precision": 0.4938719770436827,
+          "predicted": 57849,
+          "recall": 0.5168982486611666,
+          "support": 55272
+        },
+        "D": {
+          "f1": 0.003227270435177248,
+          "precision": 0.367816091954023,
+          "predicted": 174,
+          "recall": 0.0016207455429497568,
+          "support": 39488
+        },
+        "H": {
+          "f1": 0.6335215564535552,
+          "precision": 0.5294222890165137,
+          "predicted": 111786,
+          "recall": 0.7885781289557489,
+          "support": 75049
+        }
+      },
+      "predicted_class_distribution": {
+        "A": 57849,
+        "D": 174,
+        "H": 111786
+      },
+      "support": {
+        "A": 55272,
+        "D": 39488,
+        "H": 75049
+      },
+      "train_identity": {
+        "count": 538503,
+        "match_ids_sha256": "42dba9ad8b16f83a6ef2c1f7c77661f62b488259571c500787055d5d7d34a7e4"
+      },
+      "validation_identity": {
+        "count": 169809,
+        "match_ids_sha256": "c16ab441f69a381e2d42df109fd79fa7e9e7dc978c9c38d27ba064732ed22869"
+      }
+    }
+  },
+  "monthly_hgb_compact": {
+    "2024-01": {
+      "accuracy": 0.5249503086096872,
+      "balanced_accuracy": 0.4434495358253638,
+      "brier": 0.5874012601130848,
+      "confusion_matrix": [
+        [
+          3470,
+          18,
+          762
+        ],
+        [
+          1579,
+          23,
+          680
+        ],
+        [
+          1478,
+          24,
+          1525
+        ]
+      ],
+      "ece": 0.005267426440931895,
+      "fixed_075": {
+        "accuracy": 0.8154311649016641,
+        "actual": {
+          "A": 145,
+          "D": 80,
+          "H": 436
+        },
+        "coverage": 0.06914949262475155,
+        "mean_confidence": 0.8128024056376222,
+        "n": 661,
+        "predicted": {
+          "A": 151,
+          "D": 0,
+          "H": 510
+        },
+        "wilson_95": {
+          "lower": 0.7840632088518498,
+          "upper": 0.8431539937872288
+        }
+      },
+      "log_loss": 0.9853516590411926,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5246395796041698,
+      "median_max_probability": 0.495448052871554,
+      "n": 9559,
+      "predicted_class_distribution": {
+        "A": 2967,
+        "D": 65,
+        "H": 6527
+      },
+      "support": {
+        "A": 3027,
+        "D": 2282,
+        "H": 4250
+      }
+    },
+    "2024-02": {
+      "accuracy": 0.5027983663590985,
+      "balanced_accuracy": 0.4323341896621032,
+      "brier": 0.6000472585720696,
+      "confusion_matrix": [
+        [
+          4674,
+          24,
+          1022
+        ],
+        [
+          2347,
+          37,
+          987
+        ],
+        [
+          2174,
+          20,
+          1937
+        ]
+      ],
+      "ece": 0.01783699260861747,
+      "fixed_075": {
+        "accuracy": 0.7920792079207921,
+        "actual": {
+          "A": 195,
+          "D": 105,
+          "H": 508
+        },
+        "coverage": 0.061110270760853125,
+        "mean_confidence": 0.8125365178713929,
+        "n": 808,
+        "predicted": {
+          "A": 179,
+          "D": 0,
+          "H": 629
+        },
+        "wilson_95": {
+          "lower": 0.7627474397532256,
+          "upper": 0.8186468643583701
+        }
+      },
+      "log_loss": 1.003142358172772,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5203257432827131,
+      "median_max_probability": 0.4922237350216056,
+      "n": 13222,
+      "predicted_class_distribution": {
+        "A": 3946,
+        "D": 81,
+        "H": 9195
+      },
+      "support": {
+        "A": 4131,
+        "D": 3371,
+        "H": 5720
+      }
+    },
+    "2024-03": {
+      "accuracy": 0.518176885512751,
+      "balanced_accuracy": 0.43618586093179107,
+      "brier": 0.5932807210200407,
+      "confusion_matrix": [
+        [
+          6709,
+          41,
+          1431
+        ],
+        [
+          3017,
+          26,
+          1373
+        ],
+        [
+          2985,
+          33,
+          2815
+        ]
+      ],
+      "ece": 0.006878608864092315,
+      "fixed_075": {
+        "accuracy": 0.8087971274685817,
+        "actual": {
+          "A": 278,
+          "D": 120,
+          "H": 716
+        },
+        "coverage": 0.060444926749864354,
+        "mean_confidence": 0.8141952612592711,
+        "n": 1114,
+        "predicted": {
+          "A": 247,
+          "D": 0,
+          "H": 867
+        },
+        "wilson_95": {
+          "lower": 0.7846586661589307,
+          "upper": 0.8308132279733819
+        }
+      },
+      "log_loss": 0.9942775030202885,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5214724139166518,
+      "median_max_probability": 0.49312463127539874,
+      "n": 18430,
+      "predicted_class_distribution": {
+        "A": 5619,
+        "D": 100,
+        "H": 12711
+      },
+      "support": {
+        "A": 5833,
+        "D": 4416,
+        "H": 8181
+      }
+    },
+    "2024-04": {
+      "accuracy": 0.5287960868879188,
+      "balanced_accuracy": 0.4410756146185268,
+      "brier": 0.5827291324841269,
+      "confusion_matrix": [
+        [
+          6876,
+          25,
+          1539
+        ],
+        [
+          3042,
+          23,
+          1238
+        ],
+        [
+          3079,
+          36,
+          3155
+        ]
+      ],
+      "ece": 0.010330653898993802,
+      "fixed_075": {
+        "accuracy": 0.8459637561779242,
+        "actual": {
+          "A": 319,
+          "D": 111,
+          "H": 784
+        },
+        "coverage": 0.06385104928207017,
+        "mean_confidence": 0.815350045858213,
+        "n": 1214,
+        "predicted": {
+          "A": 308,
+          "D": 0,
+          "H": 906
+        },
+        "wilson_95": {
+          "lower": 0.8245690994940232,
+          "upper": 0.8651758536901296
+        }
+      },
+      "log_loss": 0.9783504670466042,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.521038573923885,
+      "median_max_probability": 0.49306768066281637,
+      "n": 19013,
+      "predicted_class_distribution": {
+        "A": 5932,
+        "D": 84,
+        "H": 12997
+      },
+      "support": {
+        "A": 6270,
+        "D": 4303,
+        "H": 8440
+      }
+    },
+    "2024-05": {
+      "accuracy": 0.5314363817097415,
+      "balanced_accuracy": 0.43760885672676647,
+      "brier": 0.5779435147100408,
+      "confusion_matrix": [
+        [
+          6013,
+          25,
+          1274
+        ],
+        [
+          2533,
+          20,
+          1032
+        ],
+        [
+          2645,
+          33,
+          2521
+        ]
+      ],
+      "ece": 0.01201125886300643,
+      "fixed_075": {
+        "accuracy": 0.8414746543778802,
+        "actual": {
+          "A": 273,
+          "D": 110,
+          "H": 702
+        },
+        "coverage": 0.06740805168986083,
+        "mean_confidence": 0.8175595795363683,
+        "n": 1085,
+        "predicted": {
+          "A": 265,
+          "D": 0,
+          "H": 820
+        },
+        "wilson_95": {
+          "lower": 0.8185426975051078,
+          "upper": 0.8619971496849181
+        }
+      },
+      "log_loss": 0.9719891124047246,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5246730190136302,
+      "median_max_probability": 0.49477982234438034,
+      "n": 16096,
+      "predicted_class_distribution": {
+        "A": 4827,
+        "D": 78,
+        "H": 11191
+      },
+      "support": {
+        "A": 5199,
+        "D": 3585,
+        "H": 7312
+      }
+    },
+    "2024-06": {
+      "accuracy": 0.5630331753554503,
+      "balanced_accuracy": 0.4632615096717334,
+      "brier": 0.5563759816387602,
+      "confusion_matrix": [
+        [
+          3555,
+          16,
+          751
+        ],
+        [
+          1358,
+          17,
+          623
+        ],
+        [
+          1388,
+          13,
+          1774
+        ]
+      ],
+      "ece": 0.020666271680059148,
+      "fixed_075": {
+        "accuracy": 0.8542976939203354,
+        "actual": {
+          "A": 297,
+          "D": 81,
+          "H": 576
+        },
+        "coverage": 0.1004739336492891,
+        "mean_confidence": 0.8241924000518919,
+        "n": 954,
+        "predicted": {
+          "A": 306,
+          "D": 0,
+          "H": 648
+        },
+        "wilson_95": {
+          "lower": 0.8304887551279114,
+          "upper": 0.8752647845364703
+        }
+      },
+      "log_loss": 0.9410790900376633,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5423669036753911,
+      "median_max_probability": 0.5073282314996399,
+      "n": 9495,
+      "predicted_class_distribution": {
+        "A": 3148,
+        "D": 46,
+        "H": 6301
+      },
+      "support": {
+        "A": 3175,
+        "D": 1998,
+        "H": 4322
+      }
+    },
+    "2024-07": {
+      "accuracy": 0.5376481524517779,
+      "balanced_accuracy": 0.4531551213309095,
+      "brier": 0.5770104604230462,
+      "confusion_matrix": [
+        [
+          2956,
+          16,
+          722
+        ],
+        [
+          1256,
+          8,
+          652
+        ],
+        [
+          1329,
+          4,
+          1663
+        ]
+      ],
+      "ece": 0.006028323930048849,
+      "fixed_075": {
+        "accuracy": 0.807843137254902,
+        "actual": {
+          "A": 243,
+          "D": 82,
+          "H": 440
+        },
+        "coverage": 0.08889147106669765,
+        "mean_confidence": 0.8169135008352446,
+        "n": 765,
+        "predicted": {
+          "A": 271,
+          "D": 0,
+          "H": 494
+        },
+        "wilson_95": {
+          "lower": 0.7784128388610849,
+          "upper": 0.8341972052466491
+        }
+      },
+      "log_loss": 0.9717597538683103,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5406964573987884,
+      "median_max_probability": 0.5123643046433868,
+      "n": 8606,
+      "predicted_class_distribution": {
+        "A": 3037,
+        "D": 28,
+        "H": 5541
+      },
+      "support": {
+        "A": 2996,
+        "D": 1916,
+        "H": 3694
+      }
+    },
+    "2024-08": {
+      "accuracy": 0.5149244252508574,
+      "balanced_accuracy": 0.43159132618808654,
+      "brier": 0.5925459101293987,
+      "confusion_matrix": [
+        [
+          5368,
+          15,
+          1429
+        ],
+        [
+          2398,
+          14,
+          1100
+        ],
+        [
+          2682,
+          14,
+          2726
+        ]
+      ],
+      "ece": 0.013574095356078926,
+      "fixed_075": {
+        "accuracy": 0.8170731707317073,
+        "actual": {
+          "A": 349,
+          "D": 107,
+          "H": 610
+        },
+        "coverage": 0.06769973326559126,
+        "mean_confidence": 0.8150247038635215,
+        "n": 1066,
+        "predicted": {
+          "A": 351,
+          "D": 0,
+          "H": 715
+        },
+        "wilson_95": {
+          "lower": 0.7927403561851823,
+          "upper": 0.839128968401628
+        }
+      },
+      "log_loss": 0.9921367395347799,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5270303143192332,
+      "median_max_probability": 0.49857556985355833,
+      "n": 15746,
+      "predicted_class_distribution": {
+        "A": 5255,
+        "D": 43,
+        "H": 10448
+      },
+      "support": {
+        "A": 5422,
+        "D": 3512,
+        "H": 6812
+      }
+    },
+    "2024-09": {
+      "accuracy": 0.5088828151691152,
+      "balanced_accuracy": 0.42746956453965695,
+      "brier": 0.5944775152273413,
+      "confusion_matrix": [
+        [
+          6177,
+          17,
+          1535
+        ],
+        [
+          2810,
+          21,
+          1273
+        ],
+        [
+          2969,
+          21,
+          2739
+        ]
+      ],
+      "ece": 0.015164770869659271,
+      "fixed_075": {
+        "accuracy": 0.8241444866920152,
+        "actual": {
+          "A": 314,
+          "D": 114,
+          "H": 624
+        },
+        "coverage": 0.059902061268648214,
+        "mean_confidence": 0.8205287336181009,
+        "n": 1052,
+        "predicted": {
+          "A": 315,
+          "D": 0,
+          "H": 737
+        },
+        "wilson_95": {
+          "lower": 0.7999719020054468,
+          "upper": 0.8459584072303257
+        }
+      },
+      "log_loss": 0.995371511816671,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5237194191677607,
+      "median_max_probability": 0.4945288689588141,
+      "n": 17562,
+      "predicted_class_distribution": {
+        "A": 5547,
+        "D": 59,
+        "H": 11956
+      },
+      "support": {
+        "A": 5729,
+        "D": 4104,
+        "H": 7729
+      }
+    },
+    "2024-10": {
+      "accuracy": 0.5167068549776094,
+      "balanced_accuracy": 0.4338225046179211,
+      "brier": 0.5928488521085952,
+      "confusion_matrix": [
+        [
+          6197,
+          27,
+          1429
+        ],
+        [
+          2819,
+          29,
+          1192
+        ],
+        [
+          2925,
+          26,
+          2774
+        ]
+      ],
+      "ece": 0.00610307119755763,
+      "fixed_075": {
+        "accuracy": 0.8033395176252319,
+        "actual": {
+          "A": 305,
+          "D": 133,
+          "H": 640
+        },
+        "coverage": 0.061889998851762544,
+        "mean_confidence": 0.8172924566567751,
+        "n": 1078,
+        "predicted": {
+          "A": 294,
+          "D": 0,
+          "H": 784
+        },
+        "wilson_95": {
+          "lower": 0.7785528699466211,
+          "upper": 0.8259719378869774
+        }
+      },
+      "log_loss": 0.9928544113895758,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5220443914888067,
+      "median_max_probability": 0.4933719622731917,
+      "n": 17418,
+      "predicted_class_distribution": {
+        "A": 5395,
+        "D": 82,
+        "H": 11941
+      },
+      "support": {
+        "A": 5725,
+        "D": 4040,
+        "H": 7653
+      }
+    },
+    "2024-11": {
+      "accuracy": 0.5208766909469302,
+      "balanced_accuracy": 0.437233520515272,
+      "brier": 0.5866425875626512,
+      "confusion_matrix": [
+        [
+          5638,
+          27,
+          1173
+        ],
+        [
+          2511,
+          32,
+          1106
+        ],
+        [
+          2522,
+          28,
+          2339
+        ]
+      ],
+      "ece": 0.005237970170557831,
+      "fixed_075": {
+        "accuracy": 0.829465186680121,
+        "actual": {
+          "A": 259,
+          "D": 105,
+          "H": 627
+        },
+        "coverage": 0.06445109261186265,
+        "mean_confidence": 0.8215770063977995,
+        "n": 991,
+        "predicted": {
+          "A": 259,
+          "D": 0,
+          "H": 732
+        },
+        "wilson_95": {
+          "lower": 0.8047874259579302,
+          "upper": 0.8515985682225693
+        }
+      },
+      "log_loss": 0.9846977863729058,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5232806715929915,
+      "median_max_probability": 0.4944635736066135,
+      "n": 15376,
+      "predicted_class_distribution": {
+        "A": 4618,
+        "D": 87,
+        "H": 10671
+      },
+      "support": {
+        "A": 4889,
+        "D": 3649,
+        "H": 6838
+      }
+    },
+    "2024-12": {
+      "accuracy": 0.5144303252207625,
+      "balanced_accuracy": 0.4370308554921729,
+      "brier": 0.592769594813281,
+      "confusion_matrix": [
+        [
+          3391,
+          20,
+          687
+        ],
+        [
+          1620,
+          20,
+          672
+        ],
+        [
+          1489,
+          21,
+          1366
+        ]
+      ],
+      "ece": 0.014175570612244323,
+      "fixed_075": {
+        "accuracy": 0.8208191126279863,
+        "actual": {
+          "A": 134,
+          "D": 62,
+          "H": 390
+        },
+        "coverage": 0.06310575059228947,
+        "mean_confidence": 0.8094454176377651,
+        "n": 586,
+        "predicted": {
+          "A": 113,
+          "D": 0,
+          "H": 473
+        },
+        "wilson_95": {
+          "lower": 0.7877100250781974,
+          "upper": 0.8497494047010516
+        }
+      },
+      "log_loss": 0.9925273459184263,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.520283812017312,
+      "median_max_probability": 0.4923067163640009,
+      "n": 9286,
+      "predicted_class_distribution": {
+        "A": 2725,
+        "D": 61,
+        "H": 6500
+      },
+      "support": {
+        "A": 2876,
+        "D": 2312,
+        "H": 4098
+      }
+    }
+  },
+  "paired_correctness": {
+    "hgb_compact_vs_logistic_compact": {
+      "b": 3687,
+      "both_correct": 84547,
+      "both_wrong": 77494,
+      "c": 4081,
+      "difference_c_minus_b": 394,
+      "exact_two_sided_p_value": 8.199449184023912e-06,
+      "interpretation": "Research diagnostic, not proof of production superiority; matches may be dependent",
+      "reference_correct_challenger_wrong": 3687,
+      "reference_wrong_challenger_correct": 4081
+    },
+    "hgb_core_vs_logistic_core": {
+      "b": 4345,
+      "both_correct": 83471,
+      "both_wrong": 77327,
+      "c": 4666,
+      "difference_c_minus_b": 321,
+      "exact_two_sided_p_value": 0.0007479805467746015,
+      "interpretation": "Research diagnostic, not proof of production superiority; matches may be dependent",
+      "reference_correct_challenger_wrong": 4345,
+      "reference_wrong_challenger_correct": 4666
+    }
+  },
+  "protocol_version": "ml005a_nonlinear_challenger_v1",
+  "quarterly_hgb_compact": {
+    "2024-Q1": {
+      "accuracy": 0.5148140059692801,
+      "balanced_accuracy": 0.43667458403454784,
+      "brier": 0.5940879179505528,
+      "confusion_matrix": [
+        [
+          14853,
+          83,
+          3215
+        ],
+        [
+          6943,
+          86,
+          3040
+        ],
+        [
+          6637,
+          77,
+          6277
+        ]
+      ],
+      "ece": 0.0073183049966535855,
+      "fixed_075": {
+        "accuracy": 0.8052651955090979,
+        "actual": {
+          "A": 618,
+          "D": 305,
+          "H": 1660
+        },
+        "coverage": 0.06267744048918977,
+        "mean_confidence": 0.813319944873938,
+        "n": 2583,
+        "predicted": {
+          "A": 577,
+          "D": 0,
+          "H": 2006
+        },
+        "wilson_95": {
+          "lower": 0.7895451483870659,
+          "upper": 0.8200786051764526
+        }
+      },
+      "log_loss": 0.9950513006041851,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5218391523526287,
+      "median_max_probability": 0.49324922158124024,
+      "n": 41211,
+      "predicted_class_distribution": {
+        "A": 12532,
+        "D": 246,
+        "H": 28433
+      },
+      "support": {
+        "A": 12991,
+        "D": 10069,
+        "H": 18151
+      }
+    },
+    "2024-Q2": {
+      "accuracy": 0.5370370370370371,
+      "balanced_accuracy": 0.4446596814612398,
+      "brier": 0.5753922911477346,
+      "confusion_matrix": [
+        [
+          16444,
+          66,
+          3564
+        ],
+        [
+          6933,
+          60,
+          2893
+        ],
+        [
+          7112,
+          82,
+          7450
+        ]
+      ],
+      "ece": 0.012182522321463031,
+      "fixed_075": {
+        "accuracy": 0.8469105441131264,
+        "actual": {
+          "A": 889,
+          "D": 302,
+          "H": 2062
+        },
+        "coverage": 0.07293067886288225,
+        "mean_confidence": 0.8186801872481817,
+        "n": 3253,
+        "predicted": {
+          "A": 879,
+          "D": 0,
+          "H": 2374
+        },
+        "wilson_95": {
+          "lower": 0.8341282535987735,
+          "upper": 0.8588744696032526
+        }
+      },
+      "log_loss": 0.9681207995500661,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5268903477368858,
+      "median_max_probability": 0.49675383186394273,
+      "n": 44604,
+      "predicted_class_distribution": {
+        "A": 13907,
+        "D": 208,
+        "H": 30489
+      },
+      "support": {
+        "A": 14644,
+        "D": 9886,
+        "H": 20074
+      }
+    },
+    "2024-Q3": {
+      "accuracy": 0.5170587393233764,
+      "balanced_accuracy": 0.4345308275376234,
+      "brier": 0.5901654350746962,
+      "confusion_matrix": [
+        [
+          14501,
+          48,
+          3686
+        ],
+        [
+          6464,
+          43,
+          3025
+        ],
+        [
+          6980,
+          39,
+          7128
+        ]
+      ],
+      "ece": 0.011806482139970056,
+      "fixed_075": {
+        "accuracy": 0.8172043010752689,
+        "actual": {
+          "A": 906,
+          "D": 303,
+          "H": 1674
+        },
+        "coverage": 0.06878369995705493,
+        "mean_confidence": 0.8175343011528681,
+        "n": 2883,
+        "predicted": {
+          "A": 937,
+          "D": 0,
+          "H": 1946
+        },
+        "wilson_95": {
+          "lower": 0.80267699667045,
+          "upper": 0.8308874113823451
+        }
+      },
+      "log_loss": 0.9893082032979362,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5284490499849414,
+      "median_max_probability": 0.4997217144127448,
+      "n": 41914,
+      "predicted_class_distribution": {
+        "A": 13839,
+        "D": 130,
+        "H": 27945
+      },
+      "support": {
+        "A": 14147,
+        "D": 9532,
+        "H": 18235
+      }
+    },
+    "2024-Q4": {
+      "accuracy": 0.5177281368821293,
+      "balanced_accuracy": 0.43582247892918263,
+      "brier": 0.5905635976669905,
+      "confusion_matrix": [
+        [
+          15226,
+          74,
+          3289
+        ],
+        [
+          6950,
+          81,
+          2970
+        ],
+        [
+          6936,
+          75,
+          6479
+        ]
+      ],
+      "ece": 0.005980929254341044,
+      "fixed_075": {
+        "accuracy": 0.8169491525423729,
+        "actual": {
+          "A": 698,
+          "D": 300,
+          "H": 1657
+        },
+        "coverage": 0.06309410646387832,
+        "mean_confidence": 0.8171597349724871,
+        "n": 2655,
+        "predicted": {
+          "A": 666,
+          "D": 0,
+          "H": 1989
+        },
+        "wilson_95": {
+          "lower": 0.8017851831476782,
+          "upper": 0.8311972740863381
+        }
+      },
+      "log_loss": 0.9898018116694852,
+      "max_probability_sum_error": 2.220446049250313e-16,
+      "mean_max_probability": 0.5221076115912222,
+      "median_max_probability": 0.49346505266939206,
+      "n": 42080,
+      "predicted_class_distribution": {
+        "A": 12738,
+        "D": 230,
+        "H": 29112
+      },
+      "support": {
+        "A": 13490,
+        "D": 10001,
+        "H": 18589
+      }
+    }
+  },
+  "registry": "global_api_football_feature_registry_v1",
+  "runtime": {
+    "compact_preparation_seconds": 4.2962689159903675,
+    "csv_load_seconds": 147.2079095710069,
+    "diagnostics_seconds": 9.610665120999329,
+    "hgb_compact": {
+      "feature_count": 148,
+      "fit_seconds": 234.67769155302085,
+      "prediction_evaluation_seconds": 5.86188599804882
+    },
+    "hgb_core": {
+      "feature_count": 130,
+      "fit_seconds": 204.97562890907284,
+      "prediction_evaluation_seconds": 5.624047897057608
+    },
+    "logistic_compact": {
+      "feature_count": 148,
+      "fit_seconds": 54.91763948299922,
+      "prediction_evaluation_seconds": 1.2613833600189537
+    },
+    "logistic_core": {
+      "feature_count": 130,
+      "fit_seconds": 48.379089119960554,
+      "prediction_evaluation_seconds": 1.2260262559866533
+    },
+    "process_peak_rss_mib": 7563.17578125,
+    "total_seconds": 718.4598247000249
+  },
+  "runtime_versions": {
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "sklearn": "1.9.0"
+  },
+  "selection_churn": {
+    "correctness_transition": {
+      "b": 3687,
+      "both_correct": 84547,
+      "both_wrong": 77494,
+      "c": 4081,
+      "difference_c_minus_b": 394,
+      "exact_two_sided_p_value": 8.199449184023912e-06,
+      "interpretation": "Research diagnostic, not proof of production superiority; matches may be dependent",
+      "reference_correct_challenger_wrong": 3687,
+      "reference_wrong_challenger_correct": 4081
+    },
+    "groups": {
+      "hgb_only": {
+        "actual": {
+          "A": 685,
+          "D": 239,
+          "H": 895
+        },
+        "hgb_accuracy": 0.7652556349642661,
+        "identity": {
+          "count": 1819,
+          "match_ids_sha256": "a85b1d4a7fdf60856bbaa6f230554f04b01bfb67a30e26f1b308d607d0bbc1de"
+        },
+        "logistic_accuracy": 0.7641561297416163,
+        "mean_hgb_confidence": 0.7770956461351874,
+        "mean_logistic_confidence": 0.7154959274407792,
+        "n": 1819
+      },
+      "intersection": {
+        "actual": {
+          "A": 2426,
+          "D": 971,
+          "H": 6158
+        },
+        "hgb_accuracy": 0.8339089481946624,
+        "identity": {
+          "count": 9555,
+          "match_ids_sha256": "cabf9407686cf55b4939df215239878393d083a76368451e1ee19576ee76327b"
+        },
+        "logistic_accuracy": 0.8339089481946624,
+        "mean_hgb_confidence": 0.8243794424891137,
+        "mean_logistic_confidence": 0.8359218522019942,
+        "n": 9555
+      },
+      "logistic_only": {
+        "actual": {
+          "A": 862,
+          "D": 451,
+          "H": 1511
+        },
+        "hgb_accuracy": 0.7124645892351275,
+        "identity": {
+          "count": 2824,
+          "match_ids_sha256": "e26038d3915c591fef3c4d70a2c1323d8aec152ab8d81aa7fe0f07bdfaa3d281"
+        },
+        "logistic_accuracy": 0.7114022662889519,
+        "mean_hgb_confidence": 0.7052438939776513,
+        "mean_logistic_confidence": 0.7847073038576697,
+        "n": 2824
+      },
+      "union": {
+        "actual": {
+          "A": 3973,
+          "D": 1661,
+          "H": 8564
+        },
+        "hgb_accuracy": 0.8009578813917453,
+        "identity": {
+          "count": 14198,
+          "match_ids_sha256": "12b8fdde84e36b03a280d762de21d771d57bc8ced64c428c5a0395f265126abd"
+        },
+        "logistic_accuracy": 0.8006057191153684,
+        "mean_hgb_confidence": 0.7946253915971458,
+        "mean_logistic_confidence": 0.810306649943576,
+        "n": 14198
+      }
+    },
+    "hard_prediction_agreement": {
+      "different_count": 10492,
+      "different_share": 0.061787066645466376,
+      "same_count": 159317,
+      "same_share": 0.9382129333545336,
+      "transitions": {
+        "A": {
+          "D": 399,
+          "H": 6395
+        },
+        "D": {
+          "A": 17,
+          "H": 87
+        },
+        "H": {
+          "A": 3273,
+          "D": 321
+        }
+      }
+    },
+    "overlap": {
+      "hgb_only": 1819,
+      "hgb_selected": 11374,
+      "intersection": 9555,
+      "intersection_hgb_share": 0.8400738526463865,
+      "intersection_logistic_share": 0.7718717182324905,
+      "jaccard": 0.67298211015636,
+      "logistic_only": 2824,
+      "logistic_selected": 12379,
+      "union": 14198
+    }
+  },
+  "status": "PROVISIONAL_RESEARCH_RESULT",
+  "threshold": 0.75,
+  "train": {
+    "count": 538503,
+    "from_inclusive": "2020-01-01T00:00:00+00:00",
+    "match_ids_sha256": "42dba9ad8b16f83a6ef2c1f7c77661f62b488259571c500787055d5d7d34a7e4",
+    "max_kickoff": "2023-12-31T22:15:00+00:00",
+    "min_kickoff": "2020-01-01T05:35:00+00:00",
+    "rows": 538503,
+    "support": {
+      "A": 173933,
+      "D": 126388,
+      "H": 238182
+    },
+    "to_exclusive": "2024-01-01T00:00:00+00:00"
+  },
+  "validation": {
+    "count": 169809,
+    "from_inclusive": "2024-01-01T00:00:00+00:00",
+    "match_ids_sha256": "c16ab441f69a381e2d42df109fd79fa7e9e7dc978c9c38d27ba064732ed22869",
+    "max_kickoff": "2024-12-31T19:50:00+00:00",
+    "min_kickoff": "2024-01-01T00:00:00+00:00",
+    "rows": 169809,
+    "support": {
+      "A": 55272,
+      "D": 39488,
+      "H": 75049
+    },
+    "to_exclusive": "2025-01-01T00:00:00+00:00"
+  },
+  "warnings": [
+    "PROVISIONAL RESEARCH RESULT: historical backfill continues backward from approximately 2019-08 toward 2008; earlier history can change Elo and CORE features.",
+    "2024 is development validation; 2025 remains locked.",
+    "0.75 originates from Logistic validation. HGB >=0.75 is descriptive, not an automatically transferred production policy.",
+    "Matched coverage is ranking diagnostic, not a threshold policy. No N search, calibration fitting, hyperparameter search or feature selection.",
+    "No external dependency, DB/network requests, model persistence, statistics values or xG.",
+    "HGB uses native NaN handling, numeric features, no scaler/imputer, no class weighting and early_stopping=False.",
+    "Wilson and exact paired binomial tests are research diagnostics; match dependence limits inference.",
+    "ECE uses the existing fixed bins and accuracy-minus-confidence gap. Undefined precision/recall is null; F1 is zero when support exists but no true positives.",
+    "Peak RSS is process lifetime high-water mark. Fit uses one thread for reproducibility.",
+    "History: cold iff either prior-match count <5. Stats available iff any registered statistics coverage count >0."
+  ]
+}

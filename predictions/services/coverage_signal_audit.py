@@ -17,6 +17,8 @@ from predictions.services import stats_value_decomposition as decomposition
 from predictions.services.feature_registry import COLUMN_REGISTRY, STATISTICS
 from predictions.services.high_confidence_policy_audit import BOUNDS, THRESHOLD
 
+COMPACT_RECIPE_VERSION = 'core_compact_coverage_v1'
+
 
 def coverage_structure():
     """Validate the Cartesian schema against both registry and rolling producer."""
