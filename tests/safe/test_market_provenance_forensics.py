@@ -60,7 +60,7 @@ class ForensicsTests(unittest.TestCase):
             for change, expected in (
                 ('equal', None), ('canonical_second', 'CANONICAL_IDENTITY_MISMATCH'),
                 ('tournament', 'CANONICAL_IDENTITY_MISMATCH'), ('external', 'INVALID_EXTERNAL_IDENTITY'),
-                ('raw_second', 'KICKOFF_MISMATCH'), ('duplicate', 'DUPLICATE_RAW_FIXTURE')):
+                ('raw_second', p.QUARANTINE_REASON), ('duplicate', 'DUPLICATE_RAW_FIXTURE')):
                 with self.subTest(hour=fold_hour, change=change):
                     class Connection:
                         def execute(inner, sql, params):
@@ -71,18 +71,24 @@ class ForensicsTests(unittest.TestCase):
                             if 'football_externalmatchid' in sql:
                                 self.assertIn("provider = 'api_football'", sql)
                                 return [(1, '999' if change == 'external' else '101')]
+                            if 'jsonb_array_elements' in sql:
+                                return [(7, 1)]
                             if 'jsonb_array_length' in sql:
                                 self.assertIn("data_type = 'fixture'", sql)
                                 stamp = feature+timedelta(seconds=1) if change == 'raw_second' else feature
                                 rows = [(7, 1, feature, stamp.isoformat(), 1)]
                                 return rows*2 if change == 'duplicate' else rows
-                            self.assertIsNone(expected, 'Rejected rows must not load payload')
-                            return [(1, {})]
+                            self.assertIn(expected, (None, p.QUARANTINE_REASON))
+                            payload = {
+                                'get': 'fixtures', 'errors': [], 'results': 1, 'parameters': {'id': '101'},
+                                'response': [{'fixture': {'id': 101, 'date':
+                                    (feature+timedelta(seconds=1) if change == 'raw_second' else feature).isoformat()}}]}
+                            return [(1, payload)]
                     source = p.PostgresSource()
                     source.connection = Connection()
                     item = source.fetch([identity])[1]
                     self.assertEqual(item['reason'], expected)
-                    self.assertEqual('payload' in item, expected is None)
+                    self.assertEqual('payload' in item, expected in (None, p.QUARANTINE_REASON))
 
     def test_overlap_report_population_and_fail_closed(self):
         harness = population_tests.PopulationTests()

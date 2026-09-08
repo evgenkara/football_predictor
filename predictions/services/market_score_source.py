@@ -201,8 +201,6 @@ def resolve_market_score(*, canonical_match_id, provider_external_id, kickoff,
     except ValueError:
         return ambiguous('INVALID_RAW_KICKOFF')
     raw_kickoff = development_kickoff(parsed)  # Before any status/score access, including identity-mismatch rows.
-    if raw_kickoff != kickoff:
-        return ambiguous('KICKOFF_MISMATCH')
     params = payload.get('parameters')
     if (type(fixture.get('id')) is not int or str(fixture['id']) != provider_external_id
             or not isinstance(params, dict) or str(params.get('id')) != provider_external_id):
@@ -213,6 +211,10 @@ def resolve_market_score(*, canonical_match_id, provider_external_id, kickoff,
     except (TypeError, ValueError):
         return ambiguous('NON_JSON_PAYLOAD')
     source = replace(source, source_payload_sha256=payload_digest)
+    # Identity defects must not be masked by a simultaneous raw date mismatch.
+    # This pure adapter cannot prove DB linkage: mismatch stays hard here.
+    if raw_kickoff != kickoff:
+        return ambiguous('KICKOFF_MISMATCH')
     status = fixture.get('status')
     if not isinstance(status, dict):
         return ambiguous('MISSING_PROVIDER_STATUS')

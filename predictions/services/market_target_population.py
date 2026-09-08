@@ -28,7 +28,10 @@ COLUMNS = ('match_id', 'kickoff', 'provider', 'provider_external_id', 'market_ra
 BLOCKING_REASONS = {'FIXTURE_ID_MISMATCH', 'KICKOFF_MISMATCH', 'MISSING_CANONICAL_IDENTITY',
                     'CANONICAL_IDENTITY_MISMATCH', 'DUPLICATE_RAW_FIXTURE', 'INVALID_EXTERNAL_IDENTITY',
                     'RAW_KICKOFF_OUTSIDE_DEVELOPMENT', 'UNKNOWN_PROVIDER_STATUS', 'TARGET_FORMULA_FAILURE',
-                    'PAYLOAD_HASH_MISSING', 'DUPLICATE_EXTERNAL_IDENTITY', 'MISSING_RAW_FETCHED_AT'}
+                    'PAYLOAD_HASH_MISSING', 'DUPLICATE_EXTERNAL_IDENTITY', 'MISSING_RAW_FETCHED_AT',
+                    'TARGET_EMITTED_WITH_UNRESOLVED_PROVENANCE', 'RAW_SOURCE_IDENTITY_MISMATCH'}
+QUARANTINE_REASON = 'RAW_KICKOFF_PROVENANCE_UNRESOLVED'
+HARD_PROVENANCE_REASONS = BLOCKING_REASONS - {'UNKNOWN_PROVIDER_STATUS', 'TARGET_FORMULA_FAILURE'}
 
 
 def sha256(path):
@@ -99,14 +102,15 @@ class PostgresSource:
                                   'duplicate_raw': len(metadata.get(mid, [])) > 1}
             if mid not in canonical:
                 item['reason'] = 'MISSING_CANONICAL_IDENTITY'
-            elif canonical[mid] != (row['kickoff'], int(row['tournament_id'])):
+            elif canonical[mid] != (development_kickoff(row['kickoff']), int(row['tournament_id'])):
                 item['reason'] = 'CANONICAL_IDENTITY_MISMATCH'
             elif len(mappings.get(mid, [])) > 1:
                 item['reason'] = 'DUPLICATE_EXTERNAL_IDENTITY'
             elif mappings.get(mid) != [row['external_id']] or not row['external_id'].isascii() or not row['external_id'].isdecimal() or int(row['external_id']) <= 0:
                 item['reason'] = 'INVALID_EXTERNAL_IDENTITY'
             elif not metadata.get(mid):
-                item['reason'] = 'MISSING_RAW_FIXTURE'
+                item['reason'] = ('RAW_SOURCE_IDENTITY_MISMATCH' if self._raw_attachments(row['external_id'])
+                                  else 'MISSING_RAW_FIXTURE')
             elif len(metadata[mid]) != 1:
                 item['reason'] = 'DUPLICATE_RAW_FIXTURE'
             else:
@@ -123,19 +127,59 @@ class PostgresSource:
                         item['reason'] = 'INVALID_RAW_KICKOFF'
                     else:
                         try:
-                            development_kickoff(stamp)
+                            stamp = development_kickoff(stamp)
                         except ValueError:
                             item['reason'] = 'RAW_KICKOFF_OUTSIDE_DEVELOPMENT'
                         else:
-                            if stamp != row['kickoff']:
-                                item['reason'] = 'KICKOFF_MISMATCH'
-                            else:
-                                approved.append(raw_id)
+                            item['raw_kickoff_differs'] = stamp != development_kickoff(row['kickoff'])
+                            approved.append(raw_id)
         if approved:
             for mid, payload in self.connection.execute(
                     'SELECT match_id, data FROM football_rawmatchdata WHERE id = ANY(%s)', (approved,)):
                 result[mid]['payload'] = payload
+        for row in rows:
+            item = result[row['match_id']]
+            if item.get('raw_kickoff_differs'):
+                self._classify_raw_kickoff(row, item)
         return result
+
+    def _classify_raw_kickoff(self, identity, item):
+        """Quarantine only after forward, reverse and raw identity proof in this snapshot.
+
+        No historical cause is inferred. Only scalar metadata is selected for
+        alternate attachments, including outside-development attachments; their
+        payloads/status/scores are never loaded.
+        """
+        source = resolve_market_score(canonical_match_id=identity['match_id'],
+            provider_external_id=identity['external_id'], kickoff=identity['kickoff'],
+            raw_source_id=item['raw_id'], payload=item['payload'])
+        if source.reasons != ('KICKOFF_MISMATCH',):
+            # An invalid envelope cannot prove fixture identity. Do not turn a
+            # known date mismatch into a non-blocking semantic rejection.
+            item['reason'] = next((r for r in source.reasons if r in BLOCKING_REASONS), 'KICKOFF_MISMATCH')
+            return
+        external = identity['external_id']
+        links = list(self.connection.execute(
+            "SELECT match_id, external_id FROM football_externalmatchid "
+            "WHERE provider = 'api_football' AND external_id = %s", (external,)))
+        if links != [(identity['match_id'], external)]:
+            item['reason'] = 'DUPLICATE_EXTERNAL_IDENTITY'
+            return
+        attachments = self._raw_attachments(external)
+        if attachments != [(item['raw_id'], identity['match_id'])]:
+            item['reason'] = 'DUPLICATE_RAW_FIXTURE'
+            return
+        item['reason'] = QUARANTINE_REASON
+        item['source_payload_sha256'] = source.source_payload_sha256
+
+    def _raw_attachments(self, external):
+        return list(self.connection.execute(
+            "SELECT id, match_id FROM football_rawmatchdata "
+            "WHERE provider = 'api_football' AND data_type = 'fixture' AND ("
+            "data #>> '{parameters,id}' = %s OR EXISTS ("
+            "SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(data->'response') = 'array' "
+            "THEN data->'response' ELSE '[]'::jsonb END) AS fixture_row "
+            "WHERE fixture_row #>> '{fixture,id}' = %s))", (external, external)))
 
 
 def resolve_row(identity, item):
@@ -146,7 +190,7 @@ def resolve_row(identity, item):
                raw_fetched_at=item.get('fetched_at'), score_contract_version=SCORE_CONTRACT_VERSION,
                target_registry_version=TARGET_REGISTRY_VERSION, terminal_class='UNKNOWN',
                regulation_score_available=0, market_target_eligible=0, eligibility='UNAVAILABLE',
-               semantic_status='UNAVAILABLE')
+               semantic_status='UNAVAILABLE', source_payload_sha256=item.get('source_payload_sha256'))
     reasons = [item['reason']] if item.get('reason') else []
     diagnostics = Counter()
     if not reasons:
@@ -172,7 +216,9 @@ def resolve_row(identity, item):
             diagnostics['invalid_negative_score'] = int(any(type(v) in (int, float) and v < 0
                 for p in pairs if isinstance(p, dict) for v in (p.get('home'), p.get('away'))))
         if targets['available']:
-            if not item.get('fetched_at'):
+            if reasons or not source.market_target_eligible:
+                reasons = ['TARGET_EMITTED_WITH_UNRESOLVED_PROVENANCE']
+            elif not item.get('fetched_at'):
                 reasons = ['MISSING_RAW_FETCHED_AT']
             elif not source.source_payload_sha256:
                 reasons = ['PAYLOAD_HASH_MISSING']
@@ -322,6 +368,12 @@ def build_population(source_csv, sidecar, metadata_path, audit_path, source_fact
             matched_to_raw_fixture=matched, unmatched=total-matched, duplicate_identity_anomalies=duplicates),
         status_semantics={str(c): dict(statuses.get(str(c), dict(rows=0, safe_market_target_rows=0, unavailable_rows=0))) for c in TerminalClass},
         provider_status_counts=dict(short_statuses), unavailable_reasons=dict(reasons), data_quality=dict(quality),
+        hard_provenance_blockers={k: v for k, v in sorted(reasons.items()) if k in HARD_PROVENANCE_REASONS},
+        quarantined_provenance_unavailable={k: v for k, v in sorted(reasons.items()) if k == QUARANTINE_REASON},
+        semantic_unavailable={k: v for k, v in sorted(reasons.items())
+                              if k not in BLOCKING_REASONS and k != QUARANTINE_REASON},
+        other_blocking_reasons={k: v for k, v in sorted(reasons.items())
+                                if k in BLOCKING_REASONS - HARD_PROVENANCE_REASONS},
         unavailable_reconciliation=reconcile_reasons(reason_combinations),
         targets={a: dict(**balance(safe, positives[a], total), verdict='BLOCKED' if target_blockers[a] else 'READY_FOR_DEVELOPMENT_MODELING',
                          blockers=target_blockers[a]) for a in MARKETS},
@@ -367,6 +419,8 @@ def print_report(report):
         fmt = lambda v: f'{v:.4%}' if v is not None else 'N/A'
         print(f"{name:19} {values['eligible']:9} {fmt(values['coverage']):>10} {fmt(values['positive_rate']):>10} {values['verdict']}")
     print('\nUNAVAILABLE REASONS\n' + json.dumps(report['unavailable_reasons'], sort_keys=True))
+    for name in ('hard_provenance_blockers', 'quarantined_provenance_unavailable', 'semantic_unavailable'):
+        print(name + ': ' + json.dumps(report[name], sort_keys=True))
     print('UNAVAILABLE ROWS / REASON EVENTS\n' + json.dumps(report['unavailable_reconciliation'], sort_keys=True))
     print('\nTARGET IDENTITY\nsidecar rows:', report['population']['sidecar_rows'])
     print('SHA256:', report['metadata']['target_sidecar_sha256'])

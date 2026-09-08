@@ -1,5 +1,9 @@
 # ML-007A2 regulation-time development target population
 
+ML-007A4 adds strict non-blocking raw-kickoff quarantine and reverse identity
+SELECTs; use the [A4 operator instructions](market_kickoff_quarantine_ml007a4.md)
+for current rebuild paths and classification rules. The text below records A2.
+
 Implementation only: the production population audit has **not been run by Codex**.
 No actual coverage, balance or readiness is claimed until the operator runs it.
 The authoritative input is `datasets/ml003b_core_train2020_2023_validation2024.csv`

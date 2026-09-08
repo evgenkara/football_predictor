@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from predictions.services.market_score_source import START, END, development_kickoff
 from predictions.services.market_target_population import (
-    BLOCKING_REASONS, PostgresSource, identities, identity_update, reconcile_reasons, sha256,
+    BLOCKING_REASONS, QUARANTINE_REASON, PostgresSource, identities, identity_update, reconcile_reasons, sha256,
 )
 
 DEFAULT_SIDECAR = 'datasets/ml007a2_market_targets_2020_2024.csv'
@@ -191,8 +191,10 @@ def build_report(features, sidecar, audit_path, metadata_path=None):
         unavailable_reconciliation=dict(**reconcile_reasons(combinations), marginal_reason_counts=dict(reasons),
             multi_reason_row_metadata=overlap, accounting_bug=False),
         hard_blockers_after=dict(hard),
-        warnings=dict(semantic_unavailable_reasons={k: v for k, v in reasons.items() if k not in BLOCKING_REASONS},
-            policy='AET/PEN fail closed. No exclusions relabeled DATA_PROVENANCE_UNRESOLVED. No tolerance added.',
+        warnings=dict(semantic_unavailable_reasons={k: v for k, v in reasons.items()
+                                                   if k not in BLOCKING_REASONS and k != QUARANTINE_REASON},
+            quarantined_provenance_unavailable={k: v for k, v in reasons.items() if k == QUARANTINE_REASON},
+            policy='AET/PEN fail closed. A4 raw-kickoff quarantine remains explicit and separate from semantic exclusions. No tolerance added.',
             kickoff_revision_rule_proposal='Only after independent fixture/link identity and authoritative dated schedule-revision evidence: retain all timestamps, preserve feature cutoff validity and record explicit revision provenance. No rule implemented.'),
         recommended_action='Operator: export score-free metadata for these IDs, then rebuild A2 to NEW paths with UTC comparison. Reinspect every blocker. Do not repair DB or start ML-007B without verified readiness.',
         safety=dict(database_reads=0, database_writes=0, external_api_requests=0, model_training=False,
