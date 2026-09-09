@@ -1,0 +1,247 @@
+{
+  "audit_id": "BV-002A",
+  "availability": null,
+  "bookmakers": null,
+  "collector_semantics": {
+    "available_definition": "bool(merged response rows)",
+    "database_enforced_immutability": false,
+    "failed_unsaved_attempt_retry": "Later invocation while eligible; starts page one",
+    "hours_max": 30,
+    "hours_min": 6,
+    "late_success_replaces_unavailable": false,
+    "one_row_key": [
+      "match_id",
+      "snapshot_label"
+    ],
+    "scheduler_cadence": null,
+    "source_updated_at_definition": "Latest parseable response update across all pages",
+    "unavailable_blocks_later_retry": true,
+    "writer": "get_or_create defaults; existing rows skipped regardless of available",
+    "writer_updates_rows": false
+  },
+  "future_horizons": {
+    "daily_reserve": 100,
+    "formula": "coverage attempts per pending invocation + sum(page attempts per eligible pending fixture), separately per horizon",
+    "http_429_max_attempts_default": 4,
+    "implemented": false,
+    "limitations": [
+      "Unknown cadence and runtime remaining headers",
+      "Unknown future page/retry demand and competing collectors",
+      "Request counter increments after response, not before HTTP attempt",
+      "Window flags alone do not change T24 identity"
+    ],
+    "production_capacity": null,
+    "request_budget_per_odds_invocation": 1200,
+    "request_interval_seconds": 0.25,
+    "targets": [
+      "T24",
+      "T6",
+      "T1"
+    ],
+    "unattended_command_attempts_on_nonzero_exit": 3
+  },
+  "live_snapshot_inventory": null,
+  "mapping_evidence": {
+    "fuzzy_matching": false,
+    "provider_catalogue_verified": false,
+    "public_docs_attempted": "https://www.api-football.com/documentation-v3",
+    "public_docs_extractable": false,
+    "status": "CANDIDATE_EXACT_PAIRS_REQUIRE_OPERATOR_REVIEW",
+    "version": "api_football_prematch_candidate_v1"
+  },
+  "markets": null,
+  "model_alignment": {
+    "cross_system_constraint_exists": false,
+    "current_publication_pointer_proves_history": false,
+    "future_invariant": "training_cutoff_at <= data_cutoff_at <= generated_at <= prediction_available_at <= odds.captured_at < kickoff",
+    "source": "predictions/models.py::PredictionSnapshot",
+    "status": "ARCHITECTURE_SUPPORTS_FUTURE_CONTRACT_LIVE_AVAILABILITY_UNPROVEN"
+  },
+  "next_safe_step": "Operator runs python -m scripts.run_bv002a --operator-live and shares aggregate JSON. Verify exact mappings and cadence, fix collector semantics before value calculations; then BV-002B once readiness is accepted.",
+  "normalized_contract": {
+    "fields": [
+      "match_id",
+      "fixture_id",
+      "kickoff",
+      "captured_at",
+      "seconds_to_kickoff",
+      "provider",
+      "bookmaker_id",
+      "bookmaker_name",
+      "market_id",
+      "market_version",
+      "selection_id",
+      "line",
+      "decimal_odds",
+      "raw_implied_probability",
+      "no_vig_probability",
+      "no_vig_method",
+      "source_updated_at",
+      "raw_snapshot_id",
+      "provenance"
+    ],
+    "identity": [
+      "match_id",
+      "raw_snapshot_id",
+      "captured_at",
+      "provider",
+      "fixture_id",
+      "bookmaker_id",
+      "market_id",
+      "market_version",
+      "line",
+      "selection_id"
+    ],
+    "immutability_requirement": "Immutable source identity/content; changes under existing identity must become provenance conflicts.",
+    "market_version": "markets.v1",
+    "no_vig_method": "proportional_no_vig_v1",
+    "persisted": false,
+    "provenance": [
+      "mapping_version",
+      "raw_path",
+      "response_source_updated_at"
+    ]
+  },
+  "operator_supplied_inventory": {
+    "approximate_capture_hours_max": 29.58,
+    "approximate_capture_hours_min": 6.27,
+    "first_capture_date": "2026-09-02",
+    "historical_2020_2024_snapshots": 0,
+    "independently_verified": false,
+    "labels": [
+      "T24"
+    ],
+    "last_observed_capture_date": "2026-09-09",
+    "same_as_kickoff_filtered_audit_population_verified": false,
+    "year_2026_available": 1948,
+    "year_2026_snapshots": 2843,
+    "year_2026_unavailable_derived": 895,
+    "year_2026_unique_matches": 2843
+  },
+  "per_market_readiness": {
+    "1X2": {
+      "candidate_exact_name": "Match Winner",
+      "candidate_provider_bet_id": "1",
+      "complete_sets": null,
+      "coverage_all_snapshots": null,
+      "coverage_available_snapshots": null,
+      "line": null,
+      "no_vig_statistics": null,
+      "selection_mapping": {
+        "Away": "AWAY",
+        "Draw": "DRAW",
+        "Home": "HOME"
+      },
+      "status": "PENDING_OPERATOR_AUDIT"
+    },
+    "BTTS": {
+      "candidate_exact_name": "Both Teams Score",
+      "candidate_provider_bet_id": "8",
+      "complete_sets": null,
+      "coverage_all_snapshots": null,
+      "coverage_available_snapshots": null,
+      "line": null,
+      "no_vig_statistics": null,
+      "selection_mapping": {
+        "No": "NO",
+        "Yes": "YES"
+      },
+      "status": "PENDING_OPERATOR_AUDIT"
+    },
+    "OVER_2_5": {
+      "candidate_exact_name": "Goals Over/Under",
+      "candidate_provider_bet_id": "5",
+      "complete_sets": null,
+      "coverage_all_snapshots": null,
+      "coverage_available_snapshots": null,
+      "line": "2.5",
+      "no_vig_statistics": null,
+      "selection_mapping": {
+        "Over 2.5": "OVER",
+        "Under 2.5": "UNDER"
+      },
+      "status": "PENDING_OPERATOR_AUDIT"
+    }
+  },
+  "point_in_time": {
+    "consistency_tolerance_seconds": 1,
+    "hard_rule": "captured_at < kickoff",
+    "label_is_exact_horizon": false,
+    "measured_buckets": null,
+    "measured_quantiles": null,
+    "stored_hours_mismatches": null
+  },
+  "raw_structure": {
+    "examples": "Sanitized structural schema only in accompanying document",
+    "response_paths": [
+      "$.response[]",
+      "$.pages[].response[]"
+    ],
+    "row_fields": {
+      "bet_id": ".bookmakers[].bets[].id",
+      "bet_name": ".bookmakers[].bets[].name",
+      "bookmaker_id": ".bookmakers[].id",
+      "bookmaker_name": ".bookmakers[].name",
+      "decimal_odds": ".bookmakers[].bets[].values[].odd",
+      "embedded_total_line": ".bookmakers[].bets[].values[].value",
+      "fixture_id": ".fixture.id",
+      "league": ".league",
+      "optional_explicit_line": ".bookmakers[].bets[].values[].line",
+      "selection": ".bookmakers[].bets[].values[].value",
+      "source_update": ".update"
+    },
+    "status": "SOURCE_INFORMED_NOT_LIVE_VERIFIED"
+  },
+  "safety": {
+    "collectors_modified": false,
+    "database_requests": 0,
+    "database_writes": 0,
+    "holdout_2025": "UNTOUCHED",
+    "migrations_applied": 0,
+    "migrations_created": 0,
+    "model_training": false,
+    "outcome_access": false,
+    "production_credentials_accessed": false,
+    "profitability_analysis": false,
+    "provider_api_requests": 0,
+    "public_documentation_browsed": true,
+    "push_performed": false
+  },
+  "scope_start": "2026-09-01T00:00:00+00:00",
+  "source_reconciliation": {
+    "checkout_revision": "9ec27898721f5d7855eb90fa20f2722da400c09d",
+    "commits_containing_model": [
+      "d3b0bf6",
+      "3866bc7",
+      "c931ef1"
+    ],
+    "inspected_main_revision": "c931ef1d050de1a3f9cbe1bd5a44da5041af5c9c",
+    "introducing_commit": "d3b0bf6",
+    "migration": "predictions/migrations/0004_apifootballinjurysnapshot_apifootballoddssnapshot.py",
+    "model_present_in_checkout": false,
+    "production_deployed_revision_verified": false,
+    "remote_fetched": false,
+    "source_sha256": {
+      "data_collector/api_football/client.py": "35bb1320aea868d31cb86d472b739500ad80d9df6b1a3cd2dd0c7dc7370b420a",
+      "data_collector/api_football/prospective.py": "28447fcc01b7636fc39f999480e34d709e8df55c4db4093e9a2d8c7fd1b074ef",
+      "data_collector/management/commands/_prospective_context.py": "878ce1306c0bdb80e4d029653c6cd918b7e5e3eab198a5f60fd760371bd15c33",
+      "data_collector/management/commands/collect_api_football_odds.py": "986408da15e6eb49a64b83e926b9e68a7207babf9cf52a000bfc41b50dcaef78",
+      "predictions/migrations/0004_apifootballinjurysnapshot_apifootballoddssnapshot.py": "376866d90723166f0e8a9363d3ac80dce3786ab9100b29d18544c7ccf6f4e6d0",
+      "predictions/models.py": "448d072481d1c79efd1345b202b0a9170750e779645c50aec03f8e02710206a4",
+      "scripts/api_football_unattended.sh": "a3e18a61817ab52a6b0b7b1c78001223cd9d18d02f0216e83690c471b9e7c9c2"
+    },
+    "table": "public.predictions_apifootballoddssnapshot"
+  },
+  "status": "SOURCE_AUDIT_COMPLETE_OPERATOR_LIVE_AUDIT_PENDING",
+  "validation": {
+    "bv002a_and_bv001_tests": 50,
+    "commands": [
+      ".venv/bin/python -m unittest tests.safe.test_live_odds_audit tests.safe.test_bookmaker_value_readiness",
+      ".venv/bin/python -m scripts.run_ml007c --test"
+    ],
+    "ml_safe_tests": 75,
+    "operator_live_audit": "NOT_RUN"
+  },
+  "verdict": "COLLECTOR_SEMANTICS_BLOCKING",
+  "verdict_scope": "Fixed-horizon prospective pipeline; actual-time normalization remains an unverified candidate."
+}
