@@ -1,0 +1,21 @@
+[Unit]
+Description=Magicscore read-only Telegram control bot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+# Replace with the Unix user who owns the logged-in desktop session.
+User=CHANGE_ME
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=/data/projects/football_predictor/.env
+ExecStart=/data/projects/football_predictor/.venv/bin/python manage.py telegram_bot
+Restart=on-failure
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=90
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
