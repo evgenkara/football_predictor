@@ -1,0 +1,356 @@
+{
+  "audit_id": "BV-001",
+  "blockers": [
+    "ApiFootballOddsSnapshot implementation/migration/collector absent in checkout.",
+    "Production schema and 2020-2024 odds inventory not supplied; no credential access.",
+    "API-Football exact market/selection/bookmaker mapping unverified.",
+    "Prediction/feature availability at each decision horizon unproven."
+  ],
+  "bookmakers": {
+    "availability_by_market": null,
+    "coverage_by_year": null,
+    "duplicates_aliases": null,
+    "identity": [
+      "provider",
+      "bookmaker_id"
+    ],
+    "ids_names": null,
+    "source_code_only": [
+      "oddspapi:pinnacle"
+    ],
+    "unique_count": null
+  },
+  "clv_readiness": {
+    "basis": "No verified paired snapshot population",
+    "status": "not currently possible"
+  },
+  "contract_version": "bv001_research_contract_v1",
+  "data_quality": {
+    "duplicate_selections": null,
+    "incomplete_sets": null,
+    "invalid_prices": null,
+    "malformed_lines": null,
+    "mixed_snapshots": null,
+    "policy": "FAIL_CLOSED"
+  },
+  "development_coverage": {
+    "1X2": {
+      "coverage_percent": null,
+      "eligible_modelling_rows": null,
+      "eligible_prediction_rows": null,
+      "population_status": "NO_ROW_LEVEL_PREDICTION_EXPORT_AUDITED",
+      "rows_with_any_odds": null,
+      "rows_with_bookmaker_specific_usable_odds": null,
+      "rows_with_multiple_bookmakers": null,
+      "rows_with_multiple_snapshots": null,
+      "rows_with_pre_kickoff_odds": null
+    },
+    "BTTS": {
+      "coverage_percent": null,
+      "eligible_modelling_rows": 699001,
+      "eligible_prediction_rows": null,
+      "population_status": "NO_ROW_LEVEL_PREDICTION_EXPORT_AUDITED",
+      "rows_with_any_odds": null,
+      "rows_with_bookmaker_specific_usable_odds": null,
+      "rows_with_multiple_bookmakers": null,
+      "rows_with_multiple_snapshots": null,
+      "rows_with_pre_kickoff_odds": null
+    },
+    "OVER_2_5": {
+      "coverage_percent": null,
+      "eligible_modelling_rows": 699001,
+      "eligible_prediction_rows": null,
+      "population_status": "NO_ROW_LEVEL_PREDICTION_EXPORT_AUDITED",
+      "rows_with_any_odds": null,
+      "rows_with_bookmaker_specific_usable_odds": null,
+      "rows_with_multiple_bookmakers": null,
+      "rows_with_multiple_snapshots": null,
+      "rows_with_pre_kickoff_odds": null
+    }
+  },
+  "evidence": {
+    "ml007c_commit": "3ed20f65754d973a8f7a42d7668f70e07b3891fe",
+    "python_files_inspected": 154,
+    "sha256": {
+      "artifacts/ml/ml007c_multi_market_walk_forward.json": "c61cf00ef9ef96495b0130ce871989788c7f19ccc29954c1826233c988d9a3d9",
+      "artifacts/ml/protocols/magicscore_1x2_hgb_compact_v1.freeze.json": "eac4a5e37f860a68dbd77e6df4d00434cfa2c6b67d1bd7b47f1c78a3c8855f9b",
+      "cache/oddspapi/markets_football.json": "ed2c2000ff170753e6802eb60735de471ebc8b714aef4df8acd6c48ebbfbf10c",
+      "data_collector/api_football/client.py": "1d0cb3984b49c5008dbd76002c0591357db26a47d529c7d1f022718070c15d05",
+      "data_collector/models.py": "db03c29eefa1041e3b5c7023fd3f5b7ed8bf9ac555f8ebdaf42ed9afaf8570ee",
+      "football/models.py": "a841827cedf9b45939c347b529a076d285b0cd096c5798d082a8ffeb7a305c53",
+      "predictions/management/commands/check_single_value.py": "c7e0995c2ca67322ab8d8d29f53fc9a9fab1dbd558e9434816ce82db9e7c2a7f",
+      "predictions/management/commands/record_home15_prospective.py": "f5548d66f7997b86135b6a42a73b861c4a82d24fa5aa43c02a2fbe77caf008d0",
+      "predictions/models.py": "20b299d1148777c9b27e1ae0a589075122c2d0799f33e0ae7b36183ee2791da3",
+      "predictions/services/global_1x2_baseline.py": "0e3c89ccb6ebdb9d2b9cbb2c393cd07272a42f052f31831b1cbc88c8332659d3",
+      "predictions/services/multi_market_baselines.py": "5f73092c4946fc98bc97cc5011452caa061b2848085f0e43f26c790a5986aeff",
+      "predictions/services/multi_market_walk_forward.py": "a0a140d6792c919cf6944e845c03e86606a32854b705ef5d008b639bf341ac94",
+      "predictions/services/snapshots.py": "b11af422ed3a59e1e8cb62e1ba3376aa334296901d845370d9dbc06faf747ffe"
+    },
+    "snapshot_model_locations": []
+  },
+  "express_readiness": {
+    "accumulator_quotes": "NOT_EVIDENCED",
+    "independence_assumed": false,
+    "individual_legs": "OddsPapi fields exist; coverage unmeasured",
+    "same_game_parlay_quotes": "NOT_EVIDENCED"
+  },
+  "fixed_horizon_coverage": {
+    "1": {
+      "by_market": null,
+      "matches": null,
+      "support": "UNPROVEN"
+    },
+    "24": {
+      "by_market": null,
+      "matches": null,
+      "support": "UNPROVEN"
+    },
+    "6": {
+      "by_market": null,
+      "matches": null,
+      "support": "UNPROVEN"
+    }
+  },
+  "inventory": {
+    "available_snapshots": null,
+    "earliest_fetched_at": null,
+    "empty_snapshots": null,
+    "latest_fetched_at": null,
+    "snapshot_distribution_by_fetch_year": null,
+    "snapshot_distribution_by_kickoff_year": null,
+    "total_snapshots": null,
+    "unique_bookmakers": null,
+    "unique_canonical_matches": null,
+    "unique_markets": null,
+    "unique_provider_fixtures": null,
+    "unique_selections": null
+  },
+  "markets": {
+    "1X2": {
+      "api_football_mapping": null,
+      "canonical_market": "match_result",
+      "line": null,
+      "provider": "oddspapi",
+      "provider_market_id": "101",
+      "provider_market_name": "Full Time Result",
+      "scope": "catalogue_only_not_observed_prices",
+      "selection_ids": {
+        "101": "HOME",
+        "102": "DRAW",
+        "103": "AWAY"
+      }
+    },
+    "AWAY_OVER_1_5": {
+      "api_football_mapping": null,
+      "canonical_market": "team_totals.away",
+      "line": "1.5",
+      "provider": "oddspapi",
+      "provider_market_id": "10242",
+      "provider_market_name": "Over Under Team 2",
+      "scope": "catalogue_only_not_observed_prices",
+      "selection_ids": {
+        "10242": "OVER",
+        "10243": "UNDER"
+      }
+    },
+    "BTTS": {
+      "api_football_mapping": null,
+      "canonical_market": "both_teams_to_score",
+      "line": null,
+      "provider": "oddspapi",
+      "provider_market_id": "104",
+      "provider_market_name": "Both Teams To Score",
+      "scope": "catalogue_only_not_observed_prices",
+      "selection_ids": {
+        "104": "YES",
+        "105": "NO"
+      }
+    },
+    "HOME_OVER_1_5": {
+      "api_football_mapping": null,
+      "canonical_market": "team_totals.home",
+      "line": "1.5",
+      "provider": "oddspapi",
+      "provider_market_id": "10226",
+      "provider_market_name": "Over Under Team 1",
+      "scope": "catalogue_only_not_observed_prices",
+      "selection_ids": {
+        "10226": "OVER",
+        "10227": "UNDER"
+      }
+    },
+    "OVER_1_5": {
+      "api_football_mapping": null,
+      "canonical_market": "total_goals",
+      "line": "1.5",
+      "provider": "oddspapi",
+      "provider_market_id": "108",
+      "provider_market_name": "Over Under Full Time",
+      "scope": "catalogue_only_not_observed_prices",
+      "selection_ids": {
+        "108": "OVER",
+        "109": "UNDER"
+      }
+    },
+    "OVER_2_5": {
+      "api_football_mapping": null,
+      "canonical_market": "total_goals",
+      "line": "2.5",
+      "provider": "oddspapi",
+      "provider_market_id": "1010",
+      "provider_market_name": "Over Under Full Time",
+      "scope": "catalogue_only_not_observed_prices",
+      "selection_ids": {
+        "1010": "OVER",
+        "1011": "UNDER"
+      }
+    },
+    "OVER_3_5": {
+      "api_football_mapping": null,
+      "canonical_market": "total_goals",
+      "line": "3.5",
+      "provider": "oddspapi",
+      "provider_market_id": "1012",
+      "provider_market_name": "Over Under Full Time",
+      "scope": "catalogue_only_not_observed_prices",
+      "selection_ids": {
+        "1012": "OVER",
+        "1013": "UNDER"
+      }
+    }
+  },
+  "model_odds_join_readiness": {
+    "additional_required": [
+      "model_run_id",
+      "fold_id",
+      "training_cutoff_at",
+      "data_cutoff_at",
+      "prediction_available_at",
+      "decision_time",
+      "kickoff_provenance"
+    ],
+    "keys": [
+      "canonical_match_id",
+      "target_id",
+      "selection_id",
+      "line"
+    ],
+    "profiles_to_preserve": [
+      "hgb_core",
+      "hgb_compact"
+    ],
+    "status": "IDENTITY_DESIGNED_TEMPORAL_ALIGNMENT_UNPROVEN"
+  },
+  "next_safe_step": "Operator schema discovery and supply matching source revision; then read-only development inventory. If history is insufficient, design prospective collection before BV-002.",
+  "no_vig_readiness": {
+    "empirical_readiness": "UNPROVEN",
+    "fair_probability_claim": false,
+    "formula": "q_i / sum(q)",
+    "method": "proportional_no_vig_v1",
+    "requires": "complete valid contemporaneous same-bookmaker outcome set"
+  },
+  "odds_schema": {
+    "ApiFootballOddsSnapshot": "ABSENT_FROM_CHECKOUT",
+    "prospective_bet": "OddsPapi home 1.5 only; unique match/strategy; not snapshot history.",
+    "raw_match_data": "No odds DataType; unique match/provider/type; fetched_at auto_now.",
+    "required_unverified_fields": [
+      "canonical_match_link",
+      "provider_fixture_id",
+      "fetched_at",
+      "provider_timestamp",
+      "bookmaker_id",
+      "market_id",
+      "selection_id",
+      "line",
+      "decimal_odds",
+      "availability",
+      "raw_provenance"
+    ]
+  },
+  "overround": {
+    "complete_market_sets": null,
+    "definition": "sum(1 / decimal_odds_i) - 1",
+    "invalid_sets": null,
+    "median": null
+  },
+  "performance": {
+    "note": "Source/schema audit only; PostgreSQL internal catalog scan cost unmeasured.",
+    "odds_rows_scanned": 0,
+    "peak_rss_mib": 22.32,
+    "runtime_seconds": 0.321151
+  },
+  "reference_binary_population_by_year": {
+    "2020": {
+      "eligible": 83905,
+      "total": 85000,
+      "unavailable": 1095
+    },
+    "2021": {
+      "eligible": 133806,
+      "total": 135469,
+      "unavailable": 1663
+    },
+    "2022": {
+      "eligible": 152306,
+      "total": 154211,
+      "unavailable": 1905
+    },
+    "2023": {
+      "eligible": 161653,
+      "total": 163823,
+      "unavailable": 2170
+    },
+    "2024": {
+      "eligible": 167331,
+      "total": 169809,
+      "unavailable": 2478
+    }
+  },
+  "safety": {
+    "clv_calculated": false,
+    "database_requests": 0,
+    "drawdown": false,
+    "ev_based_selection": false,
+    "external_api_requests": 0,
+    "frozen_v1_modified": false,
+    "historical_ev": false,
+    "historical_roi": false,
+    "holdout_2025": "UNTOUCHED",
+    "ml007c_modified": false,
+    "production_credentials_accessed": false,
+    "profit": false,
+    "retraining": false,
+    "yield": false
+  },
+  "scope": "[2020-01-01T00:00:00Z, 2025-01-01T00:00:00Z)",
+  "snapshot_semantics": {
+    "fixed_horizon": "latest fetched_at <= kickoff - horizon; no interpolation or future carry",
+    "kickoff_revision_history": "UNPROVEN",
+    "operational_availability": "UNPROVEN",
+    "snapshot_key": [
+      "match_id",
+      "provider",
+      "provider_fixture_id",
+      "bookmaker_id",
+      "target_id",
+      "line",
+      "fetched_at",
+      "raw_ref"
+    ],
+    "strict_pre_kickoff": "fetched_at < kickoff"
+  },
+  "source_revision": "158f5c71ad227cec0ae430a9a04af98ec86ca0b5",
+  "status": "BLOCKED_MISSING_API_FOOTBALL_ODDS_SOURCE_AND_DATA",
+  "time_to_kickoff": {
+    "at_kickoff_0_forbidden": null,
+    "gt_0_to_1h": null,
+    "gt_1d_to_3d": null,
+    "gt_1h_to_6h": null,
+    "gt_3d_to_7d": null,
+    "gt_6h_to_24h": null,
+    "gt_7d": null,
+    "post_kickoff_lt_0": null
+  },
+  "verdict": "INSUFFICIENT_ODDS_HISTORY",
+  "verdict_basis": "Insufficient verified evidence; NOT a measured absence of production odds."
+}
