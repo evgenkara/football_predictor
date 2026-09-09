@@ -159,7 +159,7 @@ run_retry \
     --hours-max 30 \
     --max-requests 1200 \
     --request-interval 0.25 \
-    --daily-reserve 100 \
+    --daily-reserve 50 \
 || {
     STATUS=1
     FAILED_STAGES+=(
@@ -178,7 +178,7 @@ run_retry \
     collect_api_football_global \
     --max-requests 7000 \
     --request-interval 0.25 \
-    --daily-reserve 100 \
+    --daily-reserve 50 \
 || {
     STATUS=1
     FAILED_STAGES+=(
