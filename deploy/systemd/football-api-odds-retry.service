@@ -1,0 +1,15 @@
+[Unit]
+Description=Temporary prospective API-Football odds retry
+Wants=network-online.target
+After=network-online.target postgresql.service
+RequiresMountsFor=/data/projects/football_predictor
+
+[Service]
+Type=oneshot
+User=karabass
+Group=karabass
+WorkingDirectory=/data/projects/football_predictor
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/flock -n -E 75 /tmp/football_api_football.lock /data/projects/football_predictor/scripts/api_football_odds_retry.sh
+SuccessExitStatus=75
+TimeoutStartSec=2h

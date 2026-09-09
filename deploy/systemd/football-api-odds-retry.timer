@@ -1,0 +1,12 @@
+[Unit]
+Description=Temporary daily API-Football odds retry at 15:20 local
+
+[Timer]
+OnCalendar=*-*-* 15:20:00
+Persistent=false
+AccuracySec=1min
+RandomizedDelaySec=0
+Unit=football-api-odds-retry.service
+
+[Install]
+WantedBy=timers.target

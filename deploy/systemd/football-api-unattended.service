@@ -1,0 +1,19 @@
+[Unit]
+Description=Football Predictor API-Football autonomous pipeline
+Wants=network-online.target
+After=network-online.target postgresql.service
+RequiresMountsFor=/data/projects/football_predictor
+
+[Service]
+Type=oneshot
+User=karabass
+Group=karabass
+WorkingDirectory=/data/projects/football_predictor
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/flock -n -E 75 /tmp/football_api_football.lock /data/projects/football_predictor/scripts/api_football_unattended.sh
+SuccessExitStatus=75
+TimeoutStartSec=10h
+RuntimeMaxSec=10h
+Nice=5
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
