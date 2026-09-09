@@ -1,0 +1,241 @@
+"""No live HTTP, PostgreSQL or desktop access."""
+import io
+import logging
+import os
+import signal
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import SimpleTestCase
+
+from data_collector.notifications.telegram import TelegramError, TelegramNotifier
+from data_collector.services.telegram_control import TelegramControlBot, send_screen
+from data_collector.services import telegram_reports as reports
+
+CONTROL = "data_collector.services.telegram_control."
+TRANSPORT = "data_collector.notifications.telegram."
+
+
+def update(text="/help", user=101, chat=202, number=1):
+    return {"update_id": number, "message": {
+        "from": {"id": user}, "chat": {"id": chat}, "text": text,
+    }}
+
+
+class TelegramTests(SimpleTestCase):
+    def setUp(self):
+        self.notifier = TelegramNotifier(token="test-token", chat_id="202", allowed_user_ids="101")
+        self.notifier.send = Mock(return_value=True)
+        self.notifier.send_photo = Mock(return_value=True)
+        self.bot = TelegramControlBot(self.notifier)
+
+    def test_authorization_fails_closed(self):
+        self.assertTrue(self.notifier.is_authorized(101, 202))
+        for user, chat in ((102, 202), (101, 203), (None, 202), ("101", 202), (True, 202)):
+            self.assertFalse(self.notifier.is_authorized(user, chat))
+        with patch.dict(os.environ, {"TELEGRAM_ALLOWED_USER_IDS": ""}):
+            self.assertFalse(TelegramNotifier().is_authorized(101, 202))
+
+    def test_authorized_commands(self):
+        with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status", return_value="status") as status, patch(CONTROL + "build_api_football_report", return_value="report") as report:
+            for command in ("/help", "/screen", "/status", "/report"):
+                self.bot.handle_update(update(command))
+            screen.assert_called_once_with(self.notifier)
+            status.assert_called_once_with()
+            report.assert_called_once_with()
+            self.assertEqual(self.notifier.send.call_count, 3)
+
+    def test_unauthorized_has_no_side_effects(self):
+        with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status") as status, patch(CONTROL + "build_api_football_report") as report:
+            for user, chat in ((102, 202), (101, 999)):
+                for command in ("/help", "/screen", "/status", "/report"):
+                    self.bot.handle_update(update(command, user, chat))
+            for mock in (screen, status, report, self.notifier.send, self.notifier.send_photo):
+                mock.assert_not_called()
+
+    def test_malformed_and_unknown(self):
+        for value in (None, [], {}, {"message": []}, {"message": {"from": []}}, update(None), update("")):
+            self.bot.handle_update(value)
+        self.notifier.send.assert_not_called()
+        self.bot.handle_update(update("/exec rm"))
+        self.notifier.send.assert_called_once_with("Unknown command. Use /help.")
+
+    def test_offsets_duplicates_and_poison_messages(self):
+        self.notifier.get_updates = Mock(return_value=[None, {"update_id": "4"},
+            update(number=4), update(number=4), {"update_id": 5, "message": []}])
+        self.bot.poll_once()
+        self.assertEqual(self.bot.offset, 6)
+        self.notifier.send.assert_called_once()
+        self.notifier.get_updates.return_value = []
+        self.bot.poll_once()
+        self.notifier.get_updates.assert_called_with(offset=6, timeout=30)
+
+    def test_command_failure_does_not_block_next_update(self):
+        self.notifier.get_updates = Mock(return_value=[update("/report"), update(number=2)])
+        with patch(CONTROL + "build_api_football_report", side_effect=RuntimeError("secret")):
+            self.bot.poll_once()
+        self.assertEqual(self.bot.offset, 3)
+        self.assertEqual(self.notifier.send.call_count, 2)
+        self.assertNotIn("secret", str(self.notifier.send.call_args_list))
+
+    def test_temporary_failure_retries_then_stops(self):
+        stop = Mock()
+        stop.is_set.side_effect = [False, False, True]
+        bot = TelegramControlBot(self.notifier, stop)
+        with patch.object(bot, "poll_once", side_effect=[TelegramError("failed"), None]) as poll:
+            bot.run()
+        self.assertEqual(poll.call_count, 2)
+        self.assertEqual([c.args[0] for c in stop.wait.call_args_list], [5, 0.5])
+
+    def test_keyboard_interrupt(self):
+        with patch.object(self.bot, "poll_once", side_effect=KeyboardInterrupt):
+            self.bot.run()
+        self.assertTrue(self.bot.stop_event.is_set())
+
+    def test_screenshot_argv_cleanup_success_and_failure(self):
+        for failure in (None, "send", "capture", "timeout", "exception"):
+            paths = []
+            def capture(argv, **kwargs):
+                self.assertEqual(argv[0], "scrot")
+                self.assertEqual(len(argv), 2)
+                self.assertIs(kwargs["shell"], False)
+                self.assertEqual(kwargs["timeout"], 15)
+                self.assertEqual(kwargs["env"]["DISPLAY"], ":test")
+                path = Path(argv[1])
+                paths.append(path)
+                path.write_bytes(b"mock screenshot")
+                if failure == "capture":
+                    raise subprocess.CalledProcessError(1, argv)
+                if failure == "timeout":
+                    raise subprocess.TimeoutExpired(argv, 15)
+            def deliver(path, caption):
+                self.assertTrue(path.exists())
+                self.assertEqual(caption, "🖥 Magicscore computer")
+                if failure == "exception":
+                    raise RuntimeError("test")
+                return failure != "send"
+            self.notifier.send_photo.reset_mock()
+            self.notifier.send_photo.side_effect = deliver
+            with patch.dict(os.environ, {"DISPLAY": ":test", "MAGICSCORE_DISPLAY": ":other"}), patch(CONTROL + "subprocess.run", side_effect=capture):
+                if failure == "exception":
+                    with self.assertRaises(RuntimeError):
+                        send_screen(self.notifier)
+                else:
+                    send_screen(self.notifier)
+            self.assertFalse(paths[0].exists())
+            self.assertFalse(paths[0].parent.exists())
+            self.assertEqual(self.notifier.send_photo.call_count, 0 if failure in ("capture", "timeout") else 1)
+
+    def test_display_diagnostics_and_fallback(self):
+        with patch.dict(os.environ, {}, clear=True), patch(CONTROL + "subprocess.run") as run:
+            send_screen(self.notifier)
+            run.assert_not_called()
+        self.assertIn("DISPLAY", self.notifier.send.call_args.args[0])
+        with patch.dict(os.environ, {"MAGICSCORE_DISPLAY": ":1", "MAGICSCORE_XAUTHORITY": "/test/auth"}, clear=True), patch(CONTROL + "subprocess.run", side_effect=FileNotFoundError) as run:
+            send_screen(self.notifier)
+        self.assertEqual(run.call_args.kwargs["env"]["XAUTHORITY"], "/test/auth")
+        self.assertEqual(run.call_args.kwargs["env"]["DISPLAY"], ":1")
+        self.assertIn("install scrot", self.notifier.send.call_args.args[0])
+
+
+class TransportTests(SimpleTestCase):
+    def test_send_compatible_and_errors_sanitized(self):
+        notifier = TelegramNotifier(token="sensitive-token", chat_id="202")
+        with patch(TRANSPORT + "httpx.post") as post:
+            post.return_value.json.return_value = {"ok": True, "result": {}}
+            self.assertTrue(notifier.send("hello"))
+            self.assertEqual(post.call_args.kwargs["json"]["text"], "hello")
+            post.side_effect = RuntimeError("sensitive-token")
+            with self.assertLogs(TRANSPORT.rstrip(".")) as logs:
+                self.assertFalse(notifier.send("hello"))
+            self.assertNotIn("sensitive-token", str(logs.output))
+            with self.assertRaises(TelegramError) as caught:
+                notifier.get_updates()
+            self.assertNotIn("sensitive-token", str(caught.exception))
+
+    def test_http_client_logs_redact_token(self):
+        TelegramNotifier(token="unique-sensitive-token", chat_id="202")
+        for name in ("httpx", "httpcore.http11"):
+            with self.assertLogs(name, level="DEBUG") as captured:
+                logging.getLogger(name).info("HTTP POST %s", "https://api.telegram.org/botunique-sensitive-token/getUpdates")
+            self.assertNotIn("unique-sensitive-token", str(captured.output))
+            self.assertIn("[REDACTED]", str(captured.output))
+
+    def test_poll_transport_and_photo(self):
+        notifier = TelegramNotifier(token="test", chat_id="202")
+        with patch(TRANSPORT + "httpx.post") as post:
+            post.return_value.json.return_value = {"ok": True, "result": []}
+            self.assertEqual(notifier.get_updates(offset=13, timeout=30), [])
+            self.assertEqual(post.call_args.kwargs["json"]["offset"], 13)
+            self.assertEqual(post.call_args.kwargs["timeout"].connect, 5)
+            self.assertEqual(post.call_args.kwargs["timeout"].read, 40)
+            with patch("builtins.open") as opened:
+                self.assertTrue(notifier.send_photo("test.png", "caption"))
+                opened.return_value.__exit__.assert_called_once()
+            self.assertIn("files", post.call_args.kwargs)
+            post.return_value.json.return_value = {"ok": False}
+            self.assertFalse(notifier.send("hello"))
+
+
+class ReportAndStartupTests(SimpleTestCase):
+    def test_daily_command_uses_shared_builder(self):
+        module = "data_collector.management.commands.send_api_football_report."
+        for state in ("success", "failure"):
+            with patch(module + "TelegramNotifier") as notifier, patch(module + "build_api_football_report", return_value="shared") as builder:
+                call_command("send_api_football_report", status=state, error="test", stdout=io.StringIO())
+                builder.assert_called_once_with(status=state, error="test")
+                notifier.return_value.send.assert_called_once_with("shared")
+
+    def test_report_builder_preserves_counters_and_hides_error_text(self):
+        with patch.object(reports, "ApiFootballHistoricalCursor") as cursor, patch.object(reports, "ExternalMatchId") as links, patch.object(reports, "RawMatchData") as raw, patch.object(reports, "MatchStatistics") as stats, patch.object(reports, "ApiFootballPredictionSnapshot") as predictions, patch.object(reports, "connection") as connection, patch.object(reports.shutil, "disk_usage") as disk:
+            cursor.objects.get.return_value = SimpleNamespace(next_date="2020-01-01", phase="details", dates_completed=3, fixtures_discovered=4, detailed_fixtures_saved=2, last_error="secret-token")
+            links.objects.filter.return_value.count.return_value = 4
+            raw.objects.filter.return_value.filter.return_value.count.return_value = 2
+            stats.objects.filter.return_value.count.return_value = 2
+            stats.objects.filter.return_value.filter.return_value.count.return_value = 1
+            predictions.objects.count.return_value = 5
+            predictions.objects.filter.return_value.count.return_value = 2
+            disk.return_value.free = 10 * 1024**3
+            connection.cursor.return_value.__enter__.return_value.fetchone.return_value = [1024**3]
+            result = reports.build_api_football_report("failure", "password=secret")
+        for text in ("FAILED", "Dates completed: 3", "Snapshots: 5", "SSD free: 10.0 GB", "PostgreSQL: 1.00 GB"):
+            self.assertIn(text, result)
+        self.assertNotIn("secret", result)
+
+    def test_status_success_contains_operational_counters(self):
+        with patch.object(reports, "connection") as connection, patch.object(reports, "ApiFootballHistoricalCursor") as cursor:
+            connection.cursor.return_value.__enter__.return_value.fetchone.return_value = [1024**3]
+            cursor.objects.get.return_value = SimpleNamespace(phase="details", next_date="2020-01-01", dates_completed=3, fixtures_discovered=4, detailed_fixtures_saved=2)
+            result = reports.build_status()
+        for text in ("Database: OK", "PostgreSQL: 1.00 GB", "Historical phase: details", "Dates completed: 3", "Detailed saved: 2"):
+            self.assertIn(text, result)
+
+    def test_status_database_failure_is_safe(self):
+        with patch.object(reports, "connection") as connection, patch.object(reports, "ApiFootballHistoricalCursor") as cursor:
+            connection.cursor.side_effect = RuntimeError("secret")
+            cursor.DoesNotExist = LookupError
+            cursor.objects.get.side_effect = LookupError
+            result = reports.build_status()
+        self.assertIn("Database: unavailable", result)
+        self.assertIn("not initialized", result)
+        self.assertNotIn("secret", result)
+
+    def test_command_requires_configuration_without_network(self):
+        with patch.dict(os.environ, {"TELEGRAM_ALLOWED_USER_IDS": ""}), patch(TRANSPORT + "httpx.post") as post:
+            with self.assertRaises(CommandError):
+                call_command("telegram_bot", stdout=io.StringIO())
+            post.assert_not_called()
+
+    def test_sigterm_sets_stop_and_restores_handler(self):
+        module = "data_collector.management.commands.telegram_bot."
+        with patch(module + "TelegramNotifier"), patch(module + "signal.signal") as signal_mock, patch(module + "TelegramControlBot") as bot:
+            def run():
+                signal_mock.call_args_list[0].args[1](signal.SIGTERM, None)
+                self.assertTrue(bot.call_args.kwargs["stop_event"].is_set())
+            bot.return_value.run.side_effect = run
+            call_command("telegram_bot", stdout=io.StringIO())
+            self.assertEqual(signal_mock.call_count, 2)

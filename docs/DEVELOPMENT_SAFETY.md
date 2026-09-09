@@ -72,3 +72,9 @@ in-memory backend. It must not be used to run collectors or production
 services. Do not place real credentials in test settings or modify `.env` to
 make tests pass.
 
+## Telegram remote control
+
+See [Telegram Remote Control v1](TELEGRAM_REMOTE_CONTROL.md) for
+`python manage.py telegram_bot`, authorization, `/help`, `/screen`, `/status`,
+`/report`, the systemd template, and desktop configuration. Its tests mock Telegram,
+report queries and scrot; do not run live screenshots during automated verification.
