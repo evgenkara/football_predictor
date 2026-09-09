@@ -73,6 +73,10 @@ class OddsDiagnosticsTests(ProspectiveCollectorTestBase):
             self.assertEqual([r['retry_promoted'] for r in runs], [0, 1, 0])
             self.assertEqual([r['empty_observations'] for r in runs], [1, 0, 0])
             self.assertEqual([r['api_requests'] for r in runs], [2, 2, 0])
+            evidence = [r['candidate_evidence'][0] for r in runs]
+            self.assertEqual([e['requests'] for e in evidence], [1, 1, 0])
+            self.assertEqual([e['outcome'] for e in evidence], ['still_empty', 'promoted', 'terminal'])
+            self.assertEqual([e['initial_state'] for e in evidence], ['unavailable', 'unavailable', 'available'])
             totals = journal_totals(runs)
             self.assertEqual(totals['retry_promoted'], 1)
             self.assertEqual(totals['successful_existing_skipped'], 1)
@@ -92,6 +96,8 @@ class OddsDiagnosticsTests(ProspectiveCollectorTestBase):
                                  max_requests=5, run_log=log, stdout=StringIO())
                 self.assertEqual(client.calls, [])
             self.assertEqual(read_runs(log)[-1]['stop_reason'], 'daily_reserve')
+            self.assertEqual(read_runs(log)[-1]['candidate_evidence'][0]['outcome'], 'not_attempted')
+            self.assertEqual(read_runs(log)[-1]['candidate_evidence'][0]['requests'], 0)
 
 
 class OddsOperationsTests(SimpleTestCase):

@@ -251,6 +251,7 @@ class ProspectiveContextCollector:
         self.retry_promoted = 0
         self.retry_still_empty = 0
         self.successful_existing_skipped = 0
+        self.candidate_evidence = {}
 
     def run(self):
         try:
@@ -282,6 +283,20 @@ class ProspectiveContextCollector:
                 for link in links
                 if link.match_id not in existing_match_ids
             ]
+            if self.kind == "odds":
+                self.candidate_evidence = {
+                    link.match_id: {
+                        "match_id": link.match_id, "fixture_id": str(link.external_id),
+                        "season_id": link.match.season_id,
+                        "kickoff": link.match.start_timestamp.isoformat(),
+                        "selected_at": self.now.isoformat(),
+                        "hours_to_kickoff": (link.match.start_timestamp-self.now).total_seconds()/3600,
+                        "initial_state": "available" if existing.get(link.match_id) else
+                                         "unavailable" if link.match_id in existing else "absent",
+                        "outcome": "terminal" if link.match_id in existing_match_ids else "not_attempted",
+                        "requests": 0, "coverage": None,
+                    } for link in links
+                }
 
             if not pending:
                 self.stop_reason = "completed"
@@ -306,19 +321,28 @@ class ProspectiveContextCollector:
             }
 
             for link in pending:
+                evidence = self.candidate_evidence.get(link.match_id)
                 season_key = self._season_key(
                     season_links.get(link.match.season_id)
                 )
                 if season_key is None or season_key not in coverage:
+                    if evidence is not None:
+                        evidence.update(coverage=False, outcome="coverage_skipped")
                     self.coverage_skipped += 1
                     continue
+                if evidence is not None:
+                    evidence["coverage"] = True
 
                 requests_before = self.client.request_count
                 try:
                     self._collect_fixture(link)
                 except ProspectiveCollectionPaused:
+                    if evidence is not None:
+                        evidence["outcome"] = "interrupted"
                     break
                 except Exception as exc:
+                    if evidence is not None:
+                        evidence.update(outcome="error", error_type=type(exc).__name__)
                     self.failed += 1
                     self.error_logger(
                         f"{self.kind.capitalize()} failed "
@@ -326,6 +350,8 @@ class ProspectiveContextCollector:
                         f"{type(exc).__name__}: {exc}"
                     )
                 finally:
+                    if evidence is not None:
+                        evidence["requests"] = self.client.request_count - requests_before
                     if (
                         link.match_id in retry_ids
                         and self.client.request_count > requests_before
@@ -429,6 +455,11 @@ class ProspectiveContextCollector:
                     ):
                         raise ValueError("Odds response kickoff mismatch")
                 snapshot, outcome = save_odds_observation(link, common)
+                evidence = self.candidate_evidence.get(link.match_id)
+                if evidence is not None:
+                    evidence.update(outcome=outcome, snapshot_id=snapshot.pk,
+                                    available=snapshot.available, captured_at=snapshot.captured_at.isoformat(),
+                                    bookmaker_count=snapshot.bookmaker_count, bet_count=snapshot.bet_count)
                 if outcome == "terminal":
                     self.existing_skipped += 1
                     self.successful_existing_skipped += 1
@@ -564,6 +595,8 @@ class ProspectiveContextCollector:
     def summary(self):
         model = self.config["model"]
         return {
+            **({"candidate_evidence": list(self.candidate_evidence.values()),
+                "evidence_version": 1} if self.kind == "odds" else {}),
             "retry_candidates": self.retry_candidates,
             "retry_attempted": self.retry_attempted,
             "retry_promoted": self.retry_promoted,
