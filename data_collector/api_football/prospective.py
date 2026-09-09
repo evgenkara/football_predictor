@@ -3,6 +3,7 @@ from datetime import (
     timezone as datetime_timezone,
 )
 
+from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -136,6 +137,56 @@ def count_odds(rows):
     return len(bookmakers), bet_blocks
 
 
+def save_odds_observation(link, observation):
+    """Persist a complete observation; the first committed success wins.
+
+    Call only after fetching all pages, without an enclosing network transaction.
+    Repeated empty observations leave the original placeholder untouched.
+    """
+    with transaction.atomic():
+        snapshot, created = (
+            ApiFootballOddsSnapshot.objects.select_for_update().get_or_create(
+                match_id=link.match_id,
+                snapshot_label=SNAPSHOT_LABEL,
+                defaults=observation,
+            )
+        )
+        if not created and snapshot.available:
+            return snapshot, "terminal"
+
+        # Re-read canonical provenance after the request as it may have changed.
+        current = ExternalMatchId.objects.select_related("match").get(pk=link.pk)
+        if (
+            current.provider != PROVIDER
+            or current.match_id != link.match_id
+            or str(current.external_id) != observation["fixture_id"]
+            or snapshot.fixture_id != observation["fixture_id"]
+            or snapshot.kickoff != observation["kickoff"]
+            or current.match.start_timestamp != observation["kickoff"]
+        ):
+            raise ValueError("Odds snapshot provenance mismatch")
+        if observation["captured_at"] >= observation["kickoff"]:
+            raise FixtureNoLongerProspective("Odds capture must precede kickoff")
+
+        if created:
+            return snapshot, "created"
+        if not observation["available"]:
+            return snapshot, "still_empty"
+
+        fields = (
+            "available", "captured_at", "hours_to_kickoff", "raw_data",
+            "source_updated_at", "bookmaker_count", "bet_count",
+        )
+        observation = dict(observation)
+        observation["hours_to_kickoff"] = (
+            observation["kickoff"] - observation["captured_at"]
+        ).total_seconds() / 3600.0
+        for field in fields:
+            setattr(snapshot, field, observation[field])
+        snapshot.save(update_fields=fields)
+        return snapshot, "promoted"
+
+
 class ProspectiveContextCollector:
     """Shared, narrowly scoped T24 collector for injuries and odds."""
 
@@ -195,18 +246,33 @@ class ProspectiveContextCollector:
         self.failed = 0
         self.bookmakers_captured = 0
         self.bet_blocks_captured = 0
+        self.retry_candidates = 0
+        self.retry_attempted = 0
+        self.retry_promoted = 0
+        self.retry_still_empty = 0
+        self.successful_existing_skipped = 0
 
     def run(self):
         try:
             links = list(self._candidate_links())
             self.candidates = len(links)
 
-            existing_match_ids = set(
+            existing = dict(
                 self.config["model"].objects.filter(
                     match_id__in=[link.match_id for link in links],
                     snapshot_label=SNAPSHOT_LABEL,
-                ).values_list("match_id", flat=True)
+                ).values_list("match_id", "available")
             )
+            retry_ids = set()
+            if self.kind == "odds":
+                retry_ids = {
+                    pk for pk, available in existing.items() if not available
+                }
+                existing_match_ids = set(existing) - retry_ids
+                self.retry_candidates = len(retry_ids)
+                self.successful_existing_skipped = len(existing_match_ids)
+            else:
+                existing_match_ids = set(existing)
             self.existing_skipped = sum(
                 link.match_id in existing_match_ids
                 for link in links
@@ -247,6 +313,7 @@ class ProspectiveContextCollector:
                     self.coverage_skipped += 1
                     continue
 
+                requests_before = self.client.request_count
                 try:
                     self._collect_fixture(link)
                 except ProspectiveCollectionPaused:
@@ -258,6 +325,12 @@ class ProspectiveContextCollector:
                         f"fixture={link.external_id}: "
                         f"{type(exc).__name__}: {exc}"
                     )
+                finally:
+                    if (
+                        link.match_id in retry_ids
+                        and self.client.request_count > requests_before
+                    ):
+                        self.retry_attempted += 1
 
             if self.stop_reason is None:
                 self.stop_reason = "completed"
@@ -342,17 +415,41 @@ class ProspectiveContextCollector:
                     "bet_count": bet_count,
                 })
 
-            snapshot, created = self.config["model"].objects.get_or_create(
-                match=link.match,
-                snapshot_label=SNAPSHOT_LABEL,
-                defaults=common,
-            )
+            if self.kind == "odds":
+                for row in rows:
+                    fixture = row.get("fixture") or {}
+                    if (
+                        fixture.get("id") is not None
+                        and str(fixture["id"]) != common["fixture_id"]
+                    ):
+                        raise ValueError("Odds response fixture identity mismatch")
+                    if (
+                        fixture.get("date") is not None
+                        and parse_datetime(fixture["date"]) != kickoff
+                    ):
+                        raise ValueError("Odds response kickoff mismatch")
+                snapshot, outcome = save_odds_observation(link, common)
+                if outcome == "terminal":
+                    self.existing_skipped += 1
+                    self.successful_existing_skipped += 1
+                    return
+                if outcome == "still_empty":
+                    self.retry_still_empty += 1
+                    return
+                if outcome == "promoted":
+                    self.retry_promoted += 1
+                created = outcome == "created"
+            else:
+                snapshot, created = self.config["model"].objects.get_or_create(
+                    match=link.match,
+                    snapshot_label=SNAPSHOT_LABEL,
+                    defaults=common,
+                )
+                if not created:
+                    self.existing_skipped += 1
+                    return
 
-            if not created:
-                self.existing_skipped += 1
-                return
-
-            self.created += 1
+            self.created += int(created)
             if snapshot.available:
                 self.available += 1
             else:
@@ -467,6 +564,11 @@ class ProspectiveContextCollector:
     def summary(self):
         model = self.config["model"]
         return {
+            "retry_candidates": self.retry_candidates,
+            "retry_attempted": self.retry_attempted,
+            "retry_promoted": self.retry_promoted,
+            "retry_still_empty": self.retry_still_empty,
+            "successful_existing_skipped": self.successful_existing_skipped,
             "candidates": self.candidates,
             "created": self.created,
             "available": self.available,

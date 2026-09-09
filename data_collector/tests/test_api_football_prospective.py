@@ -10,6 +10,8 @@ from django.utils import timezone
 
 from data_collector.api_football.client import ApiFootballClient
 from data_collector.api_football.prospective import (
+    FixtureNoLongerProspective,
+    save_odds_observation,
     ProspectiveCollectionPaused,
     ProspectiveContextCollector,
 )
@@ -320,6 +322,15 @@ class OddsProspectiveCollectorTests(ProspectiveCollectorTestBase):
         self.assertEqual(snapshot.bookmaker_count, 0)
         self.assertEqual(snapshot.bet_count, 0)
         self.assertEqual(snapshot.raw_data, raw)
+        self.assertEqual(ApiFootballOddsSnapshot.objects.count(), 1)
+        self.assertEqual(snapshot.fixture_id, ExternalMatchId.objects.get(
+            match=match, provider=ExternalProvider.API_FOOTBALL
+        ).external_id)
+        self.assertEqual(snapshot.kickoff, match.start_timestamp)
+        self.assertLess(snapshot.captured_at, snapshot.kickoff)
+        self.assertEqual(snapshot.hours_to_kickoff, (
+            snapshot.kickoff - snapshot.captured_at
+        ).total_seconds() / 3600)
 
     def test_counts_raw_and_source_update_are_saved(self):
         match, _ = self.make_fixture()
@@ -502,6 +513,7 @@ class OddsProspectiveCollectorTests(ProspectiveCollectorTestBase):
             kickoff=match.start_timestamp,
             hours_to_kickoff=24,
             raw_data={"response": []},
+            available=True,
         )
         existing_client = FakeClient()
 
@@ -515,6 +527,192 @@ class OddsProspectiveCollectorTests(ProspectiveCollectorTestBase):
         reserve = self.collect("odds", reserve_client)
         self.assertEqual(reserve["stop_reason"], "daily_reserve")
         self.assertEqual(reserve_client.calls, [])
+
+
+class OddsUnavailableRetryTests(ProspectiveCollectorTestBase):
+    empty_raw = {"response": []}
+
+    def placeholder(self, hours=24):
+        match, link = self.make_fixture(hours)
+        snapshot = ApiFootballOddsSnapshot.objects.create(
+            match=match, fixture_id=link.external_id,
+            kickoff=match.start_timestamp,
+            captured_at=match.start_timestamp - timedelta(hours=25),
+            hours_to_kickoff=25, raw_data=self.empty_raw,
+        )
+        return link, snapshot
+
+    def success(self, link):
+        return {"response": [{
+            "fixture": {"id": int(link.external_id), "date": link.match.start_timestamp.isoformat()},
+            "update": self.now.isoformat(),
+            "bookmakers": [{"id": 1, "bets": [{"id": 1, "values": [{"value": "Home", "odd": "2.1"}]}]}],
+        }]}
+
+    def stored(self, snapshot):
+        return ApiFootballOddsSnapshot.objects.values().get(pk=snapshot.pk)
+
+    def test_repeated_empty_preserves_first_observation_and_remains_retryable(self):
+        link, snapshot = self.placeholder()
+        original = self.stored(snapshot)
+        for _ in range(2):
+            client = FakeClient([coverage_response(odds=True), self.empty_raw])
+            result = self.collect("odds", client)
+            self.assertEqual(client.calls[-1], ("odds", {"fixture": link.external_id}))
+            self.assertEqual(result["retry_candidates"], 1)
+            self.assertEqual(result["retry_attempted"], 1)
+            self.assertEqual(result["retry_still_empty"], 1)
+            self.assertEqual(result["created"], 0)
+            self.assertEqual(self.stored(snapshot), original)
+            self.assertEqual(ApiFootballOddsSnapshot.objects.count(), 1)
+
+    def test_promote_same_row_then_terminal_on_repeated_runs(self):
+        link, snapshot = self.placeholder()
+        raw = self.success(link)
+        with patch("data_collector.api_football.prospective.timezone.now", return_value=self.now):
+            result = self.collect("odds", FakeClient([coverage_response(odds=True), raw]))
+        snapshot.refresh_from_db()
+        self.assertTrue(snapshot.available)
+        self.assertEqual(snapshot.captured_at, self.now)
+        self.assertEqual(snapshot.hours_to_kickoff, 24)
+        self.assertEqual(snapshot.raw_data, raw)
+        self.assertEqual(snapshot.source_updated_at, self.now)
+        self.assertEqual((snapshot.bookmaker_count, snapshot.bet_count), (1, 1))
+        self.assertEqual(result["retry_promoted"], 1)
+        self.assertEqual(result["created"], 0)
+        original = self.stored(snapshot)
+        for _ in range(2):
+            client = FakeClient()
+            result = self.collect("odds", client)
+            self.assertEqual(client.calls, [])
+            self.assertEqual(result["successful_existing_skipped"], 1)
+            self.assertEqual(self.stored(snapshot), original)
+        self.assertEqual(ApiFootballOddsSnapshot.objects.count(), 1)
+
+    def test_first_success_is_immutable(self):
+        match, link = self.make_fixture()
+        self.collect("odds", FakeClient([coverage_response(odds=True), self.success(link)]))
+        snapshot = ApiFootballOddsSnapshot.objects.get(match=match)
+        original = self.stored(snapshot)
+        client = FakeClient()
+        self.collect("odds", client)
+        self.assertEqual(client.calls, [])
+        self.assertEqual(self.stored(snapshot), original)
+
+    def test_unavailable_injury_remains_terminal(self):
+        match, _ = self.make_fixture()
+        self.collect("injuries", FakeClient([coverage_response(injuries=True), self.empty_raw]))
+        original = ApiFootballInjurySnapshot.objects.values().get(match=match)
+        client = FakeClient()
+        self.collect("injuries", client)
+        self.assertEqual(client.calls, [])
+        self.assertEqual(ApiFootballInjurySnapshot.objects.values().get(match=match), original)
+
+    def test_outside_window_placeholders_never_request(self):
+        for hours in (-1, 5.99, 30.01):
+            self.placeholder(hours)
+        client = FakeClient()
+        result = self.collect("odds", client)
+        self.assertEqual(result["retry_candidates"], 0)
+        self.assertEqual(client.calls, [])
+
+    def test_retry_budget_and_reserve(self):
+        _, snapshot = self.placeholder()
+        original = self.stored(snapshot)
+        for options, remaining, reason in (
+            ({"max_requests": 1}, None, "max_requests"),
+            ({"daily_reserve": 100}, 101, "daily_reserve"),
+        ):
+            client = (FakeClient([coverage_response(odds=True)]) if remaining is None
+                      else DecrementingQuotaFakeClient([coverage_response(odds=True)], daily_remaining=remaining))
+            result = self.collect("odds", client, **options)
+            self.assertEqual(result["stop_reason"], reason)
+            self.assertEqual(result["retry_attempted"], 0)
+            self.assertEqual(client.calls, [("leagues", {})])
+            self.assertEqual(self.stored(snapshot), original)
+
+    def test_paginated_retry_and_partial_quota_pause(self):
+        link, snapshot = self.placeholder()
+        original = self.stored(snapshot)
+        pages = [dict(self.success(link), paging={"current": n, "total": 2}) for n in (1, 2)]
+        for options, remaining in (({"max_requests": 2}, None), ({"daily_reserve": 100}, 102)):
+            client = (FakeClient([coverage_response(odds=True), pages[0]]) if remaining is None
+                      else DecrementingQuotaFakeClient([coverage_response(odds=True), pages[0]], daily_remaining=remaining))
+            result = self.collect("odds", client, **options)
+            self.assertEqual(result["api_requests"], 2)
+            self.assertEqual(result["retry_attempted"], 1)
+            self.assertEqual(self.stored(snapshot), original)
+        result = self.collect("odds", FakeClient([coverage_response(odds=True), *pages]))
+        snapshot.refresh_from_db()
+        self.assertEqual(snapshot.raw_data["pages"], pages)
+        self.assertEqual(snapshot.raw_data["pagination"]["pages_captured"], 2)
+        self.assertEqual(result["retry_promoted"], 1)
+        self.assertEqual(snapshot.bet_count, 2)
+
+    def observation(self, link):
+        return dict(fixture_id=link.external_id, kickoff=link.match.start_timestamp,
+                    captured_at=self.now, hours_to_kickoff=999, available=True,
+                    raw_data=self.success(link), source_updated_at=self.now,
+                    bookmaker_count=1, bet_count=1)
+
+    def test_provenance_mismatch_fails_closed(self):
+        link, snapshot = self.placeholder()
+        original = self.stored(snapshot)
+        for field, value in (("fixture_id", "wrong"), ("kickoff", snapshot.kickoff + timedelta(hours=1))):
+            observation = self.observation(link)
+            observation[field] = value
+            with self.assertRaises(ValueError):
+                save_odds_observation(link, observation)
+            self.assertEqual(self.stored(snapshot), original)
+        ExternalMatchId.objects.filter(pk=link.pk).update(match=self.make_fixture()[0])
+        with self.assertRaises(ValueError):
+            save_odds_observation(link, self.observation(link))
+        self.assertEqual(self.stored(snapshot), original)
+
+    def test_payload_identity_mismatch_fails_closed(self):
+        link, snapshot = self.placeholder()
+        original = self.stored(snapshot)
+        raw = self.success(link)
+        raw["response"][0]["fixture"]["id"] = 99999
+        result = self.collect("odds", FakeClient([coverage_response(odds=True), raw]))
+        self.assertEqual(result["failed"], 1)
+        self.assertEqual(self.stored(snapshot), original)
+
+    def test_promotion_requires_capture_strictly_before_kickoff(self):
+        link, snapshot = self.placeholder()
+        original = self.stored(snapshot)
+        for offset in (0, 1):
+            observation = self.observation(link)
+            observation["captured_at"] = snapshot.kickoff + timedelta(seconds=offset)
+            with self.assertRaises(FixtureNoLongerProspective):
+                save_odds_observation(link, observation)
+            self.assertEqual(self.stored(snapshot), original)
+
+    def test_already_promoted_recheck_preserves_first_success(self):
+        link, snapshot = self.placeholder()
+        first = self.observation(link)
+        _, outcome = save_odds_observation(link, first)
+        self.assertEqual(outcome, "promoted")
+        original = self.stored(snapshot)
+        self.assertEqual(original["hours_to_kickoff"], 24)
+        second = dict(first, captured_at=self.now + timedelta(minutes=1), raw_data={"different": True})
+        _, outcome = save_odds_observation(link, second)
+        self.assertEqual(outcome, "terminal")
+        self.assertEqual(self.stored(snapshot), original)
+
+    def test_success_during_fetch_wins_over_later_save(self):
+        link, snapshot = self.placeholder()
+        winner = self.observation(link)
+        collector = ProspectiveContextCollector(kind="odds", client=FakeClient(), now=self.now)
+        def fetch(_fixture):
+            save_odds_observation(link, winner)
+            return {"response": []}, []
+        with patch.object(collector, "_request_all_odds_pages", side_effect=fetch):
+            collector._collect_fixture(link)
+        snapshot.refresh_from_db()
+        self.assertEqual(snapshot.raw_data, winner["raw_data"])
+        self.assertTrue(snapshot.available)
+        self.assertEqual(collector.successful_existing_skipped, 1)
 
 
 class FakeHttpResponse:
