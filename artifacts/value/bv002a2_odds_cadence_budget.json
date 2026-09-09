@@ -1,0 +1,2307 @@
+{
+  "audit_id": "BV-002A2",
+  "audit_date": "2026-09-09",
+  "branch": "codex-development",
+  "base_commit": "0c64e2f",
+  "scope": "Operational read-only production audit; local artifacts, offline parser/tests and local commit only.",
+  "preflight": {
+    "initial_worktree_clean": true,
+    "fetch_origin_completed": true,
+    "state_json_exists": false
+  },
+  "days_audited": [
+    "2026-09-03",
+    "2026-09-04",
+    "2026-09-05",
+    "2026-09-06",
+    "2026-09-07",
+    "2026-09-08",
+    "2026-09-09"
+  ],
+  "complete_runs": 7,
+  "successful_runs": 6,
+  "log_evidence": [
+    {
+      "source": "/data/projects/football_predictor/logs/api_football_unattended.log.6.gz",
+      "start": "2026-09-03T03:20:07+03:00",
+      "start_line": 3,
+      "finish": "2026-09-03T04:40:05+03:00",
+      "status": 1,
+      "stages": {
+        "recent": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": null,
+            "daily_remaining": null,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 10,
+            "evidence": []
+          },
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": null,
+            "daily_remaining": null,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 2,
+            "start_line": 33,
+            "evidence": []
+          },
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": null,
+            "daily_remaining": null,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 3,
+            "start_line": 56,
+            "evidence": []
+          }
+        ],
+        "predictions": [
+          {
+            "candidates": 144,
+            "created": 144,
+            "available": 144,
+            "empty": 0,
+            "existing_skipped": 0,
+            "coverage_skipped": 0,
+            "failed": 0,
+            "api_requests": 145,
+            "daily_remaining": 7355,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 79,
+            "evidence": [
+              {
+                "line": 82,
+                "text": "T-24 candidates: 144"
+              },
+              {
+                "line": 87,
+                "text": "Created:             144"
+              },
+              {
+                "line": 88,
+                "text": "Available:           144"
+              },
+              {
+                "line": 89,
+                "text": "Empty:               0"
+              },
+              {
+                "line": 90,
+                "text": "Existing skipped:    0"
+              },
+              {
+                "line": 91,
+                "text": "Coverage skipped:    0"
+              },
+              {
+                "line": 92,
+                "text": "Failed:              0"
+              },
+              {
+                "line": 93,
+                "text": "API requests:        145"
+              },
+              {
+                "line": 94,
+                "text": "Daily remaining:     7355"
+              }
+            ]
+          }
+        ],
+        "injuries": [
+          {
+            "candidates": 144,
+            "created": 1,
+            "available": 1,
+            "empty": 0,
+            "existing_skipped": 3,
+            "coverage_skipped": 140,
+            "failed": 0,
+            "api_requests": 2,
+            "daily_remaining": 7353,
+            "daily_reserve": 100,
+            "stop_reason": "completed",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 99,
+            "evidence": [
+              {
+                "line": 105,
+                "text": "Candidates:             144"
+              },
+              {
+                "line": 106,
+                "text": "Created:                1"
+              },
+              {
+                "line": 107,
+                "text": "Available:              1"
+              },
+              {
+                "line": 108,
+                "text": "Empty:                  0"
+              },
+              {
+                "line": 109,
+                "text": "Existing skipped:       3"
+              },
+              {
+                "line": 110,
+                "text": "Coverage skipped:       140"
+              },
+              {
+                "line": 111,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 112,
+                "text": "API requests:           2"
+              },
+              {
+                "line": 113,
+                "text": "Daily remaining:        7353"
+              },
+              {
+                "line": 114,
+                "text": "Daily reserve:          100"
+              },
+              {
+                "line": 115,
+                "text": "Stop reason:            completed"
+              }
+            ]
+          }
+        ],
+        "odds": [
+          {
+            "candidates": 144,
+            "created": 126,
+            "available": 93,
+            "empty": 33,
+            "existing_skipped": 0,
+            "coverage_skipped": 18,
+            "failed": 0,
+            "api_requests": 127,
+            "daily_remaining": 7381,
+            "daily_reserve": 50,
+            "stop_reason": "completed",
+            "bookmakers_captured": 881,
+            "bet_blocks_captured": 21957,
+            "attempt": 1,
+            "start_line": 120,
+            "evidence": [
+              {
+                "line": 126,
+                "text": "Candidates:             144"
+              },
+              {
+                "line": 127,
+                "text": "Created:                126"
+              },
+              {
+                "line": 128,
+                "text": "Available:              93"
+              },
+              {
+                "line": 129,
+                "text": "Empty:                  33"
+              },
+              {
+                "line": 130,
+                "text": "Existing skipped:       0"
+              },
+              {
+                "line": 131,
+                "text": "Coverage skipped:       18"
+              },
+              {
+                "line": 132,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 133,
+                "text": "API requests:           127"
+              },
+              {
+                "line": 134,
+                "text": "Daily remaining:        7381"
+              },
+              {
+                "line": 135,
+                "text": "Daily reserve:          50"
+              },
+              {
+                "line": 136,
+                "text": "Stop reason:            completed"
+              },
+              {
+                "line": 139,
+                "text": "Bookmakers captured:    881"
+              },
+              {
+                "line": 140,
+                "text": "Bet blocks captured:    21957"
+              }
+            ]
+          }
+        ],
+        "historical": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 7000,
+            "daily_remaining": 358,
+            "daily_reserve": 50,
+            "stop_reason": "max_requests",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 143,
+            "evidence": [
+              {
+                "line": 154,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 9017,
+                "text": "API requests this run: 7000"
+              },
+              {
+                "line": 9018,
+                "text": "Daily remaining: 358"
+              },
+              {
+                "line": 9019,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 9020,
+                "text": "Stop reason: max_requests"
+              }
+            ]
+          }
+        ]
+      },
+      "finish_line": 9210,
+      "source_sha256": "bd5aa1f8240a16ab5e560a54f615df150796c3ea0d6b7dcff207cccef9fc7c3c",
+      "budget": {
+        "requests_before_historical": null,
+        "known_requests_before_historical": 274,
+        "plan_minus_pre_historical_remaining": 119,
+        "historical_requests": 7000,
+        "historical_header_depletion": 7023,
+        "remaining_after_pipeline_last_reported": 358,
+        "prospective_odds_requests": 127,
+        "empty_odds": 33,
+        "available_odds": 93
+      }
+    },
+    {
+      "source": "/data/projects/football_predictor/logs/api_football_unattended.log.5.gz",
+      "start": "2026-09-04T03:20:07+03:00",
+      "start_line": 3,
+      "finish": "2026-09-04T04:27:33+03:00",
+      "status": 0,
+      "stages": {
+        "recent": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 29,
+            "daily_remaining": 7471,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 10,
+            "evidence": [
+              {
+                "line": 28,
+                "text": "Requests:            29"
+              },
+              {
+                "line": 29,
+                "text": "Daily remaining:     7471"
+              }
+            ]
+          }
+        ],
+        "predictions": [
+          {
+            "candidates": 494,
+            "created": 493,
+            "available": 493,
+            "empty": 0,
+            "existing_skipped": 1,
+            "coverage_skipped": 0,
+            "failed": 0,
+            "api_requests": 494,
+            "daily_remaining": 7162,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 32,
+            "evidence": [
+              {
+                "line": 35,
+                "text": "T-24 candidates: 494"
+              },
+              {
+                "line": 40,
+                "text": "Created:             493"
+              },
+              {
+                "line": 41,
+                "text": "Available:           493"
+              },
+              {
+                "line": 42,
+                "text": "Empty:               0"
+              },
+              {
+                "line": 43,
+                "text": "Existing skipped:    1"
+              },
+              {
+                "line": 44,
+                "text": "Coverage skipped:    0"
+              },
+              {
+                "line": 45,
+                "text": "Failed:              0"
+              },
+              {
+                "line": 46,
+                "text": "API requests:        494"
+              },
+              {
+                "line": 47,
+                "text": "Daily remaining:     7162"
+              }
+            ]
+          }
+        ],
+        "injuries": [
+          {
+            "candidates": 494,
+            "created": 13,
+            "available": 13,
+            "empty": 0,
+            "existing_skipped": 0,
+            "coverage_skipped": 481,
+            "failed": 0,
+            "api_requests": 14,
+            "daily_remaining": 7148,
+            "daily_reserve": 100,
+            "stop_reason": "completed",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 52,
+            "evidence": [
+              {
+                "line": 58,
+                "text": "Candidates:             494"
+              },
+              {
+                "line": 59,
+                "text": "Created:                13"
+              },
+              {
+                "line": 60,
+                "text": "Available:              13"
+              },
+              {
+                "line": 61,
+                "text": "Empty:                  0"
+              },
+              {
+                "line": 62,
+                "text": "Existing skipped:       0"
+              },
+              {
+                "line": 63,
+                "text": "Coverage skipped:       481"
+              },
+              {
+                "line": 64,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 65,
+                "text": "API requests:           14"
+              },
+              {
+                "line": 66,
+                "text": "Daily remaining:        7148"
+              },
+              {
+                "line": 67,
+                "text": "Daily reserve:          100"
+              },
+              {
+                "line": 68,
+                "text": "Stop reason:            completed"
+              }
+            ]
+          }
+        ],
+        "odds": [
+          {
+            "candidates": 494,
+            "created": 379,
+            "available": 262,
+            "empty": 117,
+            "existing_skipped": 1,
+            "coverage_skipped": 114,
+            "failed": 0,
+            "api_requests": 380,
+            "daily_remaining": 6769,
+            "daily_reserve": 50,
+            "stop_reason": "completed",
+            "bookmakers_captured": 2501,
+            "bet_blocks_captured": 61003,
+            "attempt": 1,
+            "start_line": 73,
+            "evidence": [
+              {
+                "line": 79,
+                "text": "Candidates:             494"
+              },
+              {
+                "line": 80,
+                "text": "Created:                379"
+              },
+              {
+                "line": 81,
+                "text": "Available:              262"
+              },
+              {
+                "line": 82,
+                "text": "Empty:                  117"
+              },
+              {
+                "line": 83,
+                "text": "Existing skipped:       1"
+              },
+              {
+                "line": 84,
+                "text": "Coverage skipped:       114"
+              },
+              {
+                "line": 85,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 86,
+                "text": "API requests:           380"
+              },
+              {
+                "line": 87,
+                "text": "Daily remaining:        6769"
+              },
+              {
+                "line": 88,
+                "text": "Daily reserve:          50"
+              },
+              {
+                "line": 89,
+                "text": "Stop reason:            completed"
+              },
+              {
+                "line": 92,
+                "text": "Bookmakers captured:    2501"
+              },
+              {
+                "line": 93,
+                "text": "Bet blocks captured:    61003"
+              }
+            ]
+          }
+        ],
+        "historical": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 6533,
+            "daily_remaining": 50,
+            "daily_reserve": 50,
+            "stop_reason": "daily_reserve",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 96,
+            "evidence": [
+              {
+                "line": 107,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 8197,
+                "text": "API requests this run: 6533"
+              },
+              {
+                "line": 8198,
+                "text": "Daily remaining: 50"
+              },
+              {
+                "line": 8199,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 8200,
+                "text": "Stop reason: daily_reserve"
+              }
+            ]
+          }
+        ]
+      },
+      "finish_line": 8383,
+      "source_sha256": "17a674f68f80b094b579286cbdbd8543141e3d154fe550a814e6c8e0d87822b5",
+      "budget": {
+        "requests_before_historical": 917,
+        "known_requests_before_historical": 917,
+        "plan_minus_pre_historical_remaining": 731,
+        "historical_requests": 6533,
+        "historical_header_depletion": 6719,
+        "remaining_after_pipeline_last_reported": 50,
+        "prospective_odds_requests": 380,
+        "empty_odds": 117,
+        "available_odds": 262
+      }
+    },
+    {
+      "source": "/data/projects/football_predictor/logs/api_football_unattended.log.4.gz",
+      "start": "2026-09-05T03:20:05+03:00",
+      "start_line": 3,
+      "finish": "2026-09-05T04:22:29+03:00",
+      "status": 0,
+      "stages": {
+        "recent": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 25,
+            "daily_remaining": 7475,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 10,
+            "evidence": [
+              {
+                "line": 28,
+                "text": "Requests:            25"
+              },
+              {
+                "line": 29,
+                "text": "Daily remaining:     7475"
+              }
+            ]
+          }
+        ],
+        "predictions": [
+          {
+            "candidates": 1559,
+            "created": 999,
+            "available": 999,
+            "empty": 0,
+            "existing_skipped": 1,
+            "coverage_skipped": 0,
+            "failed": 0,
+            "api_requests": 1000,
+            "daily_remaining": 6661,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 32,
+            "evidence": [
+              {
+                "line": 35,
+                "text": "T-24 candidates: 1559"
+              },
+              {
+                "line": 41,
+                "text": "Created:             999"
+              },
+              {
+                "line": 42,
+                "text": "Available:           999"
+              },
+              {
+                "line": 43,
+                "text": "Empty:               0"
+              },
+              {
+                "line": 44,
+                "text": "Existing skipped:    1"
+              },
+              {
+                "line": 45,
+                "text": "Coverage skipped:    0"
+              },
+              {
+                "line": 46,
+                "text": "Failed:              0"
+              },
+              {
+                "line": 47,
+                "text": "API requests:        1000"
+              },
+              {
+                "line": 48,
+                "text": "Daily remaining:     6661"
+              }
+            ]
+          }
+        ],
+        "injuries": [
+          {
+            "candidates": 1559,
+            "created": 65,
+            "available": 65,
+            "empty": 0,
+            "existing_skipped": 0,
+            "coverage_skipped": 1494,
+            "failed": 0,
+            "api_requests": 66,
+            "daily_remaining": 6594,
+            "daily_reserve": 100,
+            "stop_reason": "completed",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 53,
+            "evidence": [
+              {
+                "line": 59,
+                "text": "Candidates:             1559"
+              },
+              {
+                "line": 60,
+                "text": "Created:                65"
+              },
+              {
+                "line": 61,
+                "text": "Available:              65"
+              },
+              {
+                "line": 62,
+                "text": "Empty:                  0"
+              },
+              {
+                "line": 63,
+                "text": "Existing skipped:       0"
+              },
+              {
+                "line": 64,
+                "text": "Coverage skipped:       1494"
+              },
+              {
+                "line": 65,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 66,
+                "text": "API requests:           66"
+              },
+              {
+                "line": 67,
+                "text": "Daily remaining:        6594"
+              },
+              {
+                "line": 68,
+                "text": "Daily reserve:          100"
+              },
+              {
+                "line": 69,
+                "text": "Stop reason:            completed"
+              }
+            ]
+          }
+        ],
+        "odds": [
+          {
+            "candidates": 1559,
+            "created": 1116,
+            "available": 694,
+            "empty": 422,
+            "existing_skipped": 2,
+            "coverage_skipped": 441,
+            "failed": 0,
+            "api_requests": 1117,
+            "daily_remaining": 5470,
+            "daily_reserve": 50,
+            "stop_reason": "completed",
+            "bookmakers_captured": 3480,
+            "bet_blocks_captured": 107364,
+            "attempt": 1,
+            "start_line": 74,
+            "evidence": [
+              {
+                "line": 80,
+                "text": "Candidates:             1559"
+              },
+              {
+                "line": 81,
+                "text": "Created:                1116"
+              },
+              {
+                "line": 82,
+                "text": "Available:              694"
+              },
+              {
+                "line": 83,
+                "text": "Empty:                  422"
+              },
+              {
+                "line": 84,
+                "text": "Existing skipped:       2"
+              },
+              {
+                "line": 85,
+                "text": "Coverage skipped:       441"
+              },
+              {
+                "line": 86,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 87,
+                "text": "API requests:           1117"
+              },
+              {
+                "line": 88,
+                "text": "Daily remaining:        5470"
+              },
+              {
+                "line": 89,
+                "text": "Daily reserve:          50"
+              },
+              {
+                "line": 90,
+                "text": "Stop reason:            completed"
+              },
+              {
+                "line": 93,
+                "text": "Bookmakers captured:    3480"
+              },
+              {
+                "line": 94,
+                "text": "Bet blocks captured:    107364"
+              }
+            ]
+          }
+        ],
+        "historical": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 5256,
+            "daily_remaining": 36,
+            "daily_reserve": 50,
+            "stop_reason": "daily_reserve",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 97,
+            "evidence": [
+              {
+                "line": 108,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 6819,
+                "text": "API requests this run: 5256"
+              },
+              {
+                "line": 6820,
+                "text": "Daily remaining: 36"
+              },
+              {
+                "line": 6821,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 6822,
+                "text": "Stop reason: daily_reserve"
+              }
+            ]
+          }
+        ]
+      },
+      "finish_line": 6980,
+      "source_sha256": "54645fa101ecfb4bd4806a02e3f2912bf5017d513788906a39816aef1414678a",
+      "budget": {
+        "requests_before_historical": 2208,
+        "known_requests_before_historical": 2208,
+        "plan_minus_pre_historical_remaining": 2030,
+        "historical_requests": 5256,
+        "historical_header_depletion": 5434,
+        "remaining_after_pipeline_last_reported": 36,
+        "prospective_odds_requests": 1117,
+        "empty_odds": 422,
+        "available_odds": 694
+      }
+    },
+    {
+      "source": "/data/projects/football_predictor/logs/api_football_unattended.log.3.gz",
+      "start": "2026-09-06T03:20:07+03:00",
+      "start_line": 3,
+      "finish": "2026-09-06T04:27:23+03:00",
+      "status": 0,
+      "stages": {
+        "recent": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 75,
+            "daily_remaining": 7425,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 10,
+            "evidence": [
+              {
+                "line": 28,
+                "text": "Requests:            75"
+              },
+              {
+                "line": 29,
+                "text": "Daily remaining:     7425"
+              }
+            ]
+          }
+        ],
+        "predictions": [
+          {
+            "candidates": 1135,
+            "created": 999,
+            "available": 999,
+            "empty": 0,
+            "existing_skipped": 5,
+            "coverage_skipped": 0,
+            "failed": 0,
+            "api_requests": 1000,
+            "daily_remaining": 6609,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 32,
+            "evidence": [
+              {
+                "line": 35,
+                "text": "T-24 candidates: 1135"
+              },
+              {
+                "line": 41,
+                "text": "Created:             999"
+              },
+              {
+                "line": 42,
+                "text": "Available:           999"
+              },
+              {
+                "line": 43,
+                "text": "Empty:               0"
+              },
+              {
+                "line": 44,
+                "text": "Existing skipped:    5"
+              },
+              {
+                "line": 45,
+                "text": "Coverage skipped:    0"
+              },
+              {
+                "line": 46,
+                "text": "Failed:              0"
+              },
+              {
+                "line": 47,
+                "text": "API requests:        1000"
+              },
+              {
+                "line": 48,
+                "text": "Daily remaining:     6609"
+              }
+            ]
+          }
+        ],
+        "injuries": [
+          {
+            "candidates": 1135,
+            "created": 42,
+            "available": 42,
+            "empty": 0,
+            "existing_skipped": 0,
+            "coverage_skipped": 1093,
+            "failed": 0,
+            "api_requests": 43,
+            "daily_remaining": 6566,
+            "daily_reserve": 100,
+            "stop_reason": "completed",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 53,
+            "evidence": [
+              {
+                "line": 59,
+                "text": "Candidates:             1135"
+              },
+              {
+                "line": 60,
+                "text": "Created:                42"
+              },
+              {
+                "line": 61,
+                "text": "Available:              42"
+              },
+              {
+                "line": 62,
+                "text": "Empty:                  0"
+              },
+              {
+                "line": 63,
+                "text": "Existing skipped:       0"
+              },
+              {
+                "line": 64,
+                "text": "Coverage skipped:       1093"
+              },
+              {
+                "line": 65,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 66,
+                "text": "API requests:           43"
+              },
+              {
+                "line": 67,
+                "text": "Daily remaining:        6566"
+              },
+              {
+                "line": 68,
+                "text": "Daily reserve:          100"
+              },
+              {
+                "line": 69,
+                "text": "Stop reason:            completed"
+              }
+            ]
+          }
+        ],
+        "odds": [
+          {
+            "candidates": 1135,
+            "created": 676,
+            "available": 500,
+            "empty": 176,
+            "existing_skipped": 5,
+            "coverage_skipped": 454,
+            "failed": 0,
+            "api_requests": 677,
+            "daily_remaining": 5889,
+            "daily_reserve": 50,
+            "stop_reason": "completed",
+            "bookmakers_captured": 2415,
+            "bet_blocks_captured": 76928,
+            "attempt": 1,
+            "start_line": 74,
+            "evidence": [
+              {
+                "line": 80,
+                "text": "Candidates:             1135"
+              },
+              {
+                "line": 81,
+                "text": "Created:                676"
+              },
+              {
+                "line": 82,
+                "text": "Available:              500"
+              },
+              {
+                "line": 83,
+                "text": "Empty:                  176"
+              },
+              {
+                "line": 84,
+                "text": "Existing skipped:       5"
+              },
+              {
+                "line": 85,
+                "text": "Coverage skipped:       454"
+              },
+              {
+                "line": 86,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 87,
+                "text": "API requests:           677"
+              },
+              {
+                "line": 88,
+                "text": "Daily remaining:        5889"
+              },
+              {
+                "line": 89,
+                "text": "Daily reserve:          50"
+              },
+              {
+                "line": 90,
+                "text": "Stop reason:            completed"
+              },
+              {
+                "line": 93,
+                "text": "Bookmakers captured:    2415"
+              },
+              {
+                "line": 94,
+                "text": "Bet blocks captured:    76928"
+              }
+            ]
+          }
+        ],
+        "historical": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 5655,
+            "daily_remaining": 50,
+            "daily_reserve": 50,
+            "stop_reason": "daily_reserve",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 97,
+            "evidence": [
+              {
+                "line": 108,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 7308,
+                "text": "API requests this run: 5655"
+              },
+              {
+                "line": 7309,
+                "text": "Daily remaining: 50"
+              },
+              {
+                "line": 7310,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 7311,
+                "text": "Stop reason: daily_reserve"
+              }
+            ]
+          }
+        ]
+      },
+      "finish_line": 7478,
+      "source_sha256": "ee608394a36db03f0f8733f468d0514c8dcc7c2ba61352e12502885afc3a02fa",
+      "budget": {
+        "requests_before_historical": 1795,
+        "known_requests_before_historical": 1795,
+        "plan_minus_pre_historical_remaining": 1611,
+        "historical_requests": 5655,
+        "historical_header_depletion": 5839,
+        "remaining_after_pipeline_last_reported": 50,
+        "prospective_odds_requests": 677,
+        "empty_odds": 176,
+        "available_odds": 500
+      }
+    },
+    {
+      "source": "/data/projects/football_predictor/logs/api_football_unattended.log.2.gz",
+      "start": "2026-09-07T03:20:06+03:00",
+      "start_line": 3,
+      "finish": "2026-09-07T04:28:11+03:00",
+      "status": 0,
+      "stages": {
+        "recent": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 68,
+            "daily_remaining": 7432,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 10,
+            "evidence": [
+              {
+                "line": 28,
+                "text": "Requests:            68"
+              },
+              {
+                "line": 29,
+                "text": "Daily remaining:     7432"
+              }
+            ]
+          }
+        ],
+        "predictions": [
+          {
+            "candidates": 174,
+            "created": 171,
+            "available": 171,
+            "empty": 0,
+            "existing_skipped": 3,
+            "coverage_skipped": 0,
+            "failed": 0,
+            "api_requests": 172,
+            "daily_remaining": 7373,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 32,
+            "evidence": [
+              {
+                "line": 35,
+                "text": "T-24 candidates: 174"
+              },
+              {
+                "line": 40,
+                "text": "Created:             171"
+              },
+              {
+                "line": 41,
+                "text": "Available:           171"
+              },
+              {
+                "line": 42,
+                "text": "Empty:               0"
+              },
+              {
+                "line": 43,
+                "text": "Existing skipped:    3"
+              },
+              {
+                "line": 44,
+                "text": "Coverage skipped:    0"
+              },
+              {
+                "line": 45,
+                "text": "Failed:              0"
+              },
+              {
+                "line": 46,
+                "text": "API requests:        172"
+              },
+              {
+                "line": 47,
+                "text": "Daily remaining:     7373"
+              }
+            ]
+          }
+        ],
+        "injuries": [
+          {
+            "candidates": 174,
+            "created": 12,
+            "available": 12,
+            "empty": 0,
+            "existing_skipped": 0,
+            "coverage_skipped": 162,
+            "failed": 0,
+            "api_requests": 13,
+            "daily_remaining": 7360,
+            "daily_reserve": 100,
+            "stop_reason": "completed",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 52,
+            "evidence": [
+              {
+                "line": 58,
+                "text": "Candidates:             174"
+              },
+              {
+                "line": 59,
+                "text": "Created:                12"
+              },
+              {
+                "line": 60,
+                "text": "Available:              12"
+              },
+              {
+                "line": 61,
+                "text": "Empty:                  0"
+              },
+              {
+                "line": 62,
+                "text": "Existing skipped:       0"
+              },
+              {
+                "line": 63,
+                "text": "Coverage skipped:       162"
+              },
+              {
+                "line": 64,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 65,
+                "text": "API requests:           13"
+              },
+              {
+                "line": 66,
+                "text": "Daily remaining:        7360"
+              },
+              {
+                "line": 67,
+                "text": "Daily reserve:          100"
+              },
+              {
+                "line": 68,
+                "text": "Stop reason:            completed"
+              }
+            ]
+          }
+        ],
+        "odds": [
+          {
+            "candidates": 174,
+            "created": 146,
+            "available": 113,
+            "empty": 33,
+            "existing_skipped": 2,
+            "coverage_skipped": 26,
+            "failed": 0,
+            "api_requests": 147,
+            "daily_remaining": 7284,
+            "daily_reserve": 50,
+            "stop_reason": "completed",
+            "bookmakers_captured": 575,
+            "bet_blocks_captured": 18840,
+            "attempt": 1,
+            "start_line": 73,
+            "evidence": [
+              {
+                "line": 79,
+                "text": "Candidates:             174"
+              },
+              {
+                "line": 80,
+                "text": "Created:                146"
+              },
+              {
+                "line": 81,
+                "text": "Available:              113"
+              },
+              {
+                "line": 82,
+                "text": "Empty:                  33"
+              },
+              {
+                "line": 83,
+                "text": "Existing skipped:       2"
+              },
+              {
+                "line": 84,
+                "text": "Coverage skipped:       26"
+              },
+              {
+                "line": 85,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 86,
+                "text": "API requests:           147"
+              },
+              {
+                "line": 87,
+                "text": "Daily remaining:        7284"
+              },
+              {
+                "line": 88,
+                "text": "Daily reserve:          50"
+              },
+              {
+                "line": 89,
+                "text": "Stop reason:            completed"
+              },
+              {
+                "line": 92,
+                "text": "Bookmakers captured:    575"
+              },
+              {
+                "line": 93,
+                "text": "Bet blocks captured:    18840"
+              }
+            ]
+          }
+        ],
+        "historical": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 7000,
+            "daily_remaining": 100,
+            "daily_reserve": 50,
+            "stop_reason": "max_requests",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 96,
+            "evidence": [
+              {
+                "line": 107,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 9624,
+                "text": "API requests this run: 7000"
+              },
+              {
+                "line": 9625,
+                "text": "Daily remaining: 100"
+              },
+              {
+                "line": 9626,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 9627,
+                "text": "Stop reason: max_requests"
+              }
+            ]
+          }
+        ]
+      },
+      "finish_line": 9816,
+      "source_sha256": "19e0dbdf6e49d59833ad2707d6cedd4229aec69f52ac7ef284ff6b5374f757ad",
+      "budget": {
+        "requests_before_historical": 400,
+        "known_requests_before_historical": 400,
+        "plan_minus_pre_historical_remaining": 216,
+        "historical_requests": 7000,
+        "historical_header_depletion": 7184,
+        "remaining_after_pipeline_last_reported": 100,
+        "prospective_odds_requests": 147,
+        "empty_odds": 33,
+        "available_odds": 113
+      }
+    },
+    {
+      "source": "/data/projects/football_predictor/logs/api_football_unattended.log.1",
+      "start": "2026-09-08T03:20:07+03:00",
+      "start_line": 3,
+      "finish": "2026-09-08T04:25:45+03:00",
+      "status": 0,
+      "stages": {
+        "recent": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 17,
+            "daily_remaining": 7483,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 10,
+            "evidence": [
+              {
+                "line": 28,
+                "text": "Requests:            17"
+              },
+              {
+                "line": 29,
+                "text": "Daily remaining:     7483"
+              }
+            ]
+          }
+        ],
+        "predictions": [
+          {
+            "candidates": 257,
+            "created": 253,
+            "available": 253,
+            "empty": 0,
+            "existing_skipped": 4,
+            "coverage_skipped": 0,
+            "failed": 0,
+            "api_requests": 254,
+            "daily_remaining": 7336,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 32,
+            "evidence": [
+              {
+                "line": 35,
+                "text": "T-24 candidates: 257"
+              },
+              {
+                "line": 40,
+                "text": "Created:             253"
+              },
+              {
+                "line": 41,
+                "text": "Available:           253"
+              },
+              {
+                "line": 42,
+                "text": "Empty:               0"
+              },
+              {
+                "line": 43,
+                "text": "Existing skipped:    4"
+              },
+              {
+                "line": 44,
+                "text": "Coverage skipped:    0"
+              },
+              {
+                "line": 45,
+                "text": "Failed:              0"
+              },
+              {
+                "line": 46,
+                "text": "API requests:        254"
+              },
+              {
+                "line": 47,
+                "text": "Daily remaining:     7336"
+              }
+            ]
+          }
+        ],
+        "injuries": [
+          {
+            "candidates": 257,
+            "created": 13,
+            "available": 12,
+            "empty": 1,
+            "existing_skipped": 1,
+            "coverage_skipped": 243,
+            "failed": 0,
+            "api_requests": 14,
+            "daily_remaining": 7493,
+            "daily_reserve": 100,
+            "stop_reason": "completed",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 52,
+            "evidence": [
+              {
+                "line": 58,
+                "text": "Candidates:             257"
+              },
+              {
+                "line": 59,
+                "text": "Created:                13"
+              },
+              {
+                "line": 60,
+                "text": "Available:              12"
+              },
+              {
+                "line": 61,
+                "text": "Empty:                  1"
+              },
+              {
+                "line": 62,
+                "text": "Existing skipped:       1"
+              },
+              {
+                "line": 63,
+                "text": "Coverage skipped:       243"
+              },
+              {
+                "line": 64,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 65,
+                "text": "API requests:           14"
+              },
+              {
+                "line": 66,
+                "text": "Daily remaining:        7493"
+              },
+              {
+                "line": 67,
+                "text": "Daily reserve:          100"
+              },
+              {
+                "line": 68,
+                "text": "Stop reason:            completed"
+              }
+            ]
+          }
+        ],
+        "odds": [
+          {
+            "candidates": 257,
+            "created": 182,
+            "available": 128,
+            "empty": 54,
+            "existing_skipped": 3,
+            "coverage_skipped": 72,
+            "failed": 0,
+            "api_requests": 183,
+            "daily_remaining": 7382,
+            "daily_reserve": 50,
+            "stop_reason": "completed",
+            "bookmakers_captured": 1324,
+            "bet_blocks_captured": 33899,
+            "attempt": 1,
+            "start_line": 73,
+            "evidence": [
+              {
+                "line": 79,
+                "text": "Candidates:             257"
+              },
+              {
+                "line": 80,
+                "text": "Created:                182"
+              },
+              {
+                "line": 81,
+                "text": "Available:              128"
+              },
+              {
+                "line": 82,
+                "text": "Empty:                  54"
+              },
+              {
+                "line": 83,
+                "text": "Existing skipped:       3"
+              },
+              {
+                "line": 84,
+                "text": "Coverage skipped:       72"
+              },
+              {
+                "line": 85,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 86,
+                "text": "API requests:           183"
+              },
+              {
+                "line": 87,
+                "text": "Daily remaining:        7382"
+              },
+              {
+                "line": 88,
+                "text": "Daily reserve:          50"
+              },
+              {
+                "line": 89,
+                "text": "Stop reason:            completed"
+              },
+              {
+                "line": 92,
+                "text": "Bookmakers captured:    1324"
+              },
+              {
+                "line": 93,
+                "text": "Bet blocks captured:    33899"
+              }
+            ]
+          }
+        ],
+        "historical": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 6983,
+            "daily_remaining": 50,
+            "daily_reserve": 50,
+            "stop_reason": "daily_reserve",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 96,
+            "evidence": [
+              {
+                "line": 107,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 10843,
+                "text": "API requests this run: 6983"
+              },
+              {
+                "line": 10844,
+                "text": "Daily remaining: 50"
+              },
+              {
+                "line": 10845,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 10846,
+                "text": "Stop reason: daily_reserve"
+              }
+            ]
+          }
+        ]
+      },
+      "finish_line": 11027,
+      "source_sha256": "683f08e5e24910bd55dbf00dc59a468e927dd53b536c1d38740a0b861c108606",
+      "budget": {
+        "requests_before_historical": 468,
+        "known_requests_before_historical": 468,
+        "plan_minus_pre_historical_remaining": 118,
+        "historical_requests": 6983,
+        "historical_header_depletion": 7332,
+        "remaining_after_pipeline_last_reported": 50,
+        "prospective_odds_requests": 183,
+        "empty_odds": 54,
+        "available_odds": 128
+      }
+    },
+    {
+      "source": "/data/projects/football_predictor/logs/api_football_unattended.log",
+      "start": "2026-09-09T03:20:07+03:00",
+      "start_line": 3,
+      "finish": "2026-09-09T04:26:51+03:00",
+      "status": 0,
+      "stages": {
+        "recent": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 18,
+            "daily_remaining": 7482,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 10,
+            "evidence": [
+              {
+                "line": 28,
+                "text": "Requests:            18"
+              },
+              {
+                "line": 29,
+                "text": "Daily remaining:     7482"
+              }
+            ]
+          }
+        ],
+        "predictions": [
+          {
+            "candidates": 343,
+            "created": 331,
+            "available": 331,
+            "empty": 0,
+            "existing_skipped": 12,
+            "coverage_skipped": 0,
+            "failed": 0,
+            "api_requests": 332,
+            "daily_remaining": 7325,
+            "daily_reserve": null,
+            "stop_reason": null,
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 32,
+            "evidence": [
+              {
+                "line": 35,
+                "text": "T-24 candidates: 343"
+              },
+              {
+                "line": 40,
+                "text": "Created:             331"
+              },
+              {
+                "line": 41,
+                "text": "Available:           331"
+              },
+              {
+                "line": 42,
+                "text": "Empty:               0"
+              },
+              {
+                "line": 43,
+                "text": "Existing skipped:    12"
+              },
+              {
+                "line": 44,
+                "text": "Coverage skipped:    0"
+              },
+              {
+                "line": 45,
+                "text": "Failed:              0"
+              },
+              {
+                "line": 46,
+                "text": "API requests:        332"
+              },
+              {
+                "line": 47,
+                "text": "Daily remaining:     7325"
+              }
+            ]
+          }
+        ],
+        "injuries": [
+          {
+            "candidates": 343,
+            "created": 24,
+            "available": 24,
+            "empty": 0,
+            "existing_skipped": 0,
+            "coverage_skipped": 319,
+            "failed": 0,
+            "api_requests": 25,
+            "daily_remaining": 7300,
+            "daily_reserve": 100,
+            "stop_reason": "completed",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 52,
+            "evidence": [
+              {
+                "line": 58,
+                "text": "Candidates:             343"
+              },
+              {
+                "line": 59,
+                "text": "Created:                24"
+              },
+              {
+                "line": 60,
+                "text": "Available:              24"
+              },
+              {
+                "line": 61,
+                "text": "Empty:                  0"
+              },
+              {
+                "line": 62,
+                "text": "Existing skipped:       0"
+              },
+              {
+                "line": 63,
+                "text": "Coverage skipped:       319"
+              },
+              {
+                "line": 64,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 65,
+                "text": "API requests:           25"
+              },
+              {
+                "line": 66,
+                "text": "Daily remaining:        7300"
+              },
+              {
+                "line": 67,
+                "text": "Daily reserve:          100"
+              },
+              {
+                "line": 68,
+                "text": "Stop reason:            completed"
+              }
+            ]
+          }
+        ],
+        "odds": [
+          {
+            "candidates": 343,
+            "created": 214,
+            "available": 154,
+            "empty": 60,
+            "existing_skipped": 5,
+            "coverage_skipped": 124,
+            "failed": 0,
+            "api_requests": 215,
+            "daily_remaining": 7088,
+            "daily_reserve": 50,
+            "stop_reason": "completed",
+            "bookmakers_captured": 1597,
+            "bet_blocks_captured": 43279,
+            "attempt": 1,
+            "start_line": 73,
+            "evidence": [
+              {
+                "line": 79,
+                "text": "Candidates:             343"
+              },
+              {
+                "line": 80,
+                "text": "Created:                214"
+              },
+              {
+                "line": 81,
+                "text": "Available:              154"
+              },
+              {
+                "line": 82,
+                "text": "Empty:                  60"
+              },
+              {
+                "line": 83,
+                "text": "Existing skipped:       5"
+              },
+              {
+                "line": 84,
+                "text": "Coverage skipped:       124"
+              },
+              {
+                "line": 85,
+                "text": "Failed:                 0"
+              },
+              {
+                "line": 86,
+                "text": "API requests:           215"
+              },
+              {
+                "line": 87,
+                "text": "Daily remaining:        7088"
+              },
+              {
+                "line": 88,
+                "text": "Daily reserve:          50"
+              },
+              {
+                "line": 89,
+                "text": "Stop reason:            completed"
+              },
+              {
+                "line": 92,
+                "text": "Bookmakers captured:    1597"
+              },
+              {
+                "line": 93,
+                "text": "Bet blocks captured:    43279"
+              }
+            ]
+          }
+        ],
+        "historical": [
+          {
+            "candidates": null,
+            "created": null,
+            "available": null,
+            "empty": null,
+            "existing_skipped": null,
+            "coverage_skipped": null,
+            "failed": null,
+            "api_requests": 6891,
+            "daily_remaining": 19,
+            "daily_reserve": 50,
+            "stop_reason": "daily_reserve",
+            "bookmakers_captured": null,
+            "bet_blocks_captured": null,
+            "attempt": 1,
+            "start_line": 96,
+            "evidence": [
+              {
+                "line": 107,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 11411,
+                "text": "API requests this run: 6891"
+              },
+              {
+                "line": 11412,
+                "text": "Daily remaining: 19"
+              },
+              {
+                "line": 11413,
+                "text": "Daily reserve: 50"
+              },
+              {
+                "line": 11414,
+                "text": "Stop reason: daily_reserve"
+              }
+            ]
+          }
+        ]
+      },
+      "finish_line": 11590,
+      "source_sha256": "0ff647b4bc3aa8b7b81b91d8dd9dddec5ea34eb3ec4d065dcf01066361a93542",
+      "budget": {
+        "requests_before_historical": 590,
+        "known_requests_before_historical": 590,
+        "plan_minus_pre_historical_remaining": 412,
+        "historical_requests": 6891,
+        "historical_header_depletion": 7069,
+        "remaining_after_pipeline_last_reported": 19,
+        "prospective_odds_requests": 215,
+        "empty_odds": 60,
+        "available_odds": 154
+      }
+    }
+  ],
+  "current_cadence": {
+    "on_calendar": "*-*-* 00:20:00 UTC",
+    "hours": 24,
+    "persistent": true,
+    "accuracy_sec": "1min",
+    "last_trigger": "2026-09-09T03:20:07+03:00",
+    "next_trigger": "2026-09-10T03:20:00+03:00",
+    "service_exec_start": "/data/projects/football_predictor/scripts/api_football_unattended.sh",
+    "timeout_start": "10h",
+    "runtime_max": "10h",
+    "shared_lock_found": false,
+    "user_report": "Football crontab entries commented; no separate odds timer found. These two facts are user inspection evidence."
+  },
+  "retry_window": {
+    "hours_min": 6,
+    "hours_max": 30,
+    "inclusive": true,
+    "width_hours": 24,
+    "observed_capture_hours": [
+      6.27,
+      29.58
+    ],
+    "hours_remaining_after_24h": [
+      -17.73,
+      5.58
+    ],
+    "proof": "h and h-24 both in [6,30] requires h=30 exactly; observed h<30 excludes every observed capture. Jitter and actual odds-stage time make endpoint retries unreliable."
+  },
+  "quota_observations": {
+    "plan_requests_per_day": 7500,
+    "plan_source": "User supplied; logged limit header not present.",
+    "odds_requests_total": 2846,
+    "odds_created_total": 2839,
+    "odds_available_total": 1944,
+    "odds_empty_total": 895,
+    "odds_requests_daily_range": [
+      127,
+      1117
+    ],
+    "historical_requests_total": 45318,
+    "historical_requests_daily_range": [
+      5256,
+      7000
+    ],
+    "remaining_after_pipeline_range": [
+      19,
+      358
+    ],
+    "production_historical_reserve": 50,
+    "production_odds_reserve": 50,
+    "worktree_historical_reserve": 100,
+    "worktree_odds_reserve": 100,
+    "historical_max_requests": 7000,
+    "historical_header_depletion_minus_request_count_range": [
+      23,
+      349
+    ],
+    "max_observed_reserve_undershoot": 31,
+    "notes": [
+      "Daily remaining is last reported header-derived value, not a fresh post-pipeline query.",
+      "Header increases and counter discrepancies prevent exact account-wide attribution or reset-time inference.",
+      "2026-09-03 recent sync has three failed attempts and missing request counts, preserved as null.",
+      "All audited odds stages report requests=created+1 with no failures: consistent with one coverage request plus one page per created snapshot in this sample, not a future pagination bound."
+    ]
+  },
+  "bv002a_population": {
+    "source": "User supplied and artifacts/value/bv002a_live_odds_audit.json; no new DB read",
+    "period": [
+      "2026-09-02",
+      "2026-09-09"
+    ],
+    "snapshots": 2843,
+    "available": 1948,
+    "empty": 895,
+    "reconciliation": "Seven audited days account for 2839 new snapshots, 1944 available and 895 empty; 4 earlier available snapshots account for the population difference."
+  },
+  "candidate_schedules": [
+    {
+      "id": "A",
+      "cadence_hours": 12,
+      "times_eest": [
+        "03:20",
+        "15:20"
+      ],
+      "typical_max_attempts_per_fixture": 2,
+      "exact_inclusive_endpoint_max": 3,
+      "extra_requests_per_day_persistent_empty_proxy": [
+        129,
+        423
+      ],
+      "extra_requests_proxy_formula": "(mean or peak daily empty)*(24/cadence-1) + one coverage request per added run; one page per fixture scenario",
+      "steady_state_requests_per_run_proxy": [
+        268,
+        770
+      ],
+      "current_quota_conflict": true,
+      "assessment": "Preferred capped temporary mode; one retry opportunity with lowest archive displacement."
+    },
+    {
+      "id": "B",
+      "cadence_hours": 8,
+      "times_eest": [
+        "03:20",
+        "11:20",
+        "19:20"
+      ],
+      "typical_max_attempts_per_fixture": 3,
+      "exact_inclusive_endpoint_max": 4,
+      "extra_requests_per_day_persistent_empty_proxy": [
+        258,
+        846
+      ],
+      "extra_requests_proxy_formula": "(mean or peak daily empty)*(24/cadence-1) + one coverage request per added run; one page per fixture scenario",
+      "steady_state_requests_per_run_proxy": [
+        222,
+        655
+      ],
+      "current_quota_conflict": true,
+      "assessment": "Preferred conditional post-backfill mode; moderate pressure and two retry opportunities."
+    },
+    {
+      "id": "C",
+      "cadence_hours": 6,
+      "times_eest": [
+        "03:20",
+        "09:20",
+        "15:20",
+        "21:20"
+      ],
+      "typical_max_attempts_per_fixture": 4,
+      "exact_inclusive_endpoint_max": 5,
+      "extra_requests_per_day_persistent_empty_proxy": [
+        387,
+        1269
+      ],
+      "extra_requests_proxy_formula": "(mean or peak daily empty)*(24/cadence-1) + one coverage request per added run; one page per fixture scenario",
+      "steady_state_requests_per_run_proxy": [
+        199,
+        597
+      ],
+      "current_quota_conflict": true,
+      "assessment": "Not justified yet; extra attempts have no measured promotion yield."
+    },
+    {
+      "id": "D",
+      "cadence_hours": 4,
+      "times_eest": [
+        "03:20",
+        "07:20",
+        "11:20",
+        "15:20",
+        "19:20",
+        "23:20"
+      ],
+      "typical_max_attempts_per_fixture": 6,
+      "exact_inclusive_endpoint_max": 7,
+      "extra_requests_per_day_persistent_empty_proxy": [
+        645,
+        2115
+      ],
+      "extra_requests_proxy_formula": "(mean or peak daily empty)*(24/cadence-1) + one coverage request per added run; one page per fixture scenario",
+      "steady_state_requests_per_run_proxy": [
+        176,
+        539
+      ],
+      "current_quota_conflict": true,
+      "assessment": "Stress comparison only; highest pressure, not recommended."
+    }
+  ],
+  "estimation_limits": [
+    "Proxy ranges compare weekly average and observed busiest day; they are not confidence intervals or upper bounds.",
+    "Retry promotions, kickoff-phase distribution, new entrants, earlier empty responses and page counts are unmeasured.",
+    "Successful snapshots are terminal. Still-empty fixtures can use every remaining slot; new entrants also consume lightweight-job quota.",
+    "A full retry cycle may consume 0 to the proxy under favorable window/success assumptions; additional earlier-empty fixtures and pagination can exceed the proxy.",
+    "Inclusive boundary count n+1 needs exact T-30 and T-6 alignment; practical planning uses n."
+  ],
+  "temporary_mode_recommendation": {
+    "schedule": "A",
+    "status": "Proposal only; resolve current quota conflict before deployment",
+    "odds_only_max_requests_per_run": 450,
+    "odds_only_daily_reserve": 400,
+    "historical_daily_reserve": 900,
+    "historical_max_requests": 7000,
+    "derivation": {
+      "run_cap": "Peak 422 empty + 1 coverage = 423, rounded up to 450. Intentionally partial coverage on peak days with new entrants.",
+      "safety_floor": "Largest observed historical depletion/count gap 349, rounded up to 400; policy cushion, not a proved bound.",
+      "historical_reserve": "450 later requests + 400 safety floor + 50 guard margin = 900. Margin rounds observed 31 undershoot upward.",
+      "historical_budget_displacement": "Up to approximately 850 requests versus production reserve 50, or 800 versus branch reserve 100; header behavior and other consumers can change this."
+    },
+    "warning": "Peak steady-state A proxy is 770 requests/run: cap 450 cannot guarantee all eligible fixtures are attempted."
+  },
+  "post_backfill_recommendation": {
+    "schedule": "B",
+    "conditional_on": "Backfill confirmed complete and at least seven full days of clean shared-lock retry/quota evidence reviewed",
+    "odds_only_max_requests_per_run": 700,
+    "odds_only_daily_reserve": 400,
+    "historical_daily_reserve": null,
+    "historical_stage": "No active backfill; if restarted, re-audit. Provisional same-envelope B reserve would be 2*700+400+50=1850.",
+    "derivation": "Peak per-run B steady-state proxy ceil((1116+2*422)/3+1)=655; round up to 700 for a bounded pilot. Two later runs capped at 1400/day.",
+    "budget_check": "Largest observed pre-backfill count 2208 + two capped runs 1400 + safety 400 = 4008 < 7500. This is a scenario, not a future peak guarantee; initial odds cost shifts with cadence."
+  },
+  "recommended_reserve": {
+    "historical_temporary": 900,
+    "odds_only": 400,
+    "guard_margin": 50,
+    "status": "Proposed; not applied"
+  },
+  "recommended_max_requests": {
+    "historical": 7000,
+    "odds_only_temporary": 450,
+    "odds_only_post_backfill": 700
+  },
+  "locking_recommendation": {
+    "mechanism": "One shared advisory flock held for the full lifetime of both full pipeline and odds-only commands, including manual invocations. Acquire before any collector work.",
+    "suggested_path": "/data/projects/football_predictor/logs/api_football_collection.lock",
+    "full_pipeline": "Keep daily priority; bounded wait if an odds job is active, within the service timeout.",
+    "odds_only": "Nonblocking acquire; on contention record an explicit skipped run and exit without API calls. Avoid automatic service retries that multiply the per-run cap.",
+    "systemd": "A oneshot service prevents duplicate activation of itself; separate services are not mutually exclusive. After= alone is insufficient. Do not use Conflicts= to stop a running pipeline.",
+    "remaining_limit": "Advisory lock only coordinates participating local commands, not external account consumers; reserve is a header-based guard, not a reservation."
+  },
+  "future_odds_only_command": "manage.py collect_api_football_odds --hours-min 6 --hours-max 30 --max-requests 450 --daily-reserve 400 --request-interval 0.25",
+  "lightweight_excluded_stages": [
+    "historical backfill",
+    "normalization",
+    "injuries",
+    "predictions",
+    "recent sync"
+  ],
+  "verdict": "BACKFILL_QUOTA_CONFLICT",
+  "next_safe_step": "Review proposed A/900/450/400 and shared lock; BV-002A3 deploy BV-002A1 and only the approved lightweight timer/reserve/lock changes. No automatic deployment.",
+  "validation": {
+    "offline_tests": "python3 -m unittest tests.safe.test_bv002a2_logs -v: 2 passed",
+    "application_imports_touched": false,
+    "database_access": false,
+    "provider_requests": 0,
+    "production_changes": false,
+    "push": false,
+    "artifact_consistency": "Executed: totals, seven complete runs, cadence counts, peak load formulas and reserve arithmetic passed."
+  },
+  "issues_discovered": [
+    "2026-09-03 recent sync failed three times: missing _has_budget; request/remaining summaries absent.",
+    "2026-09-05 and 2026-09-06 predictions reached the 1000-request cap before all candidates.",
+    "2026-09-07 through 2026-09-09 normalization reported one failure each.",
+    "Production odds/history reserve 50 differs from branch 100.",
+    "Quota increases, count/header discrepancies and reserve undershoot remain unexplained."
+  ]
+}
