@@ -23,12 +23,37 @@ CURSOR_KEY = (
 )
 
 
+def historical_archive_progress(cursor):
+    total = max(
+        (cursor.end_date - cursor.start_date).days + 1,
+        0,
+    )
+
+    if cursor.phase == ApiFootballHistoricalCursor.Phase.COMPLETE:
+        return total, total, 0, 100.0
+
+    completed = min(max(cursor.dates_completed, 0), total)
+    remaining = max(total - completed, 0)
+    percent = (completed / total * 100.0) if total else 100.0
+
+    return total, completed, remaining, percent
+
+
 def build_api_football_report(status="success", error=""):
     cursor = (
         ApiFootballHistoricalCursor.objects
         .get(
             key=CURSOR_KEY
         )
+    )
+
+    (
+        total_archive_days,
+        completed_archive_days,
+        days_remaining,
+        progress_percent,
+    ) = historical_archive_progress(
+        cursor
     )
 
     api_links = (
@@ -216,18 +241,17 @@ def build_api_football_report(status="success", error=""):
         "",
         header,
         "",
+        f"📅 Historical cursor: {cursor.next_date}",
+        f"Archive start: {cursor.start_date}",
+        f"Archive end: {cursor.end_date}",
+        f"Phase: {cursor.phase}",
         (
-            "📅 Historical cursor: "
-            f"{cursor.next_date}"
+            "Archive days: "
+            f"{completed_archive_days:,} / "
+            f"{total_archive_days:,}"
         ),
-        (
-            "Phase: "
-            f"{cursor.phase}"
-        ),
-        (
-            "Dates completed: "
-            f"{cursor.dates_completed:,}"
-        ),
+        f"Progress: {progress_percent:.1f}%",
+        f"⏳ Days remaining: {days_remaining:,}",
         "",
         (
             "🔎 Fixtures discovered: "
