@@ -10,12 +10,9 @@ from django.core.management.base import (
     CommandError,
 )
 
-from data_collector.api_football.client import (
-    ApiFootballClient,
-)
-
 from data_collector.api_football.global_collector import (
     GlobalApiFootballCollector,
+    HistoricalBackfillPaused,
 )
 
 from data_collector.models import (
@@ -42,26 +39,13 @@ def parse_iso_date(
 
 
 def discover_archive_start(
-    request_interval,
+    collector,
 ):
-
-    client = ApiFootballClient(
-        min_request_interval=(
-            request_interval
-        )
+    data = collector._request(
+        "leagues",
+        {},
+        use_cache=False,
     )
-
-    try:
-
-        data = client.get(
-            "leagues",
-            {},
-            use_cache=False,
-        )
-
-    finally:
-
-        client.close()
 
     rows = (
         data.get("response")
@@ -167,6 +151,12 @@ class Command(BaseCommand):
         )
 
         parser.add_argument(
+            "--daily-reserve",
+            type=int,
+            default=100,
+        )
+
+        parser.add_argument(
             "--start-date",
             default="auto",
             help=(
@@ -212,6 +202,12 @@ class Command(BaseCommand):
             ]
         )
 
+        daily_reserve = (
+            options[
+                "daily_reserve"
+            ]
+        )
+
         cursor_key = (
             options[
                 "cursor_key"
@@ -230,6 +226,13 @@ class Command(BaseCommand):
             raise CommandError(
                 "--request-interval "
                 "must be > 0"
+            )
+
+        if daily_reserve < 0:
+
+            raise CommandError(
+                "--daily-reserve must "
+                "be >= 0"
             )
 
         if (
@@ -257,6 +260,8 @@ class Command(BaseCommand):
             )
             .first()
         )
+
+        collector = None
 
         if cursor is None:
 
@@ -302,20 +307,55 @@ class Command(BaseCommand):
                 "auto"
             ):
 
+                collector = (
+                    GlobalApiFootballCollector(
+                        cursor=None,
+
+                        max_requests=(
+                            max_requests
+                        ),
+
+                        request_interval=(
+                            interval
+                        ),
+
+                        daily_reserve=(
+                            daily_reserve
+                        ),
+
+                        logger=(
+                            self.stdout.write
+                        ),
+                    )
+                )
+
                 self.stdout.write(
                     "Discovering earliest "
                     "archive date from "
                     "/leagues..."
                 )
 
-                (
-                    start_date,
-                    metadata,
-                ) = discover_archive_start(
-                    request_interval=(
-                        interval
+                try:
+
+                    (
+                        start_date,
+                        metadata,
+                    ) = discover_archive_start(
+                        collector=collector,
                     )
-                )
+
+                except HistoricalBackfillPaused:
+
+                    self._write_quota_result(
+                        collector
+                    )
+                    collector.client.close()
+                    return
+
+                except Exception:
+
+                    collector.client.close()
+                    raise
 
                 self.stdout.write(
                     self.style.SUCCESS(
@@ -348,32 +388,43 @@ class Command(BaseCommand):
                 end_date
             ):
 
+                if collector is not None:
+                    collector.client.close()
+
                 raise CommandError(
                     "start_date is after "
                     "end_date"
                 )
 
-            cursor = (
-                ApiFootballHistoricalCursor.objects.create(
-                    key=cursor_key,
+            try:
 
-                    start_date=start_date,
+                cursor = (
+                    ApiFootballHistoricalCursor.objects.create(
+                        key=cursor_key,
 
-                    end_date=end_date,
+                        start_date=start_date,
 
-                    # Backwards:
-                    # freshest historical data first.
-                    next_date=end_date,
+                        end_date=end_date,
 
-                    phase=(
-                        ApiFootballHistoricalCursor
-                        .Phase
-                        .DISCOVERY
-                    ),
+                        # Backwards:
+                        # freshest historical data first.
+                        next_date=end_date,
 
-                    metadata=metadata,
+                        phase=(
+                            ApiFootballHistoricalCursor
+                            .Phase
+                            .DISCOVERY
+                        ),
+
+                        metadata=metadata,
+                    )
                 )
-            )
+
+            except Exception:
+
+                if collector is not None:
+                    collector.client.close()
+                raise
 
         self.stdout.write("")
         self.stdout.write(
@@ -417,6 +468,11 @@ class Command(BaseCommand):
         )
 
         self.stdout.write(
+            f"Daily reserve: "
+            f"{daily_reserve}"
+        )
+
+        self.stdout.write(
             f"Interval:     "
             f"{interval:.3f}s"
         )
@@ -425,23 +481,36 @@ class Command(BaseCommand):
             "=" * 100
         )
 
-        collector = (
-            GlobalApiFootballCollector(
-                cursor=cursor,
+        if collector is None:
 
-                max_requests=(
-                    max_requests
-                ),
+            collector = (
+                GlobalApiFootballCollector(
+                    cursor=cursor,
 
-                request_interval=(
-                    interval
-                ),
+                    max_requests=(
+                        max_requests
+                    ),
 
-                logger=(
-                    self.stdout.write
-                ),
+                    request_interval=(
+                        interval
+                    ),
+
+                    daily_reserve=(
+                        daily_reserve
+                    ),
+
+                    logger=(
+                        self.stdout.write
+                    ),
+                )
             )
-        )
+
+        else:
+
+            # Reuse the client that called /leagues so its
+            # request count and latest quota headers remain
+            # part of this same historical run.
+            collector.cursor = cursor
 
         result = (
             collector.run()
@@ -460,11 +529,86 @@ class Command(BaseCommand):
             "=" * 100
         )
 
+        self.stdout.write(
+            "API requests this run: "
+            f"{result['requests_this_run']}"
+        )
+
+        if (
+            result[
+                "daily_remaining"
+            ]
+            is not None
+        ):
+            self.stdout.write(
+                "Daily remaining: "
+                f"{result['daily_remaining']}"
+            )
+
+        self.stdout.write(
+            "Daily reserve: "
+            f"{result['daily_reserve']}"
+        )
+
+        self.stdout.write(
+            "Stop reason: "
+            f"{result['stop_reason']}"
+        )
+
         for key, value in (
             result.items()
         ):
+
+            if key in {
+                "requests_this_run",
+                "daily_remaining",
+                "daily_reserve",
+                "stop_reason",
+            }:
+                continue
 
             self.stdout.write(
                 f"{key:30s} "
                 f"{value}"
             )
+
+    def _write_quota_result(
+        self,
+        collector,
+    ):
+
+        self.stdout.write("")
+        self.stdout.write(
+            "=" * 100
+        )
+        self.stdout.write(
+            "RESULT"
+        )
+        self.stdout.write(
+            "=" * 100
+        )
+        self.stdout.write(
+            "API requests this run: "
+            f"{collector.client.request_count}"
+        )
+
+        remaining = getattr(
+            collector.client,
+            "daily_remaining",
+            None,
+        )
+
+        if remaining is not None:
+            self.stdout.write(
+                "Daily remaining: "
+                f"{remaining}"
+            )
+
+        self.stdout.write(
+            "Daily reserve: "
+            f"{collector.daily_reserve}"
+        )
+        self.stdout.write(
+            "Stop reason: "
+            f"{collector.stop_reason}"
+        )

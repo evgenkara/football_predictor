@@ -126,7 +126,49 @@ run_retry \
 }
 
 # ================================================================
-# 2. HISTORICAL BACKFILL
+# 3. PROSPECTIVE API-FOOTBALL INJURIES
+# ================================================================
+
+run_retry \
+    "API-FOOTBALL INJURIES" \
+    "$PYTHON" \
+    manage.py \
+    collect_api_football_injuries \
+    --hours-min 6 \
+    --hours-max 30 \
+    --max-requests 1200 \
+    --request-interval 0.25 \
+    --daily-reserve 100 \
+|| {
+    STATUS=1
+    FAILED_STAGES+=(
+        "API-FOOTBALL INJURIES"
+    )
+}
+
+# ================================================================
+# 4. PROSPECTIVE API-FOOTBALL PRE-MATCH ODDS
+# ================================================================
+
+run_retry \
+    "API-FOOTBALL PRE-MATCH ODDS" \
+    "$PYTHON" \
+    manage.py \
+    collect_api_football_odds \
+    --hours-min 6 \
+    --hours-max 30 \
+    --max-requests 1200 \
+    --request-interval 0.25 \
+    --daily-reserve 100 \
+|| {
+    STATUS=1
+    FAILED_STAGES+=(
+        "API-FOOTBALL PRE-MATCH ODDS"
+    )
+}
+
+# ================================================================
+# 5. HISTORICAL BACKFILL — final API quota consumer
 # ================================================================
 
 run_retry \
@@ -134,8 +176,9 @@ run_retry \
     "$PYTHON" \
     manage.py \
     collect_api_football_global \
-    --max-requests 6000 \
+    --max-requests 7000 \
     --request-interval 0.25 \
+    --daily-reserve 100 \
 || {
     STATUS=1
     FAILED_STAGES+=(
@@ -145,7 +188,7 @@ run_retry \
 
 
 # ================================================================
-# 3. NORMALIZATION — NO API REQUESTS
+# 6. NORMALIZATION — NO API REQUESTS
 # ================================================================
 
 run_retry \
@@ -163,7 +206,7 @@ run_retry \
 
 
 # ================================================================
-# 4. HEALTH REPORT
+# 7. HEALTH REPORT
 # ================================================================
 
 "$PYTHON" manage.py shell <<'PY'
@@ -173,6 +216,10 @@ from football.models import (
     ExternalMatchId,
     RawMatchData,
     MatchStatistics,
+)
+from predictions.models import (
+    ApiFootballInjurySnapshot,
+    ApiFootballOddsSnapshot,
 )
 
 print()
@@ -229,6 +276,41 @@ print(
         data_type="statistics",
         normalization_status="error",
     ).count()
+)
+
+print()
+print("Prospective context:")
+print(
+    "Injury snapshots:",
+    ApiFootballInjurySnapshot.objects.count(),
+)
+print(
+    "Injury available:",
+    ApiFootballInjurySnapshot.objects.filter(
+        available=True
+    ).count(),
+)
+print(
+    "Injury empty:",
+    ApiFootballInjurySnapshot.objects.filter(
+        available=False
+    ).count(),
+)
+print(
+    "Odds snapshots:",
+    ApiFootballOddsSnapshot.objects.count(),
+)
+print(
+    "Odds available:",
+    ApiFootballOddsSnapshot.objects.filter(
+        available=True
+    ).count(),
+)
+print(
+    "Odds empty:",
+    ApiFootballOddsSnapshot.objects.filter(
+        available=False
+    ).count(),
 )
 
 print("=" * 100)

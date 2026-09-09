@@ -13,6 +13,8 @@ from football.models import (
 )
 
 from predictions.models import (
+    ApiFootballInjurySnapshot,
+    ApiFootballOddsSnapshot,
     ApiFootballPredictionSnapshot,
 )
 import shutil
@@ -170,6 +172,14 @@ def build_api_football_report(status="success", error=""):
         .count()
     )
 
+    injury_total = ApiFootballInjurySnapshot.objects.count()
+    injury_available = ApiFootballInjurySnapshot.objects.filter(available=True).count()
+    injury_empty = injury_total - injury_available
+
+    odds_total = ApiFootballOddsSnapshot.objects.count()
+    odds_available = ApiFootballOddsSnapshot.objects.filter(available=True).count()
+    odds_empty = odds_total - odds_available
+
     disk = shutil.disk_usage(
         settings.BASE_DIR
     )
@@ -293,6 +303,15 @@ def build_api_football_report(status="success", error=""):
             "Empty: "
             f"{prediction_empty:,}"
         ),
+        "",
+        "Prospective context:",
+        f"Injury snapshots: {injury_total:,}",
+        f"Injury available: {injury_available:,}",
+        f"Injury empty: {injury_empty:,}",
+        "",
+        f"Odds snapshots: {odds_total:,}",
+        f"Odds available: {odds_available:,}",
+        f"Odds empty: {odds_empty:,}",
     ]
 
     if (

@@ -2,6 +2,7 @@
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from pathlib import Path
 import socket
 import subprocess
 import tempfile
@@ -184,11 +185,27 @@ class AuditTests(unittest.TestCase):
             connection.close.assert_called_once()
             connection.commit.assert_not_called()
 
+    def historical_source_audit(self):
+        # BV-001 is frozen before production odds source reconciliation.
+        # Exercise its original contract on actual milestone source in /tmp.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for relative in audit.EVIDENCE:
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(subprocess.check_output(
+                    ['git', 'show', f'9ec2789:{relative}'], cwd=audit.ROOT))
+            return audit.source_audit(root=root)
+
+    def test_current_source_requires_new_audit_after_reconciliation(self):
+        with self.assertRaisesRegex(ValueError, 'Snapshot model now present'):
+            audit.source_audit()
+
     def test_no_network_and_deterministic_json(self):
         with (patch.object(socket.socket, 'connect', side_effect=AssertionError('Network forbidden')),
               patch.object(socket, 'create_connection', side_effect=AssertionError('Network forbidden'))):
-            first = audit.source_audit()
-            self.assertEqual(audit.json_text(first), audit.json_text(audit.source_audit()))
+            first = self.historical_source_audit()
+            self.assertEqual(audit.json_text(first), audit.json_text(self.historical_source_audit()))
             self.assertTrue(all(v is None for v in first['inventory'].values()))
             self.assertEqual(first['status'], 'BLOCKED_MISSING_API_FOOTBALL_ODDS_SOURCE_AND_DATA')
             with self.assertRaises(ValueError):
@@ -200,7 +217,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(list(inspect.signature(b.latest_before_horizon).parameters), ['snapshots', 'kickoff', 'hours'])
         functions = [name for name, value in vars(b).items() if inspect.isfunction(value)]
         self.assertFalse(any(name in functions for name in ('roi', 'profit', 'expected_value', 'select_bets')))
-        safety = audit.source_audit()['safety']
+        safety = self.historical_source_audit()['safety']
         for key in ('historical_roi', 'historical_ev', 'ev_based_selection', 'profit', 'yield', 'drawdown', 'clv_calculated'):
             self.assertIs(safety[key], False)
 

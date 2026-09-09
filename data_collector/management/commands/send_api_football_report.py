@@ -1,7 +1,23 @@
 from django.core.management.base import BaseCommand
 
+from data_collector.models import ApiFootballHistoricalCursor
 from data_collector.notifications.telegram import TelegramNotifier
 from data_collector.services.telegram_reports import build_api_football_report
+
+
+def historical_archive_progress(cursor):
+    total = max(
+        (cursor.end_date - cursor.start_date).days + 1,
+        0,
+    )
+
+    if cursor.phase == ApiFootballHistoricalCursor.Phase.COMPLETE:
+        return total, total, 0, 100.0
+
+    completed = min(max(cursor.dates_completed, 0), total)
+    remaining = max(total - completed, 0)
+    percent = (completed / total * 100.0) if total else 100.0
+    return total, completed, remaining, percent
 
 
 class Command(BaseCommand):

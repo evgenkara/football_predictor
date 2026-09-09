@@ -191,18 +191,22 @@ class ReportAndStartupTests(SimpleTestCase):
                 notifier.return_value.send.assert_called_once_with("shared")
 
     def test_report_builder_preserves_counters_and_hides_error_text(self):
-        with patch.object(reports, "ApiFootballHistoricalCursor") as cursor, patch.object(reports, "ExternalMatchId") as links, patch.object(reports, "RawMatchData") as raw, patch.object(reports, "MatchStatistics") as stats, patch.object(reports, "ApiFootballPredictionSnapshot") as predictions, patch.object(reports, "connection") as connection, patch.object(reports.shutil, "disk_usage") as disk:
+        with patch.object(reports, "ApiFootballHistoricalCursor") as cursor, patch.object(reports, "ExternalMatchId") as links, patch.object(reports, "RawMatchData") as raw, patch.object(reports, "MatchStatistics") as stats, patch.object(reports, "ApiFootballPredictionSnapshot") as predictions, patch.object(reports, "ApiFootballInjurySnapshot") as injuries, patch.object(reports, "ApiFootballOddsSnapshot") as odds, patch.object(reports, "connection") as connection, patch.object(reports.shutil, "disk_usage") as disk:
             cursor.objects.get.return_value = SimpleNamespace(next_date="2020-01-01", phase="details", dates_completed=3, fixtures_discovered=4, detailed_fixtures_saved=2, last_error="secret-token")
             links.objects.filter.return_value.count.return_value = 4
             raw.objects.filter.return_value.filter.return_value.count.return_value = 2
             stats.objects.filter.return_value.count.return_value = 2
             stats.objects.filter.return_value.filter.return_value.count.return_value = 1
+            injuries.objects.count.return_value = 7
+            injuries.objects.filter.return_value.count.return_value = 3
+            odds.objects.count.return_value = 9
+            odds.objects.filter.return_value.count.return_value = 8
             predictions.objects.count.return_value = 5
             predictions.objects.filter.return_value.count.return_value = 2
             disk.return_value.free = 10 * 1024**3
             connection.cursor.return_value.__enter__.return_value.fetchone.return_value = [1024**3]
             result = reports.build_api_football_report("failure", "password=secret")
-        for text in ("FAILED", "Dates completed: 3", "Snapshots: 5", "SSD free: 10.0 GB", "PostgreSQL: 1.00 GB"):
+        for text in ("FAILED", "Dates completed: 3", "Snapshots: 5", "Injury snapshots: 7", "Injury available: 3", "Injury empty: 4", "Odds snapshots: 9", "Odds available: 8", "Odds empty: 1", "SSD free: 10.0 GB", "PostgreSQL: 1.00 GB"):
             self.assertIn(text, result)
         self.assertNotIn("secret", result)
 

@@ -65,6 +65,10 @@ STATUS_MAP = {
 }
 
 
+class HistoricalBackfillPaused(Exception):
+    """Internal signal for a normal quota pause."""
+
+
 class GlobalApiFootballCollector:
     """
     Global historical API-Football collector.
@@ -99,18 +103,30 @@ class GlobalApiFootballCollector:
         cursor=None,
         max_requests=6500,
         request_interval=0.25,
-        daily_reserve=500,
+        daily_reserve=100,
         logger=None,
+        client=None,
     ):
         self.cursor = cursor
         self.max_requests = max_requests
         self.daily_reserve = daily_reserve
 
-        self.client = ApiFootballClient(
-            min_request_interval=request_interval,
+        self.client = client or ApiFootballClient(
+            min_request_interval=(
+                request_interval
+            ),
         )
 
+        # Keep the client's retry-level guard aligned with
+        # this historical run's configured reserve. Other
+        # collectors retain their own configuration.
+        self.client.daily_reserve = daily_reserve
+
         self.logger = logger or print
+
+        self.stop_reason = None
+        self._reserve_message_logged = False
+        self._max_requests_message_logged = False
 
         self._team_cache = {}
         self._tournament_cache = {}
@@ -145,10 +161,7 @@ class GlobalApiFootballCollector:
 
         try:
 
-            while (
-                self.client.request_count
-                < self.max_requests
-            ):
+            while True:
 
                 if (
                     self.cursor.phase
@@ -174,10 +187,6 @@ class GlobalApiFootballCollector:
                     .Phase
                     .DISCOVERY
                 ):
-
-                    if not self._has_budget():
-                        break
-
                     self._discover_current_date()
 
                 if (
@@ -194,6 +203,13 @@ class GlobalApiFootballCollector:
 
                     if not completed:
                         break
+
+        except HistoricalBackfillPaused:
+
+            # Reaching either quota boundary is an expected,
+            # restartable pause. The cursor deliberately stays
+            # at the first unrequested unit of work.
+            pass
 
         except Exception as exc:
 
@@ -231,6 +247,15 @@ class GlobalApiFootballCollector:
 
             self.client.close()
 
+        if (
+            self.cursor.phase
+            ==
+            ApiFootballHistoricalCursor
+            .Phase
+            .COMPLETE
+        ):
+            self.stop_reason = "completed"
+
         return self.summary()
 
     # =====================================================
@@ -252,7 +277,7 @@ class GlobalApiFootballCollector:
             f"DISCOVERY {current_date}"
         )
 
-        data = self.client.get(
+        data = self._request(
             "fixtures",
             {
                 "date":
@@ -383,20 +408,12 @@ class GlobalApiFootballCollector:
             self.BATCH_SIZE,
         ):
 
-            if not self._has_budget():
-
-                self._log(
-                    "Request budget reached."
-                )
-
-                return False
-
             batch = pending[
                 offset:
                 offset + self.BATCH_SIZE
             ]
 
-            data = self.client.get(
+            data = self._request(
                 "fixtures",
                 {
                     "ids":
@@ -1375,12 +1392,27 @@ class GlobalApiFootballCollector:
     # HELPERS
     # =====================================================
 
-    def _has_budget(self):
+    def quota_available(self):
 
         if (
             self.client.request_count
             >= self.max_requests
         ):
+            self.stop_reason = (
+                "max_requests"
+            )
+
+            if not self._max_requests_message_logged:
+                self._log(
+                    "Maximum request cap reached: "
+                    f"requests_used="
+                    f"{self.client.request_count}, "
+                    f"max_requests="
+                    f"{self.max_requests}. "
+                    "Historical backfill paused safely."
+                )
+                self._max_requests_message_logged = True
+
             return False
 
         remaining = getattr(
@@ -1395,14 +1427,43 @@ class GlobalApiFootballCollector:
             <= self.daily_reserve
         ):
 
-            self._log(
-                "Daily API reserve reached: "
-                f"{remaining} remaining"
+            self.stop_reason = (
+                "daily_reserve"
             )
+
+            if not self._reserve_message_logged:
+                self._log(
+                    "Daily quota reserve reached: "
+                    f"remaining={remaining}, "
+                    f"reserve={self.daily_reserve}. "
+                    "Historical backfill paused safely."
+                )
+                self._reserve_message_logged = True
 
             return False
 
         return True
+
+    def _ensure_request_available(self):
+
+        if not self.quota_available():
+            raise HistoricalBackfillPaused()
+
+    def _request(
+        self,
+        endpoint,
+        params=None,
+        use_cache=False,
+    ):
+
+        return self.client.get(
+            endpoint,
+            params,
+            use_cache=use_cache,
+            before_request=(
+                self._ensure_request_available
+            ),
+        )
 
     @staticmethod
     def _canonical_status(
@@ -1475,6 +1536,20 @@ class GlobalApiFootballCollector:
 
             "requests_total":
                 self.cursor.api_requests_used,
+
+            "daily_remaining":
+                getattr(
+                    self.client,
+                    "daily_remaining",
+                    None,
+                ),
+
+            "daily_reserve":
+                self.daily_reserve,
+
+            "stop_reason":
+                self.stop_reason
+                or "completed",
 
             "dates_completed":
                 self.cursor.dates_completed,

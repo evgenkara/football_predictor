@@ -521,3 +521,188 @@ class ApiFootballPredictionSnapshot(models.Model):
             f"{self.draw_probability}/"
             f"{self.away_probability}"
         )
+
+
+class ApiFootballInjurySnapshot(models.Model):
+
+    class SnapshotLabel(models.TextChoices):
+        T24 = "T24", "T-24h"
+
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="api_football_injury_snapshots",
+    )
+
+    fixture_id = models.CharField(
+        max_length=128,
+        db_index=True,
+    )
+
+    snapshot_label = models.CharField(
+        max_length=16,
+        choices=SnapshotLabel.choices,
+        default=SnapshotLabel.T24,
+        db_index=True,
+    )
+
+    kickoff = models.DateTimeField(
+        db_index=True,
+    )
+
+    captured_at = models.DateTimeField(
+        default=timezone.now,
+        db_index=True,
+    )
+
+    hours_to_kickoff = models.FloatField()
+
+    available = models.BooleanField(
+        default=False,
+        db_index=True,
+    )
+
+    injury_count = models.PositiveIntegerField(
+        default=0,
+    )
+
+    # Full endpoint response is the only injury source of truth.
+    raw_data = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "match",
+                    "snapshot_label",
+                ],
+                name=(
+                    "unique_api_football_"
+                    "injury_match_snapshot"
+                ),
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    captured_at__lt=models.F("kickoff")
+                ),
+                name=(
+                    "api_football_injury_"
+                    "captured_before_kickoff"
+                ),
+            ),
+        ]
+
+        ordering = [
+            "-captured_at",
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.match} | "
+            f"{self.snapshot_label} | "
+            f"injuries={self.injury_count}"
+        )
+
+
+class ApiFootballOddsSnapshot(models.Model):
+
+    class SnapshotLabel(models.TextChoices):
+        T24 = "T24", "T-24h"
+
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="api_football_odds_snapshots",
+    )
+
+    fixture_id = models.CharField(
+        max_length=128,
+        db_index=True,
+    )
+
+    snapshot_label = models.CharField(
+        max_length=16,
+        choices=SnapshotLabel.choices,
+        default=SnapshotLabel.T24,
+        db_index=True,
+    )
+
+    kickoff = models.DateTimeField(
+        db_index=True,
+    )
+
+    captured_at = models.DateTimeField(
+        default=timezone.now,
+        db_index=True,
+    )
+
+    hours_to_kickoff = models.FloatField()
+
+    available = models.BooleanField(
+        default=False,
+        db_index=True,
+    )
+
+    source_updated_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    bookmaker_count = models.PositiveIntegerField(
+        default=0,
+        help_text=(
+            "Unique bookmaker IDs (or names when no ID is present) "
+            "in the complete paginated snapshot."
+        ),
+    )
+
+    bet_count = models.PositiveIntegerField(
+        default=0,
+        help_text=(
+            "Total bookmaker/bet blocks in the complete paginated "
+            "snapshot."
+        ),
+    )
+
+    # Contains every raw API page; no copy is written to RawMatchData.
+    raw_data = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "match",
+                    "snapshot_label",
+                ],
+                name=(
+                    "unique_api_football_"
+                    "odds_match_snapshot"
+                ),
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    captured_at__lt=models.F("kickoff")
+                ),
+                name=(
+                    "api_football_odds_"
+                    "captured_before_kickoff"
+                ),
+            ),
+        ]
+
+        ordering = [
+            "-captured_at",
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.match} | "
+            f"{self.snapshot_label} | "
+            f"bookmakers={self.bookmaker_count}"
+        )

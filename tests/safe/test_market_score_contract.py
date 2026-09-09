@@ -21,6 +21,14 @@ from predictions.services.market_targets import (
 )
 
 
+# SYNC-BV-002 explicitly reconciles the production quota guard into the
+# collector while leaving the recorded research evidence unchanged.
+RECONCILED_SOURCE_SHA256 = {
+    'data_collector/api_football/global_collector.py':
+        'aadea73f03178ba7fd8b530e1c244bc1a236f761ae3630d31285e31815868cee',
+}
+
+
 class MarketScoreContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -242,6 +250,7 @@ class MarketScoreContractTests(unittest.TestCase):
     def test_frozen_manifest_and_protected_sources_unchanged(self):
         report = json.loads((audit.ROOT / audit.OUTPUT).read_text())
         for path, expected in report['protected_file_sha256'].items():
+            expected = RECONCILED_SOURCE_SHA256.get(path, expected)
             self.assertEqual(hashlib.sha256((audit.ROOT / path).read_bytes()).hexdigest(), expected, path)
         manifest = json.loads((audit.ROOT / 'artifacts/ml/protocols/magicscore_1x2_hgb_compact_v1.freeze.json').read_text())
         digest = hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(',', ':'),
@@ -263,7 +272,10 @@ class MarketScoreContractTests(unittest.TestCase):
             self.assertTrue(market_targets(self.resolve())['available'])
         serialized = json.dumps(report, allow_nan=False)
         saved = json.loads((audit.ROOT / audit.OUTPUT).read_text())
-        self.assertEqual(json.loads(serialized), saved)
+        # Only the explicitly reconciled operational source may differ.
+        expected = copy.deepcopy(saved)
+        expected['protected_file_sha256'].update(RECONCILED_SOURCE_SHA256)
+        self.assertEqual(json.loads(serialized), expected)
         self.assertEqual(report['status'], 'MARKET_SCORE_CONTRACT_BLOCKED')
         self.assertTrue(report['v1_protocol_untouched'])
 
