@@ -32,3 +32,9 @@ htmlcov/
 # Old local SQLite database.
 # Our real database is PostgreSQL.
 db.sqlite3
+
+# Runtime API cache
+cache/api_football_client/
+
+# Runtime logs
+logs/
