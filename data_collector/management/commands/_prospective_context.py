@@ -93,6 +93,13 @@ class ProspectiveContextCommand(BaseCommand):
         ]
 
         if self.kind == "odds":
+            rows.extend(
+                (key.replace("_", " ").capitalize(), result.get(key, 0))
+                for key in (
+                    "retry_candidates", "retry_attempted", "retry_promoted",
+                    "retry_still_empty", "successful_existing_skipped",
+                )
+            )
             rows.extend([
                 (
                     "Bookmakers captured",
