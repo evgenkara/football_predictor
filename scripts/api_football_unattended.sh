@@ -14,6 +14,10 @@ exec >> "$LOG" 2>&1
 
 cd "$PROJECT"
 
+# Serialize quota consumers with the lightweight odds timer.
+exec 9>"$LOG_DIR/api_football_collection.lock"
+flock 9
+
 echo
 echo "===================================================================================================="
 echo "PIPELINE START: $(date --iso-8601=seconds)"
@@ -155,6 +159,7 @@ run_retry \
     "$PYTHON" \
     manage.py \
     collect_api_football_odds \
+    --run-log "$LOG_DIR/api_football_odds_runs.jsonl" \
     --hours-min 6 \
     --hours-max 30 \
     --max-requests 1200 \

@@ -1,0 +1,2 @@
+# BV-002A2: odds-only retries every two hours in the host timezone (Europe/Kyiv).
+40 */2 * * * /data/projects/football_predictor/scripts/api_football_odds_retry.sh

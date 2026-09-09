@@ -1,5 +1,6 @@
 """No live HTTP, PostgreSQL or desktop access."""
 import io
+from datetime import date
 import logging
 import os
 import signal
@@ -191,8 +192,8 @@ class ReportAndStartupTests(SimpleTestCase):
                 notifier.return_value.send.assert_called_once_with("shared")
 
     def test_report_builder_preserves_counters_and_hides_error_text(self):
-        with patch.object(reports, "ApiFootballHistoricalCursor") as cursor, patch.object(reports, "ExternalMatchId") as links, patch.object(reports, "RawMatchData") as raw, patch.object(reports, "MatchStatistics") as stats, patch.object(reports, "ApiFootballPredictionSnapshot") as predictions, patch.object(reports, "connection") as connection, patch.object(reports.shutil, "disk_usage") as disk:
-            cursor.objects.get.return_value = SimpleNamespace(next_date="2020-01-01", phase="details", dates_completed=3, fixtures_discovered=4, detailed_fixtures_saved=2, last_error="secret-token")
+        with patch.object(reports, "ApiFootballHistoricalCursor") as cursor, patch.object(reports, "ExternalMatchId") as links, patch.object(reports, "RawMatchData") as raw, patch.object(reports, "MatchStatistics") as stats, patch.object(reports, "ApiFootballPredictionSnapshot") as predictions, patch.object(reports, "connection") as connection, patch.object(reports.shutil, "disk_usage") as disk, patch("data_collector.services.odds_diagnostics.odds_metrics", return_value={"total": 10, "available": 7, "availability_pct": 70.0, "live_candidate_unavailable": 2}):
+            cursor.objects.get.return_value = SimpleNamespace(start_date=date(2019, 1, 1), end_date=date(2020, 1, 1), next_date="2020-01-01", phase="details", dates_completed=3, fixtures_discovered=4, detailed_fixtures_saved=2, last_error="secret-token")
             links.objects.filter.return_value.count.return_value = 4
             raw.objects.filter.return_value.filter.return_value.count.return_value = 2
             stats.objects.filter.return_value.count.return_value = 2
@@ -202,7 +203,7 @@ class ReportAndStartupTests(SimpleTestCase):
             disk.return_value.free = 10 * 1024**3
             connection.cursor.return_value.__enter__.return_value.fetchone.return_value = [1024**3]
             result = reports.build_api_football_report("failure", "password=secret")
-        for text in ("FAILED", "Dates completed: 3", "Snapshots: 5", "SSD free: 10.0 GB", "PostgreSQL: 1.00 GB"):
+        for text in ("FAILED", "Archive days: 3 / 366", "Odds: 7/10 available (70.0%)", "Odds awaiting retry in 6–30h: 2", "Snapshots: 5", "SSD free: 10.0 GB", "PostgreSQL: 1.00 GB"):
             self.assertIn(text, result)
         self.assertNotIn("secret", result)
 

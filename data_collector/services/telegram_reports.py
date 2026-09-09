@@ -195,6 +195,9 @@ def build_api_football_report(status="success", error=""):
         .count()
     )
 
+    from data_collector.services.odds_diagnostics import odds_metrics
+    odds = odds_metrics()
+
     disk = shutil.disk_usage(
         settings.BASE_DIR
     )
@@ -318,6 +321,14 @@ def build_api_football_report(status="success", error=""):
             f"{prediction_empty:,}"
         ),
     ]
+
+    rate = odds['availability_pct']
+    lines.extend([
+        "",
+        f"Odds: {odds['available']:,}/{odds['total']:,} available "
+        + (f"({rate:.1f}%)" if rate is not None else "(n/a)"),
+        f"Odds awaiting retry in 6–30h: {odds['live_candidate_unavailable']:,}",
+    ])
 
     if (
         cursor.last_error

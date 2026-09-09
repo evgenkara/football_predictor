@@ -15,7 +15,7 @@ from data_collector.api_football.prospective import (
     ProspectiveCollectionPaused,
     ProspectiveContextCollector,
 )
-from data_collector.management.commands.send_api_football_report import (
+from data_collector.services.telegram_reports import (
     historical_archive_progress,
 )
 from data_collector.models import ApiFootballHistoricalCursor
@@ -770,6 +770,7 @@ class ProspectiveCommandArgumentsTests(SimpleTestCase):
                     "created": 0,
                     "available": 0,
                     "empty": 0,
+                    "retry_still_empty": 0,
                     "existing_skipped": 0,
                     "coverage_skipped": 0,
                     "failed": 0,

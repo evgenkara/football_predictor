@@ -52,8 +52,12 @@ class ProspectiveContextCommand(BaseCommand):
             logger=self.stdout.write,
             error_logger=self.stderr.write,
         )
+        self._prepare_collector(collector)
         result = collector.run()
         self._write_result(result)
+
+    def _prepare_collector(self, collector):
+        pass
 
     @staticmethod
     def _validate(options):

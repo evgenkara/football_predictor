@@ -1,12 +1,50 @@
-from data_collector.management.commands._prospective_context import (
-    ProspectiveContextCommand,
-)
+import json
+from pathlib import Path
+
+from django.core.management.base import CommandError
+from django.utils import timezone
+
+from data_collector.management.commands._prospective_context import ProspectiveContextCommand
+from data_collector.services.odds_diagnostics import read_runs, known_exhausted_quota
 
 
 class Command(ProspectiveContextCommand):
-    help = (
-        "Capture prospective API-Football pre-match odds snapshots "
-        "in the operational T-24 window."
-    )
-    kind = "odds"
-    title = "API-FOOTBALL ODDS RESULT"
+    help = 'Capture prospective API-Football pre-match odds in the operational T24 window.'
+    kind = 'odds'
+    title = 'API-FOOTBALL ODDS RESULT'
+
+    def add_arguments(self, parser):
+        super().add_arguments(parser)
+        parser.add_argument('--run-log', help='Append timestamped JSONL results; retain same-day exhausted quota.')
+        parser.add_argument('--initial-daily-remaining', type=int,
+                            help='Conservative known quota ceiling for bounded verification.')
+
+    def handle(self, *args, **options):
+        self.started_at = timezone.now().isoformat()
+        self.run_log = options['run_log']
+        self.initial_remaining = options['initial_daily_remaining']
+        if self.initial_remaining is not None and self.initial_remaining < 0:
+            raise CommandError('--initial-daily-remaining must be >= 0')
+        if self.run_log:
+            path = Path(self.run_log)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            exhausted = known_exhausted_quota(read_runs(path), options['daily_reserve'])
+            if exhausted is not None:
+                self.initial_remaining = min(self.initial_remaining, exhausted) if self.initial_remaining is not None else exhausted
+            # Check writability before spending quota.
+            with path.open('a'):
+                pass
+        return super().handle(*args, **options)
+
+    def _prepare_collector(self, collector):
+        collector.client.daily_remaining = self.initial_remaining
+
+    def _write_result(self, result):
+        super()._write_result(result)
+        record = dict(result, started_at=self.started_at, finished_at=timezone.now().isoformat(),
+                      daily_remaining_before=self.initial_remaining,
+                      empty_observations=result['empty'] + result['retry_still_empty'])
+        self.stdout.write('ODDS_RUN_JSON ' + json.dumps(record, sort_keys=True))
+        if self.run_log:
+            with Path(self.run_log).open('a') as journal:
+                journal.write(json.dumps(record, sort_keys=True) + '\n')

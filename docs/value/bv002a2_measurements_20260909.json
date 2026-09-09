@@ -1,0 +1,1204 @@
+{
+  "baseline_commit": "48e74e9",
+  "initial_reconciliation": {
+    "total": 2843,
+    "live_candidate_unavailable": 17,
+    "available": 1948,
+    "unavailable": 895,
+    "availability_pct": 68.51916989096026,
+    "unavailable_passed": 845,
+    "unavailable_future_outside": 33,
+    "as_of": "2026-09-09T14:59:44.019013+00:00",
+    "historical_promotions": null,
+    "capture_hours_buckets": {
+      "6-12": {
+        "total": 521,
+        "available": 371,
+        "availability_pct": 71.20921305182341
+      },
+      "12-18": {
+        "total": 1683,
+        "available": 1107,
+        "availability_pct": 65.77540106951872
+      },
+      "18-24": {
+        "total": 538,
+        "available": 402,
+        "availability_pct": 74.72118959107807
+      },
+      "24-30": {
+        "total": 101,
+        "available": 68,
+        "availability_pct": 67.32673267326733
+      }
+    },
+    "audit": {
+      "anomalies": [
+        {
+          "id": 2755,
+          "fixture": "1558519",
+          "available": true,
+          "issues": [
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-09T18:00:00+00:00",
+          "canonical_kickoff": "2026-09-09T18:00:00+00:00"
+        },
+        {
+          "id": 2626,
+          "fixture": "1520863",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-09T00:30:00+00:00",
+          "canonical_kickoff": "2026-09-09T00:00:00+00:00"
+        },
+        {
+          "id": 2620,
+          "fixture": "1513344",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-08T23:00:00+00:00",
+          "canonical_kickoff": "2026-09-08T21:00:00+00:00"
+        },
+        {
+          "id": 2619,
+          "fixture": "1513253",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-08T23:00:00+00:00",
+          "canonical_kickoff": "2026-09-08T19:00:00+00:00"
+        },
+        {
+          "id": 2618,
+          "fixture": "1619669",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-08T22:30:00+00:00",
+          "canonical_kickoff": "2026-09-08T22:00:00+00:00"
+        },
+        {
+          "id": 2602,
+          "fixture": "1638612",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-08T18:45:00+00:00",
+          "canonical_kickoff": "2026-09-09T18:45:00+00:00"
+        },
+        {
+          "id": 2600,
+          "fixture": "1638456",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-08T18:45:00+00:00",
+          "canonical_kickoff": "2026-09-09T18:45:00+00:00"
+        },
+        {
+          "id": 2582,
+          "fixture": "1638438",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-08T18:45:00+00:00",
+          "canonical_kickoff": "2026-09-09T18:45:00+00:00"
+        },
+        {
+          "id": 2505,
+          "fixture": "1558520",
+          "available": true,
+          "issues": [
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-08T18:00:00+00:00",
+          "canonical_kickoff": "2026-09-08T18:00:00+00:00"
+        },
+        {
+          "id": 2504,
+          "fixture": "1627966",
+          "available": true,
+          "issues": [
+            "canonical_kickoff",
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-08T17:45:00+00:00",
+          "canonical_kickoff": "2026-09-08T15:45:00+00:00"
+        },
+        {
+          "id": 2429,
+          "fixture": "1603352",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-07T21:45:00+00:00",
+          "canonical_kickoff": "2026-09-08T18:00:00+00:00"
+        },
+        {
+          "id": 2383,
+          "fixture": "1603993",
+          "available": true,
+          "issues": [
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-07T17:20:00+00:00",
+          "canonical_kickoff": "2026-09-07T17:20:00+00:00"
+        },
+        {
+          "id": 2322,
+          "fixture": "1506667",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-07T15:00:00+00:00",
+          "canonical_kickoff": "2026-09-09T15:00:00+00:00"
+        },
+        {
+          "id": 2279,
+          "fixture": "1508536",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T23:00:00+00:00",
+          "canonical_kickoff": "2026-09-07T00:30:00+00:00"
+        },
+        {
+          "id": 2171,
+          "fixture": "1550955",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T18:00:00+00:00",
+          "canonical_kickoff": "2026-09-11T03:00:00+00:00"
+        },
+        {
+          "id": 2080,
+          "fixture": "1555131",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T16:00:00+00:00",
+          "canonical_kickoff": "2026-09-07T16:00:00+00:00"
+        },
+        {
+          "id": 2069,
+          "fixture": "1555133",
+          "available": true,
+          "issues": [
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T16:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T16:00:00+00:00"
+        },
+        {
+          "id": 2032,
+          "fixture": "1628488",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T15:00:00+00:00",
+          "canonical_kickoff": "2026-09-07T15:00:00+00:00"
+        },
+        {
+          "id": 1896,
+          "fixture": "1496321",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T13:30:00+00:00",
+          "canonical_kickoff": "2026-09-06T14:00:00+00:00"
+        },
+        {
+          "id": 1810,
+          "fixture": "1538692",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T12:30:00+00:00",
+          "canonical_kickoff": "2026-09-09T12:30:00+00:00"
+        },
+        {
+          "id": 1735,
+          "fixture": "1598017",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T11:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T12:00:00+00:00"
+        },
+        {
+          "id": 1647,
+          "fixture": "1555136",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T09:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T16:00:00+00:00"
+        },
+        {
+          "id": 1605,
+          "fixture": "1549769",
+          "available": true,
+          "issues": [
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T01:30:00+00:00",
+          "canonical_kickoff": "2026-09-06T01:30:00+00:00"
+        },
+        {
+          "id": 1601,
+          "fixture": "1635955",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T01:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T03:00:00+00:00"
+        },
+        {
+          "id": 1583,
+          "fixture": "1635954",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-06T00:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T01:00:00+00:00"
+        },
+        {
+          "id": 1556,
+          "fixture": "1635953",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T23:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T00:00:00+00:00"
+        },
+        {
+          "id": 1545,
+          "fixture": "1493671",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T23:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T14:45:00+00:00"
+        },
+        {
+          "id": 1540,
+          "fixture": "1635952",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T22:00:00+00:00",
+          "canonical_kickoff": "2026-09-05T23:00:00+00:00"
+        },
+        {
+          "id": 1525,
+          "fixture": "1638136",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T21:00:00+00:00",
+          "canonical_kickoff": "2026-09-05T22:00:00+00:00"
+        },
+        {
+          "id": 1498,
+          "fixture": "1600712",
+          "available": true,
+          "issues": [
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T19:30:00+00:00",
+          "canonical_kickoff": "2026-09-05T19:30:00+00:00"
+        },
+        {
+          "id": 1418,
+          "fixture": "1500086",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T18:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T18:00:00+00:00"
+        },
+        {
+          "id": 1377,
+          "fixture": "1552155",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T16:45:00+00:00",
+          "canonical_kickoff": "2026-09-08T12:00:00+00:00"
+        },
+        {
+          "id": 1328,
+          "fixture": "1571113",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T16:00:00+00:00",
+          "canonical_kickoff": "2026-09-05T17:00:00+00:00"
+        },
+        {
+          "id": 1281,
+          "fixture": "1620137",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T15:00:00+00:00",
+          "canonical_kickoff": "2026-09-05T16:00:00+00:00"
+        },
+        {
+          "id": 1276,
+          "fixture": "1620133",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T15:00:00+00:00",
+          "canonical_kickoff": "2026-09-10T15:00:00+00:00"
+        },
+        {
+          "id": 1275,
+          "fixture": "1619052",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T15:00:00+00:00",
+          "canonical_kickoff": "2026-09-11T14:00:00+00:00"
+        },
+        {
+          "id": 1183,
+          "fixture": "1636594",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T14:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T14:00:00+00:00"
+        },
+        {
+          "id": 1174,
+          "fixture": "1636585",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T14:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T14:00:00+00:00"
+        },
+        {
+          "id": 1132,
+          "fixture": "1636543",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T14:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T12:00:00+00:00"
+        },
+        {
+          "id": 1103,
+          "fixture": "1636513",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T14:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T14:00:00+00:00"
+        },
+        {
+          "id": 971,
+          "fixture": "1559151",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T14:00:00+00:00",
+          "canonical_kickoff": "2026-09-05T11:30:00+00:00"
+        },
+        {
+          "id": 936,
+          "fixture": "1543478",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T14:00:00+00:00",
+          "canonical_kickoff": "2026-09-05T14:15:00+00:00"
+        },
+        {
+          "id": 840,
+          "fixture": "1620129",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T13:00:00+00:00",
+          "canonical_kickoff": "2026-09-05T13:15:00+00:00"
+        },
+        {
+          "id": 826,
+          "fixture": "1600771",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T13:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T13:00:00+00:00"
+        },
+        {
+          "id": 668,
+          "fixture": "1607664",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T11:30:00+00:00",
+          "canonical_kickoff": "2026-09-05T11:35:00+00:00"
+        },
+        {
+          "id": 647,
+          "fixture": "1621314",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T11:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T17:30:00+00:00"
+        },
+        {
+          "id": 596,
+          "fixture": "1571111",
+          "available": true,
+          "issues": [
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T10:00:00+00:00",
+          "canonical_kickoff": "2026-09-05T10:00:00+00:00"
+        },
+        {
+          "id": 512,
+          "fixture": "1528700",
+          "available": true,
+          "issues": [
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T07:30:00+00:00",
+          "canonical_kickoff": "2026-09-05T07:30:00+00:00"
+        },
+        {
+          "id": 505,
+          "fixture": "1533777",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T05:00:00+00:00",
+          "canonical_kickoff": "2026-09-05T10:00:00+00:00"
+        },
+        {
+          "id": 503,
+          "fixture": "1637150",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-05T04:00:00+00:00",
+          "canonical_kickoff": "2026-09-06T05:00:00+00:00"
+        },
+        {
+          "id": 466,
+          "fixture": "1513332",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-04T22:30:00+00:00",
+          "canonical_kickoff": "2026-09-04T23:30:00+00:00"
+        },
+        {
+          "id": 431,
+          "fixture": "1492764",
+          "available": true,
+          "issues": [
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-04T19:00:00+00:00",
+          "canonical_kickoff": "2026-09-04T19:00:00+00:00"
+        },
+        {
+          "id": 338,
+          "fixture": "1627707",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-04T17:30:00+00:00",
+          "canonical_kickoff": "2026-09-08T13:00:00+00:00"
+        },
+        {
+          "id": 168,
+          "fixture": "1534845",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-04T13:00:00+00:00",
+          "canonical_kickoff": "2026-09-04T12:00:00+00:00"
+        },
+        {
+          "id": 167,
+          "fixture": "1534761",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-04T13:00:00+00:00",
+          "canonical_kickoff": "2026-09-04T12:00:00+00:00"
+        },
+        {
+          "id": 165,
+          "fixture": "1632336",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-04T12:00:00+00:00",
+          "canonical_kickoff": "2026-09-04T15:00:00+00:00"
+        },
+        {
+          "id": 144,
+          "fixture": "1621588",
+          "available": true,
+          "issues": [
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-04T10:30:00+00:00",
+          "canonical_kickoff": "2026-09-04T10:30:00+00:00"
+        },
+        {
+          "id": 119,
+          "fixture": "1549763",
+          "available": true,
+          "issues": [
+            "canonical_kickoff",
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-03T23:00:00+00:00",
+          "canonical_kickoff": "2026-09-03T21:00:00+00:00"
+        },
+        {
+          "id": 117,
+          "fixture": "1549621",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-03T22:30:00+00:00",
+          "canonical_kickoff": "2026-09-03T23:00:00+00:00"
+        },
+        {
+          "id": 72,
+          "fixture": "1558513",
+          "available": true,
+          "issues": [
+            "canonical_kickoff",
+            "raw_kickoff"
+          ],
+          "stored_kickoff": "2026-09-03T17:00:00+00:00",
+          "canonical_kickoff": "2026-09-03T18:00:00+00:00"
+        },
+        {
+          "id": 48,
+          "fixture": "1636881",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-03T14:30:00+00:00",
+          "canonical_kickoff": "2026-09-03T14:00:00+00:00"
+        },
+        {
+          "id": 36,
+          "fixture": "1595140",
+          "available": false,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-03T13:30:00+00:00",
+          "canonical_kickoff": "2026-09-04T13:30:00+00:00"
+        },
+        {
+          "id": 19,
+          "fixture": "1636875",
+          "available": true,
+          "issues": [
+            "canonical_kickoff"
+          ],
+          "stored_kickoff": "2026-09-03T12:00:00+00:00",
+          "canonical_kickoff": "2026-09-03T14:00:00+00:00"
+        }
+      ],
+      "duplicate_groups": {
+        "match_id": [],
+        "fixture_id": []
+      },
+      "available_distributions": {
+        "capture_date": {
+          "2026-09-02": 4,
+          "2026-09-03": 93,
+          "2026-09-04": 262,
+          "2026-09-05": 694,
+          "2026-09-06": 500,
+          "2026-09-07": 113,
+          "2026-09-08": 128,
+          "2026-09-09": 154
+        },
+        "bookmaker_count": {
+          "1": 25,
+          "2": 76,
+          "3": 184,
+          "4": 175,
+          "5": 191,
+          "6": 762,
+          "7": 52,
+          "8": 43,
+          "9": 56,
+          "10": 51,
+          "11": 66,
+          "12": 87,
+          "13": 146,
+          "14": 34
+        },
+        "bet_count": {
+          "1": 2,
+          "2": 2,
+          "5": 1,
+          "7": 2,
+          "9": 10,
+          "10": 3,
+          "15": 4,
+          "16": 1,
+          "18": 1,
+          "19": 1,
+          "20": 2,
+          "21": 2,
+          "22": 2,
+          "24": 1,
+          "26": 4,
+          "27": 1,
+          "28": 2,
+          "29": 1,
+          "30": 3,
+          "31": 3,
+          "32": 3,
+          "33": 2,
+          "34": 1,
+          "37": 2,
+          "39": 3,
+          "42": 2,
+          "43": 5,
+          "44": 5,
+          "45": 3,
+          "46": 2,
+          "47": 5,
+          "48": 5,
+          "51": 1,
+          "52": 2,
+          "53": 3,
+          "54": 2,
+          "55": 2,
+          "56": 2,
+          "57": 5,
+          "59": 1,
+          "60": 4,
+          "61": 9,
+          "62": 9,
+          "63": 2,
+          "65": 1,
+          "66": 2,
+          "67": 1,
+          "68": 2,
+          "69": 1,
+          "71": 7,
+          "72": 7,
+          "73": 11,
+          "74": 9,
+          "75": 10,
+          "76": 7,
+          "77": 9,
+          "78": 10,
+          "79": 15,
+          "80": 4,
+          "81": 6,
+          "82": 4,
+          "83": 13,
+          "84": 13,
+          "85": 5,
+          "86": 6,
+          "87": 7,
+          "88": 10,
+          "89": 7,
+          "90": 21,
+          "91": 11,
+          "92": 16,
+          "93": 5,
+          "94": 5,
+          "95": 9,
+          "96": 10,
+          "97": 12,
+          "98": 14,
+          "99": 13,
+          "100": 17,
+          "101": 15,
+          "102": 13,
+          "103": 16,
+          "104": 16,
+          "105": 13,
+          "106": 14,
+          "107": 17,
+          "108": 11,
+          "109": 13,
+          "110": 10,
+          "111": 13,
+          "112": 14,
+          "113": 11,
+          "114": 7,
+          "115": 8,
+          "116": 9,
+          "117": 14,
+          "118": 13,
+          "119": 6,
+          "120": 8,
+          "121": 5,
+          "122": 3,
+          "123": 12,
+          "124": 5,
+          "125": 13,
+          "126": 8,
+          "127": 11,
+          "128": 12,
+          "129": 11,
+          "130": 12,
+          "131": 3,
+          "132": 9,
+          "133": 9,
+          "134": 3,
+          "135": 4,
+          "136": 5,
+          "137": 6,
+          "138": 5,
+          "139": 7,
+          "140": 6,
+          "141": 4,
+          "142": 6,
+          "143": 1,
+          "144": 5,
+          "145": 4,
+          "146": 1,
+          "147": 4,
+          "148": 4,
+          "149": 8,
+          "150": 3,
+          "151": 7,
+          "152": 8,
+          "153": 10,
+          "154": 3,
+          "155": 4,
+          "156": 10,
+          "157": 6,
+          "158": 4,
+          "159": 5,
+          "160": 10,
+          "161": 15,
+          "162": 13,
+          "163": 5,
+          "164": 9,
+          "165": 14,
+          "166": 18,
+          "167": 12,
+          "168": 5,
+          "169": 5,
+          "170": 15,
+          "171": 10,
+          "172": 6,
+          "173": 7,
+          "174": 1,
+          "175": 4,
+          "176": 4,
+          "177": 3,
+          "178": 7,
+          "179": 7,
+          "180": 7,
+          "181": 8,
+          "182": 5,
+          "183": 7,
+          "184": 3,
+          "185": 13,
+          "186": 7,
+          "187": 3,
+          "188": 7,
+          "189": 3,
+          "190": 5,
+          "191": 8,
+          "192": 9,
+          "193": 8,
+          "194": 6,
+          "195": 12,
+          "196": 8,
+          "197": 8,
+          "198": 21,
+          "199": 11,
+          "200": 5,
+          "201": 3,
+          "202": 2,
+          "203": 6,
+          "204": 14,
+          "205": 7,
+          "206": 11,
+          "207": 11,
+          "208": 10,
+          "209": 8,
+          "210": 6,
+          "211": 5,
+          "212": 2,
+          "213": 3,
+          "215": 5,
+          "216": 7,
+          "217": 14,
+          "218": 4,
+          "219": 6,
+          "220": 2,
+          "221": 1,
+          "222": 4,
+          "223": 7,
+          "224": 11,
+          "225": 9,
+          "226": 3,
+          "228": 7,
+          "229": 2,
+          "230": 2,
+          "231": 4,
+          "232": 1,
+          "233": 1,
+          "234": 1,
+          "235": 2,
+          "236": 5,
+          "237": 9,
+          "238": 3,
+          "240": 8,
+          "241": 7,
+          "242": 6,
+          "244": 1,
+          "245": 2,
+          "246": 5,
+          "247": 4,
+          "248": 2,
+          "249": 6,
+          "250": 6,
+          "251": 18,
+          "252": 5,
+          "253": 4,
+          "254": 8,
+          "255": 11,
+          "256": 2,
+          "257": 3,
+          "258": 3,
+          "259": 2,
+          "260": 6,
+          "261": 9,
+          "262": 11,
+          "263": 13,
+          "264": 8,
+          "265": 3,
+          "266": 4,
+          "267": 4,
+          "268": 5,
+          "269": 2,
+          "270": 8,
+          "271": 7,
+          "272": 3,
+          "273": 3,
+          "274": 1,
+          "275": 3,
+          "276": 5,
+          "277": 3,
+          "278": 3,
+          "279": 2,
+          "280": 6,
+          "281": 2,
+          "282": 2,
+          "283": 2,
+          "284": 1,
+          "285": 1,
+          "286": 7,
+          "287": 3,
+          "288": 4,
+          "289": 5,
+          "291": 3,
+          "292": 2,
+          "293": 3,
+          "294": 5,
+          "296": 2,
+          "297": 5,
+          "298": 1,
+          "299": 7,
+          "300": 3,
+          "301": 5,
+          "302": 4,
+          "303": 4,
+          "304": 4,
+          "305": 1,
+          "306": 3,
+          "307": 1,
+          "308": 1,
+          "310": 2,
+          "311": 1,
+          "312": 5,
+          "315": 1,
+          "317": 2,
+          "318": 1,
+          "320": 1,
+          "322": 1,
+          "324": 1,
+          "325": 1,
+          "326": 2,
+          "327": 1,
+          "331": 2,
+          "332": 2,
+          "333": 2,
+          "334": 1,
+          "336": 2,
+          "337": 1,
+          "338": 1,
+          "340": 1,
+          "341": 1,
+          "343": 1,
+          "345": 1,
+          "346": 5,
+          "348": 4,
+          "350": 1,
+          "351": 1,
+          "352": 1,
+          "353": 2,
+          "358": 1,
+          "360": 1,
+          "361": 2,
+          "362": 1,
+          "363": 1,
+          "367": 1,
+          "369": 1,
+          "371": 2,
+          "375": 1,
+          "376": 3,
+          "377": 1,
+          "380": 1,
+          "381": 1,
+          "383": 3,
+          "384": 1,
+          "386": 2,
+          "396": 1,
+          "398": 1,
+          "402": 1,
+          "405": 1,
+          "407": 1,
+          "412": 1,
+          "414": 1,
+          "421": 2,
+          "423": 1,
+          "428": 2,
+          "429": 1,
+          "432": 1,
+          "433": 2,
+          "434": 3,
+          "435": 1,
+          "436": 2,
+          "437": 2,
+          "439": 1,
+          "442": 1,
+          "443": 4,
+          "445": 1,
+          "447": 2,
+          "448": 6,
+          "449": 1,
+          "450": 1,
+          "453": 2,
+          "454": 3,
+          "455": 3,
+          "456": 3,
+          "457": 1,
+          "458": 1,
+          "459": 1,
+          "460": 4,
+          "466": 1,
+          "471": 2,
+          "474": 1,
+          "475": 1,
+          "477": 1,
+          "478": 1,
+          "479": 1,
+          "480": 2,
+          "481": 1,
+          "482": 2,
+          "483": 2,
+          "485": 1,
+          "487": 1,
+          "489": 1,
+          "491": 2,
+          "493": 1,
+          "494": 1,
+          "495": 1,
+          "496": 1,
+          "505": 1,
+          "508": 3,
+          "510": 2,
+          "518": 3,
+          "522": 1,
+          "523": 1,
+          "524": 1,
+          "525": 1,
+          "532": 2,
+          "535": 1,
+          "536": 2,
+          "543": 1,
+          "546": 4,
+          "547": 1,
+          "550": 1,
+          "552": 2,
+          "556": 3,
+          "557": 1,
+          "558": 1,
+          "559": 3,
+          "562": 1,
+          "566": 1,
+          "569": 1,
+          "570": 1,
+          "571": 1,
+          "574": 1,
+          "583": 2,
+          "591": 2,
+          "592": 1,
+          "595": 2,
+          "597": 1,
+          "598": 1,
+          "599": 1,
+          "606": 1,
+          "609": 2
+        }
+      },
+      "available_hours_range": [
+        6.271427674166667,
+        29.460908470833335
+      ],
+      "available_capture_range": [
+        "2026-09-02T16:13:42.206511+00:00",
+        "2026-09-09T00:23:37.219957+00:00"
+      ]
+    }
+  },
+  "final_reconciliation": {
+    "total": 2843,
+    "live_candidate_unavailable": 16,
+    "available": 1948,
+    "unavailable": 895,
+    "availability_pct": 68.51916989096026,
+    "unavailable_passed": 849,
+    "unavailable_future_outside": 30,
+    "as_of": "2026-09-09T15:04:02.549575+00:00",
+    "historical_promotions": null,
+    "capture_hours_buckets": {
+      "6-12": {
+        "total": 521,
+        "available": 371,
+        "availability_pct": 71.20921305182341
+      },
+      "12-18": {
+        "total": 1683,
+        "available": 1107,
+        "availability_pct": 65.77540106951872
+      },
+      "18-24": {
+        "total": 538,
+        "available": 402,
+        "availability_pct": 74.72118959107807
+      },
+      "24-30": {
+        "total": 101,
+        "available": 68,
+        "availability_pct": 67.32673267326733
+      }
+    },
+    "observed_runs": {
+      "runs": 1,
+      "candidates": 189,
+      "created": 0,
+      "available": 0,
+      "empty_observations": 0,
+      "retry_candidates": 16,
+      "retry_attempted": 0,
+      "retry_promoted": 0,
+      "retry_still_empty": 0,
+      "successful_existing_skipped": 34,
+      "api_requests": 0
+    }
+  },
+  "final_audit_issue_counts": {
+    "raw_kickoff": 13,
+    "canonical_kickoff": 53
+  },
+  "bounded_verification": {
+    "api_requests": 0,
+    "available": 0,
+    "available_total": 1948,
+    "bet_blocks_captured": 0,
+    "bookmakers_captured": 0,
+    "candidates": 189,
+    "coverage_skipped": 0,
+    "created": 0,
+    "daily_remaining": 19,
+    "daily_remaining_before": 19,
+    "daily_reserve": 100,
+    "empty": 0,
+    "empty_observations": 0,
+    "existing_skipped": 34,
+    "failed": 0,
+    "finished_at": "2026-09-09T15:00:25.141424+00:00",
+    "retry_attempted": 0,
+    "retry_candidates": 16,
+    "retry_promoted": 0,
+    "retry_still_empty": 0,
+    "snapshots_total": 2843,
+    "started_at": "2026-09-09T15:00:25.076259+00:00",
+    "stop_reason": "daily_reserve",
+    "successful_existing_skipped": 34
+  }
+}
