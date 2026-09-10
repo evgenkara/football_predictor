@@ -5,7 +5,7 @@ from django.core.management.base import CommandError
 from django.utils import timezone
 
 from data_collector.management.commands._prospective_context import ProspectiveContextCommand
-from data_collector.services.odds_diagnostics import read_runs, known_exhausted_quota
+from data_collector.services.odds_diagnostics import read_runs, known_exhausted_quota, exited_window_metrics
 
 
 class Command(ProspectiveContextCommand):
@@ -37,6 +37,9 @@ class Command(ProspectiveContextCommand):
         return super().handle(*args, **options)
 
     def _prepare_collector(self, collector):
+        known = collector.client.daily_remaining
+        if known is not None:
+            self.initial_remaining = min(known, self.initial_remaining) if self.initial_remaining is not None else known
         collector.client.daily_remaining = self.initial_remaining
 
     def _write_result(self, result):
@@ -44,6 +47,8 @@ class Command(ProspectiveContextCommand):
         record = dict(result, started_at=self.started_at, finished_at=timezone.now().isoformat(),
                       daily_remaining_before=self.initial_remaining,
                       empty_observations=result['empty'] + result['retry_still_empty'])
+        if self.run_log:
+            record["exited_window"] = exited_window_metrics(read_runs(self.run_log) + [record])
         self.stdout.write('ODDS_RUN_JSON ' + json.dumps(record, sort_keys=True))
         if self.run_log:
             with Path(self.run_log).open('a') as journal:

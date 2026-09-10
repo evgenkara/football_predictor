@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from data_collector.api_football.quota import QuotaPaused
+
 from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -200,6 +202,9 @@ class GlobalApiFootballCollector:
 
                     if not completed:
                         break
+
+        except QuotaPaused as exc:
+            self.stop_reason = exc.reason
 
         except HistoricalBackfillPaused:
 

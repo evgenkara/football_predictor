@@ -1,0 +1,96 @@
+"""Local daily arbitration for scheduled consumers; debit before transport.
+
+The shell owns the long collection lock. A separate short ledger lock makes
+charges atomic even for overlapping clients. Lost responses are never refunded.
+"""
+import fcntl
+import json
+import os
+from contextlib import contextmanager
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+
+class QuotaPaused(Exception):
+    def __init__(self, reason, remaining=None):
+        self.reason = reason
+        self.remaining = remaining
+        super().__init__(reason)
+
+
+class DailyQuota:
+    def __init__(self, path, consumer, limits):
+        self.path = Path(path)
+        self.consumer = consumer
+        self.limits = limits
+        if consumer not in limits or any(type(n) is not int or n < 0 for n in limits.values()):
+            raise ValueError('Invalid quota consumer/budgets')
+        if sum(limits.values()) > 7000:
+            raise ValueError('Budgets exceed 7500 minus 500 safety margin')
+
+    @classmethod
+    def from_environment(cls):
+        path = os.getenv('API_FOOTBALL_QUOTA_LEDGER')
+        if not path:
+            return None
+        return cls(path, os.environ['API_FOOTBALL_QUOTA_CONSUMER'],
+                   json.loads(os.environ['API_FOOTBALL_QUOTA_BUDGETS']))
+
+    @contextmanager
+    def state(self):
+        day = datetime.now(timezone.utc).date().isoformat()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with Path(str(self.path) + '.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            # First installation has no trustworthy remaining quota. Persist a
+            # closed day; the next UTC reset permits the normal daily allowance.
+            state = json.loads(self.path.read_text()) if self.path.exists() else {
+                'day': day, 'remaining': 0, 'used': {}}
+            if (not isinstance(state.get('used'), dict)
+                    or type(state.get('remaining')) is not int
+                    or not 0 <= state['remaining'] <= 7500
+                    or any(type(v) is not int or v < 0 for v in state['used'].values())):
+                raise ValueError('Invalid quota ledger; refusing requests')
+            if date.fromisoformat(state['day']).isoformat() != state['day']:
+                raise ValueError('Invalid quota ledger date')
+            if state['day'] > day:
+                raise ValueError('Quota ledger is in the future')
+            if state['day'] < day:
+                state = {'day': day, 'remaining': 7500, 'used': {}}
+            try:
+                yield state
+            finally:
+                temporary = Path(str(self.path) + '.tmp')
+                with temporary.open('w') as stream:
+                    json.dump(state, stream, sort_keys=True)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temporary, self.path)
+                directory = os.open(self.path.parent, os.O_DIRECTORY)
+                try:
+                    os.fsync(directory)
+                finally:
+                    os.close(directory)
+
+    def charge(self, reserve):
+        with self.state() as state:
+            used = state['used'].get(self.consumer, 0)
+            if used >= self.limits[self.consumer]:
+                raise QuotaPaused('consumer_daily_budget', state['remaining'])
+            # Unspent odds allocation is unavailable to every other consumer.
+            protected = 500
+            odds_consumers = ('odds', 'odds_retry')
+            for consumer in odds_consumers:
+                if consumer != self.consumer:
+                    protected += max(0, self.limits.get(consumer, 0) - state['used'].get(consumer, 0))
+            if state['remaining'] <= max(reserve, protected):
+                raise QuotaPaused('daily_reserve', state['remaining'])
+            state['used'][self.consumer] = used + 1
+            state['remaining'] -= 1
+            return state['day'], state['remaining']
+
+    def observe(self, day, remaining):
+        with self.state() as state:
+            if state['day'] == day and remaining is not None:
+                state['remaining'] = min(state['remaining'], max(0, remaining))
+            return state['remaining']

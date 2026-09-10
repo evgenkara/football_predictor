@@ -4,6 +4,8 @@ from datetime import (
     timezone as dt_timezone,
 )
 
+from data_collector.api_football.quota import QuotaPaused
+
 from django.core.management.base import (
     BaseCommand,
 )
@@ -203,7 +205,7 @@ class Command(BaseCommand):
                         )
                     )
 
-        except HistoricalBackfillPaused:
+        except (HistoricalBackfillPaused, QuotaPaused):
 
             # The retry-level guard can stop between
             # attempts after fresh quota headers arrive.

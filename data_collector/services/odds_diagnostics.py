@@ -117,3 +117,52 @@ def journal_totals(runs):
             'retry_attempted', 'retry_promoted', 'retry_still_empty',
             'successful_existing_skipped', 'api_requests')
     return {'runs': len(runs), **{k: sum(r.get(k, 0) for r in runs) for k in keys}}
+
+
+def backlog_metrics(evidence, stop_reason):
+    """Pending excludes terminal success and known unsupported coverage.
+
+    Unknown coverage remains pending, separately counted. Errors remain pending.
+    Before/after refer to this fixed candidate manifest, not moving clock windows.
+    """
+    pending = [e for e in evidence if e['initial_state'] != 'available' and e['coverage'] is not False]
+    after = [e for e in pending if not e.get('available', False)]
+
+    def counts(items):
+        buckets = {f'{low}-{high}': sum(low <= e['hours_to_kickoff'] < high or
+                    e['hours_to_kickoff'] == high == 30 for e in items)
+                   for low, high in ((6, 8), (8, 12), (12, 18), (18, 24), (24, 30))}
+        return dict(total=len(items), absent_pending=sum(e['initial_state'] == 'absent' and
+                    not e.get('snapshot_id') for e in items),
+                    retryable_pending=sum(e['initial_state'] == 'unavailable' or
+                    bool(e.get('snapshot_id')) for e in items), urgent_pending=buckets['6-8'],
+                    urgency_buckets=buckets)
+
+    before = [dict(e, snapshot_id=None) for e in pending]
+    return dict(total_candidates=len(evidence),
+                terminal_successful=sum(e['initial_state'] == 'available' for e in evidence),
+                coverage_skipped=sum(e['coverage'] is False for e in evidence),
+                coverage_unknown=sum(e['coverage'] is None for e in pending),
+                before=counts(before), after=counts(after),
+                attempted_this_run=sum(e['requests'] > 0 for e in evidence),
+                unattempted_max_requests=sum(e['requests'] == 0 and
+                    e['outcome'] in ('not_attempted', 'interrupted') for e in pending)
+                    if stop_reason == 'max_requests' else 0)
+
+
+def exited_window_metrics(runs, now=None):
+    """Known manifested cohort only; current DB state, not an attempt ledger."""
+    from django.utils.dateparse import parse_datetime
+    now = now or timezone.now()
+    latest = {e['match_id']: e for run in sorted(runs, key=lambda r: r['started_at'])
+              for e in run.get('candidate_evidence', [])}
+    candidates = [e for e in latest.values() if parse_datetime(e['kickoff']) < now + timedelta(hours=6)]
+    snapshots = dict(ApiFootballOddsSnapshot.objects.filter(match_id__in=[e['match_id'] for e in candidates],
+                     snapshot_label='T24').values_list('match_id', 'available'))
+    missing = [e for e in candidates if not snapshots.get(e['match_id'], False)]
+    return dict(cohort='latest recorded candidate per match; frozen kickoff; cumulative journal',
+                exited_without_success=len(missing),
+                coverage_unsupported=sum(e['coverage'] is False for e in missing),
+                absent=sum(e['match_id'] not in snapshots for e in missing),
+                unavailable=sum(e['match_id'] in snapshots for e in missing),
+                fixture_ids=[e['fixture_id'] for e in missing])

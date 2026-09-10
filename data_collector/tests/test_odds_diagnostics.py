@@ -120,13 +120,14 @@ class OddsOperationsTests(SimpleTestCase):
             (project/'.venv/bin').mkdir(parents=True)
             helper = project/'scripts/api_football_odds_retry.sh'
             helper.write_text((root/'scripts/api_football_odds_retry.sh').read_text())
+            (project/'scripts/api_football_quota_policy.sh').write_text((root/'scripts/api_football_quota_policy.sh').read_text())
             python = project/'.venv/bin/python'
             python.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > args.txt\n')
             python.chmod(0o755)
             subprocess.run(['bash', str(helper)], check=True)
             args = (project/'args.txt').read_text().splitlines()
             self.assertEqual(args[:2], ['manage.py', 'collect_api_football_odds'])
-            for option, value in [('--max-requests', '75'), ('--daily-reserve', '100'),
+            for option, value in [('--max-requests', '150'), ('--daily-reserve', '500'),
                                   ('--hours-min', '6'), ('--hours-max', '30'), ('--request-interval', '0.35')]:
                 self.assertEqual(args[args.index(option)+1], value)
             import fcntl
@@ -139,4 +140,4 @@ class OddsOperationsTests(SimpleTestCase):
                       (root/'deploy/cron/football-api-odds-retry.cron').read_text())
         daily = (root/'scripts/api_football_unattended.sh').read_text()
         self.assertLess(daily.index('flock 9'), daily.index('sync_api_football_recent'))
-        self.assertIn('--daily-reserve 900', daily)
+        self.assertIn('--daily-reserve "$PROTECTED_RESERVE"', daily)

@@ -3,6 +3,9 @@ from datetime import (
     timezone as datetime_timezone,
 )
 
+from data_collector.api_football.quota import QuotaPaused
+from data_collector.services.odds_diagnostics import backlog_metrics
+
 from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -164,7 +167,13 @@ def save_odds_observation(link, observation):
             or snapshot.kickoff != observation["kickoff"]
             or current.match.start_timestamp != observation["kickoff"]
         ):
-            raise ValueError("Odds snapshot provenance mismatch")
+            raise ValueError(
+                f"Odds snapshot provenance mismatch: match={link.match_id} "
+                f"stored_fixture={snapshot.fixture_id} current_fixture={current.external_id} "
+                f"observed_fixture={observation['fixture_id']} stored_kickoff={snapshot.kickoff.isoformat()} "
+                f"canonical_kickoff={current.match.start_timestamp.isoformat()} "
+                f"observed_kickoff={observation['kickoff'].isoformat()}"
+            )
         if observation["captured_at"] >= observation["kickoff"]:
             raise FixtureNoLongerProspective("Odds capture must precede kickoff")
 
@@ -284,6 +293,10 @@ class ProspectiveContextCollector:
                 if link.match_id not in existing_match_ids
             ]
             if self.kind == "odds":
+                # Earliest deadline first; at identical kickoff give an unobserved
+                # fixture its first chance before spending another empty retry.
+                pending.sort(key=lambda link: (link.match.start_timestamp,
+                             link.match_id in retry_ids, str(link.external_id), link.pk))
                 self.candidate_evidence = {
                     link.match_id: {
                         "match_id": link.match_id, "fixture_id": str(link.external_id),
@@ -297,6 +310,10 @@ class ProspectiveContextCollector:
                         "requests": 0, "coverage": None,
                     } for link in links
                 }
+
+            if self.kind == "odds":
+                for rank, link in enumerate(pending, 1):
+                    self.candidate_evidence[link.match_id]["priority_rank"] = rank
 
             if not pending:
                 self.stop_reason = "completed"
@@ -320,6 +337,16 @@ class ProspectiveContextCollector:
                 )
             }
 
+            if self.kind == "odds":
+                for link in pending:
+                    key = self._season_key(season_links.get(link.match.season_id))
+                    item = self.candidate_evidence[link.match_id]
+                    item["coverage"] = key in coverage if key else False
+                    if not item["coverage"]:
+                        item["outcome"] = "coverage_skipped"
+
+                self.coverage_skipped = sum(e["coverage"] is False for e in self.candidate_evidence.values())
+
             for link in pending:
                 evidence = self.candidate_evidence.get(link.match_id)
                 season_key = self._season_key(
@@ -328,7 +355,8 @@ class ProspectiveContextCollector:
                 if season_key is None or season_key not in coverage:
                     if evidence is not None:
                         evidence.update(coverage=False, outcome="coverage_skipped")
-                    self.coverage_skipped += 1
+                    if self.kind != "odds":
+                        self.coverage_skipped += 1
                     continue
                 if evidence is not None:
                     evidence["coverage"] = True
@@ -336,7 +364,9 @@ class ProspectiveContextCollector:
                 requests_before = self.client.request_count
                 try:
                     self._collect_fixture(link)
-                except ProspectiveCollectionPaused:
+                except (ProspectiveCollectionPaused, QuotaPaused) as exc:
+                    if isinstance(exc, QuotaPaused):
+                        self.stop_reason = exc.reason
                     if evidence is not None:
                         evidence["outcome"] = "interrupted"
                     break
@@ -361,8 +391,9 @@ class ProspectiveContextCollector:
             if self.stop_reason is None:
                 self.stop_reason = "completed"
 
-        except ProspectiveCollectionPaused:
-            pass
+        except (ProspectiveCollectionPaused, QuotaPaused) as exc:
+            if isinstance(exc, QuotaPaused):
+                self.stop_reason = exc.reason
         finally:
             self._active_kickoff = None
             self.client.close()
@@ -596,7 +627,8 @@ class ProspectiveContextCollector:
         model = self.config["model"]
         return {
             **({"candidate_evidence": list(self.candidate_evidence.values()),
-                "evidence_version": 1} if self.kind == "odds" else {}),
+                "evidence_version": 2,
+                "backlog": backlog_metrics(list(self.candidate_evidence.values()), self.stop_reason)} if self.kind == "odds" else {}),
             "retry_candidates": self.retry_candidates,
             "retry_attempted": self.retry_attempted,
             "retry_promoted": self.retry_promoted,

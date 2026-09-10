@@ -7,6 +7,8 @@ from pathlib import Path
 
 import requests
 
+from data_collector.api_football.quota import DailyQuota, QuotaPaused
+
 from dotenv import load_dotenv
 
 
@@ -85,7 +87,11 @@ class ApiFootballClient:
             )
         )
 
+        self.quota = DailyQuota.from_environment()
         self.daily_remaining = None
+        if self.quota is not None:
+            with self.quota.state() as state:
+                self.daily_remaining = state["remaining"]
         self.minute_remaining = None
         self.daily_limit_from_api = None
         self.minute_limit_from_api = None
@@ -363,6 +369,8 @@ class ApiFootballClient:
                 and self.daily_remaining
                 <= self.daily_reserve
             ):
+                if self.quota is not None:
+                    raise QuotaPaused("daily_reserve", self.daily_remaining)
                 raise ApiFootballError(
                     "Daily API reserve reached: "
                     f"{self.daily_remaining} "
@@ -370,6 +378,15 @@ class ApiFootballClient:
                 )
             self._wait()
 
+            quota_day = None
+            if self.quota is not None:
+                try:
+                    quota_day, self.daily_remaining = self.quota.charge(self.daily_reserve)
+                except QuotaPaused as exc:
+                    self.daily_remaining = exc.remaining
+                    raise
+
+            self.request_count += 1
             response = (
                 self.session.get(
                     url,
@@ -381,8 +398,6 @@ class ApiFootballClient:
             self._last_request_time = (
                 time.monotonic()
             )
-
-            self.request_count += 1
 
             def to_int(value):
                 try:
@@ -417,6 +432,9 @@ class ApiFootballClient:
             self._update_rate_limits(
                 response
             )
+
+            if self.quota is not None:
+                self.daily_remaining = self.quota.observe(quota_day, self.daily_remaining)
 
             # ----------------------------------------
             # RATE LIMIT

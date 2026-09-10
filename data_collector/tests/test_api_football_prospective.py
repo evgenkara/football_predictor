@@ -765,6 +765,7 @@ class ProspectiveCommandArgumentsTests(SimpleTestCase):
                 "data_collector.management.commands._prospective_context."
                 "ProspectiveContextCollector"
             ) as collector_class:
+                collector_class.return_value.client.daily_remaining = None
                 collector_class.return_value.run.return_value = {
                     "candidates": 0,
                     "created": 0,

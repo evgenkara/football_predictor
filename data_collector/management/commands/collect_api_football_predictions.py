@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from data_collector.api_football.quota import QuotaPaused
+
 from django.core.management.base import (
     BaseCommand,
 )
@@ -148,6 +150,8 @@ class Command(BaseCommand):
             )
         )
 
+        client.daily_reserve = daily_reserve
+        remaining = None
         created = 0
         available = 0
         empty = 0
@@ -555,6 +559,9 @@ class Command(BaseCommand):
                     if snapshot.available:
                         available += 1
 
+                except QuotaPaused:
+                    raise
+
                 except Exception as exc:
 
                     failed += 1
@@ -571,6 +578,10 @@ class Command(BaseCommand):
                 "daily_remaining",
                 None,
             )
+
+        except QuotaPaused as exc:
+            remaining = client.daily_remaining
+            self.stdout.write(f"Quota stop: {exc.reason}")
 
         finally:
 

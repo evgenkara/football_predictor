@@ -4,6 +4,7 @@ set -uo pipefail
 
 PROJECT="/data/projects/football_predictor"
 PYTHON="$PROJECT/.venv/bin/python"
+source "$PROJECT/scripts/api_football_quota_policy.sh" || exit 1
 
 LOG_DIR="$PROJECT/logs"
 LOG="$LOG_DIR/api_football_unattended.log"
@@ -92,6 +93,7 @@ run_retry() {
 # 1. RECENT DATA — priority
 # ================================================================
 
+export API_FOOTBALL_QUOTA_CONSUMER=recent
 run_retry \
     "RECENT SYNC" \
     "$PYTHON" \
@@ -112,6 +114,7 @@ run_retry \
 # 2. PROSPECTIVE API-FOOTBALL PREDICTIONS
 # ================================================================
 
+export API_FOOTBALL_QUOTA_CONSUMER=predictions
 run_retry \
     "API-FOOTBALL PREDICTIONS" \
     "$PYTHON" \
@@ -121,7 +124,7 @@ run_retry \
     --hours-max 30 \
     --max-requests 1000 \
     --request-interval 0.25 \
-    --daily-reserve 500 \
+    --daily-reserve "$PROTECTED_RESERVE" \
 || {
     STATUS=1
     FAILED_STAGES+=(
@@ -133,6 +136,7 @@ run_retry \
 # 3. PROSPECTIVE API-FOOTBALL INJURIES
 # ================================================================
 
+export API_FOOTBALL_QUOTA_CONSUMER=injuries
 run_retry \
     "API-FOOTBALL INJURIES" \
     "$PYTHON" \
@@ -142,7 +146,7 @@ run_retry \
     --hours-max 30 \
     --max-requests 1200 \
     --request-interval 0.25 \
-    --daily-reserve 100 \
+    --daily-reserve "$PROTECTED_RESERVE" \
 || {
     STATUS=1
     FAILED_STAGES+=(
@@ -154,6 +158,7 @@ run_retry \
 # 4. PROSPECTIVE API-FOOTBALL PRE-MATCH ODDS
 # ================================================================
 
+export API_FOOTBALL_QUOTA_CONSUMER=odds
 run_retry \
     "API-FOOTBALL PRE-MATCH ODDS" \
     "$PYTHON" \
@@ -162,9 +167,9 @@ run_retry \
     --run-log "$LOG_DIR/api_football_odds_runs.jsonl" \
     --hours-min 6 \
     --hours-max 30 \
-    --max-requests 1200 \
+    --max-requests "$ODDS_DAILY_MAX" \
     --request-interval 0.25 \
-    --daily-reserve 50 \
+    --daily-reserve "$SAFETY_RESERVE" \
 || {
     STATUS=1
     FAILED_STAGES+=(
@@ -176,14 +181,15 @@ run_retry \
 # 5. HISTORICAL BACKFILL — final API quota consumer
 # ================================================================
 
+export API_FOOTBALL_QUOTA_CONSUMER=historical
 run_retry \
     "HISTORICAL BACKFILL" \
     "$PYTHON" \
     manage.py \
     collect_api_football_global \
-    --max-requests 7000 \
+    --max-requests 2000 \
     --request-interval 0.25 \
-    --daily-reserve 900 \
+    --daily-reserve "$HISTORICAL_RESERVE" \
 || {
     STATUS=1
     FAILED_STAGES+=(
@@ -195,6 +201,9 @@ run_retry \
 # ================================================================
 # 6. NORMALIZATION — NO API REQUESTS
 # ================================================================
+
+flock -u 9
+unset API_FOOTBALL_QUOTA_CONSUMER
 
 run_retry \
     "NORMALIZATION" \
