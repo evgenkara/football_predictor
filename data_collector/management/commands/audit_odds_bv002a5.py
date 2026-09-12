@@ -2,11 +2,14 @@
 import json
 from collections import Counter, defaultdict
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
+from django.utils.dateparse import parse_datetime
 from django.db import connection, transaction
 from django.utils import timezone
 
-from data_collector.services.odds_diagnostics import read_runs, exited_window_metrics, audit_odds
+from data_collector.services.odds_diagnostics import (
+    read_runs, exited_window_metrics, audit_odds, a5_first_observation_gate, BV002A5_ACTIVATED_AT,
+)
 from predictions.models import ApiFootballOddsCollectionState
 
 
@@ -14,9 +17,14 @@ class Command(BaseCommand):
     help = __doc__
 
     def add_arguments(self, parser):
+        parser.add_argument('--a5-activated-at', default=BV002A5_ACTIVATED_AT,
+                            help='Timezone-aware first A5 deployment/collection timestamp')
         parser.add_argument('--run-log', default='logs/api_football_odds_runs.jsonl')
 
     def handle(self, *args, **options):
+        activation = parse_datetime(options['a5_activated_at'])
+        if activation is None or timezone.is_naive(activation):
+            raise CommandError('--a5-activated-at must be a timezone-aware ISO timestamp')
         runs = read_runs(options['run_log'])
         attempts = defaultdict(list)
         buckets = defaultdict(Counter)
@@ -34,7 +42,11 @@ class Command(BaseCommand):
             if connection.vendor == 'postgresql':
                 with connection.cursor() as cursor:
                     cursor.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
-            result = dict(as_of=timezone.now(), buckets=dict(buckets), attempts=dict(attempts),
+            now = timezone.now()
+            exits = exited_window_metrics(runs, now, activated_at=activation)
+            result = dict(as_of=now, buckets=dict(buckets), attempts=dict(attempts),
                 state=list(ApiFootballOddsCollectionState.objects.values()),
-                exited_window=exited_window_metrics(runs), audit=audit_odds(), bv002b_decision='NO-GO')
+                exited_window=exits, audit=audit_odds(),
+                bv002b_decision=a5_first_observation_gate(exits),
+                decision_scope='first-observation cohort gate only; production closure and integrity: docs/value/bv002a_final_closure.md')
         self.stdout.write(json.dumps(result, default=str, sort_keys=True, indent=2))

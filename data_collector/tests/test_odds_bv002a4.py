@@ -158,7 +158,8 @@ class PriorityTests(ProspectiveCollectorTestBase):
         match, link = self.make_fixture(5)
         item = dict(match_id=match.pk, fixture_id=link.external_id,
                     kickoff=match.start_timestamp.isoformat(), coverage=None)
-        runs = [dict(started_at='1', candidate_evidence=[item]), dict(started_at='2', candidate_evidence=[item])]
+        runs = [dict(started_at=(self.now-timedelta(hours=1)).isoformat(), candidate_evidence=[item]),
+                dict(started_at=self.now.isoformat(), candidate_evidence=[item])]
         result = exited_window_metrics(runs, self.now)
         self.assertEqual((result['exited_without_success'], result['absent']), (1, 1))
 

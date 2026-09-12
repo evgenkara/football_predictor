@@ -260,3 +260,66 @@ class FairnessTests(ProspectiveCollectorTestBase):
         self.assertEqual(result['retry_attempted'], 2)
         self.assertEqual(result['borrowed_first_to_retry'], 4)
         self.assertEqual(result['api_requests'], 8)
+
+    def test_cohort_gate_includes_carried_backlog_and_keeps_legacy(self):
+        from data_collector.services.odds_diagnostics import a5_first_observation_gate
+        activation = self.now-timedelta(hours=2)
+        old, link = self.make_fixture(5)
+        state = self.state(old, link)
+        state.first_seen_at = activation-timedelta(days=1)
+        state.save()
+        exits = exited_window_metrics([], self.now, activation)
+        self.assertEqual(exits['historical_without_first_observation'], 1)
+        self.assertEqual(exits['post_a5_without_first_observation'], 0)
+        self.assertEqual(a5_first_observation_gate(exits), 'NO-GO')  # No validated exits.
+        entry = dict(match_id=old.pk, fixture_id=link.external_id,
+                     kickoff=old.start_timestamp.isoformat(), coverage=True, requests=0)
+        runs = [dict(started_at=activation.isoformat(), candidate_evidence=[entry])]
+        exits = exited_window_metrics(runs, self.now, activation)
+        self.assertEqual(exits['post_a5_without_first_observation'], 1)
+        self.assertEqual(a5_first_observation_gate(exits), 'NO-GO')
+
+    def test_new_durable_selection_survives_missing_journal(self):
+        from data_collector.services.odds_diagnostics import a5_first_observation_gate
+        match, link = self.make_fixture(5)
+        state = self.state(match, link, attempt_started_at=self.now)
+        exits = exited_window_metrics([], self.now, self.now)
+        self.assertEqual(exits['cohorts']['post_a5']['exited_window_attempt_status_unknown'], 1)
+        self.assertEqual(a5_first_observation_gate(exits), 'NO-GO')
+        state.first_attempted_at = self.now
+        state.save()
+        exits = exited_window_metrics([], self.now, self.now)
+        self.assertEqual(exits['cohorts']['post_a5']['exited_window_attempted_without_snapshot'], 1)
+        self.assertEqual(a5_first_observation_gate(exits), 'NO-GO')
+
+    def test_quarantine_reclassifies_without_erasing_fixture_evidence(self):
+        from data_collector.services.odds_diagnostics import a5_first_observation_gate
+        match, link = self.make_fixture(5)
+        state = self.state(match, link)
+        before = exited_window_metrics([], self.now, self.now)
+        state.quarantined_at = self.now
+        state.quarantine_reason = 'unexplained_schedule_discrepancy'
+        state.save()
+        after = exited_window_metrics([], self.now, self.now)
+        self.assertEqual(before['historical_without_first_observation'], 1)
+        self.assertEqual(after['historical_without_first_observation'], 0)
+        self.assertEqual(after['cohorts']['post_a5']['exited_window_after_provenance_quarantine'], 1)
+        self.assertEqual(before['exit_details'][0]['fixture_id'], after['exit_details'][0]['fixture_id'])
+        self.assertEqual(a5_first_observation_gate(after), 'GO')
+
+    def test_legacy_failure_does_not_block_observed_post_a5_success(self):
+        from data_collector.services.odds_diagnostics import a5_first_observation_gate
+        activation = self.now-timedelta(hours=1)
+        match, link = self.make_fixture(5)
+        legacy = self.state(match, link)
+        legacy.first_seen_at = activation-timedelta(days=1)
+        legacy.save()
+        self.placeholder(*self.make_fixture(6))  # Exact lower boundary has not exited.
+        match, link = self.make_fixture(5)
+        self.state(match, link)
+        self.placeholder(match, link)
+        exits = exited_window_metrics([], self.now, activation)
+        self.assertEqual(exits['historical_without_first_observation'], 1)
+        self.assertEqual(exits['post_a5_without_first_observation'], 0)
+        self.assertEqual(exits['cohorts']['post_a5']['exited_total'], 1)
+        self.assertEqual(a5_first_observation_gate(exits), 'GO')

@@ -151,7 +151,10 @@ def backlog_metrics(evidence, stop_reason):
                     if stop_reason == 'max_requests' else 0)
 
 
-def exited_window_metrics(runs, now=None):
+BV002A5_ACTIVATED_AT = "2026-09-12T05:52:52.742979+00:00"
+
+
+def exited_window_metrics(runs, now=None, activated_at=None):
     """Frozen durable selections plus legacy journals; uncertain intent stays explicit."""
     from django.utils.dateparse import parse_datetime
     now = now or timezone.now()
@@ -168,29 +171,53 @@ def exited_window_metrics(runs, now=None):
                          snapshot_label='T24').values_list('match_id', 'available'))
     manifested_attempts = {e['match_id'] for r in runs for e in r.get('candidate_evidence', [])
                           if e.get('requests', 0) > 0}
+    activated_at = activated_at or parse_datetime(BV002A5_ACTIVATED_AT)
+    # Include carried backlog actually selected under A5, not just newly discovered
+    # matches. Durable new selections survive missing/crashed journal entries.
+    post_ids = {e['match_id'] for r in runs
+                if activated_at <= parse_datetime(r['started_at']) <= now
+                for e in r.get('candidate_evidence', [])}
+    post_ids.update(mid for mid, state in states.items()
+                    if activated_at <= state.first_seen_at <= now)
     categories = Counter()
+    details = []
     for mid in set(states) | {e['match_id'] for e in candidates}:
         state = states.get(mid)
         available = all_snapshots.get(mid, snapshots.get(mid))
+        category = None
         if state and state.quarantined_at:
-            categories['exited_window_after_provenance_quarantine'] += 1
+            category = 'exited_window_after_provenance_quarantine'
         elif available is True:
-            continue
+            category = 'available'
         elif available is False:
-            categories['exited_window_with_only_empty_observation'] += 1
+            category = 'exited_window_with_only_empty_observation'
         elif mid in manifested_attempts or (state and state.first_attempted_at):
-            categories['exited_window_attempted_without_snapshot'] += 1
+            category = 'exited_window_attempted_without_snapshot'
         elif state and state.attempt_started_at:
-            categories['exited_window_attempt_status_unknown'] += 1
+            category = 'exited_window_attempt_status_unknown'
         elif state and state.coverage_supported is False:
-            categories['exited_window_unsupported_without_attempt'] += 1
+            category = 'exited_window_unsupported_without_attempt'
         else:
-            categories['exited_window_without_first_observation'] += 1
+            category = 'exited_window_without_first_observation'
+        if category != 'available':
+            categories[category] += 1
+        details.append(dict(match_id=mid, fixture_id=state.fixture_id if state else latest[mid]['fixture_id'],
+                            category=category, cohort='post_a5' if mid in post_ids else 'legacy'))
     for key in ('exited_window_after_provenance_quarantine', 'exited_window_with_only_empty_observation',
                 'exited_window_without_first_observation', 'exited_window_attempted_without_snapshot',
                 'exited_window_attempt_status_unknown', 'exited_window_unsupported_without_attempt'):
         categories.setdefault(key, 0)
-    return dict(**categories, cohort='latest recorded candidate per match; frozen kickoff; cumulative journal',
+    cohorts = {}
+    for name in ('legacy', 'post_a5'):
+        selected = [d for d in details if d['cohort'] == name]
+        counts = Counter(d['category'] for d in selected)
+        cohorts[name] = dict(exited_total=len(selected), available=counts['available'],
+                            **{key: counts[key] for key in categories})
+    return dict(**categories, cohorts=cohorts, exit_details=sorted(details, key=lambda d: d['match_id']),
+                activated_at=activated_at.isoformat(),
+                historical_without_first_observation=categories['exited_window_without_first_observation'],
+                post_a5_without_first_observation=cohorts['post_a5']['exited_window_without_first_observation'],
+                cohort='latest recorded candidate per match; frozen kickoff; cumulative journal',
                 exited_without_success=len(missing),
                 coverage_unsupported=sum(e['coverage'] is False for e in missing),
                 absent=sum(e['match_id'] not in snapshots for e in missing),
@@ -205,3 +232,16 @@ def research_odds_candidates():
     """
     quarantined = ApiFootballOddsCollectionState.objects.filter(quarantined_at__isnull=False).values('match_id')
     return ApiFootballOddsSnapshot.objects.filter(available=True).exclude(match_id__in=quarantined)
+
+
+def a5_first_observation_gate(exits):
+    """Cohort starvation gate only; production/integrity sign-off remains separate.
+
+    Current classifications are not a monotonic event ledger. Keep run exports
+    and fixture-level membership to explain later evidence/reclassification.
+    Empty/quarantined/unsupported outcomes are explicit research exclusions.
+    """
+    post = exits['cohorts']['post_a5']
+    failures = ('exited_window_without_first_observation',
+                'exited_window_attempted_without_snapshot', 'exited_window_attempt_status_unknown')
+    return 'GO' if post['exited_total'] > 0 and not any(post[k] for k in failures) else 'NO-GO'

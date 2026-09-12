@@ -1,5 +1,8 @@
 # BV-002A5 — first-observation fairness, retry cooldown and provenance quarantine
 
+**Final production closure:** [BV-002A CLOSED / BV-002B GO](bv002a_final_closure.md)
+(September 12, 2026). The pending gate below is the retained pre-stress assessment.
+
 **Implemented; final production validation pending. BV-002B NO-GO.**
 Baseline `6274470`, initially clean worktree. Inspected status, last 15 commits,
 A1–A4 documents, collector/client/quota code, diagnostics, models, scheduled
