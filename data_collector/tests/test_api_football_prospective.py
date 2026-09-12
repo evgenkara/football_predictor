@@ -31,6 +31,7 @@ from football.models import (
 from predictions.models import (
     ApiFootballInjurySnapshot,
     ApiFootballOddsSnapshot,
+    ApiFootballOddsCollectionState,
 )
 
 
@@ -556,6 +557,7 @@ class OddsUnavailableRetryTests(ProspectiveCollectorTestBase):
         link, snapshot = self.placeholder()
         original = self.stored(snapshot)
         for _ in range(2):
+            ApiFootballOddsCollectionState.objects.update(last_attempt_at=self.now-timedelta(hours=8), attempt_started_at=None)
             client = FakeClient([coverage_response(odds=True), self.empty_raw])
             result = self.collect("odds", client)
             self.assertEqual(client.calls[-1], ("odds", {"fixture": link.external_id}))
@@ -636,12 +638,14 @@ class OddsUnavailableRetryTests(ProspectiveCollectorTestBase):
         original = self.stored(snapshot)
         pages = [dict(self.success(link), paging={"current": n, "total": 2}) for n in (1, 2)]
         for options, remaining in (({"max_requests": 2}, None), ({"daily_reserve": 100}, 102)):
+            ApiFootballOddsCollectionState.objects.update(last_attempt_at=self.now-timedelta(hours=8), attempt_started_at=None)
             client = (FakeClient([coverage_response(odds=True), pages[0]]) if remaining is None
                       else DecrementingQuotaFakeClient([coverage_response(odds=True), pages[0]], daily_remaining=remaining))
             result = self.collect("odds", client, **options)
             self.assertEqual(result["api_requests"], 2)
             self.assertEqual(result["retry_attempted"], 1)
             self.assertEqual(self.stored(snapshot), original)
+        ApiFootballOddsCollectionState.objects.update(last_attempt_at=self.now-timedelta(hours=8), attempt_started_at=None)
         result = self.collect("odds", FakeClient([coverage_response(odds=True), *pages]))
         snapshot.refresh_from_db()
         self.assertEqual(snapshot.raw_data["pages"], pages)

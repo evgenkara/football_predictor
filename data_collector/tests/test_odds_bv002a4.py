@@ -150,7 +150,8 @@ class PriorityTests(ProspectiveCollectorTestBase):
         match.start_timestamp += timedelta(hours=1)
         match.save(update_fields=['start_timestamp'])
         result = self.collect('odds', FakeClient([coverage_response(odds=True), {'response': []}]))
-        self.assertEqual(result['failed'], 1)
+        self.assertEqual(result['provenance_quarantined'], 1)
+        self.assertEqual(result['api_requests'], 0)
         self.assertEqual(ApiFootballOddsSnapshot.objects.values().get(pk=row.pk), original)
 
     def test_exit_metric_deduplicates_known_manifest_and_counts_absent(self):

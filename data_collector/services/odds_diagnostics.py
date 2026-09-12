@@ -8,7 +8,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from football.models import ExternalMatchId
-from predictions.models import ApiFootballOddsSnapshot
+from predictions.models import ApiFootballOddsSnapshot, ApiFootballOddsCollectionState
 
 
 def odds_metrics(now=None):
@@ -91,7 +91,8 @@ def audit_odds():
     duplicates = {}
     for field in ('match_id', 'fixture_id'):
         duplicates[field] = list(qs.order_by().values(field, 'snapshot_label').annotate(n=Count('pk')).filter(n__gt=1))
-    return {'anomalies': anomalies, 'duplicate_groups': duplicates,
+    return {'quarantine': list(ApiFootballOddsCollectionState.objects.filter(quarantined_at__isnull=False).values(
+                'match_id', 'fixture_id', 'quarantine_reason')), 'anomalies': anomalies, 'duplicate_groups': duplicates,
             'available_distributions': {k: dict(sorted(v.items())) for k, v in distributions.items()},
             'available_hours_range': [min(hours), max(hours)] if hours else None,
             'available_capture_range': [min(captures), max(captures)] if captures else None}
@@ -122,10 +123,10 @@ def journal_totals(runs):
 def backlog_metrics(evidence, stop_reason):
     """Pending excludes terminal success and known unsupported coverage.
 
-    Unknown coverage remains pending, separately counted. Errors remain pending.
+    Quarantine is excluded. Unknown coverage and ordinary errors remain pending.
     Before/after refer to this fixed candidate manifest, not moving clock windows.
     """
-    pending = [e for e in evidence if e['initial_state'] != 'available' and e['coverage'] is not False]
+    pending = [e for e in evidence if e['initial_state'] != 'available' and e['coverage'] is not False and e['outcome'] != 'quarantine']
     after = [e for e in pending if not e.get('available', False)]
 
     def counts(items):
@@ -146,12 +147,12 @@ def backlog_metrics(evidence, stop_reason):
                 before=counts(before), after=counts(after),
                 attempted_this_run=sum(e['requests'] > 0 for e in evidence),
                 unattempted_max_requests=sum(e['requests'] == 0 and
-                    e['outcome'] in ('not_attempted', 'interrupted') for e in pending)
+                    e['outcome'] in ('not_attempted', 'interrupted', 'class_budget') for e in pending)
                     if stop_reason == 'max_requests' else 0)
 
 
 def exited_window_metrics(runs, now=None):
-    """Known manifested cohort only; current DB state, not an attempt ledger."""
+    """Frozen durable selections plus legacy journals; uncertain intent stays explicit."""
     from django.utils.dateparse import parse_datetime
     now = now or timezone.now()
     latest = {e['match_id']: e for run in sorted(runs, key=lambda r: r['started_at'])
@@ -160,9 +161,47 @@ def exited_window_metrics(runs, now=None):
     snapshots = dict(ApiFootballOddsSnapshot.objects.filter(match_id__in=[e['match_id'] for e in candidates],
                      snapshot_label='T24').values_list('match_id', 'available'))
     missing = [e for e in candidates if not snapshots.get(e['match_id'], False)]
-    return dict(cohort='latest recorded candidate per match; frozen kickoff; cumulative journal',
+    states = {s.match_id: s for s in ApiFootballOddsCollectionState.objects.filter(
+        selected_kickoff__lt=now + timedelta(hours=6))}
+    # Include durable selections lost from a crashed or rotated run journal.
+    all_snapshots = dict(ApiFootballOddsSnapshot.objects.filter(match_id__in=states,
+                         snapshot_label='T24').values_list('match_id', 'available'))
+    manifested_attempts = {e['match_id'] for r in runs for e in r.get('candidate_evidence', [])
+                          if e.get('requests', 0) > 0}
+    categories = Counter()
+    for mid in set(states) | {e['match_id'] for e in candidates}:
+        state = states.get(mid)
+        available = all_snapshots.get(mid, snapshots.get(mid))
+        if state and state.quarantined_at:
+            categories['exited_window_after_provenance_quarantine'] += 1
+        elif available is True:
+            continue
+        elif available is False:
+            categories['exited_window_with_only_empty_observation'] += 1
+        elif mid in manifested_attempts or (state and state.first_attempted_at):
+            categories['exited_window_attempted_without_snapshot'] += 1
+        elif state and state.attempt_started_at:
+            categories['exited_window_attempt_status_unknown'] += 1
+        elif state and state.coverage_supported is False:
+            categories['exited_window_unsupported_without_attempt'] += 1
+        else:
+            categories['exited_window_without_first_observation'] += 1
+    for key in ('exited_window_after_provenance_quarantine', 'exited_window_with_only_empty_observation',
+                'exited_window_without_first_observation', 'exited_window_attempted_without_snapshot',
+                'exited_window_attempt_status_unknown', 'exited_window_unsupported_without_attempt'):
+        categories.setdefault(key, 0)
+    return dict(**categories, cohort='latest recorded candidate per match; frozen kickoff; cumulative journal',
                 exited_without_success=len(missing),
                 coverage_unsupported=sum(e['coverage'] is False for e in missing),
                 absent=sum(e['match_id'] not in snapshots for e in missing),
                 unavailable=sum(e['match_id'] in snapshots for e in missing),
                 fixture_ids=[e['fixture_id'] for e in missing])
+
+
+def research_odds_candidates():
+    """Quarantine exclusion boundary; callers must also apply the full raw audit.
+
+    This is not BV-002B dataset construction or a declaration of research validity.
+    """
+    quarantined = ApiFootballOddsCollectionState.objects.filter(quarantined_at__isnull=False).values('match_id')
+    return ApiFootballOddsSnapshot.objects.filter(available=True).exclude(match_id__in=quarantined)

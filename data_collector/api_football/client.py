@@ -377,6 +377,9 @@ class ApiFootballClient:
                     "requests remaining"
                 )
             self._wait()
+            # Pacing may cross the prospective boundary; recheck before debit/transport.
+            if before_request is not None:
+                before_request()
 
             quota_day = None
             if self.quota is not None:

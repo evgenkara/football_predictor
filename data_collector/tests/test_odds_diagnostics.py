@@ -66,6 +66,8 @@ class OddsDiagnosticsTests(ProspectiveCollectorTestBase):
         with TemporaryDirectory() as tmp:
             log = str(Path(tmp)/'runs.jsonl')
             for response in ({'response': []}, success, None):
+                from predictions.models import ApiFootballOddsCollectionState
+                ApiFootballOddsCollectionState.objects.update(last_attempt_at=self.now-timedelta(hours=8), attempt_started_at=None)
                 client = FakeClient([coverage_response(odds=True), response] if response else [])
                 with patch('data_collector.api_football.prospective.ApiFootballClient', return_value=client):
                     call_command('collect_api_football_odds', run_log=log, stdout=StringIO())

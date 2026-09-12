@@ -527,3 +527,19 @@ class ApiFootballOddsSnapshot(models.Model):
             f"{self.snapshot_label} | "
             f"bookmakers={self.bookmaker_count}"
         )
+
+
+class ApiFootballOddsCollectionState(models.Model):
+    """Operational T24 state; never edits the retained research observation."""
+    match = models.OneToOneField('football.Match', on_delete=models.CASCADE)
+    fixture_id = models.CharField(max_length=64)
+    selected_kickoff = models.DateTimeField()
+    first_seen_at = models.DateTimeField()
+    first_attempted_at = models.DateTimeField(null=True)
+    last_attempt_at = models.DateTimeField(null=True)
+    attempt_started_at = models.DateTimeField(null=True)
+    attempts = models.PositiveIntegerField(default=0)
+    consecutive_empty = models.PositiveIntegerField(default=0)
+    coverage_supported = models.BooleanField(null=True)
+    quarantined_at = models.DateTimeField(null=True)
+    quarantine_reason = models.TextField(blank=True)

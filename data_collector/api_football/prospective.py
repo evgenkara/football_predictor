@@ -4,6 +4,7 @@ from datetime import (
 )
 
 from data_collector.api_football.quota import QuotaPaused
+from data_collector.api_football.odds_scheduling import FairRequests, ClassBudgetPaused, retry_due
 from data_collector.services.odds_diagnostics import backlog_metrics
 
 from django.db import transaction
@@ -21,6 +22,7 @@ from football.models import (
 from predictions.models import (
     ApiFootballInjurySnapshot,
     ApiFootballOddsSnapshot,
+    ApiFootballOddsCollectionState,
 )
 
 
@@ -30,6 +32,10 @@ SNAPSHOT_LABEL = "T24"
 
 class ProspectiveCollectionPaused(Exception):
     """Internal signal for a normal quota stop."""
+
+
+class OddsProvenanceConflict(ValueError):
+    pass
 
 
 class FixtureNoLongerProspective(Exception):
@@ -147,6 +153,9 @@ def save_odds_observation(link, observation):
     Repeated empty observations leave the original placeholder untouched.
     """
     with transaction.atomic():
+        state = ApiFootballOddsCollectionState.objects.select_for_update().filter(match_id=link.match_id).first()
+        if state and state.quarantined_at:
+            raise OddsProvenanceConflict("Odds record is quarantined: " + state.quarantine_reason)
         snapshot, created = (
             ApiFootballOddsSnapshot.objects.select_for_update().get_or_create(
                 match_id=link.match_id,
@@ -160,14 +169,15 @@ def save_odds_observation(link, observation):
         # Re-read canonical provenance after the request as it may have changed.
         current = ExternalMatchId.objects.select_related("match").get(pk=link.pk)
         if (
-            current.provider != PROVIDER
+            ExternalMatchId.objects.filter(match_id=link.match_id, provider=PROVIDER).count() != 1
+            or current.provider != PROVIDER
             or current.match_id != link.match_id
             or str(current.external_id) != observation["fixture_id"]
             or snapshot.fixture_id != observation["fixture_id"]
             or snapshot.kickoff != observation["kickoff"]
             or current.match.start_timestamp != observation["kickoff"]
         ):
-            raise ValueError(
+            raise OddsProvenanceConflict(
                 f"Odds snapshot provenance mismatch: match={link.match_id} "
                 f"stored_fixture={snapshot.fixture_id} current_fixture={current.external_id} "
                 f"observed_fixture={observation['fixture_id']} stored_kickoff={snapshot.kickoff.isoformat()} "
@@ -230,8 +240,8 @@ class ProspectiveContextCollector:
 
         self.kind = kind
         self.config = self.CONFIG[kind]
-        self.hours_min = hours_min
-        self.hours_max = hours_max
+        self.hours_min = max(6, hours_min) if kind == "odds" else hours_min
+        self.hours_max = min(30, hours_max) if kind == "odds" else hours_max
         self.max_requests = max_requests
         self.daily_reserve = daily_reserve
         self.logger = logger or print
@@ -261,6 +271,12 @@ class ProspectiveContextCollector:
         self.retry_still_empty = 0
         self.successful_existing_skipped = 0
         self.candidate_evidence = {}
+        self.states = {}
+        self.scheduler = None
+        self.active_state = None
+        self.provenance_quarantined = 0
+        self.dispatch_count = 0
+        self._intent_request_count = None
 
     def run(self):
         try:
@@ -312,6 +328,45 @@ class ProspectiveContextCollector:
                 }
 
             if self.kind == "odds":
+                snapshots = {row.match_id: row for row in ApiFootballOddsSnapshot.objects.filter(
+                    match_id__in=[link.match_id for link in links], snapshot_label=SNAPSHOT_LABEL).only(
+                    "match_id", "fixture_id", "kickoff")}
+                self.states = {state.match_id: state for state in ApiFootballOddsCollectionState.objects.filter(
+                    match_id__in=[link.match_id for link in links])}
+                ApiFootballOddsCollectionState.objects.bulk_create([
+                    ApiFootballOddsCollectionState(match_id=link.match_id, fixture_id=str(link.external_id),
+                        selected_kickoff=link.match.start_timestamp, first_seen_at=self.now)
+                    for link in links if link.match_id not in self.states], ignore_conflicts=True)
+                self.states = {state.match_id: state for state in ApiFootballOddsCollectionState.objects.filter(
+                    match_id__in=[link.match_id for link in links])}
+                mapping_counts = {}
+                for link in links:
+                    mapping_counts[link.match_id] = mapping_counts.get(link.match_id, 0) + 1
+                for link in links:
+                    state = self.states[link.match_id]
+                    row = snapshots.get(link.match_id)
+                    reason = None
+                    if mapping_counts[link.match_id] != 1 or state.fixture_id != str(link.external_id) or (row and row.fixture_id != str(link.external_id)):
+                        reason = "fixture_identity_conflict"
+                    elif state.selected_kickoff != link.match.start_timestamp or (row and row.kickoff != link.match.start_timestamp):
+                        reason = "unexplained_schedule_discrepancy"
+                    if reason:
+                        self._quarantine(state, reason +
+                            f": fixture={link.external_id} selected_fixture={state.fixture_id}"
+                            f" stored_fixture={row.fixture_id if row else None}"
+                            f" selected_kickoff={state.selected_kickoff}"
+                            f" stored_kickoff={row.kickoff if row else None}"
+                            f" canonical_kickoff={link.match.start_timestamp}")
+                    item = self.candidate_evidence[link.match_id]
+                    if state.quarantined_at:
+                        item.update(outcome="quarantine", quarantine_reason=state.quarantine_reason)
+                    elif link.match_id in retry_ids and not retry_due(state, self.now, link.match.start_timestamp):
+                        item["outcome"] = "cooldown"
+                    item.update(last_attempt_at=state.last_attempt_at.isoformat() if state.last_attempt_at else None,
+                                consecutive_empty=state.consecutive_empty)
+                pending = [link for link in pending if self.candidate_evidence[link.match_id]["outcome"] not in ("quarantine", "cooldown")]
+
+            if self.kind == "odds":
                 for rank, link in enumerate(pending, 1):
                     self.candidate_evidence[link.match_id]["priority_rank"] = rank
 
@@ -328,7 +383,8 @@ class ProspectiveContextCollector:
                 self.config["coverage_key"],
             )
 
-            season_ids = {link.match.season_id for link in pending}
+            coverage_links = [link for link in links if link.match_id not in existing_match_ids]
+            season_ids = {link.match.season_id for link in coverage_links}
             season_links = {
                 row.season_id: row.external_id
                 for row in ExternalSeasonId.objects.filter(
@@ -338,15 +394,24 @@ class ProspectiveContextCollector:
             }
 
             if self.kind == "odds":
-                for link in pending:
+                for link in coverage_links:
                     key = self._season_key(season_links.get(link.match.season_id))
                     item = self.candidate_evidence[link.match_id]
                     item["coverage"] = key in coverage if key else False
-                    if not item["coverage"]:
+                    self.states[link.match_id].coverage_supported = item["coverage"]
+                    if not item["coverage"] and item["outcome"] != "quarantine":
                         item["outcome"] = "coverage_skipped"
+
+                ApiFootballOddsCollectionState.objects.bulk_update(
+                    [self.states[mid] for mid in {link.match_id for link in coverage_links}], ["coverage_supported"])
 
                 self.coverage_skipped = sum(e["coverage"] is False for e in self.candidate_evidence.values())
 
+            if self.kind == "odds":
+                pending = [link for link in pending if self.candidate_evidence[link.match_id]["coverage"]]
+                self.scheduler = FairRequests(pending, retry_ids, max(0, self.max_requests-self.client.request_count),
+                                              lambda: self.client.request_count)
+                pending = self.scheduler
             for link in pending:
                 evidence = self.candidate_evidence.get(link.match_id)
                 season_key = self._season_key(
@@ -361,9 +426,17 @@ class ProspectiveContextCollector:
                 if evidence is not None:
                     evidence["coverage"] = True
 
+                if evidence is not None:
+                    self.dispatch_count += 1
+                    evidence.setdefault("dispatch_ranks", []).append(self.dispatch_count)
+                self.active_state = self.states.get(link.match_id)
                 requests_before = self.client.request_count
                 try:
                     self._collect_fixture(link)
+                except ClassBudgetPaused:
+                    self.scheduler.queues[self.scheduler.active].appendleft(link)
+                    if evidence is not None:
+                        evidence["outcome"] = "class_budget"
                 except (ProspectiveCollectionPaused, QuotaPaused) as exc:
                     if isinstance(exc, QuotaPaused):
                         self.stop_reason = exc.reason
@@ -371,8 +444,11 @@ class ProspectiveContextCollector:
                         evidence["outcome"] = "interrupted"
                     break
                 except Exception as exc:
+                    if isinstance(exc, OddsProvenanceConflict) and self.active_state:
+                        self._quarantine(self.active_state, str(exc))
                     if evidence is not None:
-                        evidence.update(outcome="error", error_type=type(exc).__name__)
+                        evidence.update(outcome="quarantine" if isinstance(exc, OddsProvenanceConflict) else "error",
+                                        error_type=type(exc).__name__, error=str(exc))
                     self.failed += 1
                     self.error_logger(
                         f"{self.kind.capitalize()} failed "
@@ -380,8 +456,19 @@ class ProspectiveContextCollector:
                         f"{type(exc).__name__}: {exc}"
                     )
                 finally:
+                    if self.active_state and self.client.request_count > requests_before:
+                        state = self.active_state
+                        state.last_attempt_at = timezone.now()
+                        state.first_attempted_at = state.first_attempted_at or state.last_attempt_at
+                        state.attempts += 1
+                        if evidence and evidence["outcome"] in ("still_empty", "created") and not evidence.get("available"):
+                            state.consecutive_empty += 1
+                        else:
+                            state.consecutive_empty = 0
+                        state.save(update_fields=["last_attempt_at", "first_attempted_at", "attempts", "consecutive_empty"])
+                    self.active_state = None
                     if evidence is not None:
-                        evidence["requests"] = self.client.request_count - requests_before
+                        evidence["requests"] += self.client.request_count - requests_before
                     if (
                         link.match_id in retry_ids
                         and self.client.request_count > requests_before
@@ -389,7 +476,8 @@ class ProspectiveContextCollector:
                         self.retry_attempted += 1
 
             if self.stop_reason is None:
-                self.stop_reason = "completed"
+                self.stop_reason = "max_requests" if self.client.request_count >= self.max_requests and any(
+                    e["outcome"] in ("not_attempted", "class_budget") for e in self.candidate_evidence.values()) else "completed"
 
         except (ProspectiveCollectionPaused, QuotaPaused) as exc:
             if isinstance(exc, QuotaPaused):
@@ -399,6 +487,13 @@ class ProspectiveContextCollector:
             self.client.close()
 
         return self.summary()
+
+    def _quarantine(self, state, reason):
+        if not state.quarantined_at:
+            state.quarantined_at = timezone.now()
+            state.quarantine_reason = reason
+            state.save(update_fields=["quarantined_at", "quarantine_reason"])
+            self.provenance_quarantined += 1
 
     def _candidate_links(self):
         min_time = self.now + timedelta(hours=self.hours_min)
@@ -446,7 +541,7 @@ class ProspectiveContextCollector:
                 rows = self._response_rows(raw_data)
 
             captured_at = timezone.now()
-            if captured_at >= kickoff:
+            if captured_at >= kickoff or (self.kind == "odds" and captured_at > kickoff-timedelta(hours=self.hours_min)):
                 raise FixtureNoLongerProspective(
                     "Kickoff reached before snapshot could be saved"
                 )
@@ -479,12 +574,12 @@ class ProspectiveContextCollector:
                         fixture.get("id") is not None
                         and str(fixture["id"]) != common["fixture_id"]
                     ):
-                        raise ValueError("Odds response fixture identity mismatch")
+                        raise OddsProvenanceConflict(f"Odds response fixture identity mismatch: expected={common['fixture_id']} observed={fixture}")
                     if (
                         fixture.get("date") is not None
                         and parse_datetime(fixture["date"]) != kickoff
                     ):
-                        raise ValueError("Odds response kickoff mismatch")
+                        raise OddsProvenanceConflict(f"Odds response kickoff mismatch: expected={kickoff.isoformat()} observed={fixture}")
                 snapshot, outcome = save_odds_observation(link, common)
                 evidence = self.candidate_evidence.get(link.match_id)
                 if evidence is not None:
@@ -607,13 +702,18 @@ class ProspectiveContextCollector:
         if not self.quota_available():
             raise ProspectiveCollectionPaused()
 
-        if (
-            self._active_kickoff is not None
-            and timezone.now() >= self._active_kickoff
-        ):
-            raise FixtureNoLongerProspective(
-                "Kickoff reached before API request attempt"
-            )
+        if self._active_kickoff is not None:
+            now = timezone.now()
+            cutoff = self._active_kickoff - timedelta(hours=self.hours_min if self.kind == "odds" else 0)
+            if (now > cutoff if self.kind == "odds" else now >= cutoff):
+                raise FixtureNoLongerProspective("Prospective window closed before API request attempt")
+
+        if self.scheduler:
+            self.scheduler.guard()
+        if self.active_state and self._intent_request_count != self.client.request_count:
+            self._intent_request_count = self.client.request_count
+            self.active_state.attempt_started_at = timezone.now()
+            self.active_state.save(update_fields=["attempt_started_at"])
 
     def _request(self, endpoint, params):
         return self.client.get(
@@ -624,13 +724,40 @@ class ProspectiveContextCollector:
         )
 
     def summary(self):
+        if self.scheduler and self.scheduler.active is not None:
+            self.scheduler.spent[self.scheduler.active] += self.client.request_count - self.scheduler.start
+            self.scheduler.active = None
         model = self.config["model"]
+        fairness = {}
+        if self.kind == "odds":
+            items = list(self.candidate_evidence.values())
+            backlog = backlog_metrics(items, self.stop_reason)
+            for name, initial in (("first_observation", "absent"), ("retry", "unavailable")):
+                subset = [e for e in items if e["initial_state"] == initial]
+                fairness[name + "_candidates"] = len(subset)
+                fairness[name + "_attempted"] = sum(e["requests"] > 0 for e in subset)
+                fairness[name + "_deferred"] = sum(e["requests"] == 0 and e["coverage"] is not False for e in subset)
+            fairness.update(retry_skipped_cooldown=sum(e["outcome"] == "cooldown" for e in items),
+                            retry_skipped_quarantine=sum(e["outcome"] == "quarantine" and e["requests"] == 0 and e["initial_state"] == "unavailable" for e in items),
+                            quarantined_candidates=sum(e["outcome"] == "quarantine" for e in items),
+                            provenance_quarantined=self.provenance_quarantined,
+                            promoted=self.retry_promoted, still_empty=self.retry_still_empty,
+                            absent_pending_after=backlog["after"]["absent_pending"],
+                            retryable_pending_after=backlog["after"]["retryable_pending"],
+                            urgent_6_8h_after=backlog["after"]["urgent_pending"],
+                            unattempted_max_requests=backlog["unattempted_max_requests"])
+            b = self.scheduler
+            fairness.update(first_observation_budget=b.budgets[False] if b else 0,
+                            retry_budget=b.budgets[True] if b else 0,
+                            borrowed_first_to_retry=max(0, b.spent[True]-b.budgets[True]) if b else 0,
+                            borrowed_retry_to_first=max(0, b.spent[False]-b.budgets[False]) if b else 0)
         return {
+            **fairness,
             **({"candidate_evidence": list(self.candidate_evidence.values()),
-                "evidence_version": 2,
+                "evidence_version": 3,
                 "backlog": backlog_metrics(list(self.candidate_evidence.values()), self.stop_reason)} if self.kind == "odds" else {}),
             "retry_candidates": self.retry_candidates,
-            "retry_attempted": self.retry_attempted,
+            "retry_attempted": fairness.get("retry_attempted", self.retry_attempted),
             "retry_promoted": self.retry_promoted,
             "retry_still_empty": self.retry_still_empty,
             "successful_existing_skipped": self.successful_existing_skipped,
