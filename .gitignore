@@ -38,3 +38,6 @@ cache/api_football_client/
 
 # Runtime logs
 logs/
+
+# BV-002B frozen research sources/exports (compact measurements live in docs/value).
+research/output/
