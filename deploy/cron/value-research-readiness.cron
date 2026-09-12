@@ -1,0 +1,2 @@
+# BV-002B2: daily local read-only audit, 06:15 host time (Europe/Kyiv).
+15 6 * * * /bin/bash /data/projects/football_predictor/scripts/value_research_readiness.sh

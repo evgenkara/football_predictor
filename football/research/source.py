@@ -11,23 +11,29 @@ from predictions.models import ApiFootballOddsSnapshot, ApiFootballOddsCollectio
 from football.research.cohort import dt
 
 
-def extract(as_of, start=None):
+def extract(as_of, start=None, observation_start=None):
     with transaction.atomic():
         if connection.vendor == 'postgresql':
             with connection.cursor() as cursor:
                 cursor.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
         first = ApiFootballOddsSnapshot.objects.aggregate(first=Min('kickoff'))['first']
         if start is None:
-            if first is None:
+            if first is None and observation_start is None:
                 raise ValueError('No snapshots; specify --start for a coverage-only universe')
-            start = first.astimezone(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0)
+            start = (first or observation_start).astimezone(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0)
         if start >= as_of:
             raise ValueError('--start must precede --as-of')
         snapshot_ids = set(ApiFootballOddsSnapshot.objects.filter(kickoff__gte=start,kickoff__lte=as_of).values_list('match_id',flat=True))
         state_ids = set(ApiFootballOddsCollectionState.objects.filter(selected_kickoff__gte=start,selected_kickoff__lte=as_of).values_list('match_id',flat=True))
         period_ids = list(Match.objects.filter(start_timestamp__gte=start,start_timestamp__lte=as_of).values_list('pk',flat=True))
         provider_ids = set(ExternalMatchId.objects.filter(provider='api_football',match_id__in=period_ids).values_list('match_id',flat=True))
-        matches = list(Match.objects.filter(pk__in=provider_ids | snapshot_ids | state_ids)
+        observation_ids = set()
+        if observation_start is not None:
+            observation_ids.update(ApiFootballOddsSnapshot.objects.filter(
+                captured_at__gte=observation_start, captured_at__lte=as_of).values_list('match_id', flat=True))
+            observation_ids.update(ApiFootballOddsCollectionState.objects.filter(
+                first_seen_at__gte=observation_start, first_seen_at__lte=as_of).values_list('match_id', flat=True))
+        matches = list(Match.objects.filter(pk__in=provider_ids | snapshot_ids | state_ids | observation_ids)
                        .select_related('home_team','away_team','tournament','season').order_by('pk'))
         team_ids = {m.home_team_id for m in matches} | {m.away_team_id for m in matches}
         team_mappings = dict(ExternalTeamId.objects.filter(provider='api_football',team_id__in=team_ids).values_list('team_id','external_id'))
@@ -56,5 +62,8 @@ def extract(as_of, start=None):
             candidates.append(dict(match=record,fixture_ids=mappings[m.pk],snapshots=snapshots[m.pk],state=states.get(m.pk)))
         source = dict(as_of=as_of.isoformat(), start=start.isoformat(), candidates=candidates,
                       semantics='current stored DB state; as_of is an eligibility/evidence cutoff, not a historical database rewind')
+        if observation_start is not None:
+            source['observation_start'] = observation_start.isoformat()
+            source['population_extension'] = 'Also retain snapshots captured or states first selected through as_of, including future kickoffs'
         # Full precision UTC ISO datetimes, identical across database and replay paths.
         return json.loads(json.dumps(source,default=lambda x:x.isoformat() if hasattr(x,'isoformat') else DjangoJSONEncoder().default(x)))
