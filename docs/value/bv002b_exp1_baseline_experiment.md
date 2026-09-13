@@ -115,3 +115,11 @@ drift reported no changes. The full deterministic EXP1 replay also passed.
 evaluation protocol for FOOTBALL_GB_V1`, retaining logistic regression as a
 simplicity reference and keeping HISTORICAL_TEST sealed until that protocol is
 reviewed and explicitly authorizes one evaluation.
+
+> Historical-status note (September 13, 2026): EXP2 subsequently established that
+> GB_V1's implicit `early_stopping="auto"` used a randomized TRAIN-internal split,
+> contrary to this experiment's declared no-random-split contract. GB_V1 is therefore
+> `CONTRACT_INVALIDATED` for model selection. Its metrics above remain unchanged
+> historical evidence. See `bv002b_exp2_diagnostics_and_test_protocol.md` and the
+> corrected, separately versioned GB_V2 experiment in
+> `bv002b_exp1r1_corrected_baselines.md`.
