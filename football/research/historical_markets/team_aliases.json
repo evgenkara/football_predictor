@@ -1,0 +1,136 @@
+{
+  "England": {
+    "man city": {
+      "evidence": [
+        {
+          "api_fixture_id": "194274",
+          "internal_match_id": 1492054,
+          "opponent": "Sunderland",
+          "source_date": "2011-04-03",
+          "source_file": "mmz4281/1011/E0.csv",
+          "source_row": 309
+        },
+        {
+          "api_fixture_id": "194243",
+          "internal_match_id": 1491654,
+          "opponent": "Blackburn",
+          "source_date": "2011-04-25",
+          "source_file": "mmz4281/1011/E0.csv",
+          "source_row": 338
+        },
+        {
+          "api_fixture_id": "194235",
+          "internal_match_id": 1491571,
+          "opponent": "West Ham",
+          "source_date": "2011-05-01",
+          "source_file": "mmz4281/1011/E0.csv",
+          "source_row": 350
+        }
+      ],
+      "provider_name": "Manchester City",
+      "provider_team_id": "50",
+      "source_name": "Man City",
+      "supporting_matches": 104,
+      "verification": "Reviewed abbreviation plus repeated exact same-date competition/opponent identities and agreeing FT scores; post-event identity evidence only"
+    },
+    "man united": {
+      "evidence": [
+        {
+          "api_fixture_id": "194285",
+          "internal_match_id": 1492080,
+          "opponent": "West Ham",
+          "source_date": "2011-04-02",
+          "source_file": "mmz4281/1011/E0.csv",
+          "source_row": 306
+        },
+        {
+          "api_fixture_id": "194258",
+          "internal_match_id": 1491969,
+          "opponent": "Fulham",
+          "source_date": "2011-04-09",
+          "source_file": "mmz4281/1011/E0.csv",
+          "source_row": 313
+        },
+        {
+          "api_fixture_id": "194251",
+          "internal_match_id": 1491776,
+          "opponent": "Newcastle",
+          "source_date": "2011-04-19",
+          "source_file": "mmz4281/1011/E0.csv",
+          "source_row": 326
+        }
+      ],
+      "provider_name": "Manchester United",
+      "provider_team_id": "33",
+      "source_name": "Man United",
+      "supporting_matches": 106,
+      "verification": "Reviewed abbreviation plus repeated exact same-date competition/opponent identities and agreeing FT scores; post-event identity evidence only"
+    },
+    "nott m forest": {
+      "evidence": [
+        {
+          "api_fixture_id": "1208026",
+          "internal_match_id": 2870,
+          "opponent": "Bournemouth",
+          "source_date": "2024-08-17",
+          "source_file": "mmz4281/2425/E0.csv",
+          "source_row": 7
+        },
+        {
+          "api_fixture_id": "1208038",
+          "internal_match_id": 2877,
+          "opponent": "Southampton",
+          "source_date": "2024-08-24",
+          "source_file": "mmz4281/2425/E0.csv",
+          "source_row": 16
+        },
+        {
+          "api_fixture_id": "1208049",
+          "internal_match_id": 2890,
+          "opponent": "Wolves",
+          "source_date": "2024-08-31",
+          "source_file": "mmz4281/2425/E0.csv",
+          "source_row": 27
+        }
+      ],
+      "provider_name": "Nottingham Forest",
+      "provider_team_id": "65",
+      "source_name": "Nott'm Forest",
+      "supporting_matches": 64,
+      "verification": "Reviewed abbreviation plus repeated exact same-date competition/opponent identities and agreeing FT scores; post-event identity evidence only"
+    },
+    "stoke": {
+      "evidence": [
+        {
+          "api_fixture_id": "194268",
+          "internal_match_id": 1492087,
+          "opponent": "Chelsea",
+          "source_date": "2011-04-02",
+          "source_file": "mmz4281/1011/E0.csv",
+          "source_row": 304
+        },
+        {
+          "api_fixture_id": "194276",
+          "internal_match_id": 1491973,
+          "opponent": "Tottenham",
+          "source_date": "2011-04-09",
+          "source_file": "mmz4281/1011/E0.csv",
+          "source_row": 315
+        },
+        {
+          "api_fixture_id": "194240",
+          "internal_match_id": 1491720,
+          "opponent": "Aston Villa",
+          "source_date": "2011-04-23",
+          "source_file": "mmz4281/1011/E0.csv",
+          "source_row": 329
+        }
+      ],
+      "provider_name": "Stoke City",
+      "provider_team_id": "75",
+      "source_name": "Stoke",
+      "supporting_matches": 7,
+      "verification": "Reviewed abbreviation plus repeated exact same-date competition/opponent identities and agreeing FT scores; post-event identity evidence only"
+    }
+  }
+}

@@ -41,3 +41,6 @@ logs/
 
 # BV-002B frozen research sources/exports (compact measurements live in docs/value).
 research/output/
+
+# Third-party historical research sources; no redistribution through git.
+research/sources/
