@@ -171,11 +171,12 @@ class PolicyConfigurationTests(SimpleTestCase):
         result = subprocess.run(['bash', '-c',
             'PROJECT="$1"; source "$PROJECT/scripts/api_football_quota_policy.sh"; '
             'printf "%s\\n" "$API_FOOTBALL_QUOTA_BUDGETS" "$ODDS_DAILY_MAX" '
-            '"$ODDS_CYCLE_MAX" "$PROTECTED_RESERVE" "$HISTORICAL_RESERVE" "$SAFETY_RESERVE"',
+            '"$ODDS_CYCLE_MAX" "$PROTECTED_RESERVE" "$REPAIR_DAILY_MAX" "$SAFETY_RESERVE"',
             'quota-test', str(root)], check=True, capture_output=True, text=True)
         values = result.stdout.splitlines()
-        self.assertEqual(json.loads(values[0]), LIMITS)
-        self.assertEqual(values[1:], ['600', '150', '2900', '2300', '500'])
+        from data_collector.api_football.archive_policy import BUDGETS
+        self.assertEqual(json.loads(values[0]), BUDGETS)
+        self.assertEqual(values[1:], ['600', '150', '2900', '100', '500'])
 
     def test_daily_odds_cannot_use_the_retry_allocation(self):
         with TemporaryDirectory() as directory:

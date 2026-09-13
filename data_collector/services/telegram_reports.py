@@ -17,6 +17,7 @@ from predictions.models import (
 )
 import shutil
 from django.db import connection
+from data_collector.services.archive_audit import status_lines
 
 CURSOR_KEY = (
     "api_football_global_history_v1"
@@ -254,7 +255,8 @@ def build_api_football_report(status="success", error=""):
             f"{total_archive_days:,}"
         ),
         f"Progress: {progress_percent:.1f}%",
-        f"⏳ Days remaining: {days_remaining:,}",
+        *([] if cursor.phase == 'complete' else [f"⏳ Days remaining: {days_remaining:,}"]),
+        *status_lines(cursor),
         "",
         (
             "🔎 Fixtures discovered: "
@@ -385,6 +387,7 @@ def build_status():
             f"Dates completed: {cursor.dates_completed:,}",
             f"Fixtures discovered: {cursor.fixtures_discovered:,}",
             f"Detailed saved: {cursor.detailed_fixtures_saved:,}",
+            *status_lines(cursor),
         ])
     except ApiFootballHistoricalCursor.DoesNotExist:
         lines.append("Historical cursor: not initialized")

@@ -1,0 +1,1460 @@
+{
+  "archive_audit": {
+    "api_links": {
+      "rows": 1493432,
+      "unique_matches": 1493432
+    },
+    "archive_status": "CLOSED",
+    "as_of": "2026-09-13T06:48:37.223968+00:00",
+    "budget_mode": "LIVE_RESEARCH",
+    "completion_blockers": [],
+    "cursor": {
+      "api_requests_used": 83653,
+      "completed_at": "2026-09-13T00:36:27.010305+00:00",
+      "current_fixture_ids": [],
+      "dates_completed": 6658,
+      "detail_batches_completed": 76995,
+      "detailed_fixtures_saved": 1482839,
+      "end_date": "2026-08-29",
+      "fixtures_discovered": 1483845,
+      "id": 1,
+      "key": "api_football_global_history_v1",
+      "last_error": "",
+      "last_run_at": "2026-09-13T00:36:27.011800+00:00",
+      "metadata": {
+        "archive_start_source": "/leagues seasons[].start",
+        "inventory_leagues": 1242,
+        "inventory_seasons": 8691
+      },
+      "next_date": "2008-06-06",
+      "phase": "complete",
+      "start_date": "2008-06-07",
+      "started_at": "2026-08-30T10:24:36.022622+00:00",
+      "updated_at": "2026-09-13T00:36:27.011864+00:00"
+    },
+    "daily_maximums": {
+      "historical": 0,
+      "historical_repair": 100,
+      "injuries": 1200,
+      "odds": 600,
+      "odds_retry": 1800,
+      "predictions": 1000,
+      "recent": 400
+    },
+    "historical_gap_samples": [],
+    "historical_mode": "REPAIR_ONLY",
+    "normalization": {
+      "all_metrics_null_rows": 714694,
+      "missing_xg": 875090,
+      "rows": 908535,
+      "with_xg": 33445
+    },
+    "normalization_errors": [
+      {
+        "attempts": 3,
+        "away": "Borussia Neunkirchen",
+        "classification": "IDENTITY_CONFLICT",
+        "disposition": "RETAIN_ERROR_FOR_MANUAL_RECONCILIATION; no identity or statistics fabricated",
+        "error": "RuntimeError: Could not map statistics blocks to home/away teams",
+        "expected_team_ids": {
+          "away": [
+            "14642"
+          ],
+          "home": [
+            "14681"
+          ]
+        },
+        "fixture_id": 1610294,
+        "home": "Fortuna K\u00f6ln II",
+        "in_archive": false,
+        "kickoff": "2026-08-30T13:30:00+00:00",
+        "match_id": 5001,
+        "raw_id": 623599,
+        "statistics_array_lengths": [
+          0,
+          0
+        ],
+        "statistics_team_ids": [
+          "14681",
+          "28348"
+        ]
+      },
+      {
+        "attempts": 3,
+        "away": "Ayvalikgucu",
+        "classification": "IDENTITY_CONFLICT",
+        "disposition": "RETAIN_ERROR_FOR_MANUAL_RECONCILIATION; no identity or statistics fabricated",
+        "error": "RuntimeError: Could not map statistics blocks to home/away teams",
+        "expected_team_ids": {
+          "away": [
+            "13407"
+          ],
+          "home": [
+            "24604"
+          ]
+        },
+        "fixture_id": 1590683,
+        "home": "Tire 2021 FK",
+        "in_archive": false,
+        "kickoff": "2026-09-06T16:00:00+00:00",
+        "match_id": 638001,
+        "raw_id": 4815930,
+        "statistics_array_lengths": [
+          0,
+          0
+        ],
+        "statistics_team_ids": [
+          "28388",
+          "13407"
+        ]
+      },
+      {
+        "attempts": 3,
+        "away": "Galatasaray U18",
+        "classification": "IDENTITY_CONFLICT",
+        "disposition": "RETAIN_ERROR_FOR_MANUAL_RECONCILIATION; no identity or statistics fabricated",
+        "error": "RuntimeError: Could not map statistics blocks to home/away teams",
+        "expected_team_ids": {
+          "away": [
+            "23031"
+          ],
+          "home": [
+            "7997"
+          ]
+        },
+        "fixture_id": 1637317,
+        "home": "Sporting CP U19",
+        "in_archive": false,
+        "kickoff": "2026-09-09T13:00:00+00:00",
+        "match_id": 965747,
+        "raw_id": 6645330,
+        "statistics_array_lengths": [
+          0,
+          0
+        ],
+        "statistics_team_ids": [
+          "7997",
+          "7900"
+        ]
+      }
+    ],
+    "normalization_status": {
+      "empty": 582869,
+      "error": 3,
+      "success": 908535
+    },
+    "period_coverage": {
+      "after_archive": {
+        "incomplete_matches": 2025,
+        "links": 9602,
+        "missing_endpoint_blocks": 10125
+      },
+      "in_archive": {
+        "incomplete_matches": 0,
+        "links": 1483830,
+        "missing_endpoint_blocks": 0
+      }
+    },
+    "policy_version": "api-football-archive-closure-v1",
+    "post_archive_missing_fixture_by_status": [
+      {
+        "count": 5,
+        "first": "2026-08-31T00:00:00+00:00",
+        "last": "2026-09-12T18:30:00+00:00",
+        "status": "abandoned"
+      },
+      {
+        "count": 9,
+        "first": "2026-08-30T05:00:00+00:00",
+        "last": "2026-09-12T13:00:00+00:00",
+        "status": "awarded"
+      },
+      {
+        "count": 7,
+        "first": "2026-08-31T17:00:00+00:00",
+        "last": "2026-09-13T16:30:00+00:00",
+        "status": "cancelled"
+      },
+      {
+        "count": 54,
+        "first": "2026-09-01T22:30:00+00:00",
+        "last": "2026-09-13T00:00:00+00:00",
+        "status": "live"
+      },
+      {
+        "count": 105,
+        "first": "2026-08-30T00:00:00+00:00",
+        "last": "2026-09-15T18:45:00+00:00",
+        "status": "postponed"
+      },
+      {
+        "count": 1845,
+        "first": "2026-08-30T12:00:00+00:00",
+        "last": "2026-09-15T23:30:00+00:00",
+        "status": "scheduled"
+      }
+    ],
+    "provider_response_coverage": [
+      {
+        "data_type": "event",
+        "empty_response_arrays": 498075,
+        "non_array_or_missing_response": 0,
+        "stored_envelopes": 1491407
+      },
+      {
+        "data_type": "fixture",
+        "empty_response_arrays": 0,
+        "non_array_or_missing_response": 0,
+        "stored_envelopes": 1491407
+      },
+      {
+        "data_type": "lineups",
+        "empty_response_arrays": 716402,
+        "non_array_or_missing_response": 0,
+        "stored_envelopes": 1491407
+      },
+      {
+        "data_type": "players",
+        "empty_response_arrays": 1332787,
+        "non_array_or_missing_response": 0,
+        "stored_envelopes": 1491407
+      },
+      {
+        "data_type": "statistics",
+        "empty_response_arrays": 582869,
+        "non_array_or_missing_response": 0,
+        "stored_envelopes": 1491407
+      }
+    ],
+    "quota": {
+      "day": "2026-09-13",
+      "remaining": 4469,
+      "used": {
+        "historical": 1398,
+        "injuries": 43,
+        "odds": 207,
+        "odds_retry": 306,
+        "predictions": 1000,
+        "recent": 77
+      }
+    },
+    "raw_endpoint_counts": {
+      "event": 1491407,
+      "fixture": 1491407,
+      "lineups": 1491407,
+      "players": 1491407,
+      "statistics": 1491407
+    },
+    "raw_endpoints_by_period": [
+      {
+        "count": 7577,
+        "data_type": "event",
+        "period": "after_archive"
+      },
+      {
+        "count": 7577,
+        "data_type": "fixture",
+        "period": "after_archive"
+      },
+      {
+        "count": 7577,
+        "data_type": "lineups",
+        "period": "after_archive"
+      },
+      {
+        "count": 7577,
+        "data_type": "players",
+        "period": "after_archive"
+      },
+      {
+        "count": 7577,
+        "data_type": "statistics",
+        "period": "after_archive"
+      },
+      {
+        "count": 1483830,
+        "data_type": "event",
+        "period": "in_archive"
+      },
+      {
+        "count": 1483830,
+        "data_type": "fixture",
+        "period": "in_archive"
+      },
+      {
+        "count": 1483830,
+        "data_type": "lineups",
+        "period": "in_archive"
+      },
+      {
+        "count": 1483830,
+        "data_type": "players",
+        "period": "in_archive"
+      },
+      {
+        "count": 1483830,
+        "data_type": "statistics",
+        "period": "in_archive"
+      }
+    ],
+    "repair_backlog": 0,
+    "safety_reserve": 500,
+    "unallocated_capacity": 1900
+  },
+  "completion_verification": {
+    "all_null_normalized_source_check": {
+      "all_null_rows": 714694,
+      "with_any_statistic_items": 18,
+      "without_statistic_items": 714676
+    },
+    "as_of": "2026-09-13T06:54:17.618145+00:00",
+    "cursor_unchanged_after_repeated_production_stage": true,
+    "repeat_completed_stage_outputs": [
+      "Historical archive: COMPLETE\nHistorical mode: REPAIR_ONLY\nBackfill requests this run: 0\nStop reason: completed\n",
+      "Historical archive: COMPLETE\nHistorical mode: REPAIR_ONLY\nBackfill requests this run: 0\nStop reason: completed\n"
+    ]
+  },
+  "counter_reconciliation": {
+    "already_present_by_day": {
+      "2026-08-28": 430,
+      "2026-08-29": 576
+    },
+    "classification": "ALREADY_STORED_RAW_FIXTURE; historical detail write skipped",
+    "discovered_minus_detailed": 1006,
+    "discovery_events_minus_current_in_archive_identities": 15,
+    "event_to_current_identity_attribution": "Cannot distinguish repeated visibility from later kickoff/identity changes; discovery ID lists were cleared on completed days. No current historical raw gap.",
+    "first_day": {
+      "already_present": 576,
+      "discovered": 1365,
+      "prior_manual_historical_saved": 780,
+      "resumed_saved": 9
+    },
+    "individual_reused_fixture_ids_available": false,
+    "raw_minus_historical_saved": 8568,
+    "raw_minus_saved_components": {
+      "current_in_archive_raw_minus_historical_saves": 991,
+      "post_archive_raw": 7577
+    },
+    "second_day": {
+      "already_present": 430,
+      "discovered": 441,
+      "historical_saved": 11
+    },
+    "unclassified_discovered_minus_detailed": 0
+  },
+  "decision": "API-FOOTBALL HISTORICAL ARCHIVE CLOSED; LIVE/RESEARCH MODE ACTIVE",
+  "evidence_version": "api-football-archive-closure-evidence-v1",
+  "generated_at": "2026-09-13T07:15:49.924965+00:00",
+  "git_base_commit": "0f04bafd761f891358e7c6189849cf9fbb3928a7",
+  "implementation_file_sha256": {
+    "data_collector/api_football/archive_policy.py": "3e13a187cc38c24051b29139e2343924ece7dc8f4ec9b0b37476b9824ac46a0b",
+    "data_collector/api_football/archive_repair.py": "1dd2f1d404ddb5ea1d9392d004719a6458ef95cd36713a00b43f6d96bcbc9f96",
+    "data_collector/api_football/global_collector.py": "4ec90b839111a2768301fa7a53d6cbf2dd218727c3619743cdd5c393ad79206f",
+    "data_collector/api_football/quota.py": "f247385b1b698f99966a4b17fb203f523da6f32d203def7c84d98f7e30f0b8c1",
+    "data_collector/management/commands/audit_api_football_archive.py": "e40a8ec56497b7d7530aed8dd38b1ce899f9284506cdd41a8b3972564a0af593",
+    "data_collector/management/commands/backfill_api_football.py": "7af3d7f7cd9536420ae2421e0011f95fd66cf1a9de77677c4a3094d6003aa630",
+    "data_collector/management/commands/collect_api_football_global.py": "41206c8bc0cb88bde7ee11307b450d3c6e982b616243597d1aafa5fb36db4925",
+    "data_collector/management/commands/repair_api_football_archive.py": "52ebc2f8a88fc4e89ee37cae98c6fa31821d57dfaecb286f77a50776548c323a",
+    "data_collector/services/archive_audit.py": "4710467874a000e69d57e30abfc764580738282318ed46de08d42dbc394d7d04",
+    "data_collector/services/archive_log_audit.py": "d189530dc4db957b3da68b14b3b90f2d8a92aa55e529609cffead14e3a94c70a",
+    "data_collector/services/telegram_reports.py": "7bc7222af7b6e259b24a4a26561b55d3d6c4aacf6365c565755a2721388fd900",
+    "data_collector/tests/test_archive_closure.py": "522ab2929329dff7c0e27178dbd0115a8e3f121c5006fac45526a75cbe13ff07",
+    "data_collector/tests/test_odds_bv002a4.py": "841b1c5d1b73d2283f5eaeeffe7dc809b28d50d3468e04418e4869ddd4a0e534",
+    "scripts/api_football_quota_policy.sh": "12b67c7496deaf824aeb8ea000c5284de5808298fd8965d23d1328d81529036f",
+    "scripts/api_football_unattended.sh": "7f56204f202eac63579eb347f68e9252f60e2a3d3b84297fb65865a36234eee4"
+  },
+  "known_remaining_work": {
+    "historical_missing_blocks": 0,
+    "historical_normalization_errors": 0,
+    "next_data_quality_task": "Bounded manual reconciliation of three post-archive team identity conflicts and stale live statuses; no HIST2",
+    "next_operational_check": "First complete post-transition unattended run: zero historical HTTP, unchanged cursor, fresh backlog and protected live quota",
+    "post_archive_identity_errors": [
+      1610294,
+      1590683,
+      1637317
+    ],
+    "post_archive_missing_fixture_records": 2025
+  },
+  "local_evidence_artifacts": [
+    {
+      "bytes": 12220,
+      "path": "research/output/archive_closure/initial_probe.json",
+      "sha256": "a9ed4495764bb4a6083c3fc4b5a15408599ab6ac4bf0f127d87618fd34421d14"
+    },
+    {
+      "bytes": 7288,
+      "path": "research/output/archive_closure/full_audit_20260913.json",
+      "sha256": "4679f822d578490bf003800fc2b8e7d2c0e9a1ee65356839d408f2dfea671f27"
+    },
+    {
+      "bytes": 546,
+      "path": "research/output/archive_closure/supplemental_probe.json",
+      "sha256": "9ce32498b772facba6ef27111196bfe8d99659d3e67507e3020fb3d0cd8ace4e"
+    },
+    {
+      "bytes": 68608,
+      "path": "research/output/archive_closure/all_null_with_items.json",
+      "sha256": "9fed1513021c08e9df2f88bce5e756bf0b0d5fc214e8826d74f6b621ae6a7b16"
+    },
+    {
+      "bytes": 1224969,
+      "path": "research/output/archive_closure/log_audit.json",
+      "sha256": "b27f80472b39d4f7b91695b71ae53a3314cb0f09e1e83dd13648675ef19a8c34"
+    },
+    {
+      "bytes": 6683937,
+      "path": "research/output/archive_closure/odds_runs_sample.jsonl",
+      "sha256": "6d1f19419c2d8d371813e8c34e339334d21c43fc1e27aa29852ca697bdc118a0"
+    },
+    {
+      "bytes": 6426,
+      "path": "research/output/archive_closure/installed_report_20260913.json",
+      "sha256": "c155e179651f279da3b6b05cd6ad76ed66ee0866b93ee68d109b5c7988403418"
+    },
+    {
+      "bytes": 628,
+      "path": "research/output/archive_closure/safe_suite_result.txt",
+      "sha256": "67d224c3cfc67807ac5371e1f2df2cbdc63f53337d55f3dc10ae98e4af43aaf2"
+    },
+    {
+      "bytes": 310,
+      "path": "research/output/archive_closure/targeted_tests_result.txt",
+      "sha256": "f25336b41bfe1333271906278fd0a3549801646dcd640f329582cb4c4da764e6"
+    }
+  ],
+  "log_reconciliation": {
+    "already_present_by_day": {
+      "2026-08-28": 430,
+      "2026-08-29": 576
+    },
+    "discovered_minus_detailed": 1006,
+    "failure_evidence_limit": "No known unresolved historical batch failure; retained logs are not an exhaustive all-time request error ledger. Three retained recent-sync _has_budget tracebacks predate its existing fix.",
+    "log_files": [
+      {
+        "bytes": 54851,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.13.gz",
+        "sha256": "c321a6248fcb40c6142366f79674b46b3a391ca4decb81dcd2096cb932be851c"
+      },
+      {
+        "bytes": 25279,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.12.gz",
+        "sha256": "6bd3b4f46063a46a51d63374714a7e40154ecbaf7a4820eba8abbd2bdb498e61"
+      },
+      {
+        "bytes": 24784,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.11.gz",
+        "sha256": "095ff1f7ec7f54c16f29882a13f1db130f30c15356db4711dee4583b92368431"
+      },
+      {
+        "bytes": 29930,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.10.gz",
+        "sha256": "bd5aa1f8240a16ab5e560a54f615df150796c3ea0d6b7dcff207cccef9fc7c3c"
+      },
+      {
+        "bytes": 27070,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.9.gz",
+        "sha256": "17a674f68f80b094b579286cbdbd8543141e3d154fe550a814e6c8e0d87822b5"
+      },
+      {
+        "bytes": 23112,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.8.gz",
+        "sha256": "54645fa101ecfb4bd4806a02e3f2912bf5017d513788906a39816aef1414678a"
+      },
+      {
+        "bytes": 24609,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.7.gz",
+        "sha256": "ee608394a36db03f0f8733f468d0514c8dcc7c2ba61352e12502885afc3a02fa"
+      },
+      {
+        "bytes": 31959,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.6.gz",
+        "sha256": "19e0dbdf6e49d59833ad2707d6cedd4229aec69f52ac7ef284ff6b5374f757ad"
+      },
+      {
+        "bytes": 35798,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.5.gz",
+        "sha256": "6022146455e8cb6bd8ca2da460533eefba22f0d00d3258c0c1c3a93f07cf6850"
+      },
+      {
+        "bytes": 37369,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.4.gz",
+        "sha256": "cbb12f1dac0cdb9f008e7627961b06bd8d5e65bdf484855f5c6f0630c04f42e7"
+      },
+      {
+        "bytes": 43983,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.3.gz",
+        "sha256": "819b27ccbd74782625e7a4f2e2143ef3bb4d642e9d9940282210cd290f032457"
+      },
+      {
+        "bytes": 27490,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.2.gz",
+        "sha256": "d162866054e8aef6a69306635184faa080c8c8463f0fb21be2abcfd7b4cee580"
+      },
+      {
+        "bytes": 753285,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log.1",
+        "sha256": "1397a8057bdc34891223c21d613be711b40576ec47f3456d5568fc5396562da6"
+      },
+      {
+        "bytes": 966473,
+        "path": "research/output/archive_closure/source_logs/api_football_unattended.log",
+        "sha256": "1658643d4bf25b42ca1bf1218b0354f61edbb437fc0b8b9c1ef443fe7b0b4a55"
+      }
+    ],
+    "logged_discovered": 1462633,
+    "logged_pending_skips": 5306,
+    "logged_saved": 1462267,
+    "missing_individual_completion_lines": {
+      "count": 31,
+      "first": "2023-09-09",
+      "last": "2023-10-09"
+    },
+    "naive_discovered_with_repeated_health_headlines": 15338787,
+    "nonzero_unlogged_run_increments": [
+      {
+        "increments": {
+          "dates_completed": 0,
+          "detail_batches": 39,
+          "detailed_saved": 780,
+          "fixtures_discovered": 1365
+        },
+        "start_date": "2026-08-29",
+        "summary": {
+          "dates_completed": 294,
+          "detail_batches": 6245,
+          "detailed_saved": 122241,
+          "fixtures_discovered": 124462,
+          "next_date": "2025-11-08",
+          "phase": "details",
+          "requests_total": 6540
+        }
+      },
+      {
+        "increments": {
+          "dates_completed": 31,
+          "detail_batches": 1003,
+          "detailed_saved": 19792,
+          "fixtures_discovered": 19847
+        },
+        "start_date": "2023-09-08",
+        "summary": {
+          "dates_completed": 1395,
+          "detail_batches": 32136,
+          "detailed_saved": 629610,
+          "fixtures_discovered": 630730,
+          "next_date": "2022-11-03",
+          "phase": "details",
+          "requests_total": 33532
+        }
+      }
+    ],
+    "replayed_historical_blocks_in_pending_skip_sum": 4300,
+    "unattributed_counter_difference": 0,
+    "unique_completion_dates": 6627,
+    "unlogged_completed_days": 31,
+    "unlogged_discovered": 21212,
+    "unlogged_saved": 20572
+  },
+  "normalization_null_source_inspection": {
+    "all_null_normalized_rows": 714694,
+    "all_values_null": true,
+    "normalized_with_any_mapped_metric": 193841,
+    "rows": 18,
+    "source_without_statistic_entries": 714676,
+    "statistic_values_inspected": 592
+  },
+  "odds_evidence": {
+    "decision": "Retain 150/run; eligible first-observation backlog controlled. Retry pressure alone does not justify an increase.",
+    "frozen_sample": "research/output/archive_closure/odds_runs_sample.jsonl",
+    "sampled_runs": [
+      {
+        "absent_pending_after": 547,
+        "api_requests": 150,
+        "available": 92,
+        "available_total": 3190,
+        "backlog": {
+          "after": {
+            "absent_pending": 547,
+            "retryable_pending": 70,
+            "total": 617,
+            "urgency_buckets": {
+              "12-18": 1,
+              "18-24": 230,
+              "24-30": 377,
+              "6-8": 1,
+              "8-12": 8
+            },
+            "urgent_pending": 1
+          },
+          "attempted_this_run": 149,
+          "before": {
+            "absent_pending": 695,
+            "retryable_pending": 14,
+            "total": 709,
+            "urgency_buckets": {
+              "12-18": 1,
+              "18-24": 322,
+              "24-30": 377,
+              "6-8": 1,
+              "8-12": 8
+            },
+            "urgent_pending": 1
+          },
+          "coverage_skipped": 327,
+          "coverage_unknown": 0,
+          "terminal_successful": 105,
+          "total_candidates": 1147,
+          "unattempted_max_requests": 547
+        },
+        "bet_blocks_captured": 14596,
+        "bookmakers_captured": 560,
+        "borrowed_first_to_retry": 0,
+        "borrowed_retry_to_first": 36,
+        "candidates": 1147,
+        "coverage_skipped": 327,
+        "created": 148,
+        "daily_remaining": 2737,
+        "daily_remaining_before": 2887,
+        "daily_reserve": 500,
+        "empty": 56,
+        "empty_observations": 57,
+        "evidence_version": 3,
+        "existing_skipped": 105,
+        "failed": 0,
+        "finished_at": "2026-09-12T13:41:12.049653+00:00",
+        "first_observation_attempted": 148,
+        "first_observation_budget": 112,
+        "first_observation_candidates": 1027,
+        "first_observation_deferred": 553,
+        "post_a5_exited_without_first_observation": null,
+        "promoted": 0,
+        "provenance_quarantined": 3,
+        "quarantined_candidates": 12,
+        "retry_attempted": 1,
+        "retry_budget": 37,
+        "retry_candidates": 15,
+        "retry_deferred": 13,
+        "retry_promoted": 0,
+        "retry_skipped_cooldown": 13,
+        "retry_skipped_quarantine": 1,
+        "retry_still_empty": 1,
+        "retryable_pending_after": 70,
+        "snapshots_total": 4675,
+        "source_line_sha256": "41b54ca8de5271740a496cea86c740d6580a7a75b958b241d6eb533d74c71ebd",
+        "started_at": "2026-09-12T13:40:02.017113+00:00",
+        "still_empty": 1,
+        "stop_reason": "max_requests",
+        "successful_existing_skipped": 105,
+        "unattempted_max_requests": 547,
+        "urgent_6_8h_after": 1
+      },
+      {
+        "absent_pending_after": 448,
+        "api_requests": 150,
+        "available": 68,
+        "available_total": 3258,
+        "backlog": {
+          "after": {
+            "absent_pending": 448,
+            "retryable_pending": 141,
+            "total": 589,
+            "urgency_buckets": {
+              "12-18": 18,
+              "18-24": 326,
+              "24-30": 236,
+              "6-8": 5,
+              "8-12": 4
+            },
+            "urgent_pending": 5
+          },
+          "attempted_this_run": 149,
+          "before": {
+            "absent_pending": 588,
+            "retryable_pending": 69,
+            "total": 657,
+            "urgency_buckets": {
+              "12-18": 18,
+              "18-24": 394,
+              "24-30": 236,
+              "6-8": 5,
+              "8-12": 4
+            },
+            "urgent_pending": 5
+          },
+          "coverage_skipped": 326,
+          "coverage_unknown": 0,
+          "terminal_successful": 168,
+          "total_candidates": 1157,
+          "unattempted_max_requests": 448
+        },
+        "bet_blocks_captured": 14447,
+        "bookmakers_captured": 493,
+        "borrowed_first_to_retry": 0,
+        "borrowed_retry_to_first": 28,
+        "candidates": 1157,
+        "coverage_skipped": 326,
+        "created": 140,
+        "daily_remaining": 2587,
+        "daily_remaining_before": 2737,
+        "daily_reserve": 500,
+        "empty": 72,
+        "empty_observations": 81,
+        "evidence_version": 3,
+        "existing_skipped": 168,
+        "failed": 0,
+        "finished_at": "2026-09-12T15:41:21.132662+00:00",
+        "first_observation_attempted": 140,
+        "first_observation_budget": 112,
+        "first_observation_candidates": 919,
+        "first_observation_deferred": 454,
+        "post_a5_exited_without_first_observation": 0,
+        "promoted": 0,
+        "provenance_quarantined": 0,
+        "quarantined_candidates": 11,
+        "retry_attempted": 9,
+        "retry_budget": 37,
+        "retry_candidates": 70,
+        "retry_deferred": 60,
+        "retry_promoted": 0,
+        "retry_skipped_cooldown": 60,
+        "retry_skipped_quarantine": 1,
+        "retry_still_empty": 9,
+        "retryable_pending_after": 141,
+        "snapshots_total": 4815,
+        "source_line_sha256": "5190b9ca98ccc2a1bf09e9fcab03f482bfdf9d7c03c32a7d78ef7fc31feeef9f",
+        "started_at": "2026-09-12T15:40:02.107097+00:00",
+        "still_empty": 9,
+        "stop_reason": "max_requests",
+        "successful_existing_skipped": 168,
+        "unattempted_max_requests": 448,
+        "urgent_6_8h_after": 5
+      },
+      {
+        "absent_pending_after": 332,
+        "api_requests": 150,
+        "available": 85,
+        "available_total": 3343,
+        "backlog": {
+          "after": {
+            "absent_pending": 332,
+            "retryable_pending": 193,
+            "total": 525,
+            "urgency_buckets": {
+              "12-18": 58,
+              "18-24": 301,
+              "24-30": 162,
+              "6-8": 3,
+              "8-12": 1
+            },
+            "urgent_pending": 3
+          },
+          "attempted_this_run": 149,
+          "before": {
+            "absent_pending": 474,
+            "retryable_pending": 136,
+            "total": 610,
+            "urgency_buckets": {
+              "12-18": 60,
+              "18-24": 384,
+              "24-30": 162,
+              "6-8": 3,
+              "8-12": 1
+            },
+            "urgent_pending": 3
+          },
+          "coverage_skipped": 323,
+          "coverage_unknown": 0,
+          "terminal_successful": 200,
+          "total_candidates": 1138,
+          "unattempted_max_requests": 332
+        },
+        "bet_blocks_captured": 16378,
+        "bookmakers_captured": 568,
+        "borrowed_first_to_retry": 0,
+        "borrowed_retry_to_first": 30,
+        "candidates": 1138,
+        "coverage_skipped": 323,
+        "created": 142,
+        "daily_remaining": 2437,
+        "daily_remaining_before": 2587,
+        "daily_reserve": 500,
+        "empty": 59,
+        "empty_observations": 64,
+        "evidence_version": 3,
+        "existing_skipped": 200,
+        "failed": 0,
+        "finished_at": "2026-09-12T17:41:12.367827+00:00",
+        "first_observation_attempted": 142,
+        "first_observation_budget": 112,
+        "first_observation_candidates": 802,
+        "first_observation_deferred": 337,
+        "post_a5_exited_without_first_observation": 0,
+        "promoted": 2,
+        "provenance_quarantined": 1,
+        "quarantined_candidates": 9,
+        "retry_attempted": 7,
+        "retry_budget": 37,
+        "retry_candidates": 136,
+        "retry_deferred": 129,
+        "retry_promoted": 2,
+        "retry_skipped_cooldown": 129,
+        "retry_skipped_quarantine": 0,
+        "retry_still_empty": 5,
+        "retryable_pending_after": 193,
+        "snapshots_total": 4957,
+        "source_line_sha256": "7db739b1c1322c002fcc1c152b93565dd2c3a57f7b1aac420fa69dd3671d5e67",
+        "started_at": "2026-09-12T17:40:02.145088+00:00",
+        "still_empty": 5,
+        "stop_reason": "max_requests",
+        "successful_existing_skipped": 200,
+        "unattempted_max_requests": 332,
+        "urgent_6_8h_after": 3
+      },
+      {
+        "absent_pending_after": 231,
+        "api_requests": 150,
+        "available": 67,
+        "available_total": 3410,
+        "backlog": {
+          "after": {
+            "absent_pending": 231,
+            "retryable_pending": 235,
+            "total": 466,
+            "urgency_buckets": {
+              "12-18": 142,
+              "18-24": 245,
+              "24-30": 78,
+              "6-8": 1,
+              "8-12": 0
+            },
+            "urgent_pending": 1
+          },
+          "attempted_this_run": 149,
+          "before": {
+            "absent_pending": 343,
+            "retryable_pending": 190,
+            "total": 533,
+            "urgency_buckets": {
+              "12-18": 154,
+              "18-24": 300,
+              "24-30": 78,
+              "6-8": 1,
+              "8-12": 0
+            },
+            "urgent_pending": 1
+          },
+          "coverage_skipped": 323,
+          "coverage_unknown": 0,
+          "terminal_successful": 262,
+          "total_candidates": 1122,
+          "unattempted_max_requests": 251
+        },
+        "bet_blocks_captured": 11918,
+        "bookmakers_captured": 460,
+        "borrowed_first_to_retry": 0,
+        "borrowed_retry_to_first": 0,
+        "candidates": 1122,
+        "coverage_skipped": 323,
+        "created": 112,
+        "daily_remaining": 2287,
+        "daily_remaining_before": 2437,
+        "daily_reserve": 500,
+        "empty": 57,
+        "empty_observations": 82,
+        "evidence_version": 3,
+        "existing_skipped": 262,
+        "failed": 0,
+        "finished_at": "2026-09-12T19:41:11.147471+00:00",
+        "first_observation_attempted": 112,
+        "first_observation_budget": 112,
+        "first_observation_candidates": 670,
+        "first_observation_deferred": 235,
+        "post_a5_exited_without_first_observation": 0,
+        "promoted": 12,
+        "provenance_quarantined": 0,
+        "quarantined_candidates": 8,
+        "retry_attempted": 37,
+        "retry_budget": 37,
+        "retry_candidates": 190,
+        "retry_deferred": 153,
+        "retry_promoted": 12,
+        "retry_skipped_cooldown": 133,
+        "retry_skipped_quarantine": 0,
+        "retry_still_empty": 25,
+        "retryable_pending_after": 235,
+        "snapshots_total": 5069,
+        "source_line_sha256": "320aa33042f666959c93d438b03040dac58e015b46c6516d63d8a4cb5abcab15",
+        "started_at": "2026-09-12T19:40:01.489169+00:00",
+        "still_empty": 25,
+        "stop_reason": "max_requests",
+        "successful_existing_skipped": 262,
+        "unattempted_max_requests": 251,
+        "urgent_6_8h_after": 1
+      },
+      {
+        "absent_pending_after": 121,
+        "api_requests": 150,
+        "available": 105,
+        "available_total": 3515,
+        "backlog": {
+          "after": {
+            "absent_pending": 121,
+            "retryable_pending": 241,
+            "total": 362,
+            "urgency_buckets": {
+              "12-18": 190,
+              "18-24": 122,
+              "24-30": 39,
+              "6-8": 0,
+              "8-12": 11
+            },
+            "urgent_pending": 0
+          },
+          "attempted_this_run": 149,
+          "before": {
+            "absent_pending": 233,
+            "retryable_pending": 234,
+            "total": 467,
+            "urgency_buckets": {
+              "12-18": 206,
+              "18-24": 211,
+              "24-30": 39,
+              "6-8": 0,
+              "8-12": 11
+            },
+            "urgent_pending": 0
+          },
+          "coverage_skipped": 323,
+          "coverage_unknown": 0,
+          "terminal_successful": 320,
+          "total_candidates": 1114,
+          "unattempted_max_requests": 178
+        },
+        "bet_blocks_captured": 21175,
+        "bookmakers_captured": 748,
+        "borrowed_first_to_retry": 0,
+        "borrowed_retry_to_first": 0,
+        "candidates": 1114,
+        "coverage_skipped": 323,
+        "created": 112,
+        "daily_remaining": 2137,
+        "daily_remaining_before": 2287,
+        "daily_reserve": 500,
+        "empty": 23,
+        "empty_observations": 44,
+        "evidence_version": 3,
+        "existing_skipped": 320,
+        "failed": 0,
+        "finished_at": "2026-09-12T21:41:07.489948+00:00",
+        "first_observation_attempted": 112,
+        "first_observation_budget": 112,
+        "first_observation_candidates": 560,
+        "first_observation_deferred": 125,
+        "post_a5_exited_without_first_observation": 0,
+        "promoted": 16,
+        "provenance_quarantined": 0,
+        "quarantined_candidates": 8,
+        "retry_attempted": 37,
+        "retry_budget": 37,
+        "retry_candidates": 234,
+        "retry_deferred": 197,
+        "retry_promoted": 16,
+        "retry_skipped_cooldown": 140,
+        "retry_skipped_quarantine": 0,
+        "retry_still_empty": 21,
+        "retryable_pending_after": 241,
+        "snapshots_total": 5181,
+        "source_line_sha256": "fdf030bec1e2d7440856026cda890fcd55bcaf2d6df49a76aba7952917c25e65",
+        "started_at": "2026-09-12T21:40:02.293266+00:00",
+        "still_empty": 21,
+        "stop_reason": "max_requests",
+        "successful_existing_skipped": 320,
+        "unattempted_max_requests": 178,
+        "urgent_6_8h_after": 0
+      },
+      {
+        "absent_pending_after": 27,
+        "api_requests": 132,
+        "available": 73,
+        "available_total": 3588,
+        "backlog": {
+          "after": {
+            "absent_pending": 27,
+            "retryable_pending": 260,
+            "total": 287,
+            "urgency_buckets": {
+              "12-18": 189,
+              "18-24": 52,
+              "24-30": 13,
+              "6-8": 0,
+              "8-12": 33
+            },
+            "urgent_pending": 0
+          },
+          "attempted_this_run": 131,
+          "before": {
+            "absent_pending": 119,
+            "retryable_pending": 241,
+            "total": 360,
+            "urgency_buckets": {
+              "12-18": 193,
+              "18-24": 118,
+              "24-30": 13,
+              "6-8": 0,
+              "8-12": 36
+            },
+            "urgent_pending": 0
+          },
+          "coverage_skipped": 323,
+          "coverage_unknown": 0,
+          "terminal_successful": 423,
+          "total_candidates": 1112,
+          "unattempted_max_requests": 0
+        },
+        "bet_blocks_captured": 15632,
+        "bookmakers_captured": 534,
+        "borrowed_first_to_retry": 0,
+        "borrowed_retry_to_first": 0,
+        "candidates": 1112,
+        "coverage_skipped": 323,
+        "created": 92,
+        "daily_remaining": 2005,
+        "daily_remaining_before": 2137,
+        "daily_reserve": 500,
+        "empty": 26,
+        "empty_observations": 56,
+        "evidence_version": 3,
+        "existing_skipped": 423,
+        "failed": 2,
+        "finished_at": "2026-09-12T23:41:01.231977+00:00",
+        "first_observation_attempted": 94,
+        "first_observation_budget": 112,
+        "first_observation_candidates": 448,
+        "first_observation_deferred": 31,
+        "post_a5_exited_without_first_observation": 0,
+        "promoted": 7,
+        "provenance_quarantined": 2,
+        "quarantined_candidates": 10,
+        "retry_attempted": 37,
+        "retry_budget": 37,
+        "retry_candidates": 241,
+        "retry_deferred": 204,
+        "retry_promoted": 7,
+        "retry_skipped_cooldown": 101,
+        "retry_skipped_quarantine": 0,
+        "retry_still_empty": 30,
+        "retryable_pending_after": 260,
+        "snapshots_total": 5273,
+        "source_line_sha256": "cc6c85229bdee48bc0509ad87bcd68269980c7029cf07f6b43e5fae7296db6ff",
+        "started_at": "2026-09-12T23:40:01.501899+00:00",
+        "still_empty": 30,
+        "stop_reason": "consumer_daily_budget",
+        "successful_existing_skipped": 423,
+        "unattempted_max_requests": 0,
+        "urgent_6_8h_after": 0
+      },
+      {
+        "absent_pending_after": 0,
+        "api_requests": 207,
+        "available": 57,
+        "available_total": 3645,
+        "backlog": {
+          "after": {
+            "absent_pending": 0,
+            "retryable_pending": 227,
+            "total": 227,
+            "urgency_buckets": {
+              "12-18": 140,
+              "18-24": 36,
+              "24-30": 0,
+              "6-8": 3,
+              "8-12": 48
+            },
+            "urgent_pending": 3
+          },
+          "attempted_this_run": 206,
+          "before": {
+            "absent_pending": 28,
+            "retryable_pending": 256,
+            "total": 284,
+            "urgency_buckets": {
+              "12-18": 170,
+              "18-24": 47,
+              "24-30": 11,
+              "6-8": 3,
+              "8-12": 53
+            },
+            "urgent_pending": 3
+          },
+          "coverage_skipped": 306,
+          "coverage_unknown": 0,
+          "terminal_successful": 496,
+          "total_candidates": 1098,
+          "unattempted_max_requests": 0
+        },
+        "bet_blocks_captured": 8594,
+        "bookmakers_captured": 356,
+        "borrowed_first_to_retry": 29,
+        "borrowed_retry_to_first": 0,
+        "candidates": 1098,
+        "coverage_skipped": 306,
+        "created": 28,
+        "daily_remaining": 6173,
+        "daily_remaining_before": 6380,
+        "daily_reserve": 500,
+        "empty": 6,
+        "empty_observations": 149,
+        "evidence_version": 3,
+        "existing_skipped": 496,
+        "failed": 0,
+        "finished_at": "2026-09-13T00:28:01.695147+00:00",
+        "first_observation_attempted": 28,
+        "first_observation_budget": 450,
+        "first_observation_candidates": 339,
+        "first_observation_deferred": 5,
+        "post_a5_exited_without_first_observation": 0,
+        "promoted": 35,
+        "provenance_quarantined": 10,
+        "quarantined_candidates": 19,
+        "retry_attempted": 178,
+        "retry_budget": 149,
+        "retry_candidates": 263,
+        "retry_deferred": 85,
+        "retry_promoted": 35,
+        "retry_skipped_cooldown": 78,
+        "retry_skipped_quarantine": 7,
+        "retry_still_empty": 143,
+        "retryable_pending_after": 227,
+        "snapshots_total": 5301,
+        "source_line_sha256": "6a236fc59e7f4c7b6a71ee3e9a19ebc01500ff1fec64e5a93aa5814bcbee36a6",
+        "started_at": "2026-09-13T00:26:51.899595+00:00",
+        "still_empty": 143,
+        "stop_reason": "completed",
+        "successful_existing_skipped": 496,
+        "unattempted_max_requests": 0,
+        "urgent_6_8h_after": 3
+      },
+      {
+        "absent_pending_after": 0,
+        "api_requests": 12,
+        "available": 2,
+        "available_total": 3647,
+        "backlog": {
+          "after": {
+            "absent_pending": 0,
+            "retryable_pending": 225,
+            "total": 225,
+            "urgency_buckets": {
+              "12-18": 103,
+              "18-24": 21,
+              "24-30": 0,
+              "6-8": 9,
+              "8-12": 92
+            },
+            "urgent_pending": 9
+          },
+          "attempted_this_run": 11,
+          "before": {
+            "absent_pending": 0,
+            "retryable_pending": 227,
+            "total": 227,
+            "urgency_buckets": {
+              "12-18": 103,
+              "18-24": 21,
+              "24-30": 0,
+              "6-8": 11,
+              "8-12": 92
+            },
+            "urgent_pending": 11
+          },
+          "coverage_skipped": 305,
+          "coverage_unknown": 0,
+          "terminal_successful": 550,
+          "total_candidates": 1094,
+          "unattempted_max_requests": 0
+        },
+        "bet_blocks_captured": 232,
+        "bookmakers_captured": 13,
+        "borrowed_first_to_retry": 0,
+        "borrowed_retry_to_first": 0,
+        "candidates": 1094,
+        "coverage_skipped": 305,
+        "created": 0,
+        "daily_remaining": 4763,
+        "daily_remaining_before": 4775,
+        "daily_reserve": 500,
+        "empty": 0,
+        "empty_observations": 9,
+        "evidence_version": 3,
+        "existing_skipped": 550,
+        "failed": 0,
+        "finished_at": "2026-09-13T01:40:08.364552+00:00",
+        "first_observation_attempted": 0,
+        "first_observation_budget": 112,
+        "first_observation_candidates": 310,
+        "first_observation_deferred": 5,
+        "post_a5_exited_without_first_observation": 0,
+        "promoted": 2,
+        "provenance_quarantined": 0,
+        "quarantined_candidates": 19,
+        "retry_attempted": 11,
+        "retry_budget": 37,
+        "retry_candidates": 234,
+        "retry_deferred": 223,
+        "retry_promoted": 2,
+        "retry_skipped_cooldown": 216,
+        "retry_skipped_quarantine": 7,
+        "retry_still_empty": 9,
+        "retryable_pending_after": 225,
+        "snapshots_total": 5301,
+        "source_line_sha256": "95caad77a77d5bd83f7e5d0bc1ccabd576c8f85fab32d9410ea3da5d126b63f3",
+        "started_at": "2026-09-13T01:40:02.418112+00:00",
+        "still_empty": 9,
+        "stop_reason": "completed",
+        "successful_existing_skipped": 550,
+        "unattempted_max_requests": 0,
+        "urgent_6_8h_after": 9
+      },
+      {
+        "absent_pending_after": 0,
+        "api_requests": 150,
+        "available": 5,
+        "available_total": 3652,
+        "backlog": {
+          "after": {
+            "absent_pending": 0,
+            "retryable_pending": 212,
+            "total": 212,
+            "urgency_buckets": {
+              "12-18": 60,
+              "18-24": 7,
+              "24-30": 1,
+              "6-8": 21,
+              "8-12": 123
+            },
+            "urgent_pending": 21
+          },
+          "attempted_this_run": 149,
+          "before": {
+            "absent_pending": 1,
+            "retryable_pending": 216,
+            "total": 217,
+            "urgency_buckets": {
+              "12-18": 60,
+              "18-24": 7,
+              "24-30": 1,
+              "6-8": 21,
+              "8-12": 128
+            },
+            "urgent_pending": 21
+          },
+          "coverage_skipped": 272,
+          "coverage_unknown": 0,
+          "terminal_successful": 508,
+          "total_candidates": 1009,
+          "unattempted_max_requests": 24
+        },
+        "bet_blocks_captured": 394,
+        "bookmakers_captured": 19,
+        "borrowed_first_to_retry": 111,
+        "borrowed_retry_to_first": 0,
+        "candidates": 1009,
+        "coverage_skipped": 272,
+        "created": 1,
+        "daily_remaining": 4613,
+        "daily_remaining_before": 4763,
+        "daily_reserve": 500,
+        "empty": 1,
+        "empty_observations": 144,
+        "evidence_version": 3,
+        "existing_skipped": 508,
+        "failed": 0,
+        "finished_at": "2026-09-13T03:41:08.403306+00:00",
+        "first_observation_attempted": 1,
+        "first_observation_budget": 112,
+        "first_observation_candidates": 278,
+        "first_observation_deferred": 5,
+        "post_a5_exited_without_first_observation": 0,
+        "promoted": 5,
+        "provenance_quarantined": 0,
+        "quarantined_candidates": 18,
+        "retry_attempted": 148,
+        "retry_budget": 37,
+        "retry_candidates": 223,
+        "retry_deferred": 75,
+        "retry_promoted": 5,
+        "retry_skipped_cooldown": 44,
+        "retry_skipped_quarantine": 7,
+        "retry_still_empty": 143,
+        "retryable_pending_after": 212,
+        "snapshots_total": 5302,
+        "source_line_sha256": "c8890f95880019b9e3de38833ca3fd90eb39a04e287a437521df478ec2886a14",
+        "started_at": "2026-09-13T03:40:01.923954+00:00",
+        "still_empty": 143,
+        "stop_reason": "max_requests",
+        "successful_existing_skipped": 508,
+        "unattempted_max_requests": 24,
+        "urgent_6_8h_after": 21
+      },
+      {
+        "absent_pending_after": 0,
+        "api_requests": 144,
+        "available": 11,
+        "available_total": 3663,
+        "backlog": {
+          "after": {
+            "absent_pending": 0,
+            "retryable_pending": 181,
+            "total": 181,
+            "urgency_buckets": {
+              "12-18": 35,
+              "18-24": 0,
+              "24-30": 8,
+              "6-8": 67,
+              "8-12": 71
+            },
+            "urgent_pending": 67
+          },
+          "attempted_this_run": 143,
+          "before": {
+            "absent_pending": 11,
+            "retryable_pending": 181,
+            "total": 192,
+            "urgency_buckets": {
+              "12-18": 43,
+              "18-24": 0,
+              "24-30": 8,
+              "6-8": 68,
+              "8-12": 73
+            },
+            "urgent_pending": 68
+          },
+          "coverage_skipped": 231,
+          "coverage_unknown": 0,
+          "terminal_successful": 432,
+          "total_candidates": 865,
+          "unattempted_max_requests": 0
+        },
+        "bet_blocks_captured": 1154,
+        "bookmakers_captured": 57,
+        "borrowed_first_to_retry": 95,
+        "borrowed_retry_to_first": 0,
+        "candidates": 865,
+        "coverage_skipped": 231,
+        "created": 11,
+        "daily_remaining": 4469,
+        "daily_remaining_before": 4613,
+        "daily_reserve": 500,
+        "empty": 10,
+        "empty_observations": 132,
+        "evidence_version": 3,
+        "existing_skipped": 432,
+        "failed": 0,
+        "finished_at": "2026-09-13T05:41:03.758558+00:00",
+        "first_observation_attempted": 11,
+        "first_observation_budget": 112,
+        "first_observation_candidates": 236,
+        "first_observation_deferred": 4,
+        "post_a5_exited_without_first_observation": 0,
+        "promoted": 10,
+        "provenance_quarantined": 0,
+        "quarantined_candidates": 16,
+        "retry_attempted": 132,
+        "retry_budget": 37,
+        "retry_candidates": 197,
+        "retry_deferred": 55,
+        "retry_promoted": 10,
+        "retry_skipped_cooldown": 49,
+        "retry_skipped_quarantine": 6,
+        "retry_still_empty": 122,
+        "retryable_pending_after": 181,
+        "snapshots_total": 5313,
+        "source_line_sha256": "35482176bc38be29ecfb48549b425a4b2972d427bcc5076974f99e6e8ca6744f",
+        "started_at": "2026-09-13T05:40:01.560315+00:00",
+        "still_empty": 122,
+        "stop_reason": "completed",
+        "successful_existing_skipped": 432,
+        "unattempted_max_requests": 0,
+        "urgent_6_8h_after": 67
+      }
+    ],
+    "source": "logs/api_football_odds_runs.jsonl"
+  },
+  "quota_transition": {
+    "completion_day_historical_debits_retained": 1398,
+    "expected_repair_requests_with_current_backlog": 0,
+    "global_safety_floor": 500,
+    "historical_mode": "REPAIR_ONLY",
+    "maximums_are_not_consumption_targets": true,
+    "mode": "LIVE_RESEARCH",
+    "new_daily_maximums": {
+      "historical": 0,
+      "historical_repair": 100,
+      "injuries": 1200,
+      "odds": 600,
+      "odds_retry": 1800,
+      "predictions": 1000,
+      "recent": 400
+    },
+    "new_live_request_maximum_total": 5000,
+    "new_request_maximum_total": 5100,
+    "new_unallocated_capacity": 1900,
+    "odds_caps_changed": false,
+    "odds_cycle_maximum": 150,
+    "previous_daily_maximums": {
+      "historical": 2000,
+      "injuries": 1200,
+      "odds": 600,
+      "odds_retry": 1800,
+      "predictions": 1000,
+      "recent": 400
+    },
+    "previous_request_maximum_total": 7000,
+    "provider_limit": 7500,
+    "repair_protects": "All unspent live allocations plus global safety floor",
+    "routine_historical_requests_after_completion": 0
+  },
+  "repair_policy": {
+    "actual_repairs_executed": 0,
+    "canonical_match_updates": false,
+    "cursor_updates": false,
+    "default_request_cap": 20,
+    "discovery": false,
+    "execution_opt_in": "--execute",
+    "existing_raw_overwrite": false,
+    "max_explicit_fixture_ids": 200,
+    "maximum_requests_per_day": 100,
+    "maximum_requests_per_invocation": 100
+  },
+  "scheduling": {
+    "audit_frequency": "Once daily after normalization; collection lock released",
+    "completed_historical_stage_repetitions": 2,
+    "crontab_changed": false,
+    "exec_start": "/data/projects/football_predictor/scripts/api_football_unattended.sh",
+    "full_post_transition_unattended_runs_observed": 0,
+    "latest_report": "logs/api_football_archive_closure.json",
+    "legacy_command_guarded": true,
+    "legacy_mass_backfill_entry_commented": true,
+    "legacy_path": "/home/karabass/football_predictor",
+    "legacy_path_resolves_to": "/data/projects/football_predictor",
+    "next_verified_firing_utc": "2026-09-14T00:20:00+00:00",
+    "on_calendar": "00:20:00 UTC daily",
+    "telegram_messages_sent_by_task": 0,
+    "timer_active": true,
+    "unattended_timer": "football-api-unattended.timer"
+  },
+  "verification": {
+    "broader_result": "PASS",
+    "broader_safe_tests": 229,
+    "diff_check": "PASS",
+    "external_http_blocked": true,
+    "migration_drift": "No changes detected",
+    "new_archive_tests": 27,
+    "production_db_writes": 0,
+    "provider_requests_by_task": 0,
+    "shell_syntax": "PASS",
+    "targeted_result": "PASS",
+    "targeted_tests": 51,
+    "test_database": "isolated in-memory SQLite"
+  }
+}

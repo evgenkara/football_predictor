@@ -6,6 +6,7 @@ charges atomic even for overlapping clients. Lost responses are never refunded.
 import fcntl
 import json
 import os
+from .archive_policy import LIVE_CONSUMERS
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -79,8 +80,11 @@ class DailyQuota:
                 raise QuotaPaused('consumer_daily_budget', state['remaining'])
             # Unspent odds allocation is unavailable to every other consumer.
             protected = 500
-            odds_consumers = ('odds', 'odds_retry')
-            for consumer in odds_consumers:
+            # Repairs can use only residual capacity after every live consumer.
+            # Other consumers retain A5's existing odds protection unchanged.
+            protected_consumers = (LIVE_CONSUMERS if self.consumer == 'historical_repair'
+                                   else ('odds', 'odds_retry'))
+            for consumer in protected_consumers:
                 if consumer != self.consumer:
                     protected += max(0, self.limits.get(consumer, 0) - state['used'].get(consumer, 0))
             if state['remaining'] <= max(reserve, protected):

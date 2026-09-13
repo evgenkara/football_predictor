@@ -7,7 +7,7 @@ from difflib import SequenceMatcher
 from datetime import timedelta
 
 from django.core.management import call_command
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.dateparse import parse_datetime
 
@@ -20,6 +20,7 @@ from data_collector.api_football.targets import (
     TARGET_LEAGUES,
     TARGET_SEASON,
 )
+from data_collector.api_football import archive_policy
 
 from football.models import (
     Team,
@@ -808,6 +809,12 @@ class Command(BaseCommand):
         *args,
         **options,
     ):
+
+        if archive_policy.BUDGET_MODE == 'LIVE_RESEARCH':
+            raise CommandError(
+                'Legacy mass backfill disabled in LIVE/RESEARCH; '
+                'use repair_api_football_archive for explicit known gaps'
+            )
 
         budget = (
             options["budget"]

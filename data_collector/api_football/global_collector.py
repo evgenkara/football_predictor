@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from data_collector.api_football.quota import QuotaPaused
+from data_collector.api_football.archive_policy import completion_blockers
 
 from django.db import transaction
 from django.utils import timezone
@@ -144,6 +145,14 @@ class GlobalApiFootballCollector:
             raise RuntimeError(
                 "Historical run requires a cursor"
             )
+
+        if self.cursor.phase == ApiFootballHistoricalCursor.Phase.COMPLETE:
+            blockers = completion_blockers(self.cursor)
+            self.client.close()
+            if blockers:
+                raise RuntimeError('Invalid complete archive: ' + ', '.join(blockers))
+            self.stop_reason = 'completed'
+            return self.summary()
         self.cursor.last_run_at = (
             timezone.now()
         )
@@ -1347,6 +1356,11 @@ class GlobalApiFootballCollector:
             self._mark_complete()
 
     def _mark_complete(self):
+
+        if (self.cursor.next_date != self.cursor.start_date - timedelta(days=1)
+                or self.cursor.dates_completed != (self.cursor.end_date - self.cursor.start_date).days + 1
+                or self.cursor.current_fixture_ids):
+            raise RuntimeError('Cannot complete archive with an invalid boundary or unfinished block')
 
         self.cursor.phase = (
             ApiFootballHistoricalCursor
