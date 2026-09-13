@@ -1,0 +1,92 @@
+{
+  "policy_version": "bv002b-exp2-v1",
+  "evidence_date": "2026-09-13",
+  "status": "BV-002B-EXP2 NOT READY FOR HISTORICAL TEST",
+  "blocking_defect": {
+    "code": "GB_V1_RANDOMIZED_INTERNAL_EARLY_STOPPING_SPLIT",
+    "severity": "STATISTICAL_PROTOCOL_CORRECTNESS",
+    "declared": {"max_iterations": 100, "shuffle": false, "tuning_split": false},
+    "configured": {"early_stopping": "auto", "validation_fraction": 0.1, "random_state": 20260913},
+    "reproduced_on_train_only": {
+      "pipeline_input_rows": 45861,
+      "early_stopping_enabled": true,
+      "implied_internal_validation_rows_rounded": 4586,
+      "randomized_internal_split": true,
+      "actual_iterations": 60,
+      "maximum_iterations": 100,
+      "validation_score_entries": 61
+    },
+    "estimator_parameters_sha256": "adb26d69b0929a89fbf13adf07f5788bd5570b1348d239c3b223ea2cff6ce206"
+  },
+  "exp1_frozen_aggregate_delta_gb_minus_logistic": {
+    "source": "BV-002B-EXP1 validation results; not recomputed as an EXP2 slice diagnostic",
+    "log_loss": -0.0039484561020772,
+    "brier_summed_class": -0.0029072741905295
+  },
+  "diagnostics": {
+    "executed": false,
+    "reason": "Phase 2 stop rule activated by GB_V1 statistical-contract defect",
+    "bootstrap": "NOT_RUN",
+    "temporal_slices": "NOT_RUN",
+    "league_slices": "NOT_RUN",
+    "class_conditional": "NOT_RUN",
+    "draw": "NOT_RUN",
+    "confidence_bins": "NOT_RUN",
+    "calibration_slices": "NOT_RUN",
+    "train_validation_shift": "NOT_RUN",
+    "missingness_shift": "NOT_RUN",
+    "feature_importance": "NOT_RUN"
+  },
+  "candidate": {
+    "frozen": false,
+    "selected": null,
+    "gb_v1_may_not_be_silently_changed": true,
+    "required_new_version": true
+  },
+  "historical_test": {
+    "sealed": true,
+    "row_count": 16896,
+    "date_range": ["2023-07-01T00:30:00+00:00", "2026-06-27T18:45:00+00:00"],
+    "league_count": 38,
+    "ids_sha256": "245282aac61e2331a04b51b59b304a3b7b841664a23fa72b5c5dffeaa9f8e9eb",
+    "labels_loaded": 0,
+    "metrics_computed": false,
+    "manifest_contains_outcomes_or_predictions": false
+  },
+  "historical_test_protocol": {
+    "frozen": false,
+    "refit_policy": null,
+    "success_criteria": null,
+    "authorization_available_in_exp2": false,
+    "future_test_command_implemented": false
+  },
+  "prospective_b2": {"accessed": false},
+  "leakage": {
+    "detected": false,
+    "finding": "No cross-split leakage; blocking issue is randomized TRAIN-internal fitting contrary to protocol"
+  },
+  "frozen_hashes": {
+    "hist2_input_sha256": "e1f5e0195c33a349e0c1240edae7781bd3f82db1cd96076b9c9fc74a1bbe9ff4",
+    "exp1_predictions_sha256": "1ad6265cc8cfbadfa8b4299a80f1e05dd5039304bc0a3f15cc505d3e828f0522",
+    "train_ids_sha256": "4387afdc5c837687c5fc620ccd1cb568beb2422efab78767e738b3a8ac724f6e",
+    "validation_ids_sha256": "d63c511d07313d3cdda6e7c8253585561635539c7c15d994bd0ae4e0402c4871",
+    "feature_schema_sha256": "4681dd504f2e07da3035b1f263478f40413d3c2b5a2e3d2eb00ef77e3b08d678",
+    "sealed_test_ids_sha256": "245282aac61e2331a04b51b59b304a3b7b841664a23fa72b5c5dffeaa9f8e9eb",
+    "defect_audit_sha256": "406e75357ec682ebbfb9745bb31d43c43246e8b10de4b3815c57c84828d1cb71",
+    "sealed_test_manifest_sha256": "7ff79a4cf79dc664e90295ccad825802f5fecc4c5bbc9e0e84355ab02055d593"
+  },
+  "reproducibility": {"complete_exp2_artifact_replay_identical": true},
+  "verification": {
+    "targeted_exp2_tests": {"tests": 14, "result": "PASS"},
+    "broader_safe_tests": {"tests": 287, "result": "PASS", "database": "isolated in-memory SQLite", "external_http": "requests and urllib blocked"},
+    "migration_drift": "No changes detected",
+    "git_diff_check": "PASS"
+  },
+  "artifacts": {
+    "directory": "research/output/exp2/",
+    "manifest": "research/output/exp2/manifest.json",
+    "defect_audit": "research/output/exp2/defect_audit.json",
+    "sealed_test_manifest": "research/output/exp2/sealed_historical_test_manifest.json"
+  },
+  "next_task": "BV-002B-EXP1R1 — correct the GB early-stopping/no-shuffle contract, freeze the changed estimator under a new model version, and rerun TRAIN/VALIDATION baselines"
+}
