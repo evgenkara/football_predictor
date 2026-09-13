@@ -1,0 +1,191 @@
+{
+  "policy_version": "bv002b-hist2-v1",
+  "evidence_date": "2026-09-13",
+  "source": {
+    "hist1_cohort": "research/output/hist1/full_20260913_final/cohort.jsonl.gz",
+    "hist1_cohort_sha256": "1b01d30a83bd58a6256a2eb4d9c1e6da7bfbacca65066ea754500b86ed481424",
+    "identity_freeze": "research/output/hist1/identities.jsonl",
+    "identity_sha256": "4b917b68a8aab14745dcdb797804109c651d81bfdc9e0f0e6771f216c23953cc"
+  },
+  "input_counts": {
+    "hist1_safe_matches": 80905,
+    "identity_rows": 166646,
+    "trusted_history_matches": 164797,
+    "statistics_rows_for_identity_freeze": 127048
+  },
+  "cohort_types": {
+    "EARLY_COLLECTED": "HIST_MARKET_EARLY",
+    "PRE_CLOSING": "HIST_MARKET_PRE_CLOSING",
+    "CLOSING": "HIST_MARKET_CLOSING",
+    "EXACT_TIMESTAMP_PROSPECTIVE": "PROSPECTIVE_MAGICSCORE"
+  },
+  "timing_overlap": {
+    "early_and_closing": 29400,
+    "pre_closing_and_closing": 26506,
+    "early_only": 0,
+    "pre_closing_only": 4021,
+    "closing_only": 20778,
+    "no_clean_bookmaker_1x2": 200
+  },
+  "market_calibration_readiness": {
+    "EARLY_COLLECTED": {
+      "fixtures": 29400,
+      "complete_bookmaker_markets": 171332,
+      "consensus_available": 29400,
+      "consensus_three_plus_books": 29389,
+      "date_span": ["2019-07-26", "2026-09-10"],
+      "probability_range": [0.02274699353627038, 0.9061547135541003],
+      "outcomes": {"HOME": 12568, "DRAW": 7926, "AWAY": 8906}
+    },
+    "PRE_CLOSING": {
+      "fixtures": 30527,
+      "complete_bookmaker_markets": 234367,
+      "consensus_available": 30527,
+      "consensus_three_plus_books": 30510,
+      "date_span": ["2011-03-29", "2019-06-09"],
+      "probability_range": [0.014167921003540536, 0.925316464005154],
+      "outcomes": {"HOME": 13431, "DRAW": 8204, "AWAY": 8892}
+    },
+    "CLOSING": {
+      "fixtures": 76684,
+      "complete_bookmaker_markets": 219094,
+      "consensus_available": 76684,
+      "consensus_three_plus_books": 29412,
+      "date_span": ["2012-03-10", "2026-09-10"],
+      "probability_range": [0.01929083226162043, 0.9369832812787066],
+      "outcomes": {"HOME": 33594, "DRAW": 20483, "AWAY": 22607}
+    }
+  },
+  "target_feature_coverage": {
+    "matches": 80905,
+    "goals": {"count": 80905, "rate": 1.0},
+    "shots": {"count": 54440, "rate": 0.6728879550089611},
+    "shots_on_target": {"count": 54851, "rate": 0.6779679871454175},
+    "possession": {"count": 54445, "rate": 0.6729497558865336},
+    "corners": {"count": 55041, "rate": 0.680316420493171},
+    "cards": {"count": 21810, "rate": 0.2695754279710772},
+    "xg": {"count": 11414, "rate": 0.14107904332241517},
+    "xg_by_year": {
+      "2023": {"matches": 6039, "rate": 0.3778771319754926},
+      "2024": {"matches": 5632, "rate": 0.5413707386363636},
+      "2025": {"matches": 5802, "rate": 0.6039296794208894},
+      "2026": {"matches": 3548, "rate": 0.7268883878241262}
+    },
+    "full_breakdowns": "research/output/hist2/freeze_20260913_v1/feature_availability_summary.json"
+  },
+  "lineups_and_injuries": {
+    "lineup_rows": 80905,
+    "nonempty_lineup_payloads": 80698,
+    "trustworthy_publication_timestamps": 0,
+    "lineup_classification": "UNKNOWN_AVAILABILITY",
+    "dedicated_injury_raw_data_type": false,
+    "injury_classification": "UNKNOWN_AVAILABILITY"
+  },
+  "candidate_universes": {
+    "UNIVERSE_A": {
+      "definition": "clean closing 1X2; >=5 prior verified results per team; frozen split period",
+      "matches": 74875,
+      "date_range": ["2012-04-14T04:00:00+00:00", "2026-06-27T18:45:00+00:00"],
+      "leagues": 38,
+      "countries": 27,
+      "outcomes": {"HOME": 32825, "DRAW": 19984, "AWAY": 22066},
+      "three_plus_bookmakers": 28758,
+      "prior_results_both_last5": 74875,
+      "prior_statistics_both_at_least3_last5": {
+        "shots": 52237,
+        "shots_on_target": 52601,
+        "possession": 52089,
+        "corners": 52869,
+        "cards": 14903,
+        "xg": 10305
+      },
+      "splits": {"TRAIN": 45861, "VALIDATION": 12118, "HISTORICAL_TEST": 16896},
+      "adequacy": "PRIMARY; POOLED TRAINING AND CHRONOLOGICAL VALIDATION ADEQUATE"
+    },
+    "UNIVERSE_B": {
+      "definition": "UNIVERSE_A; E0/D1/F1/I1/SP1",
+      "matches": 14472,
+      "date_range": ["2012-08-10T18:45:00+00:00", "2026-05-24T18:45:00+00:00"],
+      "leagues": 5,
+      "countries": 5,
+      "outcomes": {"HOME": 6374, "DRAW": 3665, "AWAY": 4433},
+      "three_plus_bookmakers": 7203,
+      "splits": {"TRAIN": 9338, "VALIDATION": 2060, "HISTORICAL_TEST": 3074},
+      "adequacy": "HIGH-QUALITY CANDIDATE; PER-LEAGUE SUPPORT MUST BE CHECKED"
+    },
+    "UNIVERSE_C": {
+      "definition": "recent UNIVERSE_A; both teams >=3/5 prior core-stat rows",
+      "matches": 3769,
+      "date_range": ["2018-07-01T00:00:00+00:00", "2026-06-17T18:00:00+00:00"],
+      "leagues": 30,
+      "countries": 26,
+      "outcomes": {"HOME": 1659, "DRAW": 1068, "AWAY": 1042},
+      "three_plus_bookmakers": 329,
+      "prior_xg_both_at_least3_last5": 62,
+      "splits": {"TRAIN": 3343, "VALIDATION": 299, "HISTORICAL_TEST": 127},
+      "adequacy": "DESCRIPTIVE/DEVELOPMENT ONLY; NOT EVALUATION-READY"
+    }
+  },
+  "primary_universe": "UNIVERSE_A",
+  "chronological_split_policy": {
+    "TRAIN": ["2011-01-01T00:00:00+00:00", "2021-07-01T00:00:00+00:00"],
+    "VALIDATION": ["2021-07-01T00:00:00+00:00", "2023-07-01T00:00:00+00:00"],
+    "HISTORICAL_TEST": ["2023-07-01T00:00:00+00:00", "2026-07-01T00:00:00+00:00"],
+    "random_split_forbidden": true,
+    "historical_test_is_prospective": false
+  },
+  "prospective_holdout": {
+    "boundary": "2026-09-12T05:52:52.742979+00:00",
+    "consumed": false,
+    "cohort": "PROSPECTIVE_MAGICSCORE",
+    "protected_from_feature_model_baseline_and_threshold_selection": true
+  },
+  "consensus": {
+    "version": "proportional-devig-component-median-renormalized-v1",
+    "outcome_tuned": false
+  },
+  "exclusions": {
+    "EXCLUDE_HIST_NO_COMPLETE_MARKET": 4221,
+    "EXCLUDE_HIST_INSUFFICIENT_PRIOR_HISTORY": 1075,
+    "EXCLUDE_HIST_OUTSIDE_FROZEN_PERIOD": 734
+  },
+  "leakage_audit": {
+    "feature_time_strictly_before_target": true,
+    "target_statistics_exposed": false,
+    "target_outcomes_accepted_by_feature_builder": false,
+    "unsafe_target_lineups_exposed": false,
+    "unsafe_target_injuries_exposed": false,
+    "closing_used_in_early_experiments": false,
+    "prospective_data_consumed": false
+  },
+  "performance": {
+    "rows_processed": 80905,
+    "feature_rows_built": 76684,
+    "runtime_seconds": 284.8838099760469,
+    "wall_clock_seconds": 288.04,
+    "peak_rss_kib": 5697544,
+    "query_strategy": "bulk statistics query + bulk lineup audit; in-memory team index; no target-row N+1",
+    "preprocessing_cache_recommended": true
+  },
+  "verification": {
+    "targeted_hist2_tests": {"tests": 24, "result": "PASS"},
+    "broader_safe_tests": {"tests": 253, "result": "PASS", "database": "isolated in-memory SQLite", "external_http": "blocked"},
+    "artifact_reconciliation": "PASS",
+    "django_system_check": "PASS",
+    "migration_drift": "No changes detected",
+    "git_diff_check": "PASS"
+  },
+  "artifacts": {
+    "manifest.json": {"bytes": 50716, "sha256": "b935f1f6f9f6071398336e10b092c583b454261567c346579aedd5501f424531"},
+    "feature_availability_summary.json": {"bytes": 31686, "sha256": "46aca689ae1d5110f6f5b439c7a0088ee5402d37760b47d3d802a2f36d8dfe04"},
+    "candidate_universe_summaries.json": {"bytes": 4925, "sha256": "5f484d610bac2114a6c55fe6b8e591536a296e051967cf3028f8d67d3920a53b"},
+    "hist_market_early_manifest.json": {"bytes": 352942, "sha256": "0f04d6c39391841458ac5b487ff80dfe1d769de98c1fb7c891411ad7c1067428"},
+    "hist_market_pre_closing_manifest.json": {"bytes": 397129, "sha256": "10a4ecbcb6434d3ad67dad2caeef36c7a86763cbf1b57080b330fb4337c35b9d"},
+    "hist_market_closing_manifest.json": {"bytes": 956271, "sha256": "ad39c0e33218c13fe844d5963cce59d235c1d4de55f841c4c09f467bed0d9a9f"},
+    "universe_a_feature_matrix.jsonl.gz": {"bytes": 62439710, "sha256": "e1f5e0195c33a349e0c1240edae7781bd3f82db1cd96076b9c9fc74a1bbe9ff4"},
+    "universe_b_feature_matrix.jsonl.gz": {"bytes": 12266207, "sha256": "7512c331eb3029475e980f4614d73fe1420de47d30a5df71faf8028909198322"},
+    "universe_c_feature_matrix.jsonl.gz": {"bytes": 3538864, "sha256": "46fd4ad972feb618b92b1ab12d1afbdf651c0b6f3610c4a881d710f96de1d8f6"}
+  },
+  "readiness": "BV-002B-HIST2 READY FOR CONTROLLED BASELINE EXPERIMENTS",
+  "next_task": "BV-002B-EXP1 — Freeze and run controlled chronological football-only and closing-market baseline experiments on UNIVERSE_A"
+}
