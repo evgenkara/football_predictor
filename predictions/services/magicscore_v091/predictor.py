@@ -1,0 +1,171 @@
+"""Artifact loading, state reconstruction, and final v0.9.1 inference."""
+
+import hashlib
+import json
+from pathlib import Path
+
+import joblib
+import numpy as np
+
+from .attack_defense import AttackDefenseState
+from .constants import (
+    ATTACK_DEFENSE_WEIGHT,
+    DIRECT_1X2_WEIGHT,
+    HIGH_CONFIDENCE_THRESHOLD,
+    HGB_COMMON_PARAMETERS,
+    LAMBDA_MAX,
+    LAMBDA_MIN,
+    MODEL_VERSION,
+    SOS_POISSON_WEIGHT,
+    frozen_constants,
+)
+from .features import DIRECT_FEATURES, SOS_FEATURES, FeatureState, feature_vector, finished_statistics
+from .markets import poisson_1x2
+from .training import ARTIFACT_FILENAMES
+
+
+def combine_probabilities(attack_defense, sos_poisson, direct):
+    values = np.asarray(
+        [
+            ATTACK_DEFENSE_WEIGHT * attack_defense[f"p_{outcome}"]
+            + SOS_POISSON_WEIGHT * sos_poisson[f"p_{outcome}"]
+            + DIRECT_1X2_WEIGHT * direct[f"p_{outcome}"]
+            for outcome in ("home", "draw", "away")
+        ],
+        dtype=float,
+    )
+    values /= values.sum()
+    confidence = float(values.max())
+    labels = ("H", "D", "A")
+    return {
+        "p_home": float(values[0]),
+        "p_draw": float(values[1]),
+        "p_away": float(values[2]),
+        "predicted_outcome": labels[int(values.argmax())],
+        "confidence": confidence,
+        "high_confidence": confidence >= HIGH_CONFIDENCE_THRESHOLD,
+    }
+
+
+class MagicscoreV091Predictor:
+    def __init__(self, artifact_dir):
+        self.artifact_dir = Path(artifact_dir).expanduser().resolve()
+        self.manifest = self._load_manifest()
+        self._validate_artifacts()
+        self.sos_home = joblib.load(self.artifact_dir / "sos_home.joblib")
+        self.sos_away = joblib.load(self.artifact_dir / "sos_away.joblib")
+        self.direct_model = joblib.load(self.artifact_dir / "direct_1x2.joblib")
+        self._validate_models()
+
+    def _validate_models(self):
+        for model, loss, feature_count in (
+            (self.sos_home, "poisson", len(SOS_FEATURES)),
+            (self.sos_away, "poisson", len(SOS_FEATURES)),
+            (self.direct_model, "log_loss", len(DIRECT_FEATURES)),
+        ):
+            parameters = model.get_params()
+            if parameters.get("loss") != loss or any(
+                parameters.get(name) != value
+                for name, value in HGB_COMMON_PARAMETERS.items()
+            ):
+                raise ValueError("Artifact estimator parameters do not match v0.9.1")
+            if model.n_features_in_ != feature_count:
+                raise ValueError("Artifact estimator feature count does not match v0.9.1")
+        if list(self.direct_model.classes_) != [0, 1, 2]:
+            raise ValueError("Direct artifact class order is not [0, 1, 2]")
+
+    def _load_manifest(self):
+        with (self.artifact_dir / "manifest.json").open() as stream:
+            manifest = json.load(stream)
+        if manifest.get("model_version") != MODEL_VERSION:
+            raise ValueError("Artifact model version does not match v0.9.1")
+        if manifest.get("frozen_constants") != frozen_constants():
+            raise ValueError("Artifact frozen constants do not match v0.9.1")
+        features = manifest.get("features", {})
+        if features.get("direct") != list(DIRECT_FEATURES):
+            raise ValueError("Direct artifact feature schema does not match v0.9.1")
+        if features.get("sos_poisson") != list(SOS_FEATURES):
+            raise ValueError("SOS artifact feature schema does not match v0.9.1")
+        return manifest
+
+    def _validate_artifacts(self):
+        expected_hashes = self.manifest.get("sha256", {})
+        for name in ARTIFACT_FILENAMES:
+            digest = hashlib.sha256((self.artifact_dir / name).read_bytes()).hexdigest()
+            if digest != expected_hashes.get(name):
+                raise ValueError(f"Artifact SHA256 mismatch: {name}")
+
+    def predict(self, match, as_of):
+        if as_of >= match.start_timestamp:
+            raise ValueError("as_of must be strictly before target kickoff")
+
+        feature_state = FeatureState()
+        attack_defense_state = AttackDefenseState()
+        seen = set()
+        for statistics in finished_statistics(
+            before=as_of, available_before=as_of
+        ).iterator(chunk_size=3000):
+            if statistics.match_id in seen:
+                continue
+            seen.add(statistics.match_id)
+            historical = statistics.match
+            feature_state.update(statistics)
+            attack_defense_state.update(
+                historical.home_team_id,
+                historical.away_team_id,
+                historical.tournament_id,
+                int(historical.home_score),
+                int(historical.away_score),
+            )
+
+        if not feature_state.ready(match.home_team_id, match.away_team_id):
+            raise ValueError("Both target teams require at least 5 prior matches")
+        features = feature_state.build(match.home_team_id, match.away_team_id)
+        direct_probabilities = self.direct_model.predict_proba(
+            feature_vector(features, DIRECT_FEATURES)
+        )[0]
+        direct = {
+            "p_home": float(direct_probabilities[0]),
+            "p_draw": float(direct_probabilities[1]),
+            "p_away": float(direct_probabilities[2]),
+        }
+
+        sos_x = feature_vector(features, SOS_FEATURES)
+        lambda_home = float(np.clip(self.sos_home.predict(sos_x)[0], LAMBDA_MIN, LAMBDA_MAX))
+        lambda_away = float(np.clip(self.sos_away.predict(sos_x)[0], LAMBDA_MIN, LAMBDA_MAX))
+        sos_poisson = {
+            "lambda_home": lambda_home,
+            "lambda_away": lambda_away,
+            **poisson_1x2(lambda_home, lambda_away),
+        }
+        attack_defense = attack_defense_state.predict(
+            match.home_team_id, match.away_team_id, match.tournament_id
+        )
+        final = combine_probabilities(attack_defense, sos_poisson, direct)
+        return {
+            "model_version": MODEL_VERSION,
+            **final,
+            "attack_defense": attack_defense,
+            "sos_poisson": sos_poisson,
+            "direct": direct,
+            "metadata": {
+                "fit_cutoff": self.manifest["fit_cutoff"],
+                "as_of": as_of.isoformat(),
+                "data_cutoff": as_of.isoformat(),
+                "history_start": self.manifest["frozen_constants"].get(
+                    "history_start", "2022-01-01T00:00:00+00:00"
+                ),
+                "historical_match_count": feature_state.processed_matches,
+                "latest_historical_kickoff": (
+                    feature_state.last_kickoff.isoformat()
+                    if feature_state.last_kickoff is not None
+                    else None
+                ),
+                "target_match_id": match.id,
+                "target_kickoff": match.start_timestamp.isoformat(),
+                "feature_cutoff_rule": (
+                    "historical kickoff < as_of and statistics created < as_of; "
+                    "target excluded"
+                ),
+            },
+        }
