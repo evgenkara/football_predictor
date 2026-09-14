@@ -1,3 +1,6 @@
+import math
+
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -543,3 +546,186 @@ class ApiFootballOddsCollectionState(models.Model):
     coverage_supported = models.BooleanField(null=True)
     quarantined_at = models.DateTimeField(null=True)
     quarantine_reason = models.TextField(blank=True)
+
+
+class MagicscorePredictionSnapshot(models.Model):
+    """An immutable pre-kickoff v0.9.1 prediction with mutable settlement."""
+
+    class Outcome(models.TextChoices):
+        HOME = "H", "Home"
+        DRAW = "D", "Draw"
+        AWAY = "A", "Away"
+
+    class SettlementStatus(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        SETTLED = "SETTLED", "Settled"
+        VOID = "VOID", "Void"
+
+    PREDICTION_FIELDS = (
+        "match_id",
+        "model_version",
+        "snapshot_label",
+        "kickoff",
+        "generated_at",
+        "data_cutoff",
+        "artifact_fit_cutoff",
+        "p_home",
+        "p_draw",
+        "p_away",
+        "predicted_outcome",
+        "confidence",
+        "high_confidence",
+        "hc_threshold",
+        "ad_p_home",
+        "ad_p_draw",
+        "ad_p_away",
+        "ad_lambda_home",
+        "ad_lambda_away",
+        "sos_p_home",
+        "sos_p_draw",
+        "sos_p_away",
+        "sos_lambda_home",
+        "sos_lambda_away",
+        "direct_p_home",
+        "direct_p_draw",
+        "direct_p_away",
+        "metadata",
+    )
+
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="magicscore_prediction_snapshots",
+    )
+    model_version = models.CharField(max_length=64, db_index=True)
+    snapshot_label = models.CharField(max_length=32, default="PROSPECTIVE")
+    kickoff = models.DateTimeField()
+    generated_at = models.DateTimeField(default=timezone.now, db_index=True)
+    data_cutoff = models.DateTimeField()
+    artifact_fit_cutoff = models.DateTimeField()
+
+    p_home = models.FloatField()
+    p_draw = models.FloatField()
+    p_away = models.FloatField()
+    predicted_outcome = models.CharField(max_length=1, choices=Outcome.choices)
+    confidence = models.FloatField()
+    high_confidence = models.BooleanField()
+    hc_threshold = models.FloatField()
+
+    ad_p_home = models.FloatField()
+    ad_p_draw = models.FloatField()
+    ad_p_away = models.FloatField()
+    ad_lambda_home = models.FloatField()
+    ad_lambda_away = models.FloatField()
+
+    sos_p_home = models.FloatField()
+    sos_p_draw = models.FloatField()
+    sos_p_away = models.FloatField()
+    sos_lambda_home = models.FloatField()
+    sos_lambda_away = models.FloatField()
+
+    direct_p_home = models.FloatField()
+    direct_p_draw = models.FloatField()
+    direct_p_away = models.FloatField()
+
+    metadata = models.JSONField(default=dict, blank=True)
+
+    settled = models.BooleanField(default=False, db_index=True)
+    settlement_status = models.CharField(
+        max_length=16,
+        choices=SettlementStatus.choices,
+        default=SettlementStatus.PENDING,
+    )
+    actual_outcome = models.CharField(max_length=1, blank=True, default="")
+    correct = models.BooleanField(null=True, blank=True)
+    home_score = models.IntegerField(null=True, blank=True)
+    away_score = models.IntegerField(null=True, blank=True)
+    settled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("match", "model_version", "snapshot_label"),
+                name="unique_magicscore_prediction_snapshot",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(generated_at__lt=models.F("kickoff")),
+                name="magicscore_generated_before_kickoff",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(data_cutoff__lt=models.F("kickoff")),
+                name="magicscore_data_cutoff_before_kickoff",
+            ),
+        ]
+        ordering = ("-generated_at",)
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.generated_at and self.kickoff and self.generated_at >= self.kickoff:
+            errors["generated_at"] = "generated_at must be strictly before kickoff."
+        if self.data_cutoff and self.kickoff and self.data_cutoff >= self.kickoff:
+            errors["data_cutoff"] = "data_cutoff must be strictly before kickoff."
+
+        triplets = {
+            "final": (self.p_home, self.p_draw, self.p_away),
+            "attack/defense": (self.ad_p_home, self.ad_p_draw, self.ad_p_away),
+            "SOS Poisson": (self.sos_p_home, self.sos_p_draw, self.sos_p_away),
+            "direct": (self.direct_p_home, self.direct_p_draw, self.direct_p_away),
+        }
+        for label, values in triplets.items():
+            if any(value is None for value in values):
+                continue
+            if not all(math.isfinite(value) and 0.0 <= value <= 1.0 for value in values):
+                errors["p_home"] = f"{label} probabilities must be finite and in [0, 1]."
+            elif not math.isclose(sum(values), 1.0, rel_tol=0.0, abs_tol=1e-6):
+                errors["p_home"] = f"{label} probabilities must sum to 1."
+        for field_name in (
+            "confidence",
+            "hc_threshold",
+            "ad_lambda_home",
+            "ad_lambda_away",
+            "sos_lambda_home",
+            "sos_lambda_away",
+        ):
+            value = getattr(self, field_name)
+            if value is not None and not math.isfinite(value):
+                errors[field_name] = f"{field_name} must be finite."
+        if self.confidence is not None and not 0.0 <= self.confidence <= 1.0:
+            errors["confidence"] = "confidence must be in [0, 1]."
+        if self.hc_threshold is not None and not 0.0 <= self.hc_threshold <= 1.0:
+            errors["hc_threshold"] = "hc_threshold must be in [0, 1]."
+        if any(value is not None and value < 0.0 for value in (
+            self.ad_lambda_home,
+            self.ad_lambda_away,
+            self.sos_lambda_home,
+            self.sos_lambda_away,
+        )):
+            errors["ad_lambda_home"] = "Expected-goal lambdas cannot be negative."
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            original = type(self).objects.filter(pk=self.pk).values(
+                *self.PREDICTION_FIELDS
+            ).first()
+            if original is not None:
+                changed = [
+                    field_name
+                    for field_name in self.PREDICTION_FIELDS
+                    if getattr(self, field_name) != original[field_name]
+                ]
+                if changed:
+                    raise ValidationError(
+                        "Prediction fields are immutable after creation: "
+                        + ", ".join(changed)
+                    )
+        self.full_clean(validate_unique=False, validate_constraints=False)
+        return super().save(*args, **kwargs)
+
+    def __str__(self):
+        return (
+            f"{self.match} | {self.model_version} | "
+            f"{self.snapshot_label} | {self.predicted_outcome}"
+        )
