@@ -62,6 +62,147 @@ def fake_statistics(*, match_id=1, home=1, away=2, home_goals=2, away_goals=1, v
     return SimpleNamespace(**fields)
 
 
+class _StatisticsRows:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def iterator(self, chunk_size):
+        return iter(self.rows)
+
+
+class _DirectParityModel:
+    def predict_proba(self, values):
+        difference = values[0, 0] - values[0, 2]
+        if difference > 3:
+            return np.asarray([[0.99, 0.009, 0.001]])
+        if difference > 0.5:
+            return np.asarray([[0.60, 0.25, 0.15]])
+        if difference < -3:
+            return np.asarray([[0.001, 0.009, 0.99]])
+        if difference < -0.5:
+            return np.asarray([[0.15, 0.25, 0.60]])
+        return np.asarray([[0.34, 0.32, 0.34]])
+
+
+class _GoalsParityModel:
+    def __init__(self, side):
+        self.side = side
+
+    def predict(self, values):
+        difference = values[0, 0] - values[0, 2]
+        if abs(difference) <= 0.5:
+            return np.asarray([1.3])
+        favored = 5.5 if abs(difference) > 3 else 2.0
+        underdog = 0.2 if abs(difference) > 3 else 0.7
+        home_favored = difference > 0
+        use_favored = home_favored if self.side == "home" else not home_favored
+        return np.asarray([favored if use_favored else underdog])
+
+
+class BatchInferenceParityTests(SimpleTestCase):
+    as_of = datetime(2026, 9, 15, 6, 0, tzinfo=datetime_timezone.utc)
+
+    def _predictor(self):
+        predictor = object.__new__(MagicscoreV091Predictor)
+        predictor.manifest = {
+            "fit_cutoff": "2025-01-01T00:00:00+00:00",
+            "frozen_constants": frozen.frozen_constants(),
+        }
+        predictor.direct_model = _DirectParityModel()
+        predictor.sos_home = _GoalsParityModel("home")
+        predictor.sos_away = _GoalsParityModel("away")
+        return predictor
+
+    def _history(self):
+        rows = []
+        match_id = 1
+        for home, away, home_goals, away_goals in (
+            (1, 2, 6, 0),
+            (3, 4, 2, 0),
+            (5, 6, 1, 1),
+            (7, 8, 0, 2),
+        ):
+            for _ in range(5):
+                row = fake_statistics(
+                    match_id=match_id,
+                    home=home,
+                    away=away,
+                    home_goals=home_goals,
+                    away_goals=away_goals,
+                    value=10 + match_id,
+                )
+                row.match.start_timestamp = self.as_of - timedelta(days=30 - match_id)
+                rows.append(row)
+                match_id += 1
+        return rows
+
+    def _target(self, match_id, home, away):
+        return SimpleNamespace(
+            id=match_id,
+            home_team_id=home,
+            away_team_id=away,
+            tournament_id=7,
+            start_timestamp=self.as_of + timedelta(days=1),
+        )
+
+    @patch("predictions.services.magicscore_v091.predictor.finished_statistics")
+    def test_legacy_and_batch_outputs_have_exact_representative_parity(self, finished):
+        finished.return_value = _StatisticsRows(self._history())
+        predictor = self._predictor()
+        targets = {
+            "high_confidence": self._target(100, 1, 2),
+            "home_favorite": self._target(101, 3, 4),
+            "balanced": self._target(102, 5, 6),
+            "away_favorite": self._target(103, 7, 8),
+        }
+        legacy = {
+            name: predictor.predict(match, self.as_of)
+            for name, match in targets.items()
+        }
+        context = predictor.prepare_batch(self.as_of)
+        optimized = {name: context.predict(match) for name, match in targets.items()}
+
+        numeric_paths = (
+            (None, "p_home"), (None, "p_draw"), (None, "p_away"),
+            (None, "confidence"),
+            ("attack_defense", "p_home"), ("attack_defense", "p_draw"),
+            ("attack_defense", "p_away"), ("attack_defense", "lambda_home"),
+            ("attack_defense", "lambda_away"), ("sos_poisson", "p_home"),
+            ("sos_poisson", "p_draw"), ("sos_poisson", "p_away"),
+            ("sos_poisson", "lambda_home"), ("sos_poisson", "lambda_away"),
+            ("direct", "p_home"), ("direct", "p_draw"), ("direct", "p_away"),
+        )
+        for name in targets:
+            with self.subTest(name=name):
+                old = legacy[name]
+                new = optimized[name]
+                for component, key in numeric_paths:
+                    old_value = old[key] if component is None else old[component][key]
+                    new_value = new[key] if component is None else new[component][key]
+                    self.assertLessEqual(abs(old_value - new_value), 1e-10)
+                self.assertEqual(old["predicted_outcome"], new["predicted_outcome"])
+                self.assertEqual(old["high_confidence"], new["high_confidence"])
+                self.assertEqual(old["metadata"], new["metadata"])
+        self.assertEqual(optimized["home_favorite"]["predicted_outcome"], "H")
+        self.assertEqual(optimized["away_favorite"]["predicted_outcome"], "A")
+        self.assertLess(
+            max(optimized["balanced"][key] for key in ("p_home", "p_draw", "p_away"))
+            - min(optimized["balanced"][key] for key in ("p_home", "p_draw", "p_away")),
+            0.25,
+        )
+        self.assertTrue(optimized["high_confidence"]["high_confidence"])
+
+    @patch("predictions.services.magicscore_v091.predictor.finished_statistics")
+    def test_batch_preserves_insufficient_history_failure(self, finished):
+        finished.return_value = _StatisticsRows(self._history())
+        predictor = self._predictor()
+        target = self._target(104, 9, 3)
+        with self.assertRaisesMessage(ValueError, "at least 5 prior matches"):
+            predictor.predict(target, self.as_of)
+        with self.assertRaisesMessage(ValueError, "at least 5 prior matches"):
+            predictor.prepare_batch(self.as_of).predict(target)
+
+
 class FrozenContractTests(SimpleTestCase):
     def test_frozen_constants(self):
         self.assertEqual(MODEL_VERSION, "magicscore_1x2_v0.9.1")

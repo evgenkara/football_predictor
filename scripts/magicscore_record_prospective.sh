@@ -6,6 +6,7 @@ readonly PROJECT_ROOT="/data/projects/football_predictor"
 readonly PYTHON="$PROJECT_ROOT/.venv/bin/python"
 readonly ARTIFACT_DIR="$PROJECT_ROOT/artifacts/production/magicscore_1x2_v0.9.1_20260915T004255+0300"
 readonly LOCK_FILE="/tmp/football_predictor_magicscore_record_prospective.lock"
+export PYTHONUNBUFFERED=1
 
 finish() {
     local status=$?

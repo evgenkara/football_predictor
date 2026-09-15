@@ -1,6 +1,7 @@
 """Persist immutable, prospective Magicscore v0.9.1 predictions."""
 
 import hashlib
+import time
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand, CommandError
@@ -32,6 +33,12 @@ class Command(BaseCommand):
         parser.add_argument("--match-id", type=int)
         parser.add_argument("--hours-ahead", type=float, default=24.0)
         parser.add_argument("--snapshot-label", default="PROSPECTIVE")
+        parser.add_argument(
+            "--benchmark",
+            action="store_true",
+            help="Compare legacy and batch inference without writing snapshots",
+        )
+        parser.add_argument("--benchmark-limit", type=int, default=10)
 
     def handle(self, *args, **options):
         snapshot_label = options["snapshot_label"].strip()
@@ -40,7 +47,8 @@ class Command(BaseCommand):
         if len(snapshot_label) > 32:
             raise CommandError("--snapshot-label cannot exceed 32 characters")
 
-        now = timezone.now()
+        started = time.perf_counter()
+        batch_as_of = timezone.now()
         match_id = options.get("match_id")
         if match_id is not None:
             try:
@@ -51,21 +59,51 @@ class Command(BaseCommand):
                 ]
             except Match.DoesNotExist as exc:
                 raise CommandError("Target match does not exist") from exc
-            if matches[0].start_timestamp <= now:
+            if matches[0].start_timestamp <= batch_as_of:
                 raise CommandError("Target kickoff must be strictly in the future")
             invocation_mode = "single"
         else:
             hours_ahead = options["hours_ahead"]
             if hours_ahead <= 0:
                 raise CommandError("--hours-ahead must be greater than zero")
-            matches = Match.objects.select_related(
-                "home_team", "away_team", "tournament"
-            ).filter(
-                status__in=UPCOMING_STATUSES,
-                start_timestamp__gt=now,
-                start_timestamp__lte=now + timedelta(hours=hours_ahead),
-            ).order_by("start_timestamp", "pk")
+            matches = list(
+                Match.objects.select_related(
+                    "home_team", "away_team", "tournament"
+                ).filter(
+                    status__in=UPCOMING_STATUSES,
+                    start_timestamp__gt=batch_as_of,
+                    start_timestamp__lte=batch_as_of + timedelta(hours=hours_ahead),
+                ).order_by("start_timestamp", "pk")
+            )
             invocation_mode = "batch"
+
+        candidates = len(matches)
+        if options["benchmark"]:
+            self._benchmark(matches, batch_as_of, options, started)
+            return
+
+        existing_ids = set(
+            MagicscorePredictionSnapshot.objects.filter(
+                match_id__in=[match.pk for match in matches],
+                model_version=MODEL_VERSION,
+                snapshot_label=snapshot_label,
+            ).values_list("match_id", flat=True)
+        )
+        for match in matches:
+            if match.pk in existing_ids:
+                self.stdout.write(f"SKIP_EXISTING match={match.pk}")
+        pending = [match for match in matches if match.pk not in existing_ids]
+        if not pending:
+            self._summary(
+                candidates=candidates,
+                existing=len(existing_ids),
+                predicted=0,
+                insufficient=0,
+                failed=0,
+                elapsed=time.perf_counter() - started,
+                prediction_seconds=0.0,
+            )
+            return
 
         try:
             predictor = MagicscoreV091Predictor(options["artifact_dir"])
@@ -74,32 +112,47 @@ class Command(BaseCommand):
                 raise ValueError("Artifact fit_cutoff must be timezone-aware")
             manifest_path = predictor.artifact_dir / "manifest.json"
             manifest_sha256 = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+            context_started = time.perf_counter()
+            context = predictor.prepare_batch(batch_as_of)
+            self.stdout.write(
+                "BATCH_CONTEXT "
+                f"as_of={batch_as_of.isoformat()} "
+                f"history={context.feature_state.processed_matches} "
+                f"seconds={time.perf_counter() - context_started:.3f}"
+            )
         except (FileNotFoundError, KeyError, OSError, TypeError, ValueError) as exc:
             raise CommandError(str(exc)) from exc
 
-        for match in matches:
+        predicted = 0
+        insufficient = 0
+        failed = 0
+        prediction_seconds = 0.0
+        for match in pending:
             lookup = {
                 "match": match,
                 "model_version": MODEL_VERSION,
                 "snapshot_label": snapshot_label,
             }
-            if MagicscorePredictionSnapshot.objects.filter(**lookup).exists():
-                self.stdout.write(f"SKIP_EXISTING match={match.pk}")
-                continue
-
-            as_of = timezone.now()
-            if as_of >= match.start_timestamp:
-                self.stdout.write(
-                    self.style.WARNING(f"SKIP match={match.pk} reason=kickoff_not_future")
-                )
-                continue
+            prediction_started = time.perf_counter()
             try:
-                result = predictor.predict(match, as_of)
+                result = context.predict(match)
             except ValueError as exc:
+                prediction_seconds += time.perf_counter() - prediction_started
+                insufficient += 1
                 self.stdout.write(
                     self.style.WARNING(f"SKIP match={match.pk} reason={exc}")
                 )
                 continue
+            except Exception as exc:  # Keep one bad target from losing the batch summary.
+                prediction_seconds += time.perf_counter() - prediction_started
+                failed += 1
+                self.stderr.write(
+                    self.style.ERROR(
+                        f"FAILED match={match.pk} error={type(exc).__name__}: {exc}"
+                    )
+                )
+                continue
+            prediction_seconds += time.perf_counter() - prediction_started
             if result.get("model_version") != MODEL_VERSION:
                 raise CommandError("Predictor returned an unexpected model version")
 
@@ -127,8 +180,8 @@ class Command(BaseCommand):
                 **lookup,
                 "model_version": result["model_version"],
                 "kickoff": match.start_timestamp,
-                "generated_at": as_of,
-                "data_cutoff": as_of,
+                "generated_at": batch_as_of,
+                "data_cutoff": batch_as_of,
                 "artifact_fit_cutoff": artifact_fit_cutoff,
                 "p_home": result["p_home"],
                 "p_draw": result["p_draw"],
@@ -157,9 +210,80 @@ class Command(BaseCommand):
                     snapshot = MagicscorePredictionSnapshot.objects.create(**values)
             except IntegrityError:
                 if MagicscorePredictionSnapshot.objects.filter(**lookup).exists():
+                    existing_ids.add(match.pk)
                     self.stdout.write(f"SKIP_EXISTING match={match.pk}")
                     continue
                 raise
+            predicted += 1
             self.stdout.write(
                 self.style.SUCCESS(f"RECORDED match={match.pk} snapshot={snapshot.pk}")
             )
+
+        self._summary(
+            candidates=candidates,
+            existing=len(existing_ids),
+            predicted=predicted,
+            insufficient=insufficient,
+            failed=failed,
+            elapsed=time.perf_counter() - started,
+            prediction_seconds=prediction_seconds,
+        )
+
+    def _benchmark(self, matches, batch_as_of, options, started):
+        limit = options["benchmark_limit"]
+        if limit < 10:
+            raise CommandError("--benchmark-limit must be at least 10")
+        if len(matches) < 10:
+            raise CommandError("Benchmark requires at least 10 upcoming matches")
+        try:
+            predictor = MagicscoreV091Predictor(options["artifact_dir"])
+        except (FileNotFoundError, KeyError, OSError, TypeError, ValueError) as exc:
+            raise CommandError(str(exc)) from exc
+
+        batch_started = time.perf_counter()
+        context = predictor.prepare_batch(batch_as_of)
+        selected = [
+            match for match in matches
+            if context.feature_state.ready(match.home_team_id, match.away_team_id)
+        ][:limit]
+        if len(selected) < 10:
+            raise CommandError("Benchmark requires at least 10 matches with sufficient history")
+        optimized = [context.predict(match) for match in selected]
+        optimized_seconds = time.perf_counter() - batch_started
+        legacy_started = time.perf_counter()
+        legacy = [predictor.predict(match, batch_as_of) for match in selected]
+        legacy_seconds = time.perf_counter() - legacy_started
+        probability_paths = (
+            (None, "p_home"), (None, "p_draw"), (None, "p_away"),
+            ("attack_defense", "p_home"), ("attack_defense", "p_draw"),
+            ("attack_defense", "p_away"), ("sos_poisson", "p_home"),
+            ("sos_poisson", "p_draw"), ("sos_poisson", "p_away"),
+            ("direct", "p_home"), ("direct", "p_draw"), ("direct", "p_away"),
+        )
+        max_delta = 0.0
+        for old, new in zip(legacy, optimized):
+            for component, key in probability_paths:
+                old_value = old[key] if component is None else old[component][key]
+                new_value = new[key] if component is None else new[component][key]
+                max_delta = max(max_delta, abs(old_value - new_value))
+        self.stdout.write(
+            "BENCHMARK "
+            f"matches={len(selected)} as_of={batch_as_of.isoformat()} "
+            f"old_seconds={legacy_seconds:.3f} new_seconds={optimized_seconds:.3f} "
+            f"speedup={legacy_seconds / optimized_seconds:.2f}x "
+            f"max_probability_delta={max_delta:.3e} "
+            f"total_seconds={time.perf_counter() - started:.3f} read_only=true"
+        )
+
+    def _summary(
+        self, *, candidates, existing, predicted, insufficient, failed,
+        elapsed, prediction_seconds,
+    ):
+        average = prediction_seconds / predicted if predicted else 0.0
+        self.stdout.write(
+            "BATCH_SUMMARY "
+            f"candidates={candidates} existing_skipped={existing} "
+            f"predicted={predicted} insufficient_history_skipped={insufficient} "
+            f"failed={failed} elapsed_seconds={elapsed:.3f} "
+            f"average_prediction_seconds={average:.6f}"
+        )

@@ -57,6 +57,26 @@ class FakePredictor:
     def predict(self, match, as_of):
         return self.result
 
+    def prepare_batch(self, as_of):
+        return FakeBatchContext(as_of)
+
+
+class FakeBatchContext:
+    def __init__(self, as_of):
+        self.as_of = as_of
+        self.feature_state = type("FeatureState", (), {"processed_matches": 50})()
+
+    def predict(self, match):
+        result = {
+            **FakePredictor.result,
+            "metadata": {
+                **FakePredictor.result["metadata"],
+                "as_of": self.as_of.isoformat(),
+                "data_cutoff": self.as_of.isoformat(),
+            },
+        }
+        return result
+
 
 class MagicscoreProspectiveTests(TestCase):
     @classmethod
@@ -152,11 +172,24 @@ class MagicscoreProspectiveTests(TestCase):
     def test_second_record_skips_without_modifying_first_snapshot(self):
         self.record()
         before = MagicscorePredictionSnapshot.objects.values().get()
-        output = self.record()
+        output = StringIO()
+        with patch(
+            "predictions.management.commands.record_magicscore_v091."
+            "MagicscoreV091Predictor",
+            side_effect=AssertionError("existing snapshot must skip artifact loading"),
+        ):
+            call_command(
+                "record_magicscore_v091",
+                artifact_dir=self.artifacts.name,
+                match_id=self.match.pk,
+                stdout=output,
+            )
         after = MagicscorePredictionSnapshot.objects.values().get()
         self.assertEqual(after, before)
         self.assertEqual(MagicscorePredictionSnapshot.objects.count(), 1)
-        self.assertIn("SKIP_EXISTING", output)
+        self.assertIn("SKIP_EXISTING", output.getvalue())
+        self.assertIn("existing_skipped=1", output.getvalue())
+        self.assertIn("predicted=0", output.getvalue())
 
     def test_prediction_fields_cannot_be_modified(self):
         snapshot = self.create_snapshot()

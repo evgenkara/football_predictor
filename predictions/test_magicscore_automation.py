@@ -31,6 +31,7 @@ class MagicscoreAutomationTests(TestCase):
         self.assertIn(expected_python, self.record_script)
         self.assertIn("set -euo pipefail", self.results_script)
         self.assertIn("set -euo pipefail", self.record_script)
+        self.assertIn("export PYTHONUNBUFFERED=1", self.record_script)
         self.assertIn("flock --nonblock 9", self.results_script)
         self.assertIn("flock --nonblock 9", self.record_script)
         self.assertIn("magicscore_results_refresh.lock", self.results_script)

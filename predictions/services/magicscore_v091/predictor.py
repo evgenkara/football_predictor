@@ -95,10 +95,8 @@ class MagicscoreV091Predictor:
             if digest != expected_hashes.get(name):
                 raise ValueError(f"Artifact SHA256 mismatch: {name}")
 
-    def predict(self, match, as_of):
-        if as_of >= match.start_timestamp:
-            raise ValueError("as_of must be strictly before target kickoff")
-
+    def prepare_batch(self, as_of):
+        """Replay eligible history once for leakage-safe predictions at ``as_of``."""
         feature_state = FeatureState()
         attack_defense_state = AttackDefenseState()
         seen = set()
@@ -118,10 +116,37 @@ class MagicscoreV091Predictor:
                 int(historical.away_score),
             )
 
-        if not feature_state.ready(match.home_team_id, match.away_team_id):
+        return MagicscoreV091BatchContext(
+            predictor=self,
+            as_of=as_of,
+            feature_state=feature_state,
+            attack_defense_state=attack_defense_state,
+        )
+
+    def predict(self, match, as_of):
+        """Legacy single-match inference, retained as the parity reference path."""
+        if as_of >= match.start_timestamp:
+            raise ValueError("as_of must be strictly before target kickoff")
+        return self.prepare_batch(as_of).predict(match)
+
+
+class MagicscoreV091BatchContext:
+    """Immutable-at-inference historical context shared by one prospective batch."""
+
+    def __init__(self, *, predictor, as_of, feature_state, attack_defense_state):
+        self.predictor = predictor
+        self.as_of = as_of
+        self.feature_state = feature_state
+        self.attack_defense_state = attack_defense_state
+
+    def predict(self, match):
+        if self.as_of >= match.start_timestamp:
+            raise ValueError("as_of must be strictly before target kickoff")
+
+        if not self.feature_state.ready(match.home_team_id, match.away_team_id):
             raise ValueError("Both target teams require at least 5 prior matches")
-        features = feature_state.build(match.home_team_id, match.away_team_id)
-        direct_probabilities = self.direct_model.predict_proba(
+        features = self.feature_state.build(match.home_team_id, match.away_team_id)
+        direct_probabilities = self.predictor.direct_model.predict_proba(
             feature_vector(features, DIRECT_FEATURES)
         )[0]
         direct = {
@@ -131,14 +156,18 @@ class MagicscoreV091Predictor:
         }
 
         sos_x = feature_vector(features, SOS_FEATURES)
-        lambda_home = float(np.clip(self.sos_home.predict(sos_x)[0], LAMBDA_MIN, LAMBDA_MAX))
-        lambda_away = float(np.clip(self.sos_away.predict(sos_x)[0], LAMBDA_MIN, LAMBDA_MAX))
+        lambda_home = float(
+            np.clip(self.predictor.sos_home.predict(sos_x)[0], LAMBDA_MIN, LAMBDA_MAX)
+        )
+        lambda_away = float(
+            np.clip(self.predictor.sos_away.predict(sos_x)[0], LAMBDA_MIN, LAMBDA_MAX)
+        )
         sos_poisson = {
             "lambda_home": lambda_home,
             "lambda_away": lambda_away,
             **poisson_1x2(lambda_home, lambda_away),
         }
-        attack_defense = attack_defense_state.predict(
+        attack_defense = self.attack_defense_state.predict(
             match.home_team_id, match.away_team_id, match.tournament_id
         )
         final = combine_probabilities(attack_defense, sos_poisson, direct)
@@ -149,16 +178,16 @@ class MagicscoreV091Predictor:
             "sos_poisson": sos_poisson,
             "direct": direct,
             "metadata": {
-                "fit_cutoff": self.manifest["fit_cutoff"],
-                "as_of": as_of.isoformat(),
-                "data_cutoff": as_of.isoformat(),
-                "history_start": self.manifest["frozen_constants"].get(
+                "fit_cutoff": self.predictor.manifest["fit_cutoff"],
+                "as_of": self.as_of.isoformat(),
+                "data_cutoff": self.as_of.isoformat(),
+                "history_start": self.predictor.manifest["frozen_constants"].get(
                     "history_start", "2022-01-01T00:00:00+00:00"
                 ),
-                "historical_match_count": feature_state.processed_matches,
+                "historical_match_count": self.feature_state.processed_matches,
                 "latest_historical_kickoff": (
-                    feature_state.last_kickoff.isoformat()
-                    if feature_state.last_kickoff is not None
+                    self.feature_state.last_kickoff.isoformat()
+                    if self.feature_state.last_kickoff is not None
                     else None
                 ),
                 "target_match_id": match.id,
