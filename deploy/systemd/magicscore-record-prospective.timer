@@ -1,0 +1,10 @@
+[Unit]
+Description=Record prospective Magicscore predictions hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+Unit=magicscore-record-prospective.service
+
+[Install]
+WantedBy=timers.target

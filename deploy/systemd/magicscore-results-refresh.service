@@ -1,0 +1,20 @@
+[Unit]
+Description=Refresh recent results and settle Magicscore v0.9.1 predictions
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Replace with the Unix user that owns the project checkout.
+User=CHANGE_ME
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=/data/projects/football_predictor/.env
+ExecStart=/data/projects/football_predictor/scripts/magicscore_results_refresh.sh
+UMask=0077
+NoNewPrivileges=true
+PrivateDevices=true
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
