@@ -27,3 +27,5 @@ sqlparse==0.5.5
 threadpoolctl==3.6.0
 typing-inspection==0.4.3
 typing_extensions==4.16.0
+djangorestframework==3.18.1
+gunicorn==26.2.0

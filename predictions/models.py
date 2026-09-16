@@ -729,3 +729,236 @@ class MagicscorePredictionSnapshot(models.Model):
             f"{self.match} | {self.model_version} | "
             f"{self.snapshot_label} | {self.predicted_outcome}"
         )
+
+
+class MagicscoreTelegramNotification(models.Model):
+    """Delivery state for Magicscore prospective Telegram notifications."""
+
+    snapshot = models.OneToOneField(
+        "MagicscorePredictionSnapshot",
+        on_delete=models.CASCADE,
+        related_name="telegram_notification",
+    )
+    prediction_sent_at = models.DateTimeField(null=True, blank=True)
+    result_sent_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return (
+            f"snapshot={self.snapshot_id} "
+            f"prediction_sent={bool(self.prediction_sent_at)} "
+            f"result_sent={bool(self.result_sent_at)}"
+        )
+
+
+class MagicscoreTelegramSubscriber(models.Model):
+    """A Telegram user subscribed to Magicscore prediction notifications."""
+
+    telegram_user_id = models.BigIntegerField(unique=True)
+    chat_id = models.BigIntegerField(db_index=True)
+
+    username = models.CharField(max_length=255, blank=True, default="")
+    first_name = models.CharField(max_length=255, blank=True, default="")
+    language_code = models.CharField(max_length=16, default="en")
+
+    is_active = models.BooleanField(default=True, db_index=True)
+
+    class Plan(models.TextChoices):
+        FREE = "free", "Free"
+        PLUS = "plus", "Plus"
+        PRO = "pro", "Pro"
+
+    plan = models.CharField(
+        max_length=16,
+        choices=Plan.choices,
+        default=Plan.FREE,
+        db_index=True,
+    )
+    plan_expires_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    # A new subscriber receives only predictions created after subscription.
+    start_after_snapshot_id = models.PositiveBigIntegerField(default=0)
+
+    subscribed_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return (
+            f"{self.telegram_user_id} "
+            f"{self.username or self.first_name} "
+            f"active={self.is_active}"
+        )
+
+
+class MagicscoreTelegramDelivery(models.Model):
+    """Per-subscriber delivery state for one prospective snapshot."""
+
+    subscriber = models.ForeignKey(
+        "MagicscoreTelegramSubscriber",
+        on_delete=models.CASCADE,
+        related_name="deliveries",
+    )
+    snapshot = models.ForeignKey(
+        "MagicscorePredictionSnapshot",
+        on_delete=models.CASCADE,
+        related_name="telegram_deliveries",
+    )
+
+    prediction_sent_at = models.DateTimeField(null=True, blank=True)
+    result_sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("subscriber", "snapshot"),
+                name="unique_magicscore_telegram_delivery",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"subscriber={self.subscriber_id} "
+            f"snapshot={self.snapshot_id}"
+        )
+
+
+class MagicscoreTelegramBotState(models.Model):
+    """Persistent Telegram update offset for the predictions bot."""
+
+    name = models.CharField(max_length=64, unique=True)
+    last_update_id = models.BigIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.name}: {self.last_update_id}"
+
+
+class MagicscoreTelegramSubscription(models.Model):
+    """Current Telegram Stars subscription state for a subscriber."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        CANCELED = "canceled", "Canceled"
+        FAILED = "failed", "Failed"
+        EXPIRED = "expired", "Expired"
+
+    subscriber = models.OneToOneField(
+        "MagicscoreTelegramSubscriber",
+        on_delete=models.CASCADE,
+        related_name="stars_subscription",
+    )
+
+    plan = models.CharField(
+        max_length=16,
+        choices=MagicscoreTelegramSubscriber.Plan.choices,
+    )
+
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.ACTIVE,
+        db_index=True,
+    )
+
+    stars_amount = models.PositiveIntegerField()
+    invoice_payload = models.CharField(max_length=255)
+
+    initial_charge_id = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+    latest_charge_id = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+
+    current_period_end = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    auto_renew = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class MagicscoreTelegramPayment(models.Model):
+    """Immutable successful Telegram Stars payment record."""
+
+    subscriber = models.ForeignKey(
+        "MagicscoreTelegramSubscriber",
+        on_delete=models.CASCADE,
+        related_name="stars_payments",
+    )
+
+    plan = models.CharField(
+        max_length=16,
+        choices=MagicscoreTelegramSubscriber.Plan.choices,
+    )
+
+    stars_amount = models.PositiveIntegerField()
+    currency = models.CharField(max_length=8, default="XTR")
+
+    invoice_payload = models.CharField(max_length=255)
+
+    telegram_payment_charge_id = models.CharField(
+        max_length=255,
+        unique=True,
+    )
+
+    subscription_expiration_date = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    is_recurring = models.BooleanField(default=False)
+    is_first_recurring = models.BooleanField(default=False)
+
+    paid_at = models.DateTimeField(auto_now_add=True)
+
+
+class MagicscoreTelegramInboundMessage(models.Model):
+    """Idempotency guard for incoming Telegram messages."""
+
+    bot_name = models.CharField(
+        max_length=64,
+        default="magicscore_predictions_bot",
+    )
+    chat_id = models.BigIntegerField()
+    message_id = models.BigIntegerField()
+    update_id = models.BigIntegerField(null=True, blank=True)
+    processed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("bot_name", "chat_id", "message_id"),
+                name="uniq_magicscore_tg_inbound_message",
+            ),
+        ]
+
+
+class MagicscoreTelegramInboundCallback(models.Model):
+    """Idempotency guard for Telegram callback queries."""
+
+    bot_name = models.CharField(
+        max_length=64,
+        default="magicscore_predictions_bot",
+    )
+    callback_query_id = models.CharField(max_length=255)
+    telegram_user_id = models.BigIntegerField(null=True, blank=True)
+    callback_data = models.CharField(max_length=255, blank=True, default="")
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("bot_name", "callback_query_id"),
+                name="uniq_magicscore_tg_callback",
+            ),
+        ]
