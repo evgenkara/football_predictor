@@ -1,0 +1,422 @@
+from __future__ import annotations
+
+import gzip
+import json
+import os
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from django.core.management.color import no_style
+from django.core.serializers.json import DjangoJSONEncoder
+from django.db import connection, transaction
+from django.utils import timezone
+
+from football.models import Match, Season, Team, Tournament
+from predictions.models import MagicscorePredictionSnapshot
+
+
+SCHEMA_VERSION = 1
+MODEL_VERSION = "magicscore_1x2_v0.9.1"
+SNAPSHOT_LABEL = "PROSPECTIVE"
+
+
+class ProductSyncJSONEncoder(DjangoJSONEncoder):
+    """Django JSON encoder preserving full datetime precision."""
+
+    def default(self, obj):
+        if isinstance(obj, datetime):
+            return obj.isoformat(timespec="microseconds")
+
+        return super().default(obj)
+
+MODEL_ORDER = (
+    ("football.Tournament", Tournament),
+    ("football.Team", Team),
+    ("football.Season", Season),
+    ("football.Match", Match),
+    (
+        "predictions.MagicscorePredictionSnapshot",
+        MagicscorePredictionSnapshot,
+    ),
+)
+
+EXCLUDED_FIELDS = {
+    "football.Tournament": {"raw_data"},
+    "football.Team": {"raw_data"},
+    "football.Season": {"raw_data"},
+    "football.Match": {"raw_data"},
+    "predictions.MagicscorePredictionSnapshot": set(),
+}
+
+
+def _field_names(label, model):
+    excluded = EXCLUDED_FIELDS[label]
+
+    return [
+        field.attname
+        for field in model._meta.concrete_fields
+        if field.name not in excluded
+    ]
+
+
+def _records(label, model, queryset):
+    fields = _field_names(label, model)
+
+    return {
+        "fields": fields,
+        "rows": list(
+            queryset
+            .order_by("pk")
+            .values(*fields)
+        ),
+    }
+
+
+def build_product_payload(
+    *,
+    past_days=3,
+    future_days=14,
+    now=None,
+):
+    now = now or timezone.now()
+
+    window_start = now - timedelta(days=past_days)
+    window_end = now + timedelta(days=future_days)
+
+    matches = Match.objects.filter(
+        start_timestamp__gte=window_start,
+        start_timestamp__lt=window_end,
+    )
+
+    match_ids = list(
+        matches.values_list("pk", flat=True)
+    )
+
+    team_ids = set(
+        matches.values_list("home_team_id", flat=True)
+    )
+    team_ids.update(
+        matches.values_list("away_team_id", flat=True)
+    )
+
+    season_ids = set(
+        matches.values_list("season_id", flat=True)
+    )
+    season_ids.discard(None)
+
+    seasons = Season.objects.filter(
+        pk__in=season_ids
+    )
+
+    tournament_ids = set(
+        matches.values_list(
+            "tournament_id",
+            flat=True,
+        )
+    )
+    tournament_ids.update(
+        seasons.values_list(
+            "tournament_id",
+            flat=True,
+        )
+    )
+    tournament_ids.discard(None)
+
+    teams = Team.objects.filter(
+        pk__in=team_ids
+    )
+
+    tournaments = Tournament.objects.filter(
+        pk__in=tournament_ids
+    )
+
+    snapshots = (
+        MagicscorePredictionSnapshot.objects
+        .filter(
+            match_id__in=match_ids,
+            model_version=MODEL_VERSION,
+            snapshot_label__iexact=SNAPSHOT_LABEL,
+        )
+    )
+
+    sections = {
+        "football.Tournament": _records(
+            "football.Tournament",
+            Tournament,
+            tournaments,
+        ),
+        "football.Team": _records(
+            "football.Team",
+            Team,
+            teams,
+        ),
+        "football.Season": _records(
+            "football.Season",
+            Season,
+            seasons,
+        ),
+        "football.Match": _records(
+            "football.Match",
+            Match,
+            matches,
+        ),
+        "predictions.MagicscorePredictionSnapshot": _records(
+            "predictions.MagicscorePredictionSnapshot",
+            MagicscorePredictionSnapshot,
+            snapshots,
+        ),
+    }
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "model_version": MODEL_VERSION,
+        "generated_at": now,
+        "window": {
+            "start": window_start,
+            "end": window_end,
+        },
+        "sections": sections,
+    }
+
+
+def write_product_payload(payload, output_path):
+    output = Path(output_path)
+    output.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    temporary = output.with_name(
+        output.name + ".tmp"
+    )
+
+    with gzip.open(
+        temporary,
+        "wt",
+        encoding="utf-8",
+    ) as handle:
+        json.dump(
+            payload,
+            handle,
+            cls=ProductSyncJSONEncoder,
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+
+    os.replace(temporary, output)
+
+
+def read_product_payload(input_path):
+    with gzip.open(
+        input_path,
+        "rt",
+        encoding="utf-8",
+    ) as handle:
+        payload = json.load(handle)
+
+    if payload.get("schema_version") != SCHEMA_VERSION:
+        raise RuntimeError(
+            "Unsupported product sync schema version"
+        )
+
+    if payload.get("model_version") != MODEL_VERSION:
+        raise RuntimeError(
+            "Unexpected Magicscore model version"
+        )
+
+    return payload
+
+
+def _coerce_row(model, row):
+    field_map = {
+        field.attname: field
+        for field in model._meta.concrete_fields
+    }
+
+    result = {}
+
+    for key, value in row.items():
+        field = field_map[key]
+
+        if value is None:
+            result[key] = None
+        else:
+            result[key] = field.to_python(value)
+
+    return result
+
+
+def _sync_section(
+    *,
+    label,
+    model,
+    section,
+):
+    expected_fields = _field_names(
+        label,
+        model,
+    )
+
+    if section.get("fields") != expected_fields:
+        raise RuntimeError(
+            f"Schema mismatch for {label}"
+        )
+
+    rows = section.get("rows", [])
+
+    pk_attname = model._meta.pk.attname
+
+    ids = [
+        row[pk_attname]
+        for row in rows
+    ]
+
+    if len(ids) != len(set(ids)):
+        raise RuntimeError(
+            f"Duplicate primary keys in {label}"
+        )
+
+    existing = model.objects.in_bulk(ids)
+
+    field_map = {
+        field.attname: field
+        for field in model._meta.concrete_fields
+    }
+
+    creates = []
+    updates = []
+    update_field_names = set()
+
+    immutable = set()
+
+    if model is MagicscorePredictionSnapshot:
+        immutable = set(
+            MagicscorePredictionSnapshot.PREDICTION_FIELDS
+        )
+
+    for raw_row in rows:
+        row = _coerce_row(
+            model,
+            raw_row,
+        )
+
+        pk = row[pk_attname]
+        current = existing.get(pk)
+
+        if current is None:
+            creates.append(
+                model(**row)
+            )
+            continue
+
+        changed = []
+
+        for attname, value in row.items():
+            if attname == pk_attname:
+                continue
+
+            if getattr(current, attname) != value:
+                changed.append(attname)
+
+        if not changed:
+            continue
+
+        if immutable:
+            illegal = sorted(
+                set(changed) & immutable
+            )
+
+            if illegal:
+                raise RuntimeError(
+                    "Immutable prediction drift "
+                    f"for snapshot {pk}: "
+                    + ", ".join(illegal)
+                )
+
+        for attname in changed:
+            setattr(
+                current,
+                attname,
+                row[attname],
+            )
+
+            update_field_names.add(
+                field_map[attname].name
+            )
+
+        updates.append(current)
+
+    if creates:
+        model.objects.bulk_create(
+            creates,
+            batch_size=500,
+        )
+
+    if updates:
+        model.objects.bulk_update(
+            updates,
+            fields=sorted(update_field_names),
+            batch_size=500,
+        )
+
+    return {
+        "source": len(rows),
+        "created": len(creates),
+        "updated": len(updates),
+        "unchanged": (
+            len(rows)
+            - len(creates)
+            - len(updates)
+        ),
+    }
+
+
+def _reset_sequences():
+    models = [
+        model
+        for _, model in MODEL_ORDER
+    ]
+
+    statements = (
+        connection.ops.sequence_reset_sql(
+            no_style(),
+            models,
+        )
+    )
+
+    with connection.cursor() as cursor:
+        for statement in statements:
+            cursor.execute(statement)
+
+
+def import_product_payload(
+    payload,
+    *,
+    dry_run=False,
+):
+    sections = payload.get(
+        "sections",
+        {},
+    )
+
+    results = {}
+
+    with transaction.atomic():
+        for label, model in MODEL_ORDER:
+            if label not in sections:
+                raise RuntimeError(
+                    f"Missing section: {label}"
+                )
+
+            results[label] = _sync_section(
+                label=label,
+                model=model,
+                section=sections[label],
+            )
+
+        _reset_sequences()
+
+        if dry_run:
+            transaction.set_rollback(True)
+
+    return results
