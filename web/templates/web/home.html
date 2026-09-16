@@ -1,0 +1,663 @@
+{% extends "web/base.html" %}
+{% load magicscore %}
+
+{% block title %}
+MagicScore — Football Predictions
+{% endblock %}
+
+{% block content %}
+
+<!-- === MAGICSCORE HERO v1 START === -->
+
+<section class="ms-intelligence-strip">
+
+    <div class="ms-intelligence-brand">
+
+        <div class="ms-intelligence-kicker">
+            MAGICSCORE INTELLIGENCE
+        </div>
+
+        <div class="ms-intelligence-title">
+            Football analytics.
+            <span>Smarter predictions.</span>
+        </div>
+
+        <div class="ms-intelligence-subtitle">
+            Вероятности матчей на основе модели MagicScore
+        </div>
+
+    </div>
+
+
+    {% if top_matches %}
+
+        {% with hero=top_matches.0 %}
+
+        <a
+            href="{% url 'web:match-detail' hero.id %}"
+            class="ms-intelligence-signal"
+        >
+
+            <div class="ms-signal-label">
+                TOP SIGNAL
+            </div>
+
+            <div class="ms-signal-match">
+
+                <span>
+                    {{ hero.home_team.name }}
+                </span>
+
+                <b>VS</b>
+
+                <span>
+                    {{ hero.away_team.name }}
+                </span>
+
+            </div>
+
+            <div class="ms-signal-confidence">
+                {{ hero.web_prediction.confidence|percentage }}
+            </div>
+
+            {% if hero.web_prediction.high_confidence %}
+                <div class="ms-signal-hc">
+                    ★ HIGH CONFIDENCE
+                </div>
+            {% endif %}
+
+        </a>
+
+        {% endwith %}
+
+    {% endif %}
+
+</section>
+
+<!-- === MAGICSCORE HERO v1 END === -->
+
+
+<div class="page-title-row">
+    <div>
+        <div class="eyebrow">
+            MAGIC SCORE
+        </div>
+
+        <h1 class="page-title">
+            Матчи
+        </h1>
+
+        <div class="page-subtitle">
+            Прогнозы и вероятности футбольных матчей
+        </div>
+    </div>
+</div>
+
+
+<div class="controls-row">
+
+    <div class="league-filter-wrap">
+
+        <details class="league-picker">
+
+            <summary class="league-picker-trigger">
+
+                <span class="league-picker-icon">
+                    ◎
+                </span>
+
+                <span class="league-picker-label">
+
+                    {% if selected_tournament_obj %}
+                        {{ selected_tournament_obj.name }}
+                    {% else %}
+                        Все лиги
+                    {% endif %}
+
+                </span>
+
+                <span class="league-picker-count">
+                    {{ counts.all }}
+                </span>
+
+                <span class="league-picker-chevron">
+                    ↓
+                </span>
+
+            </summary>
+
+
+            <div class="league-picker-menu">
+
+                <a
+                    href="?date={{ selected_date|date:'Y-m-d' }}"
+                    class="
+                        league-picker-option
+                        {% if not selected_tournament %}
+                            selected
+                        {% endif %}
+                    "
+                >
+                    <span>
+                        Все лиги
+                    </span>
+
+                    <span class="league-picker-option-meta">
+                        {{ counts.all }}
+                    </span>
+                </a>
+
+
+                {% for tournament in tournaments %}
+
+                    <a
+                        href="?date={{ selected_date|date:'Y-m-d' }}&tournament={{ tournament.id }}"
+                        class="
+                            league-picker-option
+                            {% if selected_tournament == tournament.id|stringformat:'s' %}
+                                selected
+                            {% endif %}
+                        "
+                    >
+                        <span>
+                            {{ tournament.name }}
+                        </span>
+
+                        {% if selected_tournament == tournament.id|stringformat:"s" %}
+                            <span class="league-picker-check">
+                                ✓
+                            </span>
+                        {% endif %}
+                    </a>
+
+                {% endfor %}
+
+            </div>
+
+        </details>
+
+    </div>
+
+
+    <div class="date-nav compact-date-nav">
+
+        <a
+            class="date-tab"
+            href="?date={{ previous_date|date:'Y-m-d' }}"
+        >
+            ← {{ previous_date|date:"d.m" }}
+        </a>
+
+        <a
+            class="date-tab active"
+            href="?date={{ selected_date|date:'Y-m-d' }}"
+        >
+            {% if is_today %}
+                Сегодня
+            {% else %}
+                {{ selected_date|date:"d.m" }}
+            {% endif %}
+        </a>
+
+        <a
+            class="date-tab"
+            href="?date={{ next_date|date:'Y-m-d' }}"
+        >
+            {{ next_date|date:"d.m" }} →
+        </a>
+
+    </div>
+
+</div>
+
+
+<div class="status-strip">
+
+    <span class="status-chip active">
+        Все {{ counts.all }}
+    </span>
+
+    {% if counts.live %}
+        <span class="status-chip live">
+            ● Live {{ counts.live }}
+        </span>
+    {% endif %}
+
+    <span class="status-chip">
+        Предстоящие {{ counts.upcoming }}
+    </span>
+
+    <span class="status-chip">
+        Завершённые {{ counts.finished }}
+    </span>
+
+</div>
+
+
+{% if top_matches %}
+
+<section class="top-matches-section">
+
+    <div class="section-header">
+        <h2 class="section-title">
+            ★ Top Matches
+        </h2>
+
+        <span class="section-meta">
+            По уверенности MagicScore
+        </span>
+    </div>
+
+
+    <div class="top-matches-grid">
+
+        {% for match in top_matches %}
+
+            <a
+                href="{% url 'web:match-detail' match.id %}"
+                class="featured-match"
+            >
+
+                <div class="featured-head">
+
+                    <span>
+                        {{ match.tournament.name }}
+                    </span>
+
+                    <span>
+                        {{ match.start_timestamp|date:"H:i" }}
+                    </span>
+
+                </div>
+
+
+                <div class="featured-teams">
+
+                    <strong>
+                        <span class="top-match-team">
+
+    {% if match.home_logo_url %}
+        <img
+            src="{{ match.home_logo_url }}"
+            class="top-match-team-logo"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onerror="this.style.display='none'"
+        >
+    {% endif %}
+
+    <span>
+        {{ match.home_team.name }}
+    </span>
+
+</span>
+                    </strong>
+
+                    <span class="featured-vs">
+                        VS
+                    </span>
+
+                    <strong>
+                        <span class="top-match-team">
+
+    {% if match.away_logo_url %}
+        <img
+            src="{{ match.away_logo_url }}"
+            class="top-match-team-logo"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onerror="this.style.display='none'"
+        >
+    {% endif %}
+
+    <span>
+        {{ match.away_team.name }}
+    </span>
+
+</span>
+                    </strong>
+
+                </div>
+
+
+                <div class="featured-probability">
+                    {{ match.web_prediction.confidence|percentage }}
+                </div>
+
+                {% if match.web_prediction.high_confidence %}
+                    <span class="hc-badge">
+                        ★ HIGH CONFIDENCE
+                    </span>
+                {% endif %}
+
+            </a>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endif %}
+
+
+<div id="matches" class="home-grid v11-grid">
+
+    <section class="matches-column">
+
+        {% for group in match_groups %}
+
+            <section class="league-group">
+
+                <div class="league-group-header">
+
+                    <div>
+                        <div class="league-group-name">
+
+    {% if group.flag_url %}
+        <img
+            src="{{ group.flag_url }}"
+            class="league-country-flag"
+            alt=""
+            loading="lazy"
+        >
+    {% endif %}
+
+    {% if group.logo_url %}
+        <img
+            src="{{ group.logo_url }}"
+            class="league-logo"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onerror="this.style.display='none'"
+        >
+    {% endif %}
+
+    <span>
+        {{ group.tournament.name }}
+    </span>
+
+</div>
+
+                        <div class="league-group-count">
+                            {{ group.matches|length }} матчей
+                        </div>
+                    </div>
+
+                    <span class="league-chevron">
+                        ↓
+                    </span>
+
+                </div>
+
+
+                <div class="match-list">
+
+                    {% for match in group.matches %}
+
+                        <a
+                            href="{% url 'web:match-detail' match.id %}"
+                            class="
+                                match-card
+                                state-{{ match.web_state }}
+                            "
+                        >
+
+                            <div class="match-meta">
+
+                                <span class="match-status">
+
+                                    {% if match.web_state == "live" %}
+                                        <span class="live-dot"></span>
+                                        LIVE
+
+                                    {% elif match.web_state == "finished" %}
+                                        Завершён
+
+                                    {% else %}
+                                        {{ match.start_timestamp|date:"H:i" }}
+                                    {% endif %}
+
+                                </span>
+
+                                <span class="match-time">
+                                    {{ match.start_timestamp|date:"d.m" }}
+                                </span>
+
+                            </div>
+
+
+                            <div class="match-teams">
+
+                                <div class="team-side home">
+
+                                    <span class="team-name">
+                                        {{ match.home_team.name }}
+                                    </span>
+
+                                    <span class="team-avatar">
+
+    <span class="team-avatar-fallback">
+        {{ match.home_team.name|slice:":1" }}
+    </span>
+
+    {% if match.home_logo_url %}
+        <img
+            src="{{ match.home_logo_url }}"
+            alt="{{ match.home_team.name }}"
+            loading="lazy"
+            decoding="async"
+            onerror="this.style.display='none'"
+        >
+    {% endif %}
+
+</span>
+
+                                </div>
+
+
+                                <div class="vs">
+
+                                    {% if match.home_score != None and match.away_score != None %}
+
+                                        <span class="match-score">
+                                            {{ match.home_score }}:{{ match.away_score }}
+                                        </span>
+
+                                    {% else %}
+
+                                        VS
+
+                                    {% endif %}
+
+                                </div>
+
+
+                                <div class="team-side away">
+
+                                    <span class="team-avatar">
+
+    <span class="team-avatar-fallback">
+        {{ match.away_team.name|slice:":1" }}
+    </span>
+
+    {% if match.away_logo_url %}
+        <img
+            src="{{ match.away_logo_url }}"
+            alt="{{ match.away_team.name }}"
+            loading="lazy"
+            decoding="async"
+            onerror="this.style.display='none'"
+        >
+    {% endif %}
+
+</span>
+
+                                    <span class="team-name">
+                                        {{ match.away_team.name }}
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+
+                            {% if match.web_prediction %}
+
+                                <div class="probability-row">
+
+                                    <div
+                                        class="
+                                            probability-cell
+                                            {% if match.web_prediction.predicted_outcome == 'H' %}
+                                                active
+                                            {% endif %}
+                                        "
+                                    >
+                                        <span class="probability-key">
+                                            1
+                                        </span>
+
+                                        <span class="probability-value">
+                                            {{ match.web_prediction.p_home|percentage }}
+                                        </span>
+                                    </div>
+
+
+                                    <div
+                                        class="
+                                            probability-cell
+                                            {% if match.web_prediction.predicted_outcome == 'D' %}
+                                                active
+                                            {% endif %}
+                                        "
+                                    >
+                                        <span class="probability-key">
+                                            X
+                                        </span>
+
+                                        <span class="probability-value">
+                                            {{ match.web_prediction.p_draw|percentage }}
+                                        </span>
+                                    </div>
+
+
+                                    <div
+                                        class="
+                                            probability-cell
+                                            {% if match.web_prediction.predicted_outcome == 'A' %}
+                                                active
+                                            {% endif %}
+                                        "
+                                    >
+                                        <span class="probability-key">
+                                            2
+                                        </span>
+
+                                        <span class="probability-value">
+                                            {{ match.web_prediction.p_away|percentage }}
+                                        </span>
+                                    </div>
+
+                                </div>
+
+                            {% else %}
+
+                                <div class="no-prediction">
+                                    Прогноз ещё не рассчитан
+                                </div>
+
+                            {% endif %}
+
+                        </a>
+
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+        {% empty %}
+
+            <div class="empty-state">
+                На выбранную дату матчей пока нет.
+            </div>
+
+        {% endfor %}
+
+    </section>
+
+
+    <aside class="sidebar sticky-sidebar">
+
+        <div class="sidebar-card">
+
+            <div class="sidebar-heading">
+                ★ ТОП ПРОГНОЗОВ
+            </div>
+
+
+            {% for match in top_matches %}
+
+                <a
+                    href="{% url 'web:match-detail' match.id %}"
+                    class="top-prediction"
+                >
+
+                    <div>
+
+                        <div class="top-match-name">
+                            {{ match.home_team.name }}
+                            —
+                            {{ match.away_team.name }}
+                        </div>
+
+                        <div class="top-match-meta">
+                            {{ match.start_timestamp|date:"H:i" }}
+                            ·
+                            {{ match.tournament.name }}
+                        </div>
+
+                    </div>
+
+                    <div class="top-confidence">
+                        {{ match.web_prediction.confidence|percentage }}
+                    </div>
+
+                </a>
+
+            {% endfor %}
+
+        </div>
+
+
+        <div class="premium-sidebar">
+
+            <div class="premium-crown">
+                ♕
+            </div>
+
+            <div class="premium-title">
+                MAGIC SCORE
+                <span>PREMIUM</span>
+            </div>
+
+            <p>
+                Все прогнозы, High Confidence
+                и расширенная аналитика.
+            </p>
+
+            <button class="premium-button">
+                Подробнее →
+            </button>
+
+        </div>
+
+    </aside>
+
+</div>
+
+{% endblock %}

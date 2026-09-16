@@ -11,11 +11,18 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection, transaction
 from django.utils import timezone
 
-from football.models import Match, Season, Team, Tournament
+from football.models import (
+    ExternalTeamId,
+    ExternalTournamentId,
+    Match,
+    Season,
+    Team,
+    Tournament,
+)
 from predictions.models import MagicscorePredictionSnapshot
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MODEL_VERSION = "magicscore_1x2_v0.9.1"
 SNAPSHOT_LABEL = "PROSPECTIVE"
 
@@ -32,6 +39,14 @@ class ProductSyncJSONEncoder(DjangoJSONEncoder):
 MODEL_ORDER = (
     ("football.Tournament", Tournament),
     ("football.Team", Team),
+    (
+        "football.ExternalTournamentId",
+        ExternalTournamentId,
+    ),
+    (
+        "football.ExternalTeamId",
+        ExternalTeamId,
+    ),
     ("football.Season", Season),
     ("football.Match", Match),
     (
@@ -43,6 +58,8 @@ MODEL_ORDER = (
 EXCLUDED_FIELDS = {
     "football.Tournament": {"raw_data"},
     "football.Team": {"raw_data"},
+    "football.ExternalTournamentId": set(),
+    "football.ExternalTeamId": set(),
     "football.Season": {"raw_data"},
     "football.Match": {"raw_data"},
     "predictions.MagicscorePredictionSnapshot": set(),
@@ -130,6 +147,22 @@ def build_product_payload(
         pk__in=tournament_ids
     )
 
+    external_team_ids = (
+        ExternalTeamId.objects
+        .filter(
+            team_id__in=team_ids,
+            provider="api_football",
+        )
+    )
+
+    external_tournament_ids = (
+        ExternalTournamentId.objects
+        .filter(
+            tournament_id__in=tournament_ids,
+            provider="api_football",
+        )
+    )
+
     snapshots = (
         MagicscorePredictionSnapshot.objects
         .filter(
@@ -149,6 +182,16 @@ def build_product_payload(
             "football.Team",
             Team,
             teams,
+        ),
+        "football.ExternalTournamentId": _records(
+            "football.ExternalTournamentId",
+            ExternalTournamentId,
+            external_tournament_ids,
+        ),
+        "football.ExternalTeamId": _records(
+            "football.ExternalTeamId",
+            ExternalTeamId,
+            external_team_ids,
         ),
         "football.Season": _records(
             "football.Season",

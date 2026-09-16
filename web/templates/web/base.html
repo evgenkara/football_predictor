@@ -1,0 +1,146 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1"
+    >
+
+    <meta
+        name="theme-color"
+        content="#080A0B"
+    >
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="{% static 'web/branding/magicscore-icon.png' %}"
+    >
+
+    <link
+        rel="apple-touch-icon"
+        href="{% static 'web/branding/magicscore-icon.png' %}"
+    >
+
+    <title>
+        {% block title %}
+            MagicScore
+        {% endblock %}
+    </title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{% static 'web/magicscore.css' %}"
+    >
+</head>
+
+<body>
+
+<header class="site-header">
+    <div class="shell site-header-inner">
+
+        <a
+            href="{% url 'web:home' %}"
+            class="brand brand-logo-link"
+            aria-label="MagicScore"
+        >
+            <img
+                src="{% static 'web/branding/magicscore-wordmark.png' %}"
+                alt="MagicScore"
+                class="brand-logo"
+            >
+        </a>
+
+        <nav class="desktop-nav">
+
+            <a
+                href="{% url 'web:home' %}"
+                class="active"
+            >
+                Матчи
+            </a>
+
+            <a href="#">
+                Прогнозы
+            </a>
+
+            <a href="#">
+                Аналитика
+            </a>
+
+            <a
+                href="#"
+                class="premium-link"
+            >
+                ♕ PREMIUM
+            </a>
+
+        </nav>
+
+    </div>
+</header>
+
+
+<main class="page">
+    <div class="shell">
+        {% block content %}
+        {% endblock %}
+    </div>
+</main>
+
+
+<nav class="mobile-nav">
+
+    <a
+        href="{% url 'web:home' %}"
+        class="mobile-nav-item active"
+    >
+        <span class="mobile-nav-icon">
+            ⚽
+        </span>
+        Матчи
+    </a>
+
+    <span class="mobile-nav-item">
+        <span class="mobile-nav-icon">
+            ◉
+        </span>
+        Лайв
+    </span>
+
+    <span class="mobile-nav-item">
+        <span class="mobile-nav-icon">
+            ▥
+        </span>
+        Аналитика
+    </span>
+
+    <span class="mobile-nav-item">
+        <span class="mobile-nav-icon">
+            ♕
+        </span>
+        Подписка
+    </span>
+
+    <span class="mobile-nav-item">
+        <span class="mobile-nav-icon">
+            ○
+        </span>
+        Профиль
+    </span>
+
+</nav>
+
+</body>
+</html>
