@@ -19,10 +19,14 @@ from football.models import (
     Team,
     Tournament,
 )
-from predictions.models import MagicscorePredictionSnapshot
+from predictions.models import (
+    ApiFootballOddsSnapshot,
+    MagicscorePredictionSnapshot,
+    OfficialPick,
+)
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MODEL_VERSION = "magicscore_1x2_v0.9.1"
 SNAPSHOT_LABEL = "PROSPECTIVE"
 
@@ -50,8 +54,16 @@ MODEL_ORDER = (
     ("football.Season", Season),
     ("football.Match", Match),
     (
+        "predictions.ApiFootballOddsSnapshot",
+        ApiFootballOddsSnapshot,
+    ),
+    (
         "predictions.MagicscorePredictionSnapshot",
         MagicscorePredictionSnapshot,
+    ),
+    (
+        "predictions.OfficialPick",
+        OfficialPick,
     ),
 )
 
@@ -62,7 +74,11 @@ EXCLUDED_FIELDS = {
     "football.ExternalTeamId": set(),
     "football.Season": {"raw_data"},
     "football.Match": {"raw_data"},
+    # Official Pick freezes all publication-relevant odds values.
+    # The raw bookmaker envelope is not required on the product VPS.
+    "predictions.ApiFootballOddsSnapshot": {"raw_data"},
     "predictions.MagicscorePredictionSnapshot": set(),
+    "predictions.OfficialPick": set(),
 }
 
 
@@ -172,6 +188,28 @@ def build_product_payload(
         )
     )
 
+    official_picks = (
+        OfficialPick.objects
+        .filter(
+            match_id__in=match_ids,
+            selection_version=OfficialPick.SELECTION_VERSION_V1,
+        )
+    )
+
+    official_odds_snapshot_ids = list(
+        official_picks.values_list(
+            "odds_snapshot_id",
+            flat=True,
+        )
+    )
+
+    official_odds_snapshots = (
+        ApiFootballOddsSnapshot.objects
+        .filter(
+            pk__in=official_odds_snapshot_ids,
+        )
+    )
+
     sections = {
         "football.Tournament": _records(
             "football.Tournament",
@@ -203,10 +241,20 @@ def build_product_payload(
             Match,
             matches,
         ),
+        "predictions.ApiFootballOddsSnapshot": _records(
+            "predictions.ApiFootballOddsSnapshot",
+            ApiFootballOddsSnapshot,
+            official_odds_snapshots,
+        ),
         "predictions.MagicscorePredictionSnapshot": _records(
             "predictions.MagicscorePredictionSnapshot",
             MagicscorePredictionSnapshot,
             snapshots,
+        ),
+        "predictions.OfficialPick": _records(
+            "predictions.OfficialPick",
+            OfficialPick,
+            official_picks,
         ),
     }
 

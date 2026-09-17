@@ -29,3 +29,7 @@ cd -- "$PROJECT_ROOT"
 "$PYTHON" manage.py record_magicscore_v091 \
     --artifact-dir "$ARTIFACT_DIR" \
     --hours-ahead 24
+
+echo "MAGICSCORE_OFFICIAL_PICK_SELECTION start=$(date --iso-8601=seconds)"
+"$PYTHON" manage.py select_magicscore_official_picks --commit
+echo "MAGICSCORE_OFFICIAL_PICK_SELECTION end=$(date --iso-8601=seconds)"

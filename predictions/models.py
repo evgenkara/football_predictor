@@ -962,3 +962,281 @@ class MagicscoreTelegramInboundCallback(models.Model):
                 name="uniq_magicscore_tg_callback",
             ),
         ]
+
+
+
+class OfficialPick(models.Model):
+    """
+    User-facing Magicscore prediction selected prospectively.
+
+    An OfficialPick is intentionally separate from the full prediction stream.
+    Values required for historical audit are frozen at selection time.
+    """
+
+    SELECTION_VERSION_V1 = "official_1x2_v1"
+
+    OUTCOME_CHOICES = (
+        ("H", "Home"),
+        ("D", "Draw"),
+        ("A", "Away"),
+    )
+
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="official_magicscore_picks",
+    )
+
+    prediction_snapshot = models.ForeignKey(
+        "predictions.MagicscorePredictionSnapshot",
+        on_delete=models.PROTECT,
+        related_name="official_picks",
+    )
+
+    odds_snapshot = models.ForeignKey(
+        "predictions.ApiFootballOddsSnapshot",
+        on_delete=models.PROTECT,
+        related_name="official_picks",
+    )
+
+    selection_version = models.CharField(
+        max_length=64,
+        default=SELECTION_VERSION_V1,
+        db_index=True,
+    )
+
+    selected_outcome = models.CharField(
+        max_length=1,
+        choices=OUTCOME_CHOICES,
+    )
+
+    model_probability = models.FloatField()
+    bookmaker_odds = models.FloatField()
+    market_fair_probability = models.FloatField()
+    edge = models.FloatField()
+
+    bookmaker_count = models.PositiveIntegerField()
+
+    min_odds = models.FloatField(default=1.40)
+    max_odds_age_hours = models.FloatField(default=24.0)
+
+    selected_at = models.DateTimeField(
+        default=timezone.now,
+        db_index=True,
+    )
+
+    metadata = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ("-selected_at",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=("match", "selection_version"),
+                name="unique_official_pick_match_version",
+            ),
+            models.UniqueConstraint(
+                fields=("prediction_snapshot", "selection_version"),
+                name="unique_official_pick_snapshot_version",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(bookmaker_odds__gte=1.0),
+                name="official_pick_valid_odds",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(model_probability__gte=0.0)
+                & models.Q(model_probability__lte=1.0),
+                name="official_pick_valid_model_probability",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(market_fair_probability__gte=0.0)
+                & models.Q(market_fair_probability__lte=1.0),
+                name="official_pick_valid_market_probability",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(edge__gt=0.0),
+                name="official_pick_positive_edge",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"OfficialPick(match={self.match_id}, "
+            f"outcome={self.selected_outcome}, "
+            f"odds={self.bookmaker_odds:.2f})"
+        )
+
+
+
+class MagicscoreExpressPick(models.Model):
+    """
+    Prospectively selected Magicscore accumulator/express.
+
+    v1 contains exactly two legs from different matches.
+    """
+
+    SELECTION_VERSION_V1 = "express_1x2_v1"
+
+    selection_version = models.CharField(
+        max_length=64,
+        default=SELECTION_VERSION_V1,
+        db_index=True,
+    )
+
+    fingerprint = models.CharField(
+        max_length=128,
+        unique=True,
+    )
+
+    leg_count = models.PositiveSmallIntegerField(
+        default=2,
+    )
+
+    combined_odds = models.FloatField()
+    combined_model_probability = models.FloatField()
+    combined_expected_value = models.FloatField()
+
+    selected_at = models.DateTimeField(
+        default=timezone.now,
+        db_index=True,
+    )
+
+    metadata = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ("-selected_at",)
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(leg_count__gte=2),
+                name="express_pick_min_two_legs",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(combined_odds__gt=1.0),
+                name="express_pick_valid_combined_odds",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    combined_model_probability__gte=0.0
+                )
+                & models.Q(
+                    combined_model_probability__lte=1.0
+                ),
+                name="express_pick_valid_probability",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    combined_expected_value__gt=0.0
+                ),
+                name="express_pick_positive_ev",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"ExpressPick({self.pk}, "
+            f"legs={self.leg_count}, "
+            f"odds={self.combined_odds:.2f})"
+        )
+
+
+class MagicscoreExpressLeg(models.Model):
+    """
+    Frozen auditable leg belonging to one Magicscore express.
+    """
+
+    SELECTION_VERSION_V1 = "express_1x2_v1"
+
+    express_pick = models.ForeignKey(
+        "predictions.MagicscoreExpressPick",
+        on_delete=models.CASCADE,
+        related_name="legs",
+    )
+
+    position = models.PositiveSmallIntegerField()
+
+    selection_version = models.CharField(
+        max_length=64,
+        default=SELECTION_VERSION_V1,
+        db_index=True,
+    )
+
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="magicscore_express_legs",
+    )
+
+    prediction_snapshot = models.ForeignKey(
+        "predictions.MagicscorePredictionSnapshot",
+        on_delete=models.PROTECT,
+        related_name="express_legs",
+    )
+
+    odds_snapshot = models.ForeignKey(
+        "predictions.ApiFootballOddsSnapshot",
+        on_delete=models.PROTECT,
+        related_name="express_legs",
+    )
+
+    selected_outcome = models.CharField(
+        max_length=1,
+        choices=(
+            ("H", "Home"),
+            ("D", "Draw"),
+            ("A", "Away"),
+        ),
+    )
+
+    model_probability = models.FloatField()
+    bookmaker_odds = models.FloatField()
+    market_fair_probability = models.FloatField()
+
+    edge = models.FloatField()
+    expected_value = models.FloatField()
+
+    bookmaker_count = models.PositiveIntegerField()
+
+    metadata = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ("express_pick_id", "position")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("express_pick", "position"),
+                name="unique_express_leg_position",
+            ),
+            models.UniqueConstraint(
+                fields=("express_pick", "match"),
+                name="unique_express_leg_match",
+            ),
+            models.UniqueConstraint(
+                fields=(
+                    "prediction_snapshot",
+                    "selection_version",
+                ),
+                name="unique_express_snapshot_version",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(bookmaker_odds__gt=1.0),
+                name="express_leg_valid_odds",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(expected_value__gt=0.0),
+                name="express_leg_positive_ev",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"ExpressLeg({self.match_id}, "
+            f"{self.selected_outcome}@"
+            f"{self.bookmaker_odds:.2f})"
+        )
