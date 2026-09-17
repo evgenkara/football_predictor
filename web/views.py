@@ -1,5 +1,7 @@
+import os
 from collections import OrderedDict
 from datetime import date, datetime, time, timedelta
+from types import SimpleNamespace
 
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, render
@@ -10,12 +12,19 @@ from football.models import (
     ExternalTournamentId,
     Match,
 )
-from predictions.models import MagicscorePredictionSnapshot
+from predictions.models import (
+    MagicscorePredictionSnapshot,
+    OfficialPick,
+)
 
 from web.services.media import (
     country_flag_url,
     team_logo_url,
     tournament_logo_url,
+)
+
+from web.services.tournaments import (
+    tournament_presentation,
 )
 
 
@@ -57,6 +66,116 @@ FINISHED_STATUSES = {
 }
 
 
+POSTPONED_STATUSES = {
+    "PST",
+    "POSTPONED",
+}
+
+CANCELLED_STATUSES = {
+    "CANC",
+    "CANCELLED",
+    "ABD",
+    "ABANDONED",
+    "AWD",
+    "WO",
+}
+
+SUSPENDED_STATUSES = {
+    "SUSP",
+    "INT",
+}
+
+
+def _api_football_elapsed(match):
+    raw = match.raw_data or {}
+    api = raw.get("api_football") or {}
+
+    fixture = api.get("fixture") or {}
+    status = fixture.get("status") or {}
+
+    if not status:
+        status = api.get("status") or {}
+
+    elapsed = status.get("elapsed")
+
+    try:
+        return int(elapsed) if elapsed is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _match_status_label(match):
+    status = (match.status or "").strip().upper()
+
+    if status == "HT":
+        return "ПЕРЕРЫВ"
+
+    if status in LIVE_STATUSES:
+        elapsed = _api_football_elapsed(match)
+
+        if elapsed is not None:
+            return f"{elapsed}′"
+
+        return "LIVE"
+
+    if status in POSTPONED_STATUSES:
+        return "ПЕРЕНЕСЁН"
+
+    if status in CANCELLED_STATUSES:
+        return "ОТМЕНЁН"
+
+    if status in SUSPENDED_STATUSES:
+        return "ПРИОСТАНОВЛЕН"
+
+    if status in FINISHED_STATUSES:
+        return "ЗАВЕРШЁН"
+
+    return None
+
+
+def _official_pick_preview_enabled(request):
+    """
+    Explicit local-only visual preview.
+
+    Requires BOTH:
+      MAGICSCORE_OFFICIAL_PICK_PREVIEW=1
+      ?preview_official_pick=1
+
+    Does not create database records.
+    """
+    return (
+        os.getenv(
+            "MAGICSCORE_OFFICIAL_PICK_PREVIEW"
+        ) == "1"
+        and request.GET.get(
+            "preview_official_pick"
+        ) == "1"
+    )
+
+
+def _make_official_pick_preview(snapshot):
+    probability = float(
+        snapshot.confidence or 0.78
+    )
+
+    return SimpleNamespace(
+        id=-1,
+        selected_outcome=(
+            snapshot.predicted_outcome
+        ),
+        model_probability=probability,
+        bookmaker_odds=1.52,
+        market_fair_probability=max(
+            0.0,
+            probability - 0.08,
+        ),
+        edge=0.08,
+        bookmaker_count=8,
+        prediction_snapshot=snapshot,
+        selected_at=timezone.now(),
+    )
+
+
 def _day_bounds(day):
     tz = timezone.get_current_timezone()
 
@@ -93,6 +212,15 @@ def _match_state(match):
 
     if status in LIVE_STATUSES:
         return "live"
+
+    if status in POSTPONED_STATUSES:
+        return "postponed"
+
+    if status in CANCELLED_STATUSES:
+        return "cancelled"
+
+    if status in SUSPENDED_STATUSES:
+        return "suspended"
 
     if (
         status in FINISHED_STATUSES
@@ -164,14 +292,40 @@ def _attach_media(matches, tournaments):
         )
 
     for tournament_id, tournament in tournaments.items():
-        tournament.web_logo_url = tournament_logo_url(
-            tournament_provider_ids.get(
-                tournament_id
-            )
+        api_football_id = tournament_provider_ids.get(
+            tournament_id
         )
 
-        tournament.web_flag_url = country_flag_url(
-            tournament.country_code
+        tournament.web_logo_url = tournament_logo_url(
+            api_football_id
+        )
+
+        presentation = tournament_presentation(
+            tournament,
+            api_football_id=api_football_id,
+        )
+
+        tournament.web_api_football_id = (
+            presentation.api_football_id
+        )
+        tournament.web_region_name = (
+            presentation.region_name
+        )
+        tournament.web_display_name = (
+            presentation.tournament_name
+        )
+        tournament.web_display_title = (
+            presentation.title
+        )
+        tournament.web_is_favorite = (
+            presentation.is_favorite
+        )
+
+        tournament.web_flag_url = (
+            presentation.flag_url
+            or country_flag_url(
+                tournament.country_code
+            )
         )
 
 
@@ -193,6 +347,19 @@ def home(request):
         .order_by("-generated_at")
     )
 
+    official_pick_qs = (
+        OfficialPick.objects
+        .filter(
+            selection_version=(
+                OfficialPick.SELECTION_VERSION_V1
+            ),
+        )
+        .select_related(
+            "prediction_snapshot",
+        )
+        .order_by("-selected_at")
+    )
+
     base_matches = (
         Match.objects
         .filter(
@@ -210,7 +377,12 @@ def home(request):
                 "magicscore_prediction_snapshots",
                 queryset=prediction_qs,
                 to_attr="_web_predictions",
-            )
+            ),
+            Prefetch(
+                "official_magicscore_picks",
+                queryset=official_pick_qs,
+                to_attr="_web_official_picks",
+            ),
         )
         .order_by(
             "start_timestamp",
@@ -275,6 +447,27 @@ def home(request):
             else None
         )
 
+        official_picks = getattr(
+            match,
+            "_web_official_picks",
+            [],
+        )
+
+        match.web_official_pick = (
+            official_picks[0]
+            if official_picks
+            else None
+        )
+
+        match.web_official_pick_label = (
+            OUTCOME_LABELS.get(
+                match.web_official_pick.selected_outcome,
+                match.web_official_pick.selected_outcome,
+            )
+            if match.web_official_pick is not None
+            else None
+        )
+
         match.web_prediction_label = (
             OUTCOME_LABELS.get(
                 match.web_prediction.predicted_outcome,
@@ -288,19 +481,94 @@ def home(request):
             match
         )
 
+        match.web_status_label = (
+            _match_status_label(match)
+        )
+
+        match.web_live_minute = (
+            _api_football_elapsed(match)
+        )
+
+    if (
+        _official_pick_preview_enabled(request)
+        and not any(
+            match.web_official_pick
+            for match in matches
+        )
+    ):
+        preview_match = next(
+            (
+                match
+                for match in matches
+                if (
+                    match.web_prediction
+                    is not None
+                    and match.web_state
+                    == "upcoming"
+                )
+            ),
+            None,
+        )
+
+        if preview_match is None:
+            preview_match = next(
+                (
+                    match
+                    for match in matches
+                    if match.web_prediction
+                    is not None
+                ),
+                None,
+            )
+
+        if preview_match is not None:
+            preview_match.web_official_pick = (
+                _make_official_pick_preview(
+                    preview_match.web_prediction
+                )
+            )
+
+            preview_match.web_official_pick_label = (
+                OUTCOME_LABELS.get(
+                    preview_match
+                    .web_official_pick
+                    .selected_outcome,
+                    preview_match
+                    .web_official_pick
+                    .selected_outcome,
+                )
+            )
+
     grouped = OrderedDict()
 
     for match in matches:
         key = match.tournament_id
 
         if key not in grouped:
+            tournament = tournaments[key]
+
             grouped[key] = {
-                "tournament": match.tournament,
+                "tournament": tournament,
                 "logo_url": (
-                    match.tournament_logo_url
+                    tournament.web_logo_url
                 ),
                 "flag_url": (
-                    match.tournament_flag_url
+                    tournament.web_flag_url
+                ),
+                "region_name": (
+                    tournament.web_region_name
+                ),
+                "display_name": (
+                    tournament.web_display_name
+                ),
+                "display_title": (
+                    tournament.web_display_title
+                ),
+                "is_favorite": (
+                    tournament.web_is_favorite
+                ),
+                "api_football_id": (
+                    tournament.web_api_football_id
                 ),
                 "matches": [],
             }
@@ -308,6 +576,15 @@ def home(request):
         grouped[key]["matches"].append(
             match
         )
+
+    match_groups = sorted(
+        grouped.values(),
+        key=lambda group: (
+            not group["is_favorite"],
+            group["region_name"].casefold(),
+            group["display_name"].casefold(),
+        ),
+    )
 
     prediction_matches = [
         match
@@ -318,18 +595,38 @@ def home(request):
     top_matches = sorted(
         prediction_matches,
         key=lambda match: (
+            bool(match.web_official_pick),
             bool(
                 match.web_prediction
                 .high_confidence
             ),
             float(
-                match.web_prediction
-                .confidence
-                or 0
+                (
+                    match.web_official_pick
+                    .model_probability
+                )
+                if match.web_official_pick
+                else (
+                    match.web_prediction
+                    .confidence
+                    or 0
+                )
             ),
         ),
         reverse=True,
     )[:6]
+
+    official_matches = sorted(
+        [
+            match
+            for match in matches
+            if match.web_official_pick is not None
+        ],
+        key=lambda match: (
+            match.start_timestamp,
+            match.id,
+        ),
+    )
 
     counts = {
         "all": len(matches),
@@ -354,10 +651,9 @@ def home(request):
         "web/home.html",
         {
             "matches": matches,
-            "match_groups": list(
-                grouped.values()
-            ),
+            "match_groups": match_groups,
             "top_matches": top_matches,
+            "official_matches": official_matches,
             "tournaments": list(
                 tournaments.values()
             ),
@@ -386,6 +682,10 @@ def home(request):
 
 
 def match_detail(request, match_id):
+    from predictions.models import OfficialPick
+    from web.services.match_center import build_match_center
+    from web.services.tournaments import tournament_presentation
+
     match = get_object_or_404(
         Match.objects.select_related(
             "home_team",
@@ -450,6 +750,20 @@ def match_detail(request, match_id):
         )
     )
 
+    tournament_ui = tournament_presentation(
+        match.tournament,
+        tournament_provider_id,
+    )
+
+    match.tournament_display_title = (
+        tournament_ui.title
+    )
+
+    match.tournament_display_flag_url = (
+        tournament_ui.flag_url
+        or match.tournament_flag_url
+    )
+
     prediction = (
         MagicscorePredictionSnapshot.objects
         .filter(
@@ -461,6 +775,43 @@ def match_detail(request, match_id):
         .first()
     )
 
+    official_pick = (
+        OfficialPick.objects
+        .filter(
+            match=match,
+            selection_version="official_1x2_v1",
+        )
+        .select_related(
+            "prediction_snapshot",
+            "odds_snapshot",
+        )
+        .order_by(
+            "-selected_at"
+        )
+        .first()
+    )
+
+    if (
+        official_pick is None
+        and prediction is not None
+        and _official_pick_preview_enabled(request)
+    ):
+        official_pick = (
+            _make_official_pick_preview(
+                prediction
+            )
+        )
+
+    official_pick_label = None
+
+    if official_pick is not None:
+        official_pick_label = (
+            OUTCOME_LABELS.get(
+                official_pick.selected_outcome,
+                official_pick.selected_outcome,
+            )
+        )
+
     prediction_label = None
 
     if prediction is not None:
@@ -471,12 +822,18 @@ def match_detail(request, match_id):
             )
         )
 
+    match_center = build_match_center(
+        match
+    )
+
     return render(
         request,
         "web/match_detail.html",
         {
             "match": match,
             "prediction": prediction,
+            "official_pick": official_pick,
+            "official_pick_label": official_pick_label,
             "prediction_label": (
                 prediction_label
             ),
@@ -490,5 +847,34 @@ def match_detail(request, match_id):
             "match_state": (
                 _match_state(match)
             ),
+            "match_center": (
+                match_center
+            ),
         },
+    )
+
+
+def match_live_state(request, match_id):
+    """
+    Browser polling endpoint.
+
+    Important:
+    reads only local Match/RawMatchData.
+    It never calls API-Football.
+    """
+    from django.http import JsonResponse
+
+    from web.services.match_center import (
+        build_match_live_state,
+    )
+
+    match = get_object_or_404(
+        Match,
+        pk=match_id,
+    )
+
+    return JsonResponse(
+        build_match_live_state(
+            match
+        )
     )

@@ -744,3 +744,81 @@ class ExternalMatchId(models.Model):
             f"{self.external_id} -> "
             f"{self.match}"
         )
+
+
+class TournamentStandings(TimeStampedModel):
+    """
+    Latest provider standings for one canonical tournament/season.
+
+    This is product/reference data, not per-match RawMatchData.
+    """
+
+    tournament = models.ForeignKey(
+        Tournament,
+        on_delete=models.CASCADE,
+        related_name="standings_rows",
+    )
+
+    season = models.ForeignKey(
+        Season,
+        on_delete=models.CASCADE,
+        related_name="standings_rows",
+    )
+
+    provider = models.CharField(
+        max_length=32,
+        choices=ExternalProvider.choices,
+        default=ExternalProvider.API_FOOTBALL,
+        db_index=True,
+    )
+
+    league_external_id = models.CharField(
+        max_length=64,
+        blank=True,
+    )
+
+    season_external_id = models.CharField(
+        max_length=64,
+        blank=True,
+    )
+
+    data = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    fetched_at = models.DateTimeField(
+        db_index=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "tournament",
+                    "season",
+                    "provider",
+                ],
+                name=(
+                    "uniq_tournament_season_"
+                    "standings_provider"
+                ),
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=[
+                    "provider",
+                    "fetched_at",
+                ],
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.tournament} / "
+            f"{self.season} / "
+            f"{self.provider}"
+        )
+

@@ -15,9 +15,11 @@ from football.models import (
     ExternalTeamId,
     ExternalTournamentId,
     Match,
+    RawMatchData,
     Season,
     Team,
     Tournament,
+    TournamentStandings,
 )
 from predictions.models import (
     ApiFootballOddsSnapshot,
@@ -26,7 +28,7 @@ from predictions.models import (
 )
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 MODEL_VERSION = "magicscore_1x2_v0.9.1"
 SNAPSHOT_LABEL = "PROSPECTIVE"
 
@@ -54,6 +56,14 @@ MODEL_ORDER = (
     ("football.Season", Season),
     ("football.Match", Match),
     (
+        "football.RawMatchData",
+        RawMatchData,
+    ),
+    (
+        "football.TournamentStandings",
+        TournamentStandings,
+    ),
+    (
         "predictions.ApiFootballOddsSnapshot",
         ApiFootballOddsSnapshot,
     ),
@@ -74,6 +84,8 @@ EXCLUDED_FIELDS = {
     "football.ExternalTeamId": set(),
     "football.Season": {"raw_data"},
     "football.Match": {"raw_data"},
+    "football.RawMatchData": set(),
+    "football.TournamentStandings": set(),
     # Official Pick freezes all publication-relevant odds values.
     # The raw bookmaker envelope is not required on the product VPS.
     "predictions.ApiFootballOddsSnapshot": {"raw_data"},
@@ -123,6 +135,30 @@ def build_product_payload(
 
     match_ids = list(
         matches.values_list("pk", flat=True)
+    )
+
+    # Product Match Center data is intentionally bounded.
+    #
+    # We do NOT copy the historical RawMatchData archive
+    # to the public VPS.
+    match_center_start = (
+        now - timedelta(hours=30)
+    )
+
+    match_center_end = (
+        now + timedelta(hours=6)
+    )
+
+    match_center_match_ids = list(
+        matches
+        .filter(
+            start_timestamp__gte=match_center_start,
+            start_timestamp__lt=match_center_end,
+        )
+        .values_list(
+            "pk",
+            flat=True,
+        )
     )
 
     team_ids = set(
@@ -175,6 +211,29 @@ def build_product_payload(
         ExternalTournamentId.objects
         .filter(
             tournament_id__in=tournament_ids,
+            provider="api_football",
+        )
+    )
+
+    match_center_raw = (
+        RawMatchData.objects
+        .filter(
+            match_id__in=match_center_match_ids,
+            provider="api_football",
+            data_type__in=(
+                RawMatchData.DataType.FIXTURE,
+                RawMatchData.DataType.EVENT,
+                RawMatchData.DataType.STATISTICS,
+                RawMatchData.DataType.LINEUPS,
+            ),
+        )
+    )
+
+    standings = (
+        TournamentStandings.objects
+        .filter(
+            tournament_id__in=tournament_ids,
+            season_id__in=season_ids,
             provider="api_football",
         )
     )
@@ -240,6 +299,16 @@ def build_product_payload(
             "football.Match",
             Match,
             matches,
+        ),
+        "football.RawMatchData": _records(
+            "football.RawMatchData",
+            RawMatchData,
+            match_center_raw,
+        ),
+        "football.TournamentStandings": _records(
+            "football.TournamentStandings",
+            TournamentStandings,
+            standings,
         ),
         "predictions.ApiFootballOddsSnapshot": _records(
             "predictions.ApiFootballOddsSnapshot",

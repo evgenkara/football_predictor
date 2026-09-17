@@ -1,3 +1,4 @@
+from django.conf import settings
 from django import template
 
 
@@ -43,3 +44,9 @@ def outcome_ru(value):
         "AWAY": "П2",
     }
     return mapping.get(raw, str(value))
+
+
+@register.simple_tag
+def magicscore_static_version():
+    return settings.MAGICSCORE_STATIC_VERSION
+

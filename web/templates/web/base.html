@@ -1,4 +1,5 @@
-{% load static %}
+{% load static magicscore %}
+{% magicscore_static_version as static_v %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -17,12 +18,12 @@
     <link
         rel="icon"
         type="image/png"
-        href="{% static 'web/branding/magicscore-icon.png' %}"
+        href="{% static 'web/branding/magicscore-icon.png' %}?v={{ static_v }}"
     >
 
     <link
         rel="apple-touch-icon"
-        href="{% static 'web/branding/magicscore-icon.png' %}"
+        href="{% static 'web/branding/magicscore-icon.png' %}?v={{ static_v }}"
     >
 
     <title>
@@ -41,7 +42,7 @@
 
     <link
         rel="stylesheet"
-        href="{% static 'web/magicscore.css' %}"
+        href="{% static 'web/magicscore.css' %}?v={{ static_v }}"
     >
 </head>
 
@@ -56,7 +57,7 @@
             aria-label="MagicScore"
         >
             <img
-                src="{% static 'web/branding/magicscore-wordmark.png' %}"
+                src="{% static 'web/branding/magicscore-wordmark.png' %}?v={{ static_v }}"
                 alt="MagicScore"
                 class="brand-logo"
             >

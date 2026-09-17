@@ -3,6 +3,11 @@
 
 {% block title %}
 MagicScore — Football Predictions
+
+
+
+
+
 {% endblock %}
 
 {% block content %}
@@ -39,7 +44,11 @@ MagicScore — Football Predictions
         >
 
             <div class="ms-signal-label">
-                TOP SIGNAL
+                {% if hero.web_official_pick %}
+                    ★ OFFICIAL PICK
+                {% else %}
+                    TOP SIGNAL
+                {% endif %}
             </div>
 
             <div class="ms-signal-match">
@@ -59,6 +68,14 @@ MagicScore — Football Predictions
             <div class="ms-signal-confidence">
                 {{ hero.web_prediction.confidence|percentage }}
             </div>
+
+            {% if hero.web_official_pick %}
+                <div class="official-pick-hero-meta">
+                    {{ hero.web_official_pick_label }}
+                    ·
+                    {{ hero.web_official_pick.bookmaker_odds|floatformat:2 }}
+                </div>
+            {% endif %}
 
             {% if hero.web_prediction.high_confidence %}
                 <div class="ms-signal-hc">
@@ -234,6 +251,87 @@ MagicScore — Football Predictions
 </div>
 
 
+{% if official_matches %}
+
+<section class="official-picks-section">
+
+    <div class="section-header">
+        <h2 class="section-title">
+            ★ Official Picks
+        </h2>
+
+        <span class="section-meta">
+            Отобранные рекомендации MagicScore
+        </span>
+    </div>
+
+    <div class="official-picks-grid">
+
+        {% for match in official_matches %}
+
+            <a
+                href="{% url 'web:match-detail' match.id %}"
+                class="official-pick-card"
+            >
+
+                <div class="official-pick-card-head">
+                    <span>
+                        {{ match.tournament.name }}
+                    </span>
+
+                    <span>
+                        {{ match.start_timestamp|date:"H:i" }}
+                    </span>
+                </div>
+
+                <div class="official-pick-card-match">
+                    {{ match.home_team.name }}
+                    <span>—</span>
+                    {{ match.away_team.name }}
+                </div>
+
+                <div class="official-pick-card-data">
+
+                    <div>
+                        <span class="official-pick-data-label">
+                            ПРОГНОЗ
+                        </span>
+                        <strong>
+                            {{ match.web_official_pick_label }}
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span class="official-pick-data-label">
+                            ВЕРОЯТНОСТЬ
+                        </span>
+                        <strong>
+                            {{ match.web_official_pick.model_probability|percentage }}
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span class="official-pick-data-label">
+                            КОЭФФ.
+                        </span>
+                        <strong>
+                            {{ match.web_official_pick.bookmaker_odds|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                </div>
+
+            </a>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endif %}
+
+
 {% if top_matches %}
 
 <section class="top-matches-section">
@@ -326,6 +424,14 @@ MagicScore — Football Predictions
                     {{ match.web_prediction.confidence|percentage }}
                 </div>
 
+                {% if match.web_official_pick %}
+                    <span class="official-pick-badge">
+                        ★ OFFICIAL PICK
+                        · {{ match.web_official_pick_label }}
+                        · {{ match.web_official_pick.bookmaker_odds|floatformat:2 }}
+                    </span>
+                {% endif %}
+
                 {% if match.web_prediction.high_confidence %}
                     <span class="hc-badge">
                         ★ HIGH CONFIDENCE
@@ -349,47 +455,100 @@ MagicScore — Football Predictions
 
         {% for group in match_groups %}
 
-            <section class="league-group">
+            <section
+                class="
+                    league-group
+                    league-spoiler
+                    {% if not group.is_favorite %}
+                        is-collapsed
+                    {% endif %}
+                "
+                data-tournament-id="{{ group.tournament.id }}"
+                data-default-favorite="{% if group.is_favorite %}1{% else %}0{% endif %}"
+            >
 
-                <div class="league-group-header">
+                <div
+                    class="league-group-header"
+                    role="button"
+                    tabindex="0"
+                    aria-expanded="{% if group.is_favorite %}true{% else %}false{% endif %}"
+                >
 
-                    <div>
+                    <div class="league-heading-main">
+
                         <div class="league-group-name">
 
-    {% if group.flag_url %}
-        <img
-            src="{{ group.flag_url }}"
-            class="league-country-flag"
-            alt=""
-            loading="lazy"
-        >
-    {% endif %}
+                            {% if group.flag_url %}
+                                <img
+                                    src="{{ group.flag_url }}"
+                                    class="league-country-flag"
+                                    alt=""
+                                    loading="lazy"
+                                    decoding="async"
+                                >
+                            {% endif %}
 
-    {% if group.logo_url %}
-        <img
-            src="{{ group.logo_url }}"
-            class="league-logo"
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onerror="this.style.display='none'"
-        >
-    {% endif %}
+                            <span class="league-title-copy">
+                                <span class="league-region">
+                                    {{ group.region_name }}
+                                </span>
 
-    <span>
-        {{ group.tournament.name }}
-    </span>
+                                <span class="league-title-separator">
+                                    —
+                                </span>
 
-</div>
+                                <span class="league-title-name">
+                                    {{ group.display_name }}
+                                </span>
+                            </span>
 
-                        <div class="league-group-count">
-                            {{ group.matches|length }} матчей
                         </div>
+
                     </div>
 
-                    <span class="league-chevron">
-                        ↓
-                    </span>
+                    <div class="league-header-actions">
+
+                        {% if group.live_count %}
+
+                            <span
+                                class="league-live-counter"
+                                title="Live матчей"
+                            >
+                                <span class="league-live-dot"></span>
+
+                                <strong class="league-live-number">
+                                    {{ group.live_count }}
+                                </strong>
+                            </span>
+
+                        {% endif %}
+
+                        <span
+                            class="league-total-counter"
+                            title="Всего матчей"
+                        >
+                            {{ group.matches|length }}
+                        </span>
+
+                        <button
+                            type="button"
+                            class="league-favorite-toggle"
+                            data-favorite-toggle
+                            aria-label="Добавить или убрать из избранного"
+                            aria-pressed="{% if group.is_favorite %}true{% else %}false{% endif %}"
+                        >
+                            {% if group.is_favorite %}
+                                ★
+                            {% else %}
+                                ☆
+                            {% endif %}
+                        </button>
+
+                        <span class="league-chevron">
+                            ↓
+                        </span>
+
+                    </div>
 
                 </div>
 
@@ -411,14 +570,35 @@ MagicScore — Football Predictions
                                 <span class="match-status">
 
                                     {% if match.web_state == "live" %}
+
                                         <span class="live-dot"></span>
-                                        LIVE
+
+                                        {% if match.web_live_minute %}
+                                            {{ match.web_live_minute }}′
+                                        {% else %}
+                                            LIVE
+                                        {% endif %}
 
                                     {% elif match.web_state == "finished" %}
+
                                         Завершён
 
+                                    {% elif match.web_state == "postponed" %}
+
+                                        Перенесён
+
+                                    {% elif match.web_state == "cancelled" %}
+
+                                        Отменён
+
+                                    {% elif match.web_state == "suspended" %}
+
+                                        Приостановлен
+
                                     {% else %}
+
                                         {{ match.start_timestamp|date:"H:i" }}
+
                                     {% endif %}
 
                                 </span>
@@ -503,6 +683,23 @@ MagicScore — Football Predictions
                                 </div>
 
                             </div>
+
+
+                            {% if match.web_official_pick %}
+
+                                <div class="match-official-pick">
+                                    <span>
+                                        ★ OFFICIAL PICK
+                                    </span>
+
+                                    <strong>
+                                        {{ match.web_official_pick_label }}
+                                        ·
+                                        {{ match.web_official_pick.bookmaker_odds|floatformat:2 }}
+                                    </strong>
+                                </div>
+
+                            {% endif %}
 
 
                             {% if match.web_prediction %}
@@ -659,5 +856,11 @@ MagicScore — Football Predictions
     </aside>
 
 </div>
+
+
+<script
+    src="/static/web/home-leagues.js?v=20260917-4"
+    defer
+></script>
 
 {% endblock %}
