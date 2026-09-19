@@ -172,12 +172,17 @@ class TelegramNotifier:
             raise TelegramError("Invalid Telegram updates")
         return result
 
-    def set_commands(self, commands):
-        result = self._request("setMyCommands", json={
+    def set_commands(self, commands, *, scope=None, language_code=None):
+        payload = {
             "commands": [
                 {"command": command, "description": description}
                 for command, description in commands
             ],
-        }, timeout=self.timeout)
+        }
+        if scope is not None:
+            payload["scope"] = scope
+        if language_code is not None:
+            payload["language_code"] = language_code
+        result = self._request("setMyCommands", json=payload, timeout=self.timeout)
         if result is not True:
             raise TelegramError("Telegram command registration failed")

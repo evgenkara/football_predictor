@@ -164,11 +164,21 @@ class TransportTests(SimpleTestCase):
         with patch(TRANSPORT + "httpx.post") as post:
             post.return_value.json.return_value = {"ok": True, "result": True}
             notifier.set_commands(CONTROL_COMMANDS)
-            self.assertTrue(post.call_args.args[0].endswith("/setMyCommands"))
-            self.assertEqual(post.call_args.kwargs["json"]["commands"], [
+            notifier.set_commands(CONTROL_COMMANDS, scope={"type": "chat", "chat_id": notifier.chat_id})
+            notifier.set_commands(CONTROL_COMMANDS, scope={"type": "chat", "chat_id": notifier.chat_id}, language_code="ru")
+            self.assertEqual(post.call_count, 3)
+            payloads = [call.kwargs["json"] for call in post.call_args_list]
+            for call in post.call_args_list:
+                self.assertTrue(call.args[0].endswith("/setMyCommands"))
+            self.assertEqual(payloads[0], {"commands": [
                 {"command": name, "description": description}
                 for name, description in CONTROL_COMMANDS
-            ])
+            ]})
+            self.assertEqual([payload["commands"] for payload in payloads], [payloads[0]["commands"]] * 3)
+            self.assertEqual(payloads[1]["scope"], {"type": "chat", "chat_id": notifier.chat_id})
+            self.assertNotIn("language_code", payloads[1])
+            self.assertEqual(payloads[2]["scope"], payloads[1]["scope"])
+            self.assertEqual(payloads[2]["language_code"], "ru")
 
     def test_send_compatible_and_errors_sanitized(self):
         notifier = TelegramNotifier(token="sensitive-token", chat_id="202")
@@ -226,22 +236,37 @@ class TransportTests(SimpleTestCase):
 class ReportAndStartupTests(SimpleTestCase):
     def test_menu_registration_precedes_listener_startup(self):
         module = "data_collector.management.commands.telegram_bot."
-        events = []
-        with patch(module + "TelegramNotifier") as notifier, patch(module + "TelegramControlBot") as bot, patch(module + "signal.signal"):
-            notifier.return_value.set_commands.side_effect = lambda commands: events.append(("menu", commands))
-            bot.return_value.run.side_effect = lambda: events.append(("run",))
-            call_command("telegram_bot", stdout=io.StringIO())
-        self.assertEqual(events, [("menu", CONTROL_COMMANDS), ("run",)])
+        for configured_chat_id in ("987654321", "123456789"):
+            events = []
+            with self.subTest(chat_id=configured_chat_id), patch(module + "TelegramNotifier") as notifier, patch(module + "TelegramControlBot") as bot, patch(module + "signal.signal"):
+                notifier.return_value.chat_id = configured_chat_id
+                notifier.return_value.set_commands.side_effect = lambda commands, **kwargs: events.append(("menu", commands, kwargs))
+                bot.return_value.run.side_effect = lambda: events.append(("run",))
+                with self.assertLogs(module.rstrip("."), level="INFO") as logs:
+                    call_command("telegram_bot", stdout=io.StringIO())
+            scope = {"type": "chat", "chat_id": configured_chat_id}
+            self.assertEqual(events, [
+                ("menu", CONTROL_COMMANDS, {}),
+                ("menu", CONTROL_COMMANDS, {"scope": scope}),
+                ("menu", CONTROL_COMMANDS, {"scope": scope, "language_code": "ru"}),
+                ("run",),
+            ])
+            for label in ("default", "admin chat", "admin chat ru"):
+                self.assertIn(f"{label} command menu registered", str(logs.output))
 
     def test_menu_registration_failure_does_not_prevent_polling(self):
         module = "data_collector.management.commands.telegram_bot."
-        with patch(module + "TelegramNotifier") as notifier, patch(module + "TelegramControlBot") as bot, patch(module + "signal.signal"):
-            notifier.return_value.set_commands.side_effect = TelegramError("sensitive-token")
-            with self.assertLogs(module.rstrip("."), level="WARNING") as logs:
-                call_command("telegram_bot", stdout=io.StringIO())
-            bot.return_value.run.assert_called_once_with()
-            notifier.return_value.set_commands.assert_called_once_with(CONTROL_COMMANDS)
-            self.assertNotIn("sensitive-token", str(logs.output))
+        for failing_call in range(3):
+            with self.subTest(failing_call=failing_call), patch(module + "TelegramNotifier") as notifier, patch(module + "TelegramControlBot") as bot, patch(module + "signal.signal"):
+                outcomes = [None, None, None]
+                outcomes[failing_call] = TelegramError("sensitive-token")
+                notifier.return_value.set_commands.side_effect = outcomes
+                with self.assertLogs(module.rstrip("."), level="INFO") as logs:
+                    call_command("telegram_bot", stdout=io.StringIO())
+                bot.return_value.run.assert_called_once_with()
+                self.assertEqual(notifier.return_value.set_commands.call_count, 3)
+                self.assertIn("command menu registration failed", str(logs.output))
+                self.assertNotIn("sensitive-token", str(logs.output))
 
     def test_daily_command_uses_shared_builder(self):
         module = "data_collector.management.commands.send_api_football_report."

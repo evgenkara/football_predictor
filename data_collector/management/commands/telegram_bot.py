@@ -23,13 +23,19 @@ class Command(BaseCommand):
         previous = signal.signal(signal.SIGTERM, lambda *_: stop.set())
         try:
             bot = TelegramControlBot(notifier, stop_event=stop)
-            try:
-                notifier.set_commands(CONTROL_COMMANDS)
-            except Exception:
-                # Transport exceptions can include the bot token in their URL.
-                logger.warning("Magicscore Telegram command menu registration failed")
-            else:
-                logger.info("Magicscore Telegram command menu registered")
+            admin_scope = {"type": "chat", "chat_id": notifier.chat_id}
+            for label, kwargs in (
+                ("default", {}),
+                ("admin chat", {"scope": admin_scope}),
+                ("admin chat ru", {"scope": admin_scope, "language_code": "ru"}),
+            ):
+                try:
+                    notifier.set_commands(CONTROL_COMMANDS, **kwargs)
+                except Exception:
+                    # Transport exceptions can include the bot token in their URL.
+                    logger.warning("Magicscore Telegram %s command menu registration failed", label)
+                else:
+                    logger.info("Magicscore Telegram %s command menu registered", label)
             self.stdout.write("Magicscore Telegram listener started")
             bot.run()
         finally:
