@@ -19,25 +19,30 @@ from predictions.services import telegram_analytics
 from data_collector.services.magicscore_strategy_audits import AUDITS, run_audit
 
 logger = logging.getLogger(__name__)
-HELP = """⚽ Magicscore Remote Control
-
-/screen — screenshot
-/status — system status
-/report — полный отчет
-/predictions — статистика прогнозов
-/stats — product overview
-/growth — acquisition
-/plans — customer plans
-/activity — active users
-/funnel — conversion events
-/sources — acquisition sources
-/audit — strategy audit menu
-/audit_v091 — V091 report
-/audit_express — Express Shadow report
-/audit_goal_market — Goal Market report
-/audit_telegram — sent Telegram predictions
-/audit_all — run all four audits
-/help — commands"""
+CONTROL_COMMANDS = (
+    ("help", "Справка по командам"),
+    ("status", "Состояние Magicscore"),
+    ("screen", "Скриншот рабочего стола"),
+    ("report", "Общий отчёт системы"),
+    ("stats", "Статистика Telegram"),
+    ("growth", "Рост подписчиков"),
+    ("plans", "Тарифы подписчиков"),
+    ("activity", "Активность пользователей"),
+    ("funnel", "Воронка пользователей"),
+    ("sources", "Источники пользователей"),
+    ("audit", "Меню аудитов"),
+    ("audit_v091", "Аудит V091"),
+    ("audit_express", "Аудит Express Shadow"),
+    ("audit_goal_market", "Аудит Goal Market"),
+    ("audit_telegram", "Аудит отправленных прогнозов"),
+    ("audit_all", "Запустить все аудиты"),
+)
+HELP = "\n".join((
+    "⚽ Magicscore Remote Control",
+    "",
+    *(f"/{command} — {description}" for command, description in CONTROL_COMMANDS),
+    "/predictions — Статистика прогнозов",
+))
 
 AUDIT_COMMANDS = {
     "/audit_v091": "v091", "/audit_express": "express",

@@ -14,7 +14,7 @@ from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 
 from data_collector.notifications.telegram import TelegramError, TelegramNotifier
-from data_collector.services.telegram_control import TelegramControlBot, send_screen
+from data_collector.services.telegram_control import CONTROL_COMMANDS, HELP, TelegramControlBot, send_screen
 from data_collector.services import telegram_reports as reports
 
 CONTROL = "data_collector.services.telegram_control."
@@ -32,6 +32,7 @@ class TelegramTests(SimpleTestCase):
         self.notifier = TelegramNotifier(token="test-token", chat_id="202", allowed_user_ids="101")
         self.notifier.send = Mock(return_value=True)
         self.notifier.send_photo = Mock(return_value=True)
+        self.notifier.send_buttons = Mock(return_value=True)
         self.bot = TelegramControlBot(self.notifier)
 
     def test_authorization_fails_closed(self):
@@ -40,6 +41,19 @@ class TelegramTests(SimpleTestCase):
             self.assertFalse(self.notifier.is_authorized(user, chat))
         with patch.dict(os.environ, {"TELEGRAM_ALLOWED_USER_IDS": ""}):
             self.assertFalse(TelegramNotifier().is_authorized(101, 202))
+
+    def test_control_command_menu(self):
+        expected = (
+            "help", "status", "screen", "report", "stats", "growth", "plans",
+            "activity", "funnel", "sources", "audit", "audit_v091",
+            "audit_express", "audit_goal_market", "audit_telegram", "audit_all",
+        )
+        names = tuple(command for command, _ in CONTROL_COMMANDS)
+        self.assertEqual(names, expected)
+        self.assertEqual(len(names), len(set(names)))
+        for command, description in CONTROL_COMMANDS:
+            self.assertIn(f"/{command} — {description}", HELP)
+            self.assertLessEqual(len(description), 256)
 
     def test_authorized_commands(self):
         with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status", return_value="status") as status, patch(CONTROL + "build_api_football_report", return_value="report") as report, patch(CONTROL + "build_prediction_performance_report", return_value="predictions"), patch(CONTROL + "telegram_analytics.stats", return_value="stats"):
@@ -53,9 +67,10 @@ class TelegramTests(SimpleTestCase):
     def test_unauthorized_has_no_side_effects(self):
         with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status") as status, patch(CONTROL + "build_api_football_report") as report:
             for user, chat in ((102, 202), (101, 999)):
-                for command in ("/help", "/screen", "/status", "/report"):
-                    self.bot.handle_update(update(command, user, chat))
-            for mock in (screen, status, report, self.notifier.send, self.notifier.send_photo):
+                for command, _ in CONTROL_COMMANDS:
+                    self.bot.handle_update(update(f"/{command}", user, chat))
+            for mock in (screen, status, report, self.notifier.send, self.notifier.send_photo,
+                         self.notifier.send_buttons):
                 mock.assert_not_called()
 
     def test_malformed_and_unknown(self):
@@ -144,6 +159,17 @@ class TelegramTests(SimpleTestCase):
 
 
 class TransportTests(SimpleTestCase):
+    def test_set_commands_uses_telegram_api(self):
+        notifier = TelegramNotifier(token="test", chat_id="202")
+        with patch(TRANSPORT + "httpx.post") as post:
+            post.return_value.json.return_value = {"ok": True, "result": True}
+            notifier.set_commands(CONTROL_COMMANDS)
+            self.assertTrue(post.call_args.args[0].endswith("/setMyCommands"))
+            self.assertEqual(post.call_args.kwargs["json"]["commands"], [
+                {"command": name, "description": description}
+                for name, description in CONTROL_COMMANDS
+            ])
+
     def test_send_compatible_and_errors_sanitized(self):
         notifier = TelegramNotifier(token="sensitive-token", chat_id="202")
         with patch(TRANSPORT + "httpx.post") as post:
@@ -198,6 +224,25 @@ class TransportTests(SimpleTestCase):
 
 
 class ReportAndStartupTests(SimpleTestCase):
+    def test_menu_registration_precedes_listener_startup(self):
+        module = "data_collector.management.commands.telegram_bot."
+        events = []
+        with patch(module + "TelegramNotifier") as notifier, patch(module + "TelegramControlBot") as bot, patch(module + "signal.signal"):
+            notifier.return_value.set_commands.side_effect = lambda commands: events.append(("menu", commands))
+            bot.return_value.run.side_effect = lambda: events.append(("run",))
+            call_command("telegram_bot", stdout=io.StringIO())
+        self.assertEqual(events, [("menu", CONTROL_COMMANDS), ("run",)])
+
+    def test_menu_registration_failure_does_not_prevent_polling(self):
+        module = "data_collector.management.commands.telegram_bot."
+        with patch(module + "TelegramNotifier") as notifier, patch(module + "TelegramControlBot") as bot, patch(module + "signal.signal"):
+            notifier.return_value.set_commands.side_effect = TelegramError("sensitive-token")
+            with self.assertLogs(module.rstrip("."), level="WARNING") as logs:
+                call_command("telegram_bot", stdout=io.StringIO())
+            bot.return_value.run.assert_called_once_with()
+            notifier.return_value.set_commands.assert_called_once_with(CONTROL_COMMANDS)
+            self.assertNotIn("sensitive-token", str(logs.output))
+
     def test_daily_command_uses_shared_builder(self):
         module = "data_collector.management.commands.send_api_football_report."
         for state in ("success", "failure"):

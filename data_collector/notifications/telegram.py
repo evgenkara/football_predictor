@@ -171,3 +171,13 @@ class TelegramNotifier:
         if not isinstance(result, list):
             raise TelegramError("Invalid Telegram updates")
         return result
+
+    def set_commands(self, commands):
+        result = self._request("setMyCommands", json={
+            "commands": [
+                {"command": command, "description": description}
+                for command, description in commands
+            ],
+        }, timeout=self.timeout)
+        if result is not True:
+            raise TelegramError("Telegram command registration failed")
