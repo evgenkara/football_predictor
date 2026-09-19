@@ -21,3 +21,25 @@ Run `python manage.py seed_magicscore_community` after applying migrations to
 create the seven initial platforms. The command does not create threads or
 overwrite existing platform records. Set thread URLs and platform link policies
 after checking each community's current rules.
+
+## Automatic milestones
+
+`python manage.py collect_magicscore_chronicle --dry-run` previews event keys
+without writing. Run without `--dry-run` to create reached milestones. Repeated
+runs keep the original entry through the unique `event_key` constraint. The
+command reports errors per collector and exits with an error if any source fails.
+
+Prediction milestones use settled `PROSPECTIVE` snapshots for the current
+Magicscore model version. Express milestones use the same frozen-leg settlement
+logic and strategy identifiers as `report_magicscore_express_shadow`. Telegram
+milestones use the customer query from product analytics, which excludes both
+the administrator flag and its legacy administrator record. Subscriber milestones
+count registered customers, including those currently inactive.
+
+Threshold facts record the milestone and the count seen at collection. Metrics
+labelled `current_*_snapshot` describe all records available at collection,
+not performance at the earlier threshold. A historical crossing time is used
+only when every relevant settlement timestamp exists; otherwise collection
+time is used and `crossing_time_known` is false. Use
+`chronicle.services.collector.record_release(...)` for deliberate, idempotent
+release entries.
