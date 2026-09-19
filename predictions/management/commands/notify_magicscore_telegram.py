@@ -3,12 +3,15 @@ import os
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from data_collector.notifications.telegram import TelegramNotifier
+from data_collector.notifications.telegram import TelegramNotifier, TelegramUnreachableError
 from predictions.models import (
     MagicscorePredictionSnapshot,
     MagicscoreTelegramDelivery,
+    MagicscoreTelegramPayment,
     MagicscoreTelegramSubscriber,
 )
+from predictions.services.telegram_analytics import mark_subscriber_reachable, mark_subscriber_unreachable
+from predictions.services.telegram_send_odds import telegram_market
 from predictions.services.telegram_access import (
     CAP_HIGH_CONFIDENCE,
     CAP_PREDICTIONS_ALL,
@@ -86,6 +89,7 @@ def send_message(
     chat_id,
     text,
     reply_markup=None,
+    reply_to_message_id=None,
 ):
     payload = {
         "chat_id": chat_id,
@@ -95,7 +99,13 @@ def send_message(
     if reply_markup:
         payload["reply_markup"] = reply_markup
 
-    bot._request(
+    if reply_to_message_id is not None:
+        payload["reply_parameters"] = {
+            "message_id": int(reply_to_message_id),
+            "allow_sending_without_reply": True,
+        }
+
+    return bot._request(
         "sendMessage",
         json=payload,
     )
@@ -442,27 +452,43 @@ class Command(BaseCommand):
             )
 
             for message, deliveries in chunks:
-                send_message(
-                    bot,
-                    subscriber.chat_id,
-                    message,
-                    reply_markup=match_buttons(
-                        deliveries,
-                        campaign="prediction",
-                    ),
-                )
+                try:
+                    telegram_message = send_message(
+                        bot, subscriber.chat_id, message,
+                        reply_markup=match_buttons(deliveries, campaign="prediction"),
+                    )
+                except TelegramUnreachableError:
+                    mark_subscriber_unreachable(subscriber)
+                    raise
+                message_id = telegram_message.get("message_id") if isinstance(telegram_message, dict) else None
+                if type(message_id) is not int:
+                    raise RuntimeError("Telegram sendMessage returned no message_id")
 
                 sent_at = timezone.now()
+                mark_subscriber_reachable(subscriber)
+                send_plan = effective_plan(subscriber, now=sent_at)
+                access = send_plan
+                if send_plan == "plus" and subscriber.plan_expires_at is not None:
+                    try:
+                        if not MagicscoreTelegramPayment.objects.filter(subscriber=subscriber).exists():
+                            access = "plus_trial_promo"
+                    except Exception:
+                        access = None
 
-                MagicscoreTelegramDelivery.objects.filter(
-                    pk__in=[
-                        delivery.pk
-                        for delivery in deliveries
-                    ],
-                    prediction_sent_at__isnull=True,
-                ).update(
-                    prediction_sent_at=sent_at
-                )
+                for delivery in deliveries:
+                    try:
+                        market = telegram_market(delivery.snapshot, sent_at) if not subscriber.is_admin else None
+                    except Exception:
+                        market = None
+                    MagicscoreTelegramDelivery.objects.filter(
+                        pk=delivery.pk, prediction_sent_at__isnull=True,
+                    ).update(
+                        prediction_sent_at=sent_at,
+                        prediction_message_id=message_id,
+                        plan_at_send=None if subscriber.is_admin else send_plan,
+                        access_at_send=None if subscriber.is_admin else access,
+                        predicted_outcome_odds_at_send=market["odds"] if market else None,
+                    )
 
         # Results are sent only for predictions that this
         # subscriber actually received.
@@ -506,30 +532,30 @@ class Command(BaseCommand):
                 self.stdout.write(line)
 
         elif result_rows:
-            chunks = chunk_rows(
-                TEXTS[lang]["results"],
-                result_rows,
-            )
-
-            for message, deliveries in chunks:
-                send_message(
-                    bot,
-                    subscriber.chat_id,
-                    message,
-                    reply_markup=match_buttons(
-                        deliveries,
-                        campaign="result",
-                    ),
-                )
-
-                sent_at = timezone.now()
-
-                MagicscoreTelegramDelivery.objects.filter(
-                    pk__in=[
-                        delivery.pk
-                        for delivery in deliveries
-                    ],
-                    result_sent_at__isnull=True,
-                ).update(
-                    result_sent_at=sent_at
-                )
+            grouped_rows = {}
+            for delivery, line in result_rows:
+                grouped_rows.setdefault(delivery.prediction_message_id, []).append((delivery, line))
+            for reply_to_message_id, group in grouped_rows.items():
+                for message, deliveries in chunk_rows(TEXTS[lang]["results"], group):
+                    try:
+                        result_message = send_message(
+                            bot, subscriber.chat_id, message,
+                            reply_markup=match_buttons(deliveries, campaign="result"),
+                            reply_to_message_id=reply_to_message_id,
+                        )
+                    except TelegramUnreachableError:
+                        mark_subscriber_unreachable(subscriber)
+                        raise
+                    sent_at = timezone.now()
+                    mark_subscriber_reachable(subscriber)
+                    result_message_id = result_message.get("message_id") if isinstance(result_message, dict) else None
+                    reply = result_message.get("reply_to_message") if isinstance(result_message, dict) else None
+                    actual_reply_id = reply.get("message_id") if isinstance(reply, dict) else None
+                    MagicscoreTelegramDelivery.objects.filter(
+                        pk__in=[delivery.pk for delivery in deliveries],
+                        result_sent_at__isnull=True,
+                    ).update(
+                        result_sent_at=sent_at,
+                        result_message_id=result_message_id if type(result_message_id) is int else None,
+                        result_reply_to_message_id=actual_reply_id if type(actual_reply_id) is int else None,
+                    )

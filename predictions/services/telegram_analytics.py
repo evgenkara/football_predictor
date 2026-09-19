@@ -45,6 +45,41 @@ def record_event(subscriber, event_type, *, source="", campaign="", metadata=Non
         logger.warning("Telegram analytics event persistence failed")
 
 
+def mark_subscriber_reachable(subscriber):
+    _set_reachability(subscriber, True)
+
+
+def mark_subscriber_unreachable(subscriber):
+    _set_reachability(subscriber, False)
+
+
+def _set_reachability(subscriber, reachable):
+    if subscriber is None or subscriber.is_reachable is reachable:
+        return
+    previous = subscriber.is_reachable
+    try:
+        changed = MagicscoreTelegramSubscriber.objects.filter(pk=subscriber.pk).exclude(
+            is_reachable=reachable,
+        ).update(is_reachable=reachable)
+        if changed:
+            subscriber.is_reachable = reachable
+            if reachable and previous is False:
+                record_event(subscriber, "bot_unblocked")
+            elif not reachable:
+                record_event(subscriber, "bot_blocked")
+    except Exception:
+        logger.warning("Telegram reachability persistence failed")
+
+
+def is_definitive_unreachable(error):
+    """Only Telegram's explicit private-chat forbidden responses are definitive."""
+    value = str(error).lower()
+    return "403" in value and any(reason in value for reason in (
+        "bot was blocked by the user", "user is deactivated",
+        "bot can't initiate conversation with a user",
+    ))
+
+
 def customers():
     return MagicscoreTelegramSubscriber.objects.exclude(pk=2).filter(is_admin=False)
 

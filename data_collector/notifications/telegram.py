@@ -25,6 +25,10 @@ class TelegramError(Exception):
     """Sanitized transport error, never containing a token or response body."""
 
 
+class TelegramUnreachableError(TelegramError):
+    """Telegram explicitly refused a private chat with this customer."""
+
+
 class TelegramNotifier:
     BASE_URL = "https://api.telegram.org/bot"
 
@@ -68,11 +72,24 @@ class TelegramNotifier:
                 f"{self.BASE_URL}{self.token}/{method}",
                 **kwargs,
             )
+            if response.status_code == 403:
+                try:
+                    error = response.json()
+                except ValueError:
+                    error = {}
+                description = str(error.get("description", "")).lower()
+                if error.get("error_code") == 403 and any(reason in description for reason in (
+                    "bot was blocked by the user", "user is deactivated",
+                    "bot can't initiate conversation with a user",
+                )):
+                    raise TelegramUnreachableError("Telegram recipient unavailable")
             response.raise_for_status()
             data = response.json()
             if not isinstance(data, dict) or data.get("ok") is not True:
                 raise ValueError("Invalid Telegram response")
             return data.get("result")
+        except TelegramUnreachableError:
+            raise
         except Exception:
             # HTTP exceptions may contain the bot token in the URL.
             raise TelegramError("Telegram request failed") from None

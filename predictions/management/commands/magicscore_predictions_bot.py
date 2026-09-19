@@ -19,7 +19,11 @@ from predictions.models import (
     MagicscoreTelegramSubscription,
 )
 from predictions.services.telegram_access import effective_plan
-from predictions.services.telegram_analytics import parse_start_parameter, split_attribution, record_event
+from predictions.services.telegram_analytics import (
+    parse_start_parameter, split_attribution, record_event,
+    mark_subscriber_reachable, mark_subscriber_unreachable,
+    is_definitive_unreachable,
+)
 from predictions.services.telegram_payments import (
     SUBSCRIPTION_PERIOD,
     activate_payment,
@@ -438,10 +442,18 @@ class TelegramAPI:
         payload = {"chat_id": chat_id, "text": text}
         if reply_markup:
             payload["reply_markup"] = reply_markup
-        self.call(
-            "sendMessage",
-            payload,
-        )
+        try:
+            subscriber = MagicscoreTelegramSubscriber.objects.filter(chat_id=chat_id).first()
+        except Exception:
+            subscriber = None
+        try:
+            result = self.call("sendMessage", payload)
+        except Exception as exc:
+            if is_definitive_unreachable(exc):
+                mark_subscriber_unreachable(subscriber)
+            raise
+        mark_subscriber_reachable(subscriber)
+        return result
 
 
 class Command(BaseCommand):
@@ -551,6 +563,10 @@ class Command(BaseCommand):
         message = update.get("message") or {}
 
         if message.get("successful_payment"):
+            sender = message.get("from") or {}
+            mark_subscriber_reachable(MagicscoreTelegramSubscriber.objects.filter(
+                telegram_user_id=sender.get("id"),
+            ).first())
             self.handle_successful_payment(
                 api,
                 message,
@@ -613,6 +629,7 @@ class Command(BaseCommand):
             .filter(telegram_user_id=user_id)
             .first()
         )
+        mark_subscriber_reachable(subscriber)
 
         if command == "/start":
             start_source, start_campaign = split_attribution(parse_start_parameter(text))
@@ -652,14 +669,12 @@ class Command(BaseCommand):
 
             else:
                 was_inactive = not subscriber.is_active
-                was_blocked = subscriber.is_reachable is False
 
                 subscriber.chat_id = chat_id
                 subscriber.username = sender.get("username") or ""
                 subscriber.first_name = sender.get("first_name") or ""
                 subscriber.language_code = language
                 subscriber.is_active = True
-                subscriber.is_reachable = True
 
                 # Do not send backlog accumulated while unsubscribed.
                 if was_inactive:
@@ -667,8 +682,6 @@ class Command(BaseCommand):
 
                 subscriber.save()
 
-                if was_blocked:
-                    record_event(subscriber, "bot_unblocked")
 
             record_event(subscriber, "bot_started", source=start_source, campaign=start_campaign)
             if trial_granted:
@@ -800,14 +813,10 @@ class Command(BaseCommand):
             return
         old = (update.get("old_chat_member") or {}).get("status")
         new = (update.get("new_chat_member") or {}).get("status")
-        if new == "kicked" and old != "kicked" and subscriber.is_reachable is not False:
-            subscriber.is_reachable = False
-            subscriber.save(update_fields=["is_reachable", "last_seen_at"])
-            record_event(subscriber, "bot_blocked")
-        elif old == "kicked" and new in {"member", "administrator"} and subscriber.is_reachable is not True:
-            subscriber.is_reachable = True
-            subscriber.save(update_fields=["is_reachable", "last_seen_at"])
-            record_event(subscriber, "bot_unblocked")
+        if new == "kicked" and old != "kicked":
+            mark_subscriber_unreachable(subscriber)
+        elif old == "kicked" and new in {"member", "administrator"}:
+            mark_subscriber_reachable(subscriber)
     def send_upgrade(
         self,
         api,
@@ -994,6 +1003,10 @@ class Command(BaseCommand):
                 f"data={data}"
             )
             return
+
+        mark_subscriber_reachable(MagicscoreTelegramSubscriber.objects.filter(
+            telegram_user_id=user_id,
+        ).first())
 
         if data == "news:open":
             url = news_channel_url()

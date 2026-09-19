@@ -839,6 +839,10 @@ class MagicscoreTelegramDelivery(models.Model):
     )
 
     prediction_sent_at = models.DateTimeField(null=True, blank=True)
+    # NULL denotes a historical send without a durable snapshot.
+    plan_at_send = models.CharField(max_length=16, null=True, blank=True)
+    access_at_send = models.CharField(max_length=24, null=True, blank=True)
+    predicted_outcome_odds_at_send = models.FloatField(null=True, blank=True)
 
     # Telegram message containing the prediction.
     # Several deliveries may share one message because predictions
@@ -849,6 +853,8 @@ class MagicscoreTelegramDelivery(models.Model):
     )
 
     result_sent_at = models.DateTimeField(null=True, blank=True)
+    result_message_id = models.BigIntegerField(null=True, blank=True)
+    result_reply_to_message_id = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
         constraints = [

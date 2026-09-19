@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 from django.test import TestCase
 
 from data_collector.services.telegram_control import TelegramControlBot
-from predictions.management.commands.magicscore_predictions_bot import Command
+from predictions.management.commands.magicscore_predictions_bot import Command, TelegramAPI
 from predictions.models import MagicscoreTelegramPayment, MagicscoreTelegramSubscriber, MagicscoreTelegramUserEvent
 from predictions.services import telegram_analytics as analytics
 
@@ -85,3 +85,57 @@ class TelegramAnalyticsTests(TestCase):
         notifier.send.assert_not_called()
         bot.handle_update(update(1))
         self.assertIn("USERS", notifier.send.call_args.args[0])
+
+    def test_inbound_message_and_callback_restore_reachability_once(self):
+        self.start(401)
+        row = MagicscoreTelegramSubscriber.objects.get(telegram_user_id=401)
+        analytics.mark_subscriber_unreachable(row)
+        self.command.handle_update(self.api, {
+            "update_id": 2, "message": {"message_id": 2,
+                "chat": {"id": 401, "type": "private"}, "from": {"id": 401}, "text": "/status"},
+        })
+        row.refresh_from_db()
+        self.assertTrue(row.is_reachable)
+        self.assertEqual(row.user_events.filter(event_type="bot_unblocked").count(), 1)
+        analytics.mark_subscriber_unreachable(row)
+        self.command.handle_callback_query(self.api, {"id": "cb-401", "from": {"id": 401}, "data": "unknown"})
+        row.refresh_from_db()
+        self.assertTrue(row.is_reachable)
+        self.assertEqual(row.user_events.filter(event_type="bot_unblocked").count(), 2)
+
+    def test_outbound_success_forbidden_and_transient(self):
+        row = MagicscoreTelegramSubscriber.objects.create(telegram_user_id=501, chat_id=501)
+        api = TelegramAPI("fake")
+        try:
+            with patch.object(api, "call", return_value={"message_id": 1}):
+                api.send(501, "hello")
+            row.refresh_from_db()
+            self.assertTrue(row.is_reachable)
+            with patch.object(api, "call", side_effect=RuntimeError(
+                "Telegram API sendMessage failed: 403 Forbidden: bot was blocked by the user")):
+                with self.assertRaises(RuntimeError):
+                    api.send(501, "hello")
+            row.refresh_from_db()
+            self.assertFalse(row.is_reachable)
+            self.assertEqual(row.user_events.filter(event_type="bot_blocked").count(), 1)
+            with patch.object(api, "call", side_effect=TimeoutError("network timeout")):
+                with self.assertRaises(TimeoutError):
+                    api.send(501, "hello")
+            row.refresh_from_db()
+            self.assertFalse(row.is_reachable)
+            self.assertEqual(row.user_events.filter(event_type="bot_blocked").count(), 1)
+        finally:
+            api.close()
+
+    def test_reachability_persistence_failure_is_best_effort(self):
+        row = MagicscoreTelegramSubscriber.objects.create(telegram_user_id=601, chat_id=601)
+        api = TelegramAPI("fake")
+        try:
+            with patch.object(analytics.MagicscoreTelegramSubscriber.objects, "filter", side_effect=RuntimeError("db")):
+                analytics.mark_subscriber_reachable(row)
+            with patch.object(analytics.MagicscoreTelegramSubscriber.objects, "filter") as lookup:
+                lookup.return_value.exclude.side_effect = RuntimeError("db")
+                with patch.object(api, "call", return_value={"message_id": 1}):
+                    self.assertEqual(api.send(601, "hello"), {"message_id": 1})
+        finally:
+            api.close()
