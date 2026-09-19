@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     'football',
     'predictions',
     'data_collector',
+    'chronicle',
     'web',
 ]
 
