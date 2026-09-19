@@ -1,5 +1,5 @@
 import os
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlsplit, urlunsplit
 from datetime import timedelta
 import time
 
@@ -50,9 +50,24 @@ def news_channel_url():
 
 
 def news_button():
-    if news_channel_url():
-        return {"inline_keyboard": [[{"text": "📢 Magicscore News", "callback_data": "news:open"}]]}
+    url = news_channel_url()
+    if url:
+        return {"inline_keyboard": [[{"text": "📢 Magicscore News", "url": url}]]}
     return None
+
+
+def news_to_bot_url():
+    """Canonical link for posts in the News channel, when a public bot URL is configured."""
+    value = getattr(settings, "MAGICSCORE_BOT_PUBLIC_URL", "").strip()
+    parsed = urlsplit(value)
+    if parsed.scheme != "https" or parsed.netloc.lower() not in {"t.me", "telegram.me"}:
+        return ""
+    username = parsed.path.strip("/")
+    if not username or "/" in username:
+        return ""
+    query = [(key, val) for key, val in parse_qsl(parsed.query, keep_blank_values=True) if key != "start"]
+    query.append(("start", "magicscore_news"))
+    return urlunsplit((parsed.scheme, parsed.netloc, "/" + username, urlencode(query), ""))
 
 TRIAL_TEXTS = {
     "uk": (
@@ -1007,17 +1022,6 @@ class Command(BaseCommand):
         mark_subscriber_reachable(MagicscoreTelegramSubscriber.objects.filter(
             telegram_user_id=user_id,
         ).first())
-
-        if data == "news:open":
-            url = news_channel_url()
-            subscriber = MagicscoreTelegramSubscriber.objects.filter(telegram_user_id=user_id).first()
-            if url and subscriber:
-                record_event(subscriber, "news_channel_clicked")
-                chat_id = (query.get("message") or {}).get("chat", {}).get("id")
-                if chat_id:
-                    api.send(chat_id, url)
-            api.call("answerCallbackQuery", {"callback_query_id": query_id})
-            return
 
         is_upgrade = data == "upgrade:pro"
         is_purchase = data.startswith("buy:")

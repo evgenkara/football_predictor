@@ -1,9 +1,9 @@
 from unittest.mock import Mock, patch
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from data_collector.services.telegram_control import TelegramControlBot
-from predictions.management.commands.magicscore_predictions_bot import Command, TelegramAPI
+from predictions.management.commands.magicscore_predictions_bot import Command, TelegramAPI, news_to_bot_url
 from predictions.models import MagicscoreTelegramPayment, MagicscoreTelegramSubscriber, MagicscoreTelegramUserEvent
 from predictions.services import telegram_analytics as analytics
 
@@ -32,6 +32,48 @@ class TelegramAnalyticsTests(TestCase):
         self.assertEqual(row.user_events.last().source, "facebook")
         self.assertEqual(analytics.parse_start_parameter("/start forum_001"), "forum_001")
         self.assertEqual(analytics.parse_start_parameter("/start bad/source"), "")
+
+    @override_settings(MAGICSCORE_NEWS_CHANNEL_URL="https://t.me/magicscore_news")
+    def test_news_button_and_first_touch_on_normal_start(self):
+        self.start(702, "magicscore_news")
+        self.start(701, message_id=2)
+        attributed = self.api.send.call_args_list[0]
+        normal = self.api.send.call_args_list[1]
+        for sent in (normal, attributed):
+            self.assertIn("Welcome to Magicscore", sent.args[1])
+            self.assertIn("PLUS has been activated free", sent.args[1])
+            self.assertEqual(sent.kwargs["reply_markup"], {"inline_keyboard": [[
+                {"text": "📢 Magicscore News", "url": "https://t.me/magicscore_news"}
+            ]]})
+        source_user = MagicscoreTelegramSubscriber.objects.get(telegram_user_id=702)
+        self.assertEqual((source_user.acquisition_source, source_user.acquisition_campaign),
+                         ("magicscore_news", ""))
+        self.assertEqual(source_user.plan, MagicscoreTelegramSubscriber.Plan.PLUS)
+        self.assertEqual(source_user.user_events.filter(event_type="news_channel_clicked").count(), 0)
+        self.assertIn("magicscore_news | 1 | 1 | 1 | 0", analytics.sources())
+
+        self.start(702, "facebook", message_id=3)
+        source_user.refresh_from_db()
+        self.assertEqual(source_user.acquisition_source, "magicscore_news")
+        self.assertEqual(source_user.user_events.filter(event_type="trial_started").count(), 1)
+        self.assertNotIn("facebook |", analytics.sources())
+
+    @override_settings(MAGICSCORE_NEWS_CHANNEL_URL="")
+    def test_unconfigured_news_does_not_break_start(self):
+        self.start(703)
+        sent = self.api.send.call_args
+        self.assertIn("Welcome to Magicscore", sent.args[1])
+        self.assertNotIn("reply_markup", sent.kwargs)
+        self.assertEqual(MagicscoreTelegramSubscriber.objects.get(telegram_user_id=703).acquisition_source, "")
+
+    @override_settings(MAGICSCORE_BOT_PUBLIC_URL="https://t.me/MagicscoreBot/?ref=channel&start=old")
+    def test_canonical_news_to_bot_url_preserves_other_query_parameters(self):
+        self.assertEqual(news_to_bot_url(),
+                         "https://t.me/MagicscoreBot?ref=channel&start=magicscore_news")
+
+    @override_settings(MAGICSCORE_BOT_PUBLIC_URL="")
+    def test_unconfigured_public_bot_url_is_safe(self):
+        self.assertEqual(news_to_bot_url(), "")
 
     def test_first_unknown_stays_unknown_and_failure_does_not_break_start(self):
         with patch.object(MagicscoreTelegramUserEvent.objects, "create", side_effect=RuntimeError("db error")):
@@ -85,6 +127,15 @@ class TelegramAnalyticsTests(TestCase):
         notifier.send.assert_not_called()
         bot.handle_update(update(1))
         self.assertIn("USERS", notifier.send.call_args.args[0])
+
+    def test_control_sources_uses_generic_acquisition_report(self):
+        self.start(704, "magicscore_news")
+        notifier = Mock()
+        notifier.is_authorized.return_value = True
+        TelegramControlBot(notifier).handle_update({"message": {
+            "from": {"id": 1}, "chat": {"id": 1}, "text": "/sources",
+        }})
+        self.assertIn("magicscore_news | 1 | 1 | 1 | 0", notifier.send.call_args.args[0])
 
     def test_inbound_message_and_callback_restore_reachability_once(self):
         self.start(401)
