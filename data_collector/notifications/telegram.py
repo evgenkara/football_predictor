@@ -1,6 +1,7 @@
 """Small Telegram transport; failures must not stop collection pipelines."""
 import logging
 import os
+from io import BytesIO
 
 import httpx
 from dotenv import load_dotenv
@@ -105,8 +106,48 @@ class TelegramNotifier:
             logger.warning("Telegram photo delivery failed")
             return False
 
+    def send_buttons(self, text, buttons):
+        if not self.enabled:
+            return False
+        try:
+            self._request("sendMessage", json={
+                "chat_id": self.chat_id,
+                "text": text,
+                "reply_markup": {"inline_keyboard": buttons},
+            }, timeout=self.timeout)
+            return True
+        except TelegramError:
+            logger.warning("Telegram button delivery failed")
+            return False
+
+    def answer_callback(self, callback_id):
+        if not self.enabled:
+            return False
+        try:
+            self._request("answerCallbackQuery", json={
+                "callback_query_id": callback_id,
+            }, timeout=self.timeout)
+            return True
+        except TelegramError:
+            logger.warning("Telegram callback acknowledgement failed")
+            return False
+
+    def send_document(self, filename, content, caption=""):
+        if not self.enabled:
+            return False
+        try:
+            document = BytesIO(content.encode("utf-8"))
+            self._request("sendDocument", data={
+                "chat_id": self.chat_id, "caption": caption,
+            }, files={"document": (filename, document, "text/plain; charset=utf-8")},
+                timeout=self.timeout)
+            return True
+        except TelegramError:
+            logger.warning("Telegram audit document delivery failed")
+            return False
+
     def get_updates(self, offset=None, timeout=30):
-        payload = {"timeout": timeout, "allowed_updates": ["message"]}
+        payload = {"timeout": timeout, "allowed_updates": ["message", "callback_query"]}
         if offset is not None:
             payload["offset"] = offset
         result = self._request("getUpdates", json=payload, timeout=httpx.Timeout(timeout + 10, connect=5))

@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from django.db import close_old_connections
+from django.utils import timezone
 
 from data_collector.services.telegram_reports import (
     build_api_football_report,
@@ -15,6 +16,7 @@ from data_collector.services.telegram_reports import (
     build_status,
 )
 from predictions.services import telegram_analytics
+from data_collector.services.magicscore_strategy_audits import AUDITS, run_audit
 
 logger = logging.getLogger(__name__)
 HELP = """⚽ Magicscore Remote Control
@@ -29,7 +31,31 @@ HELP = """⚽ Magicscore Remote Control
 /activity — active users
 /funnel — conversion events
 /sources — acquisition sources
+/audit — strategy audit menu
+/audit_v091 — V091 report
+/audit_express — Express Shadow report
+/audit_goal_market — Goal Market report
+/audit_telegram — sent Telegram predictions
+/audit_all — run all four audits
 /help — commands"""
+
+AUDIT_COMMANDS = {
+    "/audit_v091": "v091", "/audit_express": "express",
+    "/audit_goal_market": "goal_market", "/audit_telegram": "telegram",
+    "/audit_all": "all",
+}
+AUDIT_BUTTONS = [
+    [{"text": "📊 V091", "callback_data": "audit:v091"}],
+    [{"text": "🧩 Express Shadow", "callback_data": "audit:express"}],
+    [{"text": "⚽ Goal Market", "callback_data": "audit:goal_market"}],
+    [{"text": "📤 Telegram Sent", "callback_data": "audit:telegram"}],
+    [{"text": "🔎 Run All", "callback_data": "audit:all"}],
+]
+AUDIT_ORDER = ("v091", "express", "goal_market", "telegram")
+AUDIT_FILE_LABELS = {
+    "v091": "v091", "express": "express_shadow",
+    "goal_market": "goal_market", "telegram": "telegram_sent",
+}
 
 
 def send_screen(notifier):
@@ -64,9 +90,14 @@ class TelegramControlBot:
         self.stop_event = stop_event if stop_event is not None else threading.Event()
         self.offset = None
         self.started = time.monotonic()
+        self.audit_running = set()
+        self.audit_recent = {}
 
     def handle_update(self, update):
         if not isinstance(update, dict):
+            return
+        if isinstance(update.get("callback_query"), dict):
+            self.handle_callback(update["callback_query"])
             return
         message = update.get("message")
         if not isinstance(message, dict):
@@ -101,8 +132,70 @@ class TelegramControlBot:
             )
         elif command in {"/stats", "/growth", "/plans", "/activity", "/funnel", "/sources"}:
             self.notifier.send(getattr(telegram_analytics, command[1:])())
+        elif command == "/audit":
+            self.notifier.send_buttons("STRATEGY AUDITS\n\nChoose report:", AUDIT_BUTTONS)
+        elif command in AUDIT_COMMANDS:
+            self.run_requested_audit(sender["id"], AUDIT_COMMANDS[command])
         elif command.startswith("/"):
             self.notifier.send("Unknown command. Use /help.")
+
+    def handle_callback(self, callback):
+        sender = callback.get("from")
+        message = callback.get("message")
+        chat = message.get("chat") if isinstance(message, dict) else None
+        if not isinstance(sender, dict) or not isinstance(chat, dict):
+            return
+        user_id = sender.get("id")
+        if not self.notifier.is_authorized(user_id, chat.get("id")):
+            return
+        data = callback.get("data")
+        if not isinstance(data, str) or not data.startswith("audit:"):
+            return
+        key = data[6:]
+        if key not in AUDITS and key != "all":
+            return
+        callback_id = callback.get("id")
+        if isinstance(callback_id, str) and callback_id:
+            self.notifier.answer_callback(callback_id)
+        self.run_requested_audit(user_id, key)
+
+    def run_requested_audit(self, user_id, key):
+        run_key = (user_id, key)
+        now = time.monotonic()
+        if run_key in self.audit_running or now - self.audit_recent.get(run_key, -1000) < 10:
+            self.notifier.send("Audit already running or just completed. Please wait a moment.")
+            return
+        self.audit_running.add(run_key)
+        try:
+            if key == "all":
+                for index, audit_key in enumerate(AUDIT_ORDER, 1):
+                    self.notifier.send(f"⏳ AUDIT {index}/4 — {AUDITS[audit_key][0]}")
+                    self._run_one(audit_key)
+            else:
+                self.notifier.send(f"⏳ Running {AUDITS[key][0]} audit…")
+                self._run_one(key)
+        finally:
+            self.audit_running.discard(run_key)
+            self.audit_recent[run_key] = time.monotonic()
+
+    def _run_one(self, key):
+        label = AUDITS[key][0]
+        try:
+            output = run_audit(key)
+            if not output:
+                output = "Report completed with no output."
+            if len(output.encode("utf-16-le")) // 2 <= 3500:
+                delivered = self.notifier.send(output)
+            else:
+                day = timezone.localdate().isoformat()
+                filename = f"magicscore_{AUDIT_FILE_LABELS[key]}_audit_{day}.txt"
+                delivered = self.notifier.send_document(filename, output, caption=f"{label} full audit")
+            if not delivered:
+                raise RuntimeError("Audit delivery failed")
+            self.notifier.send(f"✅ {label} completed")
+        except Exception:
+            logger.exception("Magicscore %s audit failed", key)
+            self.notifier.send(f"❌ {label} failed; see server logs.")
 
     def poll_once(self):
         updates = self.notifier.get_updates(offset=self.offset, timeout=30)
@@ -122,8 +215,8 @@ class TelegramControlBot:
                 close_old_connections()
                 self.handle_update(update)
             except Exception:
-                logger.warning("Telegram command failed; details withheld")
-                message = update.get("message")
+                logger.exception("Telegram command failed")
+                message = update.get("message") or (update.get("callback_query") or {}).get("message")
                 if isinstance(message, dict):
                     sender, chat = message.get("from"), message.get("chat")
                     if isinstance(sender, dict) and isinstance(chat, dict) and self.notifier.is_authorized(

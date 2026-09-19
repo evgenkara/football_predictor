@@ -181,6 +181,21 @@ class TransportTests(SimpleTestCase):
             post.return_value.json.return_value = {"ok": False}
             self.assertFalse(notifier.send("hello"))
 
+    def test_audit_transport_buttons_callback_and_complete_document(self):
+        notifier = TelegramNotifier(token="test", chat_id="202")
+        with patch(TRANSPORT + "httpx.post") as post:
+            post.return_value.json.return_value = {"ok": True, "result": {}}
+            self.assertTrue(notifier.send_buttons("menu", [[{"text": "V091", "callback_data": "audit:v091"}]]))
+            self.assertEqual(post.call_args.kwargs["json"]["reply_markup"]["inline_keyboard"][0][0]["callback_data"], "audit:v091")
+            self.assertTrue(notifier.answer_callback("callback-1"))
+            self.assertEqual(post.call_args.kwargs["json"]["callback_query_id"], "callback-1")
+            report = "audit\n" * 1000
+            self.assertTrue(notifier.send_document("audit.txt", report))
+            filename, content, mime_type = post.call_args.kwargs["files"]["document"]
+            self.assertEqual(filename, "audit.txt")
+            self.assertEqual(content.getvalue(), report.encode("utf-8"))
+            self.assertEqual(mime_type, "text/plain; charset=utf-8")
+
 
 class ReportAndStartupTests(SimpleTestCase):
     def test_daily_command_uses_shared_builder(self):
