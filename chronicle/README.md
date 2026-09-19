@@ -28,6 +28,15 @@ without writing. Run without `--dry-run` to create reached milestones. Repeated
 runs keep the original entry through the unique `event_key` constraint. The
 command reports errors per collector and exits with an error if any source fails.
 
+The prediction settled, Express Shadow settled, and Telegram customer milestone
+collectors explicitly create PUBLIC entries. Other automatic and manual events
+remain INTERNAL by default unless explicitly marked otherwise. A normal run
+upgrades existing INTERNAL milestones to PUBLIC only when their event key and
+collector provenance and stable milestone facts match. It changes only
+`visibility`, preserves the original event data, and reports these rows as
+`updated` rather than `created`. `--dry-run` reports them as `would_update`
+without writing.
+
 Prediction milestones use settled `PROSPECTIVE` snapshots for the current
 Magicscore model version. Express milestones use the same frozen-leg settlement
 logic and strategy identifiers as `report_magicscore_express_shadow`. Telegram

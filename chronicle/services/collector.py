@@ -19,20 +19,45 @@ TELEGRAM_THRESHOLDS = PREDICTION_THRESHOLDS
 @dataclass
 class CollectorResult:
     created: list = field(default_factory=list)
+    updated: list = field(default_factory=list)
     already_exists: list = field(default_factory=list)
     skipped: list = field(default_factory=list)
     errors: list = field(default_factory=list)
     would_create: list = field(default_factory=list)
+    would_update: list = field(default_factory=list)
 
-def _record(section, event_key, defaults, dry_run):
+
+def _collector_owned(entry, defaults, identity_facts):
+    """Require the collector's provenance and stable milestone facts before publishing."""
+    return (
+        all(getattr(entry, field) == defaults.get(field, "") for field in
+            ("category", "source_type", "source_ref", "model_version"))
+        and isinstance(entry.facts, dict)
+        and all(entry.facts.get(key) == defaults["facts"][key] for key in identity_facts)
+    )
+
+
+def _record(section, event_key, defaults, dry_run, identity_facts):
     if dry_run:
-        if ChronicleEntry.objects.filter(event_key=event_key).exists():
-            section.already_exists.append(event_key)
-        else:
+        entry = ChronicleEntry.objects.filter(event_key=event_key).first()
+        if entry is None:
             section.would_create.append(event_key)
+        elif (entry.visibility == ChronicleEntry.Visibility.INTERNAL
+              and _collector_owned(entry, defaults, identity_facts)):
+            section.would_update.append(event_key)
+        else:
+            section.already_exists.append(event_key)
         return
-    _, created = ChronicleEntry.objects.get_or_create(event_key=event_key, defaults=defaults)
-    (section.created if created else section.already_exists).append(event_key)
+    entry, created = ChronicleEntry.objects.get_or_create(event_key=event_key, defaults=defaults)
+    if created:
+        section.created.append(event_key)
+    elif (entry.visibility == ChronicleEntry.Visibility.INTERNAL
+          and _collector_owned(entry, defaults, identity_facts)
+          and ChronicleEntry.objects.filter(pk=entry.pk, visibility=ChronicleEntry.Visibility.INTERNAL)
+          .update(visibility=ChronicleEntry.Visibility.PUBLIC)):
+        section.updated.append(event_key)
+    else:
+        section.already_exists.append(event_key)
 
 
 def _prediction_events(section, dry_run, collected_at):
@@ -69,7 +94,8 @@ def _prediction_events(section, dry_run, collected_at):
             "metrics": metrics, "model_version": MODEL_VERSION,
             "source_type": ChronicleEntry.SourceType.MODEL,
             "source_ref": "predictions.MagicscorePredictionSnapshot",
-        }, dry_run)
+            "visibility": ChronicleEntry.Visibility.PUBLIC,
+        }, dry_run, ("settled_threshold", "model_version"))
 
 
 def _express_events(section, dry_run, collected_at):
@@ -108,7 +134,8 @@ def _express_events(section, dry_run, collected_at):
                 "metrics": metrics, "model_version": MODEL_VERSION,
                 "source_type": ChronicleEntry.SourceType.REPORT,
                 "source_ref": "report_magicscore_express_shadow",
-            }, dry_run)
+                "visibility": ChronicleEntry.Visibility.PUBLIC,
+            }, dry_run, ("experiment", "selection_version", "settled_threshold"))
 
 
 def _telegram_events(section, dry_run, collected_at):
@@ -130,7 +157,8 @@ def _telegram_events(section, dry_run, collected_at):
                       "count_scope": "all_registered_non_admin_customers"},
             "source_type": ChronicleEntry.SourceType.TELEGRAM,
             "source_ref": "predictions.services.telegram_analytics.customers",
-        }, dry_run)
+            "visibility": ChronicleEntry.Visibility.PUBLIC,
+        }, dry_run, ("customer_threshold", "count_scope"))
 
 
 COLLECTORS = (

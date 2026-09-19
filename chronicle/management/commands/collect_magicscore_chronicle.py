@@ -15,14 +15,15 @@ class Command(BaseCommand):
         dry_run = options["dry_run"]
         result = collect_chronicle_events(dry_run=dry_run)
         self.stdout.write("MAGICSCORE CHRONICLE COLLECTION" + (" (DRY RUN)" if dry_run else ""))
-        totals = {key: 0 for key in ("created", "would_create", "already_exists", "skipped", "errors")}
+        totals = {key: 0 for key in ("created", "updated", "would_create", "would_update",
+                                     "already_exists", "skipped", "errors")}
         for name, section in result.items():
             self.stdout.write(f"\n{name} milestones:")
             for key in totals:
                 values = getattr(section, key)
                 totals[key] += len(values)
                 self.stdout.write(f"  {key}: {len(values)}")
-                if key in ("would_create", "errors"):
+                if key in ("would_create", "would_update", "errors"):
                     for value in values:
                         self.stdout.write(f"    {value}")
         self.stdout.write("\nTOTAL:")

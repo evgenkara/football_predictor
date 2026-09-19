@@ -2,7 +2,9 @@ from datetime import timedelta
 from io import StringIO
 
 from django.core.management import call_command
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from chronicle.models import ChronicleEntry
@@ -50,6 +52,7 @@ class ChronicleCollectorTests(TestCase):
         self.assertEqual(first["prediction"].created, ["prediction_settled_100"])
         self.assertNotIn("prediction_settled_250", first["prediction"].created)
         entry = ChronicleEntry.objects.get(event_key="prediction_settled_100")
+        self.assertEqual(entry.visibility, ChronicleEntry.Visibility.PUBLIC)
         self.assertEqual(entry.facts["actual_settled_at_collection"], 100)
         self.assertEqual(entry.metrics["wins"], 50)
         self.assertEqual(entry.metrics["accuracy"], 50.0)
@@ -93,6 +96,7 @@ class ChronicleCollectorTests(TestCase):
         result = collect_chronicle_events()
         self.assertEqual(result["express"].created, ["express_msx060_settled_25"])
         entry = ChronicleEntry.objects.get(event_key="express_msx060_settled_25")
+        self.assertEqual(entry.visibility, ChronicleEntry.Visibility.PUBLIC)
         self.assertEqual(entry.facts["experiment"], "MSX060")
         self.assertEqual(entry.facts["current_settled"], 25)
         self.assertEqual(entry.metrics["roi"], -100.0)
@@ -110,8 +114,61 @@ class ChronicleCollectorTests(TestCase):
         result = collect_chronicle_events()
         self.assertEqual(result["telegram"].created, ["telegram_users_100"])
         entry = ChronicleEntry.objects.get(event_key="telegram_users_100")
+        self.assertEqual(entry.visibility, ChronicleEntry.Visibility.PUBLIC)
         self.assertEqual(entry.facts["current_customers"], 100)
         self.assertEqual(entry.facts["count_scope"], "all_registered_non_admin_customers")
+
+    def test_reconciles_only_collector_owned_prediction_and_preserves_event_data(self):
+        self.make_snapshots(100)
+        collect_chronicle_events()
+        milestone = ChronicleEntry.objects.get(event_key="prediction_settled_100")
+        original = {field: getattr(milestone, field) for field in
+                    ("facts", "metrics", "occurred_at", "source_type", "source_ref",
+                     "event_key", "created_at", "updated_at")}
+        ChronicleEntry.objects.filter(pk=milestone.pk).update(visibility=ChronicleEntry.Visibility.INTERNAL)
+        unrelated = ChronicleEntry.objects.create(
+            event_key="manual_internal_note", occurred_at=timezone.now(),
+            category=ChronicleEntry.Category.SYSTEM, title="Internal note")
+        first = collect_chronicle_events()
+        self.assertEqual(first["prediction"].updated, ["prediction_settled_100"])
+        self.assertEqual(first["prediction"].created, [])
+        milestone.refresh_from_db()
+        self.assertEqual(milestone.visibility, ChronicleEntry.Visibility.PUBLIC)
+        for field, value in original.items():
+            self.assertEqual(getattr(milestone, field), value)
+        unrelated.refresh_from_db()
+        self.assertEqual(unrelated.visibility, ChronicleEntry.Visibility.INTERNAL)
+
+        second = collect_chronicle_events()
+        self.assertEqual(second["prediction"].updated, [])
+        self.assertEqual(second["prediction"].already_exists, ["prediction_settled_100"])
+
+    def test_matching_event_key_without_collector_provenance_stays_internal(self):
+        self.make_snapshots(100)
+        collision = ChronicleEntry.objects.create(
+            event_key="prediction_settled_100", occurred_at=timezone.now(),
+            category=ChronicleEntry.Category.SYSTEM, title="Internal collision")
+        result = collect_chronicle_events()
+        self.assertEqual(result["prediction"].updated, [])
+        self.assertEqual(result["prediction"].already_exists, ["prediction_settled_100"])
+        collision.refresh_from_db()
+        self.assertEqual(collision.visibility, ChronicleEntry.Visibility.INTERNAL)
+
+    def test_dry_run_reports_reconciliation_with_zero_writes(self):
+        self.make_snapshots(100)
+        collect_chronicle_events()
+        milestone = ChronicleEntry.objects.get(event_key="prediction_settled_100")
+        ChronicleEntry.objects.filter(pk=milestone.pk).update(visibility=ChronicleEntry.Visibility.INTERNAL)
+
+        output = StringIO()
+        with CaptureQueriesContext(connection) as queries:
+            call_command("collect_magicscore_chronicle", "--dry-run", stdout=output)
+        self.assertIn("would_update: 1", output.getvalue())
+        self.assertIn("prediction_settled_100", output.getvalue())
+        self.assertFalse(any(query["sql"].lstrip().upper().startswith(("INSERT", "UPDATE", "DELETE"))
+                             for query in queries.captured_queries))
+        milestone.refresh_from_db()
+        self.assertEqual(milestone.visibility, ChronicleEntry.Visibility.INTERNAL)
 
     def test_release_helper_is_idempotent(self):
         first, created = record_release(event_key="release_091", title="Model 0.9.1", version="0.9.1",
