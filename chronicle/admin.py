@@ -34,12 +34,16 @@ class CommunityThreadAdmin(admin.ModelAdmin):
 @admin.register(CommunityDraft)
 class CommunityDraftAdmin(admin.ModelAdmin):
     list_display = (
-        "thread", "chronicle_entry", "language", "status", "generated_at", "published_at"
+        "platform", "thread", "chronicle_entry", "language", "status", "generated_at", "published_at"
     )
-    list_filter = ("language", "status", "generated_at", "published_at")
+    list_filter = ("thread__platform", "language", "status", "chronicle_entry__category", "generated_at", "published_at")
     search_fields = (
         "chronicle_entry__event_key", "chronicle_entry__title", "thread__name", "title", "body"
     )
     readonly_fields = ("created_at", "updated_at")
     raw_id_fields = ("chronicle_entry", "thread")
     list_select_related = ("thread", "chronicle_entry")
+
+    @admin.display(ordering="thread__platform__name")
+    def platform(self, obj):
+        return obj.thread.platform
