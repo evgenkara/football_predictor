@@ -761,6 +761,16 @@ class MagicscoreTelegramSubscriber(models.Model):
     language_code = models.CharField(max_length=16, default="en")
 
     is_active = models.BooleanField(default=True, db_index=True)
+    is_reachable = models.BooleanField(null=True, blank=True, default=None, db_index=True)
+    acquisition_source = models.CharField(max_length=128, blank=True, default="", db_index=True)
+    acquisition_campaign = models.CharField(max_length=128, blank=True, default="", db_index=True)
+
+    # Internal Magicscore administrator.
+    # Do not infer admin privileges from subscription plan or PK in app code.
+    is_admin = models.BooleanField(
+        default=False,
+        db_index=True,
+    )
 
     class Plan(models.TextChoices):
         FREE = "free", "Free"
@@ -792,6 +802,28 @@ class MagicscoreTelegramSubscriber(models.Model):
         )
 
 
+class MagicscoreTelegramUserEvent(models.Model):
+    """Durable product activity from the customer-facing Telegram bot."""
+
+    subscriber = models.ForeignKey(
+        "MagicscoreTelegramSubscriber", on_delete=models.CASCADE,
+        related_name="user_events",
+    )
+    event_type = models.CharField(max_length=64)
+    source = models.CharField(max_length=128, blank=True, default="")
+    campaign = models.CharField(max_length=128, blank=True, default="")
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["event_type", "created_at"], name="mstg_evt_type_created_idx"),
+            models.Index(fields=["subscriber", "created_at"], name="mstg_evt_sub_created_idx"),
+            models.Index(fields=["source"], name="mstg_evt_source_idx"),
+            models.Index(fields=["campaign"], name="mstg_evt_campaign_idx"),
+        ]
+
+
 class MagicscoreTelegramDelivery(models.Model):
     """Per-subscriber delivery state for one prospective snapshot."""
 
@@ -807,6 +839,15 @@ class MagicscoreTelegramDelivery(models.Model):
     )
 
     prediction_sent_at = models.DateTimeField(null=True, blank=True)
+
+    # Telegram message containing the prediction.
+    # Several deliveries may share one message because predictions
+    # are sent in chunks.
+    prediction_message_id = models.BigIntegerField(
+        null=True,
+        blank=True,
+    )
+
     result_sent_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -821,6 +862,49 @@ class MagicscoreTelegramDelivery(models.Model):
         return (
             f"subscriber={self.subscriber_id} "
             f"snapshot={self.snapshot_id}"
+        )
+
+
+class MagicscoreTelegramDailyReportDelivery(models.Model):
+    """Exactly-once daily Official Picks report per subscriber."""
+
+    subscriber = models.ForeignKey(
+        "MagicscoreTelegramSubscriber",
+        on_delete=models.CASCADE,
+        related_name="daily_report_deliveries",
+    )
+
+    report_date = models.DateField(
+        db_index=True,
+    )
+
+    sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=(
+                    "subscriber",
+                    "report_date",
+                ),
+                name=(
+                    "unique_magicscore_daily_report_delivery"
+                ),
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"subscriber={self.subscriber_id} "
+            f"date={self.report_date} "
+            f"sent={bool(self.sent_at)}"
         )
 
 
@@ -975,6 +1059,8 @@ class OfficialPick(models.Model):
 
     SELECTION_VERSION_V1 = "official_1x2_v1"
 
+
+    SELECTION_VERSION_V2 = "official_1x2_v2"
     OUTCOME_CHOICES = (
         ("H", "Home"),
         ("D", "Draw"),
@@ -1128,12 +1214,6 @@ class MagicscoreExpressPick(models.Model):
                 ),
                 name="express_pick_valid_probability",
             ),
-            models.CheckConstraint(
-                condition=models.Q(
-                    combined_expected_value__gt=0.0
-                ),
-                name="express_pick_positive_ev",
-            ),
         ]
 
     def __str__(self):
@@ -1227,10 +1307,6 @@ class MagicscoreExpressLeg(models.Model):
             models.CheckConstraint(
                 condition=models.Q(bookmaker_odds__gt=1.0),
                 name="express_leg_valid_odds",
-            ),
-            models.CheckConstraint(
-                condition=models.Q(expected_value__gt=0.0),
-                name="express_leg_positive_ev",
             ),
         ]
 

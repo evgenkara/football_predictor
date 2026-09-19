@@ -1,4 +1,5 @@
 import os
+from urllib.parse import urlparse
 from datetime import timedelta
 import time
 
@@ -6,6 +7,7 @@ import httpx
 
 from django.core.management.base import BaseCommand
 from django.utils import timezone
+from django.conf import settings
 
 from predictions.models import (
     MagicscorePredictionSnapshot,
@@ -17,10 +19,13 @@ from predictions.models import (
     MagicscoreTelegramSubscription,
 )
 from predictions.services.telegram_access import effective_plan
+from predictions.services.telegram_analytics import parse_start_parameter, split_attribution, record_event
 from predictions.services.telegram_payments import (
     SUBSCRIPTION_PERIOD,
     activate_payment,
+    activate_upgrade_payment,
     make_payload,
+    make_upgrade_payload,
     parse_payload,
     plan_price,
 
@@ -29,7 +34,21 @@ from predictions.services.telegram_payments import (
 
 BOT_STATE_NAME = "magicscore_predictions_bot"
 
-TRIAL_DAYS = 14
+TRIAL_DAYS = 30
+
+
+def news_channel_url():
+    value = getattr(settings, "MAGICSCORE_NEWS_CHANNEL_URL", "").strip()
+    parsed = urlparse(value)
+    if parsed.scheme == "https" and parsed.netloc.lower() in {"t.me", "telegram.me"} and parsed.path.strip("/"):
+        return value
+    return ""
+
+
+def news_button():
+    if news_channel_url():
+        return {"inline_keyboard": [[{"text": "📢 Magicscore News", "callback_data": "news:open"}]]}
+    return None
 
 TRIAL_TEXTS = {
     "uk": (
@@ -415,13 +434,13 @@ class TelegramAPI:
 
         return data.get("result")
 
-    def send(self, chat_id, text):
+    def send(self, chat_id, text, reply_markup=None):
+        payload = {"chat_id": chat_id, "text": text}
+        if reply_markup:
+            payload["reply_markup"] = reply_markup
         self.call(
             "sendMessage",
-            {
-                "chat_id": chat_id,
-                "text": text,
-            },
+            payload,
         )
 
 
@@ -464,6 +483,7 @@ class Command(BaseCommand):
                                 "callback_query",
                                 "pre_checkout_query",
                                 "subscription",
+                                "my_chat_member",
                             ],
                         },
                     ) or []
@@ -506,6 +526,9 @@ class Command(BaseCommand):
             api.close()
 
     def handle_update(self, api, update):
+        if update.get("my_chat_member"):
+            self.handle_membership_update(update["my_chat_member"])
+            return
         if update.get("pre_checkout_query"):
             self.handle_pre_checkout(
                 api,
@@ -592,6 +615,7 @@ class Command(BaseCommand):
         )
 
         if command == "/start":
+            start_source, start_campaign = split_attribution(parse_start_parameter(text))
             current_max = (
                 MagicscorePredictionSnapshot.objects
                 .order_by("-id")
@@ -615,27 +639,40 @@ class Command(BaseCommand):
                     first_name=sender.get("first_name") or "",
                     language_code=language,
                     is_active=True,
+                    is_reachable=True,
+                    is_admin=False,
                     plan=MagicscoreTelegramSubscriber.Plan.PLUS,
                     plan_expires_at=trial_expires_at,
                     start_after_snapshot_id=current_max,
+                    acquisition_source=start_source,
+                    acquisition_campaign=start_campaign,
                 )
 
                 trial_granted = True
 
             else:
                 was_inactive = not subscriber.is_active
+                was_blocked = subscriber.is_reachable is False
 
                 subscriber.chat_id = chat_id
                 subscriber.username = sender.get("username") or ""
                 subscriber.first_name = sender.get("first_name") or ""
                 subscriber.language_code = language
                 subscriber.is_active = True
+                subscriber.is_reachable = True
 
                 # Do not send backlog accumulated while unsubscribed.
                 if was_inactive:
                     subscriber.start_after_snapshot_id = current_max
 
                 subscriber.save()
+
+                if was_blocked:
+                    record_event(subscriber, "bot_unblocked")
+
+            record_event(subscriber, "bot_started", source=start_source, campaign=start_campaign)
+            if trial_granted:
+                record_event(subscriber, "trial_started", source=start_source, campaign=start_campaign)
 
             welcome_text = TEXTS[language]["welcome"]
 
@@ -652,10 +689,10 @@ class Command(BaseCommand):
                     )
                 )
 
-            api.send(
-                chat_id,
-                welcome_text,
-            )
+            if news_button():
+                api.send(chat_id, welcome_text, reply_markup=news_button())
+            else:
+                api.send(chat_id, welcome_text)
 
             self.stdout.write(
                 f"Subscribed user={user_id} "
@@ -719,6 +756,7 @@ class Command(BaseCommand):
             )
             return
         if command == "/upgrade":
+            record_event(subscriber, "upgrade_opened")
             self.send_upgrade(api, subscriber, chat_id, language)
             return
 
@@ -742,16 +780,34 @@ class Command(BaseCommand):
             )
             return
         if command == "/help":
-            api.send(
-                chat_id,
-                TEXTS[language]["help"],
-            )
+            if news_button():
+                api.send(chat_id, TEXTS[language]["help"], reply_markup=news_button())
+            else:
+                api.send(chat_id, TEXTS[language]["help"])
             return
 
-        api.send(
-            chat_id,
-            TEXTS[language]["help"],
-        )
+        if news_button():
+            api.send(chat_id, TEXTS[language]["help"], reply_markup=news_button())
+        else:
+            api.send(chat_id, TEXTS[language]["help"])
+
+    def handle_membership_update(self, update):
+        if (update.get("chat") or {}).get("type") != "private":
+            return
+        user_id = (update.get("chat") or {}).get("id")
+        subscriber = MagicscoreTelegramSubscriber.objects.filter(telegram_user_id=user_id).first()
+        if subscriber is None:
+            return
+        old = (update.get("old_chat_member") or {}).get("status")
+        new = (update.get("new_chat_member") or {}).get("status")
+        if new == "kicked" and old != "kicked" and subscriber.is_reachable is not False:
+            subscriber.is_reachable = False
+            subscriber.save(update_fields=["is_reachable", "last_seen_at"])
+            record_event(subscriber, "bot_blocked")
+        elif old == "kicked" and new in {"member", "administrator"} and subscriber.is_reachable is not True:
+            subscriber.is_reachable = True
+            subscriber.save(update_fields=["is_reachable", "last_seen_at"])
+            record_event(subscriber, "bot_unblocked")
     def send_upgrade(
         self,
         api,
@@ -765,34 +821,120 @@ class Command(BaseCommand):
 
         current = effective_plan(subscriber)
 
-        # Manual/beta access — no paid expiry.
+        if current == "pro":
+            messages = {
+                "uk": (
+                    "💎 У вас уже активний максимальний "
+                    "тариф PRO."
+                ),
+                "ru": (
+                    "💎 У вас уже активен максимальный "
+                    "тариф PRO."
+                ),
+                "en": (
+                    "💎 You already have the highest "
+                    "Magicscore plan: PRO."
+                ),
+            }
+
+            api.send(
+                chat_id,
+                messages[language],
+            )
+            return
+
+        # Non-expiring internal PLUS access should not be converted
+        # into a commercial subscription automatically.
         if (
-            current in {"plus", "pro"}
+            current == "plus"
             and subscriber.plan_expires_at is None
         ):
             api.send(
                 chat_id,
-                f"✅ Your current plan: {current.upper()}\n"
-                "Internal/Beta access.",
-            )
-            return
-
-        if (
-            current in {"plus", "pro"}
-            and subscriber.plan_expires_at
-            and subscriber.plan_expires_at > timezone.now()
-        ):
-            api.send(
-                chat_id,
-                f"✅ Active plan: {current.upper()}\n\n"
-                "A second subscription cannot be purchased "
-                "while the current one is active.",
+                "✅ PLUS Internal/Beta access.",
             )
             return
 
         plus_price = plan_price("plus")
         pro_price = plan_price("pro")
 
+        # PLUS users are never offered PLUS again.
+        # The PLUS -> PRO upgrade costs the PLUS price and is a
+        # one-time payment covering the remainder of the current
+        # PLUS period.
+        if current == "plus":
+            if plus_price <= 0 or plus_price > 10000:
+                api.send(
+                    chat_id,
+                    "PRO upgrade price is not configured.",
+                )
+                return
+
+            expires = timezone.localtime(
+                subscriber.plan_expires_at
+            ).strftime("%d.%m.%Y")
+
+            texts = {
+                "uk": (
+                    "💎 Перехід PLUS → PRO\n\n"
+                    f"Вартість переходу: {plus_price} ⭐\n"
+                    f"PRO буде активний до {expires}.\n\n"
+                    "Якщо PLUS оплачений через Telegram Stars, "
+                    "його автопродовження буде вимкнено перед "
+                    "створенням рахунку, тому подвійного "
+                    "автосписання не буде.\n\n"
+                    "Після завершення поточного періоду PRO "
+                    "можна буде оформити за звичайною ціною."
+                ),
+                "ru": (
+                    "💎 Переход PLUS → PRO\n\n"
+                    f"Стоимость перехода: {plus_price} ⭐\n"
+                    f"PRO будет активен до {expires}.\n\n"
+                    "Если PLUS оплачен через Telegram Stars, "
+                    "его автопродление будет отключено перед "
+                    "созданием счёта, поэтому двойного "
+                    "автосписания не будет.\n\n"
+                    "После окончания текущего периода PRO "
+                    "можно будет оформить по обычной цене."
+                ),
+                "en": (
+                    "💎 PLUS → PRO upgrade\n\n"
+                    f"Upgrade price: {plus_price} ⭐\n"
+                    f"PRO will be active until {expires}.\n\n"
+                    "If PLUS is a paid Telegram Stars "
+                    "subscription, its automatic renewal will "
+                    "be disabled before the upgrade invoice is "
+                    "created, preventing double renewal.\n\n"
+                    "After the current period ends, PRO can be "
+                    "subscribed to at its regular price."
+                ),
+            }
+
+            api.call(
+                "sendMessage",
+                {
+                    "chat_id": chat_id,
+                    "text": texts[language],
+                    "reply_markup": {
+                        "inline_keyboard": [
+                            [
+                                {
+                                    "text": (
+                                        "💎 PRO — "
+                                        f"{plus_price} ⭐"
+                                    ),
+                                    "callback_data": (
+                                        "upgrade:pro"
+                                    ),
+                                }
+                            ],
+                        ]
+                    },
+                },
+            )
+            return
+
+        # FREE users may choose either recurring subscription.
         api.call(
             "sendMessage",
             {
@@ -806,13 +948,17 @@ class Command(BaseCommand):
                     "inline_keyboard": [
                         [
                             {
-                                "text": f"⭐ PLUS — {plus_price}",
+                                "text": (
+                                    f"⭐ PLUS — {plus_price}"
+                                ),
                                 "callback_data": "buy:plus",
                             }
                         ],
                         [
                             {
-                                "text": f"💎 PRO — {pro_price}",
+                                "text": (
+                                    f"💎 PRO — {pro_price}"
+                                ),
                                 "callback_data": "buy:pro",
                             }
                         ],
@@ -849,14 +995,43 @@ class Command(BaseCommand):
             )
             return
 
-        if not data.startswith("buy:"):
+        if data == "news:open":
+            url = news_channel_url()
+            subscriber = MagicscoreTelegramSubscriber.objects.filter(telegram_user_id=user_id).first()
+            if url and subscriber:
+                record_event(subscriber, "news_channel_clicked")
+                chat_id = (query.get("message") or {}).get("chat", {}).get("id")
+                if chat_id:
+                    api.send(chat_id, url)
+            api.call("answerCallbackQuery", {"callback_query_id": query_id})
+            return
+
+        is_upgrade = data == "upgrade:pro"
+        is_purchase = data.startswith("buy:")
+
+        if not is_upgrade and not is_purchase:
             api.call(
                 "answerCallbackQuery",
                 {"callback_query_id": query_id},
             )
             return
 
-        plan = data.split(":", 1)[1]
+        plan = (
+            "pro"
+            if is_upgrade
+            else data.split(":", 1)[1]
+        )
+
+        if plan not in {"plus", "pro"}:
+            api.call(
+                "answerCallbackQuery",
+                {
+                    "callback_query_id": query_id,
+                    "text": "Invalid plan.",
+                    "show_alert": True,
+                },
+            )
+            return
 
         subscriber = (
             MagicscoreTelegramSubscriber.objects
@@ -880,19 +1055,272 @@ class Command(BaseCommand):
 
         current = effective_plan(subscriber)
 
-        if (
-            current in {"plus", "pro"}
-            and (
-                subscriber.plan_expires_at is None
-                or subscriber.plan_expires_at > timezone.now()
+        if is_upgrade:
+            if (
+                current != "plus"
+                or subscriber.plan_expires_at is None
+                or subscriber.plan_expires_at
+                <= timezone.now()
+            ):
+                api.call(
+                    "answerCallbackQuery",
+                    {
+                        "callback_query_id": query_id,
+                        "text": (
+                            "PLUS must be active to upgrade "
+                            "to PRO."
+                        ),
+                        "show_alert": True,
+                    },
+                )
+                return
+
+            amount = plan_price("plus")
+
+            if amount <= 0 or amount > 10000:
+                api.call(
+                    "answerCallbackQuery",
+                    {
+                        "callback_query_id": query_id,
+                        "text": (
+                            "Upgrade price is not configured."
+                        ),
+                        "show_alert": True,
+                    },
+                )
+                return
+
+            # If PLUS is a real recurring Stars subscription,
+            # disable its next renewal BEFORE selling the one-time
+            # upgrade. Current PLUS access remains valid through
+            # current_period_end.
+            paid_subscription = (
+                MagicscoreTelegramSubscription.objects
+                .filter(
+                    subscriber=subscriber,
+                    plan=(
+                        MagicscoreTelegramSubscriber
+                        .Plan.PLUS
+                    ),
+                    status=(
+                        MagicscoreTelegramSubscription
+                        .Status.ACTIVE
+                    ),
+                    auto_renew=True,
+                )
+                .first()
             )
-        ):
+
+            canceled_subscription = None
+
+            if paid_subscription is not None:
+                if not paid_subscription.initial_charge_id:
+                    api.call(
+                        "answerCallbackQuery",
+                        {
+                            "callback_query_id": query_id,
+                            "text": (
+                                "PLUS payment identifier is "
+                                "missing. Upgrade stopped to "
+                                "prevent double renewal."
+                            ),
+                            "show_alert": True,
+                        },
+                    )
+                    return
+
+                try:
+                    api.call(
+                        "editUserStarSubscription",
+                        {
+                            "user_id": (
+                                subscriber.telegram_user_id
+                            ),
+                            "telegram_payment_charge_id": (
+                                paid_subscription
+                                .initial_charge_id
+                            ),
+                            "is_canceled": True,
+                        },
+                    )
+                except Exception as exc:
+                    self.stderr.write(
+                        "PLUS auto-renew cancellation "
+                        f"failed user={user_id}: {exc}"
+                    )
+
+                    api.call(
+                        "answerCallbackQuery",
+                        {
+                            "callback_query_id": query_id,
+                            "text": (
+                                "Could not safely disable PLUS "
+                                "renewal. Upgrade was not "
+                                "created."
+                            ),
+                            "show_alert": True,
+                        },
+                    )
+                    return
+
+                paid_subscription.status = (
+                    MagicscoreTelegramSubscription
+                    .Status.CANCELED
+                )
+                paid_subscription.auto_renew = False
+                paid_subscription.save(
+                    update_fields=[
+                        "status",
+                        "auto_renew",
+                        "updated_at",
+                    ]
+                )
+
+                canceled_subscription = paid_subscription
+
+            payload = make_upgrade_payload(
+                subscriber,
+                amount,
+            )
+
+            try:
+                # No subscription_period:
+                # this is deliberately a ONE-TIME Stars payment.
+                invoice_url = api.call(
+                    "createInvoiceLink",
+                    {
+                        "title": (
+                            "Magicscore PRO Upgrade"
+                        ),
+                        "description": (
+                            "One-time PLUS to PRO upgrade "
+                            "for the current access period."
+                        ),
+                        "payload": payload,
+                        "currency": "XTR",
+                        "prices": [
+                            {
+                                "label": (
+                                    "PLUS to PRO upgrade"
+                                ),
+                                "amount": amount,
+                            }
+                        ],
+                    },
+                )
+            except Exception:
+                # Invoice creation failed after PLUS renewal was
+                # disabled. Restore it so the user is not harmed.
+                if (
+                    canceled_subscription is not None
+                    and canceled_subscription.initial_charge_id
+                ):
+                    try:
+                        api.call(
+                            "editUserStarSubscription",
+                            {
+                                "user_id": (
+                                    subscriber.telegram_user_id
+                                ),
+                                "telegram_payment_charge_id": (
+                                    canceled_subscription
+                                    .initial_charge_id
+                                ),
+                                "is_canceled": False,
+                            },
+                        )
+
+                        canceled_subscription.status = (
+                            MagicscoreTelegramSubscription
+                            .Status.ACTIVE
+                        )
+                        canceled_subscription.auto_renew = True
+                        canceled_subscription.save(
+                            update_fields=[
+                                "status",
+                                "auto_renew",
+                                "updated_at",
+                            ]
+                        )
+                    except Exception as restore_exc:
+                        self.stderr.write(
+                            "PLUS renewal restore failed "
+                            f"user={user_id}: {restore_exc}"
+                        )
+
+                raise
+
+            api.call(
+                "answerCallbackQuery",
+                {"callback_query_id": query_id},
+            )
+
+            expires = timezone.localtime(
+                subscriber.plan_expires_at
+            ).strftime("%d.%m.%Y")
+
+            api.call(
+                "sendMessage",
+                {
+                    "chat_id": subscriber.chat_id,
+                    "text": (
+                        "💎 Magicscore PLUS → PRO\n\n"
+                        f"Upgrade: {amount} Stars\n"
+                        f"PRO access until {expires}\n\n"
+                        "This is a one-time upgrade payment."
+                    ),
+                    "reply_markup": {
+                        "inline_keyboard": [
+                            [
+                                {
+                                    "text": (
+                                        f"💎 Upgrade for "
+                                        f"{amount} Stars"
+                                    ),
+                                    "url": invoice_url,
+                                }
+                            ]
+                        ]
+                    },
+                },
+            )
+            return
+
+        # Normal recurring purchase is only available from FREE.
+        if current in {"plus", "pro"}:
             api.call(
                 "answerCallbackQuery",
                 {
                     "callback_query_id": query_id,
                     "text": (
-                        f"Active plan: {current.upper()}"
+                        "Use /upgrade for your current plan."
+                    ),
+                    "show_alert": True,
+                },
+            )
+            return
+
+        active_paid = (
+            MagicscoreTelegramSubscription.objects
+            .filter(
+                subscriber=subscriber,
+                status=(
+                    MagicscoreTelegramSubscription
+                    .Status.ACTIVE
+                ),
+                auto_renew=True,
+            )
+            .first()
+        )
+
+        if active_paid is not None:
+            api.call(
+                "answerCallbackQuery",
+                {
+                    "callback_query_id": query_id,
+                    "text": (
+                        "An active paid subscription already "
+                        "exists."
                     ),
                     "show_alert": True,
                 },
@@ -1017,6 +1445,34 @@ class Command(BaseCommand):
             ok = False
             error = "Invalid payment amount."
 
+        if (
+            ok
+            and payload["kind"] == "upgrade"
+            and (
+                effective_plan(subscriber) != "plus"
+                or subscriber.plan_expires_at is None
+                or subscriber.plan_expires_at
+                <= timezone.now()
+            )
+        ):
+            ok = False
+            error = (
+                "PLUS access is no longer active. "
+                "Open /upgrade again."
+            )
+
+        if (
+            ok
+            and payload["kind"] == "subscription"
+            and effective_plan(subscriber)
+            in {"plus", "pro"}
+        ):
+            ok = False
+            error = (
+                "Your current plan changed. "
+                "Open /upgrade again."
+            )
+
         body = {
             "pre_checkout_query_id": query["id"],
             "ok": ok,
@@ -1047,10 +1503,50 @@ class Command(BaseCommand):
                 "Successful payment from unknown subscriber"
             )
 
+        parsed = parse_payload(
+            payment.get("invoice_payload")
+        )
+
+        if parsed is None:
+            raise RuntimeError(
+                "Successful payment has invalid payload"
+            )
+
+        if parsed["kind"] == "upgrade":
+            plan, expiration = activate_upgrade_payment(
+                subscriber,
+                payment,
+            )
+            record_event(subscriber, "subscription_started", metadata={"plan": plan, "kind": "upgrade"})
+
+            end_text = timezone.localtime(
+                expiration
+            ).strftime("%d.%m.%Y %H:%M")
+
+            api.send(
+                subscriber.chat_id,
+                (
+                    "✅ Upgrade successful!\n\n"
+                    "Magicscore PRO activated.\n"
+                    f"PRO access: until {end_text}\n\n"
+                    "The PLUS recurring renewal is not "
+                    "carried over to PRO. When this period "
+                    "ends, /upgrade will offer the regular "
+                    "PRO subscription."
+                ),
+            )
+
+            self.stdout.write(
+                "PRO upgrade activated "
+                f"user={subscriber.telegram_user_id}"
+            )
+            return
+
         plan, expiration = activate_payment(
             subscriber,
             payment,
         )
+        record_event(subscriber, "subscription_started", metadata={"plan": plan})
 
         end_text = (
             timezone.localtime(expiration).strftime(
@@ -1083,7 +1579,10 @@ class Command(BaseCommand):
         )
         state = subscription.get("state")
 
-        if payload is None:
+        if (
+            payload is None
+            or payload["kind"] != "subscription"
+        ):
             return
 
         subscriber = (
@@ -1104,10 +1603,13 @@ class Command(BaseCommand):
             return
 
         if state == "canceled":
+            changed = row.status != MagicscoreTelegramSubscription.Status.CANCELED
             row.status = (
                 MagicscoreTelegramSubscription.Status.CANCELED
             )
             row.auto_renew = False
+            if changed:
+                record_event(subscriber, "subscription_cancelled")
 
         elif state == "active":
             row.status = (
@@ -1120,6 +1622,13 @@ class Command(BaseCommand):
                 MagicscoreTelegramSubscription.Status.FAILED
             )
             row.auto_renew = False
+
+        elif state == "expired":
+            changed = row.status != MagicscoreTelegramSubscription.Status.EXPIRED
+            row.status = MagicscoreTelegramSubscription.Status.EXPIRED
+            row.auto_renew = False
+            if changed:
+                record_event(subscriber, "subscription_expired")
 
         else:
             return
@@ -1170,6 +1679,7 @@ class Command(BaseCommand):
             },
         )
 
+        was_canceled = subscription.status == MagicscoreTelegramSubscription.Status.CANCELED
         subscription.status = (
             MagicscoreTelegramSubscription.Status.CANCELED
         )
@@ -1181,6 +1691,9 @@ class Command(BaseCommand):
                 "updated_at",
             ]
         )
+
+        if not was_canceled:
+            record_event(subscriber, "subscription_cancelled")
 
         api.send(
             chat_id,

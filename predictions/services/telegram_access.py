@@ -32,7 +32,6 @@ PLAN_ENTITLEMENTS = {
 
     PLUS: {
         CAP_PREDICTIONS_LIMITED,
-        CAP_PREDICTIONS_ALL,
         CAP_RESULTS,
         CAP_MATCH_LINK,
         CAP_HIGH_CONFIDENCE,
@@ -60,6 +59,7 @@ PLAN_ENTITLEMENTS = {
 
 # Product policy. We can change this later without touching notifier code.
 FREE_DAILY_PREDICTION_LIMIT = 3
+PLUS_DAILY_PREDICTION_LIMIT = 10
 
 
 def effective_plan(subscriber, now=None):
@@ -71,6 +71,9 @@ def effective_plan(subscriber, now=None):
     access and manual testing.
     """
     now = now or timezone.now()
+
+    if getattr(subscriber, "is_admin", False):
+        return PRO
 
     plan = subscriber.plan or FREE
 
@@ -85,6 +88,28 @@ def effective_plan(subscriber, now=None):
         return FREE
 
     return plan
+
+
+def daily_prediction_limit(subscriber, now=None):
+    """
+    Official Pick daily publication limit.
+
+    FREE: 3/day
+    PLUS: 10/day
+    PRO/admin: unlimited
+    """
+    plan = effective_plan(
+        subscriber,
+        now=now,
+    )
+
+    if plan == FREE:
+        return FREE_DAILY_PREDICTION_LIMIT
+
+    if plan == PLUS:
+        return PLUS_DAILY_PREDICTION_LIMIT
+
+    return None
 
 
 def entitlements_for(subscriber):

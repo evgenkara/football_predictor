@@ -9,14 +9,26 @@ from pathlib import Path
 
 from django.db import close_old_connections
 
-from data_collector.services.telegram_reports import build_api_football_report, build_status
+from data_collector.services.telegram_reports import (
+    build_api_football_report,
+    build_prediction_performance_report,
+    build_status,
+)
+from predictions.services import telegram_analytics
 
 logger = logging.getLogger(__name__)
 HELP = """⚽ Magicscore Remote Control
 
 /screen — screenshot
 /status — system status
-/report — API-Football report
+/report — полный отчет
+/predictions — статистика прогнозов
+/stats — product overview
+/growth — acquisition
+/plans — customer plans
+/activity — active users
+/funnel — conversion events
+/sources — acquisition sources
 /help — commands"""
 
 
@@ -76,7 +88,19 @@ class TelegramControlBot:
         elif command == "/status":
             self.notifier.send(build_status() + f"\nBot uptime: {int(time.monotonic() - self.started)} s")
         elif command == "/report":
-            self.notifier.send(build_api_football_report())
+            self.notifier.send(
+                build_api_football_report()
+            )
+            self.notifier.send(
+                build_prediction_performance_report()
+            )
+
+        elif command == "/predictions":
+            self.notifier.send(
+                build_prediction_performance_report()
+            )
+        elif command in {"/stats", "/growth", "/plans", "/activity", "/funnel", "/sources"}:
+            self.notifier.send(getattr(telegram_analytics, command[1:])())
         elif command.startswith("/"):
             self.notifier.send("Unknown command. Use /help.")
 

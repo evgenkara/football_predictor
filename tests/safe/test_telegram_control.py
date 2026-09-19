@@ -42,13 +42,13 @@ class TelegramTests(SimpleTestCase):
             self.assertFalse(TelegramNotifier().is_authorized(101, 202))
 
     def test_authorized_commands(self):
-        with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status", return_value="status") as status, patch(CONTROL + "build_api_football_report", return_value="report") as report:
+        with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status", return_value="status") as status, patch(CONTROL + "build_api_football_report", return_value="report") as report, patch(CONTROL + "build_prediction_performance_report", return_value="predictions"), patch(CONTROL + "telegram_analytics.stats", return_value="stats"):
             for command in ("/help", "/screen", "/status", "/report"):
                 self.bot.handle_update(update(command))
             screen.assert_called_once_with(self.notifier)
             status.assert_called_once_with()
             report.assert_called_once_with()
-            self.assertEqual(self.notifier.send.call_count, 3)
+            self.assertEqual(self.notifier.send.call_count, 4)
 
     def test_unauthorized_has_no_side_effects(self):
         with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status") as status, patch(CONTROL + "build_api_football_report") as report:

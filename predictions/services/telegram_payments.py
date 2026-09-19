@@ -12,6 +12,7 @@ from predictions.models import (
 
 SUBSCRIPTION_PERIOD = 30 * 24 * 60 * 60
 PAYLOAD_PREFIX = "magicscore-sub-v1"
+UPGRADE_PAYLOAD_PREFIX = "magicscore-upgrade-v1"
 
 
 def plan_price(plan):
@@ -36,6 +37,15 @@ def make_payload(subscriber, plan, amount):
     )
 
 
+def make_upgrade_payload(subscriber, amount):
+    return (
+        f"{UPGRADE_PAYLOAD_PREFIX}:"
+        f"{subscriber.pk}:"
+        f"{MagicscoreTelegramSubscriber.Plan.PRO}:"
+        f"{amount}"
+    )
+
+
 def parse_payload(payload):
     parts = (payload or "").split(":")
 
@@ -44,7 +54,10 @@ def parse_payload(payload):
 
     prefix, subscriber_id, plan, amount = parts
 
-    if prefix != PAYLOAD_PREFIX:
+    if prefix not in {
+        PAYLOAD_PREFIX,
+        UPGRADE_PAYLOAD_PREFIX,
+    }:
         return None
 
     if plan not in {
@@ -59,10 +72,23 @@ def parse_payload(payload):
     except (TypeError, ValueError):
         return None
 
+    kind = (
+        "upgrade"
+        if prefix == UPGRADE_PAYLOAD_PREFIX
+        else "subscription"
+    )
+
+    if (
+        kind == "upgrade"
+        and plan != MagicscoreTelegramSubscriber.Plan.PRO
+    ):
+        return None
+
     return {
         "subscriber_id": subscriber_id,
         "plan": plan,
         "amount": amount,
+        "kind": kind,
     }
 
 
@@ -83,6 +109,9 @@ def activate_payment(subscriber, payment):
 
     if parsed is None:
         raise ValueError("Invalid Magicscore invoice payload")
+
+    if parsed["kind"] != "subscription":
+        raise ValueError("Expected recurring subscription payment")
 
     if parsed["subscriber_id"] != subscriber.pk:
         raise ValueError("Payment subscriber mismatch")
@@ -158,3 +187,70 @@ def activate_payment(subscriber, payment):
     )
 
     return parsed["plan"], expiration
+
+
+
+def activate_upgrade_payment(subscriber, payment):
+    """Apply one-time PLUS -> PRO upgrade until current PLUS expiry."""
+
+    parsed = parse_payload(
+        payment.get("invoice_payload")
+    )
+
+    if parsed is None:
+        raise ValueError("Invalid Magicscore upgrade payload")
+
+    if parsed["kind"] != "upgrade":
+        raise ValueError("Expected upgrade payment")
+
+    if parsed["subscriber_id"] != subscriber.pk:
+        raise ValueError("Upgrade subscriber mismatch")
+
+    if parsed["plan"] != MagicscoreTelegramSubscriber.Plan.PRO:
+        raise ValueError("Upgrade target must be PRO")
+
+    if payment.get("currency") != "XTR":
+        raise ValueError("Unexpected payment currency")
+
+    if int(payment.get("total_amount", 0)) != parsed["amount"]:
+        raise ValueError("Upgrade amount mismatch")
+
+    now = timezone.now()
+    expiration = subscriber.plan_expires_at
+
+    if expiration is None or expiration <= now:
+        raise ValueError(
+            "PLUS access is no longer active"
+        )
+
+    charge_id = payment["telegram_payment_charge_id"]
+
+    MagicscoreTelegramPayment.objects.get_or_create(
+        telegram_payment_charge_id=charge_id,
+        defaults={
+            "subscriber": subscriber,
+            "plan": MagicscoreTelegramSubscriber.Plan.PRO,
+            "stars_amount": parsed["amount"],
+            "currency": "XTR",
+            "invoice_payload": payment["invoice_payload"],
+            "subscription_expiration_date": expiration,
+            "is_recurring": False,
+            "is_first_recurring": False,
+        },
+    )
+
+    subscriber.plan = MagicscoreTelegramSubscriber.Plan.PRO
+    subscriber.plan_expires_at = expiration
+
+    subscriber.save(
+        update_fields=[
+            "plan",
+            "plan_expires_at",
+            "last_seen_at",
+        ]
+    )
+
+    return (
+        MagicscoreTelegramSubscriber.Plan.PRO,
+        expiration,
+    )
