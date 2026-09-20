@@ -1,0 +1,82 @@
+MAGICSCORE M9 ERROR GATE v1
+
+TRAIN
+  OOF decisions N: 617
+  folds used/skipped: 4/0
+  fold_1: used train=581 predict=119 decisions=92
+  fold_2: used train=700 predict=102 decisions=71
+  fold_3: used train=802 predict=355 decisions=260
+  fold_4: used train=1157 predict=270 decisions=194
+
+VALIDATION
+  386 matches / 386 decisions
+
+ERROR PROBABILITY QUALITY
+MODEL            N   ERROR  MEAN_ERR       CAL        LL     BRIER      AUC
+M7_BASE         386  0.5078    0.4875    0.0203    0.6706    0.2389   0.6208
+MARKET          386  0.5078    0.5225   -0.0147    0.6718    0.2395   0.6187
+RICH            386  0.5078    0.5274   -0.0197    0.6899    0.2480   0.5774
+M9              386  0.5078    0.3681    0.1397    0.7151    0.2587   0.6166
+
+M9 SELECTIVE COVERAGE
+COV       N     ACC     ERR    ODDS    PROFIT     ROI   M7_PROB   M9_ERR
+100%     386  0.4922  0.5078   2.005    -19.00 -0.0492    0.5125   0.3681
+ 75%     290  0.5379  0.4621   1.871     -2.88 -0.0099    0.5459   0.3177
+ 50%     193  0.5596  0.4404   1.755     -8.01 -0.0415    0.5799   0.2736
+ 25%      97  0.6495  0.3505   1.635      4.75  0.0489    0.6246   0.2245
+ 10%      39  0.6154  0.3846   1.541     -2.60 -0.0667    0.6544   0.1828
+
+M7 CONFIDENCE COVERAGE BASELINE
+COV       N     ACC     ERR    ODDS    PROFIT     ROI   M7_PROB   M9_ERR
+100%     386  0.4922  0.5078   2.005    -19.00 -0.0492    0.5125   0.3681
+ 75%     290  0.5310  0.4690   1.857    -10.89 -0.0375    0.5523   0.3244
+ 50%     193  0.5751  0.4249   1.731     -3.49 -0.0181    0.5932   0.2898
+ 25%      97  0.6495  0.3505   1.603      3.44  0.0355    0.6428   0.2436
+ 10%      39  0.7436  0.2564   1.500      4.47  0.1147    0.6835   0.2002
+
+DAILY AVAILABILITY (Europe/Kyiv; M9 ordering)
+descriptive only — too few days for product conclusions
+COV   DAYS   WITH_PICK   MEDIAN   MIN   MAX
+100%      6           6     41.0    34   179
+ 75%      6           6     32.5    25   134
+ 50%      6           6     24.5    14    83
+ 25%      6           6     14.0     5    36
+ 10%      6           6      6.5     1    14
+
+TOP M9 STANDARDIZED COEFFICIENTS
+  three_model_std                     +0.65544
+  three_model_range                   -0.59129
+  m6_probability                      -0.55968
+  m5_probability                      +0.43315
+  m4_probability                      -0.41166
+  five_model_range                    -0.33055
+  m3b_probability                     +0.31359
+  five_model_std                      +0.28474
+  hours_to_kickoff                    -0.28403
+  outcome_D                           -0.24287
+  odds                                -0.21676
+  best_ev                             +0.13816
+  predicted_ev                        +0.13816
+  candidate_count                     +0.11880
+  outcome_H                           +0.11678
+
+ERROR ANALYSIS (descriptive only)
+GROUP                    N    ERROR   M9_ERR
+OUTCOME
+  H                       240   0.5208   0.3662
+  D                        16   0.7500   0.5380
+  A                       130   0.4538   0.3506
+ODDS
+  1.40-1.59                51   0.3137   0.2163
+  1.60-1.79                69   0.4058   0.2865
+  1.80-1.99                77   0.5325   0.3347
+  2.00-2.24                79   0.5696   0.4016
+  2.25-2.49                78   0.5769   0.4761
+  2.50-2.74                16   0.5625   0.5057
+  2.75-3.00                16   0.7500   0.5350
+DISAGREEMENT_QUINTILE
+  1                        77   0.5844   0.3758
+  2                        77   0.5195   0.3777
+  3                        77   0.3896   0.3876
+  4                        77   0.5714   0.3791
+  5                        78   0.4744   0.3208
