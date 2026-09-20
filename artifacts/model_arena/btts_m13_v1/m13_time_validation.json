@@ -1,0 +1,1473 @@
+{
+  "coefficients": {
+    "M13R": [
+      [
+        "median_odds",
+        0.21341008687461704
+      ],
+      [
+        "outcome_NO",
+        -0.08952977705213673
+      ],
+      [
+        "outcome_YES",
+        0.08952977705213673
+      ],
+      [
+        "m6_lambda_abs_gap",
+        -0.02465209744120881
+      ],
+      [
+        "m6_btts_probability",
+        -0.020648969203901888
+      ],
+      [
+        "poisson_btts_avg",
+        -0.017900570666480715
+      ],
+      [
+        "m2b_lambda_abs_gap",
+        0.01764511459383976
+      ],
+      [
+        "m2b_market_edge",
+        0.013641485278593303
+      ],
+      [
+        "m2b_btts_probability",
+        -0.012949708280292847
+      ],
+      [
+        "m2b_m6_btts_abs_gap",
+        0.008597839534381056
+      ]
+    ],
+    "M13U": [
+      [
+        "median_odds",
+        0.09928577070995896
+      ],
+      [
+        "m2b_btts_probability",
+        0.03384013481131106
+      ],
+      [
+        "m2b_market_edge",
+        0.010407888153053812
+      ],
+      [
+        "outcome_NO",
+        -0.007767597159580879
+      ],
+      [
+        "outcome_YES",
+        0.007767597159580145
+      ],
+      [
+        "m2b_lambda_home",
+        -0.004440011663333565
+      ],
+      [
+        "bookmaker_count",
+        -0.004321067303186797
+      ],
+      [
+        "m2b_lambda_abs_gap",
+        -0.003545986850637917
+      ],
+      [
+        "m2b_lambda_away",
+        0.003462484416340454
+      ],
+      [
+        "m2b_lambda_sum",
+        -0.0015830146689127117
+      ]
+    ]
+  },
+  "correction": {
+    "M13R": {
+      "mean": -0.00012068104681020772,
+      "median": -0.00700975074324281,
+      "p05": -0.35014376508635636,
+      "p25": -0.15798530604587854,
+      "p75": 0.14518588690651907,
+      "p95": 0.38578027275685006,
+      "std": 0.2224970341012017
+    },
+    "M13U": {
+      "mean": -0.0019248582731768232,
+      "median": -0.010114096773131758,
+      "p05": -0.11618462132919566,
+      "p25": -0.05785102648752706,
+      "p75": 0.04988881947837799,
+      "p95": 0.13696177496935963,
+      "std": 0.07770099239807221
+    }
+  },
+  "counts": {
+    "r_train": 2121,
+    "r_train_matches": 1110,
+    "r_validation": 922,
+    "r_validation_matches": 492,
+    "u_train": 6369,
+    "u_train_matches": 3322,
+    "u_validation": 3056,
+    "u_validation_matches": 1604
+  },
+  "data_quality": {
+    "complete_with_final_score": 5351,
+    "market": {
+      "btts_matches_with_any_side": 5529,
+      "complete_two_way_matches": 5529
+    },
+    "primary_matches": 4926,
+    "replay_matches": 5168,
+    "shadow_matches": 5168,
+    "source": {
+      "kickoff_mapping_mismatch": 79,
+      "missing_final_score": 99,
+      "missing_replay_features": 0
+    }
+  },
+  "delta": {
+    "M13R_vs_M13U": {
+      "brier": 0.0008244306382395039,
+      "logloss": 0.001711121053764919,
+      "roc_auc": -0.010130825106745678
+    },
+    "M13R_vs_MARKET": {
+      "brier": 0.0013707483854462077,
+      "logloss": 0.0028363211766877505,
+      "roc_auc": -0.01018025524783328
+    },
+    "M13U_vs_MARKET": {
+      "brier": -0.00012812307147230806,
+      "logloss": -0.0002812790592442438,
+      "roc_auc": 0.0015682650502889528
+    }
+  },
+  "experiment": "btts_m13_v1",
+  "incremental_daily_vs_1x2": {
+    "2026-09-15": {
+      "btts_rich_matches": 41,
+      "btts_universal_matches": 136,
+      "m12_primary_rich_matches": 34,
+      "r_p65_not_in_m12": 0,
+      "rich_not_in_m12": 8,
+      "u_p65_not_in_m12": 0,
+      "universal_not_in_m12": 103
+    },
+    "2026-09-16": {
+      "btts_rich_matches": 47,
+      "btts_universal_matches": 192,
+      "m12_primary_rich_matches": 42,
+      "r_p65_not_in_m12": 0,
+      "rich_not_in_m12": 7,
+      "u_p65_not_in_m12": 0,
+      "universal_not_in_m12": 152
+    },
+    "2026-09-17": {
+      "btts_rich_matches": 40,
+      "btts_universal_matches": 114,
+      "m12_primary_rich_matches": 32,
+      "r_p65_not_in_m12": 0,
+      "rich_not_in_m12": 9,
+      "u_p65_not_in_m12": 0,
+      "universal_not_in_m12": 83
+    },
+    "2026-09-18": {
+      "btts_rich_matches": 57,
+      "btts_universal_matches": 226,
+      "m12_primary_rich_matches": 55,
+      "r_p65_not_in_m12": 0,
+      "rich_not_in_m12": 8,
+      "u_p65_not_in_m12": 0,
+      "universal_not_in_m12": 177
+    },
+    "2026-09-19": {
+      "btts_rich_matches": 183,
+      "btts_universal_matches": 559,
+      "m12_primary_rich_matches": 171,
+      "r_p65_not_in_m12": 0,
+      "rich_not_in_m12": 23,
+      "u_p65_not_in_m12": 0,
+      "universal_not_in_m12": 399
+    },
+    "2026-09-20": {
+      "btts_rich_matches": 124,
+      "btts_universal_matches": 377,
+      "m12_primary_rich_matches": 35,
+      "r_p65_not_in_m12": 0,
+      "rich_not_in_m12": 93,
+      "u_p65_not_in_m12": 0,
+      "universal_not_in_m12": 346
+    }
+  },
+  "odds_breakdown": {
+    "PRIMARY_R": {
+      "1.40-1.59": {
+        "hit_rate": 0.6358381502890174,
+        "m13_logloss": 0.6668282867238773,
+        "market_logloss": 0.6557695923706327,
+        "n": 173
+      },
+      "1.60-1.79": {
+        "hit_rate": 0.5454545454545454,
+        "m13_logloss": 0.6803423593111789,
+        "market_logloss": 0.6868164932759384,
+        "n": 253
+      },
+      "1.80-1.99": {
+        "hit_rate": 0.5,
+        "m13_logloss": 0.6977424334077617,
+        "market_logloss": 0.6944786890310449,
+        "n": 190
+      },
+      "2.00-2.24": {
+        "hit_rate": 0.43564356435643564,
+        "m13_logloss": 0.6794818995609208,
+        "market_logloss": 0.6827595442462586,
+        "n": 202
+      },
+      "2.25-2.49": {
+        "hit_rate": 0.38461538461538464,
+        "m13_logloss": 0.6887910262696119,
+        "market_logloss": 0.6658885004067152,
+        "n": 104
+      },
+      "2.50-2.74": {
+        "hit_rate": null,
+        "m13_logloss": null,
+        "market_logloss": null,
+        "n": 0
+      },
+      "2.75-3.00": {
+        "hit_rate": null,
+        "m13_logloss": null,
+        "market_logloss": null,
+        "n": 0
+      }
+    },
+    "PRIMARY_U": {
+      "1.40-1.59": {
+        "hit_rate": 0.6095406360424028,
+        "m13_logloss": 0.6690234161726122,
+        "market_logloss": 0.6695403195505782,
+        "n": 566
+      },
+      "1.60-1.79": {
+        "hit_rate": 0.5406060606060606,
+        "m13_logloss": 0.6869660978006543,
+        "market_logloss": 0.6873455219915791,
+        "n": 825
+      },
+      "1.80-1.99": {
+        "hit_rate": 0.4993324432576769,
+        "m13_logloss": 0.6936736885788984,
+        "market_logloss": 0.6929572753873918,
+        "n": 749
+      },
+      "2.00-2.24": {
+        "hit_rate": 0.41195476575121165,
+        "m13_logloss": 0.6781683622952321,
+        "market_logloss": 0.6759388475323597,
+        "n": 619
+      },
+      "2.25-2.49": {
+        "hit_rate": 0.4511784511784512,
+        "m13_logloss": 0.6893322613361491,
+        "market_logloss": 0.696640879700678,
+        "n": 297
+      },
+      "2.50-2.74": {
+        "hit_rate": null,
+        "m13_logloss": null,
+        "market_logloss": null,
+        "n": 0
+      },
+      "2.75-3.00": {
+        "hit_rate": null,
+        "m13_logloss": null,
+        "market_logloss": null,
+        "n": 0
+      }
+    },
+    "SHADOW_250_300": {
+      "1.40-1.59": {
+        "hit_rate": null,
+        "m13_logloss": null,
+        "market_logloss": null,
+        "n": 0
+      },
+      "1.60-1.79": {
+        "hit_rate": null,
+        "m13_logloss": null,
+        "market_logloss": null,
+        "n": 0
+      },
+      "1.80-1.99": {
+        "hit_rate": null,
+        "m13_logloss": null,
+        "market_logloss": null,
+        "n": 0
+      },
+      "2.00-2.24": {
+        "hit_rate": null,
+        "m13_logloss": null,
+        "market_logloss": null,
+        "n": 0
+      },
+      "2.25-2.49": {
+        "hit_rate": null,
+        "m13_logloss": null,
+        "market_logloss": null,
+        "n": 0
+      },
+      "2.50-2.74": {
+        "hit_rate": 0.3333333333333333,
+        "m13_logloss": 0.6479900791899068,
+        "market_logloss": 0.6394522746057404,
+        "n": 165
+      },
+      "2.75-3.00": {
+        "hit_rate": 0.25806451612903225,
+        "m13_logloss": 0.6124618995005465,
+        "market_logloss": 0.5815933635421934,
+        "n": 62
+      }
+    }
+  },
+  "optimizer": {
+    "r": {
+      "ftol": 1e-12,
+      "gtol": 1e-08,
+      "iterations": 25,
+      "maxiter": 5000,
+      "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+      "method": "L-BFGS-B",
+      "objective": 1460.0497737912806,
+      "objective_definition": "sum binary NLL + 0.5*lambda*sum(beta^2); intercept unpenalized",
+      "success": true
+    },
+    "u": {
+      "ftol": 1e-12,
+      "gtol": 1e-08,
+      "iterations": 17,
+      "maxiter": 5000,
+      "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+      "method": "L-BFGS-B",
+      "objective": 4375.583055784715,
+      "objective_definition": "sum binary NLL + 0.5*lambda*sum(beta^2); intercept unpenalized",
+      "success": true
+    }
+  },
+  "outcome_calibration": {
+    "RICH": {
+      "NO": {
+        "M13R": {
+          "actual_hit_rate": 0.4305555555555556,
+          "brier": 0.24622817794527932,
+          "calibration_gap": -0.02896736278143569,
+          "logloss": 0.6855921662576759,
+          "mean_predicted_probability": 0.45952291833699127,
+          "n": 432,
+          "roc_auc": 0.4887883556254917
+        },
+        "M13U": {
+          "actual_hit_rate": 0.4305555555555556,
+          "brier": 0.24530210210285638,
+          "calibration_gap": -0.039441076365438865,
+          "logloss": 0.6837144058178034,
+          "mean_predicted_probability": 0.46999663192099445,
+          "n": 432,
+          "roc_auc": 0.5427922021155696
+        },
+        "M2B_BTTS": {
+          "actual_hit_rate": 0.4305555555555556,
+          "brier": 0.24807298255796026,
+          "calibration_gap": -0.0332836706811383,
+          "logloss": 0.6894365957500429,
+          "mean_predicted_probability": 0.4638392262366939,
+          "n": 432,
+          "roc_auc": 0.5097692105953318
+        },
+        "M6_BTTS": {
+          "actual_hit_rate": 0.4305555555555556,
+          "brier": 0.24650935129176405,
+          "calibration_gap": -0.028149316393846824,
+          "logloss": 0.6862868081842806,
+          "mean_predicted_probability": 0.4587048719494024,
+          "n": 432,
+          "roc_auc": 0.5335038027799632
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.4305555555555556,
+          "brier": 0.24463440104766493,
+          "calibration_gap": -0.03416819240011171,
+          "logloss": 0.6823402395809587,
+          "mean_predicted_probability": 0.4647237479556673,
+          "n": 432,
+          "roc_auc": 0.5500480811259726
+        },
+        "POISSON_AVG": {
+          "actual_hit_rate": 0.4305555555555556,
+          "brier": 0.24677912472723365,
+          "calibration_gap": -0.030716493537492562,
+          "logloss": 0.6867979125352419,
+          "mean_predicted_probability": 0.46127204909304814,
+          "n": 432,
+          "roc_auc": 0.5244995191887403
+        }
+      },
+      "YES": {
+        "M13R": {
+          "actual_hit_rate": 0.5816326530612245,
+          "brier": 0.24302816776516967,
+          "calibration_gap": 0.027527586678590787,
+          "logloss": 0.6791280968907416,
+          "mean_predicted_probability": 0.5541050663826337,
+          "n": 490,
+          "roc_auc": 0.5464783910997004
+        },
+        "M13U": {
+          "actual_hit_rate": 0.5816326530612245,
+          "brier": 0.24229335085796536,
+          "calibration_gap": 0.03843036611414219,
+          "logloss": 0.6775638905610547,
+          "mean_predicted_probability": 0.5432022869470823,
+          "n": 490,
+          "roc_auc": 0.555875053487377
+        },
+        "M2B_BTTS": {
+          "actual_hit_rate": 0.5816326530612245,
+          "brier": 0.24409985593768355,
+          "calibration_gap": 0.03620156961591414,
+          "logloss": 0.6811895957722716,
+          "mean_predicted_probability": 0.5454310834453103,
+          "n": 490,
+          "roc_auc": 0.528951647411211
+        },
+        "M6_BTTS": {
+          "actual_hit_rate": 0.5816326530612245,
+          "brier": 0.24320053347010226,
+          "calibration_gap": 0.02922583649993693,
+          "logloss": 0.6794756229201622,
+          "mean_predicted_probability": 0.5524068165612875,
+          "n": 490,
+          "roc_auc": 0.5458451005562688
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.5816326530612245,
+          "brier": 0.24185404859861462,
+          "calibration_gap": 0.03241712905099847,
+          "logloss": 0.6766581870936713,
+          "mean_predicted_probability": 0.549215524010226,
+          "n": 490,
+          "roc_auc": 0.5598545143346171
+        },
+        "POISSON_AVG": {
+          "actual_hit_rate": 0.5816326530612245,
+          "brier": 0.24312709982582772,
+          "calibration_gap": 0.03271370305792565,
+          "logloss": 0.6792521272802389,
+          "mean_predicted_probability": 0.5489189500032988,
+          "n": 490,
+          "roc_auc": 0.5408472400513479
+        }
+      }
+    },
+    "UNIVERSAL": {
+      "NO": {
+        "M13U": {
+          "actual_hit_rate": 0.4444444444444444,
+          "brier": 0.2461488448338686,
+          "calibration_gap": -0.03063725691979391,
+          "logloss": 0.6854159707420013,
+          "mean_predicted_probability": 0.47508170136423833,
+          "n": 1467,
+          "roc_auc": 0.5463434830065113
+        },
+        "M2B_BTTS": {
+          "actual_hit_rate": 0.4444444444444444,
+          "brier": 0.24797666722784345,
+          "calibration_gap": -0.027624122721981614,
+          "logloss": 0.6891929239649801,
+          "mean_predicted_probability": 0.47206856716642603,
+          "n": 1467,
+          "roc_auc": 0.533307614136776
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.4444444444444444,
+          "brier": 0.246146117652127,
+          "calibration_gap": -0.026705580642907845,
+          "logloss": 0.6854287043719928,
+          "mean_predicted_probability": 0.47115002508735226,
+          "n": 1467,
+          "roc_auc": 0.5495530505476307
+        }
+      },
+      "YES": {
+        "M13U": {
+          "actual_hit_rate": 0.5676526117054751,
+          "brier": 0.24456035297645487,
+          "calibration_gap": 0.03190029714456066,
+          "logloss": 0.6821828481962884,
+          "mean_predicted_probability": 0.5357523145609144,
+          "n": 1589,
+          "roc_auc": 0.5515593683130162
+        },
+        "M2B_BTTS": {
+          "actual_hit_rate": 0.5676526117054751,
+          "brier": 0.24626554997709177,
+          "calibration_gap": 0.03140722403991314,
+          "logloss": 0.6856521093399821,
+          "mean_predicted_probability": 0.536245387665562,
+          "n": 1589,
+          "roc_auc": 0.5373131678915043
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.5676526117054751,
+          "brier": 0.24480927990032797,
+          "calibration_gap": 0.027447280164400678,
+          "logloss": 0.6827120543447169,
+          "mean_predicted_probability": 0.5402053315410744,
+          "n": 1589,
+          "roc_auc": 0.5529350916772368
+        }
+      }
+    }
+  },
+  "policies": {
+    "M13R": {
+      "daily_floor": {
+        "0.55": {
+          "calendar_days": 6,
+          "days_at_least_1": 6,
+          "days_at_least_10": 6,
+          "days_at_least_3": 6,
+          "days_at_least_5": 6,
+          "days_full_k": null,
+          "max_per_day": 97,
+          "median_per_day": 27.0,
+          "min_per_day": 14
+        },
+        "0.60": {
+          "calendar_days": 6,
+          "days_at_least_1": 1,
+          "days_at_least_10": 0,
+          "days_at_least_3": 0,
+          "days_at_least_5": 0,
+          "days_full_k": null,
+          "max_per_day": 1,
+          "median_per_day": 0.0,
+          "min_per_day": 0
+        },
+        "0.65": {
+          "calendar_days": 6,
+          "days_at_least_1": 0,
+          "days_at_least_10": 0,
+          "days_at_least_3": 0,
+          "days_at_least_5": 0,
+          "days_full_k": null,
+          "max_per_day": 0,
+          "median_per_day": 0.0,
+          "min_per_day": 0
+        },
+        "0.70": {
+          "calendar_days": 6,
+          "days_at_least_1": 0,
+          "days_at_least_10": 0,
+          "days_at_least_3": 0,
+          "days_at_least_5": 0,
+          "days_full_k": null,
+          "max_per_day": 0,
+          "median_per_day": 0.0,
+          "min_per_day": 0
+        }
+      },
+      "ev": {
+        "0.00": {
+          "average_odds": 2.174229074889868,
+          "calibration_gap": -0.05192726394244457,
+          "hit_rate": 0.44933920704845814,
+          "mean_predicted_ev": 0.0853672304644487,
+          "mean_probability": 0.5012664709909027,
+          "n": 227,
+          "profit_units": -7.835000000000002,
+          "roi": -0.034515418502202654
+        },
+        "0.02": {
+          "average_odds": 2.1961597938144326,
+          "calibration_gap": -0.03309764647231539,
+          "hit_rate": 0.4690721649484536,
+          "mean_predicted_ev": 0.09851656675995046,
+          "mean_probability": 0.502169811420769,
+          "n": 194,
+          "profit_units": 2.9349999999999956,
+          "roi": 0.015128865979381421
+        },
+        "0.05": {
+          "average_odds": 2.2342805755395685,
+          "calibration_gap": -0.044217649505340795,
+          "hit_rate": 0.460431654676259,
+          "mean_predicted_ev": 0.12352965509759209,
+          "mean_probability": 0.5046493041815998,
+          "n": 139,
+          "profit_units": 1.3699999999999992,
+          "roi": 0.009856115107913663
+        },
+        "0.10": {
+          "average_odds": 2.2674691358024694,
+          "calibration_gap": -0.10529651539324852,
+          "hit_rate": 0.4074074074074074,
+          "mean_predicted_ev": 0.15880128321325748,
+          "mean_probability": 0.5127039228006559,
+          "n": 81,
+          "profit_units": -7.615,
+          "roi": -0.09401234567901234
+        }
+      },
+      "floors": {
+        "0.50": {
+          "average_odds": 1.7085816326530612,
+          "calibration_gap": 0.027527586678590787,
+          "hit_rate": 0.5816326530612245,
+          "mean_predicted_ev": -0.05564591155266465,
+          "mean_probability": 0.5541050663826337,
+          "n": 490,
+          "profit_units": -8.320000000000002,
+          "roi": -0.016979591836734698
+        },
+        "0.55": {
+          "average_odds": 1.564233870967742,
+          "calibration_gap": 0.04709862319645275,
+          "hit_rate": 0.6129032258064516,
+          "mean_predicted_ev": -0.11595994389914183,
+          "mean_probability": 0.5658046026099989,
+          "n": 248,
+          "profit_units": -11.59,
+          "roi": -0.04673387096774193
+        },
+        "0.60": {
+          "average_odds": 1.4,
+          "calibration_gap": -0.600453091304044,
+          "hit_rate": 0.0,
+          "mean_predicted_ev": -0.1593656721743384,
+          "mean_probability": 0.600453091304044,
+          "n": 1,
+          "profit_units": -1.0,
+          "roi": -1.0
+        },
+        "0.65": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        },
+        "0.70": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        },
+        "0.75": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        }
+      },
+      "top_k": {
+        "1": {
+          "average_odds": 1.4116666666666668,
+          "calibration_gap": 0.07450101943306775,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 0,
+            "days_at_least_3": 0,
+            "days_at_least_5": 0,
+            "days_full_k": 6,
+            "max_per_day": 1,
+            "median_per_day": 1.0,
+            "min_per_day": 1
+          },
+          "hit_rate": 0.6666666666666666,
+          "mean_predicted_ev": -0.16416377631146048,
+          "mean_probability": 0.5921656472335989,
+          "mean_weakest_probability": 0.5921656472335989,
+          "n": 6,
+          "profit_units": -0.3400000000000003,
+          "roi": -0.05666666666666672
+        },
+        "10": {
+          "average_odds": 1.4789999999999999,
+          "calibration_gap": 0.12032056457544671,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 6,
+            "days_at_least_3": 6,
+            "days_at_least_5": 6,
+            "days_full_k": 6,
+            "max_per_day": 10,
+            "median_per_day": 10.0,
+            "min_per_day": 10
+          },
+          "hit_rate": 0.7,
+          "mean_predicted_ev": -0.14349140390247195,
+          "mean_probability": 0.5796794354245532,
+          "mean_weakest_probability": 0.5709041272519793,
+          "n": 60,
+          "profit_units": 2.3249999999999984,
+          "roi": 0.03874999999999997
+        },
+        "20": {
+          "average_odds": 1.5281666666666667,
+          "calibration_gap": 0.09466268658468657,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 6,
+            "days_at_least_3": 6,
+            "days_at_least_5": 6,
+            "days_full_k": 6,
+            "max_per_day": 20,
+            "median_per_day": 20.0,
+            "min_per_day": 20
+          },
+          "hit_rate": 0.6666666666666666,
+          "mean_predicted_ev": -0.12717323608673975,
+          "mean_probability": 0.5720039800819801,
+          "mean_weakest_probability": 0.5601005600811763,
+          "n": 120,
+          "profit_units": 1.394999999999998,
+          "roi": 0.011624999999999984
+        },
+        "3": {
+          "average_odds": 1.4291666666666665,
+          "calibration_gap": 0.13411343873771187,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 0,
+            "days_at_least_3": 6,
+            "days_at_least_5": 0,
+            "days_full_k": 6,
+            "max_per_day": 3,
+            "median_per_day": 3.0,
+            "min_per_day": 3
+          },
+          "hit_rate": 0.7222222222222222,
+          "mean_predicted_ev": -0.15985024522323105,
+          "mean_probability": 0.5881087834845103,
+          "mean_weakest_probability": 0.5838918945512086,
+          "n": 18,
+          "profit_units": 0.5799999999999992,
+          "roi": 0.03222222222222218
+        },
+        "5": {
+          "average_odds": 1.4389999999999998,
+          "calibration_gap": 0.18131908353917447,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 0,
+            "days_at_least_3": 6,
+            "days_at_least_5": 6,
+            "days_full_k": 6,
+            "max_per_day": 5,
+            "median_per_day": 5.0,
+            "min_per_day": 5
+          },
+          "hit_rate": 0.7666666666666667,
+          "mean_predicted_ev": -0.1580761465154201,
+          "mean_probability": 0.5853475831274922,
+          "mean_weakest_probability": 0.5797191642368957,
+          "n": 30,
+          "profit_units": 3.174999999999999,
+          "roi": 0.1058333333333333
+        }
+      }
+    },
+    "M13U": {
+      "daily_floor": {
+        "0.55": {
+          "calendar_days": 6,
+          "days_at_least_1": 6,
+          "days_at_least_10": 6,
+          "days_at_least_3": 6,
+          "days_at_least_5": 6,
+          "days_full_k": null,
+          "max_per_day": 260,
+          "median_per_day": 92.0,
+          "min_per_day": 47
+        },
+        "0.60": {
+          "calendar_days": 6,
+          "days_at_least_1": 6,
+          "days_at_least_10": 5,
+          "days_at_least_3": 6,
+          "days_at_least_5": 6,
+          "days_full_k": null,
+          "max_per_day": 64,
+          "median_per_day": 20.5,
+          "min_per_day": 9
+        },
+        "0.65": {
+          "calendar_days": 6,
+          "days_at_least_1": 0,
+          "days_at_least_10": 0,
+          "days_at_least_3": 0,
+          "days_at_least_5": 0,
+          "days_full_k": null,
+          "max_per_day": 0,
+          "median_per_day": 0.0,
+          "min_per_day": 0
+        },
+        "0.70": {
+          "calendar_days": 6,
+          "days_at_least_1": 0,
+          "days_at_least_10": 0,
+          "days_at_least_3": 0,
+          "days_at_least_5": 0,
+          "days_full_k": null,
+          "max_per_day": 0,
+          "median_per_day": 0.0,
+          "min_per_day": 0
+        }
+      },
+      "ev": {
+        "0.00": {
+          "average_odds": 2.3485211267605632,
+          "calibration_gap": 0.04423500701606664,
+          "hit_rate": 0.4788732394366197,
+          "mean_predicted_ev": 0.01895406121958396,
+          "mean_probability": 0.43463823242055305,
+          "n": 142,
+          "profit_units": 17.91,
+          "roi": 0.1261267605633803
+        },
+        "0.02": {
+          "average_odds": 2.3943181818181816,
+          "calibration_gap": 0.06502289625002694,
+          "hit_rate": 0.5,
+          "mean_predicted_ev": 0.0403041586508451,
+          "mean_probability": 0.43497710374997306,
+          "n": 44,
+          "profit_units": 9.02,
+          "roi": 0.205
+        },
+        "0.05": {
+          "average_odds": 2.417,
+          "calibration_gap": 0.45868442118463915,
+          "hit_rate": 0.9,
+          "mean_predicted_ev": 0.06607557033386287,
+          "mean_probability": 0.4413155788153609,
+          "n": 10,
+          "profit_units": 11.77,
+          "roi": 1.177
+        },
+        "0.10": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        }
+      },
+      "floors": {
+        "0.50": {
+          "average_odds": 1.6401255634256278,
+          "calibration_gap": 0.011187254505404809,
+          "hit_rate": 0.5627817128139085,
+          "mean_predicted_ev": -0.09947059797850927,
+          "mean_probability": 0.5515944583085037,
+          "n": 1553,
+          "profit_units": -128.28499999999997,
+          "roi": -0.08260463618802316
+        },
+        "0.55": {
+          "average_odds": 1.5345634379263302,
+          "calibration_gap": 0.03457912175755373,
+          "hit_rate": 0.6180081855388813,
+          "mean_predicted_ev": -0.1062698205861441,
+          "mean_probability": 0.5834290637813275,
+          "n": 733,
+          "profit_units": -37.84,
+          "roi": -0.05162346521145976
+        },
+        "0.60": {
+          "average_odds": 1.4424456521739129,
+          "calibration_gap": 0.018135299357461276,
+          "hit_rate": 0.6358695652173914,
+          "mean_predicted_ev": -0.10919944619884861,
+          "mean_probability": 0.6177342658599301,
+          "n": 184,
+          "profit_units": -15.270000000000007,
+          "roi": -0.08298913043478265
+        },
+        "0.65": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        },
+        "0.70": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        },
+        "0.75": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        }
+      },
+      "top_k": {
+        "1": {
+          "average_odds": 1.4033333333333333,
+          "calibration_gap": 0.02655502717465863,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 0,
+            "days_at_least_3": 0,
+            "days_at_least_5": 0,
+            "days_full_k": 6,
+            "max_per_day": 1,
+            "median_per_day": 1.0,
+            "min_per_day": 1
+          },
+          "hit_rate": 0.6666666666666666,
+          "mean_predicted_ev": -0.10171894833420601,
+          "mean_probability": 0.640111639492008,
+          "mean_weakest_probability": 0.640111639492008,
+          "n": 6,
+          "profit_units": -0.40000000000000036,
+          "roi": -0.06666666666666672
+        },
+        "10": {
+          "average_odds": 1.4206666666666667,
+          "calibration_gap": 0.0715994779256458,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 6,
+            "days_at_least_3": 6,
+            "days_at_least_5": 6,
+            "days_full_k": 6,
+            "max_per_day": 10,
+            "median_per_day": 10.0,
+            "min_per_day": 10
+          },
+          "hit_rate": 0.7,
+          "mean_predicted_ev": -0.10739863572985738,
+          "mean_probability": 0.6284005220743542,
+          "mean_weakest_probability": 0.619787046424949,
+          "n": 60,
+          "profit_units": -0.3400000000000032,
+          "roi": -0.00566666666666672
+        },
+        "20": {
+          "average_odds": 1.4410416666666668,
+          "calibration_gap": 0.005881125597954617,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 6,
+            "days_at_least_3": 6,
+            "days_at_least_5": 6,
+            "days_full_k": 6,
+            "max_per_day": 20,
+            "median_per_day": 20.0,
+            "min_per_day": 20
+          },
+          "hit_rate": 0.625,
+          "mean_predicted_ev": -0.10832959305207085,
+          "mean_probability": 0.6191188744020454,
+          "mean_weakest_probability": 0.6033497495577663,
+          "n": 120,
+          "profit_units": -12.125000000000004,
+          "roi": -0.1010416666666667
+        },
+        "3": {
+          "average_odds": 1.4072222222222222,
+          "calibration_gap": 0.1968821693444952,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 0,
+            "days_at_least_3": 6,
+            "days_at_least_5": 0,
+            "days_full_k": 6,
+            "max_per_day": 3,
+            "median_per_day": 3.0,
+            "min_per_day": 3
+          },
+          "hit_rate": 0.8333333333333334,
+          "mean_predicted_ev": -0.1044078332314972,
+          "mean_probability": 0.6364511639888382,
+          "mean_weakest_probability": 0.6333118722313942,
+          "n": 18,
+          "profit_units": 3.1099999999999985,
+          "roi": 0.1727777777777777
+        },
+        "5": {
+          "average_odds": 1.4129999999999996,
+          "calibration_gap": 0.1993595167196991,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 0,
+            "days_at_least_3": 6,
+            "days_at_least_5": 6,
+            "days_full_k": 6,
+            "max_per_day": 5,
+            "median_per_day": 5.0,
+            "min_per_day": 5
+          },
+          "hit_rate": 0.8333333333333334,
+          "mean_predicted_ev": -0.10427049874994394,
+          "mean_probability": 0.6339738166136343,
+          "mean_weakest_probability": 0.6285597814873914,
+          "n": 30,
+          "profit_units": 5.369999999999998,
+          "roi": 0.17899999999999994
+        }
+      }
+    },
+    "MARKET": {
+      "daily_floor": {
+        "0.55": {
+          "calendar_days": 6,
+          "days_at_least_1": 6,
+          "days_at_least_10": 6,
+          "days_at_least_3": 6,
+          "days_at_least_5": 6,
+          "days_full_k": null,
+          "max_per_day": 312,
+          "median_per_day": 112.0,
+          "min_per_day": 58
+        },
+        "0.60": {
+          "calendar_days": 6,
+          "days_at_least_1": 6,
+          "days_at_least_10": 6,
+          "days_at_least_3": 6,
+          "days_at_least_5": 6,
+          "days_full_k": null,
+          "max_per_day": 123,
+          "median_per_day": 39.5,
+          "min_per_day": 19
+        },
+        "0.65": {
+          "calendar_days": 6,
+          "days_at_least_1": 6,
+          "days_at_least_10": 0,
+          "days_at_least_3": 5,
+          "days_at_least_5": 4,
+          "days_full_k": null,
+          "max_per_day": 9,
+          "median_per_day": 7.0,
+          "min_per_day": 2
+        },
+        "0.70": {
+          "calendar_days": 6,
+          "days_at_least_1": 0,
+          "days_at_least_10": 0,
+          "days_at_least_3": 0,
+          "days_at_least_5": 0,
+          "days_full_k": null,
+          "max_per_day": 0,
+          "median_per_day": 0.0,
+          "min_per_day": 0
+        }
+      },
+      "ev": {
+        "0.00": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        },
+        "0.02": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        },
+        "0.05": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        },
+        "0.10": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        }
+      },
+      "floors": {
+        "0.50": {
+          "average_odds": 1.643998752339364,
+          "calibration_gap": 0.0023698293476259735,
+          "hit_rate": 0.5651902682470368,
+          "mean_predicted_ev": -0.07987273493512576,
+          "mean_probability": 0.5628204388994108,
+          "n": 1603,
+          "profit_units": -121.21499999999999,
+          "roi": -0.07561759201497192
+        },
+        "0.55": {
+          "average_odds": 1.5528547297297297,
+          "calibration_gap": 0.010586063794261413,
+          "hit_rate": 0.6047297297297297,
+          "mean_predicted_ev": -0.07968659044537797,
+          "mean_probability": 0.5941436659354683,
+          "n": 888,
+          "profit_units": -55.019999999999996,
+          "roi": -0.06195945945945946
+        },
+        "0.60": {
+          "average_odds": 1.4679402985074628,
+          "calibration_gap": -0.02133553242572206,
+          "hit_rate": 0.6059701492537314,
+          "mean_predicted_ev": -0.07982200836297709,
+          "mean_probability": 0.6273056816794534,
+          "n": 335,
+          "profit_units": -37.31000000000001,
+          "roi": -0.11137313432835824
+        },
+        "0.65": {
+          "average_odds": 1.4064473684210523,
+          "calibration_gap": -0.02463389078128242,
+          "hit_rate": 0.631578947368421,
+          "mean_predicted_ev": -0.0770921406446716,
+          "mean_probability": 0.6562128381497034,
+          "n": 38,
+          "profit_units": -4.265000000000002,
+          "roi": -0.11223684210526322
+        },
+        "0.70": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        },
+        "0.75": {
+          "average_odds": null,
+          "calibration_gap": null,
+          "hit_rate": null,
+          "mean_predicted_ev": null,
+          "mean_probability": null,
+          "n": 0,
+          "profit_units": 0.0,
+          "roi": null
+        }
+      },
+      "top_k": {
+        "1": {
+          "average_odds": 1.4033333333333333,
+          "calibration_gap": 0.0032287109154901517,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 0,
+            "days_at_least_3": 0,
+            "days_at_least_5": 0,
+            "days_full_k": 6,
+            "max_per_day": 1,
+            "median_per_day": 1.0,
+            "min_per_day": 1
+          },
+          "hit_rate": 0.6666666666666666,
+          "mean_predicted_ev": -0.06900519122653632,
+          "mean_probability": 0.6634379557511765,
+          "mean_weakest_probability": 0.6634379557511765,
+          "n": 6,
+          "profit_units": -0.40000000000000036,
+          "roi": -0.06666666666666672
+        },
+        "10": {
+          "average_odds": 1.4153333333333333,
+          "calibration_gap": -0.001536705092874624,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 6,
+            "days_at_least_3": 6,
+            "days_at_least_5": 6,
+            "days_full_k": 6,
+            "max_per_day": 10,
+            "median_per_day": 10.0,
+            "min_per_day": 10
+          },
+          "hit_rate": 0.65,
+          "mean_predicted_ev": -0.07795813385481473,
+          "mean_probability": 0.6515367050928746,
+          "mean_weakest_probability": 0.642832030163048,
+          "n": 60,
+          "profit_units": -4.775000000000003,
+          "roi": -0.07958333333333338
+        },
+        "20": {
+          "average_odds": 1.4360833333333334,
+          "calibration_gap": -0.008874015643111521,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 6,
+            "days_at_least_3": 6,
+            "days_at_least_5": 6,
+            "days_full_k": 6,
+            "max_per_day": 20,
+            "median_per_day": 20.0,
+            "min_per_day": 20
+          },
+          "hit_rate": 0.6333333333333333,
+          "mean_predicted_ev": -0.07818720323273615,
+          "mean_probability": 0.6422073489764448,
+          "mean_weakest_probability": 0.6263259306688728,
+          "n": 120,
+          "profit_units": -10.950000000000005,
+          "roi": -0.09125000000000004
+        },
+        "3": {
+          "average_odds": 1.4072222222222222,
+          "calibration_gap": 0.06256148277546048,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 0,
+            "days_at_least_3": 6,
+            "days_at_least_5": 0,
+            "days_full_k": 6,
+            "max_per_day": 3,
+            "median_per_day": 3.0,
+            "min_per_day": 3
+          },
+          "hit_rate": 0.7222222222222222,
+          "mean_predicted_ev": -0.07176601183913266,
+          "mean_probability": 0.6596607394467617,
+          "mean_weakest_probability": 0.6565163889106339,
+          "n": 18,
+          "profit_units": 0.29999999999999893,
+          "roi": 0.016666666666666607
+        },
+        "5": {
+          "average_odds": 1.409833333333333,
+          "calibration_gap": 0.009933272118998082,
+          "daily": {
+            "calendar_days": 6,
+            "days_at_least_1": 6,
+            "days_at_least_10": 0,
+            "days_at_least_3": 6,
+            "days_at_least_5": 6,
+            "days_full_k": 6,
+            "max_per_day": 5,
+            "median_per_day": 5.0,
+            "min_per_day": 5
+          },
+          "hit_rate": 0.6666666666666666,
+          "mean_predicted_ev": -0.07417881206412662,
+          "mean_probability": 0.6567333945476685,
+          "mean_weakest_probability": 0.6510047899400985,
+          "n": 30,
+          "profit_units": -1.7650000000000023,
+          "roi": -0.05883333333333341
+        }
+      }
+    }
+  },
+  "primary_vs_shadow": {
+    "M13R": {
+      "10": {
+        "delta_accuracy": 0.01666666666666672,
+        "delta_days_full_k": 0,
+        "delta_n": 0,
+        "delta_weakest_probability": 0.0005130932079637773
+      },
+      "3": {
+        "delta_accuracy": 0.0,
+        "delta_days_full_k": 0,
+        "delta_n": 0,
+        "delta_weakest_probability": 0.0
+      },
+      "5": {
+        "delta_accuracy": 0.0,
+        "delta_days_full_k": 0,
+        "delta_n": 0,
+        "delta_weakest_probability": 0.0
+      }
+    },
+    "M13U": {
+      "10": {
+        "delta_accuracy": 0.0,
+        "delta_days_full_k": 0,
+        "delta_n": 0,
+        "delta_weakest_probability": 0.0
+      },
+      "3": {
+        "delta_accuracy": 0.0,
+        "delta_days_full_k": 0,
+        "delta_n": 0,
+        "delta_weakest_probability": 0.0
+      },
+      "5": {
+        "delta_accuracy": 0.0,
+        "delta_days_full_k": 0,
+        "delta_n": 0,
+        "delta_weakest_probability": 0.0
+      }
+    }
+  },
+  "quality": {
+    "rich": {
+      "M13R": {
+        "actual_hit_rate": 0.5108459869848156,
+        "brier": 0.24452752177580675,
+        "calibration_gap": 0.0010570680595762827,
+        "logloss": 0.6821568148587628,
+        "mean_predicted_probability": 0.5097889189252394,
+        "n": 922,
+        "roc_auc": 0.5856436039751248
+      },
+      "M13U": {
+        "actual_hit_rate": 0.5108459869848156,
+        "brier": 0.24370309113756725,
+        "calibration_gap": 0.0019439635640564612,
+        "logloss": 0.6804456938049979,
+        "mean_predicted_probability": 0.5089020234207592,
+        "n": 922,
+        "roc_auc": 0.5957744290818705
+      },
+      "M2B_BTTS": {
+        "actual_hit_rate": 0.5108459869848156,
+        "brier": 0.24596145105694556,
+        "calibration_gap": 0.0036444939018939193,
+        "logloss": 0.6850536998833314,
+        "mean_predicted_probability": 0.5072014930829217,
+        "n": 922,
+        "roc_auc": 0.5767979625366607
+      },
+      "M6_BTTS": {
+        "actual_hit_rate": 0.5108459869848156,
+        "brier": 0.24475086893534945,
+        "calibration_gap": 0.0023429015215047366,
+        "logloss": 0.6826669808747166,
+        "mean_predicted_probability": 0.5085030854633109,
+        "n": 922,
+        "roc_auc": 0.5882657552690176
+      },
+      "MARKET": {
+        "actual_hit_rate": 0.5108459869848156,
+        "brier": 0.24315677339036054,
+        "calibration_gap": 0.0012188005619750975,
+        "logloss": 0.679320493682075,
+        "mean_predicted_probability": 0.5096271864228406,
+        "n": 922,
+        "roc_auc": 0.5958238592229581
+      },
+      "POISSON_AVG": {
+        "actual_hit_rate": 0.5108459869848156,
+        "brier": 0.244838243814339,
+        "calibration_gap": 0.002993697711699328,
+        "logloss": 0.6827876795906092,
+        "mean_predicted_probability": 0.5078522892731163,
+        "n": 922,
+        "roc_auc": 0.5860719985312186
+      }
+    },
+    "universal": {
+      "M13U": {
+        "actual_hit_rate": 0.5085078534031413,
+        "brier": 0.2453228914433482,
+        "calibration_gap": 0.0018798155305527198,
+        "logloss": 0.6837348739733043,
+        "mean_predicted_probability": 0.5066280378725886,
+        "n": 3056,
+        "roc_auc": 0.5799898719339465
+      },
+      "M2B_BTTS": {
+        "actual_hit_rate": 0.5085078534031413,
+        "brier": 0.24708695344792053,
+        "calibration_gap": 0.0030698596093832187,
+        "logloss": 0.6873518393972047,
+        "mean_predicted_probability": 0.5054379937937581,
+        "n": 3056,
+        "roc_auc": 0.5673841998742132
+      },
+      "MARKET": {
+        "actual_hit_rate": 0.5085078534031413,
+        "brier": 0.24545101451482051,
+        "calibration_gap": 0.0014517805556566454,
+        "logloss": 0.6840161530325486,
+        "mean_predicted_probability": 0.5070560728474847,
+        "n": 3056,
+        "roc_auc": 0.5784216068836575
+      }
+    }
+  },
+  "source": {
+    "complete_two_way_matches": 5529,
+    "earliest_kickoff": "2026-09-02T22:30:00+00:00",
+    "latest_kickoff": "2026-09-20T16:45:00+00:00",
+    "path": "/data/projects/football_predictor/artifacts/model_arena/market_universe_audit_v1/normalized_market_inventory.jsonl.gz",
+    "primary_candidate_rows": 9425,
+    "sha256": "1166f29948dd79c282c3b8a557bbe6fab3223f16cb8d8544ae5b4f8ac4c9f486"
+  },
+  "warning": "RETROSPECTIVE DEVELOPMENT / NOT FRESH VALIDATION"
+}
