@@ -1,0 +1,57 @@
+{
+  "artifacts_sha256": {
+    "m14_15_model.joblib": "3dcb6d4c1b0ecfa379906df7e4f361a68a6946be8e19ce2a14c9a44f7f3379dc",
+    "m14_25_model.joblib": "9ddadf6b6178dc507a4611cccbcce9eb7200dd4b8a8742ef5f2c67859ac3f3b1",
+    "m14_35_model.joblib": "c26a06fbac8c7de70fdffa55e5ddb24689a3b46c77eb512dec88fd2f87434280",
+    "m14_replay_features.jsonl.gz": "d9a41a27e80db7c455ce07dc48927d2fe556d6c94335e43322f32696dc65d9c9",
+    "m14_time_validation.json": "3de46903aa5f8c6ad983d3e63dbbb9ccd374b9729f81dc9b62ba6bbe051ba776",
+    "m14_time_validation.txt": "b931333fa119260be81377829c663b89c0bdf30e4d7511dac951d60f1db0232d",
+    "m14_validation_predictions.jsonl.gz": "4bef0c845de07e789e48d9c36b252397d90a64dd2f91cab9cf6c7179db02c21e"
+  },
+  "candidate_freeze_sha256": "a19c5a834610f27bd01ea2ea6d5d153cbf22eecaf3f5a9d9cf191de6f2f48638",
+  "cutoff": "2026-09-15T00:00:00+00:00",
+  "data_quality": {
+    "1.5_kickoff_mapping_mismatch": 80,
+    "1.5_missing_final_score": 250,
+    "2.5_kickoff_mapping_mismatch": 85,
+    "2.5_missing_final_score": 256,
+    "3.5_kickoff_mapping_mismatch": 80,
+    "3.5_missing_final_score": 250,
+    "missing_replay_features": 0
+  },
+  "experiment": "totals_m14_v1",
+  "feature_names": [
+    "median_odds",
+    "bookmaker_count",
+    "outcome_over",
+    "outcome_under",
+    "m2b_lambda_home",
+    "m2b_lambda_away",
+    "m2b_lambda_sum",
+    "m2b_lambda_abs_gap",
+    "m2b_total_probability",
+    "m2b_market_edge"
+  ],
+  "hyperparameter_search": false,
+  "independent_line_models": true,
+  "l2_lambda": 1.0,
+  "m2b_artifact": {
+    "path": "artifacts/model_arena/v1/models/m2b_poisson_context/models.joblib",
+    "sha256": "a0875a817e96b81addc922ebb05543ffc2561ca365b1012518255b2d7f5e4ea8"
+  },
+  "market_logit_coefficient": 1.0,
+  "market_probability": "two-way normalized no-vig",
+  "market_representative_price": "median bookmaker odds",
+  "markets": [
+    "TOTAL_GOALS_1.5",
+    "TOTAL_GOALS_2.5",
+    "TOTAL_GOALS_3.5"
+  ],
+  "random_split": false,
+  "source_audit_manifest_sha256": "ec22124624f1a559d1f9a62daeb8150cddf01d9bb09ba23b4bc0c4f32ddaafee",
+  "source_inventory_path": "/data/projects/football_predictor/artifacts/model_arena/market_universe_audit_v1/normalized_market_inventory.jsonl.gz",
+  "source_inventory_sha256": "1166f29948dd79c282c3b8a557bbe6fab3223f16cb8d8544ae5b4f8ac4c9f486",
+  "threshold_search": false,
+  "uses_market_data": true,
+  "warning": "RETROSPECTIVE DEVELOPMENT / NOT FRESH VALIDATION"
+}
