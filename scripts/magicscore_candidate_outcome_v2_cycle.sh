@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT="/data/projects/football_predictor"
+PYTHON="${PROJECT}/.venv/bin/python"
+LOCK="/tmp/magicscore-candidate-outcome-v2.lock"
+
+exec 9>"${LOCK}"
+
+if ! flock -n 9; then
+    echo "Candidate Outcome v2 cycle already running; skip."
+    exit 0
+fi
+
+cd "${PROJECT}"
+
+echo
+echo "======================================================================"
+echo "MAGICSCORE CANDIDATE OUTCOME V2"
+date --iso-8601=seconds
+echo "======================================================================"
+
+echo
+echo "===== COLLECT ====="
+
+"${PYTHON}" manage.py \
+    collect_magicscore_candidate_outcomes_v2
+
+echo
+echo "===== M7R SHADOW SCORE ====="
+
+"${PYTHON}" manage.py \
+    collect_magicscore_m7r_shadow
+
+echo
+echo "===== M10R SHADOW SCORE ====="
+
+"${PYTHON}" manage.py \
+    collect_magicscore_m10r_shadow
+
+echo
+echo "===== SETTLE ====="
+
+"${PYTHON}" manage.py \
+    settle_magicscore_candidate_outcomes_v2
+
+echo
+echo "===== M7R SHADOW REPORT ====="
+
+"${PYTHON}" manage.py \
+    report_magicscore_m7r_shadow
+
+echo
+echo "===== M10R SHADOW REPORT ====="
+
+"${PYTHON}" manage.py \
+    report_magicscore_m10r_shadow
+
+echo
+echo "===== FROZEN HYPOTHESES ====="
+
+"${PYTHON}" manage.py \
+    report_magicscore_candidate_v2_hypotheses
+
+echo
+echo "===== COMPLETE ====="
+
+date --iso-8601=seconds
