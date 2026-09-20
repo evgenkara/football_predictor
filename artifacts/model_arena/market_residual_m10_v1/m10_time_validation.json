@@ -1,0 +1,406 @@
+{
+  "delta": {
+    "M7R": {
+      "brier": -0.00040881423704847153,
+      "logloss": -0.000787748364822316,
+      "roc_auc": 0.0033473860388738563
+    },
+    "MARKET": {
+      "brier": -0.0018226930989467538,
+      "logloss": -0.00410877885052785,
+      "roc_auc": 0.008178990415738885
+    }
+  },
+  "experiment": "market_residual_m10_v1",
+  "limitation": "Retrospective validation over a few days; selection, ROI and daily availability descriptive only.",
+  "optimizer": {
+    "ftol": 1e-12,
+    "gtol": 1e-08,
+    "iterations": 99,
+    "maxiter": 5000,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "method": "L-BFGS-B",
+    "objective": 937.1640126605703,
+    "objective_definition": "sum negative log likelihood + 0.5 * lambda * sum(beta^2); intercept unpenalized",
+    "success": true
+  },
+  "primary_success": true,
+  "quality": {
+    "ALL5_AVG": {
+      "actual_hit_rate": 0.44861660079051385,
+      "brier": 0.24233625234950168,
+      "calibration_gap": 0.006743236077498493,
+      "logloss": 0.6780862880165794,
+      "mean_predicted_probability": 0.44187336471301536,
+      "n": 506,
+      "roc_auc": 0.5915873241438112
+    },
+    "FP3_AVG": {
+      "actual_hit_rate": 0.44861660079051385,
+      "brier": 0.24306750246534647,
+      "calibration_gap": 0.009871427357531604,
+      "logloss": 0.6796006017130386,
+      "mean_predicted_probability": 0.43874517343298225,
+      "n": 506,
+      "roc_auc": 0.5887136248085516
+    },
+    "M10R": {
+      "actual_hit_rate": 0.44861660079051385,
+      "brier": 0.2317085522695621,
+      "calibration_gap": -0.015015800067230078,
+      "logloss": 0.6554603367170436,
+      "mean_predicted_probability": 0.46363240085774393,
+      "n": 506,
+      "roc_auc": 0.6458402412644276
+    },
+    "M7R": {
+      "actual_hit_rate": 0.44861660079051385,
+      "brier": 0.23211736650661058,
+      "calibration_gap": -0.01335685498272754,
+      "logloss": 0.6562480850818659,
+      "mean_predicted_probability": 0.4619734557732414,
+      "n": 506,
+      "roc_auc": 0.6424928552255538
+    },
+    "MARKET": {
+      "actual_hit_rate": 0.44861660079051385,
+      "brier": 0.23353124536850886,
+      "calibration_gap": 0.0029283389642065227,
+      "logloss": 0.6595691155675715,
+      "mean_predicted_probability": 0.44568826182630733,
+      "n": 506,
+      "roc_auc": 0.6376612508486887
+    },
+    "RICH_AVG": {
+      "actual_hit_rate": 0.44861660079051385,
+      "brier": 0.24372213861084419,
+      "calibration_gap": 0.002050949157448745,
+      "logloss": 0.6809642287734082,
+      "mean_predicted_probability": 0.4465656516330651,
+      "n": 506,
+      "roc_auc": 0.5839609682156223
+    }
+  },
+  "residual_analysis": {
+    "correction_calibration": {
+      "+0.25..+0.50": {
+        "hit_rate": 0.5,
+        "m10_logloss": 0.6617314153309889,
+        "m10_mean_probability": 0.5553613519667039,
+        "market_logloss": 0.6592443239956387,
+        "market_mean_probability": 0.47966851982771214,
+        "n": 76
+      },
+      "-0.25..0": {
+        "hit_rate": 0.3783783783783784,
+        "m10_logloss": 0.6737913382795226,
+        "m10_mean_probability": 0.3579192155686249,
+        "market_logloss": 0.6711920747968079,
+        "market_mean_probability": 0.38412928480523617,
+        "n": 111
+      },
+      "-0.50..-0.25": {
+        "hit_rate": 0.25,
+        "m10_logloss": 0.551830954247161,
+        "m10_mean_probability": 0.26009099182459383,
+        "market_logloss": 0.5689207426654318,
+        "market_mean_probability": 0.3288824725666379,
+        "n": 44
+      },
+      "0..+0.25": {
+        "hit_rate": 0.4867924528301887,
+        "m10_logloss": 0.6695554744569253,
+        "m10_mean_probability": 0.511488509163414,
+        "market_logloss": 0.6693507349692067,
+        "market_mean_probability": 0.4802267574378856,
+        "n": 265
+      },
+      "<=-0.50": {
+        "hit_rate": 0.0,
+        "m10_logloss": 0.273257116256302,
+        "m10_mean_probability": 0.239070545840022,
+        "market_logloss": 0.42325689511400627,
+        "market_mean_probability": 0.344985199028513,
+        "n": 2
+      },
+      ">=+0.50": {
+        "hit_rate": 0.875,
+        "m10_logloss": 0.540153414271119,
+        "m10_mean_probability": 0.6493624370205832,
+        "market_logloss": 0.735014039591264,
+        "market_mean_probability": 0.5005265564744265,
+        "n": 8
+      }
+    },
+    "distribution": {
+      "mean": 0.06781326324674344,
+      "median": 0.09581923869100754,
+      "p05": -0.3210616218208216,
+      "p25": -0.05777229777638118,
+      "p75": 0.1967071891415845,
+      "p95": 0.3414259524085673,
+      "std": 0.2083093568955117
+    },
+    "odds": {
+      "1.40-1.59": {
+        "mean_correction": 0.20101797553147768,
+        "median_correction": 0.1802180552006874,
+        "n": 51
+      },
+      "1.60-1.79": {
+        "mean_correction": 0.18587518823279872,
+        "median_correction": 0.184626986710326,
+        "n": 69
+      },
+      "1.80-1.99": {
+        "mean_correction": 0.16396900995911734,
+        "median_correction": 0.15634772266041247,
+        "n": 78
+      },
+      "2.00-2.24": {
+        "mean_correction": 0.12431398588013114,
+        "median_correction": 0.1218079548122605,
+        "n": 85
+      },
+      "2.25-2.49": {
+        "mean_correction": 0.07750777581794999,
+        "median_correction": 0.06254555515934775,
+        "n": 87
+      },
+      "2.50-2.74": {
+        "mean_correction": -0.10444483682699718,
+        "median_correction": -0.12431671983423957,
+        "n": 55
+      },
+      "2.75-3.00": {
+        "mean_correction": -0.16196019240265921,
+        "median_correction": -0.22349573153987723,
+        "n": 81
+      }
+    },
+    "outcome": {
+      "A": {
+        "mean_correction": 0.10977708534432067,
+        "median_correction": 0.11951613803315238,
+        "n": 180
+      },
+      "D": {
+        "mean_correction": 0.29166178005567633,
+        "median_correction": 0.31034475208959966,
+        "n": 16
+      },
+      "H": {
+        "mean_correction": 0.03189370116123755,
+        "median_correction": 0.08323270580677535,
+        "n": 310
+      }
+    }
+  },
+  "selection": {
+    "M10R": {
+      "0.00": {
+        "average_odds": 1.9939714285714283,
+        "daily_availability": {
+          "calendar_days": 6,
+          "days_with_at_least_1_pick": 6,
+          "max_picks_per_day": 79,
+          "median_picks_per_day": 22.0,
+          "min_picks_per_day": 14
+        },
+        "hit_rate": 0.5085714285714286,
+        "mean_predicted_ev": 0.05510119376714537,
+        "mean_probability": 0.544933200534977,
+        "n": 175,
+        "profit_units": -2.780000000000001,
+        "roi": -0.01588571428571429
+      },
+      "0.02": {
+        "average_odds": 2.0488617886178857,
+        "daily_availability": {
+          "calendar_days": 6,
+          "days_with_at_least_1_pick": 6,
+          "max_picks_per_day": 54,
+          "median_picks_per_day": 14.0,
+          "min_picks_per_day": 10
+        },
+        "hit_rate": 0.5691056910569106,
+        "mean_predicted_ev": 0.07413516084349002,
+        "mean_probability": 0.5417783625692567,
+        "n": 123,
+        "profit_units": 13.86,
+        "roi": 0.11268292682926828
+      },
+      "0.05": {
+        "average_odds": 2.2128225806451614,
+        "daily_availability": {
+          "calendar_days": 6,
+          "days_with_at_least_1_pick": 6,
+          "max_picks_per_day": 25,
+          "median_picks_per_day": 7.5,
+          "min_picks_per_day": 5
+        },
+        "hit_rate": 0.5161290322580645,
+        "mean_predicted_ev": 0.1127816332603342,
+        "mean_probability": 0.5205531111205467,
+        "n": 62,
+        "profit_units": 5.155,
+        "roi": 0.08314516129032258
+      },
+      "0.10": {
+        "average_odds": 2.3275806451612904,
+        "daily_availability": {
+          "calendar_days": 6,
+          "days_with_at_least_1_pick": 6,
+          "max_picks_per_day": 12,
+          "median_picks_per_day": 4.0,
+          "min_picks_per_day": 2
+        },
+        "hit_rate": 0.5161290322580645,
+        "mean_predicted_ev": 0.15369099028356173,
+        "mean_probability": 0.5149908760356108,
+        "n": 31,
+        "profit_units": 3.195,
+        "roi": 0.10306451612903225
+      }
+    },
+    "M7R": {
+      "0.00": {
+        "average_odds": 2.029617647058824,
+        "daily_availability": {
+          "calendar_days": 6,
+          "days_with_at_least_1_pick": 6,
+          "max_picks_per_day": 79,
+          "median_picks_per_day": 20.0,
+          "min_picks_per_day": 15
+        },
+        "hit_rate": 0.49411764705882355,
+        "mean_predicted_ev": 0.06568438440593366,
+        "mean_probability": 0.541650694586242,
+        "n": 170,
+        "profit_units": -5.570000000000001,
+        "roi": -0.032764705882352946
+      },
+      "0.02": {
+        "average_odds": 2.043285714285714,
+        "daily_availability": {
+          "calendar_days": 6,
+          "days_with_at_least_1_pick": 6,
+          "max_picks_per_day": 62,
+          "median_picks_per_day": 17.0,
+          "min_picks_per_day": 12
+        },
+        "hit_rate": 0.4857142857142857,
+        "mean_predicted_ev": 0.07767613679411145,
+        "mean_probability": 0.544124689842295,
+        "n": 140,
+        "profit_units": -6.575,
+        "roi": -0.046964285714285715
+      },
+      "0.05": {
+        "average_odds": 2.150320512820513,
+        "daily_availability": {
+          "calendar_days": 6,
+          "days_with_at_least_1_pick": 6,
+          "max_picks_per_day": 35,
+          "median_picks_per_day": 8.5,
+          "min_picks_per_day": 6
+        },
+        "hit_rate": 0.5128205128205128,
+        "mean_predicted_ev": 0.11404057367959886,
+        "mean_probability": 0.5361476788515845,
+        "n": 78,
+        "profit_units": 3.754999999999999,
+        "roi": 0.048141025641025625
+      },
+      "0.10": {
+        "average_odds": 2.3119736842105265,
+        "daily_availability": {
+          "calendar_days": 6,
+          "days_with_at_least_1_pick": 6,
+          "max_picks_per_day": 13,
+          "median_picks_per_day": 5.5,
+          "min_picks_per_day": 3
+        },
+        "hit_rate": 0.5526315789473685,
+        "mean_predicted_ev": 0.1646852806683186,
+        "mean_probability": 0.5211397316772551,
+        "n": 38,
+        "profit_units": 7.76,
+        "roi": 0.20421052631578948
+      }
+    }
+  },
+  "strong_success": true,
+  "top_coefficients": [
+    {
+      "coefficient": -0.6418716157461435,
+      "feature": "fp3_probability_std"
+    },
+    {
+      "coefficient": 0.6190940075515724,
+      "feature": "fp3_probability_range"
+    },
+    {
+      "coefficient": -0.2068576605380842,
+      "feature": "odds"
+    },
+    {
+      "coefficient": 0.1170176308133991,
+      "feature": "outcome_D"
+    },
+    {
+      "coefficient": 0.09796419067928205,
+      "feature": "five_model_probability_range"
+    },
+    {
+      "coefficient": 0.09547506628367164,
+      "feature": "m6_market_edge"
+    },
+    {
+      "coefficient": -0.07756053558172976,
+      "feature": "five_model_probability_std"
+    },
+    {
+      "coefficient": -0.07164660127901389,
+      "feature": "m5_market_edge"
+    },
+    {
+      "coefficient": 0.06997638065407186,
+      "feature": "m5_m6_abs_gap"
+    },
+    {
+      "coefficient": -0.06647336524559952,
+      "feature": "m5_probability"
+    },
+    {
+      "coefficient": -0.06135580264489735,
+      "feature": "m3b_probability"
+    },
+    {
+      "coefficient": -0.05861534882741592,
+      "feature": "market_rank"
+    },
+    {
+      "coefficient": -0.055801082357629636,
+      "feature": "m3b_market_edge"
+    },
+    {
+      "coefficient": 0.05105638139424029,
+      "feature": "m2b_market_edge"
+    },
+    {
+      "coefficient": 0.042175942507373415,
+      "feature": "m6_probability"
+    }
+  ],
+  "train": {
+    "candidates": 1427,
+    "hit_rate": 0.4562018220042046,
+    "matches": 1050
+  },
+  "validation": {
+    "candidates": 506,
+    "hit_rate": 0.44861660079051385,
+    "matches": 386
+  }
+}
