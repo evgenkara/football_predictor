@@ -51,10 +51,22 @@ echo "===== M13U BTTS SHADOW SCORE ====="
     collect_magicscore_btts_m13_shadow
 
 echo
+echo "===== M15 DOUBLE CHANCE SHADOW SCORE ====="
+
+"${PYTHON}" manage.py \
+    collect_magicscore_m15_shadow
+
+echo
 echo "===== CROSS-MARKET DAILY PORTFOLIO SNAPSHOT ====="
 
 "${PYTHON}" manage.py \
     collect_magicscore_cross_market_portfolio
+
+echo
+echo "===== CROSS-MARKET DAILY PORTFOLIO v2 SNAPSHOT ====="
+
+"${PYTHON}" manage.py \
+    collect_magicscore_cross_market_portfolio_v2
 
 echo
 echo "===== SETTLE ====="
@@ -67,6 +79,12 @@ echo "===== M13U BTTS SHADOW SETTLE ====="
 
 "${PYTHON}" manage.py \
     settle_magicscore_btts_m13_shadow
+
+echo
+echo "===== M15 DOUBLE CHANCE SHADOW SETTLE ====="
+
+"${PYTHON}" manage.py \
+    settle_magicscore_m15_shadow
 
 echo
 echo "===== M7R SHADOW REPORT ====="
@@ -93,10 +111,22 @@ echo "===== M13U BTTS SHADOW REPORT ====="
     report_magicscore_btts_m13_shadow
 
 echo
+echo "===== M15 DOUBLE CHANCE SHADOW REPORT ====="
+
+"${PYTHON}" manage.py \
+    report_magicscore_m15_shadow
+
+echo
 echo "===== CROSS-MARKET DAILY PORTFOLIO REPORT ====="
 
 "${PYTHON}" manage.py \
     report_magicscore_cross_market_portfolio
+
+echo
+echo "===== CROSS-MARKET DAILY PORTFOLIO v2 REPORT ====="
+
+"${PYTHON}" manage.py \
+    report_magicscore_cross_market_portfolio_v2
 
 echo
 echo "===== FROZEN HYPOTHESES ====="
