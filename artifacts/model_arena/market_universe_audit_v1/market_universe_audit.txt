@@ -1,0 +1,339 @@
+MAGICSCORE MARKET UNIVERSE AUDIT v1
+
+RAW MARKET AVAILABILITY ONLY — no picks, probabilities, or selection strategy
+Multiple handicap/total lines on one match are correlated opportunities, not independent matches.
+
+DATA SOURCE
+ApiFootballOddsSnapshot.raw_data: complete API-Football response with bookmakers/bets/values; T24, one DB row per match.
+ProspectiveBet / OddsPapi: DB row count 0; local historical cache files 209; excluded from match coverage due to separate fixture mapping/timestamp policy.
+Historical market CSV/cohort sources: excluded from this strict captured_at < kickoff audit because per-row capture time is unavailable.
+Full-match DNB requires exact provider name 'Draw No Bet'; 'Home/Away' is ambiguous and is excluded.
+DB source sha256: d344a18b7821283d9d92d75f6936233f4c6bdb731ac070793454fa16b81ff74d
+Snapshots: 8573 total, 5873 valid latest pre-match
+
+DATE RANGE
+Historical: 2026-09-02T22:30:00+00:00 .. 2026-09-20T16:45:00+00:00 (5665 matches)
+Future at 2026-09-20T16:49:27.938805+00:00: 2026-09-20T17:00:00+00:00 .. 2026-09-21T22:30:00+00:00 (208 matches)
+
+MARKET COVERAGE — HISTORICAL; median bookmaker odds determine PRIMARY/SHADOW
+FAMILY            MATCHES COVER% ALL_OPPS PRIMARY SHADOW MED_OPP/MATCH MED_BOOKS
+1X2                   5665  100.0    16994    4880   7179           1.0       6.0
+DOUBLE_CHANCE         5603   98.9    16785    5397   5747           1.0       5.0
+DNB                      0    0.0        0       0      0           n/a       n/a
+ASIAN_HANDICAP        5635   99.5   179391   46634  57514           8.0       3.0
+TOTAL_GOALS           5632   99.4   198199   53228  65452          10.0       2.0
+BTTS                  5529   97.6    11058    9733  10416           2.0       5.0
+TEAM_TOTALS           5471   96.6   134658   35047  43922           6.0       2.0
+
+CURRENT FUTURE INVENTORY — same strict pre-match policy
+FAMILY            MATCHES PRIMARY SHADOW MED_BOOKS
+1X2                    208     169    272       7.0
+DOUBLE_CHANCE          203     186    200       6.0
+DNB                      0       0      0       n/a
+ASIAN_HANDICAP         207    1635   2039       3.0
+TOTAL_GOALS            205    1909   2354       2.0
+BTTS                   202     369    386       5.0
+TEAM_TOTALS            202    1262   1599       2.0
+
+DAILY PRIMARY AVAILABILITY — HISTORICAL, Europe/Kyiv, zero days included
+FAMILY             DAYS MED/DAY P10 P25 P50 P75 P90 MIN MAX
+1X2                  18 193.0 99.4 113.2 193.0 455.0 559.5 66.0 620.0
+DOUBLE_CHANCE        18 214.0 104.0 123.8 214.0 499.5 628.5 76.0 704.0
+DNB                  18 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0
+ASIAN_HANDICAP       18 1896.5 1048.9 1151.8 1896.5 4392.2 5216.0 729.0 5835.0
+TOTAL_GOALS          18 2151.5 1161.3 1283.2 2151.5 5036.5 6031.2 822.0 6583.0
+BTTS                 18 394.0 213.6 241.0 394.0 908.2 1095.9 162.0 1235.0
+TEAM_TOTALS          18 1410.0 756.2 852.5 1410.0 3290.8 3937.5 522.0 4350.0
+
+MON-THU AVAILABILITY — HISTORICAL
+FAMILY             OPPS MON-THU DELTA MED/DAY  MATCHES W/O PRIMARY 1X2
+DOUBLE_CHANCE             1154         214.0                    223
+DNB                          0           0.0                      0
+ASIAN_HANDICAP           10492        1905.5                    884
+TOTAL_GOALS              11785        2151.5                    885
+BTTS                      2215         394.0                    828
+TEAM_TOTALS               7789        1410.0                    861
+
+INCREMENTAL COVERAGE VS 1X2 — HISTORICAL
+FAMILY             DELTA PRIMARY  DELTA MON-THU  NEW UNIQUE MATCHES  COMBINED UNIQUE MATCHES
+DOUBLE_CHANCE               5397           1154                 223                    4993
+DNB                            0              0                   0                    4770
+ASIAN_HANDICAP             46634          10492                 884                    5654
+TOTAL_GOALS                53228          11785                 885                    5655
+BTTS                        9733           2215                 828                    5598
+TEAM_TOTALS                35047           7789                 861                    5631
+
+MON-THU COMBINATIONS VS 1X2 ONLY — historical PRIMARY, distinct matches separately from market opportunities
+COMBINATION        UNIQUE MATCHES  TOTAL OPPORTUNITIES  MON-THU OPPORTUNITIES
+1X2 ONLY                     4770                 4880                   1058
+1X2 + DOUBLE_CHANCE           4993                10277                   2212
+1X2 + DNB                    4770                 4880                   1058
+1X2 + ASIAN_HANDICAP           5654                51514                  11550
+1X2 + TOTAL_GOALS            5655                58108                  12843
+1X2 + BTTS                   5598                14613                   3273
+1X2 + TEAM_TOTALS            5631                39927                   8847
+
+WEEKDAY PRIMARY AVAILABILITY — HISTORICAL; observed days / avg eligible matches / median opps / total opps
+1X2:
+  Monday       2  121.0  122.0    244
+  Tuesday      2  123.0  127.0    254
+  Wednesday    2  140.5  143.0    286
+  Thursday     3   89.0   98.0    274
+  Friday       3  209.0  221.0    645
+  Saturday     3  568.3  563.0   1741
+  Sunday       3  467.3  460.0   1436
+DOUBLE_CHANCE:
+  Monday       2  120.5  138.0    276
+  Tuesday      2  122.0  135.0    270
+  Wednesday    2  139.0  153.5    307
+  Thursday     3   87.0  104.0    301
+  Friday       3  208.0  237.0    703
+  Saturday     3  572.7  639.0   1967
+  Sunday       3  465.0  507.0   1573
+DNB:
+  Monday       2    0.0    0.0      0
+  Tuesday      2    0.0    0.0      0
+  Wednesday    2    0.0    0.0      0
+  Thursday     3    0.0    0.0      0
+  Friday       3    0.0    0.0      0
+  Saturday     3    0.0    0.0      0
+  Sunday       3    0.0    0.0      0
+ASIAN_HANDICAP:
+  Monday       2  143.0 1188.5   2377
+  Tuesday      2  145.5 1258.0   2516
+  Wednesday    2  171.0 1393.5   2787
+  Thursday     3  112.0 1023.0   2812
+  Friday       3  253.3 2110.0   6402
+  Saturday     3  656.3 5433.0  16391
+  Sunday       3  542.7 4536.0  13349
+TOTAL_GOALS:
+  Monday       2  142.0 1338.0   2676
+  Tuesday      2  146.0 1412.0   2824
+  Wednesday    2  172.0 1584.0   3168
+  Thursday     3  112.3 1113.0   3117
+  Friday       3  254.0 2453.0   7278
+  Saturday     3  656.7 6230.0  18759
+  Sunday       3  543.0 5184.0  15406
+BTTS:
+  Monday       2  131.0  254.0    508
+  Tuesday      2  134.5  257.0    514
+  Wednesday    2  160.0  309.0    618
+  Thursday     3  100.7  180.0    575
+  Friday       3  222.0  424.0   1270
+  Saturday     3  598.3 1119.0   3440
+  Sunday       3  490.3  937.0   2808
+TEAM_TOTALS:
+  Monday       2  139.0  903.5   1807
+  Tuesday      2  141.5  931.0   1862
+  Wednesday    2  166.5 1062.0   2124
+  Thursday     3  109.0  689.0   1996
+  Friday       3  247.7 1603.0   4742
+  Saturday     3  639.3 4109.0  12323
+  Sunday       3  529.7 3369.0  10193
+
+RAW DAILY PRIMARY INVENTORY — HISTORICAL
+DATE        MATCHES  1X2  DC  DNB  AH  TOTAL  BTTS  TEAM_TOTALS
+2026-09-03      86    66    76     0   729   822   162   522
+2026-09-04     239   200   225     0  2110  2347   407  1523
+2026-09-05     650   563   639     0  5433  6230  1119  4109
+2026-09-06     536   460   507     0  4536  5184   937  3369
+2026-09-07     137   112   129     0  1146  1290   253   872
+2026-09-08     133   117   122     0  1169  1281   228   846
+2026-09-09     131   100   104     0  1086  1212   237   827
+2026-09-10     123    98   104     0  1023  1113   180   689
+2026-09-11     267   221   237     0  2200  2478   424  1616
+2026-09-12     709   620   704     0  5835  6583  1235  4350
+2026-09-13     609   536   589     0  4852  5628  1049  3768
+2026-09-14     153   132   147     0  1231  1386   255   935
+2026-09-15     159   137   148     0  1347  1543   286  1016
+2026-09-16     222   186   203     0  1701  1956   381  1297
+2026-09-17     131   110   121     0  1060  1182   233   785
+2026-09-18     259   224   241     0  2092  2453   439  1603
+2026-09-19     628   558   624     0  5123  5946  1086  3864
+2026-09-20     493   440   477     0  3961  4594   822  3056
+
+RAW DAILY PRIMARY INVENTORY — CURRENT FUTURE AS-OF
+DATE        MATCHES  1X2  DC  DNB  AH  TOTAL  BTTS  TEAM_TOTALS
+2026-09-20     116    92   114     0   926  1072   209   723
+2026-09-21      88    73    68     0   681   801   152   516
+2026-09-22       4     4     4     0    28    36     8    23
+
+LINE COVERAGE — all observed signed lines; PRIMARY by median odds
+ASIAN_HANDICAP: LINE / MATCHES / SIDES / PRIMARY_OPPS
+    -7.5       1  {"AWAY": 1, "HOME": 1}       1
+   -7.25       1  {"AWAY": 1, "HOME": 1}       2
+      -7       3  {"AWAY": 3, "HOME": 3}       2
+   -6.75       1  {"AWAY": 1, "HOME": 1}       2
+    -6.5       8  {"AWAY": 8, "HOME": 8}       2
+   -6.25       3  {"AWAY": 3, "HOME": 3}       2
+      -6      11  {"AWAY": 11, "HOME": 11}       2
+   -5.75       4  {"AWAY": 4, "HOME": 4}       2
+    -5.5      50  {"AWAY": 48, "HOME": 50}       4
+   -5.25      15  {"AWAY": 15, "HOME": 15}       4
+      -5      67  {"AWAY": 53, "HOME": 67}       4
+   -4.75      25  {"AWAY": 25, "HOME": 25}       6
+    -4.5     256  {"AWAY": 232, "HOME": 256}      10
+   -4.25      75  {"AWAY": 75, "HOME": 75}      11
+      -4     293  {"AWAY": 271, "HOME": 293}      18
+   -3.75     268  {"AWAY": 268, "HOME": 268}      37
+    -3.5    1390  {"AWAY": 1341, "HOME": 1390}      54
+   -3.25     447  {"AWAY": 446, "HOME": 447}      64
+      -3    1329  {"AWAY": 1221, "HOME": 1329}      93
+   -2.75    1348  {"AWAY": 1341, "HOME": 1348}     180
+    -2.5    3807  {"AWAY": 3660, "HOME": 3807}     309
+   -2.25    2080  {"AWAY": 2077, "HOME": 2080}     426
+      -2    3839  {"AWAY": 3665, "HOME": 3839}     585
+   -1.75    3883  {"AWAY": 3870, "HOME": 3883}     997
+    -1.5    5168  {"AWAY": 5143, "HOME": 5168}    1789
+   -1.25    4543  {"AWAY": 4542, "HOME": 4543}    2342
+      -1    5126  {"AWAY": 5085, "HOME": 5125}    3029
+   -0.75    4992  {"AWAY": 4973, "HOME": 4992}    4901
+    -0.5    4207  {"AWAY": 4207, "HOME": 4206}    5757
+   -0.25    5129  {"AWAY": 5129, "HOME": 5129}    6533
+       0    5508  {"AWAY": 5505, "HOME": 5499}    5439
+    0.25    4997  {"AWAY": 4997, "HOME": 4997}    4614
+     0.5    3745  {"AWAY": 3745, "HOME": 3745}    3194
+    0.75    4603  {"AWAY": 4603, "HOME": 4568}    2160
+       1    4718  {"AWAY": 4718, "HOME": 4611}    1159
+    1.25    3528  {"AWAY": 3528, "HOME": 3522}     919
+     1.5    4748  {"AWAY": 4746, "HOME": 4638}     708
+    1.75    2616  {"AWAY": 2616, "HOME": 2436}     398
+       2    2197  {"AWAY": 2197, "HOME": 2037}     245
+    2.25     853  {"AWAY": 853, "HOME": 849}     201
+     2.5    2238  {"AWAY": 2238, "HOME": 2147}     155
+    2.75     491  {"AWAY": 491, "HOME": 487}      85
+       3     548  {"AWAY": 548, "HOME": 508}      56
+    3.25     189  {"AWAY": 189, "HOME": 189}      42
+     3.5     601  {"AWAY": 601, "HOME": 571}      32
+    3.75     110  {"AWAY": 110, "HOME": 109}      13
+       4     147  {"AWAY": 147, "HOME": 140}       9
+    4.25      29  {"AWAY": 29, "HOME": 29}       6
+     4.5     113  {"AWAY": 113, "HOME": 108}       9
+    4.75      10  {"AWAY": 10, "HOME": 10}       4
+       5      25  {"AWAY": 25, "HOME": 24}       4
+    5.25       4  {"AWAY": 4, "HOME": 4}       2
+     5.5      19  {"AWAY": 19, "HOME": 19}       3
+    5.75       2  {"AWAY": 2, "HOME": 2}       4
+       6       4  {"AWAY": 4, "HOME": 4}       2
+    6.25       1  {"AWAY": 1, "HOME": 1}       1
+     6.5       5  {"AWAY": 5, "HOME": 5}       2
+       7       1  {"AWAY": 1, "HOME": 1}       0
+TOTAL_GOALS: LINE / MATCHES / SIDES / PRIMARY_OPPS
+    0.25      21  {"OVER": 21, "UNDER": 21}       0
+     0.5    5042  {"OVER": 4667, "UNDER": 5042}       0
+    0.75    1920  {"OVER": 1836, "UNDER": 1920}       0
+       1    4379  {"OVER": 4152, "UNDER": 4379}       0
+    1.25    3425  {"OVER": 3425, "UNDER": 3425}      67
+     1.5    5490  {"OVER": 5486, "UNDER": 5490}     866
+    1.75    4933  {"OVER": 4933, "UNDER": 4933}    2033
+       2    5315  {"OVER": 5313, "UNDER": 5315}    3685
+    2.25    5144  {"OVER": 5144, "UNDER": 5144}    6872
+     2.5    5630  {"OVER": 5630, "UNDER": 5630}    9149
+    2.75    5253  {"OVER": 5253, "UNDER": 5253}    8444
+       3    5397  {"OVER": 5397, "UNDER": 5397}    6973
+    3.25    5198  {"OVER": 5198, "UNDER": 5198}    5771
+     3.5    5537  {"OVER": 5537, "UNDER": 5537}    4527
+    3.75    4949  {"OVER": 4949, "UNDER": 4948}    2323
+       4    5276  {"OVER": 5276, "UNDER": 5225}    1102
+    4.25    4063  {"OVER": 4063, "UNDER": 4063}     649
+     4.5    5448  {"OVER": 5448, "UNDER": 5447}     452
+    4.75    2589  {"OVER": 2589, "UNDER": 2589}     150
+       5    3083  {"OVER": 3083, "UNDER": 2899}      73
+    5.25    1141  {"OVER": 1141, "UNDER": 1140}      35
+     5.5    4932  {"OVER": 4932, "UNDER": 4866}      28
+    5.75      86  {"OVER": 86, "UNDER": 67}       6
+       6     544  {"OVER": 544, "UNDER": 429}       4
+    6.25      43  {"OVER": 43, "UNDER": 43}       4
+     6.5    3041  {"OVER": 3041, "UNDER": 2438}       4
+    6.75       4  {"OVER": 4, "UNDER": 4}       3
+       7      30  {"OVER": 30, "UNDER": 28}       2
+    7.25       3  {"OVER": 3, "UNDER": 3}       2
+     7.5    2185  {"OVER": 2185, "UNDER": 809}       2
+    7.75       1  {"OVER": 1, "UNDER": 1}       2
+       8       2  {"OVER": 2, "UNDER": 2}       0
+     8.5     784  {"OVER": 784, "UNDER": 131}       0
+     9.5     147  {"OVER": 147, "UNDER": 16}       0
+    10.5      24  {"OVER": 24}       0
+TEAM_TOTALS: LINE / MATCHES / SIDES / PRIMARY_OPPS
+     0.5    5386  {"AWAY_OVER": 5326, "AWAY_UNDER": 5328, "HOME_OVER": 5255, "HOME_UNDER": 5264}    4682
+       1    5229  {"AWAY_OVER": 5067, "AWAY_UNDER": 5066, "HOME_OVER": 4881, "HOME_UNDER": 4883}   10331
+     1.5    5465  {"AWAY_OVER": 5425, "AWAY_UNDER": 5425, "HOME_OVER": 5422, "HOME_UNDER": 5421}   12615
+       2    5146  {"AWAY_OVER": 4757, "AWAY_UNDER": 4628, "HOME_OVER": 5010, "HOME_UNDER": 4964}    4311
+     2.5    5171  {"AWAY_OVER": 4865, "AWAY_UNDER": 4831, "HOME_OVER": 5047, "HOME_UNDER": 5027}    2168
+       3    2924  {"AWAY_OVER": 1216, "AWAY_UNDER": 1064, "HOME_OVER": 2191, "HOME_UNDER": 2028}     529
+     3.5    4230  {"AWAY_OVER": 3392, "AWAY_UNDER": 2992, "HOME_OVER": 3833, "HOME_UNDER": 3706}     279
+       4     359  {"AWAY_OVER": 100, "AWAY_UNDER": 100, "HOME_OVER": 259, "HOME_UNDER": 259}      68
+     4.5    3153  {"AWAY_OVER": 2052, "AWAY_UNDER": 1052, "HOME_OVER": 2735, "HOME_UNDER": 1922}      40
+       5      48  {"AWAY_OVER": 11, "AWAY_UNDER": 11, "HOME_OVER": 37, "HOME_UNDER": 37}      12
+     5.5    1851  {"AWAY_OVER": 644, "AWAY_UNDER": 246, "HOME_OVER": 1350, "HOME_UNDER": 589}       4
+       6       3  {"AWAY_OVER": 1, "AWAY_UNDER": 1, "HOME_OVER": 2, "HOME_UNDER": 2}       4
+     6.5     554  {"AWAY_OVER": 165, "AWAY_UNDER": 48, "HOME_OVER": 401, "HOME_UNDER": 119}       2
+       7       1  {"HOME_OVER": 1, "HOME_UNDER": 1}       2
+     7.5     134  {"AWAY_OVER": 38, "AWAY_UNDER": 6, "HOME_OVER": 96, "HOME_UNDER": 22}       0
+     8.5      24  {"AWAY_OVER": 5, "HOME_OVER": 19, "HOME_UNDER": 7}       0
+     9.5       6  {"HOME_OVER": 6}       0
+
+ODDS DISTRIBUTION — historical normalized opportunities, median across books
+1X2: <1.20=207 1.20-1.39=445 1.40-1.59=708 1.60-1.79=886 1.80-1.99=917 2.00-2.24=1248 2.25-2.49=1121 2.50-2.74=991 2.75-3.00=1308 >3.00=9163
+DOUBLE_CHANCE: <1.20=3742 1.20-1.39=6821 1.40-1.59=2268 1.60-1.79=1283 1.80-1.99=829 2.00-2.24=636 2.25-2.49=381 2.50-2.74=203 2.75-3.00=147 >3.00=475
+DNB: <1.20=0 1.20-1.39=0 1.40-1.59=0 1.60-1.79=0 1.80-1.99=0 2.00-2.24=0 2.25-2.49=0 2.50-2.74=0 2.75-3.00=0 >3.00=0
+ASIAN_HANDICAP: <1.20=43528 1.20-1.39=19840 1.40-1.59=13107 1.60-1.79=9468 1.80-1.99=9046 2.00-2.24=8189 2.25-2.49=6824 2.50-2.74=5858 2.75-3.00=5022 >3.00=58509
+TOTAL_GOALS: <1.20=46365 1.20-1.39=22153 1.40-1.59=14771 1.60-1.79=11173 1.80-1.99=9575 2.00-2.24=9538 2.25-2.49=8171 2.50-2.74=6513 2.75-3.00=5711 >3.00=64229
+BTTS: <1.20=17 1.20-1.39=430 1.40-1.59=1802 1.60-1.79=2581 1.80-1.99=2441 2.00-2.24=1969 2.25-2.49=940 2.50-2.74=473 2.75-3.00=210 >3.00=195
+TEAM_TOTALS: <1.20=29961 1.20-1.39=15412 1.40-1.59=10417 1.60-1.79=7334 1.80-1.99=6045 2.00-2.24=6169 2.25-2.49=5082 2.50-2.74=4359 2.75-3.00=4516 >3.00=45363
+
+BOOKMAKER COVERAGE — historical p25/p50/p75/max per normalized opportunity
+1X2                5.0 / 6.0 / 8.0 / 14.0
+DOUBLE_CHANCE      4.0 / 5.0 / 7.0 / 12.0
+DNB                n/a / n/a / n/a / n/a
+ASIAN_HANDICAP     2.0 / 3.0 / 4.0 / 11.0
+TOTAL_GOALS        2.0 / 2.0 / 4.0 / 12.0
+BTTS               3.0 / 5.0 / 6.0 / 11.0
+TEAM_TOTALS        2.0 / 2.0 / 4.0 / 11.0
+
+DATA QUALITY — invalid/excluded snapshot rows
+deduplicated_valid_snapshots: 0
+snapshot_rows: 8573
+unavailable_snapshot: 2700
+valid_latest_snapshots: 5873
+DATA QUALITY — market outcomes; counters are occurrences, not unique matches
+1X2: {"impossible_odds": 11, "matches_with_one_sided_market_line": 1, "one_sided_match_lines": 1}
+DOUBLE_CHANCE: {"impossible_odds": 145, "matches_with_one_sided_market_line": 21, "one_sided_match_lines": 21}
+DNB: {}
+ASIAN_HANDICAP: {"impossible_odds": 4373, "matches_with_one_sided_market_line": 603, "one_sided_match_lines": 625}
+TOTAL_GOALS: {"impossible_odds": 9064, "matches_with_one_sided_market_line": 3264, "one_sided_match_lines": 4043}
+BTTS: {}
+TEAM_TOTALS: {"impossible_odds": 6244, "matches_with_one_sided_market_line": 2818, "one_sided_match_lines": 4752}
+MALFORMED_PAYLOAD: {}
+
+SETTLEMENT FEASIBILITY — no settlement engine implemented
+1X2                SIMPLE  H/D/A from final score
+DOUBLE_CHANCE      SIMPLE  Union of two final H/D/A results
+DNB                MEDIUM  Draw void/push, home or away win/loss; explicit full-match market absent
+ASIAN_HANDICAP     COMPLEX Quarter lines need split stakes, half win/loss, integer push
+TOTAL_GOALS        COMPLEX Integer/quarter lines need push and split-stake settlement
+BTTS               SIMPLE  Both final scores positive for YES
+TEAM_TOTALS        COMPLEX Team score known; integer/quarter lines need push/split stakes
+
+MODEL FEASIBILITY — no models trained
+1X2                Existing M2b/M3b/M4/M5/M6 and M10R; no new model needed
+DOUBLE_CHANCE      Sum a coherent 1X2 probability triplet; M10R candidate probabilities are not jointly normalized
+DNB                Derive conditional H/A given no draw from a coherent 1X2 triplet; account for void stake
+ASIAN_HANDICAP     M2b/M6 Poisson score distribution can approximate handicap outcomes
+TOTAL_GOALS        M2b/M6 Poisson lambdas can approximate goal-total distribution
+BTTS               M2b/M6 Poisson lambdas can approximate P(both score)
+TEAM_TOTALS        M2b/M6 Poisson lambdas can approximate each team's goal distribution
+
+TECHNICAL SCORECARD — HIGH/MEDIUM/LOW are descriptive fixed rubrics
+1X2: {"bookmaker_data_quality": "HIGH", "current_future_coverage": "HIGH", "historical_coverage": "HIGH", "probability_derivability": "HIGH", "settlement_simplicity": "HIGH", "weekday_availability_gain": "LOW"}
+DOUBLE_CHANCE: {"bookmaker_data_quality": "HIGH", "current_future_coverage": "HIGH", "historical_coverage": "HIGH", "probability_derivability": "HIGH", "settlement_simplicity": "HIGH", "weekday_availability_gain": "HIGH"}
+DNB: {"bookmaker_data_quality": "LOW", "current_future_coverage": "LOW", "historical_coverage": "LOW", "probability_derivability": "MEDIUM", "settlement_simplicity": "MEDIUM", "weekday_availability_gain": "LOW"}
+ASIAN_HANDICAP: {"bookmaker_data_quality": "MEDIUM", "current_future_coverage": "HIGH", "historical_coverage": "HIGH", "probability_derivability": "MEDIUM", "settlement_simplicity": "LOW", "weekday_availability_gain": "HIGH"}
+TOTAL_GOALS: {"bookmaker_data_quality": "MEDIUM", "current_future_coverage": "HIGH", "historical_coverage": "HIGH", "probability_derivability": "MEDIUM", "settlement_simplicity": "LOW", "weekday_availability_gain": "HIGH"}
+BTTS: {"bookmaker_data_quality": "HIGH", "current_future_coverage": "HIGH", "historical_coverage": "HIGH", "probability_derivability": "MEDIUM", "settlement_simplicity": "HIGH", "weekday_availability_gain": "HIGH"}
+TEAM_TOTALS: {"bookmaker_data_quality": "MEDIUM", "current_future_coverage": "HIGH", "historical_coverage": "HIGH", "probability_derivability": "MEDIUM", "settlement_simplicity": "LOW", "weekday_availability_gain": "HIGH"}
+
+RECOMMENDED NEXT EXPERIMENT
+BTTS: more new PRIMARY matches and Monday–Thursday opportunities than Double Chance; simple settlement and observed bookmaker depth
+offline probability feasibility from existing goal-distribution components; separate fresh validation required
+No market is a product winner; fresh prospective evaluation is required.
