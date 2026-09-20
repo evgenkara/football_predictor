@@ -5,6 +5,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 
 from predictions.management.commands.fit_magicscore_v091 import parse_aware_timestamp
+from predictions.services.magicscore_v092.ablation_benchmark import run_ablation_benchmark
 from predictions.services.magicscore_v092.benchmark import run_benchmark
 
 
@@ -12,7 +13,11 @@ class Command(BaseCommand):
     help = "Run a chronological, paired research benchmark (no training or production writes)"
 
     def add_arguments(self, parser):
-        parser.add_argument("--artifact-dir", required=True)
+        parser.add_argument("--artifact-dir")
+        parser.add_argument("--ablation-study", action="store_true")
+        parser.add_argument("--output-root")
+        parser.add_argument("--combined-dir")
+        parser.add_argument("--evaluation-end")
         parser.add_argument("--baseline-dir", required=True)
         parser.add_argument("--development-end", required=True)
         parser.add_argument("--output-json", required=True)
@@ -28,6 +33,25 @@ class Command(BaseCommand):
         def progress(message):
             self.stdout.write(message)
             self.stdout.flush()
+        if options["ablation_study"]:
+            if not all((options["output_root"], options["combined_dir"], options["evaluation_end"])):
+                raise CommandError("Ablation study requires --output-root, --combined-dir, and --evaluation-end")
+            if options["artifact_dir"]:
+                raise CommandError("Ablation study uses --output-root, not --artifact-dir")
+            evaluation_end = parse_aware_timestamp(options["evaluation_end"], "--evaluation-end")
+            try:
+                report = run_ablation_benchmark(
+                    options["output_root"], options["combined_dir"], options["baseline_dir"],
+                    boundary, evaluation_end, options["output_json"], progress)
+            except (FileExistsError, ValueError) as exc:
+                raise CommandError(str(exc)) from exc
+            self.stdout.write(self.style.SUCCESS(
+                f"Wrote ablation report; development logloss selection="
+                f"{report['development_logloss_selection']}"
+            ))
+            return
+        if not options["artifact_dir"]:
+            raise CommandError("Single-candidate benchmark requires --artifact-dir")
         try:
             report = run_benchmark(options["artifact_dir"], options["baseline_dir"],
                                    boundary, options["output_json"], progress,

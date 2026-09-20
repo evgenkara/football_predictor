@@ -7,6 +7,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 
+from .ablations import config_for, feature_schemas
 from .attack_defense import AttackDefenseState
 from .constants import (
     FORM_HALF_LIFE_DAYS,
@@ -52,8 +53,11 @@ def combine_probabilities(attack_defense, sos_poisson, direct):
 
 class MagicscoreV092Predictor:
     def __init__(self, artifact_dir, *, form_half_life=FORM_HALF_LIFE_DAYS,
-                 elo_half_life=ELO_HALF_LIFE_DAYS, ad_half_life=AD_HALF_LIFE_DAYS):
+                 elo_half_life=ELO_HALF_LIFE_DAYS, ad_half_life=AD_HALF_LIFE_DAYS,
+                 candidate="combined"):
         self.artifact_dir = Path(artifact_dir).expanduser().resolve()
+        self.candidate = config_for(candidate)
+        self.direct_features, self.sos_features = feature_schemas(candidate)
         self.expected_constants = frozen_constants(form_half_life=form_half_life,
             elo_half_life=elo_half_life, ad_half_life=ad_half_life)
         self.manifest = self._load_manifest()
@@ -65,9 +69,9 @@ class MagicscoreV092Predictor:
 
     def _validate_models(self):
         for model, loss, feature_count in (
-            (self.sos_home, "poisson", len(SOS_FEATURES)),
-            (self.sos_away, "poisson", len(SOS_FEATURES)),
-            (self.direct_model, "log_loss", len(DIRECT_FEATURES)),
+            (self.sos_home, "poisson", len(self.sos_features)),
+            (self.sos_away, "poisson", len(self.sos_features)),
+            (self.direct_model, "log_loss", len(self.direct_features)),
         ):
             parameters = model.get_params()
             if parameters.get("loss") != loss or any(
@@ -87,10 +91,15 @@ class MagicscoreV092Predictor:
             raise ValueError("Artifact model version does not match v0.9.2")
         if manifest.get("frozen_constants") != self.expected_constants:
             raise ValueError("Artifact frozen constants do not match v0.9.2")
+        expected_config = self.candidate.manifest_value()
+        actual_config = manifest.get("candidate_config")
+        if actual_config != expected_config:
+            if not (self.candidate.name == "combined" and actual_config is None):
+                raise ValueError("Artifact candidate configuration does not match requested ablation")
         features = manifest.get("features", {})
-        if features.get("direct") != list(DIRECT_FEATURES):
+        if features.get("direct") != list(self.direct_features):
             raise ValueError("Direct artifact feature schema does not match v0.9.2")
-        if features.get("sos_poisson") != list(SOS_FEATURES):
+        if features.get("sos_poisson") != list(self.sos_features):
             raise ValueError("SOS artifact feature schema does not match v0.9.2")
         return manifest
 
@@ -104,8 +113,11 @@ class MagicscoreV092Predictor:
     def prepare_batch(self, as_of):
         """Replay eligible history once for leakage-safe predictions at ``as_of``."""
         constants = self.manifest["frozen_constants"]
-        feature_state = FeatureState(constants["form_half_life_days"], constants["elo_half_life_days"])
-        attack_defense_state = AttackDefenseState(constants["ad_half_life_days"])
+        candidate = getattr(self, "candidate", config_for("combined"))
+        feature_state = FeatureState(constants["form_half_life_days"],
+            constants["elo_half_life_days"], elo_decay=candidate.use_decayed_elo)
+        attack_defense_state = AttackDefenseState(constants["ad_half_life_days"],
+            decay_enabled=candidate.use_decayed_attack_defense)
         seen = set()
         for statistics in finished_statistics(
             before=as_of, available_before=as_of
@@ -154,8 +166,10 @@ class MagicscoreV092BatchContext:
         if not self.feature_state.ready(match.home_team_id, match.away_team_id):
             raise ValueError("Both target teams require at least 5 prior matches")
         features = self.feature_state.build(match.home_team_id, match.away_team_id, self.as_of)
+        direct_schema = getattr(self.predictor, "direct_features", DIRECT_FEATURES)
+        sos_schema = getattr(self.predictor, "sos_features", SOS_FEATURES)
         direct_probabilities = self.predictor.direct_model.predict_proba(
-            feature_vector(features, DIRECT_FEATURES)
+            feature_vector(features, direct_schema)
         )[0]
         direct = {
             "p_home": float(direct_probabilities[0]),
@@ -163,7 +177,7 @@ class MagicscoreV092BatchContext:
             "p_away": float(direct_probabilities[2]),
         }
 
-        sos_x = feature_vector(features, SOS_FEATURES)
+        sos_x = feature_vector(features, sos_schema)
         lambda_home = float(
             np.clip(self.predictor.sos_home.predict(sos_x)[0], LAMBDA_MIN, LAMBDA_MAX)
         )

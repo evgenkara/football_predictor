@@ -32,14 +32,31 @@ def fit_and_save(cutoff, output_dir, *, form_half_life=FORM_HALF_LIFE_DAYS,
                  elo_half_life=ELO_HALF_LIFE_DAYS, ad_half_life=AD_HALF_LIFE_DAYS):
     if min(form_half_life, elo_half_life, ad_half_life) <= 0:
         raise ValueError("Half-lives must be positive")
+    check_output_dir(output_dir)
+
+    samples = build_training_samples(cutoff, form_half_life=form_half_life,
+                                     elo_half_life=elo_half_life)
+    return fit_samples_and_save(cutoff, output_dir, samples, DIRECT_FEATURES, SOS_FEATURES,
+                                form_half_life=form_half_life, elo_half_life=elo_half_life,
+                                ad_half_life=ad_half_life)
+
+
+def check_output_dir(output_dir):
     output_dir = Path(output_dir).expanduser().resolve()
     final_paths = [output_dir / name for name in (*ARTIFACT_FILENAMES, "manifest.json")]
     existing = [str(path) for path in final_paths if path.exists()]
     if existing:
         raise FileExistsError("Refusing to overwrite immutable artifacts: " + ", ".join(existing))
 
-    samples = build_training_samples(cutoff, form_half_life=form_half_life,
-                                     elo_half_life=elo_half_life)
+
+def fit_samples_and_save(cutoff, output_dir, samples, direct_schema, sos_schema, *,
+                         candidate_config=None, form_half_life=FORM_HALF_LIFE_DAYS,
+                         elo_half_life=ELO_HALF_LIFE_DAYS, ad_half_life=AD_HALF_LIFE_DAYS):
+    """Fit one frozen schema from already-built chronological samples."""
+    check_output_dir(output_dir)
+    output_dir = Path(output_dir).expanduser().resolve()
+    if min(form_half_life, elo_half_life, ad_half_life) <= 0:
+        raise ValueError("Half-lives must be positive")
     if not samples:
         raise ValueError("No eligible training samples before cutoff")
 
@@ -79,8 +96,8 @@ def fit_and_save(cutoff, output_dir, *, form_half_life=FORM_HALF_LIFE_DAYS,
             "frozen_constants": frozen_constants(form_half_life=form_half_life,
                 elo_half_life=elo_half_life, ad_half_life=ad_half_life),
             "features": {
-                "direct": list(DIRECT_FEATURES),
-                "sos_poisson": list(SOS_FEATURES),
+                "direct": list(direct_schema),
+                "sos_poisson": list(sos_schema),
             },
             "sklearn_version": sklearn.__version__,
             "scipy_version": scipy.__version__,
@@ -88,6 +105,8 @@ def fit_and_save(cutoff, output_dir, *, form_half_life=FORM_HALF_LIFE_DAYS,
             "training_sample_count": len(samples),
             "sha256": hashes,
         }
+        if candidate_config is not None:
+            manifest["candidate_config"] = candidate_config.manifest_value()
         manifest_temp = output_dir / ".manifest.json.tmp"
         manifest_temp.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         os.replace(manifest_temp, output_dir / "manifest.json")

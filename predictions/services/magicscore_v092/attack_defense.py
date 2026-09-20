@@ -24,8 +24,9 @@ from .elo import age_days, decay
 
 
 class AttackDefenseState:
-    def __init__(self, half_life=AD_HALF_LIFE_DAYS):
+    def __init__(self, half_life=AD_HALF_LIFE_DAYS, *, decay_enabled=True):
         self.half_life = half_life
+        self.decay_enabled = decay_enabled
         self.attack = defaultdict(float)
         self.defense = defaultdict(float)
         self.last_seen = {}
@@ -52,7 +53,8 @@ class AttackDefenseState:
 
     def effective(self, team_id, as_of):
         last_seen = self.last_seen.get(team_id)
-        factor = 1.0 if last_seen is None else decay(age_days(last_seen, as_of), self.half_life)
+        age = age_days(last_seen, as_of) if last_seen is not None else None
+        factor = 1.0 if age is None or not self.decay_enabled else decay(age, self.half_life)
         return self.attack[team_id] * factor, self.defense[team_id] * factor
 
     def expected_goals(self, home_team_id, away_team_id, tournament_id, as_of):

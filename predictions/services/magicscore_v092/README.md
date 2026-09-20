@@ -58,3 +58,38 @@ to sum to one.
 Different half-lives require a new artifact directory and matching values passed
 to both the training and benchmark commands. Holdout results must not select
 the half-life. The benchmark never alters production snapshots.
+
+## Four-component ablation
+
+`ablations.py` freezes four configurations with exactly one enabled component:
+`recency`, `form-decay`, `elo-decay`, and `ad-decay`. Each manifest records all four
+flags and its ordered direct/SOS schemas. The existing combined artifact remains
+readable without a `candidate_config` field; new ablation artifacts require it.
+The 60/180/180-day half-lives and HGB parameters are fixed for this study.
+
+```bash
+.venv/bin/python manage.py train_magicscore_v092 \
+  --candidate all --cutoff 2026-09-14T21:42:55.782329+00:00 \
+  --output-root artifacts/research
+
+.venv/bin/python manage.py benchmark_magicscore_v092 --ablation-study \
+  --output-root artifacts/research \
+  --combined-dir artifacts/research/magicscore_v092_form60_elo180_ad180 \
+  --baseline-dir artifacts/production/magicscore_1x2_v0.9.1_20260915T004255+0300 \
+  --development-end 2026-09-18T00:00:00+00:00 \
+  --evaluation-end 2026-09-20T00:00:00+00:00 \
+  --output-json artifacts/magicscore_v092_ablation.json
+```
+
+The trainer scans the historical database once, scores simultaneous targets
+before updates, and verifies identical target IDs for A/B/C/D. A/B/D share the
+non-decayed Elo state; C uses decayed Elo. In evaluation, A/B/C use the ordinary
+attack/defense state, while D and the combined reference use decayed state.
+The development period alone determines component classifications and any next
+experiment. The older holdout is labeled **EXPOSED HOLDOUT — NOT VALID FOR MODEL
+SELECTION**. Matches after the evaluation end remain available for independent
+prospective validation.
+
+Normalized exponential rolling means are invariant to shifting all historical
+ages by the same number of days: relative match spacing affects candidate B's
+form, while inactivity by itself does not change that weighted mean.

@@ -21,8 +21,9 @@ def decay(age, half_life):
 
 
 class EloTracker:
-    def __init__(self, half_life=ELO_HALF_LIFE_DAYS):
+    def __init__(self, half_life=ELO_HALF_LIFE_DAYS, *, decay_enabled=True):
         self.half_life = half_life
+        self.decay_enabled = decay_enabled
         self.ratings = {}
         self.matches_played = {}
         self.last_seen = {}
@@ -36,6 +37,10 @@ class EloTracker:
     def rating(self, team_id, as_of):
         if team_id not in self.last_seen:
             return ELO_BASE_RATING
+        if not self.decay_enabled:
+            # Still validate chronology; inactivity remains observable in A.
+            self.inactivity_days(team_id, as_of)
+            return self.ratings[team_id]
         return ELO_BASE_RATING + (self.ratings[team_id] - ELO_BASE_RATING) * decay(
             self.inactivity_days(team_id, as_of), self.half_life
         )

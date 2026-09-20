@@ -139,11 +139,12 @@ class TrainingSample:
 class FeatureState:
     """Rolling RAW, result, Elo, and SOS state shared by both HGB branches."""
 
-    def __init__(self, form_half_life=FORM_HALF_LIFE_DAYS, elo_half_life=None):
+    def __init__(self, form_half_life=FORM_HALF_LIFE_DAYS, elo_half_life=None, *, elo_decay=True):
         self.form_half_life = form_half_life
         self.history = defaultdict(lambda: deque(maxlen=ROLLING_WINDOW))
         self.activity = defaultdict(deque)
-        self.elo = EloTracker(half_life=elo_half_life or ELO_HALF_LIFE_DAYS)
+        self.elo = EloTracker(half_life=elo_half_life or ELO_HALF_LIFE_DAYS,
+                              decay_enabled=elo_decay)
         self.processed_matches = 0
         self.last_kickoff = None
 
