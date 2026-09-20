@@ -27,6 +27,8 @@ from .features import DIRECT_FEATURES, SOS_FEATURES, FeatureState, feature_vecto
 from .markets import poisson_1x2
 from .training import ARTIFACT_FILENAMES
 
+RECENCY_SHADOW_VERSION = "magicscore_1x2_v0.9.2_recency_shadow"
+
 
 def combine_probabilities(attack_defense, sos_poisson, direct):
     values = np.asarray(
@@ -87,8 +89,16 @@ class MagicscoreV092Predictor:
     def _load_manifest(self):
         with (self.artifact_dir / "manifest.json").open() as stream:
             manifest = json.load(stream)
-        if manifest.get("model_version") != MODEL_VERSION:
+        expected_version = (RECENCY_SHADOW_VERSION if self.candidate.name == "recency_aligned"
+                            else MODEL_VERSION)
+        if manifest.get("model_version") != expected_version:
             raise ValueError("Artifact model version does not match v0.9.2")
+        if self.candidate.name == "recency_aligned":
+            universe = manifest.get("training_universe", {})
+            if (universe.get("name") != "v091_aligned" or
+                    universe.get("target_count") != manifest.get("training_sample_count") or
+                    universe.get("target_ids_sha256") is None):
+                raise ValueError("Aligned artifact training universe metadata is invalid")
         if manifest.get("frozen_constants") != self.expected_constants:
             raise ValueError("Artifact frozen constants do not match v0.9.2")
         expected_config = self.candidate.manifest_value()
@@ -194,7 +204,7 @@ class MagicscoreV092BatchContext:
         )
         final = combine_probabilities(attack_defense, sos_poisson, direct)
         return {
-            "model_version": MODEL_VERSION,
+            "model_version": self.predictor.manifest.get("model_version", MODEL_VERSION),
             **final,
             "attack_defense": attack_defense,
             "sos_poisson": sos_poisson,

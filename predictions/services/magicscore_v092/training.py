@@ -51,7 +51,8 @@ def check_output_dir(output_dir):
 
 def fit_samples_and_save(cutoff, output_dir, samples, direct_schema, sos_schema, *,
                          candidate_config=None, form_half_life=FORM_HALF_LIFE_DAYS,
-                         elo_half_life=ELO_HALF_LIFE_DAYS, ad_half_life=AD_HALF_LIFE_DAYS):
+                         elo_half_life=ELO_HALF_LIFE_DAYS, ad_half_life=AD_HALF_LIFE_DAYS,
+                         model_version=MODEL_VERSION, training_universe=None):
     """Fit one frozen schema from already-built chronological samples."""
     check_output_dir(output_dir)
     output_dir = Path(output_dir).expanduser().resolve()
@@ -91,7 +92,7 @@ def fit_samples_and_save(cutoff, output_dir, samples, direct_schema, sos_schema,
 
         hashes = {name: _sha256(output_dir / name) for name in ARTIFACT_FILENAMES}
         manifest = {
-            "model_version": MODEL_VERSION,
+            "model_version": model_version,
             "fit_cutoff": cutoff.isoformat(),
             "frozen_constants": frozen_constants(form_half_life=form_half_life,
                 elo_half_life=elo_half_life, ad_half_life=ad_half_life),
@@ -107,6 +108,9 @@ def fit_samples_and_save(cutoff, output_dir, samples, direct_schema, sos_schema,
         }
         if candidate_config is not None:
             manifest["candidate_config"] = candidate_config.manifest_value()
+        if training_universe is not None:
+            manifest["training_universe"] = training_universe
+            manifest["training_target_count"] = len(samples)
         manifest_temp = output_dir / ".manifest.json.tmp"
         manifest_temp.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         os.replace(manifest_temp, output_dir / "manifest.json")

@@ -26,6 +26,7 @@ class CandidateConfig:
 
 CANDIDATES = {
     "recency": CandidateConfig("recency", use_recency_features=True),
+    "recency_aligned": CandidateConfig("recency_aligned", use_recency_features=True),
     "form-decay": CandidateConfig("form-decay", use_decayed_form=True),
     "elo-decay": CandidateConfig("elo-decay", use_decayed_elo=True),
     "ad-decay": CandidateConfig("ad-decay", use_decayed_attack_defense=True),
@@ -53,7 +54,7 @@ def config_for(name):
         raise ValueError(f"Unknown research candidate: {name}") from exc
     enabled = sum((config.use_recency_features, config.use_decayed_form,
                    config.use_decayed_elo, config.use_decayed_attack_defense))
-    if name in ABLATION_NAMES and enabled != 1:
+    if name in (*ABLATION_NAMES, "recency_aligned") and enabled != 1:
         raise ValueError(f"Ablation {name} must enable exactly one component")
     if name == "combined" and enabled != 4:
         raise ValueError("Combined candidate must enable all four components")

@@ -15,8 +15,9 @@ class Command(BaseCommand):
         parser.add_argument("--cutoff", required=True)
         parser.add_argument("--output-dir")
         parser.add_argument("--output-root")
-        parser.add_argument("--candidate", choices=("combined", "all", *ABLATION_NAMES),
+        parser.add_argument("--candidate", choices=("combined", "all", "recency_aligned", *ABLATION_NAMES),
                             default="combined")
+        parser.add_argument("--universe-audit")
         parser.add_argument("--form-half-life", type=float, default=60.0)
         parser.add_argument("--elo-half-life", type=float, default=180.0)
         parser.add_argument("--ad-half-life", type=float, default=180.0)
@@ -24,6 +25,21 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         cutoff = parse_aware_timestamp(options["cutoff"], "--cutoff")
         candidate = options["candidate"]
+        if candidate == "recency_aligned":
+            if not options["output_dir"] or options["output_root"] or not options["universe_audit"]:
+                raise CommandError("recency_aligned requires --output-dir and --universe-audit")
+            if (options["form_half_life"], options["elo_half_life"],
+                    options["ad_half_life"]) != (60.0, 180.0, 180.0):
+                raise CommandError("Aligned A half-lives are frozen at 60/180/180 days")
+            from predictions.services.magicscore_v092.recency_aligned_training import fit_recency_aligned
+            try:
+                manifest = fit_recency_aligned(cutoff, options["universe_audit"],
+                                               options["output_dir"], self.stdout.write)
+            except (FileExistsError, ValueError) as exc:
+                raise CommandError(str(exc)) from exc
+            self.stdout.write(self.style.SUCCESS(
+                f"Created aligned Recency A: {manifest['training_sample_count']:,} targets"))
+            return
         if candidate != "combined":
             if not options["output_root"] or options["output_dir"]:
                 raise CommandError("Ablations require --output-root and no --output-dir")
