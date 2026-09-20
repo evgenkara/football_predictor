@@ -1,0 +1,33 @@
+{
+  "candidate_rows": 156,
+  "experiment": "m13u_btts_shadow_v1",
+  "local_date": "2026-09-20",
+  "m13_freeze_sha256": "4d659c7507d83ffec1c285f08a4179aeb75a01c031a6db3091fd2d2249bdec9b",
+  "policy_counts": {
+    "M13U_EV00": 8,
+    "M13U_EV02": 4,
+    "M13U_EV05": 0,
+    "M13U_EV10": 0,
+    "M13U_P50": 73,
+    "M13U_P55": 37,
+    "M13U_P60": 11,
+    "M13U_P65": 0,
+    "M13U_P70": 0,
+    "M13U_P75": 0,
+    "M13U_TOP1": 1,
+    "M13U_TOP10": 10,
+    "M13U_TOP20": 20,
+    "M13U_TOP3": 3,
+    "M13U_TOP5": 5
+  },
+  "primary_matches": 77,
+  "schema_version": 1,
+  "status": "LIVE / NOT FINALIZED",
+  "weakest_probability_by_top_k": {
+    "M13U_TOP1": 0.633952149525939,
+    "M13U_TOP10": 0.6026847939284153,
+    "M13U_TOP20": 0.5773223463977235,
+    "M13U_TOP3": 0.6257197764544319,
+    "M13U_TOP5": 0.6191444022670958
+  }
+}

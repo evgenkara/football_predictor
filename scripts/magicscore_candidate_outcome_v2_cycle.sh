@@ -45,10 +45,22 @@ echo "===== M12 DAILY SHADOW SNAPSHOT ====="
     collect_magicscore_m12_shadow
 
 echo
+echo "===== M13U BTTS SHADOW SCORE ====="
+
+"${PYTHON}" manage.py \
+    collect_magicscore_btts_m13_shadow
+
+echo
 echo "===== SETTLE ====="
 
 "${PYTHON}" manage.py \
     settle_magicscore_candidate_outcomes_v2
+
+echo
+echo "===== M13U BTTS SHADOW SETTLE ====="
+
+"${PYTHON}" manage.py \
+    settle_magicscore_btts_m13_shadow
 
 echo
 echo "===== M7R SHADOW REPORT ====="
@@ -67,6 +79,12 @@ echo "===== M12 DAILY SHADOW REPORT ====="
 
 "${PYTHON}" manage.py \
     report_magicscore_m12_shadow
+
+echo
+echo "===== M13U BTTS SHADOW REPORT ====="
+
+"${PYTHON}" manage.py \
+    report_magicscore_btts_m13_shadow
 
 echo
 echo "===== FROZEN HYPOTHESES ====="
