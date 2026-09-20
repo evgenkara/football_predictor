@@ -1,0 +1,28 @@
+{
+  "candidates_scored": 6,
+  "experiment": "m12_daily_reliability_prospective_shadow_v1",
+  "local_date": "2026-09-20",
+  "m12_freeze_sha256": "6b2d510c4b63d04360c6bbadc4d22d98f1e66496d18859bca121676fbeaf107e",
+  "policy_counts": {
+    "M12_P50": 4,
+    "M12_P55": 1,
+    "M12_P60": 0,
+    "M12_P65": 0,
+    "M12_P70": 0,
+    "M12_TOP1": 1,
+    "M12_TOP10": 4,
+    "M12_TOP20": 4,
+    "M12_TOP3": 3,
+    "M12_TOP5": 4
+  },
+  "rich_primary_matches": 4,
+  "schema_version": 1,
+  "status": "LIVE / NOT FINALIZED",
+  "weakest_probability_by_top_k": {
+    "M12_TOP1": 0.5639293022374074,
+    "M12_TOP10": 0.5190293609208747,
+    "M12_TOP20": 0.5190293609208747,
+    "M12_TOP3": 0.5373815691000499,
+    "M12_TOP5": 0.5190293609208747
+  }
+}

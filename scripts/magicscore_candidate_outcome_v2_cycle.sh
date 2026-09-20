@@ -39,6 +39,12 @@ echo "===== M10R SHADOW SCORE ====="
     collect_magicscore_m10r_shadow
 
 echo
+echo "===== M12 DAILY SHADOW SNAPSHOT ====="
+
+"${PYTHON}" manage.py \
+    collect_magicscore_m12_shadow
+
+echo
 echo "===== SETTLE ====="
 
 "${PYTHON}" manage.py \
@@ -55,6 +61,12 @@ echo "===== M10R SHADOW REPORT ====="
 
 "${PYTHON}" manage.py \
     report_magicscore_m10r_shadow
+
+echo
+echo "===== M12 DAILY SHADOW REPORT ====="
+
+"${PYTHON}" manage.py \
+    report_magicscore_m12_shadow
 
 echo
 echo "===== FROZEN HYPOTHESES ====="
