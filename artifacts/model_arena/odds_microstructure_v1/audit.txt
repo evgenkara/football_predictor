@@ -1,0 +1,25 @@
+MAGICSCORE ODDS MICROSTRUCTURE DATA LAYER v1
+SOURCE: ApiFootballOddsSnapshot.raw_data, full paginated API-Football /odds payload
+CAPTURE START: 2026-09-20T18:19:48.989738+00:00
+ARCHIVED: 0 snapshots / 0 bookmaker quotes
+TIMELINE RANGE: None .. None
+
+EXISTING T24: 5881 matches >=1; 0 matches >=2; 2026-09-02 16:13:42.206511+00:00 .. 2026-09-20 18:10:06.672816+00:00
+Existing single snapshots are not imported into prospective timeline.
+1X2 MATCHES: >=1:0 >=2:0 >=3:0 >=5:0 >=10:0
+  median observations/match: 0
+  horizons: >24h=0, 12-24h=0, 6-12h=0, 3-6h=0, 1-3h=0, 0.5-1h=0, <0.5h=0
+BTTS MATCHES: >=1:0 >=2:0 >=3:0 >=5:0 >=10:0
+  median observations/match: 0
+  horizons: >24h=0, 12-24h=0, 6-12h=0, 3-6h=0, 1-3h=0, 0.5-1h=0, <0.5h=0
+
+API BUDGET
+Observed odds requests on 2026-09-19: 2400
+Current cap: 2400/day; new calls: 0/day; cap after change: 2400/day
+Provider limit: 7500/day; protected reserve: at least 500/day
+
+STORAGE ESTIMATE
+73376 rows/day; 2201280 rows/month; ~629.8 MiB/month (300 bytes/row assumption)
+
+LIMITATION
+No repeated successful odds fetch currently exists; a price movement timeline will not appear until separately budgeted and authorized fetches are added.

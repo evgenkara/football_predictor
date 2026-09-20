@@ -1,0 +1,18 @@
+{
+  "additional_api_requests_per_day": 0,
+  "capture_started_at": "2026-09-20T18:19:48.989738+00:00",
+  "dedupe_policy": "snapshot_id + bookmaker + market + line + outcome + odds + provider update; repeated same snapshot deduped, later real capture preserved",
+  "experiment": "odds_microstructure_v1",
+  "markets": [
+    "1X2",
+    "BTTS",
+    "DOUBLE_CHANCE",
+    "ASIAN_HANDICAP",
+    "TOTAL_GOALS"
+  ],
+  "no_historical_backfill": true,
+  "no_model_training": true,
+  "schema_version": 1,
+  "source": "ApiFootballOddsSnapshot.raw_data (existing successful T24 fetch only)",
+  "timestamp_rules": "captured_at < kickoff and provider update <= captured_at < kickoff"
+}

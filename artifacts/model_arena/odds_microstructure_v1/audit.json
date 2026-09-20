@@ -1,0 +1,87 @@
+{
+  "api_budget": {
+    "actual_odds_requests_on_day": 2400,
+    "additional_requests_per_day": 0,
+    "current_daily_odds_cap": 2400,
+    "latest_completed_utc_day": "2026-09-19",
+    "protected_provider_reserve": 500,
+    "provider_daily_limit": 7500,
+    "total_cap_after_change": 2400
+  },
+  "archive_without_extra_api_calls": true,
+  "capture_first_at": null,
+  "capture_last_at": null,
+  "coverage": {
+    "1X2": {
+      "hours_to_kickoff": {
+        "0.5-1h": 0,
+        "1-3h": 0,
+        "12-24h": 0,
+        "3-6h": 0,
+        "6-12h": 0,
+        "<0.5h": 0,
+        ">24h": 0
+      },
+      "matches_ge_1": 0,
+      "matches_ge_10": 0,
+      "matches_ge_2": 0,
+      "matches_ge_3": 0,
+      "matches_ge_5": 0,
+      "median_observations_per_match": 0
+    },
+    "BTTS": {
+      "hours_to_kickoff": {
+        "0.5-1h": 0,
+        "1-3h": 0,
+        "12-24h": 0,
+        "3-6h": 0,
+        "6-12h": 0,
+        "<0.5h": 0,
+        ">24h": 0
+      },
+      "matches_ge_1": 0,
+      "matches_ge_10": 0,
+      "matches_ge_2": 0,
+      "matches_ge_3": 0,
+      "matches_ge_5": 0,
+      "median_observations_per_match": 0
+    },
+    "excluded_post_kickoff": 0,
+    "total_captures": 0,
+    "total_rows": 0
+  },
+  "current_ingestion": "T24 once per match; available snapshot terminal; empty snapshot may be promoted",
+  "existing_repeated_available_snapshots_per_match": 0,
+  "experiment": "odds_microstructure_v1",
+  "freeze_sha256": "7512127d1b7dbfdefb305e6fedf72622c07ca992de0ad124ac9fdbf39e3e2062",
+  "freeze_started_at": "2026-09-20T18:19:48.989738+00:00",
+  "legacy_single_snapshot_coverage": {
+    "earliest_capture": "2026-09-02T16:13:42.206511+00:00",
+    "imported_as_fake_timeline": false,
+    "latest_capture": "2026-09-20T18:10:06.672816+00:00",
+    "matches_ge_1": 5881,
+    "matches_ge_10": 0,
+    "matches_ge_2": 0,
+    "matches_ge_3": 0,
+    "matches_ge_5": 0
+  },
+  "limitation": "No repeated successful odds fetch currently exists; a price movement timeline will not appear until separately budgeted and authorized fetches are added.",
+  "markets": [
+    "1X2",
+    "BTTS",
+    "DOUBLE_CHANCE",
+    "ASIAN_HANDICAP",
+    "TOTAL_GOALS"
+  ],
+  "rows_by_market_family": {},
+  "source": "ApiFootballOddsSnapshot.raw_data, full paginated API-Football /odds payload",
+  "storage_estimate": {
+    "available_snapshots_last_24h": 330,
+    "estimated_db_mib_per_30_days_at_300_bytes_row": 629.8,
+    "estimated_rows_per_30_days": 2201280,
+    "estimated_rows_per_day": 73376,
+    "mean_normalized_rows_per_match": 222.35,
+    "sample_matches": 20
+  },
+  "store": "artifacts/model_arena/odds_microstructure_v1/observations.sqlite3"
+}

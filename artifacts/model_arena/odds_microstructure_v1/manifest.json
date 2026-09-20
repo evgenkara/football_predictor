@@ -1,0 +1,20 @@
+{
+  "additional_api_requests_per_day": 0,
+  "append_only": true,
+  "capture_started_at": "2026-09-20T18:19:48.989738+00:00",
+  "experiment": "odds_microstructure_v1",
+  "freeze_sha256": "7512127d1b7dbfdefb305e6fedf72622c07ca992de0ad124ac9fdbf39e3e2062",
+  "markets": [
+    "1X2",
+    "BTTS",
+    "DOUBLE_CHANCE",
+    "ASIAN_HANDICAP",
+    "TOTAL_GOALS"
+  ],
+  "no_model_training": true,
+  "no_product_changes": true,
+  "pre_match_only": true,
+  "schema_version": 1,
+  "source_field": "raw_data",
+  "source_model": "predictions.ApiFootballOddsSnapshot"
+}
