@@ -51,6 +51,12 @@ echo "===== M13U BTTS SHADOW SCORE ====="
     collect_magicscore_btts_m13_shadow
 
 echo
+echo "===== CROSS-MARKET DAILY PORTFOLIO SNAPSHOT ====="
+
+"${PYTHON}" manage.py \
+    collect_magicscore_cross_market_portfolio
+
+echo
 echo "===== SETTLE ====="
 
 "${PYTHON}" manage.py \
@@ -85,6 +91,12 @@ echo "===== M13U BTTS SHADOW REPORT ====="
 
 "${PYTHON}" manage.py \
     report_magicscore_btts_m13_shadow
+
+echo
+echo "===== CROSS-MARKET DAILY PORTFOLIO REPORT ====="
+
+"${PYTHON}" manage.py \
+    report_magicscore_cross_market_portfolio
 
 echo
 echo "===== FROZEN HYPOTHESES ====="
