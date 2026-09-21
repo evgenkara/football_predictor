@@ -5,6 +5,7 @@
 <head>
     {% seo_meta as seo %}
     {% ga_measurement_id as ga_measurement_id %}
+    {% analytics_page_event as analytics_page_event %}
     {% organization_json_ld as organization_json_ld %}
     {% breadcrumb_json_ld as breadcrumb_json_ld %}
 
@@ -324,6 +325,16 @@
             Google Analytics загружается
             только с вашего согласия.
         </p>
+
+        <p class="analytics-consent-legal">
+            <a href="{% url 'web:privacy-policy' %}">
+                Конфиденциальность
+            </a>
+            ·
+            <a href="{% url 'web:cookie-policy' %}">
+                Cookies
+            </a>
+        </p>
     </div>
 
     <div class="analytics-consent-actions">
@@ -359,10 +370,22 @@
 <script>
     window.MAGICSCORE_GA_ID =
         "{{ ga_measurement_id|escapejs }}";
+
+    window.MAGICSCORE_ANALYTICS_PAGE_EVENT =
+        {% if analytics_page_event %}
+            {{ analytics_page_event }}
+        {% else %}
+            null
+        {% endif %};
 </script>
 
 <script
-    src="{% static 'web/analytics-consent.js' %}?v=web-4"
+    src="{% static 'web/analytics-consent.js' %}?v=web-4-2"
+    defer
+></script>
+
+<script
+    src="{% static 'web/product-analytics.js' %}?v=web-4-2"
     defer
 ></script>
 

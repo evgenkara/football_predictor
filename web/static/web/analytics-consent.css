@@ -177,3 +177,17 @@
         bottom: 74px;
     }
 }
+
+.analytics-consent-legal {
+    margin-top: 8px !important;
+}
+
+.analytics-consent-legal a {
+    color: rgba(255,255,255,.68);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.analytics-consent-legal a:hover {
+    color: var(--lime);
+}

@@ -1,4 +1,10 @@
-from django.urls import path
+from django.urls import path, re_path
+
+from .legal_views import (
+    cookie_policy,
+    legacy_content_gone,
+    privacy_policy,
+)
 
 from .seo_views import (
     robots_txt,
@@ -24,6 +30,21 @@ app_name = "web"
 
 
 urlpatterns = [
+    path(
+        "privacy/",
+        privacy_policy,
+        name="privacy-policy",
+    ),
+    path(
+        "cookies/",
+        cookie_policy,
+        name="cookie-policy",
+    ),
+    re_path(
+        r"^(?:article|category|tag|author)(?:/.*)?$",
+        legacy_content_gone,
+        name="legacy-content-gone",
+    ),
     path(
         "robots.txt",
         robots_txt,

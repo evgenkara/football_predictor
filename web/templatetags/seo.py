@@ -172,6 +172,26 @@ def seo_meta(context):
                 "Magicscore."
             )
 
+    elif route_name == "privacy-policy":
+        title = (
+            "Политика конфиденциальности "
+            "| Magicscore"
+        )
+        description = (
+            "Политика конфиденциальности "
+            "футбольной платформы Magicscore."
+        )
+
+    elif route_name == "cookie-policy":
+        title = (
+            "Политика Cookies | Magicscore"
+        )
+        description = (
+            "Информация об использовании "
+            "Cookies и Google Analytics "
+            "на Magicscore."
+        )
+
     elif route_name == "account-login":
         title = "Вход | Magicscore"
         description = (
@@ -242,6 +262,58 @@ def _safe_json(data):
     )
 
     return mark_safe(encoded)
+
+
+
+@register.simple_tag(takes_context=True)
+def analytics_page_event(context):
+    request = context.get("request")
+
+    if request is None:
+        return ""
+
+    route_name = _route_name(request)
+
+    event_name = None
+    params = {
+        "surface": "web",
+    }
+
+    if route_name == "home":
+        event_name = "home_view"
+
+    elif route_name == "match-detail":
+        match = context.get("match")
+
+        if match is not None:
+            event_name = "match_open"
+            params["match_id"] = match.pk
+
+    elif route_name == "team-detail":
+        team = context.get("team")
+
+        if team is not None:
+            event_name = "team_open"
+            params["team_id"] = team.pk
+
+    elif route_name == "account":
+        event_name = "account_open"
+
+    elif route_name == "account-login":
+        event_name = "login_view"
+
+    elif route_name == "account-register":
+        event_name = "sign_up_view"
+
+    if event_name is None:
+        return ""
+
+    return _safe_json(
+        {
+            "name": event_name,
+            "params": params,
+        }
+    )
 
 
 @register.simple_tag

@@ -282,7 +282,17 @@ class TechnicalSeoTests(TestCase):
         )
 
         self.assertIn(
-            'analytics_storage: "denied"',
+            "initialAnalyticsStorage",
+            analytics_js,
+        )
+
+        self.assertIn(
+            '? "granted"',
+            analytics_js,
+        )
+
+        self.assertIn(
+            ': "denied"',
             analytics_js,
         )
 

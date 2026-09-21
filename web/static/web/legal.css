@@ -1,0 +1,72 @@
+.legal-page {
+    width: min(900px, 100%);
+    margin: 0 auto;
+    padding: 42px 0 70px;
+}
+
+.legal-kicker {
+    margin-bottom: 12px;
+    color: var(--lime);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .14em;
+}
+
+.legal-page h1 {
+    margin: 0;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: clamp(30px, 5vw, 48px);
+    line-height: 1.05;
+}
+
+.legal-updated {
+    margin: 12px 0 28px;
+    color: rgba(255,255,255,.42);
+    font-size: 11px;
+}
+
+.legal-card {
+    padding: clamp(22px, 4vw, 38px);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 20px;
+    background: rgba(255,255,255,.025);
+}
+
+.legal-card h2 {
+    margin: 32px 0 10px;
+    font-size: 16px;
+}
+
+.legal-card h2:first-child {
+    margin-top: 0;
+}
+
+.legal-card p,
+.legal-card li {
+    color: rgba(255,255,255,.68);
+    font-size: 13px;
+    line-height: 1.75;
+}
+
+.legal-card a {
+    color: var(--lime);
+}
+
+.legal-card code {
+    display: inline-block;
+    margin: 5px 0 12px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: rgba(255,255,255,.05);
+    color: rgba(255,255,255,.84);
+}
+
+@media (max-width: 760px) {
+    .legal-page {
+        padding-top: 26px;
+    }
+
+    .legal-card {
+        border-radius: 14px;
+    }
+}
