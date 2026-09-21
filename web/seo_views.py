@@ -219,10 +219,10 @@ def sitemap_teams(request, page):
     for team_id, name in rows:
         slug = (
             slugify(
-                name,
-                allow_unicode=True,
+                name or "",
+                allow_unicode=False,
             )
-            or "team"
+            or f"team-{team_id}"
         )
 
         urls.append(

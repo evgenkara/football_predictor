@@ -118,6 +118,40 @@ class TechnicalSeoTests(TestCase):
         )
 
 
+    def test_team_sitemap_handles_non_ascii_team_name(self):
+        team = Team.objects.create(
+            name="Динамо Київ"
+        )
+
+        response = self.client.get(
+            reverse(
+                "web:sitemap-teams",
+                kwargs={"page": 1},
+            )
+        )
+
+        self.assertEqual(
+            response.status_code,
+            200,
+        )
+
+        expected = (
+            "https://magicscore.pro"
+            + reverse(
+                "web:team-detail",
+                kwargs={
+                    "team_id": team.pk,
+                    "slug": f"team-{team.pk}",
+                },
+            )
+        )
+
+        self.assertContains(
+            response,
+            expected,
+        )
+
+
     def test_home_has_indexable_seo_metadata(self):
         response = self.client.get(
             reverse("web:home")

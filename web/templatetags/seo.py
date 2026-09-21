@@ -46,10 +46,10 @@ def _absolute(path):
 def _team_slug(team):
     return (
         slugify(
-            team.name,
-            allow_unicode=True,
+            team.name or "",
+            allow_unicode=False,
         )
-        or "team"
+        or f"team-{team.pk}"
     )
 
 
