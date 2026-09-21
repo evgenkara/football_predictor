@@ -5,8 +5,10 @@ import subprocess
 import tempfile
 import threading
 import time
+from io import StringIO
 from pathlib import Path
 
+from django.core.management import call_command
 from django.db import close_old_connections
 from django.utils import timezone
 
@@ -24,6 +26,7 @@ CONTROL_COMMANDS = (
     ("status", "Состояние Magicscore"),
     ("screen", "Скриншот рабочего стола"),
     ("report", "Общий отчёт системы"),
+    ("arena", "Model Arena prospective"),
     ("stats", "Статистика Telegram"),
     ("growth", "Рост подписчиков"),
     ("plans", "Тарифы подписчиков"),
@@ -61,6 +64,90 @@ AUDIT_FILE_LABELS = {
     "v091": "v091", "express": "express_shadow",
     "goal_market": "goal_market", "telegram": "telegram_sent",
 }
+
+
+def build_model_arena_report():
+    """Run the fixed read-only Arena management command in-process."""
+    output = StringIO()
+    call_command(
+        "report_magicscore_arena",
+        stdout=output,
+        stderr=output,
+        verbosity=0,
+    )
+    text = output.getvalue().strip()
+    return text or "Model Arena report completed with no output."
+
+
+def _telegram_units(text):
+    """Telegram counts message length in UTF-16 code units."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def split_telegram_text(text, limit=3500):
+    """Split text conservatively without breaking normal report lines."""
+    if not isinstance(text, str):
+        text = str(text)
+
+    if not text:
+        return [""]
+
+    chunks = []
+    current = ""
+
+    def flush():
+        nonlocal current
+        if current:
+            chunks.append(current.rstrip())
+            current = ""
+
+    for line in text.splitlines(keepends=True):
+        # Normal case: append the complete line.
+        candidate = current + line
+        if _telegram_units(candidate) <= limit:
+            current = candidate
+            continue
+
+        flush()
+
+        # Very long individual line: split safely by characters.
+        remainder = line
+        while remainder:
+            low, high = 1, len(remainder)
+            best = 0
+
+            while low <= high:
+                middle = (low + high) // 2
+                piece = remainder[:middle]
+
+                if _telegram_units(piece) <= limit:
+                    best = middle
+                    low = middle + 1
+                else:
+                    high = middle - 1
+
+            if best <= 0:
+                raise ValueError("Unable to split Telegram text safely")
+
+            piece = remainder[:best]
+            remainder = remainder[best:]
+
+            if remainder:
+                chunks.append(piece.rstrip())
+            else:
+                current = piece
+
+    flush()
+
+    return chunks or [""]
+
+
+def send_text_chunks(notifier, text, limit=3500):
+    """Deliver a long fixed report as sequential Telegram messages."""
+    for chunk in split_telegram_text(text, limit=limit):
+        if not notifier.send(chunk):
+            return False
+    return True
 
 
 def send_screen(notifier):
@@ -130,6 +217,12 @@ class TelegramControlBot:
             self.notifier.send(
                 build_prediction_performance_report()
             )
+        elif command == "/arena":
+            report = build_model_arena_report()
+            if not send_text_chunks(self.notifier, report):
+                self.notifier.send(
+                    "Model Arena delivery failed. Please try again later."
+                )
 
         elif command == "/predictions":
             self.notifier.send(

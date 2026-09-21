@@ -14,7 +14,15 @@ from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 
 from data_collector.notifications.telegram import TelegramError, TelegramNotifier
-from data_collector.services.telegram_control import CONTROL_COMMANDS, HELP, TelegramControlBot, send_screen
+from data_collector.services.telegram_control import (
+    CONTROL_COMMANDS,
+    HELP,
+    TelegramControlBot,
+    build_model_arena_report,
+    send_screen,
+    send_text_chunks,
+    split_telegram_text,
+)
 from data_collector.services import telegram_reports as reports
 
 CONTROL = "data_collector.services.telegram_control."
@@ -44,7 +52,7 @@ class TelegramTests(SimpleTestCase):
 
     def test_control_command_menu(self):
         expected = (
-            "help", "status", "screen", "report", "stats", "growth", "plans",
+            "help", "status", "screen", "report", "arena", "stats", "growth", "plans",
             "activity", "funnel", "sources", "audit", "audit_v091",
             "audit_express", "audit_goal_market", "audit_telegram", "audit_all",
         )
@@ -63,6 +71,70 @@ class TelegramTests(SimpleTestCase):
             status.assert_called_once_with()
             report.assert_called_once_with()
             self.assertEqual(self.notifier.send.call_count, 4)
+
+    def test_arena_command_uses_fixed_report_builder(self):
+        with patch(
+            CONTROL + "build_model_arena_report",
+            return_value="MAGICSCORE MODEL ARENA",
+        ) as builder, patch(
+            CONTROL + "send_text_chunks",
+            return_value=True,
+        ) as sender:
+            self.bot.handle_update(update("/arena"))
+
+        builder.assert_called_once_with()
+        sender.assert_called_once_with(
+            self.notifier,
+            "MAGICSCORE MODEL ARENA",
+        )
+
+    def test_arena_builder_calls_management_command_in_process(self):
+        def fake_call(command, **kwargs):
+            self.assertEqual(command, "report_magicscore_arena")
+            kwargs["stdout"].write("ARENA REPORT\n")
+
+        with patch(
+            CONTROL + "call_command",
+            side_effect=fake_call,
+        ) as command:
+            result = build_model_arena_report()
+
+        command.assert_called_once()
+        self.assertEqual(result, "ARENA REPORT")
+
+    def test_arena_long_report_is_split_safely(self):
+        text = "\n".join(
+            f"MODEL {index:03d} " + ("x" * 90)
+            for index in range(120)
+        )
+
+        chunks = split_telegram_text(
+            text,
+            limit=3500,
+        )
+
+        self.assertGreater(
+            len(chunks),
+            1,
+        )
+
+        for chunk in chunks:
+            self.assertLessEqual(
+                len(chunk.encode("utf-16-le")) // 2,
+                3500,
+            )
+
+        self.notifier.send.reset_mock()
+        self.assertTrue(
+            send_text_chunks(
+                self.notifier,
+                text,
+            )
+        )
+        self.assertEqual(
+            self.notifier.send.call_count,
+            len(split_telegram_text(text)),
+        )
 
     def test_unauthorized_has_no_side_effects(self):
         with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status") as status, patch(CONTROL + "build_api_football_report") as report:
