@@ -59,7 +59,7 @@ class Command(BaseCommand):
         from predictions.models import ApiFootballOddsSnapshot
         from django.db.models import Count, Min, Max
         from predictions.services.model_arena.odds_microstructure import normalize_capture
-        sample = list(ApiFootballOddsSnapshot.objects.filter(available=True).order_by("-captured_at")[:20])
+        sample = list(ApiFootballOddsSnapshot.objects.filter(snapshot_label="T24", available=True).order_by("-captured_at")[:20])
         sizes = []
         for item in sample:
             try:
@@ -73,8 +73,9 @@ class Command(BaseCommand):
         from django.utils import timezone as django_timezone
         from datetime import timedelta
         matches_day = ApiFootballOddsSnapshot.objects.filter(
+            snapshot_label="T24",
             available=True, captured_at__gte=django_timezone.now()-timedelta(days=1)).count()
-        legacy = ApiFootballOddsSnapshot.objects.filter(available=True).aggregate(
+        legacy = ApiFootballOddsSnapshot.objects.filter(snapshot_label="T24", available=True).aggregate(
             matches=Count("match_id", distinct=True), snapshots=Count("id"),
             first=Min("captured_at"), last=Max("captured_at"))
         rows_day = round(mean_rows*matches_day)

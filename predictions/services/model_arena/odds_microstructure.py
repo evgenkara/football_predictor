@@ -265,8 +265,15 @@ def archive_new_snapshots(directory):
     counters = Counter()
     try:
         existing = {row[0] for row in db.execute("SELECT snapshot_id FROM captures")}
-        query = (ApiFootballOddsSnapshot.objects.filter(available=True, captured_at__gte=started)
-                 .order_by("captured_at", "pk"))
+        query = (
+            ApiFootballOddsSnapshot.objects
+            .filter(
+                available=True,
+                captured_at__gte=started,
+                snapshot_label="T24",
+            )
+            .order_by("captured_at", "pk")
+        )
         for item in query.iterator(chunk_size=100):
             if item.pk in existing:
                 continue

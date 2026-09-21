@@ -8,9 +8,24 @@ HISTORICAL_MODE = 'REPAIR_ONLY'
 CURSOR_KEY = 'api_football_global_history_v1'
 PROVIDER_LIMIT = 7500
 SAFETY_RESERVE = 500
-LIVE_CONSUMERS = ('recent', 'predictions', 'injuries', 'odds', 'odds_retry')
-BUDGETS = dict(recent=400, predictions=1000, injuries=1200,
-               odds=600, odds_retry=1800, historical=0, historical_repair=100)
+LIVE_CONSUMERS = (
+    'recent',
+    'predictions',
+    'injuries',
+    'odds',
+    'odds_retry',
+    'odds_m20',
+)
+BUDGETS = dict(
+    recent=400,
+    predictions=1000,
+    injuries=1200,
+    odds=600,
+    odds_retry=1800,
+    odds_m20=1200,
+    historical=0,
+    historical_repair=100,
+)
 RAW_TYPES = ('fixture', 'event', 'statistics', 'lineups', 'players')
 
 

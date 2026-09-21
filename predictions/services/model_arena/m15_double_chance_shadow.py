@@ -481,6 +481,7 @@ def collect():
         ApiFootballOddsSnapshot.objects
         .select_related("match")
         .filter(
+            snapshot_label="T24",
             available=True,
             kickoff__gt=now,
             captured_at__lt=F("kickoff"),

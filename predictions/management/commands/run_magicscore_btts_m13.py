@@ -171,6 +171,7 @@ class Command(BaseCommand):
         # The audit inventory derives from these T24 snapshot FK match IDs.
         ids = set(paired)
         snapshots = {row["match_id"]: row for row in ApiFootballOddsSnapshot.objects.filter(
+            snapshot_label="T24",
             match_id__in=ids, available=True, captured_at__lt=F("kickoff"),
             source_updated_at__lt=F("kickoff")).values(
                 "match_id", "kickoff", "captured_at", "source_updated_at")}

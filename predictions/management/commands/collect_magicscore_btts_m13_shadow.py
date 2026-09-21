@@ -31,7 +31,7 @@ class Command(BaseCommand):
         existing=read_jsonl(root/CANDIDATES)
         keys=checked_candidates(existing,digest,freeze["frozen_at"])
         snapshots=(ApiFootballOddsSnapshot.objects.select_related("match")
-                   .filter(kickoff__gt=now).order_by("kickoff","match_id","id"))
+                   .filter(snapshot_label="T24", kickoff__gt=now).order_by("kickoff","match_id","id"))
         markets,reasons=extract_future_market(snapshots,now)
         new,history_n,feature_n=prospective_rows(markets,keys,freeze,digest,m13,m2b,now)
         append_jsonl(root/CANDIDATES,new)

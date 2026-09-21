@@ -82,8 +82,11 @@ class DailyQuota:
             protected = 500
             # Repairs can use only residual capacity after every live consumer.
             # Other consumers retain A5's existing odds protection unchanged.
-            protected_consumers = (LIVE_CONSUMERS if self.consumer == 'historical_repair'
-                                   else ('odds', 'odds_retry'))
+            protected_consumers = (
+                LIVE_CONSUMERS
+                if self.consumer == 'historical_repair'
+                else ('odds', 'odds_retry', 'odds_m20')
+            )
             for consumer in protected_consumers:
                 if consumer != self.consumer:
                     protected += max(0, self.limits.get(consumer, 0) - state['used'].get(consumer, 0))

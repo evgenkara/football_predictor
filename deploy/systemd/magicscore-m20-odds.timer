@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Magicscore M20 odds collector every 30 minutes
+
+[Timer]
+OnCalendar=*-*-* *:07,37:00
+Persistent=true
+AccuracySec=30s
+Unit=magicscore-m20-odds.service
+
+[Install]
+WantedBy=timers.target

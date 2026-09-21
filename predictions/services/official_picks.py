@@ -178,6 +178,7 @@ def latest_pre_prediction_odds(snapshot):
     return (
         ApiFootballOddsSnapshot.objects
         .filter(
+            snapshot_label="T24",
             match_id=snapshot.match_id,
             available=True,
             captured_at__lte=snapshot.generated_at,

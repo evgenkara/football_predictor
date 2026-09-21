@@ -124,7 +124,7 @@ class OfficialPickTests(TestCase):
         return ApiFootballOddsSnapshot.objects.create(
             match=snapshot.match,
             fixture_id=str(snapshot.match_id),
-            snapshot_label="TEST_PREMATCH",
+            snapshot_label="T24",
             kickoff=snapshot.kickoff,
             captured_at=captured_at,
             hours_to_kickoff=(

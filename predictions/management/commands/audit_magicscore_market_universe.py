@@ -27,7 +27,10 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         as_of = aware(options["as_of"]) if options["as_of"] else timezone.now()
         qs = (ApiFootballOddsSnapshot.objects
-              .filter(captured_at__lte=as_of)
+              .filter(
+                  snapshot_label="T24",
+                  captured_at__lte=as_of,
+              )
               .values("id", "match_id", "kickoff", "captured_at", "source_updated_at",
                       "available", "raw_data")
               .order_by("match_id", "-captured_at", "-id").iterator(chunk_size=100))
@@ -37,7 +40,7 @@ class Command(BaseCommand):
         report["source_sha256"] = db_hash
         report["source_discovery"] = dict(
             primary="PostgreSQL predictions.ApiFootballOddsSnapshot.raw_data; full paginated API-Football odds",
-            snapshot_model="unique(match,snapshot_label); all observed rows T24; retained raw bookmaker/bet/value arrays",
+            snapshot_model="legacy snapshot_label=T24 only; one retained operational observation per match; raw bookmaker/bet/value arrays",
             oddspapi_prospective_bet_rows=ProspectiveBet.objects.count(),
             oddspapi_historical_cache_files=len(list(cache_dir.glob("*.json"))) if cache_dir.exists() else 0,
             oddspapi_market_catalog_sha256=hashlib.sha256(catalog.read_bytes()).hexdigest() if catalog.exists() else None,

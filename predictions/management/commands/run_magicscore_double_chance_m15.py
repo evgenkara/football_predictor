@@ -926,6 +926,7 @@ class Command(BaseCommand):
             for row in (
                 ApiFootballOddsSnapshot.objects
                 .filter(
+                    snapshot_label="T24",
                     match_id__in=all_ids,
                     available=True,
                     captured_at__lt=F(

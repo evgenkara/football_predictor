@@ -261,6 +261,7 @@ class Command(BaseCommand):
             odds_snapshot = (
                 ApiFootballOddsSnapshot.objects
                 .filter(
+                    snapshot_label="T24",
                     match_id=prediction.match_id,
                     available=True,
                     captured_at__lte=prediction.generated_at,
