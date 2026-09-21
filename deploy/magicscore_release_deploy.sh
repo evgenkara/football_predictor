@@ -247,11 +247,7 @@ ARCHIVE_BYTES="$(
     stat -c '%s' "${ARCHIVE}"
 )"
 
-MAX_BYTES="$(
-    (
-        MAX_ARCHIVE_MB * 1024 * 1024
-    )
-)"
+MAX_BYTES="$(( MAX_ARCHIVE_MB * 1024 * 1024 ))"
 
 echo "Archive:"
 ls -lh "${ARCHIVE}"
