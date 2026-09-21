@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 from unittest.mock import patch
 
@@ -264,4 +265,28 @@ class TechnicalSeoTests(TestCase):
         self.assertContains(
             response,
             "Разрешить аналитику",
+        )
+
+        analytics_js = Path(
+            "web/static/web/analytics-consent.js"
+        ).read_text()
+
+        self.assertIn(
+            '"consent"',
+            analytics_js,
+        )
+
+        self.assertIn(
+            '"default"',
+            analytics_js,
+        )
+
+        self.assertIn(
+            'analytics_storage: "denied"',
+            analytics_js,
+        )
+
+        self.assertIn(
+            '"https://www.googletagmanager.com/"',
+            analytics_js,
         )

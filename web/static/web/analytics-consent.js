@@ -36,13 +36,16 @@
         window.dataLayer || [];
 
     window.gtag = function () {
-        window.dataLayer.push(
-            arguments
-        );
+        window.dataLayer.push(arguments);
     };
 
 
-    // Consent Mode defaults.
+    /*
+     * Advanced Consent Mode:
+     * Google tag loads immediately,
+     * but analytics/ad storage stays denied
+     * until explicit user consent.
+     */
     window.gtag(
         "consent",
         "default",
@@ -57,70 +60,26 @@
     );
 
 
-    let analyticsLoaded = false;
-
-
-    function loadAnalytics() {
-        if (analyticsLoaded) {
-            return;
+    function readChoice() {
+        try {
+            return localStorage.getItem(
+                STORAGE_KEY
+            );
+        } catch (_) {
+            return null;
         }
+    }
 
-        analyticsLoaded = true;
 
-        window.gtag(
-            "consent",
-            "update",
-            {
-                analytics_storage:
-                    "granted",
-
-                ad_storage:
-                    "denied",
-
-                ad_user_data:
-                    "denied",
-
-                ad_personalization:
-                    "denied",
-            }
-        );
-
-        const script =
-            document.createElement(
-                "script"
+    function storeChoice(value) {
+        try {
+            localStorage.setItem(
+                STORAGE_KEY,
+                value
             );
-
-        script.async = true;
-
-        script.src =
-            "https://www.googletagmanager.com/" +
-            "gtag/js?id=" +
-            encodeURIComponent(
-                measurementId
-            );
-
-        document.head.appendChild(
-            script
-        );
-
-        window.gtag(
-            "js",
-            new Date()
-        );
-
-        window.gtag(
-            "config",
-            measurementId,
-            {
-                send_page_view: true,
-
-                allow_google_signals:
-                    false,
-
-                allow_ad_personalization_signals:
-                    false,
-            }
-        );
+        } catch (_) {
+            // Storage may be unavailable.
+        }
     }
 
 
@@ -140,52 +99,23 @@
 
     function showSettings() {
         if (settingsButton) {
-            settingsButton.hidden =
-                false;
+            settingsButton.hidden = false;
         }
     }
 
 
-    function storeChoice(value) {
-        try {
-            localStorage.setItem(
-                STORAGE_KEY,
-                value
-            );
-        } catch (_) {
-            // Browser may block storage.
-        }
-    }
-
-
-    function readChoice() {
-        try {
-            return localStorage.getItem(
-                STORAGE_KEY
-            );
-        } catch (_) {
-            return null;
-        }
-    }
-
-
-    function grant() {
-        storeChoice("granted");
-        hideBanner();
-        showSettings();
-        loadAnalytics();
-    }
-
-
-    function deny() {
-        storeChoice("denied");
+    function updateConsent(value) {
+        const granted =
+            value === "granted";
 
         window.gtag(
             "consent",
             "update",
             {
                 analytics_storage:
-                    "denied",
+                    granted
+                        ? "granted"
+                        : "denied",
 
                 ad_storage:
                     "denied",
@@ -197,16 +127,82 @@
                     "denied",
             }
         );
+    }
 
-        hideBanner();
+
+    /*
+     * Load Google tag immediately.
+     * Consent defaults above are already denied.
+     */
+    const script =
+        document.createElement(
+            "script"
+        );
+
+    script.async = true;
+
+    script.src =
+        "https://www.googletagmanager.com/" +
+        "gtag/js?id=" +
+        encodeURIComponent(
+            measurementId
+        );
+
+    document.head.appendChild(
+        script
+    );
+
+
+    window.gtag(
+        "js",
+        new Date()
+    );
+
+    window.gtag(
+        "config",
+        measurementId,
+        {
+            send_page_view: true,
+
+            allow_google_signals:
+                false,
+
+            allow_ad_personalization_signals:
+                false,
+        }
+    );
+
+
+    const choice = readChoice();
+
+    if (choice === "granted") {
+        updateConsent("granted");
         showSettings();
+
+    } else if (choice === "denied") {
+        updateConsent("denied");
+        showSettings();
+
+    } else {
+        showBanner();
     }
 
 
     if (acceptButton) {
         acceptButton.addEventListener(
             "click",
-            grant
+            () => {
+                storeChoice(
+                    "granted"
+                );
+
+                updateConsent(
+                    "granted"
+                );
+
+                hideBanner();
+                showSettings();
+            }
         );
     }
 
@@ -214,7 +210,18 @@
     if (denyButton) {
         denyButton.addEventListener(
             "click",
-            deny
+            () => {
+                storeChoice(
+                    "denied"
+                );
+
+                updateConsent(
+                    "denied"
+                );
+
+                hideBanner();
+                showSettings();
+            }
         );
     }
 
@@ -222,38 +229,11 @@
     if (settingsButton) {
         settingsButton.addEventListener(
             "click",
-            () => {
-                showBanner();
-            }
+            showBanner
         );
     }
 
 
-    const choice = readChoice();
-
-    if (choice === "granted") {
-        showSettings();
-        loadAnalytics();
-    } else if (choice === "denied") {
-        showSettings();
-    } else {
-        showBanner();
-    }
-
-
-    /*
-     * Public product analytics helper.
-     *
-     * Future UI code can use:
-     *
-     * window.magicscoreTrack(
-     *     "favorite_add",
-     *     {team_id: 123}
-     * );
-     *
-     * Never send email, username,
-     * Telegram ID or other PII here.
-     */
     window.magicscoreTrack =
         function (
             eventName,
