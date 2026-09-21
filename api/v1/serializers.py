@@ -31,6 +31,13 @@ def serialize_team(team):
     }
 
 
+def serialize_favorite_team(favorite):
+    return {
+        "favorite_id": favorite.pk,
+        "team": serialize_team(favorite.team),
+    }
+
+
 def serialize_league(tournament, *, priority=None):
     external_id = _external_id(tournament)
     presentation = tournament_presentation(

@@ -85,8 +85,54 @@ Invalid dates return HTTP 400 JSON. Unknown match IDs return HTTP 404 JSON.
 Raw provider payloads, research metadata, secrets, and artifact details are not
 part of the contract.
 
-## Phase 1 limitations
+## Authentication and account endpoints
 
-Phase 1 has no authentication, subscriptions, favorites, payments,
-geolocation, pagination, or write operations. League priority uses a small
-name-and-country policy; unknown leagues follow the six priority competitions.
+Phase 2 uses Django authentication through DRF Basic or Session authentication.
+Authentication failures are JSON API responses; public home, match, and picks
+endpoints remain anonymous.
+
+- `GET /api/v1/me` returns the authenticated Django user and normalized product
+  entitlement.
+- `GET /api/v1/me/subscription` returns the effective plan, status, trial and
+  renewal dates, and the deterministic feature map.
+
+The API never returns passwords, Telegram identifiers, payment charge IDs, or
+provider payloads.
+
+## Entitlement architecture
+
+`ProductEntitlementService` is the shared policy boundary for API, web,
+Telegram, and future Android consumers. Existing Telegram subscriber state is
+the FREE/PLUS/PRO source of truth; the Telegram access module delegates to the
+same service. Expired PLUS/PRO access falls back to FREE, administrators receive
+PRO access, and a time-limited PLUS grant without payment/subscription records
+is represented as a trial/promo. Current features preserve the Telegram policy:
+FREE receives limited predictions and public Official Picks, PLUS adds high
+confidence access and notifications, and PRO adds all predictions and advanced
+market/value capabilities.
+
+`ProductAccount` only maps a Django user to an optional Telegram subscriber. It
+stores no plan or payment state, so it does not create another subscription
+system. Unlinked web/mobile accounts resolve to FREE. Telegram account-link
+verification is intentionally deferred.
+
+## Favorites
+
+Favorite teams are private to the authenticated Django user:
+
+- `GET /api/v1/favorites` lists favorite teams.
+- `POST /api/v1/favorites` accepts `{"type": "team", "id": <team_id>}` and is
+  idempotent.
+- `DELETE /api/v1/favorites/<favorite_id>` deletes only the caller's favorite;
+  missing and foreign records both return the same not-found response.
+
+The entitlement service is now available to serializers, but Phase 2 does not
+hide or reshape fields on existing public endpoints.
+
+## Current limitations
+
+Phase 2 does not issue durable mobile bearer tokens, perform Telegram account
+link verification, manage payments, or add favorite leagues. Subscription
+purchases and upgrades remain in the existing Telegram Stars flow. The API also
+has no geolocation or pagination. League priority uses a small name-and-country
+policy; unknown leagues follow the six priority competitions.

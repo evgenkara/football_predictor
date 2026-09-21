@@ -5,21 +5,34 @@ from datetime import date, datetime, time, timedelta
 
 from django.db.models import Prefetch
 from django.utils import timezone
+from rest_framework.authentication import (
+    BasicAuthentication,
+    SessionAuthentication,
+)
 from rest_framework.decorators import api_view
+from rest_framework.decorators import authentication_classes
+from rest_framework.decorators import permission_classes
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from api.models import UserFavoriteTeam
 from football.models import (
     ExternalMatchId,
     ExternalTeamId,
     ExternalTournamentId,
     Match,
+    Team,
 )
 from predictions.models import MagicscorePredictionSnapshot, OfficialPick
+from predictions.services.product_entitlements import (
+    ProductEntitlementService,
+)
 from predictions.services.product_sync import MODEL_VERSION, SNAPSHOT_LABEL
 from web.services.match_center import build_match_center
 
 from .serializers import (
     serialize_league,
+    serialize_favorite_team,
     serialize_legacy_match,
     serialize_match,
     serialize_match_summary,
@@ -227,6 +240,138 @@ def _attach_product_records(matches):
 
 def _generated_at():
     return timezone.now().isoformat()
+
+
+def _entitlement_for(request):
+    return ProductEntitlementService.for_user(request.user).as_dict()
+
+
+def _favorite_team_queryset():
+    return UserFavoriteTeam.objects.select_related("team").prefetch_related(
+        Prefetch(
+            "team__external_ids",
+            queryset=ExternalTeamId.objects.filter(provider=API_FOOTBALL),
+            to_attr="_api_football_ids",
+        )
+    )
+
+
+@api_view(["GET"])
+@authentication_classes([BasicAuthentication, SessionAuthentication])
+@permission_classes([IsAuthenticated])
+def me(request):
+    user = request.user
+    return Response(
+        {
+            "schema_version": 1,
+            "user": {
+                "id": user.pk,
+                "username": user.get_username() or None,
+                "email": user.email or None,
+            },
+            "entitlement": _entitlement_for(request),
+        }
+    )
+
+
+@api_view(["GET"])
+@authentication_classes([BasicAuthentication, SessionAuthentication])
+@permission_classes([IsAuthenticated])
+def subscription(request):
+    entitlement = _entitlement_for(request)
+    return Response(
+        {
+            "schema_version": 1,
+            "plan": entitlement["plan"],
+            "status": entitlement["subscription_status"],
+            "is_trial": entitlement["is_trial"],
+            "trial_ends_at": entitlement["trial_ends_at"],
+            "renews_at": entitlement["renews_at"],
+            "features": entitlement["features"],
+            "is_admin": entitlement["is_admin"],
+        }
+    )
+
+
+@api_view(["GET", "POST"])
+@authentication_classes([BasicAuthentication, SessionAuthentication])
+@permission_classes([IsAuthenticated])
+def favorites(request):
+    if request.method == "GET":
+        rows = _favorite_team_queryset().filter(user=request.user)
+        return Response(
+            {
+                "schema_version": 1,
+                "teams": [serialize_favorite_team(row) for row in rows],
+            }
+        )
+
+    if not isinstance(request.data, dict) or request.data.get("type") != "team":
+        return Response(
+            {
+                "error": {
+                    "code": "invalid_favorite",
+                    "message": "type must be team",
+                }
+            },
+            status=400,
+        )
+
+    team_id = request.data.get("id")
+    if isinstance(team_id, bool):
+        team_id = None
+    try:
+        team_id = int(team_id)
+    except (TypeError, ValueError):
+        team_id = None
+
+    team = Team.objects.filter(pk=team_id).first() if team_id else None
+    if team is None:
+        return Response(
+            {
+                "error": {
+                    "code": "team_not_found",
+                    "message": "team not found",
+                }
+            },
+            status=404,
+        )
+
+    favorite, created = UserFavoriteTeam.objects.get_or_create(
+        user=request.user,
+        team=team,
+    )
+    favorite = _favorite_team_queryset().get(pk=favorite.pk)
+    return Response(
+        {
+            "schema_version": 1,
+            "favorite": serialize_favorite_team(favorite),
+        },
+        status=201 if created else 200,
+    )
+
+
+@api_view(["DELETE"])
+@authentication_classes([BasicAuthentication, SessionAuthentication])
+@permission_classes([IsAuthenticated])
+def favorite_detail(request, favorite_id):
+    favorite = UserFavoriteTeam.objects.filter(
+        pk=favorite_id,
+        user=request.user,
+    ).first()
+    if favorite is None:
+        return Response(
+            {
+                "error": {
+                    "code": "favorite_not_found",
+                    "message": "favorite not found",
+                }
+            },
+            status=404,
+        )
+
+    favorite.delete()
+    return Response(status=204)
 
 
 @api_view(["GET"])
