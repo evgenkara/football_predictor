@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from football.models import (
     ExternalTeamId,
@@ -32,20 +33,20 @@ FINISHED_API_STATUSES = {
 
 STAT_METRICS = (
     ("Expected Goals", "xG"),
-    ("Ball Possession", "Владение"),
-    ("Total Shots", "Удары"),
-    ("Shots on Goal", "Удары в створ"),
-    ("Shots off Goal", "Удары мимо"),
-    ("Blocked Shots", "Заблокированные удары"),
-    ("Corner Kicks", "Угловые"),
-    ("Offsides", "Офсайды"),
-    ("Fouls", "Фолы"),
-    ("Yellow Cards", "Жёлтые карточки"),
-    ("Red Cards", "Красные карточки"),
-    ("Goalkeeper Saves", "Сейвы"),
-    ("Total passes", "Передачи"),
-    ("Passes accurate", "Точные передачи"),
-    ("Passes %", "Точность передач"),
+    ("Ball Possession", _("Владение")),
+    ("Total Shots", _("Удары")),
+    ("Shots on Goal", _("Удары в створ")),
+    ("Shots off Goal", _("Удары мимо")),
+    ("Blocked Shots", _("Заблокированные удары")),
+    ("Corner Kicks", _("Угловые")),
+    ("Offsides", _("Офсайды")),
+    ("Fouls", _("Фолы")),
+    ("Yellow Cards", _("Жёлтые карточки")),
+    ("Red Cards", _("Красные карточки")),
+    ("Goalkeeper Saves", _("Сейвы")),
+    ("Total passes", _("Передачи")),
+    ("Passes accurate", _("Точные передачи")),
+    ("Passes %", _("Точность передач")),
 )
 
 
@@ -452,97 +453,97 @@ NORMALIZED_STAT_METRICS = (
         "number",
     ),
     (
-        "Владение",
+        _("Владение"),
         "home_possession",
         "away_possession",
         "percent",
     ),
     (
-        "Удары",
+        _("Удары"),
         "home_shots",
         "away_shots",
         "number",
     ),
     (
-        "Удары в створ",
+        _("Удары в створ"),
         "home_shots_on_goal",
         "away_shots_on_goal",
         "number",
     ),
     (
-        "Удары мимо",
+        _("Удары мимо"),
         "home_shots_off_goal",
         "away_shots_off_goal",
         "number",
     ),
     (
-        "Заблокированные удары",
+        _("Заблокированные удары"),
         "home_blocked_shots",
         "away_blocked_shots",
         "number",
     ),
     (
-        "Удары из штрафной",
+        _("Удары из штрафной"),
         "home_shots_inside_box",
         "away_shots_inside_box",
         "number",
     ),
     (
-        "Удары из-за штрафной",
+        _("Удары из-за штрафной"),
         "home_shots_outside_box",
         "away_shots_outside_box",
         "number",
     ),
     (
-        "Угловые",
+        _("Угловые"),
         "home_corners",
         "away_corners",
         "number",
     ),
     (
-        "Офсайды",
+        _("Офсайды"),
         "home_offsides",
         "away_offsides",
         "number",
     ),
     (
-        "Фолы",
+        _("Фолы"),
         "home_fouls",
         "away_fouls",
         "number",
     ),
     (
-        "Жёлтые карточки",
+        _("Жёлтые карточки"),
         "home_yellow_cards",
         "away_yellow_cards",
         "number",
     ),
     (
-        "Красные карточки",
+        _("Красные карточки"),
         "home_red_cards",
         "away_red_cards",
         "number",
     ),
     (
-        "Сейвы",
+        _("Сейвы"),
         "home_goalkeeper_saves",
         "away_goalkeeper_saves",
         "number",
     ),
     (
-        "Передачи",
+        _("Передачи"),
         "home_passes",
         "away_passes",
         "number",
     ),
     (
-        "Точные передачи",
+        _("Точные передачи"),
         "home_passes_accurate",
         "away_passes_accurate",
         "number",
     ),
     (
-        "Точность передач",
+        _("Точность передач"),
         "home_passes_pct",
         "away_passes_pct",
         "percent",
@@ -1119,7 +1120,7 @@ def _status_text(
         or short in LIVE_API_STATUSES
     ):
         if short == "HT":
-            return "ПЕРЕРЫВ"
+            return _("ПЕРЕРЫВ")
 
         if elapsed is not None:
             return f"LIVE · {elapsed}′"
@@ -1130,22 +1131,22 @@ def _status_text(
         status == "finished"
         or short in FINISHED_API_STATUSES
     ):
-        return "ЗАВЕРШЁН"
+        return _("ЗАВЕРШЁН")
 
     if status == "postponed":
-        return "ПЕРЕНЕСЁН"
+        return _("ПЕРЕНЕСЁН")
 
     if status == "cancelled":
-        return "ОТМЕНЁН"
+        return _("ОТМЕНЁН")
 
     if status == "suspended":
-        return "ПРИОСТАНОВЛЕН"
+        return _("ПРИОСТАНОВЛЕН")
 
     if long_status:
         if short == "NS":
-            return "ДО НАЧАЛА"
+            return _("ДО НАЧАЛА")
 
-    return "ДО НАЧАЛА"
+    return _("ДО НАЧАЛА")
 
 
 def build_match_center(match):

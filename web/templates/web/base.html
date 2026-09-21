@@ -1,7 +1,10 @@
 {% load static magicscore seo %}
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+{% translate "Профиль" as profile_label %}
 {% magicscore_static_version as static_v %}
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{{ LANGUAGE_CODE|default:'ru' }}">
 <head>
     {% seo_meta as seo %}
     {% ga_measurement_id as ga_measurement_id %}
@@ -145,15 +148,15 @@
                 href="{% url 'web:home' %}"
                 class="active"
             >
-                Матчи
+                {% translate "Матчи" %}
             </a>
 
             <a href="#">
-                Прогнозы
+                {% translate "Прогнозы" %}
             </a>
 
             <a href="#">
-                Аналитика
+                {% translate "Аналитика" %}
             </a>
 
             <a
@@ -165,16 +168,60 @@
 
         </nav>
 
+        <form
+            class="language-switcher"
+            action="{% url 'set_language' %}"
+            method="post"
+            aria-label="{% translate 'Язык сайта' %}"
+        >
+            {% csrf_token %}
+            <input
+                type="hidden"
+                name="next"
+                value="{{ request.get_full_path }}"
+            >
+
+            <button
+                type="submit"
+                name="language"
+                value="ru"
+                class="language-switcher-option{% if LANGUAGE_CODE == 'ru' %} is-active{% endif %}"
+                aria-pressed="{% if LANGUAGE_CODE == 'ru' %}true{% else %}false{% endif %}"
+            >
+                RU
+            </button>
+
+            <button
+                type="submit"
+                name="language"
+                value="en"
+                class="language-switcher-option{% if LANGUAGE_CODE == 'en' %} is-active{% endif %}"
+                aria-pressed="{% if LANGUAGE_CODE == 'en' %}true{% else %}false{% endif %}"
+            >
+                EN
+            </button>
+
+            <button
+                type="submit"
+                name="language"
+                value="uk"
+                class="language-switcher-option{% if LANGUAGE_CODE == 'uk' %} is-active{% endif %}"
+                aria-pressed="{% if LANGUAGE_CODE == 'uk' %}true{% else %}false{% endif %}"
+            >
+                UA
+            </button>
+        </form>
+
         <a
             class="account-state"
             href="{% if request.user.is_authenticated %}{% url 'web:account' %}{% else %}{% url 'web:account-login' %}{% endif %}"
-            aria-label="Профиль Magicscore"
+            aria-label="{% translate 'Профиль Magicscore' %}"
         >
             {% if request.user.is_authenticated %}
                 <span class="account-state-dot" aria-hidden="true"></span>
-                <span>{{ request.user.get_username|default:"Профиль" }}</span>
+                <span>{{ request.user.get_username|default:profile_label }}</span>
             {% else %}
-                <span class="account-state-label">Гость</span>
+                <span class="account-state-label">{% translate "Гость" %}</span>
             {% endif %}
         </a>
 
@@ -183,13 +230,13 @@
             type="button"
             class="global-search-trigger"
             data-global-search-trigger
-            aria-label="Поиск"
+            aria-label="{% translate 'Поиск' %}"
         >
             <span class="global-search-trigger-icon">
                 ⌕
             </span>
             <span class="global-search-trigger-text">
-                Поиск
+                {% translate "Поиск" %}
             </span>
         </button>
 
@@ -200,6 +247,13 @@
     class="global-search-overlay"
     data-global-search
     data-endpoint="{% url 'web:search-api' %}"
+    data-language="{{ LANGUAGE_CODE }}"
+    data-i18n-teams="{% translate 'Команды' %}"
+    data-i18n-matches="{% translate 'Матчи' %}"
+    data-i18n-empty="{% translate 'Ничего не найдено' %}"
+    data-i18n-error="{% translate 'Ошибка поиска' %}"
+    data-i18n-min-chars="{% translate 'Введите минимум 2 символа' %}"
+    data-i18n-team="{% translate 'Команда' %}"
     hidden
 >
 
@@ -211,7 +265,7 @@
                 type="search"
                 class="global-search-input"
                 data-global-search-input
-                placeholder="Команда или матч…"
+                placeholder="{% translate 'Команда или матч…' %}"
                 autocomplete="off"
                 spellcheck="false"
             >
@@ -220,7 +274,7 @@
                 type="button"
                 class="global-search-close"
                 data-global-search-close
-                aria-label="Закрыть"
+                aria-label="{% translate 'Закрыть' %}"
             >
                 ×
             </button>
@@ -232,7 +286,7 @@
             data-global-search-results
         >
             <div class="global-search-empty">
-                Начните вводить название команды
+                {% translate "Начните вводить название команды" %}
             </div>
         </div>
 
@@ -259,21 +313,21 @@
         <span class="mobile-nav-icon">
             ⚽
         </span>
-        Матчи
+        {% translate "Матчи" %}
     </a>
 
     <span class="mobile-nav-item">
         <span class="mobile-nav-icon">
             ◉
         </span>
-        Лайв
+        {% translate "Лайв" %}
     </span>
 
     <span class="mobile-nav-item">
         <span class="mobile-nav-icon">
             ▥
         </span>
-        Аналитика
+        {% translate "Аналитика" %}
     </span>
 
     <a
@@ -283,7 +337,7 @@
         <span class="mobile-nav-icon">
             ♕
         </span>
-        Подписка
+        {% translate "Подписка" %}
     </a>
 
     <a
@@ -293,7 +347,7 @@
         <span class="mobile-nav-icon">
             ○
         </span>
-        Профиль
+        {% translate "Профиль" %}
     </a>
 
 </nav>
@@ -316,19 +370,16 @@
 >
     <div class="analytics-consent-copy">
         <strong>
-            Аналитика Magicscore
+            {% translate "Аналитика Magicscore" %}
         </strong>
 
         <p>
-            Аналитика помогает нам понимать,
-            как используется Magicscore.
-            Google Analytics загружается
-            только с вашего согласия.
+            {% blocktranslate trimmed %}Аналитика помогает нам понимать, как используется Magicscore. Google Analytics загружается только с вашего согласия.{% endblocktranslate %}
         </p>
 
         <p class="analytics-consent-legal">
             <a href="{% url 'web:privacy-policy' %}">
-                Конфиденциальность
+                {% translate "Конфиденциальность" %}
             </a>
             ·
             <a href="{% url 'web:cookie-policy' %}">
@@ -344,7 +395,7 @@
             class="analytics-consent-button primary"
             data-analytics-accept
         >
-            Разрешить аналитику
+            {% translate "Разрешить аналитику" %}
         </button>
 
         <button
@@ -352,7 +403,7 @@
             class="analytics-consent-button secondary"
             data-analytics-deny
         >
-            Только необходимые
+            {% translate "Только необходимые" %}
         </button>
 
     </div>

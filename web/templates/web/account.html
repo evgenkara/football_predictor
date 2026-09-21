@@ -1,7 +1,7 @@
 {% extends "web/base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Профиль — Magicscore{% endblock %}
+{% block title %}{% translate "Профиль — Magicscore" %}{% endblock %}
 
 {% block extra_css %}
 <link
@@ -33,7 +33,7 @@
                         </p>
                     {% else %}
                         <p>
-                            Ваш персональный Football Intelligence центр
+                            {% translate "Ваш персональный Football Intelligence центр" %}
                         </p>
                     {% endif %}
                 </div>
@@ -55,13 +55,13 @@
         <div class="account-plan-status">
 
             <div>
-                <small>ТЕКУЩИЙ СТАТУС</small>
+                <small>{% translate "ТЕКУЩИЙ СТАТУС" %}</small>
                 <strong>{{ status_label }}</strong>
             </div>
 
             {% if entitlement.is_trial and entitlement.trial_ends_at %}
                 <div>
-                    <small>PLUS TRIAL ДО</small>
+                    <small>{% translate "PLUS TRIAL ДО" %}</small>
                     <strong>
                         {{ entitlement.trial_ends_at|date:"d.m.Y" }}
                     </strong>
@@ -70,7 +70,7 @@
 
             {% if entitlement.renews_at %}
                 <div>
-                    <small>СЛЕДУЮЩИЙ ПЕРИОД</small>
+                    <small>{% translate "СЛЕДУЮЩИЙ ПЕРИОД" %}</small>
                     <strong>
                         {{ entitlement.renews_at|date:"d.m.Y" }}
                     </strong>
@@ -81,9 +81,9 @@
                 <small>TELEGRAM</small>
                 <strong>
                     {% if telegram_linked %}
-                        Подключён
+                        {% translate "Подключён" %}
                     {% else %}
-                        Не подключён
+                        {% translate "Не подключён" %}
                     {% endif %}
                 </strong>
             </div>
@@ -97,11 +97,11 @@
                     href="#plans"
                     class="account-primary-button"
                 >
-                    Смотреть PREMIUM
+                    {% translate "Смотреть PREMIUM" %}
                 </a>
             {% else %}
                 <span class="account-pro-active">
-                    ✓ Максимальный доступ активен
+                    ✓ {% translate "Максимальный доступ активен" %}
                 </span>
             {% endif %}
 
@@ -115,7 +115,7 @@
                     type="submit"
                     class="account-secondary-button"
                 >
-                    Выйти
+                    {% translate "Выйти" %}
                 </button>
             </form>
 
@@ -135,12 +135,11 @@
                     PREMIUM ACCESS
                 </p>
 
-                <h2>Выберите уровень Magicscore</h2>
+                <h2>{% translate "Выберите уровень Magicscore" %}</h2>
             </div>
 
             <p>
-                Один тариф действует для продуктового аккаунта
-                Magicscore во всех клиентах.
+                {% translate "Один тариф действует для продуктового аккаунта Magicscore во всех клиентах." %}
             </p>
         </div>
 
@@ -156,7 +155,7 @@
 
                     {% if plan.is_current %}
                         <span class="account-current-label">
-                            ТЕКУЩИЙ ПЛАН
+                            {% translate "ТЕКУЩИЙ ПЛАН" %}
                         </span>
                     {% endif %}
 
@@ -176,7 +175,7 @@
 
                     {% if plan.is_current %}
                         <span class="account-plan-action is-current">
-                            Активен
+                            {% translate "Активен" %}
                         </span>
                     {% elif plan.key == "pro" %}
                         <span class="account-plan-action">
@@ -202,13 +201,10 @@
             <span>♕</span>
 
             <div>
-                <strong>
-                    Один аккаунт Magicscore
-                </strong>
+                <strong>{% translate "Один аккаунт Magicscore" %}</strong>
 
                 <p>
-                    Ваш тариф и доступ будут синхронизированы
-                    между Web, Telegram и мобильным приложением.
+                    {% translate "Ваш тариф и доступ будут синхронизированы между Web, Telegram и мобильным приложением." %}
                 </p>
             </div>
         </div>
@@ -227,12 +223,11 @@
                     YOUR FOOTBALL
                 </p>
 
-                <h2>Избранные команды</h2>
+                <h2>{% translate "Избранные команды" %}</h2>
             </div>
 
             <p>
-                Избранные команды получают приоритет
-                на главной странице.
+                {% translate "Избранные команды получают приоритет на главной странице." %}
             </p>
         </div>
 
@@ -258,7 +253,7 @@
                                 </strong>
 
                                 <small>
-                                    Избранная команда
+                                    {% translate "Избранная команда" %}
                                 </small>
                             </span>
                         </a>
@@ -272,9 +267,9 @@
                             <button
                                 type="submit"
                                 class="account-remove-favorite"
-                                aria-label="Удалить {{ favorite.team.name }} из избранного"
+                                aria-label="{% blocktranslate with team=favorite.team.name %}Удалить {{ team }} из избранного{% endblocktranslate %}"
                             >
-                                Удалить
+                                {% translate "Удалить" %}
                             </button>
                         </form>
 
@@ -292,12 +287,11 @@
 
                 <div>
                     <strong>
-                        Пока нет избранных команд
+                        {% translate "Пока нет избранных команд" %}
                     </strong>
 
                     <p>
-                        Добавленные команды будут появляться здесь
-                        и получать приоритет в списке матчей.
+                        {% translate "Добавленные команды будут появляться здесь и получать приоритет в списке матчей." %}
                     </p>
                 </div>
 

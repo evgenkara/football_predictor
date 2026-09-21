@@ -1,21 +1,22 @@
+{% load i18n %}
 <article class="mc2-lineup">
     <div class="mc2-lineup-head">
         <strong>{{ lineup.team|default:team_name }}</strong>
         {% if lineup.formation %}<span>{{ lineup.formation }}</span>{% endif %}
     </div>
     {% if lineup %}
-        {% if lineup.coach %}<p class="mc2-coach">Тренер <strong>{{ lineup.coach }}</strong></p>{% endif %}
-        <h3>Стартовый состав</h3>
+        {% if lineup.coach %}<p class="mc2-coach">{% translate "Тренер" %} <strong>{{ lineup.coach }}</strong></p>{% endif %}
+        <h3>{% translate "Стартовый состав" %}</h3>
         {% for player in lineup.start %}
             <div class="mc2-player"><span>{{ player.number|default:"—" }}</span><strong>{{ player.name }}</strong><small>{{ player.pos }}</small></div>
         {% empty %}
-            <p class="mc2-mini-empty">Не опубликован</p>
+            <p class="mc2-mini-empty">{% translate "Не опубликован" %}</p>
         {% endfor %}
         {% if lineup.subs %}
-            <h3>Запасные</h3>
+            <h3>{% translate "Запасные" %}</h3>
             {% for player in lineup.subs %}<div class="mc2-player is-sub"><span>{{ player.number|default:"—" }}</span><strong>{{ player.name }}</strong><small>{{ player.pos }}</small></div>{% endfor %}
         {% endif %}
     {% else %}
-        <p class="mc2-mini-empty">Состав не опубликован</p>
+        <p class="mc2-mini-empty">{% translate "Состав не опубликован" %}</p>
     {% endif %}
 </article>

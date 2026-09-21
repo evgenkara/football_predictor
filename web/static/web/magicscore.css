@@ -8663,3 +8663,65 @@ tr.is-match-team:hover td {
         display: none;
     }
 }
+
+
+/* ==========================================================
+   MAGICSCORE LANGUAGE SWITCHER
+   ========================================================== */
+
+.language-switcher {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    margin-left: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.language-switcher-option {
+    appearance: none;
+    border: 0;
+    min-width: 30px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    opacity: 0.55;
+    transition:
+        opacity 0.15s ease,
+        background 0.15s ease,
+        color 0.15s ease;
+}
+
+.language-switcher-option:hover {
+    opacity: 0.9;
+}
+
+.language-switcher-option.is-active {
+    background: var(--accent, #c9ff33);
+    color: #080a0b;
+    opacity: 1;
+}
+
+@media (max-width: 760px) {
+    .language-switcher {
+        gap: 1px;
+        padding: 2px;
+        margin-left: auto;
+    }
+
+    .language-switcher-option {
+        min-width: 26px;
+        padding: 5px 5px;
+        font-size: 9px;
+    }
+}

@@ -10,6 +10,16 @@ from football.models import (
 )
 
 from web.services.media import team_logo_url
+from web.services.tournaments import tournament_presentation
+
+
+def _tournament_display(tournament):
+    if tournament is None:
+        return ""
+
+    return tournament_presentation(
+        tournament
+    ).title
 
 
 def team_slug(team):
@@ -111,13 +121,8 @@ def _match_row(match, team, logos):
         else:
             result = "D"
 
-    tournament_name = (
-        getattr(
-            match.tournament,
-            "name",
-            None,
-        )
-        or str(match.tournament)
+    tournament_name = _tournament_display(
+        match.tournament
     )
 
     return {
@@ -244,15 +249,8 @@ def build_team_center(team):
     current_tournament = None
 
     if reference_match:
-        current_tournament = (
-            getattr(
-                reference_match.tournament,
-                "name",
-                None,
-            )
-            or str(
-                reference_match.tournament
-            )
+        current_tournament = _tournament_display(
+            reference_match.tournament
         )
 
     return {

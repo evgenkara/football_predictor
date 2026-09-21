@@ -8,6 +8,7 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
 
 
 register = template.Library()
@@ -19,7 +20,7 @@ DEFAULT_TITLE = (
     "Magicscore — Football Intelligence"
 )
 
-DEFAULT_DESCRIPTION = (
+DEFAULT_DESCRIPTION = _(
     "Футбольные матчи, прогнозы, вероятности исходов, "
     "статистика и аналитика Magicscore."
 )
@@ -126,11 +127,11 @@ def seo_meta(context):
     og_type = "website"
 
     if route_name == "home":
-        title = (
+        title = _(
             "Футбол сегодня: матчи, прогнозы "
             "и вероятности | Magicscore"
         )
-        description = (
+        description = _(
             "Матчи на сегодня, результаты, "
             "вероятности 1X2 и футбольная "
             "аналитика Magicscore."
@@ -143,17 +144,23 @@ def seo_meta(context):
             home = match.home_team.name
             away = match.away_team.name
 
-            title = (
-                f"{home} — {away}: прогноз, "
+            title = _(
+                "%(home)s — %(away)s: прогноз, "
                 "вероятности и статистика | Magicscore"
-            )
+            ) % {
+                "home": home,
+                "away": away,
+            }
 
-            description = (
-                f"{home} — {away}. "
+            description = _(
+                "%(home)s — %(away)s. "
                 "Вероятности исходов, статистика, "
                 "форма команд и аналитика матча "
                 "Magicscore."
-            )
+            ) % {
+                "home": home,
+                "away": away,
+            }
 
             og_type = "article"
 
@@ -161,54 +168,58 @@ def seo_meta(context):
         team = context.get("team")
 
         if team is not None:
-            title = (
-                f"{team.name}: матчи, результаты "
+            title = _(
+                "%(team)s: матчи, результаты "
                 "и статистика | Magicscore"
-            )
+            ) % {
+                "team": team.name,
+            }
 
-            description = (
-                f"{team.name}: ближайшие матчи, "
+            description = _(
+                "%(team)s: ближайшие матчи, "
                 "результаты и футбольная аналитика "
                 "Magicscore."
-            )
+            ) % {
+                "team": team.name,
+            }
 
     elif route_name == "privacy-policy":
-        title = (
+        title = _(
             "Политика конфиденциальности "
             "| Magicscore"
         )
-        description = (
+        description = _(
             "Политика конфиденциальности "
             "футбольной платформы Magicscore."
         )
 
     elif route_name == "cookie-policy":
-        title = (
+        title = _(
             "Политика Cookies | Magicscore"
         )
-        description = (
+        description = _(
             "Информация об использовании "
             "Cookies и Google Analytics "
             "на Magicscore."
         )
 
     elif route_name == "account-login":
-        title = "Вход | Magicscore"
-        description = (
+        title = _("Вход | Magicscore")
+        description = _(
             "Вход в аккаунт Magicscore."
         )
         robots = "noindex,nofollow"
 
     elif route_name == "account-register":
-        title = "Регистрация | Magicscore"
-        description = (
+        title = _("Регистрация | Magicscore")
+        description = _(
             "Создание аккаунта Magicscore."
         )
         robots = "noindex,nofollow"
 
     elif route_name == "account":
-        title = "Профиль | Magicscore"
-        description = (
+        title = _("Профиль | Magicscore")
+        description = _(
             "Управление аккаунтом Magicscore."
         )
         robots = "noindex,nofollow"

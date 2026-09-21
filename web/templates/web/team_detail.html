@@ -1,4 +1,5 @@
 {% extends "web/base.html" %}
+{% load i18n %}
 
 {% block title %}
 {{ team.name }} — MagicScore
@@ -83,7 +84,7 @@
                 {% endif %}
             "
         >
-            Последние
+            {% translate "Последние" %}
         </a>
 
         <a
@@ -95,7 +96,7 @@
                 {% endif %}
             "
         >
-            Предстоящие
+            {% translate "Предстоящие" %}
         </a>
 
         <span
@@ -103,9 +104,9 @@
                 team-center-tab
                 is-disabled
             "
-            title="После нормализации данных игроков"
+            title="{% translate 'После нормализации данных игроков' %}"
         >
-            Состав
+            {% translate "Состав" %}
         </span>
 
     </nav>
@@ -116,7 +117,7 @@
         {% if active_tab == "recent" %}
 
             <div class="team-center-panel-head">
-                Последние матчи
+                {% translate "Последние матчи" %}
             </div>
 
             <div class="team-match-list">
@@ -247,7 +248,7 @@
                     </a>{% empty %}
 
                     <div class="team-center-empty">
-                        Нет завершённых матчей.
+                        {% translate "Нет завершённых матчей." %}
                     </div>
 
                 {% endfor %}
@@ -257,7 +258,7 @@
         {% else %}
 
             <div class="team-center-panel-head">
-                Предстоящие матчи
+                {% translate "Предстоящие матчи" %}
             </div>
 
             <div class="team-match-list">
@@ -373,7 +374,7 @@
                     </a>{% empty %}
 
                     <div class="team-center-empty">
-                        Пока нет предстоящих матчей.
+                        {% translate "Пока нет предстоящих матчей." %}
                     </div>
 
                 {% endfor %}

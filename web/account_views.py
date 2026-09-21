@@ -9,6 +9,7 @@ from django import forms
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from django.utils.translation import gettext_lazy as _
 
 from api.models import UserFavoriteTeam
 from predictions.services.product_entitlements import (
@@ -41,33 +42,33 @@ class ProductRegistrationForm(UserCreationForm):
 PLAN_PRESENTATION = {
     FREE: {
         "name": "FREE",
-        "tagline": "Футбол каждый день",
+        "tagline": _("Футбол каждый день"),
         "features": (
-            "Расписание и результаты",
-            "Базовые прогнозы",
+            _("Расписание и результаты"),
+            _("Базовые прогнозы"),
             "Official Picks",
-            "Страницы матчей",
+            _("Страницы матчей"),
         ),
     },
     PLUS: {
         "name": "PLUS",
-        "tagline": "Больше сильных сигналов",
+        "tagline": _("Больше сильных сигналов"),
         "features": (
-            "Всё из FREE",
-            "High-confidence прогнозы",
-            "Мгновенные уведомления",
-            "Расширенная страница матча",
+            _("Всё из FREE"),
+            _("High-confidence прогнозы"),
+            _("Мгновенные уведомления"),
+            _("Расширенная страница матча"),
         ),
     },
     PRO: {
         "name": "PRO",
-        "tagline": "Полный Magicscore Intelligence",
+        "tagline": _("Полный Magicscore Intelligence"),
         "features": (
-            "Всё из PLUS",
-            "Totals и BTTS",
-            "Market odds и Market edge",
+            _("Всё из PLUS"),
+            _("Totals и BTTS"),
+            _("Market odds и Market edge"),
             "Value signals",
-            "Полный PRO Match Center",
+            _("Полный PRO Match Center"),
         ),
     },
 }
@@ -75,13 +76,13 @@ PLAN_PRESENTATION = {
 
 def _status_label(entitlement):
     return {
-        "admin": "Полный доступ",
-        "trial": "Пробный период",
-        "active": "Активен",
-        "free": "Бесплатный план",
-        "expired": "Срок действия истёк",
-        "canceled": "Отменён",
-        "cancelled": "Отменён",
+        "admin": _("Полный доступ"),
+        "trial": _("Пробный период"),
+        "active": _("Активен"),
+        "free": _("Бесплатный план"),
+        "expired": _("Срок действия истёк"),
+        "canceled": _("Отменён"),
+        "cancelled": _("Отменён"),
     }.get(
         entitlement.subscription_status,
         entitlement.subscription_status.replace("_", " ").title(),

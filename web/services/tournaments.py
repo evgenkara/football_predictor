@@ -1,32 +1,39 @@
 from dataclasses import dataclass
 
+from web.services.localization import (
+    country_name,
+    europe_name,
+    favorite_name,
+)
+
+
 
 # Canonical product favourites are identified by provider ID,
 # never by a possibly ambiguous tournament name.
 FAVORITE_API_FOOTBALL = {
     "39": {
-        "region": "Англия",
-        "name": "Премьер-лига",
+        "country": "England",
+        "name": "Premier League",
     },
     "140": {
-        "region": "Испания",
-        "name": "Ла Лига",
+        "country": "Spain",
+        "name": "La Liga",
     },
     "135": {
-        "region": "Италия",
-        "name": "Серия A",
+        "country": "Italy",
+        "name": "Serie A",
     },
     "78": {
-        "region": "Германия",
-        "name": "Бундеслига",
+        "country": "Germany",
+        "name": "Bundesliga",
     },
     "61": {
-        "region": "Франция",
-        "name": "Лига 1",
+        "country": "France",
+        "name": "Ligue 1",
     },
     "333": {
-        "region": "Украина",
-        "name": "Премьер-лига",
+        "country": "Ukraine",
+        "name": "Premier League",
     },
 }
 
@@ -76,46 +83,6 @@ def league_priority(name, country):
 
     return len(LEAGUE_PRIORITIES)
 
-
-COUNTRY_RU = {
-    "England": "Англия",
-    "Spain": "Испания",
-    "Italy": "Италия",
-    "Germany": "Германия",
-    "France": "Франция",
-    "Ukraine": "Украина",
-    "Portugal": "Португалия",
-    "Netherlands": "Нидерланды",
-    "Belgium": "Бельгия",
-    "Scotland": "Шотландия",
-    "Turkey": "Турция",
-    "Greece": "Греция",
-    "Austria": "Австрия",
-    "Switzerland": "Швейцария",
-    "Poland": "Польша",
-    "Czech-Republic": "Чехия",
-    "Czech Republic": "Чехия",
-    "Croatia": "Хорватия",
-    "Serbia": "Сербия",
-    "Denmark": "Дания",
-    "Norway": "Норвегия",
-    "Sweden": "Швеция",
-    "Finland": "Финляндия",
-    "Romania": "Румыния",
-    "Bulgaria": "Болгария",
-    "Hungary": "Венгрия",
-    "Slovakia": "Словакия",
-    "Slovenia": "Словения",
-    "Brazil": "Бразилия",
-    "Argentina": "Аргентина",
-    "USA": "США",
-    "United States": "США",
-    "Mexico": "Мексика",
-    "Japan": "Япония",
-    "China": "Китай",
-    "Australia": "Австралия",
-    "World": "Мир",
-}
 
 
 @dataclass(frozen=True)
@@ -175,22 +142,26 @@ def tournament_presentation(
     flag_url = api_data.get("flag")
 
     if favorite_meta:
-        region = favorite_meta["region"]
-        name = favorite_meta["name"]
+        region = country_name(
+            favorite_meta["country"]
+        )
+        name = favorite_name(
+            api_id,
+            favorite_meta["name"],
+        )
 
     else:
         source_country = api_data.get("country")
 
         if source_country:
-            region = COUNTRY_RU.get(
-                source_country,
-                source_country,
+            region = country_name(
+                source_country
             )
         else:
             region = (
                 _sofascore_region(tournament)
                 or tournament.country_code
-                or "Мир"
+                or country_name("World")
             )
 
         name = tournament.name
@@ -200,7 +171,7 @@ def tournament_presentation(
         lowered = name.lower()
 
         if (
-            region == "Мир"
+            region == country_name("World")
             and (
                 "uefa" in lowered
                 or "champions league" in lowered
@@ -208,7 +179,7 @@ def tournament_presentation(
                 or "conference league" in lowered
             )
         ):
-            region = "Европа"
+            region = europe_name()
 
     title = f"{region} — {name}"
 

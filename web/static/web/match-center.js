@@ -4,6 +4,15 @@
     const LIVE_INTERVAL = 15000;
     const NON_LIVE_INTERVAL = 30000;
 
+    function getPage() {
+        return document.querySelector(".mc-page");
+    }
+
+    function getText(key, fallback) {
+        const page = getPage();
+        return page?.dataset?.[key] || fallback;
+    }
+
     function initSectionNavigation() {
         const links = Array.from(document.querySelectorAll(".mc2-nav a[href^='#']"));
         const sections = links
@@ -57,7 +66,10 @@
             numbers[1].textContent = data.away_score;
         }
         score.classList.toggle("is-live", Boolean(data.is_live));
-        score.setAttribute("aria-label", `Счёт ${data.home_score} : ${data.away_score}`);
+        score.setAttribute(
+            "aria-label",
+            `${getText("i18nScore", "Score")} ${data.home_score} : ${data.away_score}`
+        );
     }
 
     function updateStatus(data) {
@@ -93,11 +105,16 @@
         const copy = document.createElement("div");
         copy.className = "mc2-event-copy mc-event-copy";
         const title = document.createElement("strong");
-        title.textContent = event.player || event.team || "Событие";
+        title.textContent =
+            event.player ||
+            event.team ||
+            getText("i18nEvent", "Event");
         const description = document.createElement("span");
         const detail = [
             event.detail,
-            event.assist ? `ассист: ${event.assist}` : "",
+            event.assist
+                ? `${getText("i18nAssist", "assist")}: ${event.assist}`
+                : "",
             event.comments,
         ].filter(Boolean).join(" · ");
         description.textContent = detail;
@@ -143,15 +160,21 @@
             return;
         }
         const date = new Date(data.last_updated);
-        element.textContent = "Обновлено " + date.toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-        });
+        const page = getPage();
+        const locale = page?.dataset?.language || undefined;
+
+        element.textContent =
+            getText("i18nUpdated", "Updated") +
+            " " +
+            date.toLocaleTimeString(locale, {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+            });
     }
 
     function initPolling() {
-        const page = document.querySelector(".mc-page");
+        const page = getPage();
         const endpoint = page?.dataset.mcLiveEndpoint;
         if (!endpoint) {
             return;

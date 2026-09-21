@@ -24,6 +24,11 @@
     );
 
     const endpoint = overlay.dataset.endpoint;
+    const language = overlay.dataset.language || undefined;
+
+    function i18n(key, fallback) {
+        return overlay.dataset[key] || fallback;
+    }
 
     let timer = null;
     let controller = null;
@@ -92,7 +97,7 @@
 
                     <small>
                         ${escapeHtml(
-                            team.country || "TEAM"
+                            team.country || i18n("i18nTeam", "Team")
                         )}
                     </small>
                 </div>
@@ -125,7 +130,7 @@
                     <small>
                         ${escapeHtml(match.tournament)}
                         ·
-                        ${kickoff.toLocaleDateString()}
+                        ${kickoff.toLocaleDateString(language)}
                     </small>
                 </div>
             </a>
@@ -139,7 +144,7 @@
         if (data.teams.length) {
             parts.push(`
                 <div class="global-search-group-title">
-                    Команды
+                    ${escapeHtml(i18n("i18nTeams", "Teams"))}
                 </div>
             `);
 
@@ -153,7 +158,7 @@
         if (data.matches.length) {
             parts.push(`
                 <div class="global-search-group-title">
-                    Матчи
+                    ${escapeHtml(i18n("i18nMatches", "Matches"))}
                 </div>
             `);
 
@@ -167,7 +172,7 @@
         if (!parts.length) {
             parts.push(`
                 <div class="global-search-empty">
-                    Ничего не найдено
+                    ${escapeHtml(i18n("i18nEmpty", "Nothing found"))}
                 </div>
             `);
         }
@@ -223,7 +228,7 @@
             ) {
                 results.innerHTML = `
                     <div class="global-search-empty">
-                        Ошибка поиска
+                        ${escapeHtml(i18n("i18nError", "Search error"))}
                     </div>
                 `;
             }
@@ -241,7 +246,7 @@
             if (query.length < 2) {
                 results.innerHTML = `
                     <div class="global-search-empty">
-                        Введите минимум 2 символа
+                        ${escapeHtml(i18n("i18nMinChars", "Enter at least 2 characters"))}
                     </div>
                 `;
                 return;

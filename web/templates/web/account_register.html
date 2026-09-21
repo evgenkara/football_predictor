@@ -1,7 +1,7 @@
 {% extends "web/base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Регистрация — Magicscore{% endblock %}
+{% block title %}{% translate "Регистрация — Magicscore" %}{% endblock %}
 
 {% block extra_css %}
 <link
@@ -20,7 +20,7 @@
         </h1>
 
         <p class="account-login-copy">
-            Создайте единый аккаунт для Web и будущего приложения Magicscore.
+            {% translate "Создайте единый аккаунт для Web и будущего приложения Magicscore." %}
         </p>
 
         <form
@@ -31,12 +31,12 @@
 
             {% if form.errors %}
                 <div class="account-form-error">
-                    Проверьте введённые данные.
+                    {% translate "Проверьте введённые данные." %}
                 </div>
             {% endif %}
 
             <label>
-                <span>Логин</span>
+                <span>{% translate "Логин" %}</span>
 
                 <input
                     type="text"
@@ -66,7 +66,7 @@
             </label>
 
             <label>
-                <span>Пароль</span>
+                <span>{% translate "Пароль" %}</span>
 
                 <input
                     type="password"
@@ -83,7 +83,7 @@
             </label>
 
             <label>
-                <span>Повторите пароль</span>
+                <span>{% translate "Повторите пароль" %}</span>
 
                 <input
                     type="password"
@@ -103,16 +103,16 @@
                 type="submit"
                 class="account-primary-button"
             >
-                Создать аккаунт
+                {% translate "Создать аккаунт" %}
             </button>
 
         </form>
 
         <div class="account-auth-switch">
-            <span>Уже есть аккаунт?</span>
+            <span>{% translate "Уже есть аккаунт?" %}</span>
 
             <a href="{% url 'web:account-login' %}">
-                Войти
+                {% translate "Войти" %}
             </a>
         </div>
 

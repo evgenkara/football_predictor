@@ -28,7 +28,7 @@ from predictions.models import (
 )
 
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 MODEL_VERSION = "magicscore_1x2_v0.9.1"
 SNAPSHOT_LABEL = "PROSPECTIVE"
 
@@ -78,7 +78,7 @@ MODEL_ORDER = (
 )
 
 EXCLUDED_FIELDS = {
-    "football.Tournament": {"raw_data"},
+    "football.Tournament": set(),
     "football.Team": {"raw_data"},
     "football.ExternalTournamentId": set(),
     "football.ExternalTeamId": set(),

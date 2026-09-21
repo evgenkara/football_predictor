@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load static %}
+{% load static i18n %}
 
 {% block extra_css %}
 <link
@@ -17,57 +17,46 @@
     </div>
 
     <h1>
-        Политика Cookies
+        {% blocktranslate trimmed %}Политика Cookies{% endblocktranslate %}
     </h1>
 
     <p class="legal-updated">
-        Последнее обновление:
-        21 сентября 2026 года
+        {% blocktranslate trimmed %}Последнее обновление:{% endblocktranslate %}
+        {% blocktranslate trimmed %}21 сентября 2026 года{% endblocktranslate %}
     </p>
 
     <div class="legal-card">
 
-        <h2>1. Необходимые Cookies</h2>
+        <h2>{% blocktranslate trimmed %}1. Необходимые Cookies{% endblocktranslate %}</h2>
 
         <p>
-            Magicscore использует технические
-            Cookies, необходимые для работы
-            аккаунтов, безопасности и защиты
-            форм.
+            {% blocktranslate trimmed %}Magicscore использует технические Cookies, необходимые для работы аккаунтов, безопасности и защиты форм.{% endblocktranslate %}
         </p>
 
         <p>
-            В зависимости от конфигурации это
-            могут быть, например, Django session
-            и CSRF Cookies.
+            {% blocktranslate trimmed %}В зависимости от конфигурации это могут быть, например, Django session и CSRF Cookies.{% endblocktranslate %}
         </p>
 
 
-        <h2>2. Аналитика</h2>
+        <h2>{% blocktranslate trimmed %}2. Аналитика{% endblocktranslate %}</h2>
 
         <p>
-            Google Analytics используется
-            через Google Consent Mode.
+            {% blocktranslate trimmed %}Google Analytics используется через Google Consent Mode.{% endblocktranslate %}
         </p>
 
         <p>
-            До получения разрешения
-            аналитическое хранилище находится
-            в состоянии denied.
+            {% blocktranslate trimmed %}До получения разрешения аналитическое хранилище находится в состоянии denied.{% endblocktranslate %}
         </p>
 
         <p>
-            После согласия оно переключается
-            в состояние granted.
+            {% blocktranslate trimmed %}После согласия оно переключается в состояние granted.{% endblocktranslate %}
         </p>
 
 
-        <h2>3. Сохранение выбора</h2>
+        <h2>{% blocktranslate trimmed %}3. Сохранение выбора{% endblocktranslate %}</h2>
 
         <p>
-            Решение пользователя о разрешении
-            аналитики сохраняется локально
-            в браузере под ключом:
+            {% blocktranslate trimmed %}Решение пользователя о разрешении аналитики сохраняется локально в браузере под ключом:{% endblocktranslate %}
         </p>
 
         <code>
@@ -75,39 +64,30 @@
         </code>
 
 
-        <h2>4. Изменение решения</h2>
+        <h2>{% blocktranslate trimmed %}4. Изменение решения{% endblocktranslate %}</h2>
 
         <p>
-            После выбора на сайте появляется
-            кнопка Cookies. Через неё можно
-            снова открыть настройки и изменить
-            решение.
+            {% blocktranslate trimmed %}После выбора на сайте появляется кнопка Cookies. Через неё можно снова открыть настройки и изменить решение.{% endblocktranslate %}
         </p>
 
         <p>
-            Также пользователь может удалить
-            Cookies и данные сайта средствами
-            браузера.
+            {% blocktranslate trimmed %}Также пользователь может удалить Cookies и данные сайта средствами браузера.{% endblocktranslate %}
         </p>
 
 
-        <h2>5. Рекламное отслеживание</h2>
+        <h2>{% blocktranslate trimmed %}5. Рекламное отслеживание{% endblocktranslate %}</h2>
 
         <p>
-            Magicscore не включает
-            персонализированные рекламные
-            сигналы Google через текущую
-            конфигурацию аналитики.
+            {% blocktranslate trimmed %}Magicscore не включает персонализированные рекламные сигналы Google через текущую конфигурацию аналитики.{% endblocktranslate %}
         </p>
 
 
-        <h2>6. Дополнительная информация</h2>
+        <h2>{% blocktranslate trimmed %}6. Дополнительная информация{% endblocktranslate %}</h2>
 
         <p>
-            Дополнительные сведения об обработке
-            данных доступны в
+            {% blocktranslate trimmed %}Дополнительные сведения об обработке данных доступны в{% endblocktranslate %}
             <a href="{% url 'web:privacy-policy' %}">
-                Политике конфиденциальности
+                {% blocktranslate trimmed %}Политике конфиденциальности{% endblocktranslate %}
             </a>.
         </p>
 

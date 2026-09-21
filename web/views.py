@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from api.models import UserFavoriteTeam
 from football.models import (
@@ -39,15 +40,15 @@ API_FOOTBALL = "api_football"
 
 
 OUTCOME_LABELS = {
-    "H": "П1",
+    "H": _("П1"),
     "D": "X",
-    "A": "П2",
+    "A": _("П2"),
 }
 
 OUTCOME_DESCRIPTIONS = {
-    "H": "Победа хозяев",
-    "D": "Ничья",
-    "A": "Победа гостей",
+    "H": _("Победа хозяев"),
+    "D": _("Ничья"),
+    "A": _("Победа гостей"),
 }
 
 
@@ -113,7 +114,7 @@ def _match_status_label(match):
     status = (match.status or "").strip().upper()
 
     if status == "HT":
-        return "ПЕРЕРЫВ"
+        return _("ПЕРЕРЫВ")
 
     if status in LIVE_STATUSES:
         elapsed = _api_football_elapsed(match)
@@ -124,16 +125,16 @@ def _match_status_label(match):
         return "LIVE"
 
     if status in POSTPONED_STATUSES:
-        return "ПЕРЕНЕСЁН"
+        return _("ПЕРЕНЕСЁН")
 
     if status in CANCELLED_STATUSES:
-        return "ОТМЕНЁН"
+        return _("ОТМЕНЁН")
 
     if status in SUSPENDED_STATUSES:
-        return "ПРИОСТАНОВЛЕН"
+        return _("ПРИОСТАНОВЛЕН")
 
     if status in FINISHED_STATUSES:
-        return "ЗАВЕРШЁН"
+        return _("ЗАВЕРШЁН")
 
     return None
 
@@ -680,11 +681,11 @@ def home(request):
         selected_date + timedelta(days=1),
     ):
         if navigation_date == today - timedelta(days=1):
-            label = "Вчера"
+            label = _("Вчера")
         elif navigation_date == today:
-            label = "Сегодня"
+            label = _("Сегодня")
         elif navigation_date == today + timedelta(days=1):
-            label = "Завтра"
+            label = _("Завтра")
         else:
             label = navigation_date.strftime("%d.%m")
 

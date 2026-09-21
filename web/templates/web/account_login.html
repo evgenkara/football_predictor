@@ -1,7 +1,7 @@
 {% extends "web/base.html" %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Вход — Magicscore{% endblock %}
+{% block title %}{% translate "Вход — Magicscore" %}{% endblock %}
 
 {% block extra_css %}
 <link
@@ -20,7 +20,7 @@
         </h1>
 
         <p class="account-login-copy">
-            Войдите в свой аккаунт Magicscore.
+            {% translate "Войдите в свой аккаунт Magicscore." %}
         </p>
 
         <form
@@ -39,12 +39,12 @@
 
             {% if form.non_field_errors %}
                 <div class="account-form-error">
-                    Неверный логин или пароль.
+                    {% translate "Неверный логин или пароль." %}
                 </div>
             {% endif %}
 
             <label>
-                <span>Логин</span>
+                <span>{% translate "Логин" %}</span>
 
                 <input
                     type="text"
@@ -57,7 +57,7 @@
             </label>
 
             <label>
-                <span>Пароль</span>
+                <span>{% translate "Пароль" %}</span>
 
                 <input
                     type="password"
@@ -71,16 +71,16 @@
                 type="submit"
                 class="account-primary-button"
             >
-                Войти
+                {% translate "Войти" %}
             </button>
 
         </form>
 
         <div class="account-auth-switch">
-            <span>Нет аккаунта?</span>
+            <span>{% translate "Нет аккаунта?" %}</span>
 
             <a href="{% url 'web:account-register' %}">
-                Создать аккаунт
+                {% translate "Создать аккаунт" %}
             </a>
         </div>
 

@@ -11,6 +11,7 @@ from web.services.team_center import (
     team_logo,
     team_url,
 )
+from web.services.tournaments import tournament_presentation
 
 
 def _normalized(value):
@@ -195,14 +196,11 @@ def search_api(request):
 
         for match in ranked[:6]:
             tournament = (
-                getattr(
-                    match.tournament,
-                    "name",
-                    None,
-                )
-                or str(
+                tournament_presentation(
                     match.tournament
-                )
+                ).title
+                if match.tournament_id
+                else ""
             )
 
             matches.append(
