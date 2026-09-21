@@ -1,156 +1,241 @@
+from __future__ import annotations
+
 import os
 
-from rest_framework import serializers
+from web.services.media import team_logo_url, tournament_logo_url
+from web.services.tournaments import tournament_presentation
 
-from football.models import Match
 
-
-MODEL_VERSION = "magicscore_1x2_v0.9.1"
-SNAPSHOT_LABEL = "PROSPECTIVE"
-
+OUTCOME_LABELS = {"H": "1", "D": "X", "A": "2"}
 PUBLIC_BASE_URL = os.getenv(
     "MAGICSCORE_PUBLIC_BASE_URL",
     "https://magicscore.pro",
 ).rstrip("/")
 
 
-OUTCOME_LABELS = {
-    "H": "1",
-    "D": "X",
-    "A": "2",
-}
+def _iso(value):
+    return value.isoformat() if value is not None else None
 
 
-class MatchSerializer(serializers.ModelSerializer):
-    kickoff = serializers.DateTimeField(
-        source="start_timestamp"
+def _external_id(obj):
+    rows = getattr(obj, "_api_football_ids", ())
+    return rows[0].external_id if rows else None
+
+
+def serialize_team(team):
+    external_id = _external_id(team)
+    return {
+        "id": team.pk,
+        "name": team.name,
+        "logo": team_logo_url(external_id),
+    }
+
+
+def serialize_league(tournament, *, priority=None):
+    external_id = _external_id(tournament)
+    presentation = tournament_presentation(
+        tournament,
+        api_football_id=external_id,
     )
+    data = {
+        "id": tournament.pk,
+        "name": presentation.tournament_name,
+        "country": presentation.region_name,
+        "logo": tournament_logo_url(external_id),
+    }
+    if priority is not None:
+        data["priority"] = priority
+    return data
 
-    home_team = serializers.SerializerMethodField()
-    away_team = serializers.SerializerMethodField()
-    tournament = serializers.SerializerMethodField()
-    season = serializers.SerializerMethodField()
 
-    score = serializers.SerializerMethodField()
-    prediction = serializers.SerializerMethodField()
-    web_url = serializers.SerializerMethodField()
+def serialize_score(match):
+    return {"home": match.home_score, "away": match.away_score}
 
-    class Meta:
-        model = Match
-        fields = (
-            "id",
-            "kickoff",
-            "status",
-            "home_team",
-            "away_team",
-            "tournament",
-            "season",
-            "score",
-            "prediction",
-            "web_url",
-        )
 
-    def get_home_team(self, obj):
-        team = obj.home_team
+def serialize_prediction(snapshot):
+    if snapshot is None:
+        return None
 
-        return {
-            "id": team.id,
-            "name": team.name,
-            "short_name": team.short_name,
-            "country_code": team.country_code,
-            "gender": team.gender,
-        }
-
-    def get_away_team(self, obj):
-        team = obj.away_team
-
-        return {
-            "id": team.id,
-            "name": team.name,
-            "short_name": team.short_name,
-            "country_code": team.country_code,
-            "gender": team.gender,
-        }
-
-    def get_tournament(self, obj):
-        tournament = obj.tournament
-
-        return {
-            "id": tournament.id,
-            "name": tournament.name,
-            "country_code": tournament.country_code,
-        }
-
-    def get_season(self, obj):
-        return {
-            "id": obj.season.id,
-            "name": obj.season.name,
-        }
-
-    def get_score(self, obj):
-        return {
-            "home": obj.home_score,
-            "away": obj.away_score,
-        }
-
-    def get_prediction(self, obj):
-        snapshots = getattr(
-            obj,
-            "_api_predictions",
-            None,
-        )
-
-        if snapshots is not None:
-            snapshot = snapshots[0] if snapshots else None
-        else:
-            snapshot = (
-                obj.magicscore_prediction_snapshots
-                .filter(
-                    model_version=MODEL_VERSION,
-                    snapshot_label=SNAPSHOT_LABEL,
-                )
-                .order_by("-generated_at")
-                .first()
-            )
-
-        if snapshot is None:
-            return None
-
-        data = {
-            "model_version": snapshot.model_version,
-            "snapshot_label": snapshot.snapshot_label,
-            "generated_at": snapshot.generated_at,
-
-            "outcome": snapshot.predicted_outcome,
-            "label": OUTCOME_LABELS.get(
-                snapshot.predicted_outcome,
-                snapshot.predicted_outcome,
-            ),
-
-            "confidence": snapshot.confidence,
-            "high_confidence": snapshot.high_confidence,
-
-            "probabilities": {
-                "home": snapshot.p_home,
-                "draw": snapshot.p_draw,
-                "away": snapshot.p_away,
+    result = None
+    if snapshot.settled:
+        result = {
+            "outcome": snapshot.actual_outcome or None,
+            "correct": snapshot.correct,
+            "score": {
+                "home": snapshot.home_score,
+                "away": snapshot.away_score,
             },
-
-            "settled": snapshot.settled,
-            "settlement_status": snapshot.settlement_status,
         }
 
-        if snapshot.settled:
-            data["result"] = {
-                "actual_outcome": snapshot.actual_outcome,
-                "correct": snapshot.correct,
-                "home_score": snapshot.home_score,
-                "away_score": snapshot.away_score,
-            }
+    return {
+        "outcome": snapshot.predicted_outcome,
+        "label": OUTCOME_LABELS.get(
+            snapshot.predicted_outcome,
+            snapshot.predicted_outcome,
+        ),
+        "confidence": snapshot.confidence,
+        "high_confidence": snapshot.high_confidence,
+        "probabilities": {
+            "home": snapshot.p_home,
+            "draw": snapshot.p_draw,
+            "away": snapshot.p_away,
+        },
+        "generated_at": _iso(snapshot.generated_at),
+        "status": snapshot.settlement_status,
+        "result": result,
+    }
 
-        return data
 
-    def get_web_url(self, obj):
-        return (
-            f"{PUBLIC_BASE_URL}/match/{obj.id}/"
-        )
+def serialize_match_summary(match):
+    return {
+        "id": match.pk,
+        "fixture_id": _external_id(match),
+        "kickoff": _iso(match.start_timestamp),
+        "status": match.status,
+        "home": serialize_team(match.home_team),
+        "away": serialize_team(match.away_team),
+        "score": serialize_score(match),
+        "prediction": serialize_prediction(
+            getattr(match, "product_prediction", None)
+        ),
+    }
+
+
+def serialize_match(match):
+    data = serialize_match_summary(match)
+    data.pop("prediction")
+    data["league"] = serialize_league(match.tournament)
+    return data
+
+
+def serialize_legacy_match(match):
+    """Preserve the pre-Phase-1 match-list contract for existing clients."""
+
+    return {
+        "id": match.pk,
+        "kickoff": _iso(match.start_timestamp),
+        "status": match.status,
+        "home_team": {
+            "id": match.home_team_id,
+            "name": match.home_team.name,
+            "short_name": match.home_team.short_name,
+            "country_code": match.home_team.country_code,
+            "gender": match.home_team.gender,
+        },
+        "away_team": {
+            "id": match.away_team_id,
+            "name": match.away_team.name,
+            "short_name": match.away_team.short_name,
+            "country_code": match.away_team.country_code,
+            "gender": match.away_team.gender,
+        },
+        "tournament": {
+            "id": match.tournament_id,
+            "name": match.tournament.name,
+            "country_code": match.tournament.country_code,
+        },
+        "season": {
+            "id": match.season_id,
+            "name": match.season.name,
+        },
+        "score": serialize_score(match),
+        "prediction": serialize_prediction(match.product_prediction),
+        "web_url": f"{PUBLIC_BASE_URL}/match/{match.pk}/",
+    }
+
+
+def serialize_official_pick(pick):
+    if pick is None:
+        return None
+
+    snapshot = pick.prediction_snapshot
+    metadata = pick.metadata if isinstance(pick.metadata, dict) else {}
+    result = None
+    if snapshot.settled:
+        result = {
+            "outcome": snapshot.actual_outcome or None,
+            "correct": snapshot.correct,
+            "score": {
+                "home": snapshot.home_score,
+                "away": snapshot.away_score,
+            },
+        }
+
+    return {
+        "id": pick.pk,
+        "selection": pick.selected_outcome,
+        "label": OUTCOME_LABELS.get(
+            pick.selected_outcome,
+            pick.selected_outcome,
+        ),
+        "probability": pick.model_probability,
+        "confidence": snapshot.confidence,
+        "frozen_odds": pick.bookmaker_odds,
+        "selected_at": _iso(pick.selected_at),
+        "tier": metadata.get("signal_tier"),
+        "status": snapshot.settlement_status,
+        "result": result,
+    }
+
+
+def serialize_pick(pick):
+    data = serialize_official_pick(pick)
+    data["match"] = {
+        key: value
+        for key, value in serialize_match_summary(pick.match).items()
+        if key != "prediction"
+    }
+    return data
+
+
+def serialize_h2h(matches):
+    return [
+        {
+            "id": match.pk,
+            "kickoff": _iso(match.start_timestamp),
+            "status": match.status,
+            "home": {
+                "id": match.home_team_id,
+                "name": match.home_team.name,
+            },
+            "away": {
+                "id": match.away_team_id,
+                "name": match.away_team.name,
+            },
+            "score": serialize_score(match),
+        }
+        for match in matches
+    ]
+
+
+def serialize_sections(match_center):
+    events = [
+        {
+            key: value
+            for key, value in event.items()
+            if not key.startswith("_")
+        }
+        for event in match_center["events"]
+    ]
+
+    lineups = None
+    if (
+        match_center["home_lineup"] is not None
+        or match_center["away_lineup"] is not None
+    ):
+        lineups = {
+            "home": match_center["home_lineup"],
+            "away": match_center["away_lineup"],
+        }
+
+    return {
+        "statistics": match_center["statistics"],
+        "lineups": lineups,
+        "events": events,
+        "h2h": serialize_h2h(match_center["h2h"]),
+        "standings": (
+            match_center["standings"]
+            if match_center["standings"]["available"]
+            else None
+        ),
+    }
