@@ -7,14 +7,16 @@ from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
+from api.models import UserFavoriteTeam
 from football.models import (
     ExternalTeamId,
     ExternalTournamentId,
     Match,
 )
-from predictions.models import (
-    MagicscorePredictionSnapshot,
-    OfficialPick,
+from predictions.services.product_records import (
+    canonical_official_pick,
+    product_official_pick_queryset,
+    product_prediction_queryset,
 )
 
 from web.services.media import (
@@ -24,12 +26,12 @@ from web.services.media import (
 )
 
 from web.services.tournaments import (
+    LEAGUE_PRIORITIES,
+    league_priority,
     tournament_presentation,
 )
 
 
-MODEL_VERSION = "magicscore_1x2_v0.9.1"
-SNAPSHOT_LABEL = "PROSPECTIVE"
 API_FOOTBALL = "api_football"
 
 
@@ -338,27 +340,8 @@ def home(request):
         "",
     )
 
-    prediction_qs = (
-        MagicscorePredictionSnapshot.objects
-        .filter(
-            model_version=MODEL_VERSION,
-            snapshot_label=SNAPSHOT_LABEL,
-        )
-        .order_by("-generated_at")
-    )
-
-    official_pick_qs = (
-        OfficialPick.objects
-        .filter(
-            selection_version=(
-                OfficialPick.SELECTION_VERSION_V1
-            ),
-        )
-        .select_related(
-            "prediction_snapshot",
-        )
-        .order_by("-selected_at")
-    )
+    prediction_qs = product_prediction_queryset()
+    official_pick_qs = product_official_pick_queryset()
 
     base_matches = (
         Match.objects
@@ -434,6 +417,14 @@ def home(request):
     else:
         matches = all_matches
 
+    favorite_team_ids = set()
+    if request.user.is_authenticated:
+        favorite_team_ids = set(
+            UserFavoriteTeam.objects
+            .filter(user=request.user)
+            .values_list("team_id", flat=True)
+        )
+
     for match in matches:
         predictions = getattr(
             match,
@@ -453,11 +444,7 @@ def home(request):
             [],
         )
 
-        match.web_official_pick = (
-            official_picks[0]
-            if official_picks
-            else None
-        )
+        match.web_official_pick = canonical_official_pick(official_picks)
 
         match.web_official_pick_label = (
             OUTCOME_LABELS.get(
@@ -487,6 +474,17 @@ def home(request):
 
         match.web_live_minute = (
             _api_football_elapsed(match)
+        )
+
+        match.web_home_is_favorite = (
+            match.home_team_id in favorite_team_ids
+        )
+        match.web_away_is_favorite = (
+            match.away_team_id in favorite_team_ids
+        )
+        match.web_has_favorite = (
+            match.web_home_is_favorite
+            or match.web_away_is_favorite
         )
 
     if (
@@ -546,6 +544,10 @@ def home(request):
 
         if key not in grouped:
             tournament = tournaments[key]
+            priority = league_priority(
+                tournament.name,
+                tournament.country_code,
+            )
 
             grouped[key] = {
                 "tournament": tournament,
@@ -567,22 +569,45 @@ def home(request):
                 "is_favorite": (
                     tournament.web_is_favorite
                 ),
+                "priority": priority,
+                "is_priority": priority < len(LEAGUE_PRIORITIES),
+                "has_user_favorite": False,
                 "api_football_id": (
                     tournament.web_api_football_id
                 ),
                 "matches": [],
+                "live_count": 0,
             }
 
         grouped[key]["matches"].append(
             match
         )
+        grouped[key]["has_user_favorite"] = (
+            grouped[key]["has_user_favorite"]
+            or match.web_has_favorite
+        )
+
+        if match.web_state == "live":
+            grouped[key]["live_count"] += 1
+
+    for group in grouped.values():
+        group["matches"].sort(
+            key=lambda match: (
+                not match.web_has_favorite,
+                match.start_timestamp,
+                match.pk,
+            )
+        )
 
     match_groups = sorted(
         grouped.values(),
         key=lambda group: (
-            not group["is_favorite"],
+            0 if group["is_priority"] else 1,
+            not group["has_user_favorite"],
+            group["priority"],
             group["region_name"].casefold(),
             group["display_name"].casefold(),
+            group["tournament"].pk,
         ),
     )
 
@@ -645,6 +670,28 @@ def home(request):
     }
 
     today = timezone.localdate()
+    navigation_dates = []
+    for navigation_date in (
+        selected_date - timedelta(days=1),
+        selected_date,
+        selected_date + timedelta(days=1),
+    ):
+        if navigation_date == today - timedelta(days=1):
+            label = "Вчера"
+        elif navigation_date == today:
+            label = "Сегодня"
+        elif navigation_date == today + timedelta(days=1):
+            label = "Завтра"
+        else:
+            label = navigation_date.strftime("%d.%m")
+
+        navigation_dates.append(
+            {
+                "date": navigation_date,
+                "label": label,
+                "is_selected": navigation_date == selected_date,
+            }
+        )
 
     return render(
         request,
@@ -676,6 +723,8 @@ def home(request):
             "is_today": (
                 selected_date == today
             ),
+            "navigation_dates": navigation_dates,
+            "favorite_team_ids": favorite_team_ids,
             "counts": counts,
         },
     )

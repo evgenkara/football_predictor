@@ -23,12 +23,17 @@ from football.models import (
     Match,
     Team,
 )
-from predictions.models import MagicscorePredictionSnapshot, OfficialPick
 from predictions.services.product_entitlements import (
     ProductEntitlementService,
 )
-from predictions.services.product_sync import MODEL_VERSION, SNAPSHOT_LABEL
+from predictions.services.product_records import (
+    OFFICIAL_PICK_VERSIONS,
+    canonical_official_pick,
+    product_official_pick_queryset,
+    product_prediction_queryset,
+)
 from web.services.match_center import build_match_center
+from web.services.tournaments import league_priority
 
 from .serializers import (
     serialize_league,
@@ -44,68 +49,6 @@ from .serializers import (
 
 
 API_FOOTBALL = "api_football"
-
-OFFICIAL_PICK_VERSIONS = (
-    OfficialPick.SELECTION_VERSION_V2,
-    OfficialPick.SELECTION_VERSION_V1,
-)
-OFFICIAL_PICK_VERSION_PRIORITY = {
-    version: priority
-    for priority, version in enumerate(reversed(OFFICIAL_PICK_VERSIONS), 1)
-}
-
-LEAGUE_PRIORITIES = (
-    ("england", ("premier league",)),
-    ("spain", ("laliga", "la liga")),
-    ("italy", ("serie a",)),
-    ("germany", ("bundesliga",)),
-    ("france", ("ligue 1",)),
-    (
-        "ukraine",
-        ("premier league", "ukrainian premier league", "premier liha"),
-    ),
-)
-
-
-def league_priority(name, country):
-    """Return a deterministic product rank without database IDs."""
-
-    normalized_name = " ".join(
-        str(name or "").casefold().replace("-", " ").split()
-    )
-    normalized_country = " ".join(
-        str(country or "").casefold().replace("-", " ").split()
-    )
-    country_aliases = {
-        "gb": "england",
-        "gb eng": "england",
-        "eng": "england",
-        "uk": "england",
-        "es": "spain",
-        "esp": "spain",
-        "it": "italy",
-        "ita": "italy",
-        "de": "germany",
-        "deu": "germany",
-        "fr": "france",
-        "fra": "france",
-        "ua": "ukraine",
-        "ukr": "ukraine",
-    }
-    normalized_country = country_aliases.get(
-        normalized_country,
-        normalized_country,
-    )
-
-    for priority, (expected_country, names) in enumerate(LEAGUE_PRIORITIES):
-        if (
-            normalized_country == expected_country
-            and normalized_name in names
-        ):
-            return priority
-
-    return len(LEAGUE_PRIORITIES)
-
 
 def _parse_date(request):
     raw_date = request.query_params.get("date")
@@ -139,37 +82,15 @@ def _day_bounds(selected_date):
 
 
 def _prediction_queryset():
-    return (
-        MagicscorePredictionSnapshot.objects
-        .filter(
-            model_version=MODEL_VERSION,
-            snapshot_label__iexact=SNAPSHOT_LABEL,
-        )
-        .order_by("-generated_at", "-pk")
-    )
+    return product_prediction_queryset()
 
 
 def _pick_queryset():
-    return (
-        OfficialPick.objects
-        .filter(selection_version__in=OFFICIAL_PICK_VERSIONS)
-        .select_related("prediction_snapshot", "odds_snapshot")
-        .order_by("-selected_at", "-pk")
-    )
+    return product_official_pick_queryset()
 
 
 def _canonical_official_pick(picks):
-    """Choose the current product version, with stable fallback ordering."""
-
-    return max(
-        picks,
-        key=lambda pick: (
-            OFFICIAL_PICK_VERSION_PRIORITY[pick.selection_version],
-            pick.selected_at,
-            pick.pk,
-        ),
-        default=None,
-    )
+    return canonical_official_pick(picks)
 
 
 def _canonical_official_picks(picks):

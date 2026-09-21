@@ -1,0 +1,252 @@
+from datetime import datetime, time, timedelta
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from api.models import UserFavoriteTeam
+from football.models import Match, Season, Team, Tournament
+from predictions.models import (
+    ApiFootballOddsSnapshot,
+    MagicscorePredictionSnapshot,
+    OfficialPick,
+)
+from predictions.services.product_sync import MODEL_VERSION, SNAPSHOT_LABEL
+
+
+class HomeExperienceTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.day = timezone.localdate()
+        cls.premier_league = Tournament.objects.create(
+            name="Premier League",
+            country_code="ENG",
+        )
+        cls.ordinary_league = Tournament.objects.create(
+            name="Regional League",
+            country_code="ZZZ",
+        )
+        cls.premier_season = Season.objects.create(
+            tournament=cls.premier_league,
+            name="2026/27",
+        )
+        cls.ordinary_season = Season.objects.create(
+            tournament=cls.ordinary_league,
+            name="2026",
+        )
+        cls.favorite_team = Team.objects.create(name="Favorite City")
+        cls.away_team = Team.objects.create(name="Away United")
+        cls.other_team = Team.objects.create(name="Other Club")
+
+        cls.ordinary_match = cls._make_match(
+            tournament=cls.ordinary_league,
+            season=cls.ordinary_season,
+            home_team=cls.favorite_team,
+            away_team=cls.other_team,
+            hour=12,
+            status="scheduled",
+        )
+        cls.predicted_match = cls._make_match(
+            tournament=cls.premier_league,
+            season=cls.premier_season,
+            home_team=cls.away_team,
+            away_team=cls.other_team,
+            hour=14,
+            status="scheduled",
+        )
+        cls.live_match = cls._make_match(
+            tournament=cls.premier_league,
+            season=cls.premier_season,
+            home_team=cls.other_team,
+            away_team=cls.favorite_team,
+            hour=16,
+            status="2H",
+            home_score=2,
+            away_score=1,
+            raw_data={"api_football": {"fixture": {"status": {"elapsed": 67}}}},
+        )
+        cls.cancelled_match = cls._make_match(
+            tournament=cls.premier_league,
+            season=cls.premier_season,
+            home_team=cls.other_team,
+            away_team=cls.away_team,
+            hour=18,
+            status="CANC",
+        )
+        prediction = cls._make_prediction(cls.predicted_match)
+        odds = ApiFootballOddsSnapshot.objects.create(
+            match=cls.predicted_match,
+            fixture_id=str(cls.predicted_match.pk),
+            snapshot_label="T24",
+            kickoff=cls.predicted_match.start_timestamp,
+            captured_at=prediction.generated_at - timedelta(hours=1),
+            hours_to_kickoff=4,
+            available=True,
+            source_updated_at=prediction.generated_at - timedelta(hours=1),
+            bookmaker_count=3,
+            bet_count=1,
+        )
+        OfficialPick.objects.create(
+            match=cls.predicted_match,
+            prediction_snapshot=prediction,
+            odds_snapshot=odds,
+            selection_version=OfficialPick.SELECTION_VERSION_V2,
+            selected_outcome="H",
+            model_probability=.68,
+            bookmaker_odds=1.7,
+            market_fair_probability=.60,
+            edge=.08,
+            bookmaker_count=3,
+            selected_at=prediction.generated_at + timedelta(minutes=5),
+        )
+
+        user_model = get_user_model()
+        cls.user = user_model.objects.create_user(
+            username="home-user",
+            password="test-password",
+        )
+        cls.other_user = user_model.objects.create_user(
+            username="other-user",
+            password="test-password",
+        )
+        UserFavoriteTeam.objects.create(
+            user=cls.user,
+            team=cls.favorite_team,
+        )
+        UserFavoriteTeam.objects.create(
+            user=cls.other_user,
+            team=cls.other_team,
+        )
+
+    @classmethod
+    def _make_match(
+        cls,
+        *,
+        tournament,
+        season,
+        home_team,
+        away_team,
+        hour,
+        status,
+        home_score=None,
+        away_score=None,
+        raw_data=None,
+    ):
+        kickoff = timezone.make_aware(
+            datetime.combine(cls.day, time(hour=hour)),
+            timezone.get_current_timezone(),
+        )
+        return Match.objects.create(
+            tournament=tournament,
+            season=season,
+            home_team=home_team,
+            away_team=away_team,
+            start_timestamp=kickoff,
+            status=status,
+            home_score=home_score,
+            away_score=away_score,
+            raw_data=raw_data or {},
+        )
+
+    @classmethod
+    def _make_prediction(cls, match):
+        generated_at = match.start_timestamp - timedelta(hours=3)
+        return MagicscorePredictionSnapshot.objects.create(
+            match=match,
+            model_version=MODEL_VERSION,
+            snapshot_label=SNAPSHOT_LABEL,
+            kickoff=match.start_timestamp,
+            generated_at=generated_at,
+            data_cutoff=generated_at,
+            artifact_fit_cutoff=generated_at - timedelta(days=100),
+            p_home=.68,
+            p_draw=.19,
+            p_away=.13,
+            predicted_outcome="H",
+            confidence=.68,
+            high_confidence=False,
+            hc_threshold=.745,
+            ad_p_home=.65,
+            ad_p_draw=.20,
+            ad_p_away=.15,
+            ad_lambda_home=1.8,
+            ad_lambda_away=.8,
+            sos_p_home=.64,
+            sos_p_draw=.21,
+            sos_p_away=.15,
+            sos_lambda_home=1.7,
+            sos_lambda_away=.9,
+            direct_p_home=.68,
+            direct_p_draw=.19,
+            direct_p_away=.13,
+        )
+
+    def test_home_renders_grouped_matches_priority_and_prediction_states(self):
+        response = self.client.get(reverse("web:home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["match_groups"][0]["tournament"],
+            self.premier_league,
+        )
+        self.assertContains(response, "Favorite City")
+        self.assertContains(response, "Прогноз MagicScore")
+        self.assertContains(response, "П1 · 68%")
+        self.assertContains(response, "MAGICSCORE PICK")
+        self.assertContains(response, "67′")
+        self.assertContains(response, "ОТМЕНЁН")
+        self.assertContains(response, "team-logo-fallback")
+        self.assertEqual(response.content.count(b"prediction-summary"), 1)
+
+    def test_date_navigation_and_invalid_date_are_safe(self):
+        tomorrow = self.day + timedelta(days=1)
+        response = self.client.get(
+            reverse("web:home"),
+            {"date": tomorrow.isoformat()},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["selected_date"], tomorrow)
+        self.assertContains(response, 'aria-current="date"')
+
+        invalid = self.client.get(reverse("web:home"), {"date": "not-a-date"})
+        self.assertEqual(invalid.status_code, 200)
+        self.assertEqual(invalid.context["selected_date"], self.day)
+
+    def test_authenticated_favorite_is_marked_without_leaking_other_user(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("web:home"))
+
+        self.assertTrue(response.context["favorite_team_ids"] == {self.favorite_team.pk})
+        self.assertContains(response, 'class="team-favorite"', count=2)
+        ordinary_group = next(
+            group
+            for group in response.context["match_groups"]
+            if group["tournament"] == self.ordinary_league
+        )
+        self.assertTrue(ordinary_group["has_user_favorite"])
+        rendered_matches = [
+            match
+            for group in response.context["match_groups"]
+            for match in group["matches"]
+        ]
+        self.assertTrue(
+            all(
+                not match.web_home_is_favorite
+                for match in rendered_matches
+                if match.home_team_id == self.other_team.pk
+            )
+        )
+        self.assertTrue(
+            all(
+                not match.web_away_is_favorite
+                for match in rendered_matches
+                if match.away_team_id == self.other_team.pk
+            )
+        )
+
+    def test_anonymous_home_has_no_favorite_state(self):
+        response = self.client.get(reverse("web:home"))
+
+        self.assertEqual(response.context["favorite_team_ids"], set())
+        self.assertNotContains(response, "Избранная команда")

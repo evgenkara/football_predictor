@@ -44,6 +44,8 @@
         rel="stylesheet"
         href="{% static 'web/magicscore.css' %}?v={{ static_v }}"
     >
+
+    {% block extra_css %}{% endblock %}
 </head>
 
 <body>
@@ -88,6 +90,15 @@
             </a>
 
         </nav>
+
+        <div class="account-state" aria-label="Состояние аккаунта">
+            {% if request.user.is_authenticated %}
+                <span class="account-state-dot" aria-hidden="true"></span>
+                <span>{{ request.user.get_username|default:"Профиль" }}</span>
+            {% else %}
+                <span class="account-state-label">Гость</span>
+            {% endif %}
+        </div>
 
     </div>
 </header>
@@ -142,6 +153,8 @@
     </span>
 
 </nav>
+
+{% block extra_js %}{% endblock %}
 
 </body>
 </html>

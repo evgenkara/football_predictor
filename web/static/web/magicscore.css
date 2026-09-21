@@ -8544,3 +8544,32 @@ tr.is-match-team:hover td {
 
 
 /* MATCH CENTER — TWO-SIDED EVENT TIMELINE END */
+
+/* WEB-1 shared account state */
+.account-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    color: rgba(255, 255, 255, .58);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.account-state-dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: var(--lime);
+}
+
+@media (max-width: 820px) {
+    .account-state {
+        margin-left: auto;
+    }
+
+    .account-state-label {
+        display: none;
+    }
+}

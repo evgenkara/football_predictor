@@ -31,6 +31,52 @@ FAVORITE_API_FOOTBALL = {
 }
 
 
+LEAGUE_PRIORITIES = (
+    ("england", ("premier league",)),
+    ("spain", ("laliga", "la liga")),
+    ("italy", ("serie a",)),
+    ("germany", ("bundesliga",)),
+    ("france", ("ligue 1",)),
+    (
+        "ukraine",
+        ("premier league", "ukrainian premier league", "premier liha"),
+    ),
+)
+
+
+def league_priority(name, country):
+    """Return the deterministic product rank without relying on database IDs."""
+
+    normalized_name = " ".join(
+        str(name or "").casefold().replace("-", " ").split()
+    )
+    normalized_country = " ".join(
+        str(country or "").casefold().replace("-", " ").split()
+    )
+    normalized_country = {
+        "gb": "england",
+        "gb eng": "england",
+        "eng": "england",
+        "uk": "england",
+        "es": "spain",
+        "esp": "spain",
+        "it": "italy",
+        "ita": "italy",
+        "de": "germany",
+        "deu": "germany",
+        "fr": "france",
+        "fra": "france",
+        "ua": "ukraine",
+        "ukr": "ukraine",
+    }.get(normalized_country, normalized_country)
+
+    for priority, (expected_country, names) in enumerate(LEAGUE_PRIORITIES):
+        if normalized_country == expected_country and normalized_name in names:
+            return priority
+
+    return len(LEAGUE_PRIORITIES)
+
+
 COUNTRY_RU = {
     "England": "Англия",
     "Spain": "Испания",

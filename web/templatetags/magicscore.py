@@ -48,5 +48,5 @@ def outcome_ru(value):
 
 @register.simple_tag
 def magicscore_static_version():
-    return settings.MAGICSCORE_STATIC_VERSION
+    return getattr(settings, "MAGICSCORE_STATIC_VERSION", "1")
 
