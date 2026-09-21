@@ -1,0 +1,311 @@
+{% extends "web/base.html" %}
+{% load static %}
+
+{% block title %}Профиль — Magicscore{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{% static 'web/account.css' %}?v=web-3"
+>
+{% endblock %}
+
+{% block content %}
+<div class="account-page">
+
+    <section class="account-hero">
+
+        <div class="account-hero-copy">
+
+            <p class="account-eyebrow">
+                MAGICSCORE ACCOUNT
+            </p>
+
+            <div class="account-title-row">
+                <div>
+                    <h1>
+                        {{ request.user.get_username }}
+                    </h1>
+
+                    {% if request.user.email %}
+                        <p>
+                            {{ request.user.email }}
+                        </p>
+                    {% else %}
+                        <p>
+                            Ваш персональный Football Intelligence центр
+                        </p>
+                    {% endif %}
+                </div>
+
+                <span
+                    class="account-plan-badge
+                    plan-{{ entitlement.plan }}"
+                >
+                    {% if entitlement.is_admin %}
+                        PRO · ADMIN
+                    {% else %}
+                        {{ entitlement.plan|upper }}
+                    {% endif %}
+                </span>
+            </div>
+
+        </div>
+
+        <div class="account-plan-status">
+
+            <div>
+                <small>ТЕКУЩИЙ СТАТУС</small>
+                <strong>{{ status_label }}</strong>
+            </div>
+
+            {% if entitlement.is_trial and entitlement.trial_ends_at %}
+                <div>
+                    <small>PLUS TRIAL ДО</small>
+                    <strong>
+                        {{ entitlement.trial_ends_at|date:"d.m.Y" }}
+                    </strong>
+                </div>
+            {% endif %}
+
+            {% if entitlement.renews_at %}
+                <div>
+                    <small>СЛЕДУЮЩИЙ ПЕРИОД</small>
+                    <strong>
+                        {{ entitlement.renews_at|date:"d.m.Y" }}
+                    </strong>
+                </div>
+            {% endif %}
+
+            <div>
+                <small>TELEGRAM</small>
+                <strong>
+                    {% if telegram_linked %}
+                        Подключён
+                    {% else %}
+                        Не подключён
+                    {% endif %}
+                </strong>
+            </div>
+
+        </div>
+
+        <div class="account-hero-actions">
+
+            {% if entitlement.plan != "pro" %}
+                <a
+                    href="#plans"
+                    class="account-primary-button"
+                >
+                    Смотреть PREMIUM
+                </a>
+            {% else %}
+                <span class="account-pro-active">
+                    ✓ Максимальный доступ активен
+                </span>
+            {% endif %}
+
+            <form
+                method="post"
+                action="{% url 'web:account-logout' %}"
+            >
+                {% csrf_token %}
+
+                <button
+                    type="submit"
+                    class="account-secondary-button"
+                >
+                    Выйти
+                </button>
+            </form>
+
+        </div>
+
+    </section>
+
+
+    <section
+        class="account-section"
+        id="plans"
+    >
+
+        <div class="account-section-head">
+            <div>
+                <p class="account-eyebrow">
+                    PREMIUM ACCESS
+                </p>
+
+                <h2>Выберите уровень Magicscore</h2>
+            </div>
+
+            <p>
+                Один тариф действует для продуктового аккаунта
+                Magicscore во всех клиентах.
+            </p>
+        </div>
+
+        <div class="account-plan-grid">
+
+            {% for plan in plans %}
+
+                <article
+                    class="account-plan-card
+                    plan-{{ plan.key }}
+                    {% if plan.is_current %}is-current{% endif %}"
+                >
+
+                    {% if plan.is_current %}
+                        <span class="account-current-label">
+                            ТЕКУЩИЙ ПЛАН
+                        </span>
+                    {% endif %}
+
+                    <div class="account-plan-card-head">
+                        <strong>{{ plan.name }}</strong>
+                        <span>{{ plan.tagline }}</span>
+                    </div>
+
+                    <ul>
+                        {% for feature in plan.features %}
+                            <li>
+                                <i>✓</i>
+                                <span>{{ feature }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+
+                    {% if plan.is_current %}
+                        <span class="account-plan-action is-current">
+                            Активен
+                        </span>
+                    {% elif plan.key == "pro" %}
+                        <span class="account-plan-action">
+                            PRO
+                        </span>
+                    {% elif plan.key == "plus" %}
+                        <span class="account-plan-action">
+                            PLUS
+                        </span>
+                    {% else %}
+                        <span class="account-plan-action is-muted">
+                            FREE
+                        </span>
+                    {% endif %}
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="account-payment-note">
+            <span>♕</span>
+
+            <div>
+                <strong>
+                    Один аккаунт Magicscore
+                </strong>
+
+                <p>
+                    Ваш тариф и доступ будут синхронизированы
+                    между Web, Telegram и мобильным приложением.
+                </p>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section
+        class="account-section"
+        id="favorites"
+    >
+
+        <div class="account-section-head">
+            <div>
+                <p class="account-eyebrow">
+                    YOUR FOOTBALL
+                </p>
+
+                <h2>Избранные команды</h2>
+            </div>
+
+            <p>
+                Избранные команды получают приоритет
+                на главной странице.
+            </p>
+        </div>
+
+        {% if favorites %}
+
+            <div class="account-favorites">
+
+                {% for favorite in favorites %}
+
+                    <article class="account-favorite-row">
+
+                        <a
+                            href="{{ favorite.web_team_url }}"
+                            class="account-favorite-team"
+                        >
+                            <span class="account-team-avatar">
+                                {{ favorite.team.name|slice:":1" }}
+                            </span>
+
+                            <span>
+                                <strong>
+                                    {{ favorite.team.name }}
+                                </strong>
+
+                                <small>
+                                    Избранная команда
+                                </small>
+                            </span>
+                        </a>
+
+                        <form
+                            method="post"
+                            action="{% url 'web:account-favorite-delete' favorite.id %}"
+                        >
+                            {% csrf_token %}
+
+                            <button
+                                type="submit"
+                                class="account-remove-favorite"
+                                aria-label="Удалить {{ favorite.team.name }} из избранного"
+                            >
+                                Удалить
+                            </button>
+                        </form>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="account-empty-favorites">
+
+                <span>☆</span>
+
+                <div>
+                    <strong>
+                        Пока нет избранных команд
+                    </strong>
+
+                    <p>
+                        Добавленные команды будут появляться здесь
+                        и получать приоритет в списке матчей.
+                    </p>
+                </div>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+{% endblock %}

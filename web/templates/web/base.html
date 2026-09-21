@@ -45,6 +45,11 @@
         href="{% static 'web/magicscore.css' %}?v={{ static_v }}"
     >
 
+    <link
+        rel="stylesheet"
+        href="{% static 'web/magicscore-premium.css' %}?v=20260919-05"
+    >
+
     {% block extra_css %}{% endblock %}
 </head>
 
@@ -83,7 +88,7 @@
             </a>
 
             <a
-                href="#"
+                href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}"
                 class="premium-link"
             >
                 ♕ PREMIUM
@@ -91,17 +96,81 @@
 
         </nav>
 
-        <div class="account-state" aria-label="Состояние аккаунта">
+        <a
+            class="account-state"
+            href="{% if request.user.is_authenticated %}{% url 'web:account' %}{% else %}{% url 'web:account-login' %}{% endif %}"
+            aria-label="Профиль Magicscore"
+        >
             {% if request.user.is_authenticated %}
                 <span class="account-state-dot" aria-hidden="true"></span>
                 <span>{{ request.user.get_username|default:"Профиль" }}</span>
             {% else %}
                 <span class="account-state-label">Гость</span>
             {% endif %}
+        </a>
+
+
+        <button
+            type="button"
+            class="global-search-trigger"
+            data-global-search-trigger
+            aria-label="Поиск"
+        >
+            <span class="global-search-trigger-icon">
+                ⌕
+            </span>
+            <span class="global-search-trigger-text">
+                Поиск
+            </span>
+        </button>
+
+</div>
+</header>
+
+<div
+    class="global-search-overlay"
+    data-global-search
+    data-endpoint="{% url 'web:search-api' %}"
+    hidden
+>
+
+    <div class="global-search-dialog">
+
+        <div class="global-search-head">
+
+            <input
+                type="search"
+                class="global-search-input"
+                data-global-search-input
+                placeholder="Команда или матч…"
+                autocomplete="off"
+                spellcheck="false"
+            >
+
+            <button
+                type="button"
+                class="global-search-close"
+                data-global-search-close
+                aria-label="Закрыть"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div
+            class="global-search-results"
+            data-global-search-results
+        >
+            <div class="global-search-empty">
+                Начните вводить название команды
+            </div>
         </div>
 
     </div>
-</header>
+
+</div>
+
 
 
 <main class="page">
@@ -138,21 +207,33 @@
         Аналитика
     </span>
 
-    <span class="mobile-nav-item">
+    <a
+        href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}"
+        class="mobile-nav-item"
+    >
         <span class="mobile-nav-icon">
             ♕
         </span>
         Подписка
-    </span>
+    </a>
 
-    <span class="mobile-nav-item">
+    <a
+        href="{% if request.user.is_authenticated %}{% url 'web:account' %}{% else %}{% url 'web:account-login' %}{% endif %}"
+        class="mobile-nav-item"
+    >
         <span class="mobile-nav-icon">
             ○
         </span>
         Профиль
-    </span>
+    </a>
 
 </nav>
+
+
+<script
+    src="{% static 'web/global-search.js' %}?v=20260919-01"
+    defer
+></script>
 
 {% block extra_js %}{% endblock %}
 
