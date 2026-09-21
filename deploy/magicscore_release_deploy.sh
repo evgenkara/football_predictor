@@ -238,10 +238,24 @@ mkdir -p \
     "${BACKUPS}" \
     "${BIN}"
 
+# The application user must be able to traverse
+# release and helper directories.
+chown \
+    root:"${APP_GROUP}" \
+    "${RELEASES}" \
+    "${BIN}"
+
 chmod 750 \
     "${RELEASES}" \
-    "${BACKUPS}" \
     "${BIN}"
+
+# Database backups remain root-only.
+chown \
+    root:root \
+    "${BACKUPS}"
+
+chmod 700 \
+    "${BACKUPS}"
 
 ARCHIVE_BYTES="$(
     stat -c '%s' "${ARCHIVE}"
