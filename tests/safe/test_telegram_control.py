@@ -230,6 +230,129 @@ class TelegramTests(SimpleTestCase):
         self.assertIn("install scrot", self.notifier.send.call_args.args[0])
 
 
+    def test_telegram_split_is_lossless_and_non_overlapping(self):
+        from data_collector.services.telegram_control import (
+            split_telegram_text,
+        )
+
+        sentinel = (
+            "INTERPRETATION GUARD"
+        )
+
+        text = (
+            "".join(
+                (
+                    f"ROW {index:04d} "
+                    + ("x" * 73)
+                    + "\n"
+                )
+                for index in range(180)
+            )
+            + sentinel
+            + "\n"
+            + "FINAL LINE\n"
+        )
+
+        chunks = split_telegram_text(
+            text,
+            limit=350,
+        )
+
+        self.assertGreater(
+            len(chunks),
+            1,
+        )
+
+        self.assertEqual(
+            "".join(chunks),
+            text,
+        )
+
+        self.assertEqual(
+            sum(
+                chunk.count(sentinel)
+                for chunk in chunks
+            ),
+            1,
+        )
+
+
+    def test_telegram_split_respects_utf16_units(self):
+        from data_collector.services.telegram_control import (
+            _telegram_utf16_units,
+            split_telegram_text,
+        )
+
+        text = (
+            ("🧠" * 80)
+            + "\n"
+            + ("⚽ Magicscore\n" * 50)
+        )
+
+        chunks = split_telegram_text(
+            text,
+            limit=37,
+        )
+
+        self.assertEqual(
+            "".join(chunks),
+            text,
+        )
+
+        self.assertTrue(
+            all(
+                _telegram_utf16_units(
+                    chunk
+                )
+                <= 37
+                for chunk in chunks
+            )
+        )
+
+
+    def test_send_text_chunks_sends_source_exactly_once(self):
+        from data_collector.services.telegram_control import (
+            send_text_chunks,
+        )
+
+        notifier = Mock()
+        notifier.send.return_value = True
+
+        text = (
+            "".join(
+                f"LINE-{index:04d}\n"
+                for index in range(500)
+            )
+            + "UNIQUE-END-MARKER"
+        )
+
+        result = send_text_chunks(
+            notifier,
+            text,
+            limit=250,
+        )
+
+        self.assertTrue(result)
+
+        delivered = "".join(
+            call.args[0]
+            for call
+            in notifier.send.call_args_list
+        )
+
+        self.assertEqual(
+            delivered,
+            text,
+        )
+
+        self.assertEqual(
+            delivered.count(
+                "UNIQUE-END-MARKER"
+            ),
+            1,
+        )
+
+
 class TransportTests(SimpleTestCase):
     def test_set_commands_uses_telegram_api(self):
         notifier = TelegramNotifier(token="test", chat_id="202")

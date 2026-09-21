@@ -84,60 +84,161 @@ def _telegram_units(text):
     return len(text.encode("utf-16-le")) // 2
 
 
+def _telegram_utf16_units(text):
+    """Telegram counts message length in UTF-16 code units."""
+    return len(
+        text.encode("utf-16-le")
+    ) // 2
+
+
+def _telegram_prefix(text, limit):
+    """
+    Return the longest prefix whose UTF-16 size
+    does not exceed limit, plus the remainder.
+    """
+    if limit < 2:
+        raise ValueError(
+            "Telegram chunk limit must be at least 2"
+        )
+
+    units = 0
+    end = 0
+
+    for index, char in enumerate(text):
+        char_units = (
+            2
+            if ord(char) > 0xFFFF
+            else 1
+        )
+
+        if units + char_units > limit:
+            break
+
+        units += char_units
+        end = index + 1
+
+    return (
+        text[:end],
+        text[end:],
+    )
+
+
 def split_telegram_text(text, limit=3500):
-    """Split text conservatively without breaking normal report lines."""
+    """
+    Split Telegram text without overlap or loss.
+
+    Invariants:
+    - ''.join(chunks) == original text
+    - every source character appears exactly once
+    - every chunk stays within the UTF-16 limit
+    - line boundaries are preferred where possible
+    """
+
+    if not isinstance(limit, int) or limit < 2:
+        raise ValueError(
+            "Telegram chunk limit must be an integer >= 2"
+        )
+
+    if text is None:
+        text = ""
+
     if not isinstance(text, str):
         text = str(text)
 
-    if not text:
+    if text == "":
         return [""]
 
     chunks = []
-    current = ""
+
+    current_parts = []
+    current_units = 0
+
 
     def flush():
-        nonlocal current
-        if current:
-            chunks.append(current.rstrip())
-            current = ""
+        nonlocal current_parts
+        nonlocal current_units
 
-    for line in text.splitlines(keepends=True):
-        # Normal case: append the complete line.
-        candidate = current + line
-        if _telegram_units(candidate) <= limit:
-            current = candidate
-            continue
+        if current_parts:
+            chunks.append(
+                "".join(current_parts)
+            )
 
-        flush()
+            current_parts = []
+            current_units = 0
 
-        # Very long individual line: split safely by characters.
-        remainder = line
-        while remainder:
-            low, high = 1, len(remainder)
-            best = 0
 
-            while low <= high:
-                middle = (low + high) // 2
-                piece = remainder[:middle]
+    for line in text.splitlines(
+        keepends=True
+    ):
 
-                if _telegram_units(piece) <= limit:
-                    best = middle
-                    low = middle + 1
-                else:
-                    high = middle - 1
+        remaining = line
 
-            if best <= 0:
-                raise ValueError("Unable to split Telegram text safely")
+        # A single very long line may itself
+        # exceed Telegram's limit.
+        while (
+            _telegram_utf16_units(
+                remaining
+            )
+            > limit
+        ):
+            flush()
 
-            piece = remainder[:best]
-            remainder = remainder[best:]
+            piece, remaining = (
+                _telegram_prefix(
+                    remaining,
+                    limit,
+                )
+            )
 
-            if remainder:
-                chunks.append(piece.rstrip())
-            else:
-                current = piece
+            if not piece:
+                raise ValueError(
+                    "Unable to split Telegram text"
+                )
+
+            chunks.append(piece)
+
+        remaining_units = (
+            _telegram_utf16_units(
+                remaining
+            )
+        )
+
+        if (
+            current_parts
+            and (
+                current_units
+                + remaining_units
+                > limit
+            )
+        ):
+            flush()
+
+        current_parts.append(
+            remaining
+        )
+
+        current_units += (
+            remaining_units
+        )
+
 
     flush()
+
+    # Defensive invariants. These operate only on
+    # local text and never mutate/send anything.
+    if "".join(chunks) != text:
+        raise RuntimeError(
+            "Telegram splitter lost or duplicated text"
+        )
+
+    if any(
+        _telegram_utf16_units(chunk)
+        > limit
+        for chunk in chunks
+    ):
+        raise RuntimeError(
+            "Telegram splitter exceeded message limit"
+        )
 
     return chunks or [""]
 
