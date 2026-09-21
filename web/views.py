@@ -18,6 +18,9 @@ from predictions.services.product_records import (
     product_official_pick_queryset,
     product_prediction_queryset,
 )
+from predictions.services.product_entitlements import (
+    ProductEntitlementService,
+)
 
 from web.services.media import (
     country_flag_url,
@@ -731,7 +734,7 @@ def home(request):
 
 
 def match_detail(request, match_id):
-    from predictions.models import OfficialPick
+    from web.services.team_center import team_url
     from web.services.match_center import build_match_center
     from web.services.tournaments import tournament_presentation
 
@@ -787,6 +790,14 @@ def match_detail(request, match_id):
         )
     )
 
+    match.home_team_url = team_url(
+        match.home_team
+    )
+
+    match.away_team_url = team_url(
+        match.away_team
+    )
+
     match.tournament_logo_url = (
         tournament_logo_url(
             tournament_provider_id
@@ -814,30 +825,16 @@ def match_detail(request, match_id):
     )
 
     prediction = (
-        MagicscorePredictionSnapshot.objects
-        .filter(
-            match=match,
-            model_version=MODEL_VERSION,
-            snapshot_label=SNAPSHOT_LABEL,
-        )
-        .order_by("-generated_at")
+        product_prediction_queryset()
+        .filter(match=match)
         .first()
     )
 
-    official_pick = (
-        OfficialPick.objects
-        .filter(
-            match=match,
-            selection_version="official_1x2_v1",
+    official_pick = canonical_official_pick(
+        list(
+            product_official_pick_queryset()
+            .filter(match=match)
         )
-        .select_related(
-            "prediction_snapshot",
-            "odds_snapshot",
-        )
-        .order_by(
-            "-selected_at"
-        )
-        .first()
     )
 
     if (
@@ -875,6 +872,20 @@ def match_detail(request, match_id):
         match
     )
 
+    favorite_team_ids = set()
+    if request.user.is_authenticated:
+        favorite_team_ids = set(
+            UserFavoriteTeam.objects
+            .filter(user=request.user)
+            .values_list("team_id", flat=True)
+        )
+
+    entitlement = (
+        ProductEntitlementService
+        .for_user(request.user)
+        .as_dict()
+    )
+
     return render(
         request,
         "web/match_detail.html",
@@ -899,6 +910,18 @@ def match_detail(request, match_id):
             "match_center": (
                 match_center
             ),
+            "home_is_favorite": (
+                match.home_team_id
+                in favorite_team_ids
+            ),
+            "away_is_favorite": (
+                match.away_team_id
+                in favorite_team_ids
+            ),
+            "entitlement": entitlement,
+            "back_date": timezone.localtime(
+                match.start_timestamp
+            ).date(),
         },
     )
 

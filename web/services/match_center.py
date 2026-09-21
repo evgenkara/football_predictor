@@ -763,6 +763,9 @@ def _build_standings(
     match,
     team_ids,
 ):
+    from football.models import ExternalTeamId
+    from web.services.media import team_logo_url
+
     stored = (
         TournamentStandings.objects
         .filter(
@@ -928,6 +931,60 @@ def _build_standings(
             continue
 
         team = row.get("team") or {}
+
+        # MAGICSCORE_STANDINGS_PROVIDER_CORRECTION
+        # API-Football league 336 / season 2026 currently
+        # returns one Group B row with a completely null
+        # team identity. Keep raw provider data untouched;
+        # apply only this narrowly verified presentation fix.
+        if (
+            not team.get("id")
+            and not team.get("name")
+        ):
+            all_stats = row.get("all") or {}
+            goals = all_stats.get("goals") or {}
+
+            is_known_avanhard_gap = (
+                str(stored.league_external_id) == "336"
+                and str(
+                    stored.season_external_id
+                ).rsplit(":", 1)[-1] == "2026"
+                and row.get("rank") == 7
+                and row.get("points") == 4
+                and row.get("goalsDiff") == -3
+                and all_stats.get("played") == 5
+                and all_stats.get("win") == 1
+                and all_stats.get("draw") == 1
+                and all_stats.get("lose") == 3
+                and goals.get("for") == 4
+                and goals.get("against") == 7
+            )
+
+            if is_known_avanhard_gap:
+                candidate_ids = list(
+                    ExternalTeamId.objects
+                    .filter(
+                        provider=API_FOOTBALL,
+                        team__name__icontains="Lozova",
+                    )
+                    .values_list(
+                        "external_id",
+                        flat=True,
+                    )[:2]
+                )
+
+                external_id = (
+                    candidate_ids[0]
+                    if len(candidate_ids) == 1
+                    else None
+                )
+
+                team = {
+                    "id": external_id,
+                    "name": "Avanhard Lozova",
+                    "logo": None,
+                }
+
         all_stats = row.get("all") or {}
         goals = (
             all_stats.get("goals")
@@ -950,7 +1007,7 @@ def _build_standings(
                     or "—"
                 ),
                 "team_logo": (
-                    team.get("logo")
+                    team_logo_url(team.get("id"))
                     or ""
                 ),
                 "played": (

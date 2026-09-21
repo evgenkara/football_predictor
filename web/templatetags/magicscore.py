@@ -50,3 +50,33 @@ def outcome_ru(value):
 def magicscore_static_version():
     return getattr(settings, "MAGICSCORE_STATIC_VERSION", "1")
 
+
+
+
+@register.filter
+def percentage0(value):
+    """Render probability as a whole percentage."""
+    if value is None:
+        return "—"
+
+    try:
+        return f"{float(value) * 100:.0f}%"
+    except (TypeError, ValueError):
+        return "—"
+
+
+@register.filter
+def probability_band(value):
+    """CSS size class for labels inside narrow probability segments."""
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return "tiny"
+
+    if value < 0.14:
+        return "tiny"
+
+    if value < 0.22:
+        return "compact"
+
+    return "full"
