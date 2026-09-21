@@ -66,7 +66,10 @@ available, and product-safe Match Center sections (`statistics`, `lineups`,
 ### `GET /api/v1/picks?date=YYYY-MM-DD`
 
 Returns persisted, product-approved Official Picks for matches on the selected
-application-local day. It never runs the Official Picks selectors.
+application-local day. It never runs the Official Picks selectors. When both
+persisted product versions exist for a match, V2 is canonical and V1 is the
+fallback; historical rows remain stored but are not returned as duplicate
+user-facing picks.
 
 ```json
 {

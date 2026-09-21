@@ -1,4 +1,4 @@
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from django.test import TestCase
 from django.urls import reverse
@@ -11,6 +11,12 @@ from football.models import (
     Team,
     Tournament,
 )
+from predictions.models import (
+    ApiFootballOddsSnapshot,
+    MagicscorePredictionSnapshot,
+    OfficialPick,
+)
+from predictions.services.magicscore_v091.constants import MODEL_VERSION
 
 from api.v1.views import league_priority
 
@@ -50,6 +56,79 @@ class ProductApiV1Tests(TestCase):
             match=cls.match,
             provider="api_football",
             external_id="123456",
+        )
+
+    def make_official_pick(
+        self,
+        *,
+        match=None,
+        selection_version,
+        selected_at,
+        tier=None,
+    ):
+        match = match or self.match
+        generated_at = match.start_timestamp - timedelta(hours=2)
+        snapshot, _ = MagicscorePredictionSnapshot.objects.get_or_create(
+            match=match,
+            model_version=MODEL_VERSION,
+            snapshot_label="PROSPECTIVE",
+            defaults={
+                "kickoff": match.start_timestamp,
+                "generated_at": generated_at,
+                "data_cutoff": generated_at,
+                "artifact_fit_cutoff": generated_at - timedelta(days=100),
+                "p_home": 0.10,
+                "p_draw": 0.15,
+                "p_away": 0.75,
+                "predicted_outcome": "A",
+                "confidence": 0.75,
+                "high_confidence": True,
+                "hc_threshold": 0.745,
+                "ad_p_home": 0.10,
+                "ad_p_draw": 0.20,
+                "ad_p_away": 0.70,
+                "ad_lambda_home": 0.8,
+                "ad_lambda_away": 1.8,
+                "sos_p_home": 0.15,
+                "sos_p_draw": 0.20,
+                "sos_p_away": 0.65,
+                "sos_lambda_home": 0.9,
+                "sos_lambda_away": 1.7,
+                "direct_p_home": 0.10,
+                "direct_p_draw": 0.15,
+                "direct_p_away": 0.75,
+                "metadata": {},
+            },
+        )
+        odds, _ = ApiFootballOddsSnapshot.objects.get_or_create(
+            match=match,
+            snapshot_label="T24",
+            defaults={
+                "fixture_id": str(match.pk),
+                "kickoff": match.start_timestamp,
+                "captured_at": generated_at - timedelta(hours=1),
+                "hours_to_kickoff": 3.0,
+                "available": True,
+                "source_updated_at": generated_at - timedelta(hours=1),
+                "bookmaker_count": 1,
+                "bet_count": 1,
+                "raw_data": {},
+            },
+        )
+        metadata = {"signal_tier": tier} if tier else {}
+        return OfficialPick.objects.create(
+            match=match,
+            prediction_snapshot=snapshot,
+            odds_snapshot=odds,
+            selection_version=selection_version,
+            selected_outcome="A",
+            model_probability=0.75,
+            bookmaker_odds=1.50,
+            market_fair_probability=0.60,
+            edge=0.15,
+            bookmaker_count=1,
+            selected_at=selected_at,
+            metadata=metadata,
         )
 
     def test_home_returns_stable_envelope_and_null_prediction(self):
@@ -139,6 +218,58 @@ class ProductApiV1Tests(TestCase):
         self.assertEqual(payload["date"], self.selected_date.isoformat())
         self.assertEqual(payload["count"], 0)
         self.assertEqual(payload["picks"], [])
+
+    def test_picks_canonicalize_versions_and_match_detail_agrees(self):
+        selected_at = self.match.start_timestamp - timedelta(hours=3)
+        legacy = self.make_official_pick(
+            selection_version=OfficialPick.SELECTION_VERSION_V1,
+            selected_at=selected_at + timedelta(minutes=5),
+        )
+        current = self.make_official_pick(
+            selection_version=OfficialPick.SELECTION_VERSION_V2,
+            selected_at=selected_at,
+            tier="high_confidence",
+        )
+
+        other_match = Match.objects.create(
+            home_team=self.home_team,
+            away_team=self.away_team,
+            tournament=self.tournament,
+            season=self.season,
+            start_timestamp=self.match.start_timestamp + timedelta(hours=1),
+            status="scheduled",
+        )
+        other_pick = self.make_official_pick(
+            match=other_match,
+            selection_version=OfficialPick.SELECTION_VERSION_V1,
+            selected_at=selected_at,
+        )
+
+        picks_response = self.client.get(reverse("api_v1:picks"))
+        self.assertEqual(picks_response.status_code, 200)
+        payload = picks_response.json()
+        self.assertEqual(payload["count"], 2)
+        self.assertEqual(
+            [pick["id"] for pick in payload["picks"]],
+            [current.pk, other_pick.pk],
+        )
+        self.assertNotIn(
+            legacy.pk,
+            [pick["id"] for pick in payload["picks"]],
+        )
+
+        detail_response = self.client.get(
+            reverse("api_v1:match-detail", args=(self.match.pk,))
+        )
+        self.assertEqual(detail_response.status_code, 200)
+        self.assertEqual(
+            detail_response.json()["official_pick"]["id"],
+            current.pk,
+        )
+        self.assertEqual(
+            detail_response.json()["official_pick"]["tier"],
+            "high_confidence",
+        )
 
     def test_endpoints_are_get_only(self):
         urls = (

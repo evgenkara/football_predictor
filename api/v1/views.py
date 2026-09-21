@@ -32,6 +32,15 @@ from .serializers import (
 
 API_FOOTBALL = "api_football"
 
+OFFICIAL_PICK_VERSIONS = (
+    OfficialPick.SELECTION_VERSION_V2,
+    OfficialPick.SELECTION_VERSION_V1,
+)
+OFFICIAL_PICK_VERSION_PRIORITY = {
+    version: priority
+    for priority, version in enumerate(reversed(OFFICIAL_PICK_VERSIONS), 1)
+}
+
 LEAGUE_PRIORITIES = (
     ("england", ("premier league",)),
     ("spain", ("laliga", "la liga")),
@@ -130,9 +139,35 @@ def _prediction_queryset():
 def _pick_queryset():
     return (
         OfficialPick.objects
+        .filter(selection_version__in=OFFICIAL_PICK_VERSIONS)
         .select_related("prediction_snapshot", "odds_snapshot")
         .order_by("-selected_at", "-pk")
     )
+
+
+def _canonical_official_pick(picks):
+    """Choose the current product version, with stable fallback ordering."""
+
+    return max(
+        picks,
+        key=lambda pick: (
+            OFFICIAL_PICK_VERSION_PRIORITY[pick.selection_version],
+            pick.selected_at,
+            pick.pk,
+        ),
+        default=None,
+    )
+
+
+def _canonical_official_picks(picks):
+    grouped = OrderedDict()
+    for pick in picks:
+        grouped.setdefault(pick.match_id, []).append(pick)
+
+    return [
+        _canonical_official_pick(match_picks)
+        for match_picks in grouped.values()
+    ]
 
 
 def product_match_queryset():
@@ -187,7 +222,7 @@ def _attach_product_records(matches):
         predictions = getattr(match, "_product_predictions", ())
         picks = getattr(match, "_product_official_picks", ())
         match.product_prediction = predictions[0] if predictions else None
-        match.product_official_pick = picks[0] if picks else None
+        match.product_official_pick = _canonical_official_pick(picks)
 
 
 def _generated_at():
@@ -322,7 +357,7 @@ def picks(request):
         return error
 
     start, end = _day_bounds(selected_date)
-    rows = list(
+    queryset = (
         _pick_queryset()
         .filter(
             match__start_timestamp__gte=start,
@@ -356,8 +391,9 @@ def picks(request):
                 to_attr="_api_football_ids",
             ),
         )
-        .order_by("match__start_timestamp", "pk")
+        .order_by("match__start_timestamp", "match_id", "pk")
     )
+    rows = _canonical_official_picks(list(queryset))
 
     return Response(
         {
