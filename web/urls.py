@@ -1,5 +1,13 @@
 from django.urls import path
 
+from .seo_views import (
+    robots_txt,
+    sitemap_index,
+    sitemap_matches,
+    sitemap_static,
+    sitemap_teams,
+)
+
 from .views import home, match_detail, match_live_state
 from .team_views import team_detail
 from .search_views import search_api
@@ -16,6 +24,31 @@ app_name = "web"
 
 
 urlpatterns = [
+    path(
+        "robots.txt",
+        robots_txt,
+        name="robots",
+    ),
+    path(
+        "sitemap.xml",
+        sitemap_index,
+        name="sitemap-index",
+    ),
+    path(
+        "sitemap-static.xml",
+        sitemap_static,
+        name="sitemap-static",
+    ),
+    path(
+        "sitemap-teams-<int:page>.xml",
+        sitemap_teams,
+        name="sitemap-teams",
+    ),
+    path(
+        "sitemap-matches-<int:page>.xml",
+        sitemap_matches,
+        name="sitemap-matches",
+    ),
     path(
         "account/login/",
         account_login,

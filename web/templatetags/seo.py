@@ -1,0 +1,342 @@
+from __future__ import annotations
+
+import json
+import os
+
+from django import template
+from django.templatetags.static import static
+from django.urls import reverse
+from django.utils.safestring import mark_safe
+from django.utils.text import slugify
+
+
+register = template.Library()
+
+
+DEFAULT_BASE_URL = "https://magicscore.pro"
+
+DEFAULT_TITLE = (
+    "Magicscore — Football Intelligence"
+)
+
+DEFAULT_DESCRIPTION = (
+    "Футбольные матчи, прогнозы, вероятности исходов, "
+    "статистика и аналитика Magicscore."
+)
+
+
+def _base_url():
+    return (
+        os.getenv(
+            "MAGICSCORE_PUBLIC_BASE_URL",
+            DEFAULT_BASE_URL,
+        )
+        .strip()
+        .rstrip("/")
+    )
+
+
+def _absolute(path):
+    if not path.startswith("/"):
+        path = f"/{path}"
+
+    return f"{_base_url()}{path}"
+
+
+def _team_slug(team):
+    return (
+        slugify(
+            team.name,
+            allow_unicode=True,
+        )
+        or "team"
+    )
+
+
+def _route_name(request):
+    resolver_match = getattr(
+        request,
+        "resolver_match",
+        None,
+    )
+
+    if resolver_match is None:
+        return None
+
+    return resolver_match.url_name
+
+
+def _canonical_for(context, request, route_name):
+    if route_name == "home":
+        return _absolute(
+            reverse("web:home")
+        )
+
+    if route_name == "match-detail":
+        match = context.get("match")
+
+        if match is not None:
+            return _absolute(
+                reverse(
+                    "web:match-detail",
+                    args=[match.pk],
+                )
+            )
+
+    if route_name == "team-detail":
+        team = context.get("team")
+
+        if team is not None:
+            return _absolute(
+                reverse(
+                    "web:team-detail",
+                    kwargs={
+                        "team_id": team.pk,
+                        "slug": _team_slug(team),
+                    },
+                )
+            )
+
+    path = getattr(
+        request,
+        "path",
+        "/",
+    )
+
+    return _absolute(path)
+
+
+@register.simple_tag(takes_context=True)
+def seo_meta(context):
+    request = context.get("request")
+    route_name = (
+        _route_name(request)
+        if request is not None
+        else None
+    )
+
+    title = DEFAULT_TITLE
+    description = DEFAULT_DESCRIPTION
+    robots = (
+        "index,follow,"
+        "max-image-preview:large,"
+        "max-snippet:-1,"
+        "max-video-preview:-1"
+    )
+    og_type = "website"
+
+    if route_name == "home":
+        title = (
+            "Футбол сегодня: матчи, прогнозы "
+            "и вероятности | Magicscore"
+        )
+        description = (
+            "Матчи на сегодня, результаты, "
+            "вероятности 1X2 и футбольная "
+            "аналитика Magicscore."
+        )
+
+    elif route_name == "match-detail":
+        match = context.get("match")
+
+        if match is not None:
+            home = match.home_team.name
+            away = match.away_team.name
+
+            title = (
+                f"{home} — {away}: прогноз, "
+                "вероятности и статистика | Magicscore"
+            )
+
+            description = (
+                f"{home} — {away}. "
+                "Вероятности исходов, статистика, "
+                "форма команд и аналитика матча "
+                "Magicscore."
+            )
+
+            og_type = "article"
+
+    elif route_name == "team-detail":
+        team = context.get("team")
+
+        if team is not None:
+            title = (
+                f"{team.name}: матчи, результаты "
+                "и статистика | Magicscore"
+            )
+
+            description = (
+                f"{team.name}: ближайшие матчи, "
+                "результаты и футбольная аналитика "
+                "Magicscore."
+            )
+
+    elif route_name == "account-login":
+        title = "Вход | Magicscore"
+        description = (
+            "Вход в аккаунт Magicscore."
+        )
+        robots = "noindex,nofollow"
+
+    elif route_name == "account-register":
+        title = "Регистрация | Magicscore"
+        description = (
+            "Создание аккаунта Magicscore."
+        )
+        robots = "noindex,nofollow"
+
+    elif route_name == "account":
+        title = "Профиль | Magicscore"
+        description = (
+            "Управление аккаунтом Magicscore."
+        )
+        robots = "noindex,nofollow"
+
+    elif route_name in {
+        "account-logout",
+        "account-favorite-delete",
+    }:
+        robots = "noindex,nofollow"
+
+    canonical = (
+        _canonical_for(
+            context,
+            request,
+            route_name,
+        )
+        if request is not None
+        else f"{_base_url()}/"
+    )
+
+    return {
+        "title": title,
+        "description": description,
+        "robots": robots,
+        "canonical": canonical,
+        "og_type": og_type,
+    }
+
+
+@register.simple_tag
+def ga_measurement_id():
+    value = os.getenv(
+        "GA_MEASUREMENT_ID",
+        "",
+    )
+
+    return value.strip()
+
+
+def _safe_json(data):
+    encoded = json.dumps(
+        data,
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+
+    # Prevent accidental </script> termination.
+    encoded = encoded.replace(
+        "</",
+        "<\\/",
+    )
+
+    return mark_safe(encoded)
+
+
+@register.simple_tag
+def organization_json_ld():
+    base = _base_url()
+
+    data = {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Magicscore",
+        "url": f"{base}/",
+        "logo": _absolute(
+            static(
+                "web/branding/"
+                "magicscore-icon.png"
+            )
+        ),
+    }
+
+    return _safe_json(data)
+
+
+@register.simple_tag(takes_context=True)
+def breadcrumb_json_ld(context):
+    request = context.get("request")
+
+    if request is None:
+        return ""
+
+    route_name = _route_name(request)
+
+    items = [
+        {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Magicscore",
+            "item": _absolute(
+                reverse("web:home")
+            ),
+        }
+    ]
+
+    if route_name == "match-detail":
+        match = context.get("match")
+
+        if match is None:
+            return ""
+
+        items.append(
+            {
+                "@type": "ListItem",
+                "position": 2,
+                "name": (
+                    f"{match.home_team.name} — "
+                    f"{match.away_team.name}"
+                ),
+                "item": _absolute(
+                    reverse(
+                        "web:match-detail",
+                        args=[match.pk],
+                    )
+                ),
+            }
+        )
+
+    elif route_name == "team-detail":
+        team = context.get("team")
+
+        if team is None:
+            return ""
+
+        items.append(
+            {
+                "@type": "ListItem",
+                "position": 2,
+                "name": team.name,
+                "item": _absolute(
+                    reverse(
+                        "web:team-detail",
+                        kwargs={
+                            "team_id": team.pk,
+                            "slug": _team_slug(team),
+                        },
+                    )
+                ),
+            }
+        )
+
+    else:
+        return ""
+
+    return _safe_json(
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": items,
+        }
+    )
