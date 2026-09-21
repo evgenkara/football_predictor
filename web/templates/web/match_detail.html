@@ -1,1101 +1,145 @@
 {% extends "web/base.html" %}
-{% load static %}
-{% load magicscore %}
-{% load tz %}
+{% load static magicscore tz %}
 
-{% block title %}
-{{ match.home_team.name }} vs {{ match.away_team.name }} | MagicScore
+{% block title %}{{ match.home_team.name }} — {{ match.away_team.name }} | Magicscore{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}-web2">
 {% endblock %}
 
 {% block content %}
+<div class="mc2-page mc-page" data-mc-live-endpoint="{% url 'web:match-live-state' match.id %}" data-match-state="{{ match_state }}" data-entitlement-plan="{{ entitlement.plan|lower }}">
+    <a class="mc2-back" href="{% url 'web:home' %}?date={{ back_date|date:'Y-m-d' }}"><span aria-hidden="true">←</span> Матчи {{ back_date|date:"d.m" }}</a>
 
-<div
-    class="mc-page"
-    data-mc-live-endpoint="{% url 'web:match-live-state' match.id %}"
->
-
-    <a
-        href="{% url 'web:home' %}"
-        class="mc-back"
-    >
-        ← Все матчи
-    </a>
-
-
-    <section class="mc-hero">
-
-        <div class="mc-competition">
-
-            <div class="mc-competition-main">
-
-                {% if match.tournament_display_flag_url %}
-                    <img
-                        src="{{ match.tournament_display_flag_url }}"
-                        alt=""
-                        class="mc-flag"
-                    >
-                {% endif %}
-
-                <span>
-                    {{ match.tournament_display_title }}
+    <section class="mc2-hero is-{{ match_state }}" aria-labelledby="match-title">
+        <div class="mc2-competition">
+            <div class="mc2-competition-name">
+                <span class="mc2-competition-mark" aria-hidden="true">
+                    {% if match.tournament_logo_url %}
+                        <img src="{{ match.tournament_logo_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.tournament.name|slice:":1" }}</span>
+                    {% elif match.tournament_display_flag_url %}
+                        <img src="{{ match.tournament_display_flag_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.tournament.name|slice:":1" }}</span>
+                    {% else %}<span>{{ match.tournament.name|slice:":1" }}</span>{% endif %}
                 </span>
-
-            </div>
-
-            {% if match.season %}
-                <span class="mc-season">
-                    {{ match.season.name }}
-                </span>
-            {% endif %}
-
-        </div>
-
-
-        <div class="mc-date">
-            {{ match.start_timestamp|localtime|date:"d.m.Y · H:i" }}
-
-            {% if match_center.venue %}
-                <span>· {{ match_center.venue }}</span>
-            {% endif %}
-        </div>
-
-
-        <div class="mc-scoreboard">
-
-            <div class="mc-team mc-team-home">
-
-                {% if match.home_logo_url %}
-                    <img
-                        src="{{ match.home_logo_url }}"
-                        alt="{{ match.home_team.name }}"
-                        class="mc-team-logo"
-                    >
-                {% endif %}
-
-                <strong>
-                    {{ match.home_team.name }}
-                </strong>
-
-            </div>
-
-
-            <div class="mc-score-zone">
-
-                {% if match.home_score != None and match.away_score != None %}
-
-                    <div
-                        class="
-                            mc-score
-                            {% if match_center.is_live %}
-                                is-live
-                            {% endif %}
-                        "
-                    >
-                        <span>{{ match.home_score }}</span>
-                        <small>:</small>
-                        <span>{{ match.away_score }}</span>
-                    </div>
-
-                {% else %}
-
-                    <div class="mc-vs">
-                        VS
-                    </div>
-
-                {% endif %}
-
-
-                <div
-                    class="
-                        mc-status
-                        {% if match_center.is_live %}
-                            is-live
-                        {% endif %}
-                    "
-                >
-
-                    {% if match_center.is_live %}
-                        <span class="mc-live-dot"></span>
-                    {% endif %}
-
-                    {{ match_center.status_text }}
-
+                <div>
+                    <strong>{{ match.tournament_display_title }}</strong>
+                    <small>{{ match.start_timestamp|localtime|date:"d E Y · H:i" }}{% if match.season %} · {{ match.season.name }}{% endif %}</small>
                 </div>
-
             </div>
-
-
-            <div class="mc-team mc-team-away">
-
-                {% if match.away_logo_url %}
-                    <img
-                        src="{{ match.away_logo_url }}"
-                        alt="{{ match.away_team.name }}"
-                        class="mc-team-logo"
-                    >
-                {% endif %}
-
-                <strong>
-                    {{ match.away_team.name }}
-                </strong>
-
-            </div>
-
+            {% if match_center.venue %}<span class="mc2-venue">{{ match_center.venue }}</span>{% endif %}
         </div>
 
+        <h1 id="match-title" class="sr-only">{{ match.home_team.name }} — {{ match.away_team.name }}</h1>
+        <div class="mc2-scoreboard">
+            {% if match.home_team_url %}<a class="mc2-team" href="{{ match.home_team_url }}">{% else %}<div class="mc2-team">{% endif %}
+                <span class="mc2-team-logo" aria-hidden="true">
+                    {% if match.home_logo_url %}<img src="{{ match.home_logo_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.home_team.name|slice:":1" }}</span>{% else %}<span>{{ match.home_team.name|slice:":1" }}</span>{% endif %}
+                </span>
+                <span class="mc2-team-name">{{ match.home_team.name }}</span>
+                {% if home_is_favorite %}<span class="mc2-favorite" aria-label="Любимая команда" title="Любимая команда">★</span>{% endif %}
+            {% if match.home_team_url %}</a>{% else %}</div>{% endif %}
 
-        {% if match_center.last_updated %}
-
-            <div class="mc-updated">
-                Данные обновлены:
-                {{ match_center.last_updated|localtime|date:"H:i:s" }}
+            <div class="mc2-score-zone">
+                {% if match.home_score != None and match.away_score != None %}
+                    <div class="mc2-score mc-score{% if match_center.is_live %} is-live{% endif %}" aria-label="Счёт {{ match.home_score }} : {{ match.away_score }}"><span>{{ match.home_score }}</span><small>:</small><span>{{ match.away_score }}</span></div>
+                {% else %}
+                    <div class="mc2-kickoff mc-vs"><strong>{{ match.start_timestamp|localtime|date:"H:i" }}</strong><small>начало</small></div>
+                {% endif %}
+                <div class="mc2-status mc-status{% if match_center.is_live %} is-live{% endif %}">{% if match_center.is_live %}<span class="mc2-live-dot" aria-hidden="true"></span>{% endif %}{{ match_center.status_text }}</div>
             </div>
 
-        {% endif %}
-
+            {% if match.away_team_url %}<a class="mc2-team" href="{{ match.away_team_url }}">{% else %}<div class="mc2-team">{% endif %}
+                <span class="mc2-team-logo" aria-hidden="true">
+                    {% if match.away_logo_url %}<img src="{{ match.away_logo_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.away_team.name|slice:":1" }}</span>{% else %}<span>{{ match.away_team.name|slice:":1" }}</span>{% endif %}
+                </span>
+                <span class="mc2-team-name">{{ match.away_team.name }}</span>
+                {% if away_is_favorite %}<span class="mc2-favorite" aria-label="Любимая команда" title="Любимая команда">★</span>{% endif %}
+            {% if match.away_team_url %}</a>{% else %}</div>{% endif %}
+        </div>
+        {% if match_center.last_updated %}<p class="mc2-updated mc-updated">Обновлено {{ match_center.last_updated|localtime|date:"H:i:s" }}</p>{% endif %}
     </section>
 
-
-    <nav class="mc-tabs" aria-label="Разделы матча">
-
-        <button
-            type="button"
-            class="mc-tab is-active"
-            data-mc-tab="overview"
-        >
-            Обзор
-        </button>
-
-        <button
-            type="button"
-            class="mc-tab"
-            data-mc-tab="events"
-        >
-            События
-
-            {% if match_center.events %}
-                <span>{{ match_center.events|length }}</span>
+    <section class="mc2-intelligence{% if official_pick %} has-official-pick{% endif %}" aria-labelledby="intelligence-title">
+        <div class="mc2-intelligence-head">
+            <div><p class="mc2-kicker">MAGICSCORE INTELLIGENCE</p><h2 id="intelligence-title">Прогноз матча</h2></div>
+            {% if prediction and prediction.high_confidence %}<span class="mc2-confidence-badge">Высокая уверенность</span>{% endif %}
+        </div>
+        {% if prediction %}
+            <div class="mc2-prediction-summary">
+                <div><span>Выбор Magicscore</span><strong>{{ prediction_label }}</strong>{% if prediction_description %}<small>{{ prediction_description }}</small>{% endif %}</div>
+                <div class="mc2-confidence-value"><strong>{{ prediction.confidence|percentage:0 }}</strong><span>уверенность</span></div>
+            </div>
+            <div class="mc2-probabilities" aria-label="Вероятности исходов">
+                <div class="mc2-probability{% if prediction.predicted_outcome == 'H' %} is-selected{% endif %}"><div><span>П1</span><strong>{{ prediction.p_home|percentage:0 }}</strong></div><small>{{ match.home_team.name }}</small><span class="mc2-probability-track" aria-hidden="true"><i style="width: {{ prediction.p_home|percentage }}"></i></span></div>
+                <div class="mc2-probability{% if prediction.predicted_outcome == 'D' %} is-selected{% endif %}"><div><span>X</span><strong>{{ prediction.p_draw|percentage:0 }}</strong></div><small>Ничья</small><span class="mc2-probability-track" aria-hidden="true"><i style="width: {{ prediction.p_draw|percentage }}"></i></span></div>
+                <div class="mc2-probability{% if prediction.predicted_outcome == 'A' %} is-selected{% endif %}"><div><span>П2</span><strong>{{ prediction.p_away|percentage:0 }}</strong></div><small>{{ match.away_team.name }}</small><span class="mc2-probability-track" aria-hidden="true"><i style="width: {{ prediction.p_away|percentage }}"></i></span></div>
+            </div>
+            {% if prediction.settled %}
+                {% if prediction.correct %}<p class="mc2-settlement is-win"><span aria-hidden="true">✓</span> Прогноз верный</p>{% elif prediction.correct == False %}<p class="mc2-settlement is-loss"><span aria-hidden="true">×</span> Прогноз не сыграл</p>{% endif %}
             {% endif %}
-        </button>
+            {% if official_pick %}
+                <aside class="mc2-official" aria-label="Официальный выбор Magicscore">
+                    <div><span class="mc2-official-badge">MAGICSCORE PICK</span><p>Отобранный продуктовый прогноз</p></div>
+                    <dl><div><dt>Выбор</dt><dd>{{ official_pick_label }}</dd></div><div><dt>Вероятность</dt><dd>{{ official_pick.model_probability|percentage:0 }}</dd></div><div><dt>Зафиксированный кэф.</dt><dd>{{ official_pick.bookmaker_odds|floatformat:2 }}</dd></div></dl>
+                    {% if official_pick.prediction_snapshot.settled %}{% if official_pick.prediction_snapshot.correct %}<span class="mc2-official-result is-win">✓ Верно</span>{% elif official_pick.prediction_snapshot.correct == False %}<span class="mc2-official-result is-loss">× Не сыграл</span>{% endif %}{% endif %}
+                </aside>
+            {% endif %}
+        {% else %}
+            <div class="mc2-empty"><strong>Прогноз пока недоступен</strong><span>Матч остаётся доступен со всей опубликованной футбольной информацией.</span></div>
+        {% endif %}
+    </section>
 
-        <button
-            type="button"
-            class="mc-tab"
-            data-mc-tab="statistics"
-        >
-            Статистика
-        </button>
-
-        <button
-            type="button"
-            class="mc-tab"
-            data-mc-tab="lineups"
-        >
-            Составы
-        </button>
-
-        <button
-            type="button"
-            class="mc-tab"
-            data-mc-tab="h2h"
-        >
-            H2H
-        </button>
-
-        <button
-            type="button"
-            class="mc-tab"
-            data-mc-tab="standings"
-        >
-            Таблица
-        </button>
-
+    <nav class="mc2-nav" aria-label="Разделы матча">
+        <a href="#overview">Обзор{% if match_center.events %}<span data-event-count>{{ match_center.events|length }}</span>{% endif %}</a><a href="#statistics">Статистика</a><a href="#lineups">Составы</a><a href="#h2h">H2H</a><a href="#standings">Таблица</a>
     </nav>
 
-
-    <div class="mc-panels">
-
-        <!-- OVERVIEW -->
-        <section
-            class="mc-panel"
-            data-mc-panel="overview"
-        >
-
-            <div class="mc-section-heading">
-                <span>MAGICSCORE</span>
-
-                {% if prediction %}
-                    <small>
-                        {{ prediction.model_version }}
-                    </small>
-                {% endif %}
-            </div>
-
-
-            {% if prediction %}
-
-                <div class="mc-prediction-card">
-
-                    <div class="mc-prediction-top">
-
-                        <div>
-
-                            <span class="mc-muted-label">
-                                ПРОГНОЗ МОДЕЛИ
-                            </span>
-
-                            <div class="mc-prediction-pick">
-                                {{ prediction_label }}
-                            </div>
-
-                            {% if prediction_description %}
-                                <div class="mc-prediction-description">
-                                    {{ prediction_description }}
-                                </div>
-                            {% endif %}
-
-                        </div>
-
-
-                        <div class="mc-confidence">
-
-                            <strong>
-                                {{ prediction.confidence|percentage }}
-                            </strong>
-
-                            <span>
-                                уверенность
-                            </span>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="mc-probabilities">
-
-                        <div
-                            class="
-                                mc-probability
-                                {% if prediction.predicted_outcome == 'H' %}
-                                    is-predicted
-                                {% endif %}
-                            "
-                        >
-                            <span>П1</span>
-
-                            <strong>
-                                {{ prediction.p_home|percentage }}
-                            </strong>
-
-                            <small>
-                                {{ match.home_team.name }}
-                            </small>
-                        </div>
-
-
-                        <div
-                            class="
-                                mc-probability
-                                {% if prediction.predicted_outcome == 'D' %}
-                                    is-predicted
-                                {% endif %}
-                            "
-                        >
-                            <span>X</span>
-
-                            <strong>
-                                {{ prediction.p_draw|percentage }}
-                            </strong>
-
-                            <small>
-                                Ничья
-                            </small>
-                        </div>
-
-
-                        <div
-                            class="
-                                mc-probability
-                                {% if prediction.predicted_outcome == 'A' %}
-                                    is-predicted
-                                {% endif %}
-                            "
-                        >
-                            <span>П2</span>
-
-                            <strong>
-                                {{ prediction.p_away|percentage }}
-                            </strong>
-
-                            <small>
-                                {{ match.away_team.name }}
-                            </small>
-                        </div>
-
-                    </div>
-
-
-                    <div class="mc-prediction-badges">
-
-                        {% if prediction.high_confidence %}
-                            <span class="mc-hc">
-                                ★ HIGH CONFIDENCE
-                            </span>
-                        {% endif %}
-
-                        {% if prediction.settled %}
-
-                            {% if prediction.correct %}
-                                <span class="mc-result-ok">
-                                    ✓ Прогноз верный
-                                </span>
-                            {% elif prediction.correct == False %}
-                                <span class="mc-result-bad">
-                                    ✕ Прогноз неверный
-                                </span>
-                            {% endif %}
-
-                        {% endif %}
-
-                    </div>
-
-                </div>
-
-
-                {% if official_pick %}
-
-                    <div class="mc-official">
-
-                        <div class="mc-official-title">
-                            ★ OFFICIAL PICK
-                        </div>
-
-                        <div class="mc-official-grid">
-
-                            <div>
-                                <span>ПРОГНОЗ</span>
-                                <strong>
-                                    {{ official_pick_label }}
-                                </strong>
-                            </div>
-
-                            <div>
-                                <span>ВЕРОЯТНОСТЬ</span>
-                                <strong>
-                                    {{ official_pick.model_probability|percentage }}
-                                </strong>
-                            </div>
-
-                            <div>
-                                <span>КОЭФФИЦИЕНТ</span>
-                                <strong>
-                                    {{ official_pick.bookmaker_odds|floatformat:2 }}
-                                </strong>
-                            </div>
-
-                            <div>
-                                <span>EDGE</span>
-                                <strong>
-                                    {{ official_pick.edge|percentage }}
-                                </strong>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                {% endif %}
-
-            {% else %}
-
-                <div class="mc-empty">
-                    Прогноз MagicScore для этого матча
-                    пока недоступен.
-                </div>
-
-            {% endif %}
-
-
+    <div class="mc2-content">
+        <section id="overview" class="mc2-section" data-mc-panel="events" aria-labelledby="overview-title">
+            <header class="mc2-section-head"><div><p>ХОД МАТЧА</p><h2 id="overview-title">Обзор и события</h2></div>{% if match_center.referee %}<span>Судья: {{ match_center.referee }}</span>{% endif %}</header>
+            <div class="mc2-event-sides" aria-hidden="true"><span>{{ match.home_team.name }}</span><span>Минута</span><span>{{ match.away_team.name }}</span></div>
             {% if match_center.has_events %}
-
-                <div class="mc-section-heading mc-section-heading-spaced">
-                    <span>ПОСЛЕДНИЕ СОБЫТИЯ</span>
-
-                    <button
-                        type="button"
-                        class="mc-inline-link"
-                        data-mc-open-tab="events"
-                    >
-                        Все события →
-                    </button>
-                </div>
-
-                <div class="mc-event-preview">
-
-                    {% for event in match_center.events|slice:":4" %}
-
-                        <div class="mc-event-row {{ event.side }}">
-
-                            <span class="mc-event-minute">
-                                {{ event.minute }}
-                            </span>
-
-                            <span class="mc-event-icon">
-                                {{ event.icon }}
-                            </span>
-
-                            <div class="mc-event-copy">
-                                <strong>
-                                    {{ event.player|default:event.team }}
-                                </strong>
-
-                                <span>
-                                    {{ event.detail }}
-                                    {% if event.comments %}
-                                        · {{ event.comments }}
-                                    {% endif %}
-                                </span>
-                            </div>
-
-                        </div>
-
-                    {% endfor %}
-
-                </div>
-
-            {% endif %}
-
-        </section>
-
-
-        <!-- EVENTS -->
-        <section
-            class="mc-panel"
-            data-mc-panel="events"
-            hidden
-        >
-
-            <div class="mc-section-heading">
-                <span>СОБЫТИЯ МАТЧА</span>
-            </div>
-
-
-            <div class="mc-event-teams">
-
-                <div class="mc-event-team-head home">
-
-                    {% if match.home_logo_url %}
-                        <img
-                            src="{{ match.home_logo_url }}"
-                            alt=""
-                        >
-                    {% endif %}
-
-                    <strong>
-                        {{ match.home_team.name }}
-                    </strong>
-
-                </div>
-
-
-                <div class="mc-event-team-center">
-                    СОБЫТИЯ
-                </div>
-
-
-                <div class="mc-event-team-head away">
-
-                    {% if match.away_logo_url %}
-                        <img
-                            src="{{ match.away_logo_url }}"
-                            alt=""
-                        >
-                    {% endif %}
-
-                    <strong>
-                        {{ match.away_team.name }}
-                    </strong>
-
-                </div>
-
-            </div>
-
-
-            {% if match_center.has_events %}
-
-                <div class="mc-timeline">
-
+                <div class="mc2-timeline mc-timeline">
                     {% for event in match_center.events %}
-
-                        <div class="mc-event-row {{ event.side }}">
-
-                            <span class="mc-event-minute">
-                                {{ event.minute }}
-                            </span>
-
-                            <span class="mc-event-icon">
-                                {{ event.icon }}
-                            </span>
-
-                            <div class="mc-event-copy">
-
-                                <strong>
-                                    {{ event.player|default:event.team }}
-                                </strong>
-
-                                <span>
-                                    {{ event.detail }}
-
-                                    {% if event.assist %}
-                                        · ассист:
-                                        {{ event.assist }}
-                                    {% endif %}
-
-                                    {% if event.comments %}
-                                        · {{ event.comments }}
-                                    {% endif %}
-                                </span>
-
-                            </div>
-
-                            <small class="mc-event-team">
-                                {{ event.team }}
-                            </small>
-
-                        </div>
-
+                        <article class="mc2-event mc-event-row {{ event.side }}"><time class="mc2-event-minute mc-event-minute">{{ event.minute|default:"—" }}</time><span class="mc2-event-icon mc-event-icon" aria-hidden="true">{{ event.icon|default:"•" }}</span><div class="mc2-event-copy mc-event-copy"><strong>{{ event.player|default:event.team|default:"Событие" }}</strong><span>{{ event.detail }}{% if event.assist %}{% if event.detail %} · {% endif %}ассист: {{ event.assist }}{% endif %}{% if event.comments %} · {{ event.comments }}{% endif %}</span></div><small class="mc2-event-team mc-event-team">{{ event.team }}</small></article>
                     {% endfor %}
-
                 </div>
-
-            {% else %}
-
-                <div class="mc-empty">
-                    События матча пока недоступны.
-                </div>
-
-            {% endif %}
-
+            {% else %}<div class="mc2-empty mc-empty"><strong>Событий пока нет</strong><span>{% if match_state == 'upcoming' %}Хронология появится после начала матча.{% else %}Данные о событиях не опубликованы.{% endif %}</span></div>{% endif %}
         </section>
 
-
-        <!-- STATISTICS -->
-        <section
-            class="mc-panel"
-            data-mc-panel="statistics"
-            hidden
-        >
-
-            <div class="mc-section-heading">
-                <span>СТАТИСТИКА</span>
-            </div>
-
+        <section id="statistics" class="mc2-section" aria-labelledby="statistics-title">
+            <header class="mc2-section-head"><div><p>МАТЧ В ЦИФРАХ</p><h2 id="statistics-title">Статистика</h2></div></header>
             {% if match_center.has_statistics %}
-
-                <div class="mc-stats">
-
-                    <div class="mc-stats-teams">
-                        <strong>
-                            {{ match.home_team.name }}
-                        </strong>
-
-                        <strong>
-                            {{ match.away_team.name }}
-                        </strong>
-                    </div>
-
-                    {% for stat in match_center.statistics %}
-
-                        <div class="mc-stat-row">
-
-                            <div class="mc-stat-values">
-                                <strong>{{ stat.home }}</strong>
-
-                                <span>{{ stat.label }}</span>
-
-                                <strong>{{ stat.away }}</strong>
-                            </div>
-
-                            {% if stat.home_share != None %}
-
-                                <div class="mc-stat-bar">
-
-                                    <span
-                                        class="home"
-                                        style="width: {{ stat.home_share }}%;"
-                                    ></span>
-
-                                    <span
-                                        class="away"
-                                        style="width: {{ stat.away_share }}%;"
-                                    ></span>
-
-                                </div>
-
-                            {% endif %}
-
-                        </div>
-
-                    {% endfor %}
-
-                </div>
-
-            {% else %}
-
-                <div class="mc-empty">
-                    Детальная статистика этого матча
-                    пока недоступна.
-                </div>
-
-            {% endif %}
-
+                <div class="mc2-stats-head"><span>{{ match.home_team.name }}</span><span>{{ match.away_team.name }}</span></div>
+                <div class="mc2-stats">{% for stat in match_center.statistics %}<div class="mc2-stat"><div><strong>{{ stat.home }}</strong><span>{{ stat.label }}</span><strong>{{ stat.away }}</strong></div>{% if stat.home_share != None %}<div class="mc2-stat-track" aria-hidden="true"><i style="width: {{ stat.home_share }}%"></i><b style="width: {{ stat.away_share }}%"></b></div>{% endif %}</div>{% endfor %}</div>
+            {% else %}<div class="mc2-empty"><strong>Статистика недоступна</strong><span>Показатели появятся, когда источник опубликует данные.</span></div>{% endif %}
         </section>
 
-
-        <!-- LINEUPS -->
-        <section
-            class="mc-panel"
-            data-mc-panel="lineups"
-            hidden
-        >
-
-            <div class="mc-section-heading">
-                <span>СОСТАВЫ</span>
-            </div>
-
+        <section id="lineups" class="mc2-section" aria-labelledby="lineups-title">
+            <header class="mc2-section-head"><div><p>КОМАНДЫ</p><h2 id="lineups-title">Составы</h2></div></header>
             {% if match_center.has_lineups %}
-
-                <div class="mc-lineups">
-
-                    {% with lineup=match_center.home_lineup %}
-
-                        {% if lineup %}
-
-                            <div class="mc-lineup">
-
-                                <div class="mc-lineup-title">
-                                    <strong>
-                                        {{ lineup.team }}
-                                    </strong>
-
-                                    {% if lineup.formation %}
-                                        <span>
-                                            {{ lineup.formation }}
-                                        </span>
-                                    {% endif %}
-                                </div>
-
-                                {% if lineup.coach %}
-                                    <div class="mc-coach">
-                                        Тренер:
-                                        <strong>
-                                            {{ lineup.coach }}
-                                        </strong>
-                                    </div>
-                                {% endif %}
-
-                                <div class="mc-lineup-subtitle">
-                                    Стартовый состав
-                                </div>
-
-                                {% for player in lineup.start %}
-                                    <div class="mc-player">
-                                        <span>
-                                            {{ player.number|default:"—" }}
-                                        </span>
-
-                                        <strong>
-                                            {{ player.name }}
-                                        </strong>
-
-                                        <small>
-                                            {{ player.pos }}
-                                        </small>
-                                    </div>
-                                {% endfor %}
-
-                                {% if lineup.subs %}
-
-                                    <div class="mc-lineup-subtitle">
-                                        Запасные
-                                    </div>
-
-                                    {% for player in lineup.subs %}
-                                        <div class="mc-player is-sub">
-                                            <span>
-                                                {{ player.number|default:"—" }}
-                                            </span>
-
-                                            <strong>
-                                                {{ player.name }}
-                                            </strong>
-
-                                            <small>
-                                                {{ player.pos }}
-                                            </small>
-                                        </div>
-                                    {% endfor %}
-
-                                {% endif %}
-
-                            </div>
-
-                        {% endif %}
-
-                    {% endwith %}
-
-
-                    {% with lineup=match_center.away_lineup %}
-
-                        {% if lineup %}
-
-                            <div class="mc-lineup">
-
-                                <div class="mc-lineup-title">
-                                    <strong>
-                                        {{ lineup.team }}
-                                    </strong>
-
-                                    {% if lineup.formation %}
-                                        <span>
-                                            {{ lineup.formation }}
-                                        </span>
-                                    {% endif %}
-                                </div>
-
-                                {% if lineup.coach %}
-                                    <div class="mc-coach">
-                                        Тренер:
-                                        <strong>
-                                            {{ lineup.coach }}
-                                        </strong>
-                                    </div>
-                                {% endif %}
-
-                                <div class="mc-lineup-subtitle">
-                                    Стартовый состав
-                                </div>
-
-                                {% for player in lineup.start %}
-                                    <div class="mc-player">
-                                        <span>
-                                            {{ player.number|default:"—" }}
-                                        </span>
-
-                                        <strong>
-                                            {{ player.name }}
-                                        </strong>
-
-                                        <small>
-                                            {{ player.pos }}
-                                        </small>
-                                    </div>
-                                {% endfor %}
-
-                                {% if lineup.subs %}
-
-                                    <div class="mc-lineup-subtitle">
-                                        Запасные
-                                    </div>
-
-                                    {% for player in lineup.subs %}
-                                        <div class="mc-player is-sub">
-                                            <span>
-                                                {{ player.number|default:"—" }}
-                                            </span>
-
-                                            <strong>
-                                                {{ player.name }}
-                                            </strong>
-
-                                            <small>
-                                                {{ player.pos }}
-                                            </small>
-                                        </div>
-                                    {% endfor %}
-
-                                {% endif %}
-
-                            </div>
-
-                        {% endif %}
-
-                    {% endwith %}
-
+                <div class="mc2-lineups">
+                    {% with lineup=match_center.home_lineup team_name=match.home_team.name %}{% include "web/includes/match_lineup.html" %}{% endwith %}
+                    {% with lineup=match_center.away_lineup team_name=match.away_team.name %}{% include "web/includes/match_lineup.html" %}{% endwith %}
                 </div>
-
-            {% else %}
-
-                <div class="mc-empty">
-                    Составы команд пока недоступны.
-                </div>
-
-            {% endif %}
-
+            {% else %}<div class="mc2-empty"><strong>Составы пока недоступны</strong><span>Команды ещё не опубликовали заявки на матч.</span></div>{% endif %}
         </section>
 
-
-        <!-- H2H -->
-        <section
-            class="mc-panel"
-            data-mc-panel="h2h"
-            hidden
-        >
-
-            <div class="mc-section-heading">
-                <span>ЛИЧНЫЕ ВСТРЕЧИ</span>
-            </div>
-
-            {% if match_center.h2h %}
-
-                <div class="mc-h2h-list">
-
-                    {% for h2h in match_center.h2h %}
-
-                        <a
-                            href="{% url 'web:match-detail' h2h.id %}"
-                            class="mc-h2h-row"
-                        >
-
-                            <time>
-                                {{ h2h.start_timestamp|localtime|date:"d.m.Y" }}
-                            </time>
-
-                            <span class="mc-h2h-home">
-                                {{ h2h.home_team.name }}
-                            </span>
-
-                            <strong>
-                                {{ h2h.home_score|default_if_none:"—" }}
-                                :
-                                {{ h2h.away_score|default_if_none:"—" }}
-                            </strong>
-
-                            <span class="mc-h2h-away">
-                                {{ h2h.away_team.name }}
-                            </span>
-
-                        </a>
-
-                    {% endfor %}
-
-                </div>
-
-            {% else %}
-
-                <div class="mc-empty">
-                    В нашей базе пока нет предыдущих
-                    очных матчей этих команд.
-                </div>
-
-            {% endif %}
-
+        <section id="h2h" class="mc2-section" aria-labelledby="h2h-title">
+            <header class="mc2-section-head"><div><p>ИСТОРИЯ ВСТРЕЧ</p><h2 id="h2h-title">Последние H2H</h2></div></header>
+            {% if match_center.h2h %}<div class="mc2-h2h-list">{% for h2h in match_center.h2h %}<a class="mc2-h2h" href="{% url 'web:match-detail' h2h.id %}"><div><time>{{ h2h.start_timestamp|localtime|date:"d.m.Y" }}</time><small>{{ h2h.tournament.name }}</small></div><span>{{ h2h.home_team.name }}</span><strong>{{ h2h.home_score|default_if_none:"—" }} : {{ h2h.away_score|default_if_none:"—" }}</strong><span>{{ h2h.away_team.name }}</span></a>{% endfor %}</div>
+            {% else %}<div class="mc2-empty"><strong>Предыдущих встреч нет</strong><span>В базе пока нет завершённых очных матчей этих команд.</span></div>{% endif %}
         </section>
 
-
-        <!-- STANDINGS -->
-        <section
-            class="mc-panel"
-            data-mc-panel="standings"
-            hidden
-        >
-
-            <div class="mc-section-heading">
-                <span>ТАБЛИЦА ТУРНИРА</span>
-            </div>
-
+        <section id="standings" class="mc2-section" aria-labelledby="standings-title">
+            <header class="mc2-section-head"><div><p>{{ match_center.standings.group|default:"ТУРНИР" }}</p><h2 id="standings-title">Таблица</h2></div>{% if match_center.standings.updated_at %}<span>Обновлено {{ match_center.standings.updated_at|localtime|date:"d.m · H:i" }}</span>{% endif %}</header>
             {% if match_center.standings.available %}
-
-                {% if match_center.standings.group %}
-                    <div class="mc-standing-group">
-                        {{ match_center.standings.group }}
-                    </div>
-                {% endif %}
-
-                <div class="mc-standing-wrap">
-
-                    <table class="mc-standing-table">
-
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th class="team">Команда</th>
-                                <th>И</th>
-                                <th>В</th>
-                                <th>Н</th>
-                                <th>П</th>
-                                <th>Г</th>
-                                <th>РГ</th>
-                                <th>О</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            {% for row in match_center.standings.rows %}
-
-                                <tr
-                                    {% if row.is_match_team %}
-                                        class="is-match-team"
-                                    {% endif %}
-                                >
-
-                                    <td class="rank">
-                                        {{ row.rank }}
-                                    </td>
-
-                                    <td class="team">
-
-                                        {% if row.team_logo %}
-                                            <img
-                                                src="{{ row.team_logo }}"
-                                                alt=""
-                                                loading="lazy"
-                                            >
-                                        {% endif %}
-
-                                        <span>
-                                            {{ row.team_name }}
-                                        </span>
-
-                                    </td>
-
-                                    <td>
-                                        {{ row.played|default_if_none:"—" }}
-                                    </td>
-
-                                    <td>
-                                        {{ row.win|default_if_none:"—" }}
-                                    </td>
-
-                                    <td>
-                                        {{ row.draw|default_if_none:"—" }}
-                                    </td>
-
-                                    <td>
-                                        {{ row.lose|default_if_none:"—" }}
-                                    </td>
-
-                                    <td class="goals">
-                                        {{ row.goals_for|default_if_none:"—" }}:{{ row.goals_against|default_if_none:"—" }}
-                                    </td>
-
-                                    <td>
-                                        {% if row.goal_diff != None %}
-                                            {% if row.goal_diff > 0 %}+{% endif %}{{ row.goal_diff }}
-                                        {% else %}
-                                            —
-                                        {% endif %}
-                                    </td>
-
-                                    <td class="points">
-                                        {{ row.points|default_if_none:"—" }}
-                                    </td>
-
-                                </tr>
-
-                            {% endfor %}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-
-                <div class="mc-form-section">
-
-                    <div class="mc-form-title">
-                        Форма команд
-                    </div>
-
-                    {% for row in match_center.standings.rows %}
-
-                        {% if row.is_match_team %}
-
-                            <div class="mc-form-team">
-
-                                <span>
-                                    {{ row.team_name }}
-                                </span>
-
-                                <div class="mc-form">
-
-                                    {% for result in row.form %}
-
-                                        <span
-                                            class="
-                                                {% if result == 'W' %}
-                                                    win
-                                                {% elif result == 'D' %}
-                                                    draw
-                                                {% elif result == 'L' %}
-                                                    lose
-                                                {% endif %}
-                                            "
-                                        >
-                                            {{ result }}
-                                        </span>
-
-                                    {% endfor %}
-
-                                </div>
-
-                            </div>
-
-                        {% endif %}
-
-                    {% endfor %}
-
-                </div>
-
-
-                {% if match_center.standings.updated_at %}
-
-                    <div class="mc-standing-updated">
-
-                        Таблица обновлена:
-                        {{ match_center.standings.updated_at|localtime|date:"d.m.Y · H:i" }}
-
-                    </div>
-
-                {% endif %}
-
-            {% else %}
-
-                <div class="mc-empty">
-                    Турнирная таблица для этого
-                    турнира пока недоступна.
-                </div>
-
-            {% endif %}
-
+                <div class="mc2-table-wrap"><table class="mc2-table"><thead><tr><th>#</th><th class="team">Команда</th><th>И</th><th class="secondary">В</th><th class="secondary">Н</th><th class="secondary">П</th><th class="secondary">РГ</th><th>О</th></tr></thead><tbody>
+                    {% for row in match_center.standings.rows %}<tr{% if row.is_match_team %} class="is-match-team"{% endif %}><td>{{ row.rank|default_if_none:"—" }}</td><td class="team"><span class="mc2-table-logo" aria-hidden="true">{% if row.team_logo %}<img src="{{ row.team_logo }}" alt="" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><i hidden>{{ row.team_name|slice:":1" }}</i>{% else %}<i>{{ row.team_name|slice:":1" }}</i>{% endif %}</span><strong>{{ row.team_name }}</strong></td><td>{{ row.played|default_if_none:"—" }}</td><td class="secondary">{{ row.win|default_if_none:"—" }}</td><td class="secondary">{{ row.draw|default_if_none:"—" }}</td><td class="secondary">{{ row.lose|default_if_none:"—" }}</td><td class="secondary">{% if row.goal_diff > 0 %}+{% endif %}{{ row.goal_diff|default_if_none:"—" }}</td><td class="points">{{ row.points|default_if_none:"—" }}</td></tr>{% endfor %}
+                </tbody></table></div>
+            {% else %}<div class="mc2-empty"><strong>Таблица недоступна</strong><span>Для этого турнира ещё нет актуальной таблицы.</span></div>{% endif %}
         </section>
-
     </div>
-
-
-    <div class="mc-footer">
-
-        {% if match_center.referee %}
-            <span>
-                Судья: {{ match_center.referee }}
-            </span>
-        {% endif %}
-
-        <a href="/api/v1/matches/{{ match.id }}/">
-            API →
-        </a>
-
-    </div>
-
 </div>
-
-
-<script
-    src="{% static 'web/match-center.js' %}?v=20260917-2"
-    defer
-></script>
-
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'web/match-center.js' %}?v={{ static_v }}-web2" defer></script>{% endblock %}
