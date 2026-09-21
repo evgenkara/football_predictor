@@ -1,0 +1,20 @@
+{
+  "archive_holdout_tuning": false,
+  "command": "python manage.py run_magicscore_meta_controller_m17",
+  "hyperparameter_search": false,
+  "joblib": "1.5.3",
+  "numpy": "2.5.2",
+  "prospective_sources": [],
+  "python": "3.12.3",
+  "random_seed": 20260921,
+  "scikit_learn": "1.9.0",
+  "source": {
+    "hist1_market_policy": "clean BOOKMAKER CLOSING only; median raw odds; component-median no-vig",
+    "hist1_path": "/data/projects/football_predictor/research/output/hist1/full_20260913_final/cohort.jsonl.gz",
+    "hist1_sha256": "1b01d30a83bd58a6256a2eb4d9c1e6da7bfbacca65066ea754500b86ed481424",
+    "hist2_feature_policy": "prior_match.kickoff < target.kickoff",
+    "hist2_path": "/data/projects/football_predictor/research/output/hist2/freeze_20260913_v1/universe_a_feature_matrix.jsonl.gz",
+    "hist2_sha256": "e1f5e0195c33a349e0c1240edae7781bd3f82db1cd96076b9c9fc74a1bbe9ff4"
+  },
+  "version": "meta_controller_m17_v1"
+}
