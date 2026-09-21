@@ -4,25 +4,11 @@
 {% block title %}MagicScore — Матчи и прогнозы{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'web/home.css' %}?v=web-1">
+<link rel="stylesheet" href="{% static 'web/home.css' %}?v=web-3">
 {% endblock %}
 
 {% block content %}
 <div class="ms-home">
-    <header class="home-heading">
-        <div>
-            <p class="home-kicker">MATCH CENTER</p>
-            <h1>{% if is_today %}Футбол сегодня{% else %}Матчи на {{ selected_date|date:"d.m" }}{% endif %}</h1>
-            <p class="home-heading-date">Расписание · {{ selected_date|date:"d.m.Y" }}</p>
-        </div>
-        <div class="home-heading-summary" aria-label="Сводка матчей">
-            {% if counts.live %}
-                <span class="summary-live"><i aria-hidden="true"></i>LIVE {{ counts.live }}</span>
-            {% endif %}
-            <span>{{ counts.all }} матчей</span>
-        </div>
-    </header>
-
     <nav class="date-strip" aria-label="Выбор даты">
         {% for item in navigation_dates %}
             <a href="?date={{ item.date|date:'Y-m-d' }}{% if selected_tournament %}&amp;tournament={{ selected_tournament }}{% endif %}" class="date-strip-item{% if item.is_selected %} is-active{% endif %}"{% if item.is_selected %} aria-current="date"{% endif %}>
@@ -58,21 +44,6 @@
         </div>
     </div>
 
-    {% if official_matches %}
-        {% with pick=official_matches.0 %}
-            <a class="official-signal" href="{% url 'web:match-detail' pick.id %}">
-                <span class="official-signal-badge">MAGICSCORE PICK</span>
-                <span class="official-signal-match">
-                    <strong>{{ pick.home_team.name }} — {{ pick.away_team.name }}</strong>
-                    <small>{{ pick.tournament.web_display_name }} · {{ pick.start_timestamp|date:"H:i" }}</small>
-                </span>
-                <span class="official-signal-choice"><small>Прогноз</small><strong>{{ pick.web_official_pick_label }}</strong></span>
-                <span class="official-signal-confidence"><small>Вероятность</small><strong>{{ pick.web_official_pick.model_probability|percentage:0 }}</strong></span>
-                <span class="official-signal-arrow" aria-hidden="true">→</span>
-            </a>
-        {% endwith %}
-    {% endif %}
-
     <main class="league-stack" id="matches">
         {% for group in match_groups %}
             <section class="league-card{% if not group.is_priority and not group.has_user_favorite %} is-collapsed{% endif %}" data-league-section data-tournament-id="{{ group.tournament.id }}">
@@ -88,7 +59,10 @@
                                 <span class="league-logo-fallback">{{ group.display_name|slice:":1" }}</span>
                             {% endif %}
                         </span>
-                        <span class="league-copy"><strong>{{ group.display_name }}</strong><small>{{ group.region_name }}</small></span>
+                        <span class="league-copy">
+                            <strong>{% if group.region_name %}{{ group.region_name }} — {% endif %}{{ group.display_name }}</strong>
+                            <small>{{ group.matches|length }} матч{% if group.matches|length != 1 %}ей{% endif %}</small>
+                        </span>
                     </span>
                     <span class="league-meta">
                         {% if group.has_user_favorite %}<span class="favorite-league-label">★ Избранное</span>{% endif %}
@@ -100,55 +74,124 @@
 
                 <div class="league-matches" id="league-matches-{{ group.tournament.id }}">
                     {% for match in group.matches %}
-                        <a class="match-row state-{{ match.web_state }}{% if match.web_has_favorite %} has-favorite{% endif %}" href="{% url 'web:match-detail' match.id %}" aria-label="{{ match.home_team.name }} — {{ match.away_team.name }}">
+                        <a
+                            class="match-row state-{{ match.web_state }}{% if match.web_has_favorite %} has-favorite{% endif %}"
+                            href="{% url 'web:match-detail' match.id %}"
+                            aria-label="{{ match.home_team.name }} — {{ match.away_team.name }}"
+                        >
                             <div class="match-clock">
+                                <strong>{{ match.start_timestamp|date:"H:i" }}</strong>
+
                                 {% if match.web_state == "live" %}
-                                    <strong class="match-live"><i aria-hidden="true"></i>{{ match.web_status_label|default:"LIVE" }}</strong>
+                                    <small class="match-live">
+                                        <i aria-hidden="true"></i>{{ match.web_status_label|default:"LIVE" }}
+                                    </small>
                                 {% elif match.web_state == "finished" %}
-                                    <strong>FT</strong><small>{{ match.start_timestamp|date:"H:i" }}</small>
+                                    <small>FT</small>
                                 {% elif match.web_status_label %}
-                                    <strong class="match-disrupted">{{ match.web_status_label }}</strong>
+                                    <small class="match-disrupted">{{ match.web_status_label }}</small>
+                                {% endif %}
+                            </div>
+
+                            <div class="match-side match-home">
+                                <span class="team-name">{{ match.home_team.name }}</span>
+
+                                {% if match.web_home_is_favorite %}
+                                    <span
+                                        class="team-favorite"
+                                        title="Избранная команда"
+                                        aria-label="Избранная команда"
+                                    >★</span>
+                                {% endif %}
+
+                                <span class="team-logo-shell">
+                                    {% if match.home_logo_url %}
+                                        <img
+                                            src="{{ match.home_logo_url }}"
+                                            alt=""
+                                            loading="lazy"
+                                            decoding="async"
+                                            onerror="this.hidden=true;this.nextElementSibling.hidden=false"
+                                        >
+                                        <span class="team-logo-fallback" hidden>
+                                            {{ match.home_team.name|slice:":1" }}
+                                        </span>
+                                    {% else %}
+                                        <span class="team-logo-fallback">
+                                            {{ match.home_team.name|slice:":1" }}
+                                        </span>
+                                    {% endif %}
+                                </span>
+                            </div>
+
+                            <div class="match-center">
+                                {% if match.home_score != None and match.away_score != None %}
+                                    <span class="score-chip">
+                                        {{ match.home_score }} : {{ match.away_score }}
+                                    </span>
+
+                                {% elif match.web_prediction %}
+                                    <span
+                                        class="prediction-chip{% if match.web_prediction.high_confidence %} is-strong{% endif %}{% if match.web_official_pick %} is-official{% endif %}"
+                                        title="Прогноз MagicScore: {{ match.web_prediction_label }} · {{ match.web_prediction.confidence|percentage:0 }}"
+                                    >
+                                        <span>{{ match.web_prediction_label }}</span>
+                                        <b>{{ match.web_prediction.confidence|percentage:0 }}</b>
+                                    </span>
+
                                 {% else %}
-                                    <strong>{{ match.start_timestamp|date:"H:i" }}</strong><small>Начало</small>
+                                    <span class="match-center-empty">—</span>
+                                {% endif %}
+
+                                {% if match.web_official_pick %}
+                                    <span
+                                        class="match-pick-mark"
+                                        title="MAGICSCORE PICK · {{ match.web_official_pick_label }}"
+                                        aria-label="MAGICSCORE PICK"
+                                    >M</span>
+                                {% endif %}
+
+                                {% if match.web_prediction.settled %}
+                                    <span
+                                        class="prediction-outcome{% if match.web_prediction.correct %} is-correct{% else %} is-wrong{% endif %}"
+                                        title="{% if match.web_prediction.correct %}Прогноз сыграл{% else %}Прогноз не сыграл{% endif %}"
+                                    >
+                                        {% if match.web_prediction.correct %}✓{% else %}×{% endif %}
+                                    </span>
                                 {% endif %}
                             </div>
 
-                            <div class="match-teams">
-                                <span class="match-team">
-                                    <span class="team-logo-shell">
-                                        {% if match.home_logo_url %}<img src="{{ match.home_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="team-logo-fallback" hidden>{{ match.home_team.name|slice:":1" }}</span>{% else %}<span class="team-logo-fallback">{{ match.home_team.name|slice:":1" }}</span>{% endif %}
-                                    </span>
-                                    <span class="team-name">{{ match.home_team.name }}</span>
-                                    {% if match.web_home_is_favorite %}<span class="team-favorite" title="Избранная команда" aria-label="Избранная команда">★</span>{% endif %}
+                            <div class="match-side match-away">
+                                <span class="team-logo-shell">
+                                    {% if match.away_logo_url %}
+                                        <img
+                                            src="{{ match.away_logo_url }}"
+                                            alt=""
+                                            loading="lazy"
+                                            decoding="async"
+                                            onerror="this.hidden=true;this.nextElementSibling.hidden=false"
+                                        >
+                                        <span class="team-logo-fallback" hidden>
+                                            {{ match.away_team.name|slice:":1" }}
+                                        </span>
+                                    {% else %}
+                                        <span class="team-logo-fallback">
+                                            {{ match.away_team.name|slice:":1" }}
+                                        </span>
+                                    {% endif %}
                                 </span>
-                                <span class="match-team">
-                                    <span class="team-logo-shell">
-                                        {% if match.away_logo_url %}<img src="{{ match.away_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="team-logo-fallback" hidden>{{ match.away_team.name|slice:":1" }}</span>{% else %}<span class="team-logo-fallback">{{ match.away_team.name|slice:":1" }}</span>{% endif %}
-                                    </span>
-                                    <span class="team-name">{{ match.away_team.name }}</span>
-                                    {% if match.web_away_is_favorite %}<span class="team-favorite" title="Избранная команда" aria-label="Избранная команда">★</span>{% endif %}
-                                </span>
-                            </div>
 
-                            <div class="match-score" aria-label="Счёт">
-                                {% if match.home_score != None and match.away_score != None %}<strong>{{ match.home_score }}</strong><strong>{{ match.away_score }}</strong>{% else %}<span>—</span>{% endif %}
-                            </div>
-
-                            <div class="match-intelligence">
-                                {% if match.web_prediction %}
-                                    <div class="prediction-summary{% if match.web_prediction.high_confidence %} is-strong{% endif %}">
-                                        <span class="prediction-mark" aria-hidden="true">M</span>
-                                        <span class="prediction-copy"><small>Прогноз MagicScore</small><strong>{{ match.web_prediction_label }} · {{ match.web_prediction.confidence|percentage:0 }}</strong></span>
-                                        {% if match.web_prediction.settled %}<span class="prediction-result{% if match.web_prediction.correct %} is-correct{% else %} is-wrong{% endif %}">{% if match.web_prediction.correct %}Верно{% else %}Не сыграл{% endif %}</span>{% endif %}
-                                    </div>
-                                    <div class="prediction-probabilities" aria-label="Вероятности: П1 {{ match.web_prediction.p_home|percentage:0 }}, ничья {{ match.web_prediction.p_draw|percentage:0 }}, П2 {{ match.web_prediction.p_away|percentage:0 }}">
-                                        <span{% if match.web_prediction.predicted_outcome == 'H' %} class="is-selected"{% endif %}>1 <b>{{ match.web_prediction.p_home|percentage:0 }}</b></span>
-                                        <span{% if match.web_prediction.predicted_outcome == 'D' %} class="is-selected"{% endif %}>X <b>{{ match.web_prediction.p_draw|percentage:0 }}</b></span>
-                                        <span{% if match.web_prediction.predicted_outcome == 'A' %} class="is-selected"{% endif %}>2 <b>{{ match.web_prediction.p_away|percentage:0 }}</b></span>
-                                    </div>
+                                {% if match.web_away_is_favorite %}
+                                    <span
+                                        class="team-favorite"
+                                        title="Избранная команда"
+                                        aria-label="Избранная команда"
+                                    >★</span>
                                 {% endif %}
-                                {% if match.web_official_pick %}<span class="official-pick-badge">MAGICSCORE PICK · {{ match.web_official_pick_label }}</span>{% endif %}
+
+                                <span class="team-name">{{ match.away_team.name }}</span>
                             </div>
+
                             <span class="match-open" aria-hidden="true">›</span>
                         </a>
                     {% endfor %}
@@ -163,9 +206,51 @@
             </section>
         {% endfor %}
     </main>
+
+    <footer class="home-footer" aria-label="Magicscore">
+        <div class="home-footer-main">
+
+            <div class="home-footer-brand">
+                <div class="home-footer-wordmark">
+                    <span class="home-footer-mark">M</span>
+                    <strong>MAGIC<span>SCORE</span></strong>
+                </div>
+
+                <p>
+                    Football intelligence platform.
+                    Матчи, вероятности и аналитика в одном продукте.
+                </p>
+            </div>
+
+            <div class="home-footer-column">
+                <small>ПЛАТФОРМА</small>
+                <a href="#matches">Матчи</a>
+                <span>Live данные</span>
+                <span>Прогнозы</span>
+            </div>
+
+            <div class="home-footer-column">
+                <small>MAGICSCORE</small>
+                <span>Football Intelligence</span>
+                <span>Premium Analytics</span>
+                <span>Product API</span>
+            </div>
+
+        </div>
+
+        <div class="home-footer-bottom">
+            <span>© {% now "Y" %} Magicscore</span>
+
+            <span>
+                Вероятности являются аналитическими оценками
+                и не гарантируют результат.
+            </span>
+        </div>
+    </footer>
+
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'web/home-leagues.js' %}?v=web-1" defer></script>
+<script src="{% static 'web/home-leagues.js' %}?v=web-3" defer></script>
 {% endblock %}

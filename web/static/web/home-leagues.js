@@ -1,7 +1,7 @@
 (function () {
     "use strict";
 
-    const STORAGE_KEY = "magicscore.collapsedLeagues.web1";
+    const STORAGE_KEY = "magicscore.collapsedLeagues.web3";
 
     function readCollapsed() {
         try {

@@ -197,7 +197,7 @@ class HomeExperienceTests(TestCase):
         self.assertContains(response, "67′")
         self.assertContains(response, "ОТМЕНЁН")
         self.assertContains(response, "team-logo-fallback")
-        self.assertEqual(response.content.count(b"prediction-summary"), 1)
+        self.assertEqual(response.content.count(b"prediction-chip"), 1)
 
     def test_date_navigation_and_invalid_date_are_safe(self):
         tomorrow = self.day + timedelta(days=1)
