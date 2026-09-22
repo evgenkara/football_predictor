@@ -8670,58 +8670,166 @@ tr.is-match-team:hover td {
    ========================================================== */
 
 .language-switcher {
-    display: inline-flex;
+    position: relative;
     flex: 0 0 auto;
-    align-items: center;
-    gap: 2px;
-    padding: 3px;
     margin-left: 4px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.035);
+    z-index: 120;
 }
 
-.language-switcher-option {
+.language-switcher > summary {
+    list-style: none;
+}
+
+.language-switcher > summary::-webkit-details-marker {
+    display: none;
+}
+
+.language-switcher-summary {
     appearance: none;
-    border: 0;
-    min-width: 30px;
-    padding: 6px 8px;
-    border-radius: 999px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.04em;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    opacity: 0.55;
+    user-select: none;
     transition:
-        opacity 0.15s ease,
+        border-color 0.15s ease,
         background 0.15s ease,
-        color 0.15s ease;
+        box-shadow 0.15s ease,
+        transform 0.15s ease;
 }
 
-.language-switcher-option:hover {
-    opacity: 0.9;
+.language-switcher-summary:hover {
+    border-color: rgba(201, 255, 51, 0.36);
+    background: rgba(201, 255, 51, 0.07);
 }
 
-.language-switcher-option.is-active {
-    background: var(--accent, #c9ff33);
-    color: #080a0b;
-    opacity: 1;
+.language-switcher-summary:focus-visible {
+    outline: 2px solid var(--accent, #c9ff33);
+    outline-offset: 2px;
+}
+
+.language-switcher[open]
+.language-switcher-summary {
+    border-color: rgba(201, 255, 51, 0.42);
+    background: rgba(201, 255, 51, 0.08);
+    box-shadow:
+        0 0 0 1px rgba(201, 255, 51, 0.05),
+        0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.language-current-flag,
+.language-flag-option span {
+    display: block;
+    font-family:
+        "Apple Color Emoji",
+        "Segoe UI Emoji",
+        "Noto Color Emoji",
+        sans-serif;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.language-switcher-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 130;
+
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+
+    min-width: 54px;
+    margin: 0;
+    padding: 6px;
+
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+
+    background: rgba(10, 13, 14, 0.97);
+    box-shadow:
+        0 18px 50px rgba(0, 0, 0, 0.42);
+
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.language-flag-option {
+    appearance: none;
+
+    width: 42px;
+    height: 42px;
+    padding: 0;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    background: transparent;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        transform 0.15s ease;
+}
+
+.language-flag-option:hover {
+    background: rgba(255, 255, 255, 0.07);
+    transform: translateY(-1px);
+}
+
+.language-flag-option:focus-visible {
+    outline: 2px solid var(--accent, #c9ff33);
+    outline-offset: 1px;
+}
+
+.language-flag-option.is-active {
+    border-color: rgba(201, 255, 51, 0.38);
+    background: rgba(201, 255, 51, 0.12);
 }
 
 @media (max-width: 760px) {
+
     .language-switcher {
-        gap: 1px;
-        padding: 2px;
         margin-left: auto;
     }
 
-    .language-switcher-option {
-        min-width: 26px;
-        padding: 5px 5px;
-        font-size: 9px;
+    .language-switcher-summary {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+    }
+
+    .language-current-flag,
+    .language-flag-option span {
+        font-size: 21px;
+    }
+
+    .language-switcher-menu {
+        left: auto;
+        right: 0;
+        transform: none;
+
+        min-width: 52px;
+        padding: 5px;
+        border-radius: 13px;
+    }
+
+    .language-flag-option {
+        width: 40px;
+        height: 40px;
     }
 }
+

@@ -168,49 +168,75 @@
 
         </nav>
 
-        <form
-            class="language-switcher"
-            action="{% url 'set_language' %}"
-            method="post"
-            aria-label="{% translate 'Язык сайта' %}"
-        >
-            {% csrf_token %}
-            <input
-                type="hidden"
-                name="next"
-                value="{{ request.get_full_path }}"
+        <details class="language-switcher">
+            <summary
+                class="language-switcher-summary"
+                aria-label="{% translate 'Язык сайта' %}"
+                title="{% translate 'Язык сайта' %}"
             >
+                <span
+                    class="language-current-flag"
+                    aria-hidden="true"
+                >
+                    {% if LANGUAGE_CODE == "ru" %}
+                        🇷🇺
+                    {% elif LANGUAGE_CODE == "en" %}
+                        🇬🇧
+                    {% elif LANGUAGE_CODE == "uk" %}
+                        🇺🇦
+                    {% else %}
+                        🌐
+                    {% endif %}
+                </span>
+            </summary>
 
-            <button
-                type="submit"
-                name="language"
-                value="ru"
-                class="language-switcher-option{% if LANGUAGE_CODE == 'ru' %} is-active{% endif %}"
-                aria-pressed="{% if LANGUAGE_CODE == 'ru' %}true{% else %}false{% endif %}"
+            <form
+                class="language-switcher-menu"
+                action="{% url 'set_language' %}"
+                method="post"
             >
-                RU
-            </button>
+                {% csrf_token %}
 
-            <button
-                type="submit"
-                name="language"
-                value="en"
-                class="language-switcher-option{% if LANGUAGE_CODE == 'en' %} is-active{% endif %}"
-                aria-pressed="{% if LANGUAGE_CODE == 'en' %}true{% else %}false{% endif %}"
-            >
-                EN
-            </button>
+                <input
+                    type="hidden"
+                    name="next"
+                    value="{{ request.get_full_path }}"
+                >
 
-            <button
-                type="submit"
-                name="language"
-                value="uk"
-                class="language-switcher-option{% if LANGUAGE_CODE == 'uk' %} is-active{% endif %}"
-                aria-pressed="{% if LANGUAGE_CODE == 'uk' %}true{% else %}false{% endif %}"
-            >
-                UA
-            </button>
-        </form>
+                <button
+                    type="submit"
+                    name="language"
+                    value="ru"
+                    class="language-flag-option{% if LANGUAGE_CODE == 'ru' %} is-active{% endif %}"
+                    aria-label="Русский"
+                    title="Русский"
+                >
+                    <span aria-hidden="true">🇷🇺</span>
+                </button>
+
+                <button
+                    type="submit"
+                    name="language"
+                    value="en"
+                    class="language-flag-option{% if LANGUAGE_CODE == 'en' %} is-active{% endif %}"
+                    aria-label="English"
+                    title="English"
+                >
+                    <span aria-hidden="true">🇬🇧</span>
+                </button>
+
+                <button
+                    type="submit"
+                    name="language"
+                    value="uk"
+                    class="language-flag-option{% if LANGUAGE_CODE == 'uk' %} is-active{% endif %}"
+                    aria-label="Українська"
+                    title="Українська"
+                >
+                    <span aria-hidden="true">🇺🇦</span>
+                </button>
+            </form>
+        </details>
 
         <a
             class="account-state"
