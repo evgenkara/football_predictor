@@ -4,6 +4,7 @@ from .views import (
     favorite_detail,
     favorites,
     home,
+    match_analysis,
     match_detail,
     match_list,
     me,
@@ -38,6 +39,15 @@ urlpatterns = [
         name="match-detail",
     ),
     path("matches/<int:match_id>/", match_detail),
+    path(
+        "matches/<int:match_id>/analysis",
+        match_analysis,
+        name="match-analysis",
+    ),
+    path(
+        "matches/<int:match_id>/analysis/",
+        match_analysis,
+    ),
     path("picks", picks, name="picks"),
     path("picks/", picks),
 ]

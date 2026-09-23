@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 
 from django.db.models import Prefetch
 from django.utils import timezone
+from django.utils.translation import get_language
 from rest_framework.authentication import (
     BasicAuthentication,
     SessionAuthentication,
@@ -25,6 +26,9 @@ from football.models import (
 )
 from predictions.services.product_entitlements import (
     ProductEntitlementService,
+)
+from predictions.services.match_analysis import (
+    build_match_analysis_payload,
 )
 from predictions.services.product_records import (
     OFFICIAL_PICK_VERSIONS,
@@ -161,8 +165,23 @@ def _attach_product_records(matches):
         match.product_official_pick = _canonical_official_pick(picks)
 
 
+MATCH_ANALYSIS_SAFETY_MARGIN = timedelta(seconds=1)
+
+
 def _generated_at():
     return timezone.now().isoformat()
+
+
+def _match_analysis_as_of(match):
+    latest_safe = (
+        match.start_timestamp
+        - MATCH_ANALYSIS_SAFETY_MARGIN
+    )
+
+    return min(
+        timezone.now(),
+        latest_safe,
+    )
 
 
 def _entitlement_for(request):
@@ -417,6 +436,44 @@ def match_detail(request, match_id):
                 match.product_official_pick
             ),
             "sections": serialize_sections(match_center),
+        }
+    )
+
+
+@api_view(["GET"])
+@localized_api_view
+def match_analysis(request, match_id):
+    match = (
+        product_match_queryset()
+        .filter(pk=match_id)
+        .first()
+    )
+
+    if match is None:
+        return Response(
+            {
+                "error": {
+                    "code": "not_found",
+                    "message": "match not found",
+                }
+            },
+            status=404,
+        )
+
+    analysis_as_of = _match_analysis_as_of(
+        match
+    )
+
+    payload = build_match_analysis_payload(
+        match,
+        analysis_as_of=analysis_as_of,
+        language=get_language() or "ru",
+    )
+
+    return Response(
+        {
+            "generated_at": _generated_at(),
+            **payload,
         }
     )
 
