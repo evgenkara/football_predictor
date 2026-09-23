@@ -197,7 +197,26 @@ class HomeExperienceTests(TestCase):
         self.assertContains(response, "67′")
         self.assertContains(response, "ОТМЕНЁН")
         self.assertContains(response, "team-logo-fallback")
-        self.assertEqual(response.content.count(b"prediction-chip"), 1)
+        self.assertContains(
+            response,
+            'class="language-switcher language-switcher-v2"',
+        )
+        self.assertContains(
+            response,
+            "Log in",
+        )
+        self.assertEqual(
+            response.content.count(
+                b'class="language-flag-option"'
+            ),
+            2,
+        )
+        self.assertEqual(
+            response.content.count(
+                b"prediction-chip"
+            ),
+            1,
+        )
 
     def test_date_navigation_and_invalid_date_are_safe(self):
         tomorrow = self.day + timedelta(days=1)
@@ -206,8 +225,51 @@ class HomeExperienceTests(TestCase):
             {"date": tomorrow.isoformat()},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["selected_date"], tomorrow)
-        self.assertContains(response, 'aria-current="date"')
+        self.assertEqual(
+            response.context["selected_date"],
+            tomorrow,
+        )
+
+        labels = {
+            item["date"]: str(item["label"])
+            for item
+            in response.context[
+                "navigation_dates"
+            ]
+        }
+
+        self.assertEqual(
+            labels[self.day],
+            "Сегодня",
+        )
+
+        self.assertEqual(
+            labels[tomorrow],
+            (
+                "Пн",
+                "Вт",
+                "Ср",
+                "Чт",
+                "Пт",
+                "Сб",
+                "Вс",
+            )[tomorrow.weekday()],
+        )
+
+        self.assertNotIn(
+            "Вчера",
+            labels.values(),
+        )
+
+        self.assertNotIn(
+            "Завтра",
+            labels.values(),
+        )
+
+        self.assertContains(
+            response,
+            'aria-current="date"',
+        )
 
         invalid = self.client.get(reverse("web:home"), {"date": "not-a-date"})
         self.assertEqual(invalid.status_code, 200)

@@ -299,11 +299,11 @@ class MatchCenterExperienceTests(TestCase):
         )
         self.assertContains(
             response,
-            'class="mc2-analysis mc2-analysis-v2"',
+            'class="mc2-analysis mc2-analysis-v3"',
         )
         self.assertContains(
             response,
-            'class="mc2-analysis-lead"',
+            'class="mc2-analysis-summary"',
         )
         self.assertContains(
             response,
@@ -311,7 +311,19 @@ class MatchCenterExperienceTests(TestCase):
         )
         self.assertContains(
             response,
-            'class="mc2-analysis-pick"',
+            'class="mc2-analysis-editorial-card',
+        )
+        self.assertContains(
+            response,
+            "🔮",
+        )
+        self.assertNotContains(
+            response,
+            "mc2-analysis-card-icon",
+        )
+        self.assertNotContains(
+            response,
+            "mc2-analysis-confidence",
         )
         self.assertContains(
             response,

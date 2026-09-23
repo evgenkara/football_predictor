@@ -680,26 +680,69 @@ def home(request):
     }
 
     today = timezone.localdate()
+
+    language = (
+        get_language()
+        or "ru"
+    ).split("-", 1)[0].lower()
+
+    weekday_labels = {
+        "ru": (
+            "Пн",
+            "Вт",
+            "Ср",
+            "Чт",
+            "Пт",
+            "Сб",
+            "Вс",
+        ),
+        "uk": (
+            "Пн",
+            "Вт",
+            "Ср",
+            "Чт",
+            "Пт",
+            "Сб",
+            "Нд",
+        ),
+        "en": (
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri",
+            "Sat",
+            "Sun",
+        ),
+    }
+
+    weekdays = weekday_labels.get(
+        language,
+        weekday_labels["en"],
+    )
+
     navigation_dates = []
+
     for navigation_date in (
         selected_date - timedelta(days=1),
         selected_date,
         selected_date + timedelta(days=1),
     ):
-        if navigation_date == today - timedelta(days=1):
-            label = _("Вчера")
-        elif navigation_date == today:
+        if navigation_date == today:
             label = _("Сегодня")
-        elif navigation_date == today + timedelta(days=1):
-            label = _("Завтра")
         else:
-            label = navigation_date.strftime("%d.%m")
+            label = weekdays[
+                navigation_date.weekday()
+            ]
 
         navigation_dates.append(
             {
                 "date": navigation_date,
                 "label": label,
-                "is_selected": navigation_date == selected_date,
+                "is_selected": (
+                    navigation_date
+                    == selected_date
+                ),
             }
         )
 

@@ -108,7 +108,7 @@
 
     <link
         rel="stylesheet"
-        href="{% static 'web/magicscore.css' %}?v={{ static_v }}"
+        href="{% static 'web/magicscore.css' %}?v=design-ref-1"
     >
 
     <link
@@ -168,11 +168,18 @@
 
         </nav>
 
-        <details class="language-switcher">
-            <summary
+        <div
+            class="language-switcher language-switcher-v2"
+            data-language-switcher
+        >
+            <button
+                type="button"
                 class="language-switcher-summary"
+                data-language-switcher-toggle
                 aria-label="{% translate 'Язык сайта' %}"
                 title="{% translate 'Язык сайта' %}"
+                aria-expanded="false"
+                aria-controls="language-switcher-menu"
             >
                 <span
                     class="language-current-flag"
@@ -188,12 +195,15 @@
                         🌐
                     {% endif %}
                 </span>
-            </summary>
+            </button>
 
             <form
+                id="language-switcher-menu"
                 class="language-switcher-menu"
                 action="{% url 'set_language' %}"
                 method="post"
+                data-language-switcher-menu
+                aria-hidden="true"
             >
                 {% csrf_token %}
 
@@ -203,40 +213,46 @@
                     value="{{ request.get_full_path }}"
                 >
 
-                <button
-                    type="submit"
-                    name="language"
-                    value="ru"
-                    class="language-flag-option{% if LANGUAGE_CODE == 'ru' %} is-active{% endif %}"
-                    aria-label="Русский"
-                    title="Русский"
-                >
-                    <span aria-hidden="true">🇷🇺</span>
-                </button>
+                {% if LANGUAGE_CODE != "ru" %}
+                    <button
+                        type="submit"
+                        name="language"
+                        value="ru"
+                        class="language-flag-option"
+                        aria-label="Русский"
+                        title="Русский"
+                    >
+                        <span aria-hidden="true">🇷🇺</span>
+                    </button>
+                {% endif %}
 
-                <button
-                    type="submit"
-                    name="language"
-                    value="en"
-                    class="language-flag-option{% if LANGUAGE_CODE == 'en' %} is-active{% endif %}"
-                    aria-label="English"
-                    title="English"
-                >
-                    <span aria-hidden="true">🇬🇧</span>
-                </button>
+                {% if LANGUAGE_CODE != "uk" %}
+                    <button
+                        type="submit"
+                        name="language"
+                        value="uk"
+                        class="language-flag-option"
+                        aria-label="Українська"
+                        title="Українська"
+                    >
+                        <span aria-hidden="true">🇺🇦</span>
+                    </button>
+                {% endif %}
 
-                <button
-                    type="submit"
-                    name="language"
-                    value="uk"
-                    class="language-flag-option{% if LANGUAGE_CODE == 'uk' %} is-active{% endif %}"
-                    aria-label="Українська"
-                    title="Українська"
-                >
-                    <span aria-hidden="true">🇺🇦</span>
-                </button>
+                {% if LANGUAGE_CODE != "en" %}
+                    <button
+                        type="submit"
+                        name="language"
+                        value="en"
+                        class="language-flag-option"
+                        aria-label="English"
+                        title="English"
+                    >
+                        <span aria-hidden="true">🇬🇧</span>
+                    </button>
+                {% endif %}
             </form>
-        </details>
+        </div>
 
         <a
             class="account-state"
@@ -247,7 +263,7 @@
                 <span class="account-state-dot" aria-hidden="true"></span>
                 <span>{{ request.user.get_username|default:profile_label }}</span>
             {% else %}
-                <span class="account-state-label">{% translate "Гость" %}</span>
+                <span class="account-state-label">Log in</span>
             {% endif %}
         </a>
 
@@ -378,6 +394,11 @@
 
 </nav>
 
+
+<script
+    src="{% static 'web/language-switcher.js' %}?v=design-ref-1"
+    defer
+></script>
 
 <script
     src="{% static 'web/global-search.js' %}?v=20260919-01"
