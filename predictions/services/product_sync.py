@@ -310,7 +310,10 @@ def build_product_payload(
         OfficialPick.objects
         .filter(
             match_id__in=match_ids,
-            selection_version=OfficialPick.SELECTION_VERSION_V1,
+            selection_version__in=(
+                OfficialPick.SELECTION_VERSION_V1,
+                OfficialPick.SELECTION_VERSION_V2,
+            ),
         )
     )
 

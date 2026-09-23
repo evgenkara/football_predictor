@@ -231,6 +231,41 @@ class ProductSyncContextTests(TestCase):
             {self.current_pick.pk},
         )
 
+    def test_fast_payload_exports_supported_official_pick_versions(self):
+        v2_pick = OfficialPick.objects.create(
+            match=self.product_match,
+            prediction_snapshot=self.current_prediction,
+            odds_snapshot=self.current_odds,
+            selection_version=OfficialPick.SELECTION_VERSION_V2,
+            selected_outcome="H",
+            model_probability=.61,
+            bookmaker_odds=1.82,
+            market_fair_probability=.55,
+            edge=.06,
+            bookmaker_count=1,
+            selected_at=self.now + timedelta(seconds=1),
+        )
+
+        payload = self.build_fast()
+
+        self.assertEqual(
+            self.section_ids(
+                payload,
+                "predictions.OfficialPick",
+            ),
+            {
+                self.current_pick.pk,
+                v2_pick.pk,
+            },
+        )
+        self.assertEqual(
+            self.section_ids(
+                payload,
+                "predictions.ApiFootballOddsSnapshot",
+            ),
+            {self.current_odds.pk},
+        )
+
     def test_context_team_history_is_scoped_and_bounded(self):
         payload = self.build_context()
         match_ids = self.section_ids(payload, "football.Match")
