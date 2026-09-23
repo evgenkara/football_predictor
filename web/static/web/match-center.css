@@ -1800,3 +1800,198 @@ header {
 
 
 /* === PASS 3 COMPACT INTELLIGENCE END === */
+
+
+/* === REFERENCE ALTERNATIVE CARDS FIX === */
+
+/*
+ * The reference layout intentionally reuses mc2-outcome-bar
+ * for the old surface contract. Neutralise the legacy
+ * probability-bar geometry only when it is the new
+ * alternatives container.
+ */
+
+.mc2-outcome-bar.mc2-reference-alternatives {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+
+    display: grid !important;
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr)) !important;
+
+    align-items: stretch !important;
+    align-self: center !important;
+
+    gap: 12px !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    overflow: visible !important;
+
+    border: 0 !important;
+    border-radius: 0 !important;
+
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+
+.mc2-outcome-bar.mc2-reference-alternatives
+.mc2-reference-outcome {
+    position: relative !important;
+
+    width: 100% !important;
+    height: auto !important;
+    min-height: 88px !important;
+    max-height: none !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+
+    margin: 0 !important;
+    padding: 12px 14px !important;
+
+    overflow: hidden !important;
+
+    border:
+        1px solid
+        rgba(143, 157, 166, 0.22) !important;
+
+    border-radius: 14px !important;
+
+    background:
+        linear-gradient(
+            180deg,
+            rgba(15, 23, 25, 0.88),
+            rgba(9, 16, 18, 0.88)
+        ) !important;
+
+    box-shadow:
+        inset 0 1px 0
+        rgba(255, 255, 255, 0.025) !important;
+}
+
+
+.mc2-outcome-bar.mc2-reference-alternatives
+.mc2-reference-outcome-top {
+    display: flex !important;
+
+    align-items: center !important;
+    justify-content: space-between !important;
+
+    gap: 12px !important;
+
+    width: 100% !important;
+}
+
+
+.mc2-outcome-bar.mc2-reference-alternatives
+.mc2-reference-outcome-top strong {
+    display: block !important;
+
+    color: #f4f7fa !important;
+
+    font-size: 15px !important;
+    line-height: 1 !important;
+
+    font-weight: 800 !important;
+}
+
+
+.mc2-outcome-bar.mc2-reference-alternatives
+.mc2-reference-outcome-top b {
+    display: block !important;
+
+    color: #ffffff !important;
+
+    font-size: 16px !important;
+    line-height: 1 !important;
+
+    font-weight: 800 !important;
+}
+
+
+.mc2-outcome-bar.mc2-reference-alternatives
+.mc2-reference-mini-track {
+    display: block !important;
+
+    width: 100% !important;
+    height: 5px !important;
+
+    flex: 0 0 5px !important;
+
+    margin: 11px 0 9px !important;
+
+    overflow: hidden !important;
+
+    border-radius: 999px !important;
+
+    background:
+        rgba(120, 135, 140, 0.28) !important;
+}
+
+
+.mc2-outcome-bar.mc2-reference-alternatives
+.mc2-reference-mini-track > span {
+    display: block !important;
+
+    width: var(--outcome-p) !important;
+    height: 100% !important;
+
+    border-radius: inherit !important;
+
+    background:
+        linear-gradient(
+            90deg,
+            #859397,
+            #bbc5c7
+        ) !important;
+}
+
+
+.mc2-outcome-bar.mc2-reference-alternatives
+.mc2-reference-outcome small {
+    display: block !important;
+
+    margin: 0 !important;
+
+    overflow: hidden !important;
+
+    color:
+        rgba(187, 197, 204, 0.76) !important;
+
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+}
+
+
+@media (max-width: 760px) {
+
+    .mc2-outcome-bar.mc2-reference-alternatives {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr)) !important;
+
+        gap: 9px !important;
+    }
+
+
+    .mc2-outcome-bar.mc2-reference-alternatives
+    .mc2-reference-outcome {
+        min-height: 80px !important;
+
+        padding:
+            11px
+            12px !important;
+    }
+
+}
+
+
+/* === END REFERENCE ALTERNATIVE CARDS FIX === */
