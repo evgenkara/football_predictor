@@ -206,45 +206,7 @@
             </section>
         {% endfor %}
     </main>
-
-    <footer class="home-footer" aria-label="Magicscore">
-        <div class="home-footer-main">
-
-            <div class="home-footer-brand">
-                <div class="home-footer-wordmark">
-                    <span class="home-footer-mark">M</span>
-                    <strong>MAGIC<span>SCORE</span></strong>
-                </div>
-
-                <p>
-                    {% translate "Футбольная аналитическая платформа. Матчи, вероятности и аналитика в одном продукте." %}
-                </p>
-            </div>
-
-            <div class="home-footer-column">
-                <small>{% translate "ПЛАТФОРМА" %}</small>
-                <a href="#matches">{% translate "Матчи" %}</a>
-                <span>{% translate "Live данные" %}</span>
-                <span>{% translate "Прогнозы" %}</span>
-            </div>
-
-            <div class="home-footer-column">
-                <small>MAGICSCORE</small>
-                <span>Football Intelligence</span>
-                <span>Premium Analytics</span>
-                <span>Product API</span>
-            </div>
-
-        </div>
-
-        <div class="home-footer-bottom">
-            <span>© {% now "Y" %} Magicscore</span>
-
-            <span>
-                {% translate "Вероятности являются аналитическими оценками и не гарантируют результат." %}
-            </span>
-        </div>
-    </footer>
+    {% include "web/includes/site_footer.html" %}
 
 </div>
 {% endblock %}

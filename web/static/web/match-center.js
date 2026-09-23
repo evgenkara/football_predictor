@@ -78,15 +78,62 @@
             return;
         }
 
+        const shortStatus = String(
+            data.fixture_status_short || ""
+        ).toUpperCase();
+
+        const hasScore =
+            data.home_score !== null &&
+            data.away_score !== null;
+
+        const isOrdinaryPrematch =
+            shortStatus === "" ||
+            shortStatus === "NS" ||
+            shortStatus === "TBD";
+
+        const shouldReveal =
+            Boolean(data.is_live) ||
+            hasScore ||
+            !isOrdinaryPrematch;
+
+        if (
+            status.hasAttribute(
+                "data-prekickoff-status-hidden"
+            )
+        ) {
+            status.hidden = !shouldReveal;
+
+            if (!shouldReveal) {
+                return;
+            }
+
+            status.removeAttribute(
+                "data-prekickoff-status-hidden"
+            );
+        }
+
         status.replaceChildren();
-        status.classList.toggle("is-live", Boolean(data.is_live));
+
+        status.classList.toggle(
+            "is-live",
+            Boolean(data.is_live)
+        );
+
         if (data.is_live) {
             const dot = document.createElement("span");
             dot.className = "mc2-live-dot";
-            dot.setAttribute("aria-hidden", "true");
+            dot.setAttribute(
+                "aria-hidden",
+                "true"
+            );
             status.appendChild(dot);
         }
-        status.appendChild(document.createTextNode(data.status_text || ""));
+
+        status.appendChild(
+            document.createTextNode(
+                data.status_text || ""
+            )
+        );
     }
 
     function makeEventRow(event) {
@@ -230,4 +277,117 @@
     } else {
         init();
     }
+})();
+
+/* ==========================================================
+   MAGICSCORE PASS 2 — KICKOFF COUNTDOWN
+   ========================================================== */
+
+(() => {
+    const page = document.querySelector(".mc2-page");
+
+    if (!page) {
+        return;
+    }
+
+    const target = page.dataset.kickoffAt;
+
+    if (!target) {
+        return;
+    }
+
+    const kickoff = new Date(target);
+
+    if (Number.isNaN(kickoff.getTime())) {
+        return;
+    }
+
+    const language = (
+        page.dataset.language || "ru"
+    ).toLowerCase();
+
+    const copy = language.startsWith("en")
+        ? {
+            prefix: "in",
+            day: "d",
+            hour: "h",
+            minute: "m",
+            now: "soon",
+        }
+        : language.startsWith("uk")
+            ? {
+                prefix: "через",
+                day: "д",
+                hour: "г",
+                minute: "хв",
+                now: "скоро",
+            }
+            : {
+                prefix: "через",
+                day: "д",
+                hour: "ч",
+                minute: "м",
+                now: "скоро",
+            };
+
+    const render = () => {
+        const node = document.querySelector(
+            "[data-kickoff-countdown]"
+        );
+
+        if (!node) {
+            return false;
+        }
+
+        const diff = kickoff.getTime() - Date.now();
+
+        if (diff <= 0) {
+            node.textContent = copy.now;
+            return true;
+        }
+
+        const totalMinutes = Math.max(
+            1,
+            Math.ceil(diff / 60000)
+        );
+
+        const days = Math.floor(
+            totalMinutes / 1440
+        );
+
+        const hours = Math.floor(
+            (totalMinutes % 1440) / 60
+        );
+
+        const minutes = totalMinutes % 60;
+
+        let value;
+
+        if (days > 0) {
+            value = `${days}${copy.day} ${hours}${copy.hour}`;
+        } else if (hours > 0) {
+            value = `${hours}${copy.hour} ${minutes}${copy.minute}`;
+        } else {
+            value = `${minutes}${copy.minute}`;
+        }
+
+        node.textContent = `${copy.prefix} ${value}`;
+
+        return true;
+    };
+
+    if (!render()) {
+        return;
+    }
+
+    const countdownTimer = window.setInterval(
+        () => {
+            if (!render()) {
+                window.clearInterval(
+                    countdownTimer
+                );
+            }
+        },
+        30000
+    );
 })();

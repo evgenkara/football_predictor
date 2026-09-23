@@ -8993,3 +8993,170 @@ tr.is-match-team:hover td {
 
 /* === MAGICSCORE DESIGN REFERENCE LANGUAGE SWITCHER V2 END === */
 
+
+
+/* ==========================================================
+   MAGICSCORE SHARED PRODUCT FOOTER
+   ========================================================== */
+
+.site-footer {
+    width: min(
+        1180px,
+        calc(100% - 32px)
+    );
+    margin: 46px auto 22px;
+    padding: 30px 30px 20px;
+    border: 1px solid rgba(255, 255, 255, .075);
+    border-radius: 22px;
+    background:
+        radial-gradient(
+            circle at 0 0,
+            rgba(201, 255, 51, .045),
+            transparent 34%
+        ),
+        #0e1112;
+    box-shadow:
+        0 20px 60px rgba(0, 0, 0, .18);
+}
+
+.site-footer-main {
+    display: grid;
+    grid-template-columns:
+        minmax(260px, 1.6fr)
+        minmax(150px, .7fr)
+        minmax(170px, .7fr);
+    gap: 48px;
+}
+
+.site-footer-brand {
+    max-width: 430px;
+}
+
+.site-footer-wordmark {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.site-footer-mark {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--accent, #c9ff33);
+    color: #080a0b;
+    font-weight: 900;
+}
+
+.site-footer-wordmark strong {
+    color: #fff;
+    font:
+        800 17px/1
+        "Space Grotesk",
+        sans-serif;
+    letter-spacing: .04em;
+}
+
+.site-footer-wordmark strong span {
+    color: var(--accent, #c9ff33);
+}
+
+.site-footer-brand p {
+    max-width: 390px;
+    margin: 14px 0 0;
+    color: rgba(255, 255, 255, .48);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.site-footer-column {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+}
+
+.site-footer-column small {
+    margin-bottom: 3px;
+    color: #717a7e;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .13em;
+}
+
+.site-footer-column a,
+.site-footer-column span {
+    color: #a4adb0;
+    font-size: 11px;
+    text-decoration: none;
+}
+
+.site-footer-column a:hover {
+    color: var(--accent, #c9ff33);
+}
+
+.site-footer-bottom {
+    display: grid;
+    grid-template-columns:
+        auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 22px;
+    margin-top: 28px;
+    padding-top: 17px;
+    border-top: 1px solid rgba(255, 255, 255, .065);
+    color: #626b6f;
+    font-size: 9px;
+}
+
+.site-footer-legal {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 14px;
+}
+
+.site-footer-legal a {
+    color: #8d9699;
+    text-decoration: none;
+    transition: color .15s ease;
+}
+
+.site-footer-legal a:hover {
+    color: var(--accent, #c9ff33);
+}
+
+.site-footer-disclaimer {
+    text-align: right;
+}
+
+@media (max-width: 760px) {
+
+    .site-footer {
+        width: calc(100% - 20px);
+        margin-top: 28px;
+        margin-bottom: 82px;
+        padding: 22px 18px 18px;
+        border-radius: 18px;
+    }
+
+    .site-footer-main {
+        grid-template-columns: 1fr 1fr;
+        gap: 26px 18px;
+    }
+
+    .site-footer-brand {
+        grid-column: 1 / -1;
+    }
+
+    .site-footer-bottom {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .site-footer-disclaimer {
+        text-align: left;
+    }
+}
+
+/* === SHARED PRODUCT FOOTER END === */

@@ -4,7 +4,7 @@
 {% block title %}{{ match.home_team.name }} — {{ match.away_team.name }} | Magicscore{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v=2a3ce3b">
+    <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}-pass2">
 {% endblock %}
 
 {% block content %}
@@ -18,6 +18,7 @@
     class="mc2-page mc-page"
     data-mc-live-endpoint="{% url 'web:match-live-state' match.id %}"
     data-match-state="{{ match_state }}"
+    data-kickoff-at="{{ match.start_timestamp|localtime|date:'c' }}"
     data-entitlement-plan="{{ entitlement.plan|lower }}"
     data-language="{{ MATCH_LANGUAGE_CODE }}"
     data-i18n-score="{{ score_label }}"
@@ -59,9 +60,50 @@
                 {% if match.home_score != None and match.away_score != None %}
                     <div class="mc2-score mc-score{% if match_center.is_live %} is-live{% endif %}" aria-label="{{ score_label }} {{ match.home_score }} : {{ match.away_score }}"><span>{{ match.home_score }}</span><small>:</small><span>{{ match.away_score }}</span></div>
                 {% else %}
-                    <div class="mc2-kickoff mc-vs"><strong>{{ match.start_timestamp|localtime|date:"H:i" }}</strong><small>{% translate "начало" %}</small></div>
+                    <div
+                        class="mc2-kickoff mc-vs"
+                        data-kickoff-ui
+                    >
+                        <strong>
+                            {{ match.start_timestamp|localtime|date:"H:i" }}
+                        </strong>
+
+                        {% if match_state == "upcoming" %}
+                            <div class="mc2-kickoff-pills">
+                                <small
+                                    class="mc2-kickoff-pill is-countdown"
+                                    data-kickoff-countdown
+                                >—</small>
+
+                                <small
+                                    class="mc2-kickoff-pill is-date"
+                                >
+                                    {{ match.start_timestamp|localtime|date:"j E" }}
+                                    •
+                                    {{ match.start_timestamp|localtime|date:"D"|lower }}
+                                </small>
+                            </div>
+                        {% endif %}
+                    </div>
                 {% endif %}
-                <div class="mc2-status mc-status{% if match_center.is_live %} is-live{% endif %}">{% if match_center.is_live %}<span class="mc2-live-dot" aria-hidden="true"></span>{% endif %}{{ match_center.status_text }}</div>
+
+                <div
+                    class="mc2-status mc-status{% if match_center.is_live %} is-live{% endif %}"
+                    {% if match_state == "upcoming" %}
+                        hidden
+                        data-prekickoff-status-hidden
+                    {% endif %}
+                >
+                    {% if match_state != "upcoming" %}
+                        {% if match_center.is_live %}
+                            <span
+                                class="mc2-live-dot"
+                                aria-hidden="true"
+                            ></span>
+                        {% endif %}
+                        {{ match_center.status_text }}
+                    {% endif %}
+                </div>
             </div>
 
             {% if match.away_team_url %}<a class="mc2-team" href="{{ match.away_team_url }}">{% else %}<div class="mc2-team">{% endif %}
@@ -75,34 +117,191 @@
         {% if match_center.last_updated %}<p class="mc2-updated mc-updated">{{ updated_label }} {{ match_center.last_updated|localtime|date:"H:i:s" }}</p>{% endif %}
     </section>
 
-    <section class="mc2-intelligence{% if official_pick %} has-official-pick{% endif %}" aria-labelledby="intelligence-title">
+    <section
+        class="mc2-intelligence mc2-intelligence-v2{% if official_pick %} has-official-pick{% endif %}"
+        aria-labelledby="intelligence-title"
+    >
         <div class="mc2-intelligence-head">
-            <div><p class="mc2-kicker">MAGICSCORE INTELLIGENCE</p><h2 id="intelligence-title">{% translate "Прогноз матча" %}</h2></div>
-            {% if prediction and prediction.high_confidence %}<span class="mc2-confidence-badge">{% translate "Высокая уверенность" %}</span>{% endif %}
-        </div>
-        {% if prediction %}
-            <div class="mc2-prediction-summary">
-                <div><span>{% translate "Выбор Magicscore" %}</span><strong>{{ prediction_label }}</strong>{% if prediction_description %}<small>{{ prediction_description }}</small>{% endif %}</div>
-                <div class="mc2-confidence-value"><strong>{{ prediction.confidence|percentage:0 }}</strong><span>{% translate "уверенность" %}</span></div>
+
+            <div>
+                <p class="mc2-kicker">
+                    MAGICSCORE INTELLIGENCE
+                </p>
+
+                <h2 id="intelligence-title">
+                    {% translate "Прогноз матча" %}
+                </h2>
             </div>
-            <div class="mc2-probabilities" aria-label="{% translate 'Вероятности исходов' %}">
-                <div class="mc2-probability{% if prediction.predicted_outcome == 'H' %} is-selected{% endif %}"><div><span>{% translate "П1" %}</span><strong>{{ prediction.p_home|percentage:0 }}</strong></div><small>{{ match.home_team.name }}</small><span class="mc2-probability-track" aria-hidden="true"><i style="width: {{ prediction.p_home|percentage }}"></i></span></div>
-                <div class="mc2-probability{% if prediction.predicted_outcome == 'D' %} is-selected{% endif %}"><div><span>X</span><strong>{{ prediction.p_draw|percentage:0 }}</strong></div><small>{% translate "Ничья" %}</small><span class="mc2-probability-track" aria-hidden="true"><i style="width: {{ prediction.p_draw|percentage }}"></i></span></div>
-                <div class="mc2-probability{% if prediction.predicted_outcome == 'A' %} is-selected{% endif %}"><div><span>{% translate "П2" %}</span><strong>{{ prediction.p_away|percentage:0 }}</strong></div><small>{{ match.away_team.name }}</small><span class="mc2-probability-track" aria-hidden="true"><i style="width: {{ prediction.p_away|percentage }}"></i></span></div>
-            </div>
-            {% if prediction.settled %}
-                {% if prediction.correct %}<p class="mc2-settlement is-win"><span aria-hidden="true">✓</span> {% translate "Прогноз верный" %}</p>{% elif prediction.correct == False %}<p class="mc2-settlement is-loss"><span aria-hidden="true">×</span> {% translate "Прогноз не сыграл" %}</p>{% endif %}
+
+            {% if prediction and prediction.high_confidence %}
+                <span class="mc2-confidence-badge">
+                    {% translate "Высокая уверенность" %}
+                </span>
             {% endif %}
+
+        </div>
+
+        {% if prediction %}
+
+            <div class="mc2-prediction-compact">
+
+                <div class="mc2-prediction-primary">
+
+                    <span class="mc2-prediction-label">
+                        {% translate "Выбор Magicscore" %}
+                    </span>
+
+                    <strong class="mc2-prediction-pick">
+                        {{ prediction_label }}
+                    </strong>
+
+                    {% if prediction_description %}
+                        <small>
+                            {{ prediction_description }}
+                        </small>
+                    {% endif %}
+
+                </div>
+
+                <div
+                    class="mc2-prediction-donut"
+                    style="--mc2-donut-value: {{ prediction.confidence|percentage:0 }};"
+                    aria-label="{% translate 'Уверенность модели' %}: {{ prediction.confidence|percentage:0 }}"
+                >
+                    <div>
+                        <strong>
+                            {{ prediction.confidence|percentage:0 }}
+                        </strong>
+
+                        <span>MODEL</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <div
+                class="mc2-outcome-bar"
+                aria-label="{% translate 'Вероятности исходов' %}"
+            >
+                <span
+                    class="mc2-outcome-segment{% if prediction.predicted_outcome == 'H' %} is-selected{% endif %}"
+                    style="width: {{ prediction.p_home|percentage }}"
+                    title="{% translate 'П1' %} {{ prediction.p_home|percentage:0 }}"
+                ></span>
+
+                <span
+                    class="mc2-outcome-segment{% if prediction.predicted_outcome == 'D' %} is-selected{% endif %}"
+                    style="width: {{ prediction.p_draw|percentage }}"
+                    title="X {{ prediction.p_draw|percentage:0 }}"
+                ></span>
+
+                <span
+                    class="mc2-outcome-segment{% if prediction.predicted_outcome == 'A' %} is-selected{% endif %}"
+                    style="width: {{ prediction.p_away|percentage }}"
+                    title="{% translate 'П2' %} {{ prediction.p_away|percentage:0 }}"
+                ></span>
+            </div>
+
+            <div class="mc2-outcome-legend">
+
+                <div{% if prediction.predicted_outcome == "H" %} class="is-selected"{% endif %}>
+                    <span>{% translate "П1" %}</span>
+                    <strong>{{ prediction.p_home|percentage:0 }}</strong>
+                    <small>{{ match.home_team.name }}</small>
+                </div>
+
+                <div{% if prediction.predicted_outcome == "D" %} class="is-selected"{% endif %}>
+                    <span>X</span>
+                    <strong>{{ prediction.p_draw|percentage:0 }}</strong>
+                    <small>{% translate "Ничья" %}</small>
+                </div>
+
+                <div{% if prediction.predicted_outcome == "A" %} class="is-selected"{% endif %}>
+                    <span>{% translate "П2" %}</span>
+                    <strong>{{ prediction.p_away|percentage:0 }}</strong>
+                    <small>{{ match.away_team.name }}</small>
+                </div>
+
+            </div>
+
+            {% if prediction.settled %}
+                {% if prediction.correct %}
+                    <p class="mc2-settlement is-win">
+                        <span aria-hidden="true">✓</span>
+                        {% translate "Прогноз верный" %}
+                    </p>
+                {% elif prediction.correct == False %}
+                    <p class="mc2-settlement is-loss">
+                        <span aria-hidden="true">×</span>
+                        {% translate "Прогноз не сыграл" %}
+                    </p>
+                {% endif %}
+            {% endif %}
+
             {% if official_pick %}
-                <aside class="mc2-official" aria-label="{% translate 'Официальный выбор Magicscore' %}">
-                    <div><span class="mc2-official-badge">MAGICSCORE PICK</span><p>{% translate "Отобранный продуктовый прогноз" %}</p></div>
-                    <dl><div><dt>{% translate "Выбор" %}</dt><dd>{{ official_pick_label }}</dd></div><div><dt>{% translate "Вероятность" %}</dt><dd>{{ official_pick.model_probability|percentage:0 }}</dd></div><div><dt>{% translate "Зафиксированный кэф." %}</dt><dd>{{ official_pick.bookmaker_odds|floatformat:"2u" }}</dd></div></dl>
-                    {% if official_pick.prediction_snapshot.settled %}{% if official_pick.prediction_snapshot.correct %}<span class="mc2-official-result is-win">✓ {% translate "Верно" %}</span>{% elif official_pick.prediction_snapshot.correct == False %}<span class="mc2-official-result is-loss">× {% translate "Не сыграл" %}</span>{% endif %}{% endif %}
+                <aside
+                    class="mc2-official"
+                    aria-label="{% translate 'Официальный выбор Magicscore' %}"
+                >
+                    <div>
+                        <span class="mc2-official-badge">
+                            MAGICSCORE PICK
+                        </span>
+
+                        <p>
+                            {% translate "Отобранный продуктовый прогноз" %}
+                        </p>
+                    </div>
+
+                    <dl>
+                        <div>
+                            <dt>{% translate "Выбор" %}</dt>
+                            <dd>{{ official_pick_label }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>{% translate "Вероятность" %}</dt>
+                            <dd>
+                                {{ official_pick.model_probability|percentage:0 }}
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>{% translate "Зафиксированный кэф." %}</dt>
+                            <dd>
+                                {{ official_pick.bookmaker_odds|floatformat:"2u" }}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    {% if official_pick.prediction_snapshot.settled %}
+                        {% if official_pick.prediction_snapshot.correct %}
+                            <span class="mc2-official-result is-win">
+                                ✓ {% translate "Верно" %}
+                            </span>
+                        {% elif official_pick.prediction_snapshot.correct == False %}
+                            <span class="mc2-official-result is-loss">
+                                × {% translate "Не сыграл" %}
+                            </span>
+                        {% endif %}
+                    {% endif %}
                 </aside>
             {% endif %}
+
         {% else %}
-            <div class="mc2-empty"><strong>{% translate "Прогноз пока недоступен" %}</strong><span>{% translate "Матч остаётся доступен со всей опубликованной футбольной информацией." %}</span></div>
+
+            <div class="mc2-empty">
+                <strong>
+                    {% translate "Прогноз пока недоступен" %}
+                </strong>
+
+                <span>
+                    {% translate "Матч остаётся доступен со всей опубликованной футбольной информацией." %}
+                </span>
+            </div>
+
         {% endif %}
+
     </section>
 
     {% if analysis_narrative %}
@@ -231,6 +430,9 @@
         </section>
     </div>
 </div>
+
+{% include "web/includes/site_footer.html" %}
+
 {% endblock %}
 
-{% block extra_js %}<script src="{% static 'web/match-center.js' %}?v={{ static_v }}-web2" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'web/match-center.js' %}?v={{ static_v }}-pass2" defer></script>{% endblock %}

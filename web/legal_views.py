@@ -31,6 +31,23 @@ def cookie_policy(request):
     )
 
 
+
+def policy_page(request):
+    return render(
+        request,
+        "web/policy.html",
+        _legal_context(),
+    )
+
+
+def terms_page(request):
+    return render(
+        request,
+        "web/terms.html",
+        _legal_context(),
+    )
+
+
 def legacy_content_gone(request):
     response = HttpResponseGone(
         "This content is no longer available.",

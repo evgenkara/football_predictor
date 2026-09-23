@@ -257,6 +257,54 @@ class MatchCenterExperienceTests(TestCase):
         self.assertContains(response, "68%")
         self.assertContains(response, "MAGICSCORE PICK")
         self.assertContains(response, "1.67")
+
+        # Design Reference Pass 2 contract.
+        self.assertContains(
+            response,
+            'data-kickoff-countdown',
+        )
+        self.assertContains(
+            response,
+            'data-prekickoff-status-hidden',
+        )
+        self.assertContains(
+            response,
+            'class="mc2-intelligence mc2-intelligence-v2',
+        )
+        self.assertContains(
+            response,
+            'class="mc2-prediction-donut"',
+        )
+        self.assertContains(
+            response,
+            'class="mc2-outcome-bar"',
+        )
+        self.assertContains(
+            response,
+            'class="site-footer"',
+        )
+        self.assertContains(
+            response,
+            'href="/policy/"',
+        )
+        self.assertContains(
+            response,
+            'href="/privacy/"',
+        )
+        self.assertContains(
+            response,
+            'href="/cookies/"',
+        )
+        self.assertContains(
+            response,
+            'href="/terms/"',
+        )
+
+        self.assertNotContains(
+            response,
+            ">ДО НАЧАЛА<",
+        )
+
         self.assertNotContains(response, MODEL_VERSION)
         self.assertNotContains(response, "EDGE")
 

@@ -3,7 +3,9 @@ from django.urls import path, re_path
 from .legal_views import (
     cookie_policy,
     legacy_content_gone,
+    policy_page,
     privacy_policy,
+    terms_page,
 )
 
 from .seo_views import (
@@ -39,6 +41,16 @@ urlpatterns = [
         "cookies/",
         cookie_policy,
         name="cookie-policy",
+    ),
+    path(
+        "policy/",
+        policy_page,
+        name="policy",
+    ),
+    path(
+        "terms/",
+        terms_page,
+        name="terms",
     ),
     re_path(
         r"^(?:article|category|tag|author)(?:/.*)?$",

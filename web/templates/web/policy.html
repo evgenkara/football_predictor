@@ -1,0 +1,135 @@
+{% extends "web/base.html" %}
+{% load static i18n %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{% static 'web/legal.css' %}?v=pass2"
+>
+{% endblock %}
+
+{% block content %}
+{% get_current_language as LEGAL_LANGUAGE %}
+
+<section class="legal-page">
+
+    <div class="legal-kicker">
+        MAGICSCORE · LEGAL
+    </div>
+
+    {% if LEGAL_LANGUAGE == "en" %}
+
+        <h1>Magicscore Policy</h1>
+
+        <p class="legal-updated">
+            Updated: 24 September 2026
+        </p>
+
+        <div class="legal-card">
+            <h2>1. Platform purpose</h2>
+            <p>
+                Magicscore is a football intelligence platform
+                providing match data, probabilities and analytical
+                estimates.
+            </p>
+
+            <h2>2. Analytical estimates</h2>
+            <p>
+                Probabilities and predictions are analytical model
+                outputs and do not guarantee any sporting outcome.
+            </p>
+
+            <h2>3. Responsible use</h2>
+            <p>
+                Magicscore is not a bookmaker and does not accept
+                wagers. Users remain responsible for decisions made
+                using information presented by the platform.
+            </p>
+
+            <h2>4. Changes</h2>
+            <p>
+                Product rules, models and presentation may evolve
+                as Magicscore develops.
+            </p>
+        </div>
+
+    {% elif LEGAL_LANGUAGE == "uk" %}
+
+        <h1>Політика Magicscore</h1>
+
+        <p class="legal-updated">
+            Оновлено: 24 вересня 2026 року
+        </p>
+
+        <div class="legal-card">
+            <h2>1. Призначення платформи</h2>
+            <p>
+                Magicscore — футбольна аналітична платформа,
+                що надає дані про матчі, ймовірності та
+                аналітичні оцінки.
+            </p>
+
+            <h2>2. Аналітичні оцінки</h2>
+            <p>
+                Ймовірності та прогнози є результатами
+                аналітичних моделей і не гарантують спортивний
+                результат.
+            </p>
+
+            <h2>3. Відповідальне використання</h2>
+            <p>
+                Magicscore не є букмекерською компанією та
+                не приймає ставки. Користувач самостійно
+                відповідає за рішення, прийняті на основі
+                інформації платформи.
+            </p>
+
+            <h2>4. Зміни</h2>
+            <p>
+                Правила продукту, моделі та подання даних можуть
+                змінюватися в міру розвитку Magicscore.
+            </p>
+        </div>
+
+    {% else %}
+
+        <h1>Политика Magicscore</h1>
+
+        <p class="legal-updated">
+            Обновлено: 24 сентября 2026 года
+        </p>
+
+        <div class="legal-card">
+            <h2>1. Назначение платформы</h2>
+            <p>
+                Magicscore — футбольная аналитическая платформа,
+                предоставляющая данные о матчах, вероятности
+                и аналитические оценки.
+            </p>
+
+            <h2>2. Аналитические оценки</h2>
+            <p>
+                Вероятности и прогнозы являются результатами
+                аналитических моделей и не гарантируют
+                спортивный результат.
+            </p>
+
+            <h2>3. Ответственное использование</h2>
+            <p>
+                Magicscore не является букмекерской компанией
+                и не принимает ставки. Пользователь самостоятельно
+                отвечает за решения, принятые на основе информации
+                платформы.
+            </p>
+
+            <h2>4. Изменения</h2>
+            <p>
+                Правила продукта, модели и представление данных
+                могут изменяться по мере развития Magicscore.
+            </p>
+        </div>
+
+    {% endif %}
+
+</section>
+{% endblock %}
