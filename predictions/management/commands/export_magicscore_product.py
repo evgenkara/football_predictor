@@ -24,17 +24,10 @@ class Command(BaseCommand):
             type=int,
             default=14,
         )
-        parser.add_argument(
-            "--history-days",
-            type=int,
-            default=365,
-        )
-
     def handle(self, *args, **options):
         payload = build_product_payload(
             past_days=options["past_days"],
             future_days=options["future_days"],
-            history_days=options["history_days"],
         )
 
         write_product_payload(

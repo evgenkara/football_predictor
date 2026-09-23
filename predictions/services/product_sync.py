@@ -9,6 +9,7 @@ from pathlib import Path
 from django.core.management.color import no_style
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from football.models import (
@@ -117,118 +118,7 @@ def _records(label, model, queryset):
     }
 
 
-def build_product_payload(
-    *,
-    past_days=3,
-    future_days=14,
-    history_days=365,
-    now=None,
-):
-    now = now or timezone.now()
-
-    window_start = now - timedelta(days=past_days)
-    window_end = now + timedelta(days=future_days)
-
-    product_matches = Match.objects.filter(
-        start_timestamp__gte=window_start,
-        start_timestamp__lt=window_end,
-    )
-
-    # Keep this ID set scoped to the public product window.
-    #
-    # Predictions, Official Picks and their odds must NOT expand
-    # into historical context.
-    match_ids = list(
-        product_matches.values_list(
-            "pk",
-            flat=True,
-        )
-    )
-
-    product_team_ids = set(
-        product_matches.values_list(
-            "home_team_id",
-            flat=True,
-        )
-    )
-    product_team_ids.update(
-        product_matches.values_list(
-            "away_team_id",
-            flat=True,
-        )
-    )
-    product_team_ids.discard(None)
-
-    # Match-analysis context.
-    #
-    # The production VPS needs enough canonical finished-match
-    # history to build form and H2H for teams that currently have
-    # matches in the product window.
-    #
-    # Raw provider archives, historical predictions, picks and odds
-    # are intentionally NOT included here.
-    history_start = (
-        now - timedelta(days=history_days)
-    )
-
-    history_home_matches = Match.objects.filter(
-        start_timestamp__gte=history_start,
-        start_timestamp__lt=now,
-        status="finished",
-        home_team_id__in=product_team_ids,
-    )
-
-    history_away_matches = Match.objects.filter(
-        start_timestamp__gte=history_start,
-        start_timestamp__lt=now,
-        status="finished",
-        away_team_id__in=product_team_ids,
-    )
-
-    history_match_ids = list(
-        (
-            history_home_matches
-            | history_away_matches
-        )
-        .values_list(
-            "pk",
-            flat=True,
-        )
-    )
-
-    context_match_ids = set(match_ids)
-    context_match_ids.update(
-        history_match_ids
-    )
-
-    matches = Match.objects.filter(
-        pk__in=context_match_ids
-    )
-
-    # Product Match Center data is intentionally bounded.
-    #
-    # We do NOT copy the historical RawMatchData archive
-    # to the public VPS.
-    match_center_start = (
-        now - timedelta(hours=30)
-    )
-
-    match_center_end = (
-        now + timedelta(hours=6)
-    )
-
-    match_center_match_ids = list(
-        product_matches
-        .filter(
-            start_timestamp__gte=match_center_start,
-            start_timestamp__lt=match_center_end,
-        )
-        .values_list(
-            "pk",
-            flat=True,
-        )
-    )
-
+def _canonical_dependency_sections(matches):
     team_ids = set(
         matches.values_list("home_team_id", flat=True)
     )
@@ -259,6 +149,105 @@ def build_product_payload(
     )
     tournament_ids.discard(None)
 
+    return {
+        "football.Tournament": _records(
+            "football.Tournament",
+            Tournament,
+            Tournament.objects.filter(
+                pk__in=tournament_ids
+            ),
+        ),
+        "football.Team": _records(
+            "football.Team",
+            Team,
+            Team.objects.filter(pk__in=team_ids),
+        ),
+        "football.ExternalTournamentId": _records(
+            "football.ExternalTournamentId",
+            ExternalTournamentId,
+            ExternalTournamentId.objects.filter(
+                tournament_id__in=tournament_ids,
+                provider="api_football",
+            ),
+        ),
+        "football.ExternalTeamId": _records(
+            "football.ExternalTeamId",
+            ExternalTeamId,
+            ExternalTeamId.objects.filter(
+                team_id__in=team_ids,
+                provider="api_football",
+            ),
+        ),
+        "football.Season": _records(
+            "football.Season",
+            Season,
+            seasons,
+        ),
+        "football.Match": _records(
+            "football.Match",
+            Match,
+            matches,
+        ),
+    }
+
+
+def _empty_section(label, model):
+    return _records(
+        label,
+        model,
+        model.objects.none(),
+    )
+
+
+def build_product_payload(
+    *,
+    past_days=3,
+    future_days=14,
+    now=None,
+):
+    now = now or timezone.now()
+
+    window_start = now - timedelta(days=past_days)
+    window_end = now + timedelta(days=future_days)
+
+    product_matches = Match.objects.filter(
+        start_timestamp__gte=window_start,
+        start_timestamp__lt=window_end,
+    )
+
+    match_ids = list(
+        product_matches.values_list(
+            "pk",
+            flat=True,
+        )
+    )
+
+    matches = product_matches
+
+    # Product Match Center data is intentionally bounded.
+    #
+    # We do NOT copy the historical RawMatchData archive
+    # to the public VPS.
+    match_center_start = (
+        now - timedelta(hours=30)
+    )
+
+    match_center_end = (
+        now + timedelta(hours=6)
+    )
+
+    match_center_match_ids = list(
+        product_matches
+        .filter(
+            start_timestamp__gte=match_center_start,
+            start_timestamp__lt=match_center_end,
+        )
+        .values_list(
+            "pk",
+            flat=True,
+        )
+    )
+
     standings_season_ids = set(
         product_matches.values_list(
             "season_id",
@@ -284,30 +273,6 @@ def build_product_payload(
         )
     )
     standings_tournament_ids.discard(None)
-
-    teams = Team.objects.filter(
-        pk__in=team_ids
-    )
-
-    tournaments = Tournament.objects.filter(
-        pk__in=tournament_ids
-    )
-
-    external_team_ids = (
-        ExternalTeamId.objects
-        .filter(
-            team_id__in=team_ids,
-            provider="api_football",
-        )
-    )
-
-    external_tournament_ids = (
-        ExternalTournamentId.objects
-        .filter(
-            tournament_id__in=tournament_ids,
-            provider="api_football",
-        )
-    )
 
     match_center_raw = (
         RawMatchData.objects
@@ -364,36 +329,7 @@ def build_product_payload(
     )
 
     sections = {
-        "football.Tournament": _records(
-            "football.Tournament",
-            Tournament,
-            tournaments,
-        ),
-        "football.Team": _records(
-            "football.Team",
-            Team,
-            teams,
-        ),
-        "football.ExternalTournamentId": _records(
-            "football.ExternalTournamentId",
-            ExternalTournamentId,
-            external_tournament_ids,
-        ),
-        "football.ExternalTeamId": _records(
-            "football.ExternalTeamId",
-            ExternalTeamId,
-            external_team_ids,
-        ),
-        "football.Season": _records(
-            "football.Season",
-            Season,
-            seasons,
-        ),
-        "football.Match": _records(
-            "football.Match",
-            Match,
-            matches,
-        ),
+        **_canonical_dependency_sections(matches),
         "football.RawMatchData": _records(
             "football.RawMatchData",
             RawMatchData,
@@ -428,6 +364,152 @@ def build_product_payload(
         "window": {
             "start": window_start,
             "end": window_end,
+        },
+        "sections": sections,
+    }
+
+
+def build_product_context_payload(
+    *,
+    past_days=3,
+    future_days=14,
+    history_days=365,
+    h2h_limit=5,
+    now=None,
+):
+    now = now or timezone.now()
+
+    window_start = now - timedelta(days=past_days)
+    window_end = now + timedelta(days=future_days)
+
+    product_matches = Match.objects.filter(
+        start_timestamp__gte=window_start,
+        start_timestamp__lt=window_end,
+    )
+
+    product_pair_rows = list(
+        product_matches.values_list(
+            "home_team_id",
+            "away_team_id",
+        )
+    )
+    product_team_ids = {
+        team_id
+        for pair in product_pair_rows
+        for team_id in pair
+        if team_id is not None
+    }
+    product_pairs = {
+        tuple(sorted(pair))
+        for pair in product_pair_rows
+        if None not in pair
+    }
+
+    history_start = now - timedelta(days=history_days)
+    history_match_ids = set(
+        Match.objects.filter(
+            Q(home_team_id__in=product_team_ids)
+            | Q(away_team_id__in=product_team_ids),
+            start_timestamp__gte=history_start,
+            start_timestamp__lt=now,
+            status="finished",
+        ).values_list("pk", flat=True)
+    )
+
+    # One bounded-cohort query avoids an unrestricted query per product
+    # match. We scan finished meetings between current product teams once,
+    # deduplicate orientation in Python, and stop retaining rows after the
+    # newest h2h_limit meetings for each distinct current pair.
+    h2h_match_ids = set()
+    h2h_counts = {
+        pair: 0
+        for pair in product_pairs
+    }
+
+    if h2h_limit > 0 and product_pairs:
+        h2h_candidates = (
+            Match.objects
+            .filter(
+                home_team_id__in=product_team_ids,
+                away_team_id__in=product_team_ids,
+                start_timestamp__lt=now,
+                status="finished",
+            )
+            .order_by("-start_timestamp", "-pk")
+            .values_list(
+                "pk",
+                "home_team_id",
+                "away_team_id",
+            )
+        )
+
+        remaining_pairs = len(product_pairs)
+
+        for match_id, home_id, away_id in (
+            h2h_candidates.iterator(chunk_size=2000)
+        ):
+            pair = tuple(sorted((home_id, away_id)))
+
+            if pair not in h2h_counts:
+                continue
+
+            if h2h_counts[pair] >= h2h_limit:
+                continue
+
+            h2h_match_ids.add(match_id)
+            h2h_counts[pair] += 1
+
+            if h2h_counts[pair] == h2h_limit:
+                remaining_pairs -= 1
+
+                if remaining_pairs == 0:
+                    break
+
+    context_match_ids = history_match_ids | h2h_match_ids
+    context_matches = Match.objects.filter(
+        pk__in=context_match_ids
+    )
+
+    sections = {
+        **_canonical_dependency_sections(context_matches),
+        "football.RawMatchData": _empty_section(
+            "football.RawMatchData",
+            RawMatchData,
+        ),
+        "football.TournamentStandings": _empty_section(
+            "football.TournamentStandings",
+            TournamentStandings,
+        ),
+        "predictions.ApiFootballOddsSnapshot": _empty_section(
+            "predictions.ApiFootballOddsSnapshot",
+            ApiFootballOddsSnapshot,
+        ),
+        "predictions.MagicscorePredictionSnapshot": _empty_section(
+            "predictions.MagicscorePredictionSnapshot",
+            MagicscorePredictionSnapshot,
+        ),
+        "predictions.OfficialPick": _empty_section(
+            "predictions.OfficialPick",
+            OfficialPick,
+        ),
+    }
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "model_version": MODEL_VERSION,
+        "generated_at": now,
+        "window": {
+            "start": window_start,
+            "end": window_end,
+        },
+        "context": {
+            "product_team_count": len(product_team_ids),
+            "product_pair_count": len(product_pairs),
+            "team_history_match_count": len(history_match_ids),
+            "h2h_match_count": len(h2h_match_ids),
+            "deep_h2h_only_match_count": len(
+                h2h_match_ids - history_match_ids
+            ),
         },
         "sections": sections,
     }
@@ -538,6 +620,7 @@ def _sync_section(
     }
 
     creates = []
+    create_rows = []
     updates = []
     update_field_names = set()
 
@@ -561,6 +644,7 @@ def _sync_section(
             creates.append(
                 model(**row)
             )
+            create_rows.append(row)
             continue
 
         changed = []
@@ -605,6 +689,34 @@ def _sync_section(
             creates,
             batch_size=500,
         )
+
+        # bulk_create applies auto_now/auto_now_add and would otherwise
+        # replace source timestamps with import time. Restore those values
+        # so importing the same additive payload again is a true no-op.
+        managed_timestamp_fields = [
+            field
+            for field in model._meta.concrete_fields
+            if getattr(field, "auto_now", False)
+            or getattr(field, "auto_now_add", False)
+        ]
+
+        if managed_timestamp_fields:
+            for instance, row in zip(creates, create_rows):
+                for field in managed_timestamp_fields:
+                    setattr(
+                        instance,
+                        field.attname,
+                        row[field.attname],
+                    )
+
+            model.objects.bulk_update(
+                creates,
+                fields=[
+                    field.name
+                    for field in managed_timestamp_fields
+                ],
+                batch_size=500,
+            )
 
     if updates:
         model.objects.bulk_update(

@@ -1,0 +1,20 @@
+[Unit]
+Description=Push Magicscore product match-analysis context
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=/data/projects/football_predictor/.env
+Environment=MAGICSCORE_CONTEXT_IMPORT_SERVICE=magicscore-product-context-import.service
+ExecStart=/data/projects/football_predictor/scripts/magicscore_product_context_sync_push.sh
+UMask=0077
+NoNewPrivileges=true
+PrivateDevices=true
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true

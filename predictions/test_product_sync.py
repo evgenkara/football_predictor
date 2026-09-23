@@ -3,128 +3,145 @@ from datetime import timedelta
 from django.test import TestCase
 from django.utils import timezone
 
-from football.models import (
-    Match,
-    RawMatchData,
-    Season,
-    Team,
-    Tournament,
-)
+from football.models import Match, RawMatchData, Season, Team, Tournament
 from predictions.models import (
+    ApiFootballOddsSnapshot,
     MagicscorePredictionSnapshot,
+    OfficialPick,
 )
 from predictions.services.product_sync import (
     MODEL_VERSION,
     SNAPSHOT_LABEL,
+    build_product_context_payload,
     build_product_payload,
+    import_product_payload,
 )
 
 
-class ProductSyncHistoryContextTests(TestCase):
+class ProductSyncContextTests(TestCase):
     def setUp(self):
-        self.now = timezone.now()
-
-        self.tournament = Tournament.objects.create(
-            name="Sync Test League",
-        )
+        self.now = timezone.now().replace(microsecond=0)
+        self.tournament = Tournament.objects.create(name="Sync Test League")
         self.season = Season.objects.create(
             tournament=self.tournament,
             name="2026",
         )
+        self.home = Team.objects.create(name="Current Home")
+        self.away = Team.objects.create(name="Current Away")
+        self.history_opponent = Team.objects.create(name="History Opponent")
+        self.old_opponent = Team.objects.create(name="Old Opponent")
+        self.unrelated_home = Team.objects.create(name="Unrelated Home")
+        self.unrelated_away = Team.objects.create(name="Unrelated Away")
 
-        self.home = Team.objects.create(
-            name="Current Home",
-        )
-        self.away = Team.objects.create(
-            name="Current Away",
-        )
-        self.history_opponent = Team.objects.create(
-            name="History Opponent",
-        )
-        self.unrelated_home = Team.objects.create(
-            name="Unrelated Home",
-        )
-        self.unrelated_away = Team.objects.create(
-            name="Unrelated Away",
-        )
-
-        self.product_match = Match.objects.create(
-            tournament=self.tournament,
-            season=self.season,
-            home_team=self.home,
-            away_team=self.away,
-            start_timestamp=(
-                self.now + timedelta(hours=2)
-            ),
+        self.product_match = self.make_match(
+            self.home,
+            self.away,
+            days=0,
+            hours=2,
             status="scheduled",
         )
-
-        self.history_match = Match.objects.create(
-            tournament=self.tournament,
-            season=self.season,
-            home_team=self.history_opponent,
-            away_team=self.home,
-            start_timestamp=(
-                self.now - timedelta(days=100)
-            ),
-            status="finished",
-            home_score=1,
-            away_score=2,
+        self.outside_raw_past_match = self.make_match(
+            self.home,
+            self.away,
+            days=-2,
+            status="scheduled",
+        )
+        self.outside_raw_future_match = self.make_match(
+            self.away,
+            self.home,
+            days=10,
+            status="scheduled",
+        )
+        self.history_match = self.make_match(
+            self.history_opponent,
+            self.home,
+            days=-100,
+        )
+        self.too_old_match = self.make_match(
+            self.home,
+            self.old_opponent,
+            days=-400,
+        )
+        self.unrelated_match = self.make_match(
+            self.unrelated_home,
+            self.unrelated_away,
+            days=-50,
         )
 
-        self.too_old_match = Match.objects.create(
-            tournament=self.tournament,
-            season=self.season,
-            home_team=self.home,
-            away_team=self.history_opponent,
-            start_timestamp=(
-                self.now - timedelta(days=400)
-            ),
-            status="finished",
-            home_score=1,
-            away_score=1,
-        )
+        self.h2h_matches = []
+        for index, age_days in enumerate((500, 600, 700, 800, 900, 1000)):
+            home, away = (
+                (self.away, self.home)
+                if index % 2
+                else (self.home, self.away)
+            )
+            self.h2h_matches.append(
+                self.make_match(home, away, days=-age_days)
+            )
 
-        self.unrelated_match = Match.objects.create(
-            tournament=self.tournament,
-            season=self.season,
-            home_team=self.unrelated_home,
-            away_team=self.unrelated_away,
-            start_timestamp=(
-                self.now - timedelta(days=50)
-            ),
-            status="finished",
-            home_score=2,
-            away_score=0,
-        )
+        self.current_raw = self.make_raw(self.product_match)
+        self.make_raw(self.outside_raw_past_match)
+        self.make_raw(self.outside_raw_future_match)
+        self.make_raw(self.history_match)
 
-        RawMatchData.objects.create(
+        self.current_prediction = self.make_prediction(self.product_match)
+        self.history_prediction = self.make_prediction(self.history_match)
+        self.current_odds = ApiFootballOddsSnapshot.objects.create(
             match=self.product_match,
+            fixture_id="sync-test-fixture",
+            snapshot_label="T24",
+            kickoff=self.product_match.start_timestamp,
+            captured_at=self.product_match.start_timestamp - timedelta(hours=3),
+            hours_to_kickoff=3.0,
+            available=True,
+            bookmaker_count=1,
+            bet_count=1,
+        )
+        self.current_pick = OfficialPick.objects.create(
+            match=self.product_match,
+            prediction_snapshot=self.current_prediction,
+            odds_snapshot=self.current_odds,
+            selection_version=OfficialPick.SELECTION_VERSION_V1,
+            selected_outcome="H",
+            model_probability=.60,
+            bookmaker_odds=1.80,
+            market_fair_probability=.55,
+            edge=.05,
+            bookmaker_count=1,
+            selected_at=self.now,
+        )
+
+    def make_match(
+        self,
+        home,
+        away,
+        *,
+        days,
+        hours=0,
+        status="finished",
+    ):
+        finished = status == "finished"
+        return Match.objects.create(
+            tournament=self.tournament,
+            season=self.season,
+            home_team=home,
+            away_team=away,
+            start_timestamp=self.now + timedelta(days=days, hours=hours),
+            status=status,
+            home_score=1 if finished else None,
+            away_score=0 if finished else None,
+        )
+
+    def make_raw(self, match):
+        return RawMatchData.objects.create(
+            match=match,
             provider="api_football",
             data_type=RawMatchData.DataType.EVENT,
             data={"response": []},
-        )
-
-        RawMatchData.objects.create(
-            match=self.history_match,
-            provider="api_football",
-            data_type=RawMatchData.DataType.EVENT,
-            data={"response": []},
-        )
-
-        self.current_prediction = self.make_prediction(
-            self.product_match
-        )
-        self.history_prediction = self.make_prediction(
-            self.history_match
         )
 
     def make_prediction(self, match):
-        generated_at = (
-            match.start_timestamp
-            - timedelta(hours=3)
-        )
-
+        generated_at = match.start_timestamp - timedelta(hours=3)
         return MagicscorePredictionSnapshot.objects.create(
             match=match,
             model_version=MODEL_VERSION,
@@ -132,9 +149,7 @@ class ProductSyncHistoryContextTests(TestCase):
             kickoff=match.start_timestamp,
             generated_at=generated_at,
             data_cutoff=generated_at,
-            artifact_fit_cutoff=(
-                generated_at - timedelta(days=100)
-            ),
+            artifact_fit_cutoff=generated_at - timedelta(days=100),
             p_home=.60,
             p_draw=.22,
             p_away=.18,
@@ -160,84 +175,44 @@ class ProductSyncHistoryContextTests(TestCase):
     def section_rows(self, payload, label):
         return payload["sections"][label]["rows"]
 
-    def test_history_context_is_team_scoped_and_bounded(self):
-        payload = build_product_payload(
+    def section_ids(self, payload, label):
+        return {row["id"] for row in self.section_rows(payload, label)}
+
+    def build_fast(self):
+        return build_product_payload(
+            now=self.now,
+            past_days=3,
+            future_days=14,
+        )
+
+    def build_context(self):
+        return build_product_context_payload(
             now=self.now,
             past_days=3,
             future_days=14,
             history_days=365,
+            h2h_limit=5,
         )
 
-        match_ids = {
-            row["id"]
-            for row in self.section_rows(
-                payload,
-                "football.Match",
-            )
-        }
-
+    def test_fast_payload_contains_only_product_window_matches(self):
+        payload = self.build_fast()
+        match_ids = self.section_ids(payload, "football.Match")
         self.assertEqual(
             match_ids,
             {
                 self.product_match.pk,
-                self.history_match.pk,
+                self.outside_raw_past_match.pk,
+                self.outside_raw_future_match.pk,
             },
         )
+        self.assertNotIn(self.history_match.pk, match_ids)
 
-        team_ids = {
-            row["id"]
-            for row in self.section_rows(
-                payload,
-                "football.Team",
-            )
-        }
-
-        self.assertEqual(
-            team_ids,
-            {
-                self.home.pk,
-                self.away.pk,
-                self.history_opponent.pk,
-            },
-        )
-
-        self.assertNotIn(
-            self.too_old_match.pk,
-            match_ids,
-        )
-        self.assertNotIn(
-            self.unrelated_match.pk,
-            match_ids,
-        )
-
-        self.assertEqual(
-            payload["window"]["start"],
-            self.now - timedelta(days=3),
-        )
-        self.assertEqual(
-            payload["window"]["end"],
-            self.now + timedelta(days=14),
-        )
-
-    def test_raw_and_predictions_do_not_expand_with_history(self):
-        payload = build_product_payload(
-            now=self.now,
-            history_days=365,
-        )
-
+    def test_fast_raw_and_predictions_remain_bounded(self):
+        payload = self.build_fast()
         raw_match_ids = {
             row["match_id"]
-            for row in self.section_rows(
-                payload,
-                "football.RawMatchData",
-            )
+            for row in self.section_rows(payload, "football.RawMatchData")
         }
-
-        self.assertEqual(
-            raw_match_ids,
-            {self.product_match.pk},
-        )
-
         prediction_match_ids = {
             row["match_id"]
             for row in self.section_rows(
@@ -245,8 +220,81 @@ class ProductSyncHistoryContextTests(TestCase):
                 "predictions.MagicscorePredictionSnapshot",
             )
         }
+        self.assertEqual(raw_match_ids, {self.product_match.pk})
+        self.assertEqual(prediction_match_ids, {self.product_match.pk})
+        self.assertEqual(
+            self.section_ids(payload, "predictions.ApiFootballOddsSnapshot"),
+            {self.current_odds.pk},
+        )
+        self.assertEqual(
+            self.section_ids(payload, "predictions.OfficialPick"),
+            {self.current_pick.pk},
+        )
+
+    def test_context_team_history_is_scoped_and_bounded(self):
+        payload = self.build_context()
+        match_ids = self.section_ids(payload, "football.Match")
+        self.assertIn(self.history_match.pk, match_ids)
+        self.assertNotIn(self.too_old_match.pk, match_ids)
+        self.assertNotIn(self.unrelated_match.pk, match_ids)
+        self.assertNotIn(self.product_match.pk, match_ids)
+        self.assertNotIn(
+            self.unrelated_home.pk,
+            self.section_ids(payload, "football.Team"),
+        )
+
+    def test_context_h2h_is_symmetric_and_keeps_newest_five(self):
+        payload = self.build_context()
+        match_ids = self.section_ids(payload, "football.Match")
+        newest_five = {match.pk for match in self.h2h_matches[:5]}
+        self.assertTrue(newest_five.issubset(match_ids))
+        self.assertNotIn(self.h2h_matches[5].pk, match_ids)
+        self.assertIn(self.h2h_matches[0].pk, match_ids)
+        self.assertIn(self.h2h_matches[1].pk, match_ids)
+        self.assertEqual(payload["context"]["product_pair_count"], 1)
+        self.assertEqual(payload["context"]["h2h_match_count"], 5)
+        self.assertEqual(
+            payload["context"]["deep_h2h_only_match_count"],
+            5,
+        )
+
+    def test_context_noncanonical_sections_are_empty(self):
+        payload = self.build_context()
+        for label in (
+            "football.RawMatchData",
+            "football.TournamentStandings",
+            "predictions.ApiFootballOddsSnapshot",
+            "predictions.MagicscorePredictionSnapshot",
+            "predictions.OfficialPick",
+        ):
+            self.assertEqual(self.section_rows(payload, label), [], label)
+
+    def test_context_import_is_supported_and_idempotent(self):
+        payload = self.build_context()
+
+        OfficialPick.objects.all().delete()
+        MagicscorePredictionSnapshot.objects.all().delete()
+        ApiFootballOddsSnapshot.objects.all().delete()
+        RawMatchData.objects.all().delete()
+        Match.objects.all().delete()
+        Season.objects.all().delete()
+        Tournament.objects.all().delete()
+        Team.objects.all().delete()
+
+        first = import_product_payload(payload)
+        second = import_product_payload(payload)
 
         self.assertEqual(
-            prediction_match_ids,
-            {self.product_match.pk},
+            first["football.Match"]["created"],
+            len(payload["sections"]["football.Match"]["rows"]),
+        )
+        self.assertEqual(
+            Match.objects.count(),
+            len(payload["sections"]["football.Match"]["rows"]),
+        )
+        self.assertTrue(
+            all(
+                result["created"] == 0 and result["updated"] == 0
+                for result in second.values()
+            )
         )

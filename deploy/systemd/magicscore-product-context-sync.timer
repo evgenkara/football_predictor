@@ -1,0 +1,13 @@
+[Unit]
+Description=Push Magicscore product context every 6 hours
+
+[Timer]
+OnBootSec=20min
+OnUnitActiveSec=6h
+AccuracySec=5min
+RandomizedDelaySec=3min
+Persistent=true
+Unit=magicscore-product-context-sync.service
+
+[Install]
+WantedBy=timers.target
