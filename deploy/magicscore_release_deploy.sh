@@ -554,6 +554,46 @@ echo
 echo "Release after collectstatic:"
 du -sh "${STAGE}"
 
+# ============================================================
+# PUBLIC STATICFILES FOR NGINX
+# ============================================================
+
+echo
+echo "Publishing staticfiles for nginx..."
+
+[[ -d "${STAGE}/staticfiles" ]] \
+    || die "collectstatic did not create staticfiles"
+
+# nginx runs as www-data. Allow traversal into the staged
+# release and public read access only for collected staticfiles.
+chmod o+x \
+    "${RELEASES}" \
+    "${STAGE}"
+
+find "${STAGE}/staticfiles" \
+    -type d \
+    -exec chmod o+rx {} +
+
+find "${STAGE}/staticfiles" \
+    -type f \
+    -exec chmod o+r {} +
+
+runuser \
+    -u www-data \
+    -- \
+    test -r \
+    "${STAGE}/staticfiles/web/magicscore.css" \
+    || die "nginx cannot read staged staticfiles"
+
+runuser \
+    -u www-data \
+    -- \
+    test -r \
+    "${STAGE}/staticfiles/web/match-center.css" \
+    || die "nginx cannot read staged match-center.css"
+
+echo "Staticfiles readable by nginx: OK"
+
 
 # ============================================================
 # 7. DATABASE BACKUP
