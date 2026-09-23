@@ -299,6 +299,22 @@ class MatchCenterExperienceTests(TestCase):
         )
         self.assertContains(
             response,
+            'class="mc2-analysis mc2-analysis-v2"',
+        )
+        self.assertContains(
+            response,
+            'class="mc2-analysis-lead"',
+        )
+        self.assertContains(
+            response,
+            'data-analysis-section="model_view"',
+        )
+        self.assertContains(
+            response,
+            'class="mc2-analysis-pick"',
+        )
+        self.assertContains(
+            response,
             narrative["title"],
         )
         self.assertContains(

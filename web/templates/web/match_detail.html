@@ -108,36 +108,182 @@
     {% if analysis_narrative %}
     <section
         id="analysis"
-        class="mc2-analysis"
+        class="mc2-analysis mc2-analysis-v2"
         aria-labelledby="analysis-title"
     >
+        <div class="mc2-analysis-glow" aria-hidden="true"></div>
+
         <header class="mc2-analysis-head">
-            <div>
-                <p class="mc2-kicker">MAGICSCORE ANALYSIS</p>
-                <h2 id="analysis-title">
-                    {{ analysis_narrative.title }}
-                </h2>
+            <div class="mc2-analysis-brand">
+                <span
+                    class="mc2-analysis-brand-icon"
+                    aria-hidden="true"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                        fill="none"
+                    >
+                        <path
+                            d="M5 18V11M12 18V6M19 18V9"
+                            stroke="currentColor"
+                            stroke-width="2.3"
+                            stroke-linecap="round"
+                        />
+                    </svg>
+                </span>
+
+                <div>
+                    <p class="mc2-kicker">
+                        MAGICSCORE ANALYSIS
+                    </p>
+
+                    <h2 id="analysis-title">
+                        {{ analysis_narrative.title }}
+                    </h2>
+                </div>
             </div>
+
+            <span
+                class="mc2-analysis-live-badge"
+                aria-label="Magicscore"
+            >
+                M
+            </span>
         </header>
 
-        {% if analysis_narrative.summary %}
-            <p class="mc2-analysis-summary">
-                {{ analysis_narrative.summary }}
-            </p>
-        {% endif %}
+        <div class="mc2-analysis-feature-row">
+            {% if analysis_narrative.summary %}
+                <div class="mc2-analysis-lead">
+                    <div
+                        class="mc2-analysis-lead-icon"
+                        aria-hidden="true"
+                    >
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+
+                    <p>
+                        {{ analysis_narrative.summary }}
+                    </p>
+                </div>
+            {% endif %}
+
+            {% if official_pick %}
+                <aside
+                    class="mc2-analysis-pick"
+                    aria-label="{% translate 'Официальный выбор Magicscore' %}"
+                >
+                    <div class="mc2-analysis-pick-copy">
+                        <span>MAGICSCORE PICK</span>
+                        <strong>
+                            {{ official_pick_label }}
+                        </strong>
+                        <small>
+                            {% translate "Модельная вероятность" %}
+                        </small>
+                    </div>
+
+                    <div
+                        class="mc2-analysis-confidence"
+                        style="--mc2-analysis-confidence: {{ official_pick.model_probability|percentage:0 }};"
+                        aria-label="{% translate 'Вероятность' %} {{ official_pick.model_probability|percentage:0 }}"
+                    >
+                        <div>
+                            <strong>
+                                {{ official_pick.model_probability|percentage:0 }}
+                            </strong>
+                            <span>
+                                {% translate "УВЕРЕННОСТЬ" %}
+                            </span>
+                        </div>
+                    </div>
+                </aside>
+            {% endif %}
+        </div>
 
         {% if analysis_narrative.sections %}
             <div class="mc2-analysis-grid">
                 {% for section in analysis_narrative.sections %}
                     <article
                         class="mc2-analysis-card is-{{ section.type }}"
+                        data-analysis-section="{{ section.type }}"
                     >
-                        <h3>{{ section.title }}</h3>
-                        <p>{{ section.text }}</p>
+                        <header class="mc2-analysis-card-head">
+                            <span
+                                class="mc2-analysis-card-icon"
+                                aria-hidden="true"
+                            >
+                                {% if section.type == "model_view" %}
+                                    <svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M4 17V12M10 17V8M16 17V5M22 17V10"
+                                        />
+                                    </svg>
+                                {% elif section.type == "form" %}
+                                    <svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M3 16l5-5 4 3 8-8"
+                                        />
+                                        <path
+                                            d="M16 6h4v4"
+                                        />
+                                    </svg>
+                                {% elif section.type == "standings" %}
+                                    <svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M8 4h8v4a4 4 0 01-8 0V4z"
+                                        />
+                                        <path
+                                            d="M12 12v5M8 20h8M6 6H3v1a4 4 0 004 4M18 6h3v1a4 4 0 01-4 4"
+                                        />
+                                    </svg>
+                                {% elif section.type == "h2h" %}
+                                    <svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M5 8h12l-3-3M19 16H7l3 3"
+                                        />
+                                    </svg>
+                                {% elif section.type == "official_pick" %}
+                                    <svg viewBox="0 0 24 24">
+                                        <path
+                                            d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3z"
+                                        />
+                                    </svg>
+                                {% else %}
+                                    <svg viewBox="0 0 24 24">
+                                        <circle cx="12" cy="12" r="8" />
+                                        <path d="M12 8v4l3 2" />
+                                    </svg>
+                                {% endif %}
+                            </span>
+
+                            <h3>
+                                {{ section.title }}
+                            </h3>
+
+                            <span
+                                class="mc2-analysis-card-arrow"
+                                aria-hidden="true"
+                            >
+                                →
+                            </span>
+                        </header>
+
+                        <p>
+                            {{ section.text }}
+                        </p>
                     </article>
                 {% endfor %}
             </div>
         {% endif %}
+
+        <div
+            class="mc2-analysis-footer-line"
+            aria-hidden="true"
+        ></div>
     </section>
     {% endif %}
 

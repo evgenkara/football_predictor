@@ -263,134 +263,615 @@ html { scroll-behavior: smooth; }
 
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
-/* === MATCH ANALYSIS NARRATIVE V1 === */
+/* === MAGICSCORE ANALYSIS CARD V2 === */
 
-.mc2-analysis {
+.mc2-analysis-v2 {
+    --analysis-lime: #c9ff33;
+    --analysis-lime-hot: #adff00;
+    --analysis-surface: rgba(9, 13, 14, .94);
+    --analysis-surface-soft: rgba(255, 255, 255, .035);
+    --analysis-border: rgba(255, 255, 255, .09);
+
     position: relative;
+    isolation: isolate;
     overflow: hidden;
-    margin: 18px 0;
-    padding: 24px;
-    border: 1px solid rgba(201, 255, 51, .16);
+    margin: 20px 0;
+    padding: 26px;
+    border: 1px solid rgba(201, 255, 51, .32);
     border-radius: 22px;
     background:
         radial-gradient(
-            circle at 100% 0,
-            rgba(201, 255, 51, .08),
-            transparent 34%
+            circle at 78% -20%,
+            rgba(201, 255, 51, .13),
+            transparent 32%
         ),
-        rgba(255, 255, 255, .025);
+        radial-gradient(
+            circle at 0 100%,
+            rgba(54, 91, 60, .10),
+            transparent 32%
+        ),
+        linear-gradient(
+            145deg,
+            rgba(16, 21, 22, .98),
+            rgba(6, 9, 10, .98)
+        );
+    box-shadow:
+        0 22px 55px rgba(0, 0, 0, .28),
+        inset 0 1px rgba(255, 255, 255, .035);
 }
 
-.mc2-analysis::before {
+.mc2-analysis-v2::before {
     content: "";
     position: absolute;
-    inset: 0 auto 0 0;
-    width: 3px;
-    background: var(--lime, #c9ff33);
-    opacity: .85;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(
+            115deg,
+            rgba(255,255,255,.025),
+            transparent 28%
+        );
+}
+
+.mc2-analysis-glow {
+    position: absolute;
+    z-index: 2;
+    top: -1px;
+    left: 8%;
+    width: 84%;
+    height: 2px;
+    border-radius: 999px;
+    background:
+        linear-gradient(
+            90deg,
+            transparent,
+            var(--analysis-lime) 18%,
+            #efffc7 50%,
+            var(--analysis-lime) 82%,
+            transparent
+        );
+    box-shadow:
+        0 0 13px rgba(201, 255, 51, .85),
+        0 0 30px rgba(201, 255, 51, .32);
 }
 
 .mc2-analysis-head {
     position: relative;
-    z-index: 1;
+    z-index: 3;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 18px;
+    gap: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255,255,255,.075);
+}
+
+.mc2-analysis-brand {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    min-width: 0;
+}
+
+.mc2-analysis-brand-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    margin-top: 2px;
+    border: 1px solid rgba(201, 255, 51, .30);
+    border-radius: 11px;
+    background: rgba(201, 255, 51, .06);
+    color: var(--analysis-lime);
+    box-shadow:
+        inset 0 0 18px rgba(201, 255, 51, .045);
+}
+
+.mc2-analysis-head .mc2-kicker {
+    margin: 0;
+    color: var(--analysis-lime);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .18em;
 }
 
 .mc2-analysis-head h2 {
-    max-width: 900px;
-    margin: 5px 0 0;
-    font-size: clamp(21px, 2.2vw, 29px);
-    line-height: 1.15;
-    letter-spacing: -.025em;
+    max-width: 860px;
+    margin: 7px 0 0;
+    color: #f5f7f7;
+    font-family: "Space Grotesk", "Manrope", sans-serif;
+    font-size: clamp(21px, 2.1vw, 28px);
+    line-height: 1.14;
+    letter-spacing: -.032em;
 }
 
-.mc2-analysis-summary {
-    position: relative;
-    z-index: 1;
-    max-width: 940px;
-    margin: 18px 0 0;
-    color: rgba(255, 255, 255, .78);
+.mc2-analysis-live-badge {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    border: 1px solid rgba(201,255,51,.25);
+    border-radius: 50%;
+    background:
+        radial-gradient(
+            circle at 35% 25%,
+            rgba(201,255,51,.18),
+            rgba(201,255,51,.035) 58%,
+            transparent
+        );
+    color: var(--analysis-lime);
+    font-family: "Space Grotesk", sans-serif;
     font-size: 15px;
-    line-height: 1.65;
+    font-weight: 800;
+}
+
+.mc2-analysis-feature-row {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1.75fr)
+        minmax(250px, .85fr);
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.mc2-analysis-feature-row:not(:has(.mc2-analysis-pick)) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.mc2-analysis-lead {
+    position: relative;
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr);
+    align-items: center;
+    min-height: 132px;
+    padding: 20px 22px;
+    border: 1px solid rgba(201,255,51,.56);
+    border-radius: 15px;
+    background:
+        radial-gradient(
+            circle at 0 50%,
+            rgba(201,255,51,.09),
+            transparent 34%
+        ),
+        rgba(5, 8, 9, .72);
+    box-shadow:
+        inset 0 0 30px rgba(201,255,51,.025),
+        0 0 22px rgba(201,255,51,.04);
+}
+
+.mc2-analysis-lead::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow:
+        inset 0 0 0 1px rgba(201,255,51,.06);
+}
+
+.mc2-analysis-lead-icon {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+    width: 34px;
+    height: 38px;
+}
+
+.mc2-analysis-lead-icon span {
+    display: block;
+    width: 6px;
+    border-radius: 2px 2px 0 0;
+    background:
+        linear-gradient(
+            180deg,
+            #dfff72,
+            var(--analysis-lime-hot)
+        );
+    box-shadow:
+        0 0 10px rgba(201,255,51,.28);
+}
+
+.mc2-analysis-lead-icon span:nth-child(1) {
+    height: 15px;
+}
+
+.mc2-analysis-lead-icon span:nth-child(2) {
+    height: 27px;
+}
+
+.mc2-analysis-lead-icon span:nth-child(3) {
+    height: 36px;
+}
+
+.mc2-analysis-lead p {
+    margin: 0;
+    color: rgba(248,250,250,.88);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.62;
+}
+
+.mc2-analysis-pick {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 92px;
+    align-items: center;
+    gap: 12px;
+    min-height: 132px;
+    padding: 18px 18px 18px 20px;
+    border: 1px solid rgba(201,255,51,.20);
+    border-radius: 15px;
+    background:
+        linear-gradient(
+            135deg,
+            rgba(201,255,51,.055),
+            rgba(255,255,255,.022)
+        );
+}
+
+.mc2-analysis-pick-copy {
+    min-width: 0;
+}
+
+.mc2-analysis-pick-copy > span {
+    display: block;
+    color: #879091;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .12em;
+}
+
+.mc2-analysis-pick-copy strong {
+    display: block;
+    margin-top: 7px;
+    color: #f7f9f9;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: clamp(18px, 2vw, 24px);
+    line-height: 1.08;
+}
+
+.mc2-analysis-pick-copy small {
+    display: block;
+    margin-top: 7px;
+    color: #697274;
+    font-size: 9px;
+}
+
+.mc2-analysis-confidence {
+    display: grid;
+    place-items: center;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background:
+        radial-gradient(
+            circle closest-side,
+            #0b1011 76%,
+            transparent 77% 100%
+        ),
+        conic-gradient(
+            var(--analysis-lime)
+                var(--mc2-analysis-confidence),
+            rgba(255,255,255,.08) 0
+        );
+    box-shadow:
+        0 0 24px rgba(201,255,51,.10);
+}
+
+.mc2-analysis-confidence > div {
+    display: grid;
+    place-items: center;
+}
+
+.mc2-analysis-confidence strong {
+    color: #fff;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 19px;
+    line-height: 1;
+}
+
+.mc2-analysis-confidence span {
+    margin-top: 4px;
+    color: #899192;
+    font-size: 6px;
+    font-weight: 800;
+    letter-spacing: .08em;
 }
 
 .mc2-analysis-grid {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 20px;
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
 }
 
 .mc2-analysis-card {
+    position: relative;
     min-width: 0;
-    padding: 17px 18px;
-    border: 1px solid rgba(255, 255, 255, .08);
-    border-radius: 16px;
-    background: rgba(0, 0, 0, .16);
+    min-height: 176px;
+    padding: 15px;
+    overflow: hidden;
+    border: 1px solid var(--analysis-border);
+    border-radius: 13px;
+    background:
+        linear-gradient(
+            160deg,
+            rgba(255,255,255,.035),
+            rgba(255,255,255,.012)
+        );
+    transition:
+        border-color .18s ease,
+        transform .18s ease,
+        background .18s ease;
+}
+
+.mc2-analysis-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(201,255,51,.24);
+    background:
+        linear-gradient(
+            160deg,
+            rgba(201,255,51,.045),
+            rgba(255,255,255,.015)
+        );
 }
 
 .mc2-analysis-card.is-model_view,
 .mc2-analysis-card.is-official_pick {
-    border-color: rgba(201, 255, 51, .18);
-    background: rgba(201, 255, 51, .035);
+    border-color: rgba(201,255,51,.24);
+    background:
+        linear-gradient(
+            160deg,
+            rgba(201,255,51,.052),
+            rgba(255,255,255,.012)
+        );
+}
+
+.mc2-analysis-card-head {
+    display: grid;
+    grid-template-columns: 26px minmax(0,1fr) auto;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 13px;
+}
+
+.mc2-analysis-card-icon {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: rgba(201,255,51,.065);
+    color: var(--analysis-lime);
+}
+
+.mc2-analysis-card-icon svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .mc2-analysis-card h3 {
-    margin: 0 0 8px;
-    color: rgba(255, 255, 255, .94);
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    color: rgba(250,252,252,.94);
+    font-size: 12px;
+    font-weight: 750;
+    line-height: 1.28;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mc2-analysis-card-arrow {
+    color: #667072;
     font-size: 14px;
-    line-height: 1.3;
+    transition:
+        color .18s ease,
+        transform .18s ease;
+}
+
+.mc2-analysis-card:hover .mc2-analysis-card-arrow {
+    color: var(--analysis-lime);
+    transform: translateX(2px);
 }
 
 .mc2-analysis-card p {
     margin: 0;
-    color: rgba(255, 255, 255, .66);
-    font-size: 13px;
+    color: rgba(210,216,217,.69);
+    font-size: 11.5px;
     line-height: 1.58;
 }
 
+.mc2-analysis-card.is-model_view p {
+    color: rgba(230,235,235,.81);
+}
+
+.mc2-analysis-footer-line {
+    position: relative;
+    width: 64px;
+    height: 2px;
+    margin-top: 20px;
+    border-radius: 999px;
+    background:
+        linear-gradient(
+            90deg,
+            var(--analysis-lime),
+            transparent
+        );
+}
+
+@media (max-width: 980px) {
+    .mc2-analysis-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .mc2-analysis-card {
+        min-height: 150px;
+    }
+}
+
 @media (max-width: 760px) {
-    .mc2-analysis {
+    .mc2-analysis-v2 {
         margin: 14px 0;
-        padding: 18px 15px;
+        padding: 17px 14px 14px;
         border-radius: 18px;
     }
 
-    .mc2-analysis-head h2 {
-        font-size: 20px;
-        line-height: 1.2;
+    .mc2-analysis-glow {
+        left: 12%;
+        width: 76%;
     }
 
-    .mc2-analysis-summary {
-        margin-top: 14px;
-        font-size: 14px;
-        line-height: 1.55;
+    .mc2-analysis-head {
+        gap: 12px;
+        padding-bottom: 14px;
+    }
+
+    .mc2-analysis-brand {
+        gap: 10px;
+    }
+
+    .mc2-analysis-brand-icon {
+        flex-basis: 32px;
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+    }
+
+    .mc2-analysis-brand-icon svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    .mc2-analysis-head .mc2-kicker {
+        font-size: 8px;
+        letter-spacing: .14em;
+    }
+
+    .mc2-analysis-head h2 {
+        margin-top: 5px;
+        font-size: 18px;
+        line-height: 1.18;
+    }
+
+    .mc2-analysis-live-badge {
+        flex-basis: 28px;
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+    }
+
+    .mc2-analysis-feature-row {
+        grid-template-columns: minmax(0,1fr);
+        gap: 9px;
+        margin-top: 11px;
+    }
+
+    .mc2-analysis-lead {
+        grid-template-columns: 38px minmax(0, 1fr);
+        min-height: 0;
+        padding: 15px;
+        border-radius: 12px;
+    }
+
+    .mc2-analysis-lead-icon {
+        justify-content: flex-start;
+        transform: scale(.82);
+        transform-origin: left center;
+    }
+
+    .mc2-analysis-lead p {
+        font-size: 12px;
+        line-height: 1.52;
+    }
+
+    .mc2-analysis-pick {
+        grid-template-columns: minmax(0,1fr) 72px;
+        min-height: 96px;
+        padding: 13px 13px 13px 15px;
+        border-radius: 12px;
+    }
+
+    .mc2-analysis-pick-copy strong {
+        font-size: 18px;
+    }
+
+    .mc2-analysis-confidence {
+        width: 68px;
+        height: 68px;
+    }
+
+    .mc2-analysis-confidence strong {
+        font-size: 15px;
     }
 
     .mc2-analysis-grid {
         grid-template-columns: minmax(0, 1fr);
-        gap: 9px;
-        margin-top: 16px;
+        gap: 7px;
+        margin-top: 9px;
     }
 
     .mc2-analysis-card {
-        padding: 14px;
-        border-radius: 14px;
+        min-height: 0;
+        padding: 12px 13px;
+        border-radius: 11px;
+    }
+
+    .mc2-analysis-card-head {
+        margin-bottom: 7px;
+    }
+
+    .mc2-analysis-card-icon {
+        width: 24px;
+        height: 24px;
+    }
+
+    .mc2-analysis-card-icon svg {
+        width: 15px;
+        height: 15px;
     }
 
     .mc2-analysis-card h3 {
-        font-size: 13px;
+        font-size: 11px;
     }
 
     .mc2-analysis-card p {
-        font-size: 12.5px;
-        line-height: 1.55;
+        font-size: 10.5px;
+        line-height: 1.5;
+    }
+
+    .mc2-analysis-footer-line {
+        margin-top: 14px;
     }
 }
 
-/* === MATCH ANALYSIS NARRATIVE V1 END === */
+@media (max-width: 390px) {
+    .mc2-analysis-v2 {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .mc2-analysis-head h2 {
+        font-size: 17px;
+    }
+
+    .mc2-analysis-lead {
+        padding: 13px;
+    }
+}
+
+/* === MAGICSCORE ANALYSIS CARD V2 END === */
