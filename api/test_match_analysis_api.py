@@ -19,6 +19,12 @@ from predictions.services.product_sync import (
 )
 
 
+from predictions.services.match_analysis_narrative import (
+    RENDERER_VERSION,
+    render_match_analysis_narrative,
+)
+from football.models import Match
+
 class MatchAnalysisApiTests(TestCase):
     def setUp(self):
         self.now = timezone.now()
@@ -370,4 +376,245 @@ class MatchAnalysisApiTests(TestCase):
             self.assertNotIn(
                 forbidden,
                 body,
+            )
+
+
+    def _narrative_analysis_response(
+        self,
+        *,
+        language=None,
+        accept_language=None,
+    ):
+        match = (
+            Match.objects
+            .order_by("pk")
+            .first()
+        )
+
+        self.assertIsNotNone(
+            match,
+            "Existing API fixture must expose "
+            "at least one product match",
+        )
+
+        params = {}
+
+        if language is not None:
+            params["lang"] = language
+
+        extra = {}
+
+        if accept_language is not None:
+            extra["HTTP_ACCEPT_LANGUAGE"] = (
+                accept_language
+            )
+
+        return self.client.get(
+            (
+                f"/api/v1/matches/"
+                f"{match.pk}/analysis"
+            ),
+            params,
+            **extra,
+        )
+
+    def test_match_analysis_api_includes_deterministic_narrative(
+        self,
+    ):
+        response = self._narrative_analysis_response(
+            language="en",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            200,
+        )
+
+        body = response.json()
+
+        # Existing payload stays top-level.
+        for key in (
+            "schema_version",
+            "analysis_as_of",
+            "match",
+            "prediction",
+            "official_pick",
+            "standings",
+            "form",
+            "h2h",
+            "data_quality",
+        ):
+            self.assertIn(
+                key,
+                body,
+            )
+
+        self.assertIn(
+            "narrative",
+            body,
+        )
+
+        narrative = body["narrative"]
+
+        self.assertEqual(
+            narrative["schema_version"],
+            1,
+        )
+        self.assertEqual(
+            narrative["renderer_version"],
+            RENDERER_VERSION,
+        )
+        self.assertTrue(
+            narrative["deterministic"],
+        )
+        self.assertEqual(
+            narrative["language"],
+            "en",
+        )
+        self.assertEqual(
+            narrative["analysis_as_of"],
+            body["analysis_as_of"],
+        )
+
+        self.assertEqual(
+            set(narrative),
+            {
+                "schema_version",
+                "renderer_version",
+                "deterministic",
+                "language",
+                "analysis_as_of",
+                "title",
+                "summary",
+                "sections",
+                "conclusion",
+                "data_quality_note",
+            },
+        )
+
+    def test_match_analysis_api_narrative_matches_direct_renderer(
+        self,
+    ):
+        response = self._narrative_analysis_response(
+            language="en",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            200,
+        )
+
+        body = response.json()
+
+        structured_payload = dict(body)
+        structured_payload.pop(
+            "narrative",
+        )
+        structured_payload.pop(
+            "generated_at",
+            None,
+        )
+
+        expected = (
+            render_match_analysis_narrative(
+                structured_payload,
+                language="en",
+            )
+        )
+
+        self.assertEqual(
+            body["narrative"],
+            expected,
+        )
+
+    def test_match_analysis_api_narrative_localizes_ru_en_uk(
+        self,
+    ):
+        expected = {
+            "ru": "прогноз и анализ",
+            "en": "Prediction & Analysis",
+            "uk": "прогноз та аналіз",
+        }
+
+        for language, phrase in expected.items():
+            with self.subTest(
+                language=language,
+            ):
+                response = (
+                    self._narrative_analysis_response(
+                        language=language,
+                    )
+                )
+
+                self.assertEqual(
+                    response.status_code,
+                    200,
+                )
+
+                narrative = (
+                    response.json()[
+                        "narrative"
+                    ]
+                )
+
+                self.assertEqual(
+                    narrative["language"],
+                    language,
+                )
+
+                self.assertIn(
+                    phrase,
+                    narrative["title"],
+                )
+
+    def test_match_analysis_api_narrative_respects_accept_language(
+        self,
+    ):
+        response = self._narrative_analysis_response(
+            accept_language=(
+                "uk-UA,uk;q=0.9,en;q=0.8"
+            ),
+        )
+
+        self.assertEqual(
+            response.status_code,
+            200,
+        )
+
+        narrative = (
+            response.json()[
+                "narrative"
+            ]
+        )
+
+        self.assertEqual(
+            narrative["language"],
+            "uk",
+        )
+
+        self.assertIn(
+            "прогноз та аналіз",
+            narrative["title"],
+        )
+
+        allowed_sections = {
+            "model_view",
+            "standings",
+            "form",
+            "h2h",
+            "official_pick",
+        }
+
+        for section in narrative["sections"]:
+            self.assertEqual(
+                set(section),
+                {
+                    "type",
+                    "title",
+                    "text",
+                },
+            )
+            self.assertIn(
+                section["type"],
+                allowed_sections,
             )

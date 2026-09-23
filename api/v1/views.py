@@ -30,6 +30,9 @@ from predictions.services.product_entitlements import (
 from predictions.services.match_analysis import (
     build_match_analysis_payload,
 )
+from predictions.services.match_analysis_narrative import (
+    render_match_analysis_narrative,
+)
 from predictions.services.product_records import (
     OFFICIAL_PICK_VERSIONS,
     canonical_official_pick,
@@ -464,16 +467,24 @@ def match_analysis(request, match_id):
         match
     )
 
+    language = get_language() or "ru"
+
     payload = build_match_analysis_payload(
         match,
         analysis_as_of=analysis_as_of,
-        language=get_language() or "ru",
+        language=language,
+    )
+
+    narrative = render_match_analysis_narrative(
+        payload,
+        language=language,
     )
 
     return Response(
         {
             "generated_at": _generated_at(),
             **payload,
+            "narrative": narrative,
         }
     )
 
