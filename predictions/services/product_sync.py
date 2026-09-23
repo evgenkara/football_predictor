@@ -121,6 +121,7 @@ def build_product_payload(
     *,
     past_days=3,
     future_days=14,
+    history_days=365,
     now=None,
 ):
     now = now or timezone.now()
@@ -128,13 +129,80 @@ def build_product_payload(
     window_start = now - timedelta(days=past_days)
     window_end = now + timedelta(days=future_days)
 
-    matches = Match.objects.filter(
+    product_matches = Match.objects.filter(
         start_timestamp__gte=window_start,
         start_timestamp__lt=window_end,
     )
 
+    # Keep this ID set scoped to the public product window.
+    #
+    # Predictions, Official Picks and their odds must NOT expand
+    # into historical context.
     match_ids = list(
-        matches.values_list("pk", flat=True)
+        product_matches.values_list(
+            "pk",
+            flat=True,
+        )
+    )
+
+    product_team_ids = set(
+        product_matches.values_list(
+            "home_team_id",
+            flat=True,
+        )
+    )
+    product_team_ids.update(
+        product_matches.values_list(
+            "away_team_id",
+            flat=True,
+        )
+    )
+    product_team_ids.discard(None)
+
+    # Match-analysis context.
+    #
+    # The production VPS needs enough canonical finished-match
+    # history to build form and H2H for teams that currently have
+    # matches in the product window.
+    #
+    # Raw provider archives, historical predictions, picks and odds
+    # are intentionally NOT included here.
+    history_start = (
+        now - timedelta(days=history_days)
+    )
+
+    history_home_matches = Match.objects.filter(
+        start_timestamp__gte=history_start,
+        start_timestamp__lt=now,
+        status="finished",
+        home_team_id__in=product_team_ids,
+    )
+
+    history_away_matches = Match.objects.filter(
+        start_timestamp__gte=history_start,
+        start_timestamp__lt=now,
+        status="finished",
+        away_team_id__in=product_team_ids,
+    )
+
+    history_match_ids = list(
+        (
+            history_home_matches
+            | history_away_matches
+        )
+        .values_list(
+            "pk",
+            flat=True,
+        )
+    )
+
+    context_match_ids = set(match_ids)
+    context_match_ids.update(
+        history_match_ids
+    )
+
+    matches = Match.objects.filter(
+        pk__in=context_match_ids
     )
 
     # Product Match Center data is intentionally bounded.
@@ -150,7 +218,7 @@ def build_product_payload(
     )
 
     match_center_match_ids = list(
-        matches
+        product_matches
         .filter(
             start_timestamp__gte=match_center_start,
             start_timestamp__lt=match_center_end,
@@ -190,6 +258,32 @@ def build_product_payload(
         )
     )
     tournament_ids.discard(None)
+
+    standings_season_ids = set(
+        product_matches.values_list(
+            "season_id",
+            flat=True,
+        )
+    )
+    standings_season_ids.discard(None)
+
+    standings_seasons = Season.objects.filter(
+        pk__in=standings_season_ids
+    )
+
+    standings_tournament_ids = set(
+        product_matches.values_list(
+            "tournament_id",
+            flat=True,
+        )
+    )
+    standings_tournament_ids.update(
+        standings_seasons.values_list(
+            "tournament_id",
+            flat=True,
+        )
+    )
+    standings_tournament_ids.discard(None)
 
     teams = Team.objects.filter(
         pk__in=team_ids
@@ -232,8 +326,8 @@ def build_product_payload(
     standings = (
         TournamentStandings.objects
         .filter(
-            tournament_id__in=tournament_ids,
-            season_id__in=season_ids,
+            tournament_id__in=standings_tournament_ids,
+            season_id__in=standings_season_ids,
             provider="api_football",
         )
     )

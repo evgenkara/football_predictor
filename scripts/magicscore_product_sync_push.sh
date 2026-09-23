@@ -35,7 +35,8 @@ echo "=== EXPORT ==="
 "$PYTHON" manage.py export_magicscore_product \
     --output "$TMP" \
     --past-days 3 \
-    --future-days 14
+    --future-days 14 \
+    --history-days 365
 
 echo "=== TRANSFER ==="
 
