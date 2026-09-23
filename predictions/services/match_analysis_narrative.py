@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 
-RENDERER_VERSION = "match_analysis_narrative_v1"
+RENDERER_VERSION = "match_analysis_narrative_v1.1"
 
 SUPPORTED_LANGUAGES = {"ru", "en", "uk"}
 LANGUAGE_ALIASES = {
@@ -23,7 +23,7 @@ COPY = {
 
         "section_model": "Прогноз Magicscore",
         "section_standings": "Положение команд",
-        "section_form": "Последние матчи",
+        "section_form": "Последние доступные матчи",
         "section_h2h": "Очные встречи",
         "section_pick": "Official Pick",
 
@@ -125,7 +125,7 @@ COPY = {
 
         "section_model": "Magicscore Prediction",
         "section_standings": "League Standings",
-        "section_form": "Recent Matches",
+        "section_form": "Latest Available Matches",
         "section_h2h": "Head-to-Head",
         "section_pick": "Official Pick",
 
@@ -228,7 +228,7 @@ COPY = {
 
         "section_model": "Прогноз Magicscore",
         "section_standings": "Положення команд",
-        "section_form": "Останні матчі",
+        "section_form": "Останні доступні матчі",
         "section_h2h": "Особисті зустрічі",
         "section_pick": "Official Pick",
 
@@ -334,6 +334,111 @@ WARNING_COPY_KEYS = {
 
 NON_QUALITY_WARNINGS = {
     "official_pick_missing",
+}
+
+
+RICH_COPY = {
+    "ru": {
+        "standings_overall": (
+            "{home}: место №{home_rank}, {home_points} оч., "
+            "В-Н-П {home_w}-{home_d}-{home_l}, "
+            "мячи {home_gf}:{home_ga}. "
+            "{away}: место №{away_rank}, {away_points} оч., "
+            "В-Н-П {away_w}-{away_d}-{away_l}, "
+            "мячи {away_gf}:{away_ga}."
+        ),
+        "standings_split": (
+            "Дома {home}: В-Н-П "
+            "{home_w}-{home_d}-{home_l}, "
+            "мячи {home_gf}:{home_ga}; "
+            "на выезде {away}: В-Н-П "
+            "{away_w}-{away_d}-{away_l}, "
+            "мячи {away_gf}:{away_ga}."
+        ),
+        "form_full": (
+            "Последние доступные матчи: "
+            "{home} — {home_n} матчей, "
+            "В-Н-П {home_w}-{home_d}-{home_l}, "
+            "мячи {home_gf}:{home_ga}; "
+            "{away} — {away_n} матчей, "
+            "В-Н-П {away_w}-{away_d}-{away_l}, "
+            "мячи {away_gf}:{away_ga}."
+        ),
+        "h2h_full": (
+            "Доступная предматчевая выборка очных встреч: "
+            "{count}. Победы {home} — {home_wins}, "
+            "ничьи — {draws}, победы {away} — {away_wins}. "
+            "Мячи — {home_goals}:{away_goals}."
+        ),
+    },
+
+    "en": {
+        "standings_overall": (
+            "{home}: rank {home_rank}, {home_points} pts, "
+            "W-D-L {home_w}-{home_d}-{home_l}, "
+            "goals {home_gf}:{home_ga}. "
+            "{away}: rank {away_rank}, {away_points} pts, "
+            "W-D-L {away_w}-{away_d}-{away_l}, "
+            "goals {away_gf}:{away_ga}."
+        ),
+        "standings_split": (
+            "At home, {home}: W-D-L "
+            "{home_w}-{home_d}-{home_l}, "
+            "goals {home_gf}:{home_ga}; "
+            "away from home, {away}: W-D-L "
+            "{away_w}-{away_d}-{away_l}, "
+            "goals {away_gf}:{away_ga}."
+        ),
+        "form_full": (
+            "Latest available matches: "
+            "{home} — {home_n} matches, "
+            "W-D-L {home_w}-{home_d}-{home_l}, "
+            "goals {home_gf}:{home_ga}; "
+            "{away} — {away_n} matches, "
+            "W-D-L {away_w}-{away_d}-{away_l}, "
+            "goals {away_gf}:{away_ga}."
+        ),
+        "h2h_full": (
+            "Available pre-match head-to-head sample: {count}. "
+            "{home} wins — {home_wins}, draws — {draws}, "
+            "{away} wins — {away_wins}. "
+            "Goals — {home_goals}:{away_goals}."
+        ),
+    },
+
+    "uk": {
+        "standings_overall": (
+            "{home}: місце №{home_rank}, {home_points} оч., "
+            "В-Н-П {home_w}-{home_d}-{home_l}, "
+            "голи {home_gf}:{home_ga}. "
+            "{away}: місце №{away_rank}, {away_points} оч., "
+            "В-Н-П {away_w}-{away_d}-{away_l}, "
+            "голи {away_gf}:{away_ga}."
+        ),
+        "standings_split": (
+            "Вдома {home}: В-Н-П "
+            "{home_w}-{home_d}-{home_l}, "
+            "голи {home_gf}:{home_ga}; "
+            "на виїзді {away}: В-Н-П "
+            "{away_w}-{away_d}-{away_l}, "
+            "голи {away_gf}:{away_ga}."
+        ),
+        "form_full": (
+            "Останні доступні матчі: "
+            "{home} — {home_n} матчів, "
+            "В-Н-П {home_w}-{home_d}-{home_l}, "
+            "голи {home_gf}:{home_ga}; "
+            "{away} — {away_n} матчів, "
+            "В-Н-П {away_w}-{away_d}-{away_l}, "
+            "голи {away_gf}:{away_ga}."
+        ),
+        "h2h_full": (
+            "Доступна передматчева вибірка особистих зустрічей: "
+            "{count}. Перемоги {home} — {home_wins}, "
+            "нічиї — {draws}, перемоги {away} — {away_wins}. "
+            "Голи — {home_goals}:{away_goals}."
+        ),
+    },
 }
 
 
@@ -469,6 +574,265 @@ def _quality_note(
     )
 
 
+def _has_fields(
+    data: Any,
+    fields: tuple[str, ...],
+) -> bool:
+    if not isinstance(data, dict):
+        return False
+
+    return all(
+        data.get(field) is not None
+        for field in fields
+    )
+
+
+def _standings_text(
+    standings: dict[str, Any],
+    *,
+    home: str,
+    away: str,
+    language: str,
+    copy: dict[str, str],
+) -> str:
+    rich = RICH_COPY[language]
+
+    home_standing = standings.get("home") or {}
+    away_standing = standings.get("away") or {}
+
+    overall_fields = (
+        "rank",
+        "points",
+        "win",
+        "draw",
+        "lose",
+        "goals_for",
+        "goals_against",
+    )
+
+    if (
+        _has_fields(
+            home_standing,
+            overall_fields,
+        )
+        and _has_fields(
+            away_standing,
+            overall_fields,
+        )
+    ):
+        text = rich["standings_overall"].format(
+            home=home,
+            away=away,
+            home_rank=home_standing["rank"],
+            home_points=home_standing["points"],
+            home_w=home_standing["win"],
+            home_d=home_standing["draw"],
+            home_l=home_standing["lose"],
+            home_gf=home_standing["goals_for"],
+            home_ga=home_standing["goals_against"],
+            away_rank=away_standing["rank"],
+            away_points=away_standing["points"],
+            away_w=away_standing["win"],
+            away_d=away_standing["draw"],
+            away_l=away_standing["lose"],
+            away_gf=away_standing["goals_for"],
+            away_ga=away_standing["goals_against"],
+        )
+    else:
+        home_rank = home_standing.get("rank")
+        away_rank = away_standing.get("rank")
+
+        if (
+            home_rank is not None
+            and away_rank is not None
+        ):
+            text = copy["standings_both"].format(
+                home=home,
+                away=away,
+                home_rank=home_rank,
+                away_rank=away_rank,
+                home_points=_points_suffix(
+                    home_standing.get("points"),
+                    language,
+                ),
+                away_points=_points_suffix(
+                    away_standing.get("points"),
+                    language,
+                ),
+            )
+        else:
+            text = copy["standings_available"]
+
+    home_split = (
+        home_standing.get("home_split")
+        or {}
+    )
+    away_split = (
+        away_standing.get("away_split")
+        or {}
+    )
+
+    split_fields = (
+        "played",
+        "win",
+        "draw",
+        "lose",
+        "goals_for",
+        "goals_against",
+    )
+
+    split_available = (
+        _has_fields(
+            home_split,
+            split_fields,
+        )
+        and _has_fields(
+            away_split,
+            split_fields,
+        )
+        and int(home_split["played"]) > 0
+        and int(away_split["played"]) > 0
+    )
+
+    if split_available:
+        text = (
+            text
+            + " "
+            + rich["standings_split"].format(
+                home=home,
+                away=away,
+                home_w=home_split["win"],
+                home_d=home_split["draw"],
+                home_l=home_split["lose"],
+                home_gf=home_split["goals_for"],
+                home_ga=home_split["goals_against"],
+                away_w=away_split["win"],
+                away_d=away_split["draw"],
+                away_l=away_split["lose"],
+                away_gf=away_split["goals_for"],
+                away_ga=away_split["goals_against"],
+            )
+        )
+
+    return text
+
+
+def _form_text(
+    form: Any,
+    *,
+    home: str,
+    away: str,
+    home_n: int,
+    away_n: int,
+    language: str,
+    copy: dict[str, str],
+) -> str:
+    form = form or {}
+
+    home_form = form.get("home") or {}
+    away_form = form.get("away") or {}
+
+    fields = (
+        "sample_size",
+        "wins",
+        "draws",
+        "losses",
+        "goals_for",
+        "goals_against",
+    )
+
+    if (
+        _has_fields(
+            home_form,
+            fields,
+        )
+        and _has_fields(
+            away_form,
+            fields,
+        )
+    ):
+        return RICH_COPY[
+            language
+        ]["form_full"].format(
+            home=home,
+            away=away,
+            home_n=home_form["sample_size"],
+            away_n=away_form["sample_size"],
+            home_w=home_form["wins"],
+            home_d=home_form["draws"],
+            home_l=home_form["losses"],
+            home_gf=home_form["goals_for"],
+            home_ga=home_form["goals_against"],
+            away_w=away_form["wins"],
+            away_d=away_form["draws"],
+            away_l=away_form["losses"],
+            away_gf=away_form["goals_for"],
+            away_ga=away_form["goals_against"],
+        )
+
+    return copy["form_samples"].format(
+        home=home,
+        away=away,
+        home_n=home_n,
+        away_n=away_n,
+    )
+
+
+def _h2h_text(
+    h2h: Any,
+    *,
+    sample_size: int,
+    home: str,
+    away: str,
+    language: str,
+    copy: dict[str, str],
+) -> str:
+    h2h = h2h or {}
+
+    fields = (
+        "sample_size",
+        "home_team_wins",
+        "draws",
+        "away_team_wins",
+        "home_team_goals",
+        "away_team_goals",
+    )
+
+    if _has_fields(
+        h2h,
+        fields,
+    ):
+        actual_sample = int(
+            h2h["sample_size"]
+        )
+
+        if actual_sample == sample_size:
+            return RICH_COPY[
+                language
+            ]["h2h_full"].format(
+                count=actual_sample,
+                home=home,
+                away=away,
+                home_wins=h2h[
+                    "home_team_wins"
+                ],
+                draws=h2h["draws"],
+                away_wins=h2h[
+                    "away_team_wins"
+                ],
+                home_goals=h2h[
+                    "home_team_goals"
+                ],
+                away_goals=h2h[
+                    "away_team_goals"
+                ],
+            )
+
+    return copy["h2h"].format(
+        count=sample_size,
+    )
+
+
 def render_match_analysis_narrative(
     payload: dict[str, Any],
     *,
@@ -544,50 +908,43 @@ def render_match_analysis_narrative(
     standings = payload.get("standings")
 
     if standings:
-        home_standing = standings.get("home") or {}
-        away_standing = standings.get("away") or {}
-
-        home_rank = home_standing.get("rank")
-        away_rank = away_standing.get("rank")
-
-        if home_rank is not None and away_rank is not None:
-            text = copy["standings_both"].format(
-                home=home,
-                away=away,
-                home_rank=home_rank,
-                away_rank=away_rank,
-                home_points=_points_suffix(
-                    home_standing.get("points"),
-                    lang,
-                ),
-                away_points=_points_suffix(
-                    away_standing.get("points"),
-                    lang,
-                ),
-            )
-        else:
-            text = copy["standings_available"]
-
         sections.append(
             {
                 "type": "standings",
                 "title": copy["section_standings"],
-                "text": text,
+                "text": _standings_text(
+                    standings,
+                    home=home,
+                    away=away,
+                    language=lang,
+                    copy=copy,
+                ),
             }
         )
 
     quality = payload.get("data_quality") or {}
-    warnings = set(quality.get("warnings") or [])
-    form_sample = quality.get("form_sample") or {}
+    warnings = set(
+        quality.get("warnings") or []
+    )
+    form_sample = (
+        quality.get("form_sample")
+        or {}
+    )
 
-    home_form_n = int(form_sample.get("home") or 0)
-    away_form_n = int(form_sample.get("away") or 0)
+    home_form_n = int(
+        form_sample.get("home") or 0
+    )
+    away_form_n = int(
+        form_sample.get("away") or 0
+    )
 
     form_is_sufficient = (
         home_form_n > 0
         and away_form_n > 0
-        and "insufficient_home_form" not in warnings
-        and "insufficient_away_form" not in warnings
+        and "insufficient_home_form"
+        not in warnings
+        and "insufficient_away_form"
+        not in warnings
     )
 
     if form_is_sufficient:
@@ -595,11 +952,14 @@ def render_match_analysis_narrative(
             {
                 "type": "form",
                 "title": copy["section_form"],
-                "text": copy["form_samples"].format(
+                "text": _form_text(
+                    payload.get("form"),
                     home=home,
                     away=away,
                     home_n=home_form_n,
                     away_n=away_form_n,
+                    language=lang,
+                    copy=copy,
                 ),
             }
         )
@@ -616,8 +976,13 @@ def render_match_analysis_narrative(
             {
                 "type": "h2h",
                 "title": copy["section_h2h"],
-                "text": copy["h2h"].format(
-                    count=h2h_sample,
+                "text": _h2h_text(
+                    payload.get("h2h"),
+                    sample_size=h2h_sample,
+                    home=home,
+                    away=away,
+                    language=lang,
+                    copy=copy,
                 ),
             }
         )

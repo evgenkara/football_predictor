@@ -352,3 +352,364 @@ class MatchAnalysisNarrativeProductCopyTests(
                     "cutoff-safe",
                     rendered,
                 )
+
+    def _v11_payload(self):
+        payload = self.payload()
+
+        payload["standings"]["home"].update(
+            {
+                "played": 7,
+                "win": 4,
+                "draw": 0,
+                "lose": 3,
+                "goals_for": 8,
+                "goals_against": 8,
+                "home_split": {
+                    "played": 4,
+                    "win": 3,
+                    "draw": 0,
+                    "lose": 1,
+                    "goals_for": 5,
+                    "goals_against": 3,
+                },
+                # Deliberately unrelated to the venue
+                # split. Renderer must not use it.
+                "home_sequence": [
+                    "L",
+                    "L",
+                    "L",
+                    "L",
+                    "L",
+                ],
+            }
+        )
+
+        payload["standings"]["away"].update(
+            {
+                "played": 7,
+                "win": 1,
+                "draw": 0,
+                "lose": 6,
+                "goals_for": 8,
+                "goals_against": 18,
+                "away_split": {
+                    "played": 3,
+                    "win": 0,
+                    "draw": 0,
+                    "lose": 3,
+                    "goals_for": 2,
+                    "goals_against": 10,
+                },
+                "away_sequence": [
+                    "W",
+                    "W",
+                    "W",
+                    "W",
+                    "W",
+                ],
+            }
+        )
+
+        payload["form"] = {
+            "home": {
+                "sample_size": 5,
+                "wins": 4,
+                "draws": 0,
+                "losses": 1,
+                "goals_for": 7,
+                "goals_against": 4,
+                "sequence": [
+                    "W",
+                    "W",
+                    "W",
+                    "L",
+                    "W",
+                ],
+            },
+            "away": {
+                "sample_size": 5,
+                "wins": 1,
+                "draws": 0,
+                "losses": 4,
+                "goals_for": 7,
+                "goals_against": 10,
+                "sequence": [
+                    "L",
+                    "L",
+                    "W",
+                    "L",
+                    "L",
+                ],
+            },
+        }
+
+        payload["h2h"] = {
+            "sample_size": 5,
+            "home_team_wins": 1,
+            "draws": 2,
+            "away_team_wins": 2,
+            "home_team_goals": 3,
+            "away_team_goals": 5,
+        }
+
+        payload["data_quality"][
+            "h2h_sample"
+        ] = 5
+
+        return payload
+
+    def test_v11_renderer_version_is_explicit(self):
+        self.assertEqual(
+            RENDERER_VERSION,
+            "match_analysis_narrative_v1.1",
+        )
+
+    def test_v11_rich_form_uses_aggregates_without_recomputing(
+        self,
+    ):
+        result = render_match_analysis_narrative(
+            self._v11_payload(),
+            language="ru",
+        )
+
+        form = next(
+            section
+            for section in result["sections"]
+            if section["type"] == "form"
+        )
+
+        self.assertIn(
+            "Последние доступные матчи",
+            form["title"],
+        )
+        self.assertIn(
+            "В-Н-П 4-0-1",
+            form["text"],
+        )
+        self.assertIn(
+            "мячи 7:4",
+            form["text"],
+        )
+        self.assertIn(
+            "В-Н-П 1-0-4",
+            form["text"],
+        )
+        self.assertIn(
+            "мячи 7:10",
+            form["text"],
+        )
+
+    def test_v11_rich_form_is_localized_in_en_and_uk(
+        self,
+    ):
+        payload = self._v11_payload()
+
+        en = render_match_analysis_narrative(
+            payload,
+            language="en",
+        )
+        uk = render_match_analysis_narrative(
+            payload,
+            language="uk",
+        )
+
+        en_form = next(
+            section
+            for section in en["sections"]
+            if section["type"] == "form"
+        )
+        uk_form = next(
+            section
+            for section in uk["sections"]
+            if section["type"] == "form"
+        )
+
+        self.assertIn(
+            "Latest Available Matches",
+            en_form["title"],
+        )
+        self.assertIn(
+            "W-D-L 4-0-1",
+            en_form["text"],
+        )
+        self.assertIn(
+            "goals 7:4",
+            en_form["text"],
+        )
+
+        self.assertIn(
+            "Останні доступні матчі",
+            uk_form["title"],
+        )
+        self.assertIn(
+            "В-Н-П 4-0-1",
+            uk_form["text"],
+        )
+        self.assertIn(
+            "голи 7:4",
+            uk_form["text"],
+        )
+
+    def test_v11_standings_use_overall_and_current_venue_splits(
+        self,
+    ):
+        result = render_match_analysis_narrative(
+            self._v11_payload(),
+            language="en",
+        )
+
+        standings = next(
+            section
+            for section in result["sections"]
+            if section["type"] == "standings"
+        )
+
+        self.assertIn(
+            "Arsenal: rank 2, 18 pts",
+            standings["text"],
+        )
+        self.assertIn(
+            "W-D-L 4-0-3",
+            standings["text"],
+        )
+        self.assertIn(
+            "goals 8:8",
+            standings["text"],
+        )
+
+        self.assertIn(
+            "Chelsea: rank 5, 13 pts",
+            standings["text"],
+        )
+        self.assertIn(
+            "W-D-L 1-0-6",
+            standings["text"],
+        )
+        self.assertIn(
+            "goals 8:18",
+            standings["text"],
+        )
+
+        self.assertIn(
+            "At home, Arsenal: "
+            "W-D-L 3-0-1, goals 5:3",
+            standings["text"],
+        )
+        self.assertIn(
+            "away from home, Chelsea: "
+            "W-D-L 0-0-3, goals 2:10",
+            standings["text"],
+        )
+
+        # The deliberately misleading sequence values
+        # must not override audited venue splits.
+        self.assertNotIn(
+            "W-D-L 0-0-5",
+            standings["text"],
+        )
+        self.assertNotIn(
+            "W-D-L 5-0-0",
+            standings["text"],
+        )
+
+    def test_v11_h2h_uses_current_match_team_orientation(
+        self,
+    ):
+        result = render_match_analysis_narrative(
+            self._v11_payload(),
+            language="ru",
+        )
+
+        h2h = next(
+            section
+            for section in result["sections"]
+            if section["type"] == "h2h"
+        )
+
+        self.assertIn(
+            "Победы Arsenal — 1",
+            h2h["text"],
+        )
+        self.assertIn(
+            "ничьи — 2",
+            h2h["text"],
+        )
+        self.assertIn(
+            "победы Chelsea — 2",
+            h2h["text"],
+        )
+        self.assertIn(
+            "Мячи — 3:5",
+            h2h["text"],
+        )
+
+    def test_v11_missing_form_aggregates_fall_back_without_fabrication(
+        self,
+    ):
+        payload = self.payload()
+
+        payload["form"] = {
+            "home": {
+                "sample_size": 5,
+            },
+            "away": {
+                "sample_size": 5,
+            },
+        }
+
+        result = render_match_analysis_narrative(
+            payload,
+            language="en",
+        )
+
+        form = next(
+            section
+            for section in result["sections"]
+            if section["type"] == "form"
+        )
+
+        self.assertIn(
+            "Pre-match recent-match history",
+            form["text"],
+        )
+        self.assertNotIn(
+            "W-D-L",
+            form["text"],
+        )
+        self.assertNotIn(
+            "goals",
+            form["text"],
+        )
+
+    def test_v11_missing_h2h_aggregates_fall_back_without_fabrication(
+        self,
+    ):
+        payload = self.payload()
+
+        payload["h2h"] = {
+            "sample_size": 4,
+        }
+
+        result = render_match_analysis_narrative(
+            payload,
+            language="en",
+        )
+
+        h2h = next(
+            section
+            for section in result["sections"]
+            if section["type"] == "h2h"
+        )
+
+        self.assertIn(
+            "4 previous head-to-head meetings",
+            h2h["text"],
+        )
+        self.assertNotIn(
+            "wins —",
+            h2h["text"],
+        )
+        self.assertNotIn(
+            "Goals —",
+            h2h["text"],
+        )
