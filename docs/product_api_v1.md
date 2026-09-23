@@ -16,6 +16,17 @@ Official Picks come only from persisted `OfficialPick` records.
 All endpoints accept `GET` only. Both forms with and without a trailing slash
 are supported.
 
+Localized display fields on match endpoints use `?lang=ru|en|uk`, followed by
+the first supported `Accept-Language` value, Django's current/default language,
+and finally Russian. Regional variants such as `en-US`, `ru-RU`, and `uk-UA`
+are normalized. Unsupported values are skipped safely.
+
+Canonical machine fields (including IDs, prediction outcomes, statuses,
+probabilities, decimal odds, and timestamps) do not change with language.
+Display fields such as `prediction_label`, `selection_label`, league `name`,
+and league `country` are localized. League `canonical_name` and `country_code`
+provide stable source values alongside that presentation.
+
 ### `GET /api/v1/home?date=YYYY-MM-DD`
 
 Returns the matches for an application-local calendar day, grouped into

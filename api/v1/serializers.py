@@ -2,11 +2,18 @@ from __future__ import annotations
 
 import os
 
+from django.utils.translation import gettext
+
 from web.services.media import team_logo_url, tournament_logo_url
 from web.services.tournaments import tournament_presentation
 
 
 OUTCOME_LABELS = {"H": "1", "D": "X", "A": "2"}
+OUTCOME_LABEL_MSGIDS = {
+    "H": "Победа хозяев",
+    "D": "Ничья",
+    "A": "Победа гостей",
+}
 PUBLIC_BASE_URL = os.getenv(
     "MAGICSCORE_PUBLIC_BASE_URL",
     "https://magicscore.pro",
@@ -20,6 +27,11 @@ def _iso(value):
 def _external_id(obj):
     rows = getattr(obj, "_api_football_ids", ())
     return rows[0].external_id if rows else None
+
+
+def _outcome_label(outcome):
+    msgid = OUTCOME_LABEL_MSGIDS.get(outcome)
+    return gettext(msgid) if msgid else outcome
 
 
 def serialize_team(team):
@@ -47,7 +59,9 @@ def serialize_league(tournament, *, priority=None):
     data = {
         "id": tournament.pk,
         "name": presentation.tournament_name,
+        "canonical_name": tournament.name,
         "country": presentation.region_name,
+        "country_code": tournament.country_code or None,
         "logo": tournament_logo_url(external_id),
     }
     if priority is not None:
@@ -80,6 +94,7 @@ def serialize_prediction(snapshot):
             snapshot.predicted_outcome,
             snapshot.predicted_outcome,
         ),
+        "prediction_label": _outcome_label(snapshot.predicted_outcome),
         "confidence": snapshot.confidence,
         "high_confidence": snapshot.high_confidence,
         "probabilities": {
@@ -118,6 +133,7 @@ def serialize_match(match):
 def serialize_legacy_match(match):
     """Preserve the pre-Phase-1 match-list contract for existing clients."""
 
+    tournament = serialize_league(match.tournament)
     return {
         "id": match.pk,
         "kickoff": _iso(match.start_timestamp),
@@ -140,6 +156,8 @@ def serialize_legacy_match(match):
             "id": match.tournament_id,
             "name": match.tournament.name,
             "country_code": match.tournament.country_code,
+            "display_name": tournament["name"],
+            "country_name": tournament["country"],
         },
         "season": {
             "id": match.season_id,
@@ -175,6 +193,7 @@ def serialize_official_pick(pick):
             pick.selected_outcome,
             pick.selected_outcome,
         ),
+        "selection_label": _outcome_label(pick.selected_outcome),
         "probability": pick.model_probability,
         "confidence": snapshot.confidence,
         "frozen_odds": pick.bookmaker_odds,

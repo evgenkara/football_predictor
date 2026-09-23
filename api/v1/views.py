@@ -35,6 +35,8 @@ from predictions.services.product_records import (
 from web.services.match_center import build_match_center
 from web.services.tournaments import league_priority
 
+from .i18n import localized_api_view
+
 from .serializers import (
     serialize_league,
     serialize_favorite_team,
@@ -296,6 +298,7 @@ def favorite_detail(request, favorite_id):
 
 
 @api_view(["GET"])
+@localized_api_view
 def home(request):
     selected_date, error = _parse_date(request)
     if error is not None:
@@ -343,6 +346,7 @@ def home(request):
 
 
 @api_view(["GET"])
+@localized_api_view
 def match_list(request):
     """Compatibility list endpoint retained from the existing API."""
 
@@ -387,6 +391,7 @@ def match_list(request):
 
 
 @api_view(["GET"])
+@localized_api_view
 def match_detail(request, match_id):
     match = product_match_queryset().filter(pk=match_id).first()
     if match is None:
@@ -417,6 +422,7 @@ def match_detail(request, match_id):
 
 
 @api_view(["GET"])
+@localized_api_view
 def picks(request):
     selected_date, error = _parse_date(request)
     if error is not None:

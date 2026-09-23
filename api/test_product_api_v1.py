@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from football.models import (
     ExternalMatchId,
+    ExternalTournamentId,
     Match,
     Season,
     Team,
@@ -33,7 +34,15 @@ class ProductApiV1Tests(TestCase):
         cls.tournament = Tournament.objects.create(
             name="Premier League",
             country_code="ENG",
-            raw_data={"api_key": "must-not-leak"},
+            raw_data={
+                "api_key": "must-not-leak",
+                "api_football": {"country": "England"},
+            },
+        )
+        ExternalTournamentId.objects.create(
+            tournament=cls.tournament,
+            provider="api_football",
+            external_id="39",
         )
         cls.season = Season.objects.create(
             tournament=cls.tournament,
@@ -292,3 +301,96 @@ class ProductApiV1Tests(TestCase):
                 self.assertNotIn("raw_data", body)
                 self.assertNotIn("must-not-leak", body)
                 self.assertNotIn("api_key", body)
+
+    def test_match_detail_localizes_display_fields_and_keeps_canonical_data(self):
+        self.make_official_pick(
+            selection_version=OfficialPick.SELECTION_VERSION_V2,
+            selected_at=self.match.start_timestamp - timedelta(hours=3),
+        )
+        expected = {
+            "ru": ("Победа гостей", "Англия", "Премьер-лига"),
+            "en": ("Away win", "England", "Premier League"),
+            "uk": ("Перемога гостей", "Англія", "Прем'єр-ліга"),
+        }
+        canonical = []
+
+        for language, display in expected.items():
+            with self.subTest(language=language):
+                response = self.client.get(
+                    reverse("api_v1:match-detail", args=(self.match.pk,)),
+                    {"lang": language},
+                )
+                self.assertEqual(response.status_code, 200)
+                payload = response.json()
+                prediction = payload["prediction"]
+                league = payload["match"]["league"]
+                official_pick = payload["official_pick"]
+
+                self.assertEqual(prediction["prediction_label"], display[0])
+                self.assertEqual(official_pick["selection_label"], display[0])
+                self.assertEqual(league["country"], display[1])
+                self.assertEqual(league["name"], display[2])
+                self.assertEqual(league["canonical_name"], "Premier League")
+                self.assertEqual(league["country_code"], "ENG")
+                self.assertEqual(prediction["label"], "2")
+                self.assertEqual(official_pick["frozen_odds"], 1.5)
+                self.assertIn(b'"frozen_odds":1.5', response.content)
+                self.assertNotIn(b'"frozen_odds":1,5', response.content)
+                canonical.append(
+                    (
+                        prediction["outcome"],
+                        prediction["probabilities"],
+                        official_pick["selection"],
+                        official_pick["frozen_odds"],
+                        payload["match"]["status"],
+                    )
+                )
+
+        self.assertEqual(canonical, [canonical[0]] * 3)
+
+    def test_accept_language_variant_localizes_match_detail(self):
+        self.make_official_pick(
+            selection_version=OfficialPick.SELECTION_VERSION_V2,
+            selected_at=self.match.start_timestamp - timedelta(hours=3),
+        )
+
+        response = self.client.get(
+            reverse("api_v1:match-detail", args=(self.match.pk,)),
+            HTTP_ACCEPT_LANGUAGE="fr-FR, uk-UA;q=0.9, en;q=0.8",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["prediction"]["prediction_label"],
+            "Перемога гостей",
+        )
+
+    def test_unsupported_language_safely_falls_back_to_russian(self):
+        self.make_official_pick(
+            selection_version=OfficialPick.SELECTION_VERSION_V2,
+            selected_at=self.match.start_timestamp - timedelta(hours=3),
+        )
+
+        response = self.client.get(
+            reverse("api_v1:match-detail", args=(self.match.pk,)),
+            {"lang": "de-DE"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["prediction"]["prediction_label"],
+            "Победа гостей",
+        )
+
+    def test_match_list_adds_localized_tournament_display_fields(self):
+        response = self.client.get(
+            reverse("api_v1:match-list"),
+            {"lang": "uk"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        tournament = response.json()["results"][0]["tournament"]
+        self.assertEqual(tournament["name"], "Premier League")
+        self.assertEqual(tournament["country_code"], "ENG")
+        self.assertEqual(tournament["display_name"], "Прем'єр-ліга")
+        self.assertEqual(tournament["country_name"], "Англія")
