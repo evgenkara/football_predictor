@@ -4,7 +4,7 @@
 {% block title %}{{ match.home_team.name }} — {{ match.away_team.name }} | Magicscore{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}-web2">
+    <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}-web3">
 {% endblock %}
 
 {% block content %}
@@ -104,6 +104,42 @@
             <div class="mc2-empty"><strong>{% translate "Прогноз пока недоступен" %}</strong><span>{% translate "Матч остаётся доступен со всей опубликованной футбольной информацией." %}</span></div>
         {% endif %}
     </section>
+
+    {% if analysis_narrative %}
+    <section
+        id="analysis"
+        class="mc2-analysis"
+        aria-labelledby="analysis-title"
+    >
+        <header class="mc2-analysis-head">
+            <div>
+                <p class="mc2-kicker">MAGICSCORE ANALYSIS</p>
+                <h2 id="analysis-title">
+                    {{ analysis_narrative.title }}
+                </h2>
+            </div>
+        </header>
+
+        {% if analysis_narrative.summary %}
+            <p class="mc2-analysis-summary">
+                {{ analysis_narrative.summary }}
+            </p>
+        {% endif %}
+
+        {% if analysis_narrative.sections %}
+            <div class="mc2-analysis-grid">
+                {% for section in analysis_narrative.sections %}
+                    <article
+                        class="mc2-analysis-card is-{{ section.type }}"
+                    >
+                        <h3>{{ section.title }}</h3>
+                        <p>{{ section.text }}</p>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+    {% endif %}
 
     <nav class="mc2-nav" aria-label="{% translate 'Разделы матча' %}">
         <a href="#overview">{% translate "Обзор" %}{% if match_center.events %}<span data-event-count>{{ match_center.events|length }}</span>{% endif %}</a><a href="#statistics">{% translate "Статистика" %}</a><a href="#lineups">{% translate "Составы" %}</a><a href="#h2h">H2H</a><a href="#standings">{% translate "Таблица" %}</a>

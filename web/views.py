@@ -6,13 +6,19 @@ from types import SimpleNamespace
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import get_language, gettext_lazy as _
 
 from api.models import UserFavoriteTeam
 from football.models import (
     ExternalTeamId,
     ExternalTournamentId,
     Match,
+)
+from predictions.services.match_analysis import (
+    build_match_analysis_payload,
+)
+from predictions.services.match_analysis_narrative import (
+    render_match_analysis_narrative,
 )
 from predictions.services.product_records import (
     canonical_official_pick,
@@ -869,6 +875,24 @@ def match_detail(request, match_id):
             )
         )
 
+    analysis_language = get_language() or "ru"
+
+    analysis_as_of = min(
+        timezone.now(),
+        match.start_timestamp - timedelta(seconds=1),
+    )
+
+    analysis_payload = build_match_analysis_payload(
+        match,
+        analysis_as_of=analysis_as_of,
+        language=analysis_language,
+    )
+
+    analysis_narrative = render_match_analysis_narrative(
+        analysis_payload,
+        language=analysis_language,
+    )
+
     match_center = build_match_center(
         match
     )
@@ -904,6 +928,9 @@ def match_detail(request, match_id):
                 )
                 if prediction is not None
                 else None
+            ),
+            "analysis_narrative": (
+                analysis_narrative
             ),
             "match_state": (
                 _match_state(match)

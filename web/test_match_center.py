@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -259,6 +259,79 @@ class MatchCenterExperienceTests(TestCase):
         self.assertContains(response, "1.67")
         self.assertNotContains(response, MODEL_VERSION)
         self.assertNotContains(response, "EDGE")
+
+    def test_match_analysis_narrative_is_rendered_cutoff_safe(self):
+        response = self.client.get(
+            reverse(
+                "web:match-detail",
+                args=(self.match.pk,),
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        narrative = response.context[
+            "analysis_narrative"
+        ]
+
+        self.assertTrue(
+            narrative["deterministic"]
+        )
+        self.assertTrue(
+            narrative["title"]
+        )
+        self.assertTrue(
+            narrative["summary"]
+        )
+
+        analysis_as_of = datetime.fromisoformat(
+            narrative["analysis_as_of"]
+        )
+
+        self.assertLess(
+            analysis_as_of,
+            self.match.start_timestamp,
+        )
+
+        self.assertContains(
+            response,
+            "MAGICSCORE ANALYSIS",
+        )
+        self.assertContains(
+            response,
+            narrative["title"],
+        )
+        self.assertContains(
+            response,
+            narrative["summary"],
+        )
+
+        for section in narrative["sections"]:
+            self.assertEqual(
+                set(section),
+                {
+                    "type",
+                    "title",
+                    "text",
+                },
+            )
+            self.assertContains(
+                response,
+                section["title"],
+            )
+            self.assertContains(
+                response,
+                section["text"],
+            )
+
+        self.assertNotContains(
+            response,
+            "source_warnings",
+        )
+        self.assertNotContains(
+            response,
+            "official_pick_missing",
+        )
 
     def test_live_match_renders_score_status_events_statistics_and_lineups(self):
         response = self.client.get(reverse("web:match-detail", args=(self.live_match.pk,)))
