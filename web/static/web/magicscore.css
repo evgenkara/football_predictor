@@ -9346,3 +9346,95 @@ tr.is-match-team:hover td {
     }
 }
 /* === PASS 3 FOOTER END === */
+
+
+
+/* === DESIGN REFERENCE FOOTER CLEANUP START === */
+
+.site-footer {
+    width: 100% !important;
+
+    margin-top: 50px !important;
+
+    padding:
+        0
+        20px
+        34px !important;
+
+    border: 0 !important;
+
+    border-radius: 0 !important;
+
+    background:
+        transparent !important;
+
+    box-shadow:
+        none !important;
+
+    outline: 0 !important;
+
+    overflow:
+        visible !important;
+}
+
+
+.site-footer::before,
+.site-footer::after {
+    display:
+        none !important;
+
+    content:
+        none !important;
+}
+
+
+.site-footer-shell {
+    position: relative;
+
+    margin:
+        0
+        auto !important;
+
+    background:
+        radial-gradient(
+            circle at 95% 15%,
+            rgba(
+                158,
+                255,
+                31,
+                0.07
+            ),
+            transparent 35%
+        ),
+        linear-gradient(
+            180deg,
+            rgba(
+                11,
+                17,
+                22,
+                0.97
+            ),
+            rgba(
+                8,
+                14,
+                19,
+                0.97
+            )
+        ) !important;
+}
+
+
+@media (
+    max-width: 760px
+) {
+
+    .site-footer {
+        padding:
+            0
+            12px
+            24px !important;
+    }
+
+}
+
+/* === DESIGN REFERENCE FOOTER CLEANUP END === */

@@ -1065,365 +1065,738 @@ header {
 /* === PASS 3 COMPACT INTELLIGENCE START === */
 
 /*
- * Design Reference Pass 3
- *
- * Goal:
- * - about 30% less vertical mass
- * - Intelligence identity remains top-left
- * - prediction becomes the visual centre
- * - donut stays on the right
- * - probability rail remains a rail
- * - 1/X/2 boxes become clearer, not taller
+ * MAGICSCORE DESIGN REFERENCE
+ * Prediction card — reference variant #2
  */
 
-.mc2-intelligence-v2 {
-    padding: 15px 18px 14px !important;
-    border-radius: 18px;
-    background:
-        radial-gradient(
-            circle at 88% 28%,
-            rgba(190, 255, 31, .075),
-            transparent 27%
-        ),
-        linear-gradient(
-            180deg,
-            rgba(15, 20, 20, .985),
-            rgba(11, 15, 16, .985)
-        ) !important;
-}
-
-
-/* ---------- header / identity ---------- */
-
-.mc2-intelligence-v2 .mc2-intelligence-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-    margin: 0 0 5px;
-}
-
-.mc2-intelligence-v2 .mc2-kicker {
-    margin: 2px 0 4px;
-    color: var(--mc2-lime);
-    font-size: 8px;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: .16em;
-}
-
-.mc2-intelligence-v2 .mc2-intelligence-head h2 {
-    margin: 0;
-    color: #f5f7f7;
-    font:
-        700 19px/1.05
-        "Space Grotesk",
-        sans-serif;
-    letter-spacing: -.025em;
-}
-
-.mc2-intelligence-v2 .mc2-confidence-badge {
-    min-height: 22px;
-    padding: 0 8px;
-    font-size: 8px;
-}
-
-
-/* ---------- central prediction composition ---------- */
-
-.mc2-intelligence-v2 .mc2-prediction-compact {
-    display: grid !important;
-    grid-template-columns:
-        minmax(72px, 1fr)
-        auto
-        minmax(72px, 1fr) !important;
-    align-items: center !important;
-    gap: 10px !important;
-    min-height: 68px;
-    margin-top: 3px !important;
-}
-
-.mc2-intelligence-v2 .mc2-prediction-primary {
-    grid-column: 2;
-    justify-self: center;
-    min-width: 150px;
-    text-align: center;
-}
-
-.mc2-intelligence-v2 .mc2-prediction-label {
-    display: block;
-    margin: 0 0 3px;
-    color: #8c969a;
-    font-size: 8px;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: .11em;
-    text-transform: uppercase;
-}
-
-.mc2-intelligence-v2 .mc2-prediction-pick {
-    display: block;
-    margin: 0;
-    color: var(--mc2-lime);
-    font:
-        800 30px/.95
-        "Space Grotesk",
-        sans-serif;
-    letter-spacing: -.045em;
-    text-shadow:
-        0 0 18px
-        rgba(196, 255, 38, .10);
-}
-
-.mc2-intelligence-v2
-.mc2-prediction-primary > small {
-    display: block;
-    margin-top: 4px;
-    color: #c3c9ca;
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 1.2;
-}
-
-
-/* ---------- smaller donut ---------- */
-
-.mc2-intelligence-v2 .mc2-prediction-donut {
-    grid-column: 3;
-    justify-self: end;
-    width: 70px !important;
-    height: 70px !important;
-    margin: 0 !important;
-    box-shadow:
-        0 0 26px
-        rgba(201, 255, 51, .045);
-}
-
-.mc2-intelligence-v2
-.mc2-prediction-donut::before {
-    inset: 6px;
-}
-
-.mc2-intelligence-v2
-.mc2-prediction-donut strong {
-    font-size: 18px !important;
-}
-
-.mc2-intelligence-v2
-.mc2-prediction-donut span {
-    margin-top: 3px;
-    font-size: 6px;
-}
-
-
-/* ---------- keep segmented probability rail thin ---------- */
-
-.mc2-intelligence-v2 .mc2-outcome-bar {
-    display: flex !important;
-    gap: 2px !important;
-    width: 100%;
-    height: 5px !important;
-    min-height: 5px !important;
-    margin: 7px 0 0 !important;
-    overflow: hidden;
-    border-radius: 999px;
-    background: #252a2c;
-}
-
-.mc2-intelligence-v2
-.mc2-outcome-segment {
-    min-width: 3px !important;
-    height: 5px !important;
-    min-height: 5px !important;
+.mc2-intelligence-reference {
+    position: relative;
+    min-height: 0 !important;
     padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-}
-
-.mc2-intelligence-v2
-.mc2-outcome-segment.is-selected {
-    background: var(--mc2-lime) !important;
-    box-shadow:
-        0 0 12px
-        rgba(201, 255, 51, .28);
-}
-
-
-/* ---------- readable 1 / X / 2 cards ---------- */
-
-.mc2-intelligence-v2 .mc2-outcome-legend {
-    display: grid;
-    grid-template-columns:
-        repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    margin-top: 6px;
-}
-
-.mc2-intelligence-v2
-.mc2-outcome-legend > div {
-    display: grid;
-    grid-template-columns:
-        auto auto;
-    grid-template-rows:
-        auto auto;
-    align-items: center;
-    gap: 2px 7px;
-
-    min-width: 0;
-    min-height: 42px;
-
-    padding: 7px 9px;
+    overflow: hidden;
 
     border:
         1px solid
-        rgba(255, 255, 255, .075);
-    border-radius: 9px;
+        rgba(145, 164, 174, 0.24) !important;
+
+    border-radius: 20px !important;
 
     background:
-        rgba(255, 255, 255, .018);
+        radial-gradient(
+            circle at 92% 25%,
+            rgba(151, 255, 31, 0.105),
+            transparent 32%
+        ),
+        linear-gradient(
+            110deg,
+            rgba(8, 15, 19, 0.99),
+            rgba(10, 18, 17, 0.985)
+        ) !important;
+
+    box-shadow:
+        0 20px 42px
+        rgba(0, 0, 0, 0.26),
+        inset 0 1px 0
+        rgba(255, 255, 255, 0.025) !important;
 }
 
-.mc2-intelligence-v2
-.mc2-outcome-legend > div.is-selected {
-    border-color:
-        rgba(201, 255, 51, .25);
+
+.mc2-intelligence-reference::before {
+    content: "";
+
+    position: absolute;
+    inset: 0 auto 0 0;
+
+    width: 4px;
 
     background:
         linear-gradient(
             180deg,
-            rgba(201, 255, 51, .065),
-            rgba(201, 255, 51, .018)
+            #c8ff37 0%,
+            #9df800 100%
         );
 
     box-shadow:
-        inset 0 0 0 1px
-        rgba(201, 255, 51, .025);
+        0 0 18px
+        rgba(184, 255, 37, 0.20);
 }
 
-.mc2-intelligence-v2
-.mc2-outcome-legend span {
-    color: #aeb6b9;
-    font-size: 9px;
-    font-weight: 800;
-    line-height: 1;
+
+.mc2-intelligence-reference-grid {
+    display: grid;
+
+    grid-template-columns:
+        minmax(230px, 1.05fr)
+        minmax(245px, 0.88fr)
+        minmax(300px, 1.02fr)
+        92px;
+
+    align-items: center;
+
+    gap: 24px;
+
+    padding:
+        19px
+        24px
+        19px
+        27px;
 }
 
-.mc2-intelligence-v2
-.mc2-outcome-legend strong {
-    color: #f4f6f6;
-    font-size: 12px;
-    font-weight: 800;
-    line-height: 1;
-    text-align: right;
-}
 
-.mc2-intelligence-v2
-.mc2-outcome-legend small {
-    grid-column: 1 / -1;
+/* ---------------------------------------------------------
+   LEFT — TITLE
+   --------------------------------------------------------- */
 
+.mc2-intelligence-reference-head {
     min-width: 0;
+}
+
+
+.mc2-reference-kicker {
+    margin: 0 0 7px;
+
+    color: #baff28;
+
+    font-size: 10px;
+    line-height: 1;
+
+    font-weight: 850;
+
+    letter-spacing: 0.16em;
+
+    text-transform: uppercase;
+}
+
+
+.mc2-intelligence-reference-head h2 {
+    margin: 0 !important;
+
+    color: #f6f8fb !important;
+
+    font-size:
+        clamp(
+            23px,
+            2vw,
+            29px
+        ) !important;
+
+    line-height: 1.02 !important;
+
+    font-weight: 820 !important;
+
+    letter-spacing:
+        -0.035em !important;
+}
+
+
+.mc2-reference-subtitle {
+    margin:
+        11px
+        0
+        0 !important;
+
+    color:
+        rgba(
+            180,
+            188,
+            198,
+            0.72
+        ) !important;
+
+    font-size: 12px !important;
+
+    line-height: 1.45 !important;
+}
+
+
+/* ---------------------------------------------------------
+   CENTER — MAIN PICK
+   --------------------------------------------------------- */
+
+.mc2-reference-choice {
+    min-height: 108px;
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    padding:
+        15px
+        20px;
+
+    text-align: center;
+
+    border:
+        1px solid
+        rgba(177, 255, 32, 0.48);
+
+    border-radius: 22px;
+
+    background:
+        radial-gradient(
+            circle at 50% 50%,
+            rgba(176, 255, 32, 0.075),
+            rgba(176, 255, 32, 0.018) 58%,
+            transparent 100%
+        );
+
+    box-shadow:
+        0 0 28px
+        rgba(161, 255, 22, 0.055),
+        inset 0 0 24px
+        rgba(161, 255, 22, 0.025);
+}
+
+
+.mc2-reference-choice-label {
+    margin-bottom: 7px;
+
+    color:
+        rgba(
+            194,
+            202,
+            212,
+            0.72
+        );
+
+    font-size: 9px;
+
+    line-height: 1;
+
+    font-weight: 750;
+
+    letter-spacing: 0.13em;
+
+    text-transform: uppercase;
+}
+
+
+.mc2-reference-choice-main {
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 18px;
+}
+
+
+.mc2-reference-choice-main > strong {
+    color: #bdff25;
+
+    font-size: 42px;
+
+    line-height: 0.9;
+
+    font-weight: 900;
+
+    letter-spacing:
+        -0.055em;
+
+    text-shadow:
+        0 0 20px
+        rgba(
+            183,
+            255,
+            26,
+            0.12
+        );
+}
+
+
+.mc2-reference-choice-probability {
+    display: inline-flex;
+
+    min-width: 70px;
+    min-height: 42px;
+
+    align-items: center;
+    justify-content: center;
+
+    padding:
+        0
+        14px;
+
+    color: #f7f9fb;
+
+    font-size: 20px;
+
+    line-height: 1;
+
+    font-weight: 800;
+
+    border:
+        1px solid
+        rgba(
+            255,
+            255,
+            255,
+            0.045
+        );
+
+    border-radius: 999px;
+
+    background:
+        linear-gradient(
+            180deg,
+            rgba(45, 55, 56, 0.82),
+            rgba(25, 33, 34, 0.90)
+        );
+
+    box-shadow:
+        inset 0 1px 0
+        rgba(255, 255, 255, 0.035);
+}
+
+
+.mc2-reference-choice-description {
+    margin-top: 9px;
+
+    color:
+        rgba(
+            244,
+            247,
+            249,
+            0.92
+        );
+
+    font-size: 12px;
+
+    line-height: 1.15;
+
+    font-weight: 560;
+}
+
+
+/* ---------------------------------------------------------
+   RIGHT — ONLY TWO ALTERNATIVE OUTCOMES
+   --------------------------------------------------------- */
+
+.mc2-reference-alternatives {
+    display: grid !important;
+
+    grid-template-columns:
+        repeat(
+            2,
+            minmax(0, 1fr)
+        ) !important;
+
+    gap: 12px !important;
+
+    margin: 0 !important;
+}
+
+
+.mc2-reference-outcome {
+    min-width: 0;
+    min-height: 89px !important;
+
+    display: flex !important;
+    flex-direction: column;
+
+    justify-content: center;
+
+    padding:
+        13px
+        14px !important;
+
+    border:
+        1px solid
+        rgba(
+            134,
+            151,
+            158,
+            0.20
+        ) !important;
+
+    border-radius:
+        14px !important;
+
+    background:
+        linear-gradient(
+            180deg,
+            rgba(13, 21, 23, 0.82),
+            rgba(10, 17, 19, 0.78)
+        ) !important;
+
+    box-shadow:
+        inset 0 1px 0
+        rgba(
+            255,
+            255,
+            255,
+            0.02
+        );
+}
+
+
+.mc2-reference-outcome-top {
+    display: flex;
+
+    align-items: baseline;
+    justify-content: space-between;
+
+    gap: 10px;
+}
+
+
+.mc2-reference-outcome-top strong {
+    color:
+        rgba(
+            244,
+            247,
+            250,
+            0.94
+        ) !important;
+
+    font-size: 15px !important;
+
+    line-height: 1 !important;
+
+    font-weight: 800 !important;
+}
+
+
+.mc2-reference-outcome-top b {
+    color: #f7f8fa !important;
+
+    font-size: 16px !important;
+
+    line-height: 1 !important;
+
+    font-weight: 820 !important;
+}
+
+
+.mc2-reference-mini-track {
+    height: 6px;
+
+    margin:
+        11px
+        0
+        9px;
+
     overflow: hidden;
 
-    color: #818a8e;
-    font-size: 8px;
-    font-weight: 500;
-    line-height: 1.1;
+    border-radius: 999px;
+
+    background:
+        rgba(
+            94,
+            110,
+            115,
+            0.28
+        );
+}
+
+
+.mc2-reference-mini-track span {
+    display: block;
+
+    width:
+        var(
+            --outcome-p
+        );
+
+    height: 100%;
+
+    border-radius: inherit;
+
+    background:
+        linear-gradient(
+            90deg,
+            #89989c,
+            #b5c0c2
+        );
+}
+
+
+.mc2-reference-outcome small {
+    overflow: hidden;
+
+    color:
+        rgba(
+            177,
+            187,
+            194,
+            0.76
+        ) !important;
+
+    font-size: 11px !important;
+
+    line-height: 1.2 !important;
 
     white-space: nowrap;
+
     text-overflow: ellipsis;
 }
 
-.mc2-intelligence-v2
-.mc2-outcome-legend > div.is-selected span,
-.mc2-intelligence-v2
-.mc2-outcome-legend > div.is-selected strong {
-    color: var(--mc2-lime);
+
+/* ---------------------------------------------------------
+   FAR RIGHT — DONUT
+   --------------------------------------------------------- */
+
+.mc2-reference-donut {
+    position: relative;
+
+    width: 84px !important;
+    height: 84px !important;
+
+    flex: 0 0 auto;
+
+    display: grid;
+
+    place-items: center;
+
+    margin:
+        0
+        auto !important;
+
+    border: 0 !important;
+
+    border-radius: 50%;
+
+    background:
+        conic-gradient(
+            #baff25
+            0
+            var(--prediction-p),
+
+            #273237
+            var(--prediction-p)
+            100%
+        ) !important;
+
+    box-shadow:
+        0 0 22px
+        rgba(
+            179,
+            255,
+            34,
+            0.07
+        );
 }
 
-.mc2-intelligence-v2
-.mc2-outcome-legend > div.is-selected small {
-    color: #b8c3b4;
+
+.mc2-reference-donut::after {
+    content: "";
+
+    position: absolute;
+
+    inset: 8px;
+
+    border-radius: 50%;
+
+    background:
+        #091013;
+
+    box-shadow:
+        inset 0 0 18px
+        rgba(
+            0,
+            0,
+            0,
+            0.46
+        );
 }
 
 
-/* ---------- settlement / official pick ---------- */
+.mc2-reference-donut > div {
+    position: relative;
 
-.mc2-intelligence-v2 .mc2-settlement {
-    margin-top: 8px;
+    z-index: 1;
+
+    display: grid;
+
+    place-items: center;
+
+    gap: 3px;
 }
 
-.mc2-intelligence-v2 .mc2-official {
-    margin-top: 9px;
+
+.mc2-reference-donut strong {
+    color: #f5f7fa;
+
+    font-size: 20px;
+
+    line-height: 1;
+
+    font-weight: 850;
 }
 
 
-/* ---------- responsive ---------- */
+.mc2-reference-donut span {
+    color:
+        rgba(
+            169,
+            180,
+            186,
+            0.65
+        );
 
-@media (max-width: 720px) {
+    font-size: 7px;
 
-    .mc2-intelligence-v2 {
-        padding: 13px 13px 12px !important;
+    font-weight: 700;
+
+    letter-spacing:
+        0.16em;
+}
+
+
+/* ---------------------------------------------------------
+   EMPTY STATE
+   --------------------------------------------------------- */
+
+.mc2-reference-empty {
+    margin:
+        14px
+        27px
+        20px;
+
+    color:
+        rgba(
+            170,
+            180,
+            190,
+            0.70
+        );
+
+    font-size: 13px;
+}
+
+
+/* ---------------------------------------------------------
+   TABLET
+   --------------------------------------------------------- */
+
+@media (
+    max-width: 1050px
+) {
+
+    .mc2-intelligence-reference-grid {
+        grid-template-columns:
+            minmax(210px, 1fr)
+            minmax(225px, 0.95fr)
+            minmax(250px, 1fr);
+
+        gap: 16px;
+
+        padding:
+            18px
+            20px
+            18px
+            24px;
     }
 
-    .mc2-intelligence-v2
-    .mc2-intelligence-head h2 {
+
+    .mc2-reference-donut {
+        display: none !important;
+    }
+
+
+    .mc2-reference-choice {
+        min-height: 101px;
+    }
+
+}
+
+
+/* ---------------------------------------------------------
+   MOBILE
+   --------------------------------------------------------- */
+
+@media (
+    max-width: 760px
+) {
+
+    .mc2-intelligence-reference-grid {
+        grid-template-columns:
+            1fr;
+
+        gap: 14px;
+
+        padding:
+            18px
+            16px
+            16px
+            19px;
+    }
+
+
+    .mc2-intelligence-reference-head {
+        text-align: left;
+    }
+
+
+    .mc2-intelligence-reference-head h2 {
+        font-size:
+            24px !important;
+    }
+
+
+    .mc2-reference-subtitle {
+        margin-top:
+            7px !important;
+    }
+
+
+    .mc2-reference-choice {
+        min-height: 100px;
+
+        border-radius: 18px;
+    }
+
+
+    .mc2-reference-choice-main > strong {
+        font-size: 38px;
+    }
+
+
+    .mc2-reference-choice-probability {
+        min-width: 66px;
+        min-height: 38px;
+
         font-size: 18px;
     }
 
-    .mc2-intelligence-v2
-    .mc2-prediction-compact {
+
+    .mc2-reference-alternatives {
         grid-template-columns:
-            minmax(0, 1fr)
-            62px !important;
-        gap: 8px !important;
-        min-height: 61px;
-        margin-top: 5px !important;
+            repeat(
+                2,
+                minmax(0, 1fr)
+            ) !important;
     }
 
-    .mc2-intelligence-v2
-    .mc2-prediction-primary {
-        grid-column: 1;
-        justify-self: center;
-        min-width: 0;
+
+    .mc2-reference-outcome {
+        min-height:
+            82px !important;
+
+        padding:
+            12px !important;
     }
 
-    .mc2-intelligence-v2
-    .mc2-prediction-pick {
-        font-size: 26px;
+
+    .mc2-reference-donut {
+        display: none !important;
     }
 
-    .mc2-intelligence-v2
-    .mc2-prediction-donut {
-        grid-column: 2;
-        width: 60px !important;
-        height: 60px !important;
-    }
-
-    .mc2-intelligence-v2
-    .mc2-prediction-donut strong {
-        font-size: 16px !important;
-    }
-
-    .mc2-intelligence-v2
-    .mc2-outcome-legend {
-        gap: 4px;
-    }
-
-    .mc2-intelligence-v2
-    .mc2-outcome-legend > div {
-        min-height: 40px;
-        padding: 6px 7px;
-    }
-
-    .mc2-intelligence-v2
-    .mc2-outcome-legend strong {
-        font-size: 11px;
-    }
-
-    .mc2-intelligence-v2
-    .mc2-outcome-legend small {
-        font-size: 7px;
-    }
 }
+
+
+@media (
+    max-width: 430px
+) {
+
+    .mc2-reference-alternatives {
+        grid-template-columns:
+            1fr !important;
+    }
+
+}
+
 
 /* === PASS 3 COMPACT INTELLIGENCE END === */

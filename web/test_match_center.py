@@ -273,11 +273,11 @@ class MatchCenterExperienceTests(TestCase):
         )
         self.assertContains(
             response,
-            'class="mc2-prediction-donut"',
+            'mc2-prediction-donut',
         )
         self.assertContains(
             response,
-            'class="mc2-outcome-bar"',
+            'mc2-outcome-bar',
         )
         self.assertContains(
             response,
