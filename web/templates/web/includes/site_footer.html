@@ -1,75 +1,57 @@
 {% load i18n %}
 
-<footer class="site-footer" aria-label="Magicscore">
+<footer class="site-footer" aria-label="Magicscore footer">
+    <div class="site-footer-shell">
 
-    <div class="site-footer-main">
+        <div class="site-footer-main">
 
-        <div class="site-footer-brand">
-            <div class="site-footer-wordmark">
-                <span class="site-footer-mark">M</span>
+            <div class="site-footer-brand">
+                <a class="site-footer-wordmark" href="{% url 'web:home' %}">
+                    <span class="site-footer-mark">M</span>
+                    <strong>MAGIC<span>SCORE</span></strong>
+                </a>
 
-                <strong>
-                    MAGIC<span>SCORE</span>
-                </strong>
+                <p class="site-footer-copy">
+                    {% translate "Футбольная аналитическая платформа. Матчи, вероятности и аналитика в одном продукте." %}
+                </p>
+
+                <p class="site-footer-note">
+                    {% translate "Вероятности являются аналитическими оценками и не гарантируют результат." %}
+                </p>
             </div>
 
-            <p>
-                {% translate "Футбольная аналитическая платформа. Матчи, вероятности и аналитика в одном продукте." %}
-            </p>
+            <div class="site-footer-grid">
+
+                <nav class="site-footer-column" aria-label="{% translate 'Платформа' %}">
+                    <small>{% translate "ПЛАТФОРМА" %}</small>
+                    <a href="{% url 'web:home' %}#matches">{% translate "Матчи" %}</a>
+                    <a href="{% url 'web:home' %}#predictions">{% translate "Прогнозы" %}</a>
+                    <a href="{% url 'web:home' %}#analytics">{% translate "Аналитика" %}</a>
+                </nav>
+
+                <nav class="site-footer-column" aria-label="{% translate 'Продукт' %}">
+                    <small>{% translate "ПРОДУКТ" %}</small>
+                    <span>{% translate "Live данные" %}</span>
+                    <span>{% translate "Football Intelligence" %}</span>
+                    <span>{% translate "Premium Analytics" %}</span>
+                    <span>{% translate "Product API" %}</span>
+                </nav>
+
+                <nav class="site-footer-column site-footer-column--legal" aria-label="{% translate 'Правовая информация' %}">
+                    <small>{% translate "LEGAL" %}</small>
+                    <a href="{% url 'web:policy' %}">Policy</a>
+                    <a href="{% url 'web:privacy-policy' %}">Privacy</a>
+                    <a href="{% url 'web:cookie-policy' %}">Cookies</a>
+                    <a href="{% url 'web:terms' %}">Terms</a>
+                </nav>
+
+            </div>
         </div>
 
-        <div class="site-footer-column">
-            <small>{% translate "ПЛАТФОРМА" %}</small>
-
-            <a href="{% url 'web:home' %}#matches">
-                {% translate "Матчи" %}
-            </a>
-
-            <span>{% translate "Live данные" %}</span>
-            <span>{% translate "Прогнозы" %}</span>
-        </div>
-
-        <div class="site-footer-column">
-            <small>MAGICSCORE</small>
-
-            <span>Football Intelligence</span>
-            <span>Premium Analytics</span>
-            <span>Product API</span>
+        <div class="site-footer-bottom">
+            <p>© 2026 Magicscore</p>
+            <p>{% translate "Публичная футбольная информация, вероятностные модели и аналитическая подача." %}</p>
         </div>
 
     </div>
-
-    <div class="site-footer-bottom">
-
-        <span>
-            © {% now "Y" %} Magicscore
-        </span>
-
-        <nav
-            class="site-footer-legal"
-            aria-label="Legal"
-        >
-            <a href="{% url 'web:policy' %}">
-                Policy
-            </a>
-
-            <a href="{% url 'web:privacy-policy' %}">
-                Privacy
-            </a>
-
-            <a href="{% url 'web:cookie-policy' %}">
-                Cookies
-            </a>
-
-            <a href="{% url 'web:terms' %}">
-                Terms
-            </a>
-        </nav>
-
-        <span class="site-footer-disclaimer">
-            {% translate "Вероятности являются аналитическими оценками и не гарантируют результат." %}
-        </span>
-
-    </div>
-
 </footer>

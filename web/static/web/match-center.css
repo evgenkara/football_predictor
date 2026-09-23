@@ -1061,3 +1061,369 @@ header {
 }
 
 /* === MAGICSCORE PASS 2 END === */
+
+/* === PASS 3 COMPACT INTELLIGENCE START === */
+
+/*
+ * Design Reference Pass 3
+ *
+ * Goal:
+ * - about 30% less vertical mass
+ * - Intelligence identity remains top-left
+ * - prediction becomes the visual centre
+ * - donut stays on the right
+ * - probability rail remains a rail
+ * - 1/X/2 boxes become clearer, not taller
+ */
+
+.mc2-intelligence-v2 {
+    padding: 15px 18px 14px !important;
+    border-radius: 18px;
+    background:
+        radial-gradient(
+            circle at 88% 28%,
+            rgba(190, 255, 31, .075),
+            transparent 27%
+        ),
+        linear-gradient(
+            180deg,
+            rgba(15, 20, 20, .985),
+            rgba(11, 15, 16, .985)
+        ) !important;
+}
+
+
+/* ---------- header / identity ---------- */
+
+.mc2-intelligence-v2 .mc2-intelligence-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 5px;
+}
+
+.mc2-intelligence-v2 .mc2-kicker {
+    margin: 2px 0 4px;
+    color: var(--mc2-lime);
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: .16em;
+}
+
+.mc2-intelligence-v2 .mc2-intelligence-head h2 {
+    margin: 0;
+    color: #f5f7f7;
+    font:
+        700 19px/1.05
+        "Space Grotesk",
+        sans-serif;
+    letter-spacing: -.025em;
+}
+
+.mc2-intelligence-v2 .mc2-confidence-badge {
+    min-height: 22px;
+    padding: 0 8px;
+    font-size: 8px;
+}
+
+
+/* ---------- central prediction composition ---------- */
+
+.mc2-intelligence-v2 .mc2-prediction-compact {
+    display: grid !important;
+    grid-template-columns:
+        minmax(72px, 1fr)
+        auto
+        minmax(72px, 1fr) !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-height: 68px;
+    margin-top: 3px !important;
+}
+
+.mc2-intelligence-v2 .mc2-prediction-primary {
+    grid-column: 2;
+    justify-self: center;
+    min-width: 150px;
+    text-align: center;
+}
+
+.mc2-intelligence-v2 .mc2-prediction-label {
+    display: block;
+    margin: 0 0 3px;
+    color: #8c969a;
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+}
+
+.mc2-intelligence-v2 .mc2-prediction-pick {
+    display: block;
+    margin: 0;
+    color: var(--mc2-lime);
+    font:
+        800 30px/.95
+        "Space Grotesk",
+        sans-serif;
+    letter-spacing: -.045em;
+    text-shadow:
+        0 0 18px
+        rgba(196, 255, 38, .10);
+}
+
+.mc2-intelligence-v2
+.mc2-prediction-primary > small {
+    display: block;
+    margin-top: 4px;
+    color: #c3c9ca;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+
+/* ---------- smaller donut ---------- */
+
+.mc2-intelligence-v2 .mc2-prediction-donut {
+    grid-column: 3;
+    justify-self: end;
+    width: 70px !important;
+    height: 70px !important;
+    margin: 0 !important;
+    box-shadow:
+        0 0 26px
+        rgba(201, 255, 51, .045);
+}
+
+.mc2-intelligence-v2
+.mc2-prediction-donut::before {
+    inset: 6px;
+}
+
+.mc2-intelligence-v2
+.mc2-prediction-donut strong {
+    font-size: 18px !important;
+}
+
+.mc2-intelligence-v2
+.mc2-prediction-donut span {
+    margin-top: 3px;
+    font-size: 6px;
+}
+
+
+/* ---------- keep segmented probability rail thin ---------- */
+
+.mc2-intelligence-v2 .mc2-outcome-bar {
+    display: flex !important;
+    gap: 2px !important;
+    width: 100%;
+    height: 5px !important;
+    min-height: 5px !important;
+    margin: 7px 0 0 !important;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #252a2c;
+}
+
+.mc2-intelligence-v2
+.mc2-outcome-segment {
+    min-width: 3px !important;
+    height: 5px !important;
+    min-height: 5px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+}
+
+.mc2-intelligence-v2
+.mc2-outcome-segment.is-selected {
+    background: var(--mc2-lime) !important;
+    box-shadow:
+        0 0 12px
+        rgba(201, 255, 51, .28);
+}
+
+
+/* ---------- readable 1 / X / 2 cards ---------- */
+
+.mc2-intelligence-v2 .mc2-outcome-legend {
+    display: grid;
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.mc2-intelligence-v2
+.mc2-outcome-legend > div {
+    display: grid;
+    grid-template-columns:
+        auto auto;
+    grid-template-rows:
+        auto auto;
+    align-items: center;
+    gap: 2px 7px;
+
+    min-width: 0;
+    min-height: 42px;
+
+    padding: 7px 9px;
+
+    border:
+        1px solid
+        rgba(255, 255, 255, .075);
+    border-radius: 9px;
+
+    background:
+        rgba(255, 255, 255, .018);
+}
+
+.mc2-intelligence-v2
+.mc2-outcome-legend > div.is-selected {
+    border-color:
+        rgba(201, 255, 51, .25);
+
+    background:
+        linear-gradient(
+            180deg,
+            rgba(201, 255, 51, .065),
+            rgba(201, 255, 51, .018)
+        );
+
+    box-shadow:
+        inset 0 0 0 1px
+        rgba(201, 255, 51, .025);
+}
+
+.mc2-intelligence-v2
+.mc2-outcome-legend span {
+    color: #aeb6b9;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.mc2-intelligence-v2
+.mc2-outcome-legend strong {
+    color: #f4f6f6;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1;
+    text-align: right;
+}
+
+.mc2-intelligence-v2
+.mc2-outcome-legend small {
+    grid-column: 1 / -1;
+
+    min-width: 0;
+    overflow: hidden;
+
+    color: #818a8e;
+    font-size: 8px;
+    font-weight: 500;
+    line-height: 1.1;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.mc2-intelligence-v2
+.mc2-outcome-legend > div.is-selected span,
+.mc2-intelligence-v2
+.mc2-outcome-legend > div.is-selected strong {
+    color: var(--mc2-lime);
+}
+
+.mc2-intelligence-v2
+.mc2-outcome-legend > div.is-selected small {
+    color: #b8c3b4;
+}
+
+
+/* ---------- settlement / official pick ---------- */
+
+.mc2-intelligence-v2 .mc2-settlement {
+    margin-top: 8px;
+}
+
+.mc2-intelligence-v2 .mc2-official {
+    margin-top: 9px;
+}
+
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 720px) {
+
+    .mc2-intelligence-v2 {
+        padding: 13px 13px 12px !important;
+    }
+
+    .mc2-intelligence-v2
+    .mc2-intelligence-head h2 {
+        font-size: 18px;
+    }
+
+    .mc2-intelligence-v2
+    .mc2-prediction-compact {
+        grid-template-columns:
+            minmax(0, 1fr)
+            62px !important;
+        gap: 8px !important;
+        min-height: 61px;
+        margin-top: 5px !important;
+    }
+
+    .mc2-intelligence-v2
+    .mc2-prediction-primary {
+        grid-column: 1;
+        justify-self: center;
+        min-width: 0;
+    }
+
+    .mc2-intelligence-v2
+    .mc2-prediction-pick {
+        font-size: 26px;
+    }
+
+    .mc2-intelligence-v2
+    .mc2-prediction-donut {
+        grid-column: 2;
+        width: 60px !important;
+        height: 60px !important;
+    }
+
+    .mc2-intelligence-v2
+    .mc2-prediction-donut strong {
+        font-size: 16px !important;
+    }
+
+    .mc2-intelligence-v2
+    .mc2-outcome-legend {
+        gap: 4px;
+    }
+
+    .mc2-intelligence-v2
+    .mc2-outcome-legend > div {
+        min-height: 40px;
+        padding: 6px 7px;
+    }
+
+    .mc2-intelligence-v2
+    .mc2-outcome-legend strong {
+        font-size: 11px;
+    }
+
+    .mc2-intelligence-v2
+    .mc2-outcome-legend small {
+        font-size: 7px;
+    }
+}
+
+/* === PASS 3 COMPACT INTELLIGENCE END === */
