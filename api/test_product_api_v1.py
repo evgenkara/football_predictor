@@ -328,8 +328,10 @@ class ProductApiV1Tests(TestCase):
 
                 self.assertEqual(prediction["prediction_label"], display[0])
                 self.assertEqual(official_pick["selection_label"], display[0])
-                self.assertEqual(league["country"], display[1])
-                self.assertEqual(league["name"], display[2])
+                self.assertEqual(league["country"], "England")
+                self.assertEqual(league["name"], "Premier League")
+                self.assertEqual(league["country_name"], display[1])
+                self.assertEqual(league["display_name"], display[2])
                 self.assertEqual(league["canonical_name"], "Premier League")
                 self.assertEqual(league["country_code"], "ENG")
                 self.assertEqual(prediction["label"], "2")
@@ -347,6 +349,28 @@ class ProductApiV1Tests(TestCase):
                 )
 
         self.assertEqual(canonical, [canonical[0]] * 3)
+
+    def test_no_language_preserves_canonical_fields(self):
+        self.make_official_pick(
+            selection_version=OfficialPick.SELECTION_VERSION_V2,
+            selected_at=self.match.start_timestamp - timedelta(hours=3),
+        )
+
+        response = self.client.get(
+            reverse("api_v1:match-detail", args=(self.match.pk,))
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        league = payload["match"]["league"]
+        self.assertEqual(league["name"], "Premier League")
+        self.assertEqual(league["country"], "England")
+        self.assertEqual(league["display_name"], "Премьер-лига")
+        self.assertEqual(league["country_name"], "Англия")
+        self.assertEqual(payload["prediction"]["outcome"], "A")
+        self.assertEqual(payload["official_pick"]["selection"], "A")
+        self.assertEqual(payload["official_pick"]["frozen_odds"], 1.5)
+        self.assertIn(b'"frozen_odds":1.5', response.content)
 
     def test_accept_language_variant_localizes_match_detail(self):
         self.make_official_pick(

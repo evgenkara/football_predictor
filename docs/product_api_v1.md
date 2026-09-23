@@ -23,9 +23,10 @@ are normalized. Unsupported values are skipped safely.
 
 Canonical machine fields (including IDs, prediction outcomes, statuses,
 probabilities, decimal odds, and timestamps) do not change with language.
-Display fields such as `prediction_label`, `selection_label`, league `name`,
-and league `country` are localized. League `canonical_name` and `country_code`
-provide stable source values alongside that presentation.
+Localized fields include `prediction_label`, `selection_label`, league
+`display_name`, and league `country_name`. Existing league `name` and `country`
+remain canonical/provider values; `canonical_name` and `country_code` are also
+stable across languages.
 
 ### `GET /api/v1/home?date=YYYY-MM-DD`
 

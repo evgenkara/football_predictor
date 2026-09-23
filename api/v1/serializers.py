@@ -5,7 +5,10 @@ import os
 from django.utils.translation import gettext
 
 from web.services.media import team_logo_url, tournament_logo_url
-from web.services.tournaments import tournament_presentation
+from web.services.tournaments import (
+    FAVORITE_API_FOOTBALL,
+    tournament_presentation,
+)
 
 
 OUTCOME_LABELS = {"H": "1", "D": "X", "A": "2"}
@@ -34,6 +37,29 @@ def _outcome_label(outcome):
     return gettext(msgid) if msgid else outcome
 
 
+def _canonical_country(tournament, external_id):
+    raw = tournament.raw_data or {}
+    api_data = raw.get("api_football") or {}
+    if api_data.get("country"):
+        return api_data["country"]
+
+    favorite = FAVORITE_API_FOOTBALL.get(str(external_id))
+    if favorite:
+        return favorite["country"]
+
+    category = raw.get("category") or {}
+    if not category:
+        unique = raw.get("uniqueTournament") or {}
+        category = unique.get("category") or {}
+    category_country = category.get("country") or {}
+    return (
+        category_country.get("name")
+        or category.get("name")
+        or tournament.country_code
+        or "World"
+    )
+
+
 def serialize_team(team):
     external_id = _external_id(team)
     return {
@@ -58,9 +84,11 @@ def serialize_league(tournament, *, priority=None):
     )
     data = {
         "id": tournament.pk,
-        "name": presentation.tournament_name,
+        "name": tournament.name,
+        "display_name": presentation.tournament_name,
         "canonical_name": tournament.name,
-        "country": presentation.region_name,
+        "country": _canonical_country(tournament, external_id),
+        "country_name": presentation.region_name,
         "country_code": tournament.country_code or None,
         "logo": tournament_logo_url(external_id),
     }
@@ -156,8 +184,8 @@ def serialize_legacy_match(match):
             "id": match.tournament_id,
             "name": match.tournament.name,
             "country_code": match.tournament.country_code,
-            "display_name": tournament["name"],
-            "country_name": tournament["country"],
+            "display_name": tournament["display_name"],
+            "country_name": tournament["country_name"],
         },
         "season": {
             "id": match.season_id,
