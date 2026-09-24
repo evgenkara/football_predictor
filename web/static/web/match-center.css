@@ -1995,3 +1995,697 @@ header {
 
 
 /* === END REFERENCE ALTERNATIVE CARDS FIX === */
+
+/* === MICRO DESIGN PASS 2 — MATCH DESKTOP START === */
+/*
+ * Magicscore Design Reference
+ * Micro Design Pass 2
+ *
+ * Desktop Match Center refinement.
+ *
+ * IMPORTANT:
+ * - no prediction-card selectors
+ * - no mobile layout rewrite
+ */
+
+@media (min-width: 761px) {
+
+    /* =====================================================
+       HERO / SCOREBOARD
+       ===================================================== */
+
+    .mc2-hero {
+        border-radius: 18px;
+
+        border-color:
+            rgba(255, 255, 255, .075);
+
+        box-shadow:
+            0 14px 38px rgba(0, 0, 0, .14);
+    }
+
+    .mc2-competition {
+        min-height: 64px;
+
+        padding:
+            11px
+            18px;
+
+        border-bottom-color:
+            rgba(255, 255, 255, .065);
+
+        background:
+            rgba(255, 255, 255, .014);
+    }
+
+    .mc2-competition-name {
+        gap: 10px;
+    }
+
+    .mc2-competition-mark {
+        flex-basis: 35px;
+
+        width: 35px;
+        height: 35px;
+
+        border-radius: 10px;
+    }
+
+    .mc2-competition-mark img {
+        width: 23px;
+        height: 23px;
+    }
+
+    .mc2-competition-name strong {
+        font-size: 13px;
+    }
+
+    .mc2-competition-name small {
+        margin-top: 2px;
+
+        font-size: 10px;
+    }
+
+    .mc2-venue {
+        font-size: 11px;
+    }
+
+    .mc2-scoreboard {
+        grid-template-columns:
+            minmax(0, 1fr)
+            170px
+            minmax(0, 1fr);
+
+        gap: 20px;
+
+        min-height: 210px;
+
+        padding:
+            25px
+            7%;
+    }
+
+    .mc2-team-logo {
+        width: 76px;
+        height: 76px;
+
+        border-color:
+            rgba(255, 255, 255, .075);
+
+        border-radius: 21px;
+
+        font-size: 27px;
+
+        box-shadow:
+            inset 0 1px rgba(255, 255, 255, .04),
+            0 12px 26px rgba(0, 0, 0, .16);
+    }
+
+    .mc2-team-logo img {
+        width: 60px;
+        height: 60px;
+    }
+
+    .mc2-team-name {
+        margin-top: 11px;
+
+        font-size:
+            clamp(
+                16px,
+                1.7vw,
+                19px
+            );
+
+        line-height: 1.18;
+    }
+
+    .mc2-favorite {
+        margin-top: 5px;
+
+        font-size: 12px;
+    }
+
+    .mc2-score {
+        gap: 11px;
+
+        font-size:
+            clamp(
+                40px,
+                5vw,
+                56px
+            );
+    }
+
+    .mc2-kickoff {
+        min-width: 140px;
+    }
+
+    .mc2-kickoff > strong {
+        font-size: 38px;
+    }
+
+    .mc2-kickoff-pills {
+        gap: 5px;
+
+        margin-top: 9px;
+    }
+
+    .mc2-kickoff-pill {
+        min-height: 24px;
+
+        padding:
+            0
+            8px;
+
+        font-size: 10px !important;
+    }
+
+    .mc2-status {
+        min-height: 27px;
+
+        margin-top: 10px;
+
+        font-size: 10px;
+    }
+
+    .mc2-updated {
+        margin:
+            -12px
+            0
+            14px;
+
+        font-size: 10px;
+    }
+
+
+    /* =====================================================
+       ANALYSIS
+       ===================================================== */
+
+    .mc2-analysis-v3 {
+        border-radius: 18px;
+    }
+
+    .mc2-analysis-v3
+    .mc2-analysis-head .mc2-kicker {
+        margin-bottom: 5px;
+
+        font-size: 10px;
+    }
+
+    .mc2-analysis-v3
+    .mc2-analysis-head h2 {
+        font-size:
+            clamp(
+                20px,
+                1.8vw,
+                25px
+            );
+    }
+
+    .mc2-analysis-v3
+    .mc2-analysis-summary {
+        grid-template-columns:
+            24px
+            minmax(0, 1fr);
+
+        gap: 10px;
+
+        margin-top: 13px;
+
+        padding:
+            12px
+            13px;
+
+        border-radius: 11px;
+    }
+
+    .mc2-analysis-summary-mark {
+        width: 23px;
+        height: 23px;
+
+        font-size: 16px;
+    }
+
+    .mc2-analysis-v3
+    .mc2-analysis-summary p {
+        font-size: 12px;
+        line-height: 1.56;
+    }
+
+    .mc2-analysis-editorial {
+        gap: 8px;
+
+        margin-top: 8px;
+    }
+
+    .mc2-analysis-editorial-card {
+        padding:
+            12px
+            13px
+            13px;
+
+        border-radius: 11px;
+    }
+
+    .mc2-analysis-editorial-card
+    header {
+        margin-bottom: 6px;
+    }
+
+    .mc2-analysis-editorial-card h3 {
+        font-size: 12px;
+    }
+
+    .mc2-analysis-editorial-card p {
+        font-size: 12px;
+        line-height: 1.52;
+    }
+
+
+    /* =====================================================
+       STICKY SECTION NAV
+       ===================================================== */
+
+    .mc2-nav {
+        /*
+         * Desktop header is now 78px.
+         * Keep Match Center nav below it.
+         */
+        top: 86px;
+
+        gap: 3px;
+
+        margin:
+            12px
+            0;
+
+        padding: 4px;
+
+        border-color:
+            rgba(255, 255, 255, .07);
+
+        border-radius: 12px;
+
+        background:
+            rgba(11, 14, 15, .93);
+
+        box-shadow:
+            0 10px 26px rgba(0, 0, 0, .12);
+    }
+
+    .mc2-nav a {
+        min-height: 36px;
+
+        gap: 6px;
+
+        padding:
+            0
+            13px;
+
+        border-radius: 9px;
+
+        font-size: 11px;
+
+        transition:
+            color .14s ease,
+            background .14s ease;
+    }
+
+    .mc2-nav a:hover {
+        background:
+            rgba(255, 255, 255, .035);
+    }
+
+    .mc2-nav a.is-active {
+        background:
+            rgba(200, 255, 48, .055);
+    }
+
+    .mc2-nav a span {
+        min-width: 19px;
+
+        padding:
+            2px
+            5px;
+
+        font-size: 10px;
+    }
+
+
+    /* =====================================================
+       CONTENT SECTIONS
+       ===================================================== */
+
+    .mc2-content {
+        gap: 12px;
+    }
+
+    .mc2-section {
+        padding: 18px;
+
+        border-color:
+            rgba(255, 255, 255, .07);
+
+        border-radius: 16px;
+
+        box-shadow:
+            0 12px 32px rgba(0, 0, 0, .11);
+    }
+
+    .mc2-section-head {
+        gap: 16px;
+
+        padding-bottom: 13px;
+
+        border-bottom-color:
+            rgba(255, 255, 255, .06);
+    }
+
+    .mc2-section-head p {
+        margin-bottom: 4px;
+
+        font-size: 10px;
+    }
+
+    .mc2-section h2 {
+        font-size: 20px;
+    }
+
+    .mc2-section-head > span {
+        font-size: 11px;
+    }
+
+
+    /* =====================================================
+       EVENTS
+       ===================================================== */
+
+    .mc2-event-sides,
+    .mc2-stats-head {
+        margin:
+            13px
+            0
+            7px;
+
+        font-size: 10px;
+    }
+
+    .mc2-event {
+        grid-template-columns:
+            44px
+            30px
+            minmax(0, 1fr)
+            minmax(86px, auto);
+
+        gap: 9px;
+
+        min-height: 52px;
+
+        border-bottom-color:
+            rgba(255, 255, 255, .045);
+    }
+
+    .mc2-event-minute {
+        font-size: 12px;
+    }
+
+    .mc2-event-icon {
+        width: 26px;
+        height: 26px;
+
+        border-radius: 7px;
+    }
+
+    .mc2-event-copy strong {
+        font-size: 12px;
+    }
+
+    .mc2-event-copy span,
+    .mc2-event-team {
+        font-size: 10px;
+    }
+
+
+    /* =====================================================
+       STATISTICS
+       ===================================================== */
+
+    .mc2-stats {
+        gap: 2px;
+    }
+
+    .mc2-stat {
+        padding:
+            9px
+            0;
+    }
+
+    .mc2-stat > div:first-child {
+        grid-template-columns:
+            64px
+            minmax(0, 1fr)
+            64px;
+
+        gap: 9px;
+    }
+
+    .mc2-stat strong {
+        font-size: 12px;
+    }
+
+    .mc2-stat > div > span {
+        font-size: 11px;
+    }
+
+    .mc2-stat-track {
+        height: 4px;
+
+        margin-top: 7px;
+
+        background:
+            rgba(255, 255, 255, .075);
+    }
+
+
+    /* =====================================================
+       LINEUPS
+       ===================================================== */
+
+    .mc2-lineups {
+        gap: 10px;
+
+        padding-top: 13px;
+    }
+
+    .mc2-lineup {
+        padding: 13px;
+
+        border-color:
+            rgba(255, 255, 255, .065);
+
+        border-radius: 12px;
+
+        background:
+            rgba(255, 255, 255, .012);
+    }
+
+    .mc2-lineup-head {
+        gap: 10px;
+
+        padding-bottom: 10px;
+    }
+
+    .mc2-lineup-head span {
+        padding:
+            4px
+            7px;
+
+        font-size: 10px;
+    }
+
+    .mc2-coach {
+        margin:
+            9px
+            0;
+
+        font-size: 11px;
+    }
+
+    .mc2-lineup h3 {
+        margin:
+            13px
+            0
+            6px;
+
+        font-size: 10px;
+    }
+
+    .mc2-player {
+        min-height: 32px;
+    }
+
+    .mc2-player span {
+        font-size: 10px;
+    }
+
+    .mc2-player strong {
+        font-size: 11px;
+    }
+
+    .mc2-player small {
+        font-size: 10px;
+    }
+
+
+    /* =====================================================
+       H2H
+       ===================================================== */
+
+    .mc2-h2h-list {
+        padding-top: 8px;
+    }
+
+    .mc2-h2h {
+        grid-template-columns:
+            102px
+            minmax(0, 1fr)
+            70px
+            minmax(0, 1fr);
+
+        gap: 10px;
+
+        min-height: 54px;
+
+        padding:
+            0
+            5px;
+
+        border-bottom-color:
+            rgba(255, 255, 255, .045);
+
+        border-radius: 8px;
+
+        transition:
+            background .14s ease;
+    }
+
+    .mc2-h2h:hover {
+        background:
+            rgba(255, 255, 255, .022);
+    }
+
+    .mc2-h2h > div time,
+    .mc2-h2h > div small {
+        font-size: 10px;
+    }
+
+    .mc2-h2h > span {
+        font-size: 12px;
+    }
+
+    .mc2-h2h > strong {
+        padding:
+            6px
+            8px;
+
+        border:
+            1px solid
+            rgba(255, 255, 255, .055);
+
+        border-radius: 8px;
+
+        background:
+            rgba(255, 255, 255, .045);
+
+        font-size: 12px;
+    }
+
+
+    /* =====================================================
+       STANDINGS
+       ===================================================== */
+
+    .mc2-table-wrap {
+        margin-top: 8px;
+    }
+
+    .mc2-table th,
+    .mc2-table td {
+        height: 40px;
+
+        padding:
+            0
+            7px;
+
+        border-bottom-color:
+            rgba(255, 255, 255, .045);
+
+        font-size: 11px;
+    }
+
+    .mc2-table th {
+        height: 32px;
+
+        font-size: 10px;
+    }
+
+    .mc2-table td.team {
+        gap: 8px;
+    }
+
+    .mc2-table td.team strong {
+        font-size: 11px;
+    }
+
+    .mc2-table-logo {
+        width: 22px;
+        height: 22px;
+
+        flex-basis: 22px;
+
+        border-radius: 6px;
+
+        font-size: 9px;
+    }
+
+    .mc2-table-logo img {
+        width: 18px;
+        height: 18px;
+    }
+
+    .mc2-table
+    tr.is-match-team td {
+        background:
+            rgba(200, 255, 48, .045);
+    }
+
+
+    /* =====================================================
+       EMPTY STATES
+       ===================================================== */
+
+    .mc2-empty {
+        min-height: 82px;
+
+        padding:
+            14px
+            18px;
+    }
+
+    .mc2-empty strong {
+        font-size: 12px;
+    }
+
+    .mc2-empty span {
+        margin-top: 4px;
+
+        font-size: 11px;
+        line-height: 1.45;
+    }
+
+    .mc2-mini-empty {
+        font-size: 11px;
+    }
+}
+/* === MICRO DESIGN PASS 2 — MATCH DESKTOP END === */
