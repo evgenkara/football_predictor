@@ -5600,3 +5600,69 @@ body.global-search-open {
 }
 
 /* === HOME PROBABILITY BAR — MAX PROBABILITY = LIME END === */
+
+/* === MICRO DESIGN PASS 1 — HEADER START === */
+/*
+ * Magicscore Design Reference
+ * Micro Design Pass 1
+ *
+ * Desktop-only refinement.
+ * Mobile remains untouched for a dedicated responsive pass.
+ */
+
+@media (min-width: 821px) {
+
+    .site-header {
+        border-bottom-color: rgba(255, 255, 255, .06);
+
+        box-shadow:
+            0 10px 32px rgba(0, 0, 0, .16);
+    }
+
+    .site-header::after {
+        opacity: .72;
+    }
+
+    .site-header-inner {
+        height: 78px;
+        gap: 28px;
+    }
+
+    .brand-logo-link {
+        min-width: 280px;
+    }
+
+    .brand-logo {
+        height: 52px !important;
+    }
+
+    .brand-logo-link:hover .brand-logo {
+        transform: scale(1.012);
+    }
+
+    .desktop-nav {
+        gap: 24px;
+    }
+
+    .desktop-nav a {
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: -.01em;
+    }
+
+    .language-switcher-summary,
+    .account-state {
+        min-height: 36px;
+        border-radius: 10px;
+    }
+
+    .account-state {
+        gap: 7px;
+        padding-inline: 10px;
+    }
+
+    .premium-link {
+        gap: 6px;
+    }
+}
+/* === MICRO DESIGN PASS 1 — HEADER END === */
