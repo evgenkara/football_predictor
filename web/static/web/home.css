@@ -2344,3 +2344,404 @@ CSScat >> web/static/web/home.css <<'CSS'
     }
 }
 /* === MICRO DESIGN PASS 1 — HOME END === */
+
+/* === MICRO DESIGN PASS 3 — HOME MOBILE START === */
+/*
+ * Final mobile home density.
+ * Overrides accumulated legacy mobile passes.
+ */
+
+@media (max-width: 760px) {
+
+    .ms-home {
+        width: 100%;
+
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+
+    /* DATE STRIP */
+
+    .date-strip {
+        gap: 2px;
+
+        padding: 3px;
+
+        overflow-x: auto;
+
+        border-radius: 11px;
+
+        scrollbar-width: none;
+    }
+
+    .date-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .date-strip-item {
+        min-width: 48px;
+        min-height: 44px;
+
+        gap: 2px;
+
+        padding:
+            4px
+            6px;
+
+        border-radius: 8px;
+
+        font-size: 10.5px;
+    }
+
+    .date-strip-item small {
+        font-size: 9px;
+    }
+
+
+    /* TOOLBAR */
+
+    .home-toolbar {
+        gap: 8px;
+
+        margin:
+            9px
+            0
+            10px;
+    }
+
+    .match-counts {
+        display: none;
+    }
+
+    .league-filter {
+        width: 100%;
+    }
+
+    .league-filter summary {
+        min-height: 40px;
+
+        padding-inline: 10px;
+
+        border-radius: 10px;
+
+        font-size: 11px;
+    }
+
+    .league-filter-menu {
+        border-radius: 12px;
+    }
+
+    .league-filter-menu a {
+        min-height: 38px;
+
+        font-size: 10.5px;
+    }
+
+
+    /* LEAGUES */
+
+    .league-stack {
+        gap: 8px;
+    }
+
+    .league-card {
+        border-radius: 13px;
+    }
+
+    .league-header {
+        min-height: 52px;
+
+        gap: 9px;
+
+        padding:
+            8px
+            10px;
+    }
+
+    .league-logo-shell {
+        width: 31px;
+        height: 31px;
+
+        padding: 4px;
+
+        border-radius: 8px;
+    }
+
+    .league-copy {
+        min-width: 0;
+    }
+
+    .league-copy strong {
+        max-width: 100%;
+
+        overflow: hidden;
+
+        font-size: 11.5px;
+        line-height: 1.15;
+
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .league-copy small {
+        margin-top: 3px;
+
+        font-size: 9.5px;
+    }
+
+    .favorite-league-label {
+        display: none;
+    }
+
+    .league-meta {
+        gap: 7px;
+    }
+
+    .league-live {
+        font-size: 9px;
+    }
+
+    .league-match-count {
+        width: 23px;
+        height: 23px;
+
+        font-size: 9px;
+    }
+
+
+    /* MATCH ROW */
+
+    .match-row {
+        grid-template-columns:
+            40px
+            minmax(0, 1fr)
+            56px
+            minmax(0, 1fr) !important;
+
+        gap: 5px !important;
+
+        min-height: 58px !important;
+
+        padding:
+            7px
+            8px !important;
+    }
+
+    .match-open {
+        display: none;
+    }
+
+    .match-clock {
+        min-width: 0;
+    }
+
+    .match-clock strong {
+        font-size: 10.5px !important;
+        line-height: 1.05;
+    }
+
+    .match-clock small,
+    .match-disrupted {
+        font-size: 8.5px !important;
+        line-height: 1.1;
+    }
+
+    .match-live i {
+        width: 4px;
+        height: 4px;
+
+        margin-right: 3px;
+
+        box-shadow: none;
+    }
+
+    .match-side {
+        min-width: 0;
+
+        gap: 5px !important;
+    }
+
+    .team-logo-shell {
+        width: 23px !important;
+        height: 23px !important;
+
+        flex:
+            0 0 23px;
+
+        padding: 2px;
+
+        border-radius: 6px;
+    }
+
+    .team-name {
+        min-width: 0;
+
+        overflow: hidden;
+
+        font-size: 11px !important;
+        line-height: 1.15;
+
+        font-weight: 620 !important;
+
+        letter-spacing: -.015em;
+
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .team-favorite {
+        display: none;
+    }
+
+    .match-center {
+        min-width: 0;
+
+        gap: 3px;
+    }
+
+    .score-chip,
+    .prediction-chip {
+        min-width: 50px !important;
+        min-height: 29px !important;
+
+        gap: 3px;
+
+        padding:
+            0
+            5px !important;
+
+        border-radius: 8px !important;
+    }
+
+    .score-chip {
+        font-size: 12px !important;
+    }
+
+    .prediction-chip,
+    .prediction-chip b {
+        font-size: 9px !important;
+    }
+
+    .match-pick-mark,
+    .prediction-outcome {
+        width: 15px;
+        height: 15px;
+
+        flex-basis: 15px;
+
+        font-size: 7px;
+    }
+}
+
+
+@media (max-width: 430px) {
+
+    .date-strip-item {
+        min-width: 45px;
+
+        padding-inline: 5px;
+    }
+
+    .league-header {
+        padding-inline: 8px;
+    }
+
+    .league-copy strong {
+        font-size: 11px;
+    }
+
+    .match-row {
+        grid-template-columns:
+            37px
+            minmax(0, 1fr)
+            52px
+            minmax(0, 1fr) !important;
+
+        gap: 4px !important;
+
+        min-height: 57px !important;
+
+        padding-inline:
+            7px !important;
+    }
+
+    .match-clock strong {
+        font-size: 10px !important;
+    }
+
+    .team-logo-shell {
+        width: 21px !important;
+        height: 21px !important;
+
+        flex-basis: 21px;
+    }
+
+    .team-name {
+        font-size: 10.5px !important;
+    }
+
+    .score-chip,
+    .prediction-chip {
+        min-width: 47px !important;
+
+        padding-inline:
+            4px !important;
+    }
+
+    .prediction-chip,
+    .prediction-chip b {
+        font-size: 8.5px !important;
+    }
+
+    .match-pick-mark {
+        display: none;
+    }
+}
+
+
+@media (max-width: 360px) {
+
+    .match-row {
+        grid-template-columns:
+            35px
+            minmax(0, 1fr)
+            48px
+            minmax(0, 1fr) !important;
+
+        gap: 3px !important;
+
+        padding-inline:
+            6px !important;
+    }
+
+    .match-clock strong {
+        font-size: 9.5px !important;
+    }
+
+    .team-logo-shell {
+        width: 20px !important;
+        height: 20px !important;
+
+        flex-basis: 20px;
+    }
+
+    .team-name {
+        font-size: 10px !important;
+    }
+
+    .score-chip,
+    .prediction-chip {
+        min-width: 44px !important;
+    }
+
+    .score-chip {
+        font-size: 11px !important;
+    }
+
+    .prediction-chip,
+    .prediction-chip b {
+        font-size: 8.5px !important;
+    }
+}
+/* === MICRO DESIGN PASS 3 — HOME MOBILE END === */

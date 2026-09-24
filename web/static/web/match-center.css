@@ -2689,3 +2689,983 @@ header {
     }
 }
 /* === MICRO DESIGN PASS 2 — MATCH DESKTOP END === */
+
+/* === MICRO DESIGN PASS 3 — MATCH MOBILE START === */
+/*
+ * Final mobile Match Center surface.
+ *
+ * Desktop starts at 761px and is untouched.
+ * Reference card markup/CSS remains unchanged;
+ * this block only adapts it under 760px.
+ */
+
+@media (max-width: 760px) {
+
+    .mc2-page {
+        padding-top: 0;
+
+        padding-bottom:
+            calc(
+                12px
+                + env(safe-area-inset-bottom)
+            );
+    }
+
+    .mc2-back {
+        margin-bottom: 7px;
+
+        font-size: 11px;
+    }
+
+
+    /* ------------------------------------------------------
+       HERO
+       ------------------------------------------------------ */
+
+    .mc2-hero {
+        border-radius: 15px;
+    }
+
+    .mc2-competition {
+        min-height: 55px;
+
+        padding:
+            9px
+            12px;
+    }
+
+    .mc2-competition-name {
+        gap: 8px;
+    }
+
+    .mc2-competition-mark {
+        width: 31px;
+        height: 31px;
+
+        flex-basis: 31px;
+
+        border-radius: 8px;
+    }
+
+    .mc2-competition-mark img {
+        width: 20px;
+        height: 20px;
+    }
+
+    .mc2-competition-name strong {
+        font-size: 11.5px;
+    }
+
+    .mc2-competition-name small {
+        margin-top: 2px;
+
+        font-size: 9px;
+    }
+
+    .mc2-venue {
+        display: none;
+    }
+
+    .mc2-scoreboard {
+        grid-template-columns:
+            minmax(0, 1fr)
+            94px
+            minmax(0, 1fr);
+
+        gap: 8px;
+
+        min-height: 166px;
+
+        padding:
+            19px
+            8px
+            18px;
+    }
+
+    .mc2-team-logo {
+        width: 56px;
+        height: 56px;
+
+        border-radius: 16px;
+
+        font-size: 20px;
+
+        box-shadow:
+            inset 0 1px
+            rgba(255, 255, 255, .035),
+            0 9px 20px
+            rgba(0, 0, 0, .14);
+    }
+
+    .mc2-team-logo img {
+        width: 44px;
+        height: 44px;
+    }
+
+    .mc2-team-name {
+        display: -webkit-box;
+
+        max-width: 100%;
+
+        margin-top: 9px;
+
+        overflow: hidden;
+
+        font-size: 12.5px;
+        line-height: 1.15;
+
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+
+        overflow-wrap: normal;
+    }
+
+    .mc2-favorite {
+        margin-top: 4px;
+
+        font-size: 10px;
+    }
+
+    .mc2-score {
+        gap: 6px;
+
+        font-size: 34px;
+    }
+
+    .mc2-kickoff {
+        min-width: 0;
+    }
+
+    .mc2-kickoff > strong {
+        font-size: 28px;
+    }
+
+    .mc2-kickoff-pills {
+        gap: 4px;
+
+        margin-top: 7px;
+    }
+
+    .mc2-kickoff-pill {
+        min-height: 21px;
+
+        padding:
+            0
+            6px;
+
+        font-size: 9px !important;
+    }
+
+    .mc2-status {
+        max-width: 94px;
+
+        min-height: 24px;
+
+        margin-top: 8px;
+
+        padding:
+            0
+            7px;
+
+        font-size: 9px;
+
+        white-space: nowrap;
+    }
+
+    .mc2-updated {
+        margin:
+            -8px
+            0
+            9px;
+
+        font-size: 9px;
+    }
+
+
+    /* ------------------------------------------------------
+       REFERENCE PREDICTION CARD — MOBILE ADAPTATION ONLY
+       ------------------------------------------------------ */
+
+    .mc2-intelligence-reference {
+        border-radius:
+            16px !important;
+    }
+
+    .mc2-intelligence-reference-grid {
+        grid-template-columns:
+            1fr !important;
+
+        gap: 10px !important;
+
+        padding:
+            15px
+            13px
+            14px
+            16px !important;
+    }
+
+    .mc2-intelligence-reference-head {
+        text-align: left;
+    }
+
+    .mc2-reference-kicker {
+        margin-bottom: 5px;
+
+        font-size: 9px;
+    }
+
+    .mc2-intelligence-reference-head h2 {
+        font-size:
+            21px !important;
+
+        line-height:
+            1.04 !important;
+    }
+
+    .mc2-reference-subtitle {
+        margin-top:
+            5px !important;
+
+        font-size:
+            10.5px !important;
+    }
+
+    .mc2-reference-choice {
+        min-height:
+            88px !important;
+
+        padding:
+            12px
+            14px !important;
+
+        border-radius:
+            15px !important;
+    }
+
+    .mc2-reference-choice-label {
+        margin-bottom: 5px;
+
+        font-size: 9px;
+    }
+
+    .mc2-reference-choice-main {
+        gap: 8px;
+    }
+
+    .mc2-reference-choice-main > strong {
+        font-size:
+            32px !important;
+    }
+
+    .mc2-reference-choice-probability {
+        min-width: 59px;
+        min-height: 34px;
+
+        font-size: 16px;
+    }
+
+    .mc2-reference-choice-description {
+        margin-top: 4px;
+
+        font-size: 10.5px;
+    }
+
+    .mc2-outcome-bar.mc2-reference-alternatives {
+        grid-template-columns:
+            repeat(
+                2,
+                minmax(0, 1fr)
+            ) !important;
+
+        gap:
+            8px !important;
+    }
+
+    .mc2-outcome-bar.mc2-reference-alternatives
+    .mc2-reference-outcome {
+        min-height:
+            72px !important;
+
+        padding:
+            10px
+            11px !important;
+
+        border-radius:
+            12px !important;
+    }
+
+    .mc2-reference-outcome-top strong {
+        font-size:
+            13px !important;
+    }
+
+    .mc2-reference-outcome-top b {
+        font-size:
+            14px !important;
+    }
+
+    .mc2-reference-mini-track {
+        margin:
+            8px
+            0
+            7px !important;
+    }
+
+    .mc2-reference-outcome small {
+        font-size:
+            9.5px !important;
+    }
+
+    .mc2-reference-donut {
+        display:
+            none !important;
+    }
+
+
+    /* ------------------------------------------------------
+       ANALYSIS
+       ------------------------------------------------------ */
+
+    .mc2-analysis-v3 {
+        margin:
+            9px
+            0;
+
+        padding:
+            14px
+            13px;
+
+        border-radius:
+            14px;
+    }
+
+    .mc2-analysis-v3
+    .mc2-analysis-head .mc2-kicker {
+        margin-bottom: 4px;
+
+        font-size: 9px;
+    }
+
+    .mc2-analysis-v3
+    .mc2-analysis-head h2 {
+        font-size: 18px;
+        line-height: 1.18;
+    }
+
+    .mc2-analysis-v3
+    .mc2-analysis-summary {
+        grid-template-columns:
+            21px
+            minmax(0, 1fr);
+
+        gap: 8px;
+
+        margin-top: 10px;
+
+        padding:
+            11px;
+
+        border-radius: 10px;
+    }
+
+    .mc2-analysis-summary-mark {
+        width: 20px;
+        height: 20px;
+
+        font-size: 13px;
+    }
+
+    .mc2-analysis-v3
+    .mc2-analysis-summary p {
+        font-size: 11.5px;
+        line-height: 1.52;
+    }
+
+    .mc2-analysis-editorial {
+        grid-template-columns:
+            1fr;
+
+        gap: 7px;
+
+        margin-top: 7px;
+    }
+
+    .mc2-analysis-editorial-card {
+        padding:
+            11px
+            12px;
+
+        border-radius: 10px;
+    }
+
+    .mc2-analysis-editorial-card
+    header {
+        margin-bottom: 5px;
+    }
+
+    .mc2-analysis-editorial-card h3 {
+        font-size: 11px;
+    }
+
+    .mc2-analysis-editorial-card p {
+        font-size: 10.5px;
+        line-height: 1.52;
+    }
+
+
+    /* ------------------------------------------------------
+       MATCH SECTION NAV
+       ------------------------------------------------------ */
+
+    .mc2-nav {
+        top: 64px;
+
+        gap: 2px;
+
+        margin:
+            9px
+            0;
+
+        padding: 3px;
+
+        border-radius: 11px;
+
+        background:
+            rgba(11, 14, 15, .95);
+
+        box-shadow:
+            0 8px 20px
+            rgba(0, 0, 0, .12);
+    }
+
+    .mc2-nav a {
+        min-height: 37px;
+
+        gap: 5px;
+
+        padding:
+            0
+            11px;
+
+        border-radius: 8px;
+
+        font-size: 10px;
+    }
+
+    .mc2-nav a span {
+        min-width: 18px;
+
+        padding:
+            2px
+            4px;
+
+        font-size: 8.5px;
+    }
+
+
+    /* ------------------------------------------------------
+       CONTENT SECTIONS
+       ------------------------------------------------------ */
+
+    .mc2-content {
+        gap: 9px;
+    }
+
+    .mc2-section {
+        padding:
+            14px
+            12px;
+
+        border-radius: 14px;
+    }
+
+    .mc2-section-head {
+        gap: 10px;
+
+        padding-bottom: 11px;
+    }
+
+    .mc2-section-head p {
+        margin-bottom: 3px;
+
+        font-size: 9px;
+    }
+
+    .mc2-section h2 {
+        font-size: 17px;
+    }
+
+    .mc2-section-head > span {
+        max-width: 46%;
+
+        font-size: 9.5px;
+
+        text-align: right;
+    }
+
+
+    /* EVENTS */
+
+    .mc2-event-sides,
+    .mc2-stats-head {
+        gap: 8px;
+
+        margin:
+            11px
+            0
+            6px;
+
+        font-size: 9px;
+    }
+
+    .mc2-event {
+        grid-template-columns:
+            34px
+            27px
+            minmax(0, 1fr);
+
+        gap: 6px;
+
+        min-height: 50px;
+    }
+
+    .mc2-event-minute {
+        font-size: 11px;
+    }
+
+    .mc2-event-icon {
+        width: 25px;
+        height: 25px;
+
+        border-radius: 7px;
+
+        font-size: 11px;
+    }
+
+    .mc2-event-copy strong {
+        font-size: 10.5px;
+    }
+
+    .mc2-event-copy span {
+        font-size: 9px;
+    }
+
+    .mc2-event-team {
+        display: none;
+    }
+
+
+    /* STATISTICS */
+
+    .mc2-stats {
+        gap: 1px;
+    }
+
+    .mc2-stat {
+        padding:
+            8px
+            0;
+    }
+
+    .mc2-stat > div:first-child {
+        grid-template-columns:
+            46px
+            minmax(0, 1fr)
+            46px;
+
+        gap: 6px;
+    }
+
+    .mc2-stat strong {
+        font-size: 11px;
+    }
+
+    .mc2-stat > div > span {
+        font-size: 10px;
+    }
+
+    .mc2-stat-track {
+        height: 4px;
+
+        margin-top: 6px;
+    }
+
+
+    /* LINEUPS */
+
+    .mc2-lineups {
+        grid-template-columns:
+            1fr;
+
+        gap: 8px;
+
+        padding-top: 10px;
+    }
+
+    .mc2-lineup {
+        padding: 11px;
+
+        border-radius: 11px;
+    }
+
+    .mc2-lineup-head {
+        gap: 8px;
+
+        padding-bottom: 8px;
+    }
+
+    .mc2-lineup-head span,
+    .mc2-lineup h3 {
+        font-size: 9px;
+    }
+
+    .mc2-coach {
+        margin:
+            8px
+            0;
+
+        font-size: 10px;
+    }
+
+    .mc2-player {
+        min-height: 31px;
+    }
+
+    .mc2-player span {
+        font-size: 9.5px;
+    }
+
+    .mc2-player strong {
+        font-size: 10.5px;
+    }
+
+    .mc2-player small {
+        font-size: 9px;
+    }
+
+
+    /* H2H */
+
+    .mc2-h2h-list {
+        padding-top: 7px;
+    }
+
+    .mc2-h2h {
+        grid-template-columns:
+            58px
+            minmax(0, 1fr)
+            48px
+            minmax(0, 1fr);
+
+        gap: 6px;
+
+        min-height: 51px;
+
+        padding:
+            0
+            3px;
+    }
+
+    .mc2-h2h > div time {
+        font-size: 9px;
+    }
+
+    .mc2-h2h > div small {
+        display: none;
+    }
+
+    .mc2-h2h > span {
+        font-size: 10px;
+    }
+
+    .mc2-h2h > strong {
+        padding:
+            5px
+            6px;
+
+        border-radius: 7px;
+
+        font-size: 10.5px;
+    }
+
+
+    /* STANDINGS */
+
+    .mc2-table-wrap {
+        margin-top: 7px;
+
+        -webkit-overflow-scrolling:
+            touch;
+    }
+
+    .mc2-table .secondary {
+        display: none;
+    }
+
+    .mc2-table .team {
+        width: 58%;
+    }
+
+    .mc2-table th,
+    .mc2-table td {
+        height: 38px;
+
+        padding:
+            0
+            4px;
+
+        font-size: 9.5px;
+    }
+
+    .mc2-table th {
+        height: 30px;
+
+        font-size: 8.5px;
+    }
+
+    .mc2-table td.team {
+        gap: 6px;
+    }
+
+    .mc2-table td.team strong {
+        font-size: 10px;
+    }
+
+    .mc2-table-logo {
+        width: 20px;
+        height: 20px;
+
+        flex-basis: 20px;
+
+        border-radius: 5px;
+    }
+
+    .mc2-table-logo img {
+        width: 16px;
+        height: 16px;
+    }
+
+
+    /* EMPTY */
+
+    .mc2-empty {
+        min-height: 68px;
+
+        padding:
+            12px
+            10px;
+    }
+
+    .mc2-empty strong {
+        font-size: 11px;
+    }
+
+    .mc2-empty span {
+        margin-top: 3px;
+
+        font-size: 10px;
+        line-height: 1.4;
+    }
+
+    .mc2-mini-empty {
+        font-size: 10px;
+    }
+}
+
+
+@media (max-width: 430px) {
+
+    .mc2-scoreboard {
+        grid-template-columns:
+            minmax(0, 1fr)
+            86px
+            minmax(0, 1fr);
+
+        gap: 5px;
+
+        min-height: 158px;
+
+        padding:
+            17px
+            5px
+            16px;
+    }
+
+    .mc2-team-logo {
+        width: 52px;
+        height: 52px;
+
+        border-radius: 15px;
+    }
+
+    .mc2-team-logo img {
+        width: 41px;
+        height: 41px;
+    }
+
+    .mc2-team-name {
+        font-size: 12px;
+    }
+
+    .mc2-kickoff > strong {
+        font-size: 26px;
+    }
+
+    .mc2-kickoff-pills {
+        flex-direction: column;
+
+        align-items: center;
+    }
+
+    .mc2-kickoff-pill {
+        font-size: 8.5px !important;
+    }
+
+    .mc2-intelligence-reference-grid {
+        padding:
+            14px
+            12px
+            13px
+            15px !important;
+    }
+
+    .mc2-intelligence-reference-head h2 {
+        font-size:
+            20px !important;
+    }
+
+    .mc2-reference-choice {
+        min-height:
+            84px !important;
+    }
+
+    .mc2-reference-choice-main > strong {
+        font-size:
+            30px !important;
+    }
+
+    /*
+     * Keep alternatives side-by-side even at 390/430.
+     * It preserves the compact analytical composition.
+     */
+    .mc2-outcome-bar.mc2-reference-alternatives {
+        grid-template-columns:
+            repeat(
+                2,
+                minmax(0, 1fr)
+            ) !important;
+
+        gap:
+            6px !important;
+    }
+
+    .mc2-outcome-bar.mc2-reference-alternatives
+    .mc2-reference-outcome {
+        min-height:
+            68px !important;
+
+        padding:
+            9px
+            9px !important;
+    }
+
+    .mc2-reference-outcome small {
+        font-size:
+            9px !important;
+    }
+
+    .mc2-analysis-v3 {
+        padding:
+            13px
+            11px;
+    }
+
+    .mc2-section {
+        padding:
+            13px
+            10px;
+    }
+
+    .mc2-nav a {
+        min-height: 36px;
+
+        padding-inline: 10px;
+    }
+
+    .mc2-h2h {
+        grid-template-columns:
+            54px
+            minmax(0, 1fr)
+            45px
+            minmax(0, 1fr);
+
+        gap: 5px;
+    }
+}
+
+
+@media (max-width: 360px) {
+
+    .mc2-scoreboard {
+        grid-template-columns:
+            minmax(0, 1fr)
+            80px
+            minmax(0, 1fr);
+
+        gap: 4px;
+    }
+
+    .mc2-team-logo {
+        width: 49px;
+        height: 49px;
+    }
+
+    .mc2-team-logo img {
+        width: 38px;
+        height: 38px;
+    }
+
+    .mc2-team-name {
+        font-size: 11.5px;
+    }
+
+    .mc2-kickoff > strong {
+        font-size: 24px;
+    }
+
+    .mc2-reference-choice-main > strong {
+        font-size:
+            28px !important;
+    }
+
+    .mc2-reference-choice-probability {
+        min-width: 54px;
+        min-height: 32px;
+
+        font-size: 15px;
+    }
+
+    .mc2-outcome-bar.mc2-reference-alternatives
+    .mc2-reference-outcome {
+        padding:
+            8px
+            7px !important;
+    }
+
+    .mc2-reference-outcome-top strong {
+        font-size:
+            12px !important;
+    }
+
+    .mc2-reference-outcome-top b {
+        font-size:
+            13px !important;
+    }
+
+    .mc2-nav a {
+        padding-inline: 9px;
+
+        font-size: 9.5px;
+    }
+}
+/* === MICRO DESIGN PASS 3 — MATCH MOBILE END === */

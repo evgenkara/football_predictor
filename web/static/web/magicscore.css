@@ -9438,3 +9438,349 @@ tr.is-match-team:hover td {
 }
 
 /* === DESIGN REFERENCE FOOTER CLEANUP END === */
+
+/* === MICRO DESIGN PASS 3 — GLOBAL MOBILE START === */
+/*
+ * Magicscore Design Reference v1
+ * Mobile authoritative layer.
+ *
+ * Target:
+ * 360 / 390 / 430 px first-class layouts.
+ *
+ * Desktop is intentionally untouched.
+ */
+
+@media (max-width: 760px) {
+
+    html {
+        scroll-padding-top: 66px;
+    }
+
+    body {
+        overflow-x: hidden;
+    }
+
+    .shell {
+        width: 100%;
+        max-width: none;
+
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+
+    /* ------------------------------------------------------
+       MOBILE BOTTOM NAV
+       ------------------------------------------------------ */
+
+    .mobile-nav {
+        position: fixed;
+
+        left: 0;
+        right: 0;
+        bottom: 0;
+
+        z-index: 1000;
+
+        display: grid !important;
+
+        grid-template-columns:
+            repeat(5, minmax(0, 1fr));
+
+        align-items: start;
+
+        height:
+            calc(
+                62px
+                + env(safe-area-inset-bottom)
+            );
+
+        padding:
+            5px
+            6px
+            calc(
+                5px
+                + env(safe-area-inset-bottom)
+            );
+
+        border-top:
+            1px solid
+            rgba(255, 255, 255, .075);
+
+        background:
+            linear-gradient(
+                180deg,
+                rgba(12, 15, 16, .94),
+                rgba(7, 9, 10, .985)
+            );
+
+        box-shadow:
+            0 -12px 34px
+            rgba(0, 0, 0, .28);
+
+        backdrop-filter:
+            blur(18px);
+
+        -webkit-backdrop-filter:
+            blur(18px);
+    }
+
+    .mobile-nav-item {
+        position: relative;
+
+        min-width: 0;
+        height: 52px;
+
+        display: flex;
+        flex-direction: column;
+
+        align-items: center;
+        justify-content: center;
+
+        gap: 3px;
+
+        padding: 4px 2px;
+
+        border-radius: 10px;
+
+        color:
+            rgba(194, 202, 207, .60);
+
+        font-size: 9px;
+        line-height: 1.05;
+
+        font-weight: 650;
+
+        letter-spacing: -.01em;
+
+        text-decoration: none;
+
+        transition:
+            color .14s ease,
+            background .14s ease;
+    }
+
+    .mobile-nav-item.active {
+        color: #c8ff30;
+
+        background:
+            linear-gradient(
+                180deg,
+                rgba(200, 255, 48, .07),
+                rgba(200, 255, 48, .025)
+            );
+    }
+
+    .mobile-nav-item.active::before {
+        content: "";
+
+        position: absolute;
+
+        top: 0;
+        left: 50%;
+
+        width: 22px;
+        height: 2px;
+
+        border-radius: 999px;
+
+        background: #c8ff30;
+
+        box-shadow:
+            0 0 10px
+            rgba(200, 255, 48, .26);
+
+        transform:
+            translateX(-50%);
+    }
+
+    .mobile-nav-icon {
+        display: block;
+
+        font-size: 17px;
+        line-height: 1;
+    }
+
+
+    /* ------------------------------------------------------
+       SHARED FOOTER
+       ------------------------------------------------------ */
+
+    .site-footer {
+        width: 100% !important;
+
+        margin:
+            32px
+            0
+            calc(
+                68px
+                + env(safe-area-inset-bottom)
+            ) !important;
+
+        padding:
+            0
+            10px
+            14px !important;
+
+        background:
+            transparent !important;
+    }
+
+    .site-footer-shell {
+        max-width: none;
+
+        border-radius: 16px !important;
+
+        box-shadow:
+            0 12px 30px
+            rgba(0, 0, 0, .20),
+            inset 0 1px 0
+            rgba(255, 255, 255, .025);
+    }
+
+    .site-footer-main {
+        grid-template-columns:
+            1fr !important;
+
+        gap: 18px !important;
+
+        padding:
+            18px
+            16px
+            14px !important;
+    }
+
+    .site-footer-brand {
+        gap: 9px;
+    }
+
+    .site-footer-wordmark {
+        gap: 9px;
+    }
+
+    .site-footer-mark {
+        width: 30px;
+        height: 30px;
+
+        border-radius: 8px;
+    }
+
+    .site-footer-wordmark strong {
+        font-size: 14px;
+    }
+
+    .site-footer-copy,
+    .site-footer-note {
+        max-width: none !important;
+
+        font-size: 10.5px;
+        line-height: 1.5;
+    }
+
+    .site-footer-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr)) !important;
+
+        gap:
+            17px
+            18px !important;
+    }
+
+    .site-footer-column--legal {
+        grid-column:
+            1 / -1;
+    }
+
+    .site-footer-column small {
+        font-size: 9px;
+
+        letter-spacing: .08em;
+    }
+
+    .site-footer-column a,
+    .site-footer-column span {
+        font-size: 10.5px;
+        line-height: 1.4;
+    }
+
+    .site-footer-bottom {
+        flex-direction: column !important;
+
+        align-items: flex-start !important;
+
+        gap: 8px !important;
+
+        padding:
+            13px
+            16px
+            16px !important;
+
+        font-size: 9.5px;
+        line-height: 1.45;
+    }
+
+    .site-footer-legal {
+        display: flex;
+
+        flex-wrap: wrap;
+
+        gap:
+            7px
+            14px;
+    }
+
+    .site-footer-disclaimer {
+        text-align: left !important;
+
+        font-size: 9.5px;
+        line-height: 1.45;
+    }
+}
+
+
+@media (max-width: 430px) {
+
+    .shell {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .mobile-nav {
+        padding-left: 3px;
+        padding-right: 3px;
+    }
+
+    .mobile-nav-item {
+        font-size: 8.5px;
+    }
+
+    .mobile-nav-icon {
+        font-size: 16px;
+    }
+
+    .site-footer {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+
+    .site-footer-main {
+        padding:
+            17px
+            14px
+            13px !important;
+    }
+
+    .site-footer-grid {
+        gap:
+            15px
+            14px !important;
+    }
+
+    .site-footer-bottom {
+        padding:
+            12px
+            14px
+            15px !important;
+    }
+}
+/* === MICRO DESIGN PASS 3 — GLOBAL MOBILE END === */

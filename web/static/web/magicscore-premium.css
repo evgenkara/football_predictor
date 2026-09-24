@@ -5666,3 +5666,170 @@ body.global-search-open {
     }
 }
 /* === MICRO DESIGN PASS 1 — HEADER END === */
+
+/* === MICRO DESIGN PASS 3 — MOBILE HEADER START === */
+/*
+ * Final mobile header layer.
+ * Desktop Micro Design Pass 1 remains untouched.
+ */
+
+@media (max-width: 760px) {
+
+    .site-header {
+        border-bottom-color:
+            rgba(255, 255, 255, .065);
+
+        background:
+            rgba(8, 11, 12, .92);
+
+        box-shadow:
+            0 8px 26px
+            rgba(0, 0, 0, .16);
+
+        backdrop-filter:
+            blur(18px);
+
+        -webkit-backdrop-filter:
+            blur(18px);
+    }
+
+    .site-header-inner {
+        min-height: 58px !important;
+        height: 58px !important;
+
+        gap: 8px !important;
+
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    .desktop-nav {
+        display: none !important;
+    }
+
+    .brand-logo-link {
+        min-width: 0 !important;
+        max-width: 172px;
+
+        flex:
+            1 1 auto;
+    }
+
+    .brand-logo-link::before {
+        display: none !important;
+    }
+
+    .brand-logo {
+        width: auto !important;
+        height: 34px !important;
+
+        max-width: 155px !important;
+
+        object-fit: contain;
+    }
+
+    .global-search-trigger {
+        width: 36px;
+        height: 36px;
+
+        flex:
+            0 0 36px;
+
+        justify-content: center;
+
+        margin-left: auto;
+
+        padding: 0;
+
+        border-radius: 10px;
+    }
+
+    .global-search-trigger-text {
+        display: none;
+    }
+
+    .global-search-trigger-icon {
+        font-size: 15px;
+    }
+
+    .language-switcher {
+        margin-left: 0 !important;
+    }
+
+    .language-switcher-summary,
+    .language-switcher-v2
+    .language-switcher-summary {
+        width: 36px !important;
+        height: 36px !important;
+
+        border-radius: 10px !important;
+    }
+
+    .language-current-flag,
+    .language-flag-option span {
+        font-size: 19px !important;
+    }
+
+    .language-switcher-menu {
+        min-width: 48px !important;
+
+        padding: 4px !important;
+
+        border-radius: 12px !important;
+    }
+
+    .language-flag-option {
+        width: 38px !important;
+        height: 38px !important;
+    }
+
+    .account-state {
+        min-height: 34px;
+
+        margin-left: 0;
+
+        padding-inline: 5px;
+    }
+
+    .account-state-label {
+        display: none;
+    }
+
+    .global-search-overlay {
+        padding-top: 72px;
+    }
+}
+
+
+@media (max-width: 430px) {
+
+    .site-header-inner {
+        gap: 6px !important;
+
+        padding-left: 9px !important;
+        padding-right: 9px !important;
+    }
+
+    .brand-logo-link {
+        max-width: 150px;
+    }
+
+    .brand-logo {
+        height: 32px !important;
+
+        max-width: 142px !important;
+    }
+
+    .global-search-trigger,
+    .language-switcher-summary,
+    .language-switcher-v2
+    .language-switcher-summary {
+        width: 34px !important;
+        height: 34px !important;
+    }
+
+    .global-search-trigger {
+        flex-basis: 34px;
+    }
+}
+/* === MICRO DESIGN PASS 3 — MOBILE HEADER END === */
