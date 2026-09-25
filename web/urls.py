@@ -39,6 +39,11 @@ urlpatterns = [
         name="tiktok-oauth-callback",
     ),
     path(
+        "tiktok/account/callback/",
+        tiktok_oauth_callback,
+        name="tiktok-account-callback",
+    ),
+    path(
         "privacy/",
         privacy_policy,
         name="privacy-policy",
