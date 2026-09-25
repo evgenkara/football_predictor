@@ -101,9 +101,21 @@ MARKET_INVENTORY_PATH = Path(
 )
 
 PINNED_SOURCE_PATHS = {
+    "m16d_shadow_source": Path(
+        "predictions/services/model_arena/"
+        "m16d_shadow.py"
+    ),
     "m16d_source": Path(
         "predictions/services/model_arena/"
         "goal_distribution_m16d.py"
+    ),
+    "arena_interfaces_source": Path(
+        "predictions/services/model_arena/"
+        "interfaces.py"
+    ),
+    "totals_m14_source": Path(
+        "predictions/services/model_arena/"
+        "totals_m14.py"
     ),
     "market_normalizer_source": Path(
         "predictions/services/model_arena/"
