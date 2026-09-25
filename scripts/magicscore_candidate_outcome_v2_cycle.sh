@@ -66,6 +66,15 @@ then
 fi
 
 echo
+echo "===== M16G 1X2 FRAGILITY SHADOW SCORE ====="
+
+if ! "${PYTHON}" manage.py \
+    collect_magicscore_m16g_shadow
+then
+    echo "WARNING: M16G prospective collect failed; continuing shared shadow cycle." >&2
+fi
+
+echo
 echo "===== M15 DOUBLE CHANCE SHADOW SCORE ====="
 
 "${PYTHON}" manage.py \
@@ -111,6 +120,15 @@ then
 fi
 
 echo
+echo "===== M16G 1X2 FRAGILITY SHADOW SETTLE ====="
+
+if ! "${PYTHON}" manage.py \
+    settle_magicscore_m16g_shadow
+then
+    echo "WARNING: M16G prospective settle failed; continuing shared shadow cycle." >&2
+fi
+
+echo
 echo "===== M15 DOUBLE CHANCE SHADOW SETTLE ====="
 
 "${PYTHON}" manage.py \
@@ -153,6 +171,15 @@ if ! "${PYTHON}" manage.py \
     report_magicscore_m16d_shadow
 then
     echo "WARNING: M16D prospective report failed; continuing shared shadow cycle." >&2
+fi
+
+echo
+echo "===== M16G 1X2 FRAGILITY SHADOW REPORT ====="
+
+if ! "${PYTHON}" manage.py \
+    report_magicscore_m16g_shadow
+then
+    echo "WARNING: M16G prospective report failed; continuing shared shadow cycle." >&2
 fi
 
 echo
