@@ -51,6 +51,21 @@ echo "===== M13U BTTS SHADOW SCORE ====="
     collect_magicscore_btts_m13_shadow
 
 echo
+echo "===== M14 O/U 2.5 SHADOW SCORE ====="
+
+"${PYTHON}" manage.py \
+    collect_magicscore_m14_25_shadow
+
+echo
+echo "===== M16D GOAL DISTRIBUTION SHADOW SCORE ====="
+
+if ! "${PYTHON}" manage.py \
+    collect_magicscore_m16d_shadow
+then
+    echo "WARNING: M16D prospective collect failed; continuing shared shadow cycle." >&2
+fi
+
+echo
 echo "===== M15 DOUBLE CHANCE SHADOW SCORE ====="
 
 "${PYTHON}" manage.py \
@@ -79,6 +94,21 @@ echo "===== M13U BTTS SHADOW SETTLE ====="
 
 "${PYTHON}" manage.py \
     settle_magicscore_btts_m13_shadow
+
+echo
+echo "===== M14 O/U 2.5 SHADOW SETTLE ====="
+
+"${PYTHON}" manage.py \
+    settle_magicscore_m14_25_shadow
+
+echo
+echo "===== M16D GOAL DISTRIBUTION SHADOW SETTLE ====="
+
+if ! "${PYTHON}" manage.py \
+    settle_magicscore_m16d_shadow
+then
+    echo "WARNING: M16D prospective settle failed; continuing shared shadow cycle." >&2
+fi
 
 echo
 echo "===== M15 DOUBLE CHANCE SHADOW SETTLE ====="
@@ -115,6 +145,15 @@ echo "===== M15 DOUBLE CHANCE SHADOW REPORT ====="
 
 "${PYTHON}" manage.py \
     report_magicscore_m15_shadow
+
+echo
+echo "===== M16D GOAL DISTRIBUTION SHADOW REPORT ====="
+
+if ! "${PYTHON}" manage.py \
+    report_magicscore_m16d_shadow
+then
+    echo "WARNING: M16D prospective report failed; continuing shared shadow cycle." >&2
+fi
 
 echo
 echo "===== CROSS-MARKET DAILY PORTFOLIO REPORT ====="
