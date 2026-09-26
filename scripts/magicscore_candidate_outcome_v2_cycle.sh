@@ -259,3 +259,30 @@ if ! "${PYTHON}" manage.py \
 then
     echo "WARNING: M17C prospective report failed; continuing shared shadow cycle." >&2
 fi
+
+echo
+echo "===== M17D GOAL MARKET ROUTER SHADOW COLLECT ====="
+
+if ! "${PYTHON}" manage.py \
+    collect_magicscore_m17d_shadow
+then
+    echo "WARNING: M17D prospective collect failed; continuing shared shadow cycle." >&2
+fi
+
+echo
+echo "===== M17D GOAL MARKET ROUTER SHADOW SETTLE ====="
+
+if ! "${PYTHON}" manage.py \
+    settle_magicscore_m17d_shadow
+then
+    echo "WARNING: M17D prospective settle failed; continuing shared shadow cycle." >&2
+fi
+
+echo
+echo "===== M17D GOAL MARKET ROUTER SHADOW REPORT ====="
+
+if ! "${PYTHON}" manage.py \
+    report_magicscore_m17d_shadow
+then
+    echo "WARNING: M17D prospective report failed; continuing shared shadow cycle." >&2
+fi
