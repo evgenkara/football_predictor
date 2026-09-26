@@ -204,3 +204,29 @@ echo
 echo "===== COMPLETE ====="
 
 date --iso-8601=seconds
+echo
+echo "===== M16L TEMPORAL MOVEMENT SHADOW COLLECT ====="
+
+if ! "${PYTHON}" manage.py \
+    collect_magicscore_m16l_shadow
+then
+    echo "WARNING: M16L prospective collect failed; continuing shared shadow cycle." >&2
+fi
+
+echo
+echo "===== M16L TEMPORAL MOVEMENT SHADOW SETTLE ====="
+
+if ! "${PYTHON}" manage.py \
+    settle_magicscore_m16l_shadow
+then
+    echo "WARNING: M16L prospective settle failed; continuing shared shadow cycle." >&2
+fi
+
+echo
+echo "===== M16L TEMPORAL MOVEMENT SHADOW REPORT ====="
+
+if ! "${PYTHON}" manage.py \
+    report_magicscore_m16l_shadow
+then
+    echo "WARNING: M16L prospective report failed; continuing shared shadow cycle." >&2
+fi
