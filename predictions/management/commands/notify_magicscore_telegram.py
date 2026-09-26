@@ -31,6 +31,12 @@ from predictions.services.telegram_access import (
 )
 from predictions.services.telegram_analytics import mark_subscriber_reachable, mark_subscriber_unreachable
 from predictions.services.telegram_delivery_policy import TELEGRAM_QUALIFIED_FEED_STARTED_AT
+from predictions.services.telegram_selector_observation import (
+    observe_selection_safe,
+    observe_send_attempt_safe,
+    observe_send_failed_safe,
+    observe_sent_safe,
+)
 
 
 MODEL_VERSION = "magicscore_1x2_v0.9.1"
@@ -764,6 +770,26 @@ class Command(BaseCommand):
                     f"remaining={remaining}"
                 )
 
+            if not dry_run:
+                observe_selection_safe(
+                    subscriber=subscriber,
+                    plan=plan,
+                    eligible=eligible,
+                    selected=selected,
+                    now=now,
+                    daily_limit=daily_limit,
+                    already_sent=(
+                        already_sent
+                        if daily_limit is not None
+                        else None
+                    ),
+                    remaining=(
+                        remaining
+                        if daily_limit is not None
+                        else None
+                    ),
+                )
+
             show_high_confidence = (
                 has_entitlement(
                     subscriber,
@@ -852,6 +878,13 @@ class Command(BaseCommand):
 
             for message, deliveries in chunks:
 
+                if not subscriber.is_admin:
+                    observe_send_attempt_safe(
+                        deliveries=deliveries,
+                        plan=plan,
+                        odds_by_delivery=delivery_odds,
+                    )
+
                 try:
                     telegram_message = send_message(
                         bot,
@@ -862,8 +895,31 @@ class Command(BaseCommand):
                             campaign=("admin_prediction" if subscriber.is_admin else "prediction"),
                         ),
                     )
-                except TelegramUnreachableError:
+                except TelegramUnreachableError as exc:
+                    if not subscriber.is_admin:
+                        observe_send_failed_safe(
+                            deliveries=deliveries,
+                            plan=plan,
+                            odds_by_delivery=delivery_odds,
+                            failure_class=(
+                                type(exc).__name__
+                            ),
+                        )
+
                     mark_subscriber_unreachable(subscriber)
+                    raise
+
+                except Exception as exc:
+                    if not subscriber.is_admin:
+                        observe_send_failed_safe(
+                            deliveries=deliveries,
+                            plan=plan,
+                            odds_by_delivery=delivery_odds,
+                            failure_class=(
+                                type(exc).__name__
+                            ),
+                        )
+
                     raise
 
                 message_id = telegram_message.get(
@@ -871,6 +927,16 @@ class Command(BaseCommand):
                 )
 
                 if type(message_id) is not int:
+                    if not subscriber.is_admin:
+                        observe_send_failed_safe(
+                            deliveries=deliveries,
+                            plan=plan,
+                            odds_by_delivery=delivery_odds,
+                            failure_class=(
+                                "InvalidTelegramResponse"
+                            ),
+                        )
+
                     raise RuntimeError(
                         "Telegram sendMessage returned "
                         "no message_id"
@@ -890,15 +956,47 @@ class Command(BaseCommand):
                         access = None
 
                 for delivery in deliveries:
-                    MagicscoreTelegramDelivery.objects.filter(
-                        pk=delivery.pk, prediction_sent_at__isnull=True,
-                    ).update(
-                        prediction_sent_at=sent_at,
-                        prediction_message_id=message_id,
-                        plan_at_send=None if subscriber.is_admin else send_plan,
-                        access_at_send=None if subscriber.is_admin else access,
-                        predicted_outcome_odds_at_send=delivery_odds.get(delivery.pk),
+                    updated = (
+                        MagicscoreTelegramDelivery.objects
+                        .filter(
+                            pk=delivery.pk,
+                            prediction_sent_at__isnull=True,
+                        )
+                        .update(
+                            prediction_sent_at=sent_at,
+                            prediction_message_id=message_id,
+                            plan_at_send=(
+                                None
+                                if subscriber.is_admin
+                                else send_plan
+                            ),
+                            access_at_send=(
+                                None
+                                if subscriber.is_admin
+                                else access
+                            ),
+                            predicted_outcome_odds_at_send=(
+                                delivery_odds.get(
+                                    delivery.pk
+                                )
+                            ),
+                        )
                     )
+
+                    if (
+                        updated
+                        and not subscriber.is_admin
+                    ):
+                        observe_sent_safe(
+                            delivery=delivery,
+                            plan=send_plan,
+                            access=access,
+                            odds=delivery_odds.get(
+                                delivery.pk
+                            ),
+                            sent_at=sent_at,
+                            message_id=message_id,
+                        )
 
         # Results are sent only for predictions that this
         # subscriber actually received.
