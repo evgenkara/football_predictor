@@ -1,28 +1,43 @@
 import os
 
 from django.core.management.base import BaseCommand
+from django.db.models import Q
 from django.utils import timezone
 
 from data_collector.notifications.telegram import TelegramNotifier, TelegramUnreachableError
 from predictions.models import (
+    ApiFootballOddsSnapshot,
     MagicscorePredictionSnapshot,
     MagicscoreTelegramDelivery,
-    MagicscoreTelegramPayment,
     MagicscoreTelegramSubscriber,
+    OfficialPick,
 )
-from predictions.services.telegram_analytics import mark_subscriber_reachable, mark_subscriber_unreachable
-from predictions.services.telegram_send_odds import telegram_market
+from predictions.services.official_picks import (
+    extract_match_winner_consensus,
+)
+
+from predictions.services.official_picks_v2 import (
+    SELECTION_VERSION as OFFICIAL_SELECTION_VERSION_V2,
+    select_official_picks as select_official_picks_v2,
+)
+
 from predictions.services.telegram_access import (
     CAP_HIGH_CONFIDENCE,
     CAP_PREDICTIONS_ALL,
     FREE_DAILY_PREDICTION_LIMIT,
+    daily_prediction_limit,
     effective_plan,
     has_entitlement,
 )
+from predictions.services.telegram_analytics import mark_subscriber_reachable, mark_subscriber_unreachable
+from predictions.services.telegram_delivery_policy import TELEGRAM_QUALIFIED_FEED_STARTED_AT
 
 
 MODEL_VERSION = "magicscore_1x2_v0.9.1"
 MAX_MESSAGE_LENGTH = 3500
+
+TELEGRAM_MIN_CONFIDENCE = 0.60
+TELEGRAM_MIN_ODDS = 1.40
 
 PUBLIC_BASE_URL = os.getenv(
     "MAGICSCORE_PUBLIC_BASE_URL",
@@ -42,6 +57,8 @@ TEXTS = {
         "results": "🏁 MAGICSCORE — РЕЗУЛЬТАТИ",
         "prediction": "прогноз",
         "probability": "ймовірність",
+        "odds": "коефіцієнт",
+        "tier": "рівень",
         "correct": "ПРАВИЛЬНО",
         "wrong": "НЕПРАВИЛЬНО",
         "free_footer": (
@@ -55,6 +72,8 @@ TEXTS = {
         "results": "🏁 MAGICSCORE — РЕЗУЛЬТАТЫ",
         "prediction": "прогноз",
         "probability": "вероятность",
+        "odds": "коэффициент",
+        "tier": "уровень",
         "correct": "ВЕРНО",
         "wrong": "НЕВЕРНО",
         "free_footer": (
@@ -68,6 +87,8 @@ TEXTS = {
         "results": "🏁 MAGICSCORE — RESULTS",
         "prediction": "prediction",
         "probability": "probability",
+        "odds": "odds",
+        "tier": "tier",
         "correct": "CORRECT",
         "wrong": "WRONG",
         "free_footer": (
@@ -102,6 +123,8 @@ def send_message(
     if reply_to_message_id is not None:
         payload["reply_parameters"] = {
             "message_id": int(reply_to_message_id),
+            # If the original prediction was deleted, still deliver
+            # the result instead of losing the notification.
             "allow_sending_without_reply": True,
         }
 
@@ -169,25 +192,202 @@ def kickoff_label(snapshot):
     return value.strftime("%d.%m %H:%M")
 
 
-def prediction_line(snapshot, lang, show_high_confidence):
-    text = TEXTS[lang]
-
-    hc = (
-        "🔥 "
-        if show_high_confidence and snapshot.high_confidence
-        else ""
+def prediction_tier(
+    snapshot,
+    show_high_confidence=True,
+):
+    confidence = float(
+        snapshot.confidence
     )
+
+    if confidence >= 0.745:
+        if show_high_confidence:
+            return "HIGH CONFIDENCE"
+        return "PREDICTION"
+
+    if confidence >= 0.65:
+        return "STRONG"
+
+    return "STANDARD"
+
+
+def telegram_market(
+    snapshot,
+    now=None,
+):
+    """
+    Return the latest usable pre-match 1X2 market for a
+    Telegram prediction.
+
+    Missing odds do NOT create a delivery. The snapshot is
+    therefore reconsidered on future notifier runs after
+    Regular/Late Odds collection.
+    """
+    now = now or timezone.now()
+
+    if (
+        str(
+            snapshot.snapshot_label
+            or ""
+        ).upper()
+        != "PROSPECTIVE"
+    ):
+        return None
+
+    if snapshot.kickoff <= now:
+        return None
+
+    if (
+        float(snapshot.confidence)
+        < TELEGRAM_MIN_CONFIDENCE
+    ):
+        return None
+
+    predicted_outcome = (
+        snapshot.predicted_outcome
+    )
+
+    if predicted_outcome not in {
+        "H",
+        "D",
+        "A",
+    }:
+        return None
+
+    odds_snapshots = (
+        ApiFootballOddsSnapshot.objects
+        .filter(
+            match_id=snapshot.match_id,
+            available=True,
+            captured_at__lte=now,
+            captured_at__lt=(
+                snapshot.kickoff
+            ),
+        )
+        .order_by(
+            "-captured_at",
+            "-pk",
+        )
+    )
+
+    # Use the latest USABLE complete 1X2 observation.
+    # If the newest raw snapshot contains no complete Match
+    # Winner market, continue to an earlier usable snapshot.
+    for odds_snapshot in odds_snapshots:
+        consensus = (
+            extract_match_winner_consensus(
+                odds_snapshot
+            )
+        )
+
+        if consensus is None:
+            continue
+
+        odd = consensus[
+            "odds"
+        ].get(
+            predicted_outcome
+        )
+
+        if odd is None:
+            continue
+
+        try:
+            odd = float(odd)
+        except (TypeError, ValueError):
+            continue
+
+        # Once the latest usable market is found, its current
+        # price decides eligibility. Do not fall back to an
+        # older, more favorable price.
+        if odd < TELEGRAM_MIN_ODDS:
+            return None
+
+        return {
+            "odds": odd,
+            "odds_snapshot":
+                odds_snapshot,
+            "bookmaker_count":
+                consensus[
+                    "bookmaker_count"
+                ],
+        }
+
+    return None
+
+
+def prediction_line(
+    snapshot,
+    lang,
+    show_high_confidence,
+    market,
+):
+    text = TEXTS[lang]
 
     outcome = OUTCOME_LABELS.get(
         snapshot.predicted_outcome,
         snapshot.predicted_outcome,
     )
 
+    hc = (
+        "🔥 "
+        if (
+            show_high_confidence
+            and snapshot.high_confidence
+        )
+        else ""
+    )
+
+    tier = prediction_tier(
+        snapshot,
+        show_high_confidence=(
+            show_high_confidence
+        ),
+    )
+
     return (
-        f"{hc}#{snapshot.id} | {kickoff_label(snapshot)}\n"
+        f"{hc}#{snapshot.id} | "
+        f"{kickoff_label(snapshot)}\n"
         f"{snapshot.match}\n"
-        f"{text['prediction']}: {outcome} | "
-        f"{text['probability']}: {snapshot.confidence:.1%}"
+        f"{text['prediction']}: "
+        f"{outcome} | "
+        f"{text['probability']}: "
+        f"{snapshot.confidence:.1%}\n"
+        f"{text['odds']}: "
+        f"{market['odds']:.2f} | "
+        f"{text['tier']}: {tier}"
+    )
+
+
+def admin_prediction_line(snapshot, lang):
+    """
+    Full prospective prediction stream for the control/admin channel.
+
+    Admin deliberately receives every prospective model prediction,
+    not only product-level Official Picks.
+    """
+    outcome = OUTCOME_LABELS.get(
+        snapshot.predicted_outcome,
+        snapshot.predicted_outcome,
+    )
+
+    hc = (
+        "YES"
+        if snapshot.high_confidence
+        else "NO"
+    )
+
+    return (
+        f"🛠 SNAPSHOT #{snapshot.id} | "
+        f"{kickoff_label(snapshot)}\n"
+        f"{snapshot.match}\n"
+        f"prediction: {outcome} | "
+        f"confidence: {snapshot.confidence:.1%}\n"
+        f"P1: {snapshot.p_home:.1%} | "
+        f"X: {snapshot.p_draw:.1%} | "
+        f"P2: {snapshot.p_away:.1%}\n"
+        f"High Confidence: {hc}\n"
+        f"model version: {snapshot.model_version}"
     )
 
 
@@ -276,6 +476,27 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        # OFFICIAL PICK V2 AUTO-REEVALUATION
+        selector_now = timezone.now()
+
+        selector_result = (
+            select_official_picks_v2(
+                commit=not options.get(
+                    "dry_run",
+                    False,
+                ),
+                now=selector_now,
+            )
+        )
+
+        self.stdout.write(
+            "official-pick-v2 "
+            f"scanned={selector_result['scanned']} "
+            f"eligible={len(selector_result['eligible'])} "
+            f"created={len(selector_result['created'])} "
+            f"reasons={selector_result['reasons']}"
+        )
+
         token = os.getenv(
             "MAGICSCORE_PREDICTIONS_TELEGRAM_BOT_TOKEN"
         )
@@ -321,18 +542,6 @@ class Command(BaseCommand):
 
         now = timezone.now()
 
-        snapshots = list(
-            MagicscorePredictionSnapshot.objects
-            .filter(
-                id__gt=subscriber.start_after_snapshot_id,
-                model_version=MODEL_VERSION,
-                kickoff__gt=now,
-            )
-            .select_related("match")
-            .order_by("kickoff", "id")
-        )
-
-        # Do not offer a snapshot again if it was already delivered.
         delivered_snapshot_ids = set(
             MagicscoreTelegramDelivery.objects
             .filter(
@@ -345,130 +554,335 @@ class Command(BaseCommand):
             )
         )
 
-        candidates = [
-            snapshot
-            for snapshot in snapshots
-            if snapshot.id not in delivered_snapshot_ids
-        ]
-
-        is_unlimited = has_entitlement(
-            subscriber,
-            CAP_PREDICTIONS_ALL,
-        )
-
-        if is_unlimited:
-            selected = candidates
-
-        else:
-            already_sent = free_predictions_sent_today(
-                subscriber
-            )
-
-            remaining = max(
-                0,
-                FREE_DAILY_PREDICTION_LIMIT
-                - already_sent,
-            )
-
-            today = timezone.localdate()
-
-            todays_candidates = [
-                snapshot
-                for snapshot in candidates
-                if timezone.localtime(
-                    snapshot.kickoff
-                ).date() == today
-            ]
-
-            # Free receives the strongest currently available
-            # predictions for matches taking place today.
-            todays_candidates.sort(
-                key=lambda snapshot: (
-                    -snapshot.confidence,
-                    snapshot.kickoff,
-                    snapshot.id,
-                )
-            )
-
-            selected = todays_candidates[:remaining]
-
-            self.stdout.write(
-                f"user={subscriber.telegram_user_id} "
-                f"free quota="
-                f"{already_sent}/"
-                f"{FREE_DAILY_PREDICTION_LIMIT} "
-                f"remaining={remaining}"
-            )
-
         prediction_rows = []
+        delivery_odds = {}
 
-        show_high_confidence = has_entitlement(
-            subscriber,
-            CAP_HIGH_CONFIDENCE,
-        )
+        # --------------------------------------------------
+        # ADMIN CONTROL STREAM
+        # --------------------------------------------------
+        #
+        # Admin receives every new prospective prediction.
+        # Official Pick filtering is intentionally NOT used.
+        #
+        if subscriber.is_admin:
 
-        for snapshot in selected:
-            delivery, _ = (
-                MagicscoreTelegramDelivery.objects
-                .get_or_create(
-                    subscriber=subscriber,
-                    snapshot=snapshot,
+            snapshots = (
+                MagicscorePredictionSnapshot.objects
+                .filter(
+                    model_version=MODEL_VERSION,
+                    snapshot_label__iexact="PROSPECTIVE",
+                    kickoff__gt=now,
+                )
+                .select_related(
+                    "match",
+                    "match__home_team",
+                    "match__away_team",
+                )
+                .order_by(
+                    "kickoff",
+                    "id",
                 )
             )
 
-            if delivery.prediction_sent_at is None:
-                prediction_rows.append(
-                    (
-                        delivery,
-                        prediction_line(
-                            snapshot,
-                            lang,
-                            show_high_confidence,
-                        ),
+            if (
+                subscriber.start_after_snapshot_id
+                is not None
+            ):
+                snapshots = snapshots.filter(
+                    id__gt=(
+                        subscriber.start_after_snapshot_id
                     )
                 )
 
-        self.stdout.write(
-            f"user={subscriber.telegram_user_id} "
-            f"plan={plan} "
-            f"new predictions={len(prediction_rows)}"
-        )
+            selected_snapshots = [
+                snapshot
+                for snapshot in snapshots
+                if (
+                    snapshot.id
+                    not in delivered_snapshot_ids
+                )
+            ]
+
+            for snapshot in selected_snapshots:
+
+                line = admin_prediction_line(
+                    snapshot,
+                    lang,
+                )
+
+                if dry_run:
+                    prediction_rows.append(
+                        (
+                            None,
+                            line,
+                        )
+                    )
+                    continue
+
+                delivery, _ = (
+                    MagicscoreTelegramDelivery.objects
+                    .get_or_create(
+                        subscriber=subscriber,
+                        snapshot=snapshot,
+                    )
+                )
+
+                if (
+                    delivery.prediction_sent_at
+                    is None
+                ):
+                    prediction_rows.append(
+                        (
+                            delivery,
+                            line,
+                        )
+                    )
+
+            self.stdout.write(
+                f"user={subscriber.telegram_user_id} "
+                f"plan={plan} "
+                f"new admin predictions="
+                f"{len(prediction_rows)}"
+            )
+
+        # --------------------------------------------------
+        # PRODUCT SUBSCRIBER STREAM
+        # --------------------------------------------------
+        #
+        # Everyone except admin receives qualified prospective
+        # predictions:
+        #
+        #   confidence >= 0.60
+        #   median predicted-outcome odds >= 1.40
+        #
+        # OfficialPick remains a separate product concept.
+        #
+        else:
+
+            snapshots = (
+                MagicscorePredictionSnapshot.objects
+                .filter(
+                    id__gt=(
+                        subscriber.start_after_snapshot_id
+                    ),
+                    model_version=MODEL_VERSION,
+                    snapshot_label__iexact="PROSPECTIVE",
+                    kickoff__gt=now,
+                    generated_at__lte=now,
+                    confidence__gte=(
+                        TELEGRAM_MIN_CONFIDENCE
+                    ),
+                )
+                .select_related(
+                    "match",
+                    "match__home_team",
+                    "match__away_team",
+                )
+                .order_by(
+                    "kickoff",
+                    "id",
+                )
+            )
+
+            candidates = [
+                snapshot
+                for snapshot in snapshots
+                if (
+                    snapshot.id
+                    not in delivered_snapshot_ids
+                )
+            ]
+
+            # Do not create a delivery for snapshots which
+            # currently have no usable odds. They will be
+            # reconsidered on the next notifier run.
+            eligible = []
+
+            for snapshot in candidates:
+                market = telegram_market(
+                    snapshot,
+                    now=now,
+                )
+
+                if market is not None:
+                    eligible.append(
+                        (
+                            snapshot,
+                            market,
+                        )
+                    )
+
+            daily_limit = daily_prediction_limit(
+                subscriber,
+                now=now,
+            )
+
+            if daily_limit is None:
+                selected = eligible
+
+            else:
+                already_sent = (
+                    free_predictions_sent_today(
+                        subscriber
+                    )
+                )
+
+                remaining = max(
+                    0,
+                    daily_limit - already_sent,
+                )
+
+                today = timezone.localdate()
+
+                todays_candidates = [
+                    item
+                    for item in eligible
+                    if timezone.localtime(
+                        item[0].kickoff
+                    ).date() == today
+                ]
+
+                # Limited plans receive the strongest
+                # currently eligible predictions first.
+                todays_candidates.sort(
+                    key=lambda item: (
+                        -item[0].confidence,
+                        item[0].kickoff,
+                        item[0].id,
+                    )
+                )
+
+                selected = (
+                    todays_candidates[:remaining]
+                )
+
+                self.stdout.write(
+                    f"user={subscriber.telegram_user_id} "
+                    f"plan={plan} "
+                    f"daily quota="
+                    f"{already_sent}/{daily_limit} "
+                    f"remaining={remaining}"
+                )
+
+            show_high_confidence = (
+                has_entitlement(
+                    subscriber,
+                    CAP_HIGH_CONFIDENCE,
+                )
+            )
+
+            for snapshot, market in selected:
+
+                line = prediction_line(
+                    snapshot,
+                    lang,
+                    show_high_confidence,
+                    market,
+                )
+
+                if dry_run:
+                    prediction_rows.append(
+                        (
+                            None,
+                            line,
+                        )
+                    )
+                    continue
+
+                delivery, _ = (
+                    MagicscoreTelegramDelivery.objects
+                    .get_or_create(
+                        subscriber=subscriber,
+                        snapshot=snapshot,
+                    )
+                )
+
+                if (
+                    delivery.prediction_sent_at
+                    is None
+                ):
+                    delivery_odds[delivery.pk] = market["odds"]
+                    prediction_rows.append(
+                        (
+                            delivery,
+                            line,
+                        )
+                    )
+
+            self.stdout.write(
+                f"user={subscriber.telegram_user_id} "
+                f"plan={plan} "
+                f"qualified candidates="
+                f"{len(eligible)} "
+                f"new predictions="
+                f"{len(prediction_rows)}"
+            )
+
+
 
         if dry_run:
             for _, line in prediction_rows:
                 self.stdout.write(line)
 
         elif prediction_rows:
+
             footer = (
                 None
-                if is_unlimited
+                if (
+                    subscriber.is_admin
+                    or has_entitlement(
+                        subscriber,
+                        CAP_PREDICTIONS_ALL,
+                    )
+                )
                 else TEXTS[lang]["free_footer"]
             )
 
+            heading = (
+                "🛠 MAGICSCORE — ADMIN FEED"
+                if subscriber.is_admin
+                else TEXTS[lang]["predictions"]
+            )
+
             chunks = chunk_rows(
-                TEXTS[lang]["predictions"],
+                heading,
                 prediction_rows,
                 footer=footer,
             )
 
             for message, deliveries in chunks:
+
                 try:
                     telegram_message = send_message(
-                        bot, subscriber.chat_id, message,
-                        reply_markup=match_buttons(deliveries, campaign="prediction"),
+                        bot,
+                        subscriber.chat_id,
+                        message,
+                        reply_markup=match_buttons(
+                            deliveries,
+                            campaign=("admin_prediction" if subscriber.is_admin else "prediction"),
+                        ),
                     )
                 except TelegramUnreachableError:
                     mark_subscriber_unreachable(subscriber)
                     raise
-                message_id = telegram_message.get("message_id") if isinstance(telegram_message, dict) else None
+
+                message_id = telegram_message.get(
+                    "message_id"
+                )
+
                 if type(message_id) is not int:
-                    raise RuntimeError("Telegram sendMessage returned no message_id")
+                    raise RuntimeError(
+                        "Telegram sendMessage returned "
+                        "no message_id"
+                    )
 
                 sent_at = timezone.now()
                 mark_subscriber_reachable(subscriber)
+
                 send_plan = effective_plan(subscriber, now=sent_at)
                 access = send_plan
                 if send_plan == "plus" and subscriber.plan_expires_at is not None:
+                    from predictions.models import MagicscoreTelegramPayment
                     try:
                         if not MagicscoreTelegramPayment.objects.filter(subscriber=subscriber).exists():
                             access = "plus_trial_promo"
@@ -476,10 +890,6 @@ class Command(BaseCommand):
                         access = None
 
                 for delivery in deliveries:
-                    try:
-                        market = telegram_market(delivery.snapshot, sent_at) if not subscriber.is_admin else None
-                    except Exception:
-                        market = None
                     MagicscoreTelegramDelivery.objects.filter(
                         pk=delivery.pk, prediction_sent_at__isnull=True,
                     ).update(
@@ -487,7 +897,7 @@ class Command(BaseCommand):
                         prediction_message_id=message_id,
                         plan_at_send=None if subscriber.is_admin else send_plan,
                         access_at_send=None if subscriber.is_admin else access,
-                        predicted_outcome_odds_at_send=market["odds"] if market else None,
+                        predicted_outcome_odds_at_send=delivery_odds.get(delivery.pk),
                     )
 
         # Results are sent only for predictions that this
@@ -504,6 +914,35 @@ class Command(BaseCommand):
                 snapshot__settled=True,
                 snapshot__settlement_status="SETTLED",
             )
+        )
+
+        # Historical compatibility:
+        #
+        # - legacy Official Picks retain their normal result delivery;
+        # - ordinary qualified predictions receive results only when
+        #   their prediction was actually sent after rollout of the
+        #   new p>=0.60 + odds>=1.40 feed.
+        #
+        # This prevents old historical Delivery rows from generating
+        # a one-time backlog of hundreds of result messages.
+        if not subscriber.is_admin:
+            deliveries = deliveries.filter(
+                Q(
+                    prediction_sent_at__gte=(
+                        TELEGRAM_QUALIFIED_FEED_STARTED_AT
+                    )
+                )
+                | Q(
+                    snapshot__official_picks__selection_version__in=(
+                        OfficialPick.SELECTION_VERSION_V1,
+                        OFFICIAL_SELECTION_VERSION_V2,
+                    )
+                )
+            )
+
+        deliveries = (
+            deliveries
+            .distinct()
             .select_related(
                 "snapshot",
                 "snapshot__match",
@@ -532,27 +971,55 @@ class Command(BaseCommand):
                 self.stdout.write(line)
 
         elif result_rows:
+            # Preserve the relationship between a prediction chunk
+            # and its results. Predictions that shared one Telegram
+            # message also share prediction_message_id.
             grouped_rows = {}
+
             for delivery, line in result_rows:
-                grouped_rows.setdefault(delivery.prediction_message_id, []).append((delivery, line))
-            for reply_to_message_id, group in grouped_rows.items():
-                for message, deliveries in chunk_rows(TEXTS[lang]["results"], group):
+                grouped_rows.setdefault(
+                    delivery.prediction_message_id,
+                    [],
+                ).append(
+                    (
+                        delivery,
+                        line,
+                    )
+                )
+
+            for (
+                reply_to_message_id,
+                rows,
+            ) in grouped_rows.items():
+                chunks = chunk_rows(
+                    TEXTS[lang]["results"],
+                    rows,
+                )
+
+                for message, deliveries in chunks:
                     try:
                         result_message = send_message(
-                            bot, subscriber.chat_id, message,
+                            bot,
+                            subscriber.chat_id,
+                            message,
                             reply_markup=match_buttons(deliveries, campaign="result"),
                             reply_to_message_id=reply_to_message_id,
                         )
                     except TelegramUnreachableError:
                         mark_subscriber_unreachable(subscriber)
                         raise
+
                     sent_at = timezone.now()
                     mark_subscriber_reachable(subscriber)
                     result_message_id = result_message.get("message_id") if isinstance(result_message, dict) else None
                     reply = result_message.get("reply_to_message") if isinstance(result_message, dict) else None
                     actual_reply_id = reply.get("message_id") if isinstance(reply, dict) else None
+
                     MagicscoreTelegramDelivery.objects.filter(
-                        pk__in=[delivery.pk for delivery in deliveries],
+                        pk__in=[
+                            delivery.pk
+                            for delivery in deliveries
+                        ],
                         result_sent_at__isnull=True,
                     ).update(
                         result_sent_at=sent_at,
