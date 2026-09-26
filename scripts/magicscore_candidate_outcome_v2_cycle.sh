@@ -230,3 +230,32 @@ if ! "${PYTHON}" manage.py \
 then
     echo "WARNING: M16L prospective report failed; continuing shared shadow cycle." >&2
 fi
+
+echo
+echo "===== M17C BTTS MODEL-DECISIVENESS SHADOW COLLECT ====="
+
+if ! "${PYTHON}" manage.py \
+    collect_magicscore_m17c_shadow
+then
+    echo "WARNING: M17C prospective collect failed; continuing shared shadow cycle." >&2
+fi
+
+
+echo
+echo "===== M17C BTTS MODEL-DECISIVENESS SHADOW SETTLE ====="
+
+if ! "${PYTHON}" manage.py \
+    settle_magicscore_m17c_shadow
+then
+    echo "WARNING: M17C prospective settle failed; continuing shared shadow cycle." >&2
+fi
+
+
+echo
+echo "===== M17C BTTS MODEL-DECISIVENESS SHADOW REPORT ====="
+
+if ! "${PYTHON}" manage.py \
+    report_magicscore_m17c_shadow
+then
+    echo "WARNING: M17C prospective report failed; continuing shared shadow cycle." >&2
+fi
