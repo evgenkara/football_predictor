@@ -9,6 +9,7 @@ from predictions.services.model_arena.m17c_btts_decisiveness_shadow import (
     checked_candidates,
     evaluate_rows,
     read_jsonl,
+    checked_settlements,
 )
 
 
@@ -31,9 +32,10 @@ class Command(BaseCommand):
             checked_candidates()
         )
 
-        settlements = read_jsonl(
-            ROOT
-            / SETTLEMENTS
+        settlements = checked_settlements(
+            candidates=candidates,
+            freeze=freeze,
+            digest=digest,
         )
 
         settlements_by_match = {

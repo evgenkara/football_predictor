@@ -13,6 +13,7 @@ from predictions.services.model_arena.m17c_btts_decisiveness_shadow import (
     checked_candidates,
     read_jsonl,
     utcnow,
+    checked_settlements,
 )
 
 
@@ -28,9 +29,10 @@ class Command(BaseCommand):
             checked_candidates()
         )
 
-        existing = read_jsonl(
-            ROOT
-            / SETTLEMENTS
+        existing = checked_settlements(
+            candidates=candidates,
+            freeze=freeze,
+            digest=digest,
         )
 
         settled_matches = {
@@ -47,8 +49,10 @@ class Command(BaseCommand):
             / M13_SETTLEMENTS
         )
 
-        m13_by_key = {
-            (
+        m13_by_key = {}
+
+        for row in m13_rows:
+            key = (
                 int(
                     row[
                         "match_id"
@@ -59,9 +63,16 @@ class Command(BaseCommand):
                         "outcome"
                     ]
                 ),
-            ): row
-            for row in m13_rows
-        }
+            )
+
+            if key in m13_by_key:
+                raise RuntimeError(
+                    f"duplicate M13 settlement key {key}"
+                )
+
+            m13_by_key[
+                key
+            ] = row
 
         now = utcnow()
         new_rows = []
@@ -106,13 +117,62 @@ class Command(BaseCommand):
                     f"M13 settlement freeze mismatch {key}"
                 )
 
-            hit = bool(
+            if (
+                str(
+                    source[
+                        "outcome"
+                    ]
+                )
+                != candidate[
+                    "selected_side"
+                ]
+            ):
+                raise RuntimeError(
+                    f"M13 settlement side mismatch {key}"
+                )
+
+            home_goals = int(
+                source[
+                    "home_goals"
+                ]
+            )
+
+            away_goals = int(
+                source[
+                    "away_goals"
+                ]
+            )
+
+            actual_side = (
+                "YES"
+                if (
+                    home_goals > 0
+                    and away_goals > 0
+                )
+                else "NO"
+            )
+
+            expected_hit = (
+                candidate[
+                    "selected_side"
+                ]
+                == actual_side
+            )
+
+            source_hit = bool(
                 int(
                     source[
                         "hit"
                     ]
                 )
             )
+
+            if source_hit != expected_hit:
+                raise RuntimeError(
+                    f"M13 settlement score/hit mismatch {key}"
+                )
+
+            hit = expected_hit
 
             new_rows.append({
                 "experiment": (
@@ -131,16 +191,12 @@ class Command(BaseCommand):
                     ]
                 ),
 
-                "home_goals": int(
-                    source[
-                        "home_goals"
-                    ]
+                "home_goals": (
+                    home_goals
                 ),
 
-                "away_goals": int(
-                    source[
-                        "away_goals"
-                    ]
+                "away_goals": (
+                    away_goals
                 ),
 
                 "hit": (
@@ -168,9 +224,10 @@ class Command(BaseCommand):
             new_rows,
         )
 
-        total = read_jsonl(
-            ROOT
-            / SETTLEMENTS
+        total = checked_settlements(
+            candidates=candidates,
+            freeze=freeze,
+            digest=digest,
         )
 
         self.stdout.write(

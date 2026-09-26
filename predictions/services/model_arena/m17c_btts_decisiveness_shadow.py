@@ -410,6 +410,229 @@ def checked_candidates(
     )
 
 
+
+def validate_settlement(
+    row,
+    candidate,
+    freeze,
+    digest,
+):
+    if (
+        row.get(
+            "experiment"
+        )
+        != EXPERIMENT
+    ):
+        raise RuntimeError(
+            "wrong settlement experiment"
+        )
+
+    if (
+        row.get(
+            "m17c_freeze_sha256"
+        )
+        != digest
+    ):
+        raise RuntimeError(
+            "wrong settlement M17C freeze"
+        )
+
+    if (
+        row.get(
+            "m13_freeze_sha256"
+        )
+        != freeze.get(
+            "m13_freeze_sha256"
+        )
+    ):
+        raise RuntimeError(
+            "wrong settlement M13U freeze"
+        )
+
+    match_id = int(
+        row[
+            "match_id"
+        ]
+    )
+
+    if (
+        match_id
+        != int(
+            candidate[
+                "match_id"
+            ]
+        )
+    ):
+        raise RuntimeError(
+            "settlement candidate match mismatch"
+        )
+
+    selected_side = str(
+        row[
+            "selected_side"
+        ]
+    )
+
+    if (
+        selected_side
+        != candidate[
+            "selected_side"
+        ]
+    ):
+        raise RuntimeError(
+            f"settlement selected side mismatch {match_id}"
+        )
+
+    home_goals = row[
+        "home_goals"
+    ]
+
+    away_goals = row[
+        "away_goals"
+    ]
+
+    if (
+        type(
+            home_goals
+        )
+        is not int
+        or home_goals < 0
+    ):
+        raise RuntimeError(
+            f"invalid settlement home_goals {match_id}"
+        )
+
+    if (
+        type(
+            away_goals
+        )
+        is not int
+        or away_goals < 0
+    ):
+        raise RuntimeError(
+            f"invalid settlement away_goals {match_id}"
+        )
+
+    hit = row[
+        "hit"
+    ]
+
+    if type(
+        hit
+    ) is not bool:
+        raise RuntimeError(
+            f"invalid settlement hit type {match_id}"
+        )
+
+    actual_side = (
+        "YES"
+        if (
+            home_goals > 0
+            and away_goals > 0
+        )
+        else "NO"
+    )
+
+    expected_hit = (
+        selected_side
+        == actual_side
+    )
+
+    if hit != expected_hit:
+        raise RuntimeError(
+            f"settlement score/hit mismatch {match_id}"
+        )
+
+    settled_at = aware(
+        row[
+            "settled_at"
+        ]
+    )
+
+    kickoff = aware(
+        candidate[
+            "kickoff"
+        ]
+    )
+
+    if settled_at < kickoff:
+        raise RuntimeError(
+            f"settlement before kickoff {match_id}"
+        )
+
+
+def checked_settlements(
+    root=ROOT,
+    candidates=None,
+    freeze=None,
+    digest=None,
+):
+    if (
+        candidates is None
+        or freeze is None
+        or digest is None
+    ):
+        (
+            candidates,
+            freeze,
+            digest,
+        ) = checked_candidates(
+            root
+        )
+
+    candidates_by_match = {
+        int(
+            row[
+                "match_id"
+            ]
+        ): row
+        for row
+        in candidates
+    }
+
+    rows = read_jsonl(
+        Path(root)
+        / SETTLEMENTS
+    )
+
+    seen = set()
+
+    for row in rows:
+        match_id = int(
+            row[
+                "match_id"
+            ]
+        )
+
+        if match_id in seen:
+            raise RuntimeError(
+                f"duplicate M17C settlement {match_id}"
+            )
+
+        candidate = (
+            candidates_by_match.get(
+                match_id
+            )
+        )
+
+        if candidate is None:
+            raise RuntimeError(
+                f"orphan M17C settlement {match_id}"
+            )
+
+        validate_settlement(
+            row,
+            candidate,
+            freeze,
+            digest,
+        )
+
+        seen.add(
+            match_id
+        )
+
+    return rows
+
 def auc_binary(
     positive_scores,
     negative_scores,
@@ -802,15 +1025,23 @@ def checkpoint_prefix(
         :checkpoint
     ]
 
-    settlements_by_match = {
-        int(
+    settlements_by_match = {}
+
+    for row in settlements:
+        match_id = int(
             row[
                 "match_id"
             ]
-        ): row
-        for row
-        in settlements
-    }
+        )
+
+        if match_id in settlements_by_match:
+            raise RuntimeError(
+                f"duplicate M17C settlement {match_id}"
+            )
+
+        settlements_by_match[
+            match_id
+        ] = row
 
     joined = []
 

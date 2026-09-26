@@ -1,7 +1,10 @@
+import pytest
+
 from predictions.services.model_arena.m17c_btts_decisiveness_shadow import (
     auc_binary,
     checkpoint_prefix,
     evaluate_rows,
+    validate_settlement,
 )
 
 
@@ -89,3 +92,136 @@ def test_checkpoint_requires_prefix_settled():
 
     assert status == "PENDING_SETTLEMENTS"
     assert joined == []
+
+
+
+def test_validate_settlement_accepts_consistent_row():
+    candidate = {
+        "match_id": 10,
+        "selected_side": "YES",
+        "kickoff": "2026-09-26T12:00:00+00:00",
+    }
+
+    freeze = {
+        "m13_freeze_sha256": "m13-freeze",
+    }
+
+    row = {
+        "experiment": "m17c_btts_model_decisiveness_shadow_v1",
+        "match_id": 10,
+        "selected_side": "YES",
+        "home_goals": 2,
+        "away_goals": 1,
+        "hit": True,
+        "m13_freeze_sha256": "m13-freeze",
+        "m17c_freeze_sha256": "m17c-freeze",
+        "settled_at": "2026-09-26T15:00:00+00:00",
+    }
+
+    validate_settlement(
+        row,
+        candidate,
+        freeze,
+        "m17c-freeze",
+    )
+
+
+def test_validate_settlement_rejects_score_hit_mismatch():
+    candidate = {
+        "match_id": 10,
+        "selected_side": "YES",
+        "kickoff": "2026-09-26T12:00:00+00:00",
+    }
+
+    freeze = {
+        "m13_freeze_sha256": "m13-freeze",
+    }
+
+    row = {
+        "experiment": "m17c_btts_model_decisiveness_shadow_v1",
+        "match_id": 10,
+        "selected_side": "YES",
+        "home_goals": 2,
+        "away_goals": 1,
+        "hit": False,
+        "m13_freeze_sha256": "m13-freeze",
+        "m17c_freeze_sha256": "m17c-freeze",
+        "settled_at": "2026-09-26T15:00:00+00:00",
+    }
+
+    with pytest.raises(
+        RuntimeError,
+        match="score/hit mismatch",
+    ):
+        validate_settlement(
+            row,
+            candidate,
+            freeze,
+            "m17c-freeze",
+        )
+
+
+def test_validate_settlement_rejects_freeze_mismatch():
+    candidate = {
+        "match_id": 10,
+        "selected_side": "NO",
+        "kickoff": "2026-09-26T12:00:00+00:00",
+    }
+
+    freeze = {
+        "m13_freeze_sha256": "m13-freeze",
+    }
+
+    row = {
+        "experiment": "m17c_btts_model_decisiveness_shadow_v1",
+        "match_id": 10,
+        "selected_side": "NO",
+        "home_goals": 2,
+        "away_goals": 0,
+        "hit": True,
+        "m13_freeze_sha256": "wrong-m13-freeze",
+        "m17c_freeze_sha256": "m17c-freeze",
+        "settled_at": "2026-09-26T15:00:00+00:00",
+    }
+
+    with pytest.raises(
+        RuntimeError,
+        match="M13U freeze",
+    ):
+        validate_settlement(
+            row,
+            candidate,
+            freeze,
+            "m17c-freeze",
+        )
+
+
+def test_checkpoint_rejects_duplicate_settlement_match():
+    candidates = [
+        {
+            "match_id": 1,
+            "candidate_created_at": "2026-09-26T10:00:00+00:00",
+            "kickoff": "2026-09-26T12:00:00+00:00",
+        },
+    ]
+
+    settlements = [
+        {
+            "match_id": 1,
+            "hit": True,
+        },
+        {
+            "match_id": 1,
+            "hit": False,
+        },
+    ]
+
+    with pytest.raises(
+        RuntimeError,
+        match="duplicate M17C settlement",
+    ):
+        checkpoint_prefix(
+            candidates,
+            settlements,
+            1,
+        )
