@@ -286,3 +286,36 @@ if ! "${PYTHON}" manage.py \
 then
     echo "WARNING: M17D prospective report failed; continuing shared shadow cycle." >&2
 fi
+
+echo
+echo "===== TELEGRAM SELECTOR OBSERVATION RECONCILE ====="
+
+if ! "${PYTHON}" manage.py \
+    collect_magicscore_telegram_selector_observation
+then
+    echo \
+        "WARNING: Telegram selector observation reconcile failed; continuing shared shadow cycle." \
+        >&2
+fi
+
+echo
+echo "===== TELEGRAM SELECTOR OBSERVATION SETTLE ====="
+
+if ! "${PYTHON}" manage.py \
+    settle_magicscore_telegram_selector_observation
+then
+    echo \
+        "WARNING: Telegram selector observation settlement failed; continuing shared shadow cycle." \
+        >&2
+fi
+
+echo
+echo "===== TELEGRAM SELECTOR OBSERVATION REPORT ====="
+
+if ! "${PYTHON}" manage.py \
+    report_magicscore_telegram_selector_observation
+then
+    echo \
+        "WARNING: Telegram selector observation report failed; continuing shared shadow cycle." \
+        >&2
+fi
