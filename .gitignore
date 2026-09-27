@@ -47,3 +47,13 @@ research/output/
 
 # Third-party historical research sources; no redistribution through git.
 research/sources/
+
+# Local content media
+content_assets/music/pixabay/*.mp3
+content_assets/music/pixabay/*.wav
+
+# OddsPapi shadow runtime receipts (small test fixtures live outside this path).
+cache/odds_sources/oddspapi/shadow/
+
+# BETON/Altenar local research cache
+cache/beton_altenar/

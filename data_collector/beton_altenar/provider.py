@@ -54,6 +54,10 @@ class BetonAltenarOddsProvider:
             "couponType": coupon_type,
         }
 
+    def coupon_params(self, coupon_type: int, target_date: date) -> dict:
+        """Return request parameters for a prematch coupon."""
+        return self._params(coupon_type, target_date)
+
     def fetch_today(self, *, use_cache: bool = True) -> FetchResult:
         today = datetime.now(self.zone).date()
         return self.client.get_json(
