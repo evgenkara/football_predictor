@@ -33,6 +33,7 @@ class EvidenceRegistryTests(
                 "M17C",
                 "M17D",
                 "TELEGRAM_SELECTOR_ARENA_V1",
+                "PREDICTABILITY_SHADOW_ROUTER_V0",
             },
         )
 
@@ -214,4 +215,34 @@ class EvidenceContractIdentityTests(
         self.assertEqual(
             origin,
             "freeze:m17d_freeze_sha256",
+        )
+
+
+class PredictabilityShadowRouterRegistryTests(
+    SimpleTestCase
+):
+    def test_router_is_screening_only(
+        self,
+    ):
+        registry = default_registry()
+
+        item = registry.get(
+            "PREDICTABILITY_SHADOW_ROUTER_V0"
+        )
+
+        self.assertEqual(
+            item.scientific_status,
+            ScientificStatus.PROSPECTIVE_SCREENING,
+        )
+
+        self.assertTrue(
+            item.permissions.prospective_shadow
+        )
+
+        self.assertTrue(
+            item.permissions.selector_screening
+        )
+
+        self.assertFalse(
+            item.permissions.product_enabled()
         )

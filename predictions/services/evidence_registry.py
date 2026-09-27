@@ -27,6 +27,7 @@ class EvidenceRole(StrEnum):
     MODEL_DECISIVENESS = "MODEL_DECISIVENESS"
     MARKET_ROUTER = "MARKET_ROUTER"
     SELECTOR_SCREENING = "SELECTOR_SCREENING"
+    PREDICTABILITY_ROUTER = "PREDICTABILITY_ROUTER"
 
 
 class MarketScope(StrEnum):
@@ -388,6 +389,49 @@ REGISTRATIONS: tuple[
             "requires independent confirmatory freeze."
         ),
     ),
+    EvidenceRegistration(
+        experiment_id=(
+            "PREDICTABILITY_SHADOW_ROUTER_V0"
+        ),
+        display_name=(
+            "1X2 Predictability Shadow Router v0"
+        ),
+        market=MarketScope.ONE_X_TWO,
+        role=EvidenceRole.PREDICTABILITY_ROUTER,
+        scientific_status=(
+            ScientificStatus.PROSPECTIVE_SCREENING
+        ),
+        permissions=EvidencePermissions(
+            research_analysis=True,
+            prospective_shadow=True,
+            selector_screening=True,
+        ),
+        artifact_dir=(
+            "product/"
+            "predictability_shadow_router_v0"
+        ),
+        freeze_file="freeze.json",
+        candidate_file="selections.jsonl",
+        settlement_file="settlements.jsonl",
+        dependencies=(
+            "M16G",
+            "TELEGRAM_QUALIFIED_POLICY",
+            "PREDICTABILITY_PROFILE_V0_2_1",
+        ),
+        checkpoints=(
+            100,
+            250,
+            500,
+        ),
+        contract_hash_keys=(
+            "sha256",
+        ),
+        notes=(
+            "Prospective router screening only. "
+            "No product routing permission."
+        ),
+    ),
+
 )
 
 
