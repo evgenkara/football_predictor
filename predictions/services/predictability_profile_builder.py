@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -18,12 +19,16 @@ from predictions.services.predictability_profile import (
     DecisionDisposition,
     DecisionTrace,
     EvidenceState,
+    FeatureFamiliesState,
     MarketFamily,
     MarketState,
+    MarketSupportFeatureFamilyState,
+    ModelFeatureFamilyState,
     ModelState,
     PredictabilityProfile,
     SignalDirection,
     SignalState,
+    TemporalFeatureFamilyState,
 )
 
 
@@ -175,6 +180,268 @@ def object_value(
         obj,
         name,
         None,
+    )
+
+
+def finite_float(
+    value,
+):
+    if value is None:
+        return None
+
+    try:
+        result = float(
+            value
+        )
+
+    except (
+        TypeError,
+        ValueError,
+    ):
+        return None
+
+    if not math.isfinite(
+        result
+    ):
+        return None
+
+    return result
+
+
+def market_support_family_from_m16g(
+    *,
+    snapshot,
+    row,
+    selected_model_probability,
+    missing_reason=None,
+):
+    if row is None:
+        return MarketSupportFeatureFamilyState(
+            availability=(
+                AvailabilityState.MISSING
+            ),
+            source_experiment="M16G",
+            reason=(
+                missing_reason
+                or "NO_M16G_MARKET_SUPPORT_STATE"
+            ),
+        )
+
+    keys = {
+        "H": "market_home",
+        "D": "market_draw",
+        "A": "market_away",
+    }
+
+    probabilities = {
+        outcome: finite_float(
+            row.get(
+                field
+            )
+        )
+        for outcome, field
+        in keys.items()
+    }
+
+    if any(
+        value is None
+        for value in probabilities.values()
+    ):
+        return MarketSupportFeatureFamilyState(
+            availability=(
+                AvailabilityState.MISSING
+            ),
+            source_experiment="M16G",
+            reason=(
+                "INCOMPLETE_M16G_MARKET_VECTOR"
+            ),
+        )
+
+    total = sum(
+        probabilities.values()
+    )
+
+    if abs(
+        total - 1.0
+    ) > 1e-8:
+        raise RuntimeError(
+            "M16G market vector does not sum to 1: "
+            f"snapshot={snapshot.pk} sum={total}"
+        )
+
+    pick = snapshot.predicted_outcome
+
+    if pick not in probabilities:
+        raise RuntimeError(
+            "Unsupported 1X2 pick "
+            f"{pick!r}"
+        )
+
+    market_pick = probabilities[
+        pick
+    ]
+
+    strongest_other = max(
+        probability
+        for outcome, probability
+        in probabilities.items()
+        if outcome != pick
+    )
+
+    support_margin = (
+        market_pick
+        - strongest_other
+    )
+
+    support_rank = (
+        1
+        + sum(
+            probability
+            > market_pick
+            for probability
+            in probabilities.values()
+        )
+    )
+
+    aligned = (
+        support_rank
+        == 1
+    )
+
+    computed_ha = abs(
+        probabilities[
+            "H"
+        ]
+        - probabilities[
+            "A"
+        ]
+    )
+
+    stored_ha = finite_float(
+        row.get(
+            "market_ha_gap"
+        )
+    )
+
+    if (
+        stored_ha is not None
+        and abs(
+            stored_ha
+            - computed_ha
+        )
+        > 1e-10
+    ):
+        raise RuntimeError(
+            "M16G H/A separation contract mismatch: "
+            f"snapshot={snapshot.pk} "
+            f"stored={stored_ha} "
+            f"computed={computed_ha}"
+        )
+
+    risk = finite_float(
+        row.get(
+            "primary_fragility_score"
+        )
+    )
+
+    if (
+        risk is not None
+        and abs(
+            risk
+            + computed_ha
+        )
+        > 1e-10
+    ):
+        raise RuntimeError(
+            "M16G legacy risk identity mismatch: "
+            f"snapshot={snapshot.pk}"
+        )
+
+    gap = (
+        float(
+            selected_model_probability
+        )
+        - market_pick
+        if selected_model_probability
+        is not None
+        else None
+    )
+
+    return MarketSupportFeatureFamilyState(
+        availability=(
+            AvailabilityState.AVAILABLE
+        ),
+
+        market_pick_probability=(
+            market_pick
+        ),
+
+        support_margin=(
+            support_margin
+        ),
+
+        support_rank=(
+            support_rank
+        ),
+
+        aligned=(
+            aligned
+        ),
+
+        ha_separation=(
+            computed_ha
+        ),
+
+        model_market_gap=(
+            gap
+        ),
+
+        source_experiment="M16G",
+    )
+
+
+def temporal_family_from_m16l(
+    *,
+    row,
+    missing_reason=None,
+):
+    if row is None:
+        return TemporalFeatureFamilyState(
+            availability=(
+                AvailabilityState.MISSING
+            ),
+            source_experiment="M16L",
+            reason=(
+                missing_reason
+                or "NO_M16L_TEMPORAL_STATE"
+            ),
+        )
+
+    value = finite_float(
+        row.get(
+            "adverse_move_t24_t6"
+        )
+    )
+
+    if value is None:
+        return TemporalFeatureFamilyState(
+            availability=(
+                AvailabilityState.MISSING
+            ),
+            source_experiment="M16L",
+            reason=(
+                "M16L_ADVERSE_MOVE_MISSING"
+            ),
+        )
+
+    return TemporalFeatureFamilyState(
+        availability=(
+            AvailabilityState.AVAILABLE
+        ),
+        adverse_move_t24_t6=(
+            value
+        ),
+        source_experiment="M16L",
     )
 
 
@@ -699,6 +966,50 @@ def build_predictability_profile(
         else None
     )
 
+    selected_model_p = (
+        selected_probability(
+            snapshot
+        )
+    )
+
+    model_family = (
+        ModelFeatureFamilyState(
+            confidence=float(
+                snapshot.confidence
+            ),
+            selected_probability=(
+                selected_model_p
+            ),
+            model_margin=(
+                model_margin(
+                    snapshot
+                )
+            ),
+        )
+    )
+
+    market_support_family = (
+        market_support_family_from_m16g(
+            snapshot=snapshot,
+            row=m16g_row,
+            selected_model_probability=(
+                selected_model_p
+            ),
+            missing_reason=(
+                m16g_reason
+            ),
+        )
+    )
+
+    temporal_family = (
+        temporal_family_from_m16l(
+            row=m16l_row,
+            missing_reason=(
+                m16l_reason
+            ),
+        )
+    )
+
     product_enabled = any(
         item.permissions.product_enabled()
         for item in evidence
@@ -740,22 +1051,16 @@ def build_predictability_profile(
 
         model=ModelState(
             selected_probability=(
-                selected_probability(
-                    snapshot
-                )
+                selected_model_p
             ),
             confidence=float(
                 snapshot.confidence
             ),
             margin=(
-                model_margin(
-                    snapshot
-                )
+                model_family.model_margin
             ),
             decisiveness=(
-                model_margin(
-                    snapshot
-                )
+                model_family.model_margin
             ),
         ),
 
@@ -787,6 +1092,39 @@ def build_predictability_profile(
                 ),
                 warnings=tuple(
                     warnings
+                ),
+            )
+        ),
+
+        feature_families=(
+            FeatureFamiliesState(
+                model=(
+                    model_family
+                ),
+                market_support=(
+                    market_support_family
+                ),
+                temporal=(
+                    temporal_family
+                ),
+                data_quality=(
+                    DataQualityState(
+                        freshness_ok=(
+                            freshness_ok
+                        ),
+                        market_depth_ok=(
+                            market_depth_ok
+                        ),
+                        integrity_ok=(
+                            temporal_integrity
+                        ),
+                        missing_fields=tuple(
+                            missing
+                        ),
+                        warnings=tuple(
+                            warnings
+                        ),
+                    )
                 ),
             )
         ),

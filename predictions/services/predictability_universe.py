@@ -324,6 +324,15 @@ class PredictabilityUniverseRow:
 
     disposition: str
 
+    # PredictabilityProfile v0.2 canonical feature families.
+    evidence_market_pick_probability: float | None = None
+    market_support_margin: float | None = None
+    market_support_rank: int | None = None
+    market_aligned: bool | None = None
+    market_ha_separation: float | None = None
+
+    evidence_model_market_gap: float | None = None
+
     def to_dict(
         self,
     ) -> dict:
@@ -473,6 +482,16 @@ def universe_row_from_profile(
         else False
     )
 
+    families = (
+        profile.feature_families
+    )
+
+    market_family = (
+        families.market_support
+        if families is not None
+        else None
+    )
+
     return PredictabilityUniverseRow(
         snapshot_id=int(
             snapshot.pk
@@ -611,6 +630,42 @@ def universe_row_from_profile(
 
         disposition=(
             profile.trace.disposition.value
+        ),
+
+        evidence_market_pick_probability=(
+            market_family.market_pick_probability
+            if market_family is not None
+            else None
+        ),
+
+        market_support_margin=(
+            market_family.support_margin
+            if market_family is not None
+            else None
+        ),
+
+        market_support_rank=(
+            market_family.support_rank
+            if market_family is not None
+            else None
+        ),
+
+        market_aligned=(
+            market_family.aligned
+            if market_family is not None
+            else None
+        ),
+
+        market_ha_separation=(
+            market_family.ha_separation
+            if market_family is not None
+            else None
+        ),
+
+        evidence_model_market_gap=(
+            market_family.model_market_gap
+            if market_family is not None
+            else None
         ),
     )
 
@@ -853,6 +908,25 @@ def summarize_universe(
         for row in rows
     )
 
+    aligned_count = sum(
+        row.market_aligned
+        is True
+        for row in rows
+    )
+
+    opposed_count = sum(
+        row.market_aligned
+        is False
+        for row in rows
+    )
+
+    support_rank = Counter(
+        row.market_support_rank
+        for row in rows
+        if row.market_support_rank
+        is not None
+    )
+
     side_balance = Counter(
         row.pick
         for row in rows
@@ -914,7 +988,24 @@ def summarize_universe(
 
             "product_permission_rows":
                 product_permission_rows,
+
+            "market_aligned":
+                aligned_count,
+
+            "market_opposed":
+                opposed_count,
         },
+
+        "market_support_rank":
+            {
+                str(
+                    key
+                ): value
+                for key, value
+                in sorted(
+                    support_rank.items()
+                )
+            },
 
         "coverage": {
             "M16G":
@@ -1031,6 +1122,30 @@ def summarize_universe(
             "m16g_fragility":
                 describe(
                     row.m16g_fragility
+                    for row in rows
+                ),
+
+            "market_support_probability":
+                describe(
+                    row.evidence_market_pick_probability
+                    for row in rows
+                ),
+
+            "market_support_margin":
+                describe(
+                    row.market_support_margin
+                    for row in rows
+                ),
+
+            "market_ha_separation":
+                describe(
+                    row.market_ha_separation
+                    for row in rows
+                ),
+
+            "evidence_model_market_gap":
+                describe(
+                    row.evidence_model_market_gap
                     for row in rows
                 ),
 

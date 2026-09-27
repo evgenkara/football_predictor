@@ -177,6 +177,21 @@ class Command(BaseCommand):
             f"{counts['hc_0745']}"
         )
 
+        self.stdout.write(
+            f"market aligned: "
+            f"{counts['market_aligned']}"
+        )
+
+        self.stdout.write(
+            f"market opposed: "
+            f"{counts['market_opposed']}"
+        )
+
+        self.stdout.write(
+            "market support rank: "
+            f"{summary['market_support_rank']}"
+        )
+
         self.stdout.write("")
 
         self.stdout.write(
@@ -264,6 +279,10 @@ class Command(BaseCommand):
             "model_market_gap_no_vig",
             "abs_model_market_gap_no_vig",
             "m16g_fragility",
+            "market_support_probability",
+            "market_support_margin",
+            "market_ha_separation",
+            "evidence_model_market_gap",
             "m16l_adverse_move",
         ):
             row = distributions[
@@ -300,6 +319,10 @@ class Command(BaseCommand):
                 f"{'NVIG':>7} "
                 f"{'GAP':>8} "
                 f"{'|GAP|':>8} "
+                f"{'SUPPORT':>8} "
+                f"{'RANK':>5} "
+                f"{'ALIGN':>6} "
+                f"{'SEP':>8} "
                 f"{'M16G':>9} "
                 f"{'M16L':>9} "
                 f"{'BOOKS':>6}"
@@ -338,6 +361,10 @@ class Command(BaseCommand):
                 f"{num(row['market_no_vig_probability'],3):>7} "
                 f"{num(row['model_market_gap_no_vig'],3):>8} "
                 f"{num(row['abs_model_market_gap_no_vig'],3):>8} "
+                f"{num(row['market_support_margin'],3):>8} "
+                f"{str(row['market_support_rank']):>5} "
+                f"{str(row['market_aligned']):>6} "
+                f"{num(row['market_ha_separation'],3):>8} "
                 f"{num(row['m16g_fragility'],3):>9} "
                 f"{num(row['m16l_adverse_move'],3):>9} "
                 f"{str(row['bookmaker_count']):>6}"
@@ -419,6 +446,16 @@ class Command(BaseCommand):
 
         self.stdout.write(
             "- model-market disagreement is diagnostic only"
+        )
+
+        self.stdout.write(
+            "- M16G is legacy H/A separation evidence, "
+            "not directional pick safety"
+        )
+
+        self.stdout.write(
+            "- market support margin/rank/alignment "
+            "carry selected-pick direction"
         )
 
         self.stdout.write(

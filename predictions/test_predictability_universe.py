@@ -276,3 +276,117 @@ class PredictabilityUniverseTests(
             ],
             0,
         )
+
+
+class PredictabilityUniverseV02FeatureFamilyTests(
+    SimpleTestCase
+):
+    def test_summary_tracks_directionality(
+        self,
+    ):
+        base = PredictabilityUniverseTests()
+
+        aligned = base.row(
+            snapshot_id=101,
+            m16g=True,
+        )
+
+        opposed = base.row(
+            snapshot_id=102,
+            m16g=True,
+        )
+
+        aligned = PredictabilityUniverseRow(
+            **{
+                **aligned.to_dict(),
+                "market_support_margin": 0.20,
+                "market_support_rank": 1,
+                "market_aligned": True,
+                "market_ha_separation": 0.40,
+                "evidence_market_pick_probability": 0.60,
+                "evidence_model_market_gap": 0.10,
+            }
+        )
+
+        opposed = PredictabilityUniverseRow(
+            **{
+                **opposed.to_dict(),
+                "market_support_margin": -0.30,
+                "market_support_rank": 3,
+                "market_aligned": False,
+                "market_ha_separation": 0.50,
+                "evidence_market_pick_probability": 0.20,
+                "evidence_model_market_gap": 0.50,
+            }
+        )
+
+        metadata = {
+            "schema_version":
+                "predictability_universe_v0.1",
+
+            "decision_at":
+                "2026-09-27T10:00:00+00:00",
+
+            "model_version":
+                "test",
+
+            "telegram_min_confidence":
+                0.60,
+
+            "telegram_min_odds":
+                1.40,
+
+            "confidence_candidates":
+                2,
+
+            "market_rejected":
+                0,
+
+            "qualified":
+                2,
+
+            "outcomes_read":
+                False,
+
+            "settlements_read":
+                False,
+
+            "product_policy_changed":
+                False,
+        }
+
+        summary = summarize_universe(
+            [
+                aligned,
+                opposed,
+            ],
+            metadata,
+        )
+
+        self.assertEqual(
+            summary[
+                "counts"
+            ][
+                "market_aligned"
+            ],
+            1,
+        )
+
+        self.assertEqual(
+            summary[
+                "counts"
+            ][
+                "market_opposed"
+            ],
+            1,
+        )
+
+        self.assertEqual(
+            summary[
+                "market_support_rank"
+            ],
+            {
+                "1": 1,
+                "3": 1,
+            },
+        )

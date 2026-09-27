@@ -211,3 +211,70 @@ class PredictabilityProfileTests(
             ValueError
         ):
             profile.validate()
+
+
+class PredictabilityProfileV02FeatureFamilyTests(
+    SimpleTestCase
+):
+    def test_directional_market_family_contract(
+        self,
+    ):
+        from predictions.services.predictability_profile import (
+            AvailabilityState,
+            MarketSupportFeatureFamilyState,
+        )
+
+        family = MarketSupportFeatureFamilyState(
+            availability=(
+                AvailabilityState.AVAILABLE
+            ),
+            market_pick_probability=0.62,
+            support_margin=0.18,
+            support_rank=1,
+            aligned=True,
+            ha_separation=0.35,
+            model_market_gap=0.08,
+            source_experiment="M16G",
+        )
+
+        family.validate()
+
+        payload = family.to_dict()
+
+        self.assertEqual(
+            payload[
+                "support_rank"
+            ],
+            1,
+        )
+
+        self.assertTrue(
+            payload[
+                "aligned"
+            ]
+        )
+
+    def test_alignment_contract_rejects_inconsistent_rank(
+        self,
+    ):
+        from predictions.services.predictability_profile import (
+            AvailabilityState,
+            MarketSupportFeatureFamilyState,
+        )
+
+        family = MarketSupportFeatureFamilyState(
+            availability=(
+                AvailabilityState.AVAILABLE
+            ),
+            market_pick_probability=0.30,
+            support_margin=-0.20,
+            support_rank=3,
+            aligned=True,
+            ha_separation=0.40,
+            model_market_gap=0.20,
+        )
+
+        with self.assertRaises(
+            ValueError
+        ):
+            family.validate()

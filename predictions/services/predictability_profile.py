@@ -265,6 +265,238 @@ class EvidenceState:
     frozen=True,
     slots=True,
 )
+class ModelFeatureFamilyState:
+    """
+    Canonical MODEL axis.
+
+    confidence is intentionally canonical.
+    selected_probability is retained explicitly because the
+    current V091 contract makes it equal to confidence.
+    model_margin remains diagnostic and must not be treated as
+    an independent vote without future evidence.
+    """
+
+    confidence: float | None
+    selected_probability: float | None
+    model_margin: float | None
+
+    def validate(self) -> None:
+        _probability(
+            "feature_families.model.confidence",
+            self.confidence,
+        )
+
+        _probability(
+            "feature_families.model.selected_probability",
+            self.selected_probability,
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "confidence":
+                self.confidence,
+
+            "selected_probability":
+                self.selected_probability,
+
+            "model_margin":
+                self.model_margin,
+        }
+
+
+@dataclass(
+    frozen=True,
+    slots=True,
+)
+class MarketSupportFeatureFamilyState:
+    """
+    Direction-aware MARKET SUPPORT / STRUCTURE axis.
+
+    market_pick_probability:
+        contemporaneous market probability of the model-selected
+        outcome, sourced from the M16G pre-match market vector.
+
+    support_margin:
+        P_market(selected pick) - max(P_market(other outcomes)).
+
+        > 0 => market ranks selected pick first.
+        < 0 => another outcome is preferred by the market.
+
+    support_rank:
+        1 = strongest market outcome,
+        2 = second,
+        3 = weakest.
+
+    ha_separation:
+        absolute Home/Away separation. This is the structural
+        quantity whose negative is the legacy M16G score.
+
+    model_market_gap:
+        selected model probability - market_pick_probability.
+        Diagnostic/derived only; NOT an independent feature vote.
+    """
+
+    availability: AvailabilityState
+
+    market_pick_probability: float | None = None
+
+    support_margin: float | None = None
+    support_rank: int | None = None
+    aligned: bool | None = None
+
+    ha_separation: float | None = None
+
+    model_market_gap: float | None = None
+
+    source_experiment: str | None = None
+    reason: str | None = None
+
+    def validate(self) -> None:
+        _probability(
+            "feature_families.market_support."
+            "market_pick_probability",
+            self.market_pick_probability,
+        )
+
+        if (
+            self.support_rank is not None
+            and self.support_rank
+            not in (
+                1,
+                2,
+                3,
+            )
+        ):
+            raise ValueError(
+                "market support rank must be 1, 2 or 3"
+            )
+
+        if (
+            self.support_margin is not None
+            and not (
+                -1.0
+                <= float(
+                    self.support_margin
+                )
+                <= 1.0
+            )
+        ):
+            raise ValueError(
+                "market support margin must be in [-1, 1]"
+            )
+
+        if (
+            self.ha_separation is not None
+            and float(
+                self.ha_separation
+            )
+            < 0.0
+        ):
+            raise ValueError(
+                "H/A separation must be non-negative"
+            )
+
+        if (
+            self.model_market_gap is not None
+            and not (
+                -1.0
+                <= float(
+                    self.model_market_gap
+                )
+                <= 1.0
+            )
+        ):
+            raise ValueError(
+                "model-market gap must be in [-1, 1]"
+            )
+
+        if (
+            self.support_rank is not None
+            and self.aligned is not None
+        ):
+            expected = (
+                self.support_rank
+                == 1
+            )
+
+            if bool(
+                self.aligned
+            ) != expected:
+                raise ValueError(
+                    "market aligned must equal "
+                    "(support_rank == 1)"
+                )
+
+    def to_dict(self) -> dict:
+        return {
+            "availability":
+                self.availability.value,
+
+            "market_pick_probability":
+                self.market_pick_probability,
+
+            "support_margin":
+                self.support_margin,
+
+            "support_rank":
+                self.support_rank,
+
+            "aligned":
+                self.aligned,
+
+            "ha_separation":
+                self.ha_separation,
+
+            "model_market_gap":
+                self.model_market_gap,
+
+            "source_experiment":
+                self.source_experiment,
+
+            "reason":
+                self.reason,
+        }
+
+
+@dataclass(
+    frozen=True,
+    slots=True,
+)
+class TemporalFeatureFamilyState:
+    """
+    Canonical TEMPORAL axis.
+
+    M16L remains a separate time-evolution family and is not
+    merged into market support or structural separation.
+    """
+
+    availability: AvailabilityState
+
+    adverse_move_t24_t6: float | None = None
+
+    source_experiment: str | None = None
+    reason: str | None = None
+
+    def to_dict(self) -> dict:
+        return {
+            "availability":
+                self.availability.value,
+
+            "adverse_move_t24_t6":
+                self.adverse_move_t24_t6,
+
+            "source_experiment":
+                self.source_experiment,
+
+            "reason":
+                self.reason,
+        }
+
+
+@dataclass(
+    frozen=True,
+    slots=True,
+)
 class DataQualityState:
     freshness_ok: bool | None = None
     market_depth_ok: bool | None = None
@@ -300,6 +532,36 @@ class DataQualityState:
                 list(
                     self.warnings
                 ),
+        }
+
+
+@dataclass(
+    frozen=True,
+    slots=True,
+)
+class FeatureFamiliesState:
+    model: ModelFeatureFamilyState
+    market_support: MarketSupportFeatureFamilyState
+    temporal: TemporalFeatureFamilyState
+    data_quality: DataQualityState
+
+    def validate(self) -> None:
+        self.model.validate()
+        self.market_support.validate()
+
+    def to_dict(self) -> dict:
+        return {
+            "MODEL":
+                self.model.to_dict(),
+
+            "MARKET_SUPPORT":
+                self.market_support.to_dict(),
+
+            "TEMPORAL":
+                self.temporal.to_dict(),
+
+            "DATA_QUALITY":
+                self.data_quality.to_dict(),
         }
 
 
@@ -381,6 +643,8 @@ class PredictabilityProfile:
         default_factory=DataQualityState
     )
 
+    feature_families: FeatureFamiliesState | None = None
+
     trace: DecisionTrace = field(
         default_factory=lambda: DecisionTrace(
             disposition=(
@@ -411,6 +675,9 @@ class PredictabilityProfile:
 
         self.model.validate()
         self.market_state.validate()
+
+        if self.feature_families is not None:
+            self.feature_families.validate()
 
         signal_names = [
             item.name
@@ -460,7 +727,7 @@ class PredictabilityProfile:
 
         return {
             "schema_version":
-                "predictability_profile_v0",
+                "predictability_profile_v0.2",
 
             "match_id":
                 self.match_id,
@@ -492,6 +759,14 @@ class PredictabilityProfile:
 
             "data_quality":
                 self.data_quality.to_dict(),
+
+            "feature_families":
+                (
+                    self.feature_families.to_dict()
+                    if self.feature_families
+                    is not None
+                    else None
+                ),
 
             "trace":
                 self.trace.to_dict(),

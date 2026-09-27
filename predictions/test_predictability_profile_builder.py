@@ -227,3 +227,108 @@ class PredictabilityProfileBuilderTests(
             self.assertFalse(
                 item.permissions.product_enabled()
             )
+
+
+class PredictabilityBuilderV02FeatureFamilyTests(
+    SimpleTestCase
+):
+    def test_market_support_aligned(
+        self,
+    ):
+        from predictions.services.predictability_profile_builder import (
+            market_support_family_from_m16g,
+        )
+
+        snapshot = SimpleNamespace(
+            pk=1,
+            predicted_outcome="H",
+        )
+
+        row = {
+            "market_home": 0.60,
+            "market_draw": 0.25,
+            "market_away": 0.15,
+            "market_ha_gap": 0.45,
+            "primary_fragility_score": -0.45,
+        }
+
+        family = (
+            market_support_family_from_m16g(
+                snapshot=snapshot,
+                row=row,
+                selected_model_probability=0.70,
+            )
+        )
+
+        self.assertEqual(
+            family.support_rank,
+            1,
+        )
+
+        self.assertTrue(
+            family.aligned
+        )
+
+        self.assertAlmostEqual(
+            family.support_margin,
+            0.35,
+        )
+
+        self.assertAlmostEqual(
+            family.ha_separation,
+            0.45,
+        )
+
+        self.assertAlmostEqual(
+            family.model_market_gap,
+            0.10,
+        )
+
+    def test_market_support_opposed(
+        self,
+    ):
+        from predictions.services.predictability_profile_builder import (
+            market_support_family_from_m16g,
+        )
+
+        snapshot = SimpleNamespace(
+            pk=5991,
+            predicted_outcome="H",
+        )
+
+        row = {
+            "market_home": 0.0943,
+            "market_draw": 0.1494,
+            "market_away": 0.7563,
+            "market_ha_gap": 0.6620,
+            "primary_fragility_score": -0.6620,
+        }
+
+        family = (
+            market_support_family_from_m16g(
+                snapshot=snapshot,
+                row=row,
+                selected_model_probability=0.5368,
+            )
+        )
+
+        self.assertEqual(
+            family.support_rank,
+            3,
+        )
+
+        self.assertFalse(
+            family.aligned
+        )
+
+        self.assertAlmostEqual(
+            family.support_margin,
+            -0.6620,
+            places=4,
+        )
+
+        self.assertAlmostEqual(
+            family.model_market_gap,
+            0.4425,
+            places=4,
+        )
