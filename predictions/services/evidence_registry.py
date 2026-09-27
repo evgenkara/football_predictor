@@ -82,6 +82,11 @@ class EvidenceRegistration:
     dependencies: tuple[str, ...] = ()
     checkpoints: tuple[int, ...] = ()
 
+    # Explicit identity keys for this experiment's own
+    # frozen contract. Dependency hashes must never become
+    # the experiment identity accidentally.
+    contract_hash_keys: tuple[str, ...] = ()
+
     notes: str = ""
 
 
@@ -159,6 +164,10 @@ REGISTRATIONS: tuple[
             250,
             500,
         ),
+        contract_hash_keys=(
+            "sha256",
+            "freeze_sha256",
+        ),
         notes=(
             "Allowed in prospective selector "
             "screening only; no product veto."
@@ -197,6 +206,10 @@ REGISTRATIONS: tuple[
             250,
             500,
         ),
+        contract_hash_keys=(
+            "sha256",
+            "freeze_sha256",
+        ),
         notes=(
             "Evidence collection only; "
             "not used by Selector Arena v1."
@@ -232,6 +245,10 @@ REGISTRATIONS: tuple[
         ),
         dependencies=(
             "M2B_EXTERNAL",
+        ),
+        contract_hash_keys=(
+            "sha256",
+            "m16d_freeze_sha256",
         ),
         notes=(
             "Goal-distribution evidence only."
@@ -270,6 +287,11 @@ REGISTRATIONS: tuple[
             100,
             250,
             500,
+        ),
+        contract_hash_keys=(
+            "sha256",
+            "m17c_freeze_sha256",
+            "freeze_sha256",
         ),
         notes=(
             "BTTS risk evidence only."
@@ -312,6 +334,11 @@ REGISTRATIONS: tuple[
             250,
             500,
         ),
+        contract_hash_keys=(
+            "sha256",
+            "m17d_freeze_sha256",
+            "freeze_sha256",
+        ),
         notes=(
             "Shadow routing research; "
             "product routing forbidden."
@@ -352,6 +379,9 @@ REGISTRATIONS: tuple[
             100,
             250,
             500,
+        ),
+        contract_hash_keys=(
+            "sha256",
         ),
         notes=(
             "Screening only. Any winner "
@@ -454,11 +484,16 @@ def _extract_hash(
     freeze_payload: dict,
     candidate_row: dict | None,
     freeze_path: Path,
+    preferred_keys: tuple[str, ...] = (),
 ) -> tuple[
     str | None,
     str | None,
 ]:
-    for key in _HASH_KEYS:
+    keys = preferred_keys or _HASH_KEYS
+
+    # First look only for keys explicitly declared as
+    # belonging to this experiment.
+    for key in keys:
 
         value = freeze_payload.get(
             key
@@ -475,7 +510,7 @@ def _extract_hash(
 
     if candidate_row:
 
-        for key in _HASH_KEYS:
+        for key in keys:
 
             value = candidate_row.get(
                 key
@@ -663,6 +698,7 @@ class EvidenceRegistry:
                 freeze_payload,
                 candidate_row,
                 freeze_path,
+                item.contract_hash_keys,
             )
         )
 

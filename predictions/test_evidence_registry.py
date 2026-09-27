@@ -178,3 +178,40 @@ class EvidenceRegistryTests(
         self.assertFalse(
             permissions.product_enabled()
         )
+
+
+class EvidenceContractIdentityTests(
+    SimpleTestCase
+):
+    def test_m17d_dependency_hash_cannot_become_contract_identity(
+        self,
+    ):
+        from predictions.services.evidence_registry import (
+            _extract_hash,
+        )
+
+        payload = {
+            "m16d_freeze_sha256": "dependency-m16d",
+            "m17d_freeze_sha256": "own-m17d",
+        }
+
+        value, origin = _extract_hash(
+            payload,
+            None,
+            Path("/nonexistent/freeze.json"),
+            (
+                "sha256",
+                "m17d_freeze_sha256",
+                "freeze_sha256",
+            ),
+        )
+
+        self.assertEqual(
+            value,
+            "own-m17d",
+        )
+
+        self.assertEqual(
+            origin,
+            "freeze:m17d_freeze_sha256",
+        )
