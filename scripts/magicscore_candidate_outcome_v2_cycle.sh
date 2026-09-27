@@ -352,3 +352,36 @@ then
         "WARNING: Telegram Selector Arena v1 report failed; continuing shared shadow cycle." \
         >&2
 fi
+
+echo
+echo "===== PREDICTABILITY SHADOW ROUTER v0.1 COLLECT ====="
+
+if ! "${PYTHON}" manage.py \
+    collect_magicscore_predictability_shadow_router_v01
+then
+    echo \
+        "WARNING: Predictability Shadow Router v0.1 collect failed; continuing shared shadow cycle." \
+        >&2
+fi
+
+echo
+echo "===== PREDICTABILITY SHADOW ROUTER v0.1 SETTLE ====="
+
+if ! "${PYTHON}" manage.py \
+    settle_magicscore_predictability_shadow_router_v01
+then
+    echo \
+        "WARNING: Predictability Shadow Router v0.1 settlement failed; continuing shared shadow cycle." \
+        >&2
+fi
+
+echo
+echo "===== PREDICTABILITY SHADOW ROUTER v0.1 REPORT ====="
+
+if ! "${PYTHON}" manage.py \
+    report_magicscore_predictability_shadow_router_v01
+then
+    echo \
+        "WARNING: Predictability Shadow Router v0.1 report failed; continuing shared shadow cycle." \
+        >&2
+fi
