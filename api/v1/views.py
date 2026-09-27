@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Prefetch
 from django.utils import timezone
@@ -40,6 +41,7 @@ from predictions.services.product_records import (
     product_prediction_queryset,
 )
 from web.services.match_center import build_match_center
+from web.services.team_center import build_team_center
 from web.services.tournaments import league_priority
 
 from .i18n import localized_api_view
@@ -83,11 +85,57 @@ def _parse_date(request):
 
 def _day_bounds(selected_date):
     tz = timezone.get_current_timezone()
+    return _day_bounds_in_timezone(selected_date, tz)
+
+
+def _day_bounds_in_timezone(selected_date, tz):
     start = timezone.make_aware(
         datetime.combine(selected_date, time.min),
         tz,
     )
     return start, start + timedelta(days=1)
+
+
+def _parse_home_day(request):
+    raw_timezone = request.query_params.get("timezone")
+    if "timezone" not in request.query_params:
+        requested_timezone = timezone.get_current_timezone()
+    else:
+        try:
+            requested_timezone = ZoneInfo(raw_timezone)
+        except (TypeError, ValueError, ZoneInfoNotFoundError):
+            return None, None, Response(
+                {
+                    "error": {
+                        "code": "invalid_timezone",
+                        "message": "timezone must be a valid IANA timezone",
+                    }
+                },
+                status=400,
+            )
+
+    raw_date = request.query_params.get("date")
+    if not raw_date:
+        selected_date = timezone.now().astimezone(
+            requested_timezone
+        ).date()
+    else:
+        try:
+            selected_date = date.fromisoformat(raw_date)
+            if selected_date.isoformat() != raw_date:
+                raise ValueError
+        except (TypeError, ValueError):
+            return None, None, Response(
+                {
+                    "error": {
+                        "code": "invalid_date",
+                        "message": "date must use YYYY-MM-DD format",
+                    }
+                },
+                status=400,
+            )
+
+    return selected_date, requested_timezone, None
 
 
 def _prediction_queryset():
@@ -322,11 +370,14 @@ def favorite_detail(request, favorite_id):
 @api_view(["GET"])
 @localized_api_view
 def home(request):
-    selected_date, error = _parse_date(request)
+    selected_date, requested_timezone, error = _parse_home_day(request)
     if error is not None:
         return error
 
-    start, end = _day_bounds(selected_date)
+    start, end = _day_bounds_in_timezone(
+        selected_date,
+        requested_timezone,
+    )
     matches = list(
         product_match_queryset()
         .filter(start_timestamp__gte=start, start_timestamp__lt=end)
@@ -363,6 +414,84 @@ def home(request):
             "generated_at": _generated_at(),
             "date": selected_date.isoformat(),
             "leagues": ordered_leagues,
+        }
+    )
+
+
+@api_view(["GET"])
+@localized_api_view
+def team_detail(request, team_id):
+    team = Team.objects.filter(pk=team_id).first()
+    if team is None:
+        return Response(
+            {
+                "error": {
+                    "code": "not_found",
+                    "message": "team not found",
+                }
+            },
+            status=404,
+        )
+
+    team_center = build_team_center(team)
+    recent_ids = [
+        row["match"].pk for row in team_center["recent_matches"]
+    ]
+    upcoming_ids = [
+        row["match"].pk for row in team_center["upcoming_matches"]
+    ]
+    ordered_ids = recent_ids + upcoming_ids
+
+    matches = list(
+        product_match_queryset().filter(pk__in=ordered_ids)
+    )
+    _attach_product_records(matches)
+    matches_by_id = {match.pk: match for match in matches}
+    recent_matches = [
+        matches_by_id[match_id]
+        for match_id in recent_ids
+        if match_id in matches_by_id
+    ]
+    upcoming_matches = [
+        matches_by_id[match_id]
+        for match_id in upcoming_ids
+        if match_id in matches_by_id
+    ]
+
+    reference_match = (
+        upcoming_matches[0]
+        if upcoming_matches
+        else (recent_matches[0] if recent_matches else None)
+    )
+    league = (
+        serialize_league(reference_match.tournament)
+        if reference_match is not None
+        else None
+    )
+    standings = None
+    if reference_match is not None:
+        match_center = build_match_center(reference_match)
+        if match_center["standings"]["available"]:
+            standings = match_center["standings"]
+
+    return Response(
+        {
+            "schema_version": 1,
+            "generated_at": _generated_at(),
+            "team": {
+                "id": team.pk,
+                "name": team.name,
+                "logo": team_center["team_logo"],
+                "country": team.country_code or None,
+            },
+            "league": league,
+            "recent_matches": [
+                serialize_match(match) for match in recent_matches
+            ],
+            "upcoming_matches": [
+                serialize_match(match) for match in upcoming_matches
+            ],
+            "standings": standings,
         }
     )
 

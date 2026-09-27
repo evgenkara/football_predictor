@@ -28,10 +28,15 @@ Localized fields include `prediction_label`, `selection_label`, league
 remain canonical/provider values; `canonical_name` and `country_code` are also
 stable across languages.
 
-### `GET /api/v1/home?date=YYYY-MM-DD`
+### `GET /api/v1/home?date=YYYY-MM-DD&timezone=Area/Location`
 
-Returns the matches for an application-local calendar day, grouped into
-deterministically ordered leagues. The default date is the current local date.
+Returns the matches for a calendar day, grouped into deterministically ordered
+leagues. `date` and `timezone` are optional. When `timezone` is supplied, the
+date is resolved from local midnight to the following local midnight in that
+IANA timezone and that interval is queried in UTC. When `date` is omitted, the
+current date in the requested timezone is used. With neither parameter, the
+existing application-local date and timezone behavior is preserved. The
+response schema is unchanged.
 
 ```json
 {
@@ -50,6 +55,38 @@ deterministically ordered leagues. The default date is the current local date.
   ]
 }
 ```
+
+Invalid dates and timezone names return HTTP 400 with `invalid_date` and
+`invalid_timezone` error codes, respectively.
+
+### `GET /api/v1/teams/<team_id>`
+
+Returns canonical team identity, the current league context inferred by Team
+Center, up to 15 recent completed matches, up to 15 upcoming matches, and the
+existing standings context for the reference league and season when available.
+Match `id` values are canonical database IDs; provider fixture IDs remain in
+the separate nullable `fixture_id` field.
+
+```json
+{
+  "schema_version": 1,
+  "generated_at": "2026-09-24T12:00:00+03:00",
+  "team": {
+    "id": 42,
+    "name": "Example FC",
+    "logo": null,
+    "country": "UKR"
+  },
+  "league": null,
+  "recent_matches": [],
+  "upcoming_matches": [],
+  "standings": null
+}
+```
+
+`country`, `league`, and `standings` are `null` when canonical or existing
+product data is unavailable. Unknown team IDs return HTTP 404 with the
+`not_found` error code.
 
 ### `GET /api/v1/matches/<match_id>`
 

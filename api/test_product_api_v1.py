@@ -1,4 +1,5 @@
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from django.test import TestCase
 from django.urls import reverse
@@ -6,6 +7,7 @@ from django.utils import timezone
 
 from football.models import (
     ExternalMatchId,
+    ExternalTeamId,
     ExternalTournamentId,
     Match,
     Season,
@@ -153,6 +155,19 @@ class ProductApiV1Tests(TestCase):
         self.assertEqual(match["fixture_id"], "123456")
         self.assertIsNone(match["prediction"])
 
+    def test_home_without_params_keeps_existing_contract(self):
+        response = self.client.get(reverse("api_v1:home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            set(response.json()),
+            {"schema_version", "generated_at", "date", "leagues"},
+        )
+        self.assertEqual(
+            response.json()["date"],
+            timezone.localdate().isoformat(),
+        )
+
     def test_home_accepts_iso_date(self):
         response = self.client.get(
             reverse("api_v1:home"),
@@ -161,6 +176,76 @@ class ProductApiV1Tests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["date"], self.selected_date.isoformat())
+
+    def test_home_selects_requested_date(self):
+        requested_date = self.selected_date + timedelta(days=2)
+        selected_match = Match.objects.create(
+            home_team=self.home_team,
+            away_team=self.away_team,
+            tournament=self.tournament,
+            season=self.season,
+            start_timestamp=timezone.make_aware(
+                datetime.combine(requested_date, time(hour=12)),
+                timezone.get_current_timezone(),
+            ),
+            status="scheduled",
+        )
+
+        response = self.client.get(
+            reverse("api_v1:home"),
+            {"date": requested_date.isoformat()},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["date"], requested_date.isoformat())
+        self.assertEqual(
+            [
+                match["id"]
+                for league in response.json()["leagues"]
+                for match in league["matches"]
+            ],
+            [selected_match.pk],
+        )
+
+    def test_home_timezone_uses_requested_calendar_day_boundary(self):
+        requested_date = date(2026, 9, 24)
+        inside_early_utc = Match.objects.create(
+            home_team=self.home_team,
+            away_team=self.away_team,
+            tournament=self.tournament,
+            season=self.season,
+            start_timestamp=datetime(
+                2026, 9, 25, 6, 30, tzinfo=ZoneInfo("UTC")
+            ),
+            status="scheduled",
+        )
+        outside_at_next_midnight = Match.objects.create(
+            home_team=self.home_team,
+            away_team=self.away_team,
+            tournament=self.tournament,
+            season=self.season,
+            start_timestamp=datetime(
+                2026, 9, 25, 7, 0, tzinfo=ZoneInfo("UTC")
+            ),
+            status="scheduled",
+        )
+
+        response = self.client.get(
+            reverse("api_v1:home"),
+            {
+                "date": requested_date.isoformat(),
+                "timezone": "America/Los_Angeles",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        match_ids = [
+            match["id"]
+            for league in response.json()["leagues"]
+            for match in league["matches"]
+        ]
+        self.assertIn(inside_early_utc.pk, match_ids)
+        self.assertNotIn(outside_at_next_midnight.pk, match_ids)
 
     def test_invalid_dates_return_json_400(self):
         for endpoint in ("api_v1:home", "api_v1:picks"):
@@ -178,6 +263,113 @@ class ProductApiV1Tests(TestCase):
                         response.json()["error"]["code"],
                         "invalid_date",
                     )
+
+    def test_home_rejects_invalid_timezone(self):
+        response = self.client.get(
+            reverse("api_v1:home"),
+            {
+                "date": self.selected_date.isoformat(),
+                "timezone": "Mars/Olympus_Mons",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["error"]["code"],
+            "invalid_timezone",
+        )
+
+    def test_team_detail_returns_canonical_team_and_match_data(self):
+        self.home_team.country_code = "ENG"
+        self.home_team.save(update_fields=["country_code"])
+        ExternalTeamId.objects.create(
+            team=self.home_team,
+            provider="api_football",
+            external_id="101",
+        )
+        recent = Match.objects.create(
+            home_team=self.away_team,
+            away_team=self.home_team,
+            tournament=self.tournament,
+            season=self.season,
+            start_timestamp=timezone.now() - timedelta(days=2),
+            status="finished",
+            home_score=0,
+            away_score=1,
+        )
+        upcoming = Match.objects.create(
+            home_team=self.home_team,
+            away_team=self.away_team,
+            tournament=self.tournament,
+            season=self.season,
+            start_timestamp=timezone.now() + timedelta(days=2),
+            status="scheduled",
+        )
+
+        response = self.client.get(
+            reverse("api_v1:team-detail", args=(self.home_team.pk,))
+        )
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(
+            payload["team"],
+            {
+                "id": self.home_team.pk,
+                "name": "Home FC",
+                "logo": payload["team"]["logo"],
+                "country": "ENG",
+            },
+        )
+        self.assertIsNotNone(payload["team"]["logo"])
+        self.assertEqual(payload["league"]["id"], self.tournament.pk)
+        self.assertIn(
+            recent.pk,
+            [match["id"] for match in payload["recent_matches"]],
+        )
+        self.assertIn(
+            upcoming.pk,
+            [match["id"] for match in payload["upcoming_matches"]],
+        )
+        self.assertIsNone(payload["standings"])
+
+    def test_team_detail_returns_not_found(self):
+        response = self.client.get(
+            reverse("api_v1:team-detail", args=(999999,))
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["error"]["code"], "not_found")
+
+    def test_team_detail_match_lists_use_canonical_match_ids(self):
+        recent = Match.objects.create(
+            home_team=self.home_team,
+            away_team=self.away_team,
+            tournament=self.tournament,
+            season=self.season,
+            start_timestamp=timezone.now() - timedelta(days=3),
+            status="finished",
+            home_score=2,
+            away_score=0,
+        )
+        ExternalMatchId.objects.create(
+            match=recent,
+            provider="api_football",
+            external_id="987654",
+        )
+
+        response = self.client.get(
+            reverse("api_v1:team-detail", args=(self.home_team.pk,))
+        )
+
+        self.assertEqual(response.status_code, 200)
+        serialized = next(
+            match
+            for match in response.json()["recent_matches"]
+            if match["id"] == recent.pk
+        )
+        self.assertEqual(serialized["id"], recent.pk)
+        self.assertEqual(serialized["fixture_id"], "987654")
 
     def test_league_priority(self):
         ordered = [
