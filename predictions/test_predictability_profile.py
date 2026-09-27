@@ -278,3 +278,85 @@ class PredictabilityProfileV02FeatureFamilyTests(
             ValueError
         ):
             family.validate()
+
+
+class PredictabilityProfileMarketProvenanceTests(
+    SimpleTestCase
+):
+    def test_market_support_provenance_serializes(
+        self,
+    ):
+        from predictions.services.predictability_profile import (
+            AvailabilityState,
+            MarketSupportFeatureFamilyState,
+        )
+
+        state = MarketSupportFeatureFamilyState(
+            availability=(
+                AvailabilityState.AVAILABLE
+            ),
+            market_pick_probability=0.60,
+            support_margin=0.20,
+            support_rank=1,
+            aligned=True,
+            ha_separation=0.40,
+            model_market_gap=0.10,
+
+            source_experiment="M16G",
+            reference_frame="M16G_T24",
+
+            observed_at=(
+                "2026-09-26T09:40:14+00:00"
+            ),
+
+            source_updated_at=(
+                "2026-09-26T08:15:31+00:00"
+            ),
+
+            decision_ready_at=(
+                "2026-09-26T09:40:14+00:00"
+            ),
+
+            candidate_recorded_at=(
+                "2026-09-26T09:42:33+00:00"
+            ),
+        )
+
+        state.validate()
+
+        payload = state.to_dict()
+
+        self.assertEqual(
+            payload[
+                "reference_frame"
+            ],
+            "M16G_T24",
+        )
+
+        self.assertEqual(
+            payload[
+                "observed_at"
+            ],
+            "2026-09-26T09:40:14+00:00",
+        )
+
+        self.assertEqual(
+            payload[
+                "source_updated_at"
+            ],
+            "2026-09-26T08:15:31+00:00",
+        )
+
+        self.assertEqual(
+            payload[
+                "decision_ready_at"
+            ],
+            "2026-09-26T09:40:14+00:00",
+        )
+
+        self.assertEqual(
+            payload[
+                "candidate_recorded_at"
+            ],
+            "2026-09-26T09:42:33+00:00",
+        )

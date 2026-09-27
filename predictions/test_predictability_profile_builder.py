@@ -332,3 +332,94 @@ class PredictabilityBuilderV02FeatureFamilyTests(
             0.4425,
             places=4,
         )
+
+
+class PredictabilityBuilderMarketProvenanceTests(
+    SimpleTestCase
+):
+    def test_m16g_provenance_mapping(
+        self,
+    ):
+        from predictions.services.predictability_profile_builder import (
+            market_support_family_from_m16g,
+        )
+
+        snapshot = SimpleNamespace(
+            pk=5528,
+            predicted_outcome="A",
+        )
+
+        row = {
+            "market_home":
+                0.28065739570164344,
+
+            "market_draw":
+                0.23388116308470291,
+
+            "market_away":
+                0.4854614412136535,
+
+            "market_ha_gap":
+                0.20480404551201004,
+
+            "primary_fragility_score":
+                -0.20480404551201004,
+
+            "t24_captured_at":
+                "2026-09-26T09:40:14.370672+00:00",
+
+            "t24_source_updated_at":
+                "2026-09-26T08:15:31+00:00",
+
+            "decision_point_at":
+                "2026-09-26T09:40:14.370672+00:00",
+
+            "candidate_created_at":
+                "2026-09-26T09:42:33.942569+00:00",
+        }
+
+        family = (
+            market_support_family_from_m16g(
+                snapshot=snapshot,
+                row=row,
+                selected_model_probability=0.80544,
+            )
+        )
+
+        self.assertEqual(
+            family.reference_frame,
+            "M16G_T24",
+        )
+
+        self.assertEqual(
+            family.observed_at,
+            row[
+                "t24_captured_at"
+            ],
+        )
+
+        self.assertEqual(
+            family.source_updated_at,
+            row[
+                "t24_source_updated_at"
+            ],
+        )
+
+        self.assertEqual(
+            family.decision_ready_at,
+            row[
+                "decision_point_at"
+            ],
+        )
+
+        self.assertEqual(
+            family.candidate_recorded_at,
+            row[
+                "candidate_created_at"
+            ],
+        )
+
+        self.assertNotEqual(
+            family.observed_at,
+            family.candidate_recorded_at,
+        )

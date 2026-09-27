@@ -349,6 +349,28 @@ class MarketSupportFeatureFamilyState:
     model_market_gap: float | None = None
 
     source_experiment: str | None = None
+
+    reference_frame: str | None = None
+
+    # Distinct temporal meanings:
+    #
+    # observed_at:
+    #     underlying market snapshot captured_at
+    #
+    # source_updated_at:
+    #     source/provider update timestamp
+    #
+    # decision_ready_at:
+    #     moment all source state required for this
+    #     evidence was available
+    #
+    # candidate_recorded_at:
+    #     moment the M16G research row was appended
+    observed_at: str | None = None
+    source_updated_at: str | None = None
+    decision_ready_at: str | None = None
+    candidate_recorded_at: str | None = None
+
     reason: str | None = None
 
     def validate(self) -> None:
@@ -452,6 +474,21 @@ class MarketSupportFeatureFamilyState:
 
             "source_experiment":
                 self.source_experiment,
+
+            "reference_frame":
+                self.reference_frame,
+
+            "observed_at":
+                self.observed_at,
+
+            "source_updated_at":
+                self.source_updated_at,
+
+            "decision_ready_at":
+                self.decision_ready_at,
+
+            "candidate_recorded_at":
+                self.candidate_recorded_at,
 
             "reason":
                 self.reason,

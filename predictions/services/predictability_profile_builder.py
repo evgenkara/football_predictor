@@ -397,6 +397,32 @@ def market_support_family_from_m16g(
         ),
 
         source_experiment="M16G",
+
+        reference_frame="M16G_T24",
+
+        observed_at=(
+            row.get(
+                "t24_captured_at"
+            )
+        ),
+
+        source_updated_at=(
+            row.get(
+                "t24_source_updated_at"
+            )
+        ),
+
+        decision_ready_at=(
+            row.get(
+                "decision_point_at"
+            )
+        ),
+
+        candidate_recorded_at=(
+            row.get(
+                "candidate_created_at"
+            )
+        ),
     )
 
 
