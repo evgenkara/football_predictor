@@ -1,0 +1,48 @@
+{
+  "events": [
+    {"id": 1001, "extId": "ext-a", "name": "Dynamo Kyiv vs. Shakhtar Donetsk", "startDate": "2026-10-04T15:00:00Z", "status": 0, "sportId": 66, "catId": 1, "champId": 10, "competitorIds": [101, 102], "marketIds": [201, 202, 203, 204, 205]},
+    {"id": 1002, "extId": "ext-b", "name": "Arsenal vs. Chelsea", "startDate": "2026-10-04T17:30:00Z", "status": 0, "sportId": 66, "catId": 2, "champId": 11, "competitorIds": [103, 104], "marketIds": [206]},
+    {"id": 1003, "extId": "ext-c", "name": "Women United vs. City Women", "startDate": "2026-10-04T18:00:00Z", "status": 0, "sportId": 66, "catId": 2, "champId": 12, "competitorIds": [105, 106], "marketIds": [207]},
+    {"id": 1004, "extId": "ext-d", "name": "Academy U21 vs. Town U21", "startDate": "2026-10-04T19:00:00Z", "status": 0, "sportId": 66, "catId": 2, "champId": 13, "competitorIds": [107, 108], "marketIds": [208]}
+  ],
+  "markets": [
+    {"id": 201, "typeId": 1, "oddIds": [301, 302, 303]},
+    {"id": 202, "typeId": 18, "sv": "2.5", "oddIds": [304, 305]},
+    {"id": 203, "typeId": 29, "oddIds": [306, 307]},
+    {"id": 204, "typeId": 10, "oddIds": [308, 309, 310]},
+    {"id": 205, "typeId": 11, "oddIds": [311, 312]},
+    {"id": 206, "typeId": 18, "sv": "3.5", "oddIds": [313, 314]},
+    {"id": 207, "typeId": 1, "oddIds": [315, 316, 317]},
+    {"id": 208, "typeId": 999, "oddIds": [318]}
+  ],
+  "odds": [
+    {"id": 301, "typeId": 1, "price": 2.1, "oddStatus": 0, "competitorId": 101},
+    {"id": 302, "typeId": 2, "price": 3.2, "oddStatus": 0},
+    {"id": 303, "typeId": 3, "price": 3.4, "oddStatus": 0, "competitorId": 102},
+    {"id": 304, "typeId": 12, "price": 1.9, "oddStatus": 0},
+    {"id": 305, "typeId": 13, "price": 1.95, "oddStatus": 0},
+    {"id": 306, "typeId": 74, "price": 1.8, "oddStatus": 0},
+    {"id": 307, "typeId": 76, "price": 2.0, "oddStatus": 0},
+    {"id": 308, "typeId": 9, "price": 1.3, "oddStatus": 0},
+    {"id": 309, "typeId": 10, "price": 1.25, "oddStatus": 0},
+    {"id": 310, "typeId": 11, "price": 1.4, "oddStatus": 0},
+    {"id": 311, "typeId": 1, "price": 1.55, "oddStatus": 0},
+    {"id": 312, "typeId": 3, "price": 2.35, "oddStatus": 0},
+    {"id": 313, "typeId": 12, "price": 2.05, "oddStatus": 0},
+    {"id": 314, "typeId": 13, "price": 1.75, "oddStatus": 0},
+    {"id": 315, "typeId": 1, "price": 2.2, "oddStatus": 7},
+    {"id": 316, "typeId": 2, "price": null, "oddStatus": 7},
+    {"id": 317, "typeId": 3, "price": 0.9, "oddStatus": 0},
+    {"id": 318, "typeId": 888, "price": 2.5, "oddStatus": 0}
+  ],
+  "categories": [{"id": 1, "name": "Ukraine"}, {"id": 2, "name": "England"}],
+  "champs": [{"id": 10, "name": "Premier League"}, {"id": 11, "name": "Premier League"}, {"id": 12, "name": "Women's League"}, {"id": 13, "name": "U21 League"}],
+  "competitors": [
+    {"id": 101, "name": "Dynamo Kyiv"}, {"id": 102, "name": "Shakhtar Donetsk"},
+    {"id": 103, "name": "Arsenal"}, {"id": 104, "name": "Chelsea"},
+    {"id": 105, "name": "Women United"}, {"id": 106, "name": "City Women"},
+    {"id": 107, "name": "Academy U21"}, {"id": 108, "name": "Town U21"}
+  ],
+  "sports": [{"id": 66, "name": "Football"}],
+  "headers": []
+}
