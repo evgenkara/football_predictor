@@ -399,12 +399,10 @@ REGISTRATIONS: tuple[
         market=MarketScope.ONE_X_TWO,
         role=EvidenceRole.PREDICTABILITY_ROUTER,
         scientific_status=(
-            ScientificStatus.PROSPECTIVE_SCREENING
+            ScientificStatus.REJECTED
         ),
         permissions=EvidencePermissions(
             research_analysis=True,
-            prospective_shadow=True,
-            selector_screening=True,
         ),
         artifact_dir=(
             "product/"
@@ -427,8 +425,52 @@ REGISTRATIONS: tuple[
             "sha256",
         ),
         notes=(
-            "Prospective router screening only. "
-            "No product routing permission."
+            "Superseded pre-outcome by v0.1 because "
+            "v0 evaluation identity omitted routing "
+            "feature-state revision."
+        ),
+    ),
+
+    EvidenceRegistration(
+        experiment_id=(
+            "PREDICTABILITY_SHADOW_ROUTER_V01"
+        ),
+        display_name=(
+            "1X2 Predictability Shadow Router v0.1"
+        ),
+        market=MarketScope.ONE_X_TWO,
+        role=EvidenceRole.PREDICTABILITY_ROUTER,
+        scientific_status=(
+            ScientificStatus.PROSPECTIVE_SCREENING
+        ),
+        permissions=EvidencePermissions(
+            research_analysis=True,
+            prospective_shadow=True,
+            selector_screening=True,
+        ),
+        artifact_dir=(
+            "product/"
+            "predictability_shadow_router_v01"
+        ),
+        freeze_file="freeze.json",
+        candidate_file="selections.jsonl",
+        settlement_file="settlements.jsonl",
+        dependencies=(
+            "M16G",
+            "TELEGRAM_QUALIFIED_POLICY",
+            "PREDICTABILITY_PROFILE_V0_2_1",
+        ),
+        checkpoints=(
+            100,
+            250,
+            500,
+        ),
+        contract_hash_keys=(
+            "sha256",
+        ),
+        notes=(
+            "State-revision-aware prospective "
+            "router screening only."
         ),
     ),
 

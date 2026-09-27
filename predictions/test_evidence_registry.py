@@ -34,6 +34,7 @@ class EvidenceRegistryTests(
                 "M17D",
                 "TELEGRAM_SELECTOR_ARENA_V1",
                 "PREDICTABILITY_SHADOW_ROUTER_V0",
+                "PREDICTABILITY_SHADOW_ROUTER_V01",
             },
         )
 
@@ -232,17 +233,52 @@ class PredictabilityShadowRouterRegistryTests(
 
         self.assertEqual(
             item.scientific_status,
-            ScientificStatus.PROSPECTIVE_SCREENING,
+            ScientificStatus.REJECTED,
         )
 
-        self.assertTrue(
+        self.assertFalse(
             item.permissions.prospective_shadow
         )
 
-        self.assertTrue(
+        self.assertFalse(
             item.permissions.selector_screening
         )
 
         self.assertFalse(
             item.permissions.product_enabled()
+        )
+
+
+class PredictabilityShadowRouterV01RegistryTests(
+    SimpleTestCase
+):
+    def test_v01_is_screening_only(
+        self,
+    ):
+        registry = default_registry()
+
+        old = registry.get(
+            "PREDICTABILITY_SHADOW_ROUTER_V0"
+        )
+
+        current = registry.get(
+            "PREDICTABILITY_SHADOW_ROUTER_V01"
+        )
+
+        self.assertEqual(
+            old.scientific_status,
+            ScientificStatus.REJECTED,
+        )
+
+        self.assertEqual(
+            current.scientific_status,
+            ScientificStatus.PROSPECTIVE_SCREENING,
+        )
+
+        self.assertTrue(
+            current.permissions.prospective_shadow
+        )
+
+        self.assertFalse(
+            current.permissions.product_enabled()
         )
