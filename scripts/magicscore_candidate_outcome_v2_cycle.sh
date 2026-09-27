@@ -319,3 +319,36 @@ then
         "WARNING: Telegram selector observation report failed; continuing shared shadow cycle." \
         >&2
 fi
+
+echo
+echo "===== TELEGRAM SELECTOR ARENA v1 COLLECT ====="
+
+if ! "${PYTHON}" manage.py \
+    collect_magicscore_telegram_selector_arena_v1
+then
+    echo \
+        "WARNING: Telegram Selector Arena v1 collect failed; continuing shared shadow cycle." \
+        >&2
+fi
+
+echo
+echo "===== TELEGRAM SELECTOR ARENA v1 SETTLE ====="
+
+if ! "${PYTHON}" manage.py \
+    settle_magicscore_telegram_selector_arena_v1
+then
+    echo \
+        "WARNING: Telegram Selector Arena v1 settlement failed; continuing shared shadow cycle." \
+        >&2
+fi
+
+echo
+echo "===== TELEGRAM SELECTOR ARENA v1 REPORT ====="
+
+if ! "${PYTHON}" manage.py \
+    report_magicscore_telegram_selector_arena_v1
+then
+    echo \
+        "WARNING: Telegram Selector Arena v1 report failed; continuing shared shadow cycle." \
+        >&2
+fi
