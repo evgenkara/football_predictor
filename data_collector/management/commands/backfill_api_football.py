@@ -161,7 +161,6 @@ def get_or_create_team(
     else:
 
         team = Team.objects.create(
-            sofascore_id=None,
             name=api_name,
             raw_data={
                 "api_football":
@@ -249,7 +248,6 @@ def get_or_create_tournament(
 
         tournament = (
             Tournament.objects.create(
-                sofascore_id=None,
                 name=api_name,
                 raw_data={
                     "api_football":
@@ -302,7 +300,7 @@ def get_or_create_season(
         f"{(season_year + 1) % 100:02d}"
     )
 
-    # Try to reuse a SofaScore season when safe.
+    # Reuse an existing canonical season only when the year match is unambiguous.
     candidates = []
 
     for season in (
@@ -337,7 +335,6 @@ def get_or_create_season(
 
         season = (
             Season.objects.create(
-                sofascore_id=None,
                 tournament=tournament,
                 name=str(
                     season_year
@@ -529,7 +526,6 @@ def link_fixture(
 
         match = (
             Match.objects.create(
-                sofascore_id=None,
 
                 home_team=home_team,
                 away_team=away_team,

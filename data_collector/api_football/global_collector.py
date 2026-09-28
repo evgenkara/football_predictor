@@ -933,7 +933,6 @@ class GlobalApiFootballCollector:
         )
 
         match = Match.objects.create(
-            sofascore_id=None,
 
             home_team=home_team,
             away_team=away_team,
@@ -1007,26 +1006,21 @@ class GlobalApiFootballCollector:
             goals.get("away")
         )
 
-        # Preserve canonical SofaScore timestamps.
-        # We already discovered a real 1-hour
-        # API-Football DST discrepancy in LaLiga.
+        # API-Football is the authoritative runtime fixture
+        # source. Historical replay stability is provided by
+        # immutable capture context, not by retired provider IDs.
 
-        if (
-            match.sofascore_id
-            is None
-        ):
-
-            kickoff = (
-                parse_datetime(
-                    fixture.get("date")
-                )
+        kickoff = (
+            parse_datetime(
+                fixture.get("date")
             )
+        )
 
-            if kickoff is not None:
+        if kickoff is not None:
 
-                match.start_timestamp = (
-                    kickoff
-                )
+            match.start_timestamp = (
+                kickoff
+            )
 
         raw_data = dict(
             match.raw_data
@@ -1110,7 +1104,6 @@ class GlobalApiFootballCollector:
         # creating a duplicate canonical team.
 
         team = Team.objects.create(
-            sofascore_id=None,
 
             name=(
                 data.get("name")
@@ -1188,7 +1181,6 @@ class GlobalApiFootballCollector:
 
         tournament = (
             Tournament.objects.create(
-                sofascore_id=None,
 
                 name=(
                     data.get("name")
@@ -1270,7 +1262,6 @@ class GlobalApiFootballCollector:
 
         season = (
             Season.objects.create(
-                sofascore_id=None,
 
                 tournament=tournament,
 
