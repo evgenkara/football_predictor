@@ -58,9 +58,6 @@ if [ -x ".venv/bin/python" ]; then
 
     .venv/bin/python manage.py check
 
-    echo ""
-    .venv/bin/python manage.py audit_laliga
-
 else
     echo "WARNING: .venv not found."
 fi
