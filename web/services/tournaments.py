@@ -95,33 +95,6 @@ class TournamentPresentation:
     is_favorite: bool
 
 
-def _sofascore_region(tournament):
-    raw = tournament.raw_data or {}
-
-    category = raw.get("category") or {}
-
-    if not category:
-        unique = raw.get("uniqueTournament") or {}
-        category = unique.get("category") or {}
-
-    translations = (
-        (category.get("fieldTranslations") or {})
-        .get("nameTranslation")
-        or {}
-    )
-
-    region = translations.get("ru")
-
-    if not region:
-        country = category.get("country") or {}
-        region = (
-            country.get("name")
-            or category.get("name")
-        )
-
-    return region
-
-
 def tournament_presentation(
     tournament,
     api_football_id=None,
@@ -158,11 +131,7 @@ def tournament_presentation(
                 source_country
             )
         else:
-            region = (
-                _sofascore_region(tournament)
-                or tournament.country_code
-                or country_name("World")
-            )
+            region = country_name("World")
 
         name = tournament.name
 
