@@ -10,13 +10,6 @@ class TimeStampedModel(models.Model):
 
 
 class Team(TimeStampedModel):
-    sofascore_id = models.PositiveBigIntegerField(
-        unique=True,
-        db_index=True,
-        null=True,
-        blank=True,
-    )
-
     name = models.CharField(max_length=255)
     slug = models.CharField(
         max_length=255,
@@ -47,13 +40,6 @@ class Team(TimeStampedModel):
 
 
 class Tournament(TimeStampedModel):
-    sofascore_id = models.PositiveBigIntegerField(
-        unique=True,
-        db_index=True,
-        null=True,
-        blank=True,
-    )
-
     name = models.CharField(max_length=255)
 
     slug = models.CharField(
@@ -76,13 +62,6 @@ class Tournament(TimeStampedModel):
 
 
 class Season(TimeStampedModel):
-    sofascore_id = models.PositiveBigIntegerField(
-        unique=True,
-        db_index=True,
-        null=True,
-        blank=True,
-    )
-
     tournament = models.ForeignKey(
         Tournament,
         on_delete=models.CASCADE,
@@ -101,13 +80,6 @@ class Season(TimeStampedModel):
 
 
 class Match(TimeStampedModel):
-    sofascore_id = models.PositiveBigIntegerField(
-        unique=True,
-        db_index=True,
-        null=True,
-        blank=True,
-    )
-
     home_team = models.ForeignKey(
         Team,
         on_delete=models.PROTECT,
@@ -239,7 +211,7 @@ class RawMatchData(TimeStampedModel):
     provider = models.CharField(
         max_length=32,
         choices=ExternalProvider.choices,
-        default=ExternalProvider.SOFASCORE,
+        default=ExternalProvider.API_FOOTBALL,
         db_index=True,
     )
 
