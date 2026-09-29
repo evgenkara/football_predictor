@@ -1,0 +1,483 @@
+{
+  "all_descriptive": {
+    "feasibility": {
+      "attempted": 6059,
+      "btts_feasibility_margin": {
+        "mean": 0.03340045290881072,
+        "p01": -0.015276409811517932,
+        "p10": -0.00856158009901785,
+        "p50": 0.008417618693037254,
+        "p90": 0.10580235957518229
+      },
+      "feasible": 3901,
+      "feasible_rate": 0.6438356164383562,
+      "infeasible": 2158
+    },
+    "scored": {
+      "btts": {
+        "M16F": {
+          "actual_rate": 0.5365290951038195,
+          "brier": 0.24165542271365764,
+          "calibration_gap": -0.0018465185973163267,
+          "logloss": 0.6760804529367213,
+          "mean_probability": 0.5383756137011358,
+          "n": 3901
+        },
+        "MARKET": {
+          "actual_rate": 0.5365290951038195,
+          "brier": 0.24165542271365767,
+          "calibration_gap": -0.0018465185973161047,
+          "logloss": 0.6760804529367214,
+          "mean_probability": 0.5383756137011356,
+          "n": 3901
+        },
+        "max_abs_probability_gap": 2.325917236589703e-14
+      },
+      "lambda": {
+        "mean_abs_gap": 0.8420819066491149,
+        "mean_away": 1.3153151506554508,
+        "mean_home": 1.6687832869133186,
+        "mean_total": 2.984098437568769
+      },
+      "n": 3901,
+      "one_x_two": {
+        "M16F": {
+          "argmax_accuracy": 0.587028966931556,
+          "brier": 0.5503227883422758,
+          "logloss": 0.9318326052556517,
+          "n": 3901
+        },
+        "M16F_minus_MARKET": {
+          "argmax_accuracy": 0.0,
+          "brier": 0.0014440100523351873,
+          "logloss": 0.0024899749220547163
+        },
+        "MARKET": {
+          "argmax_accuracy": 0.587028966931556,
+          "brier": 0.5488787782899406,
+          "logloss": 0.929342630333597,
+          "n": 3901
+        },
+        "away_mae": 0.020783212153051695,
+        "draw_mae": 0.0140615872733386,
+        "home_mae": 0.01792460711937197,
+        "mean_abs_probability_gap": 0.017589802181920754
+      },
+      "totals": {
+        "1.5": {
+          "JOINT": {
+            "actual_rate": 0.7823634965393489,
+            "brier": 0.16441248555331472,
+            "calibration_gap": -0.005047678712864601,
+            "logloss": 0.5067702994303744,
+            "mean_probability": 0.7874111752522135,
+            "n": 3901
+          },
+          "M16F": {
+            "actual_rate": 0.7823634965393489,
+            "brier": 0.16441248555331472,
+            "calibration_gap": -0.005047678712864601,
+            "logloss": 0.5067702994303744,
+            "mean_probability": 0.7874111752522135,
+            "n": 3901
+          },
+          "MARKET": {
+            "actual_rate": 0.7823634965393489,
+            "brier": 0.16444010073063453,
+            "calibration_gap": 0.011383950759925043,
+            "logloss": 0.5069976318966561,
+            "mean_probability": 0.7709795457794238,
+            "n": 3901
+          },
+          "joint_m16f_max_abs_gap": 2.220446049250313e-16
+        },
+        "2.5": {
+          "JOINT": {
+            "actual_rate": 0.5695975390925404,
+            "brier": 0.23497066060737698,
+            "calibration_gap": 0.004748419462509479,
+            "logloss": 0.6619520982977314,
+            "mean_probability": 0.5648491196300309,
+            "n": 3901
+          },
+          "M16F": {
+            "actual_rate": 0.5695975390925404,
+            "brier": 0.23497066060737698,
+            "calibration_gap": 0.004748419462509479,
+            "logloss": 0.6619520982977315,
+            "mean_probability": 0.5648491196300309,
+            "n": 3901
+          },
+          "MARKET": {
+            "actual_rate": 0.5695975390925404,
+            "brier": 0.23507635205520627,
+            "calibration_gap": 0.007207121014461748,
+            "logloss": 0.6622247067234964,
+            "mean_probability": 0.5623904180780787,
+            "n": 3901
+          },
+          "joint_m16f_max_abs_gap": 2.220446049250313e-16
+        },
+        "3.5": {
+          "JOINT": {
+            "actual_rate": 0.353242758267111,
+            "brier": 0.21958119845522456,
+            "calibration_gap": 0.004412409328499511,
+            "logloss": 0.6300270374021499,
+            "mean_probability": 0.3488303489386115,
+            "n": 3901
+          },
+          "M16F": {
+            "actual_rate": 0.353242758267111,
+            "brier": 0.21958119845522456,
+            "calibration_gap": 0.004412409328499511,
+            "logloss": 0.6300270374021499,
+            "mean_probability": 0.3488303489386115,
+            "n": 3901
+          },
+          "MARKET": {
+            "actual_rate": 0.353242758267111,
+            "brier": 0.21972434808042357,
+            "calibration_gap": -0.0095655134606214,
+            "logloss": 0.6303053317131264,
+            "mean_probability": 0.3628082717277324,
+            "n": 3901
+          },
+          "joint_m16f_max_abs_gap": 2.220446049250313e-16
+        }
+      }
+    }
+  },
+  "architecture": {
+    "derived_markets": [
+      "TOTAL_GOALS",
+      "BTTS",
+      "1X2"
+    ],
+    "imbalance_direction": "sign of market p_home - p_away",
+    "imbalance_magnitude": "exact BTTS market inversion",
+    "lambda_total": "JOINT latent Poisson from native O/U 1.5/2.5/3.5"
+  },
+  "coverage": {
+    "complete_1x2": 6059,
+    "complete_btts": 6059,
+    "complete_three_line_totals": 6068,
+    "feasibility_attempts": 6059,
+    "feasible_goal_distribution": 3901,
+    "infeasible_btts_given_total": 2158,
+    "missing_complete_btts": 9,
+    "missing_complete_three_line_totals": 206,
+    "post_cutoff_rows": 1617,
+    "pre_cutoff_rows": 2284,
+    "t24_snapshots": 6274,
+    "usable_rows": 3901
+  },
+  "cutoff": "2026-09-15T00:00:00+00:00",
+  "experiment": "m16f_cross_market_goal_distribution_v0",
+  "learned_parameters": 0,
+  "official_picks_unchanged": true,
+  "post_cutoff_seen_descriptive": {
+    "feasibility": {
+      "attempted": 2439,
+      "btts_feasibility_margin": {
+        "mean": 0.037025968129343036,
+        "p01": -0.014890159609472462,
+        "p10": -0.008409785910141142,
+        "p50": 0.01008373243020022,
+        "p90": 0.11926699144329402
+      },
+      "feasible": 1617,
+      "feasible_rate": 0.6629766297662977,
+      "infeasible": 822
+    },
+    "scored": {
+      "btts": {
+        "M16F": {
+          "actual_rate": 0.5522572665429808,
+          "brier": 0.23971118124903285,
+          "calibration_gap": 0.017376391847869876,
+          "logloss": 0.6720533389230995,
+          "mean_probability": 0.5348808746951109,
+          "n": 1617
+        },
+        "MARKET": {
+          "actual_rate": 0.5522572665429808,
+          "brier": 0.23971118124903282,
+          "calibration_gap": 0.0173763918478701,
+          "logloss": 0.6720533389230994,
+          "mean_probability": 0.5348808746951107,
+          "n": 1617
+        },
+        "max_abs_probability_gap": 2.325917236589703e-14
+      },
+      "lambda": {
+        "mean_abs_gap": 0.866325481696183,
+        "mean_away": 1.3304694337432015,
+        "mean_home": 1.6575433504750605,
+        "mean_total": 2.9880127842182613
+      },
+      "n": 1617,
+      "one_x_two": {
+        "M16F": {
+          "argmax_accuracy": 0.5986394557823129,
+          "brier": 0.5413191359623059,
+          "logloss": 0.9183890139903353,
+          "n": 1617
+        },
+        "M16F_minus_MARKET": {
+          "argmax_accuracy": 0.0,
+          "brier": 0.0021190940418418514,
+          "logloss": 0.0028696031721088255
+        },
+        "MARKET": {
+          "argmax_accuracy": 0.5986394557823129,
+          "brier": 0.539200041920464,
+          "logloss": 0.9155194108182265,
+          "n": 1617
+        },
+        "away_mae": 0.02016304814995046,
+        "draw_mae": 0.014197142121992906,
+        "home_mae": 0.0177614222534582,
+        "mean_abs_probability_gap": 0.017373870841800525
+      },
+      "totals": {
+        "1.5": {
+          "JOINT": {
+            "actual_rate": 0.7909709338280767,
+            "brier": 0.15876995720028617,
+            "calibration_gap": 0.0037130009563601796,
+            "logloss": 0.4931970638922203,
+            "mean_probability": 0.7872579328717165,
+            "n": 1617
+          },
+          "M16F": {
+            "actual_rate": 0.7909709338280767,
+            "brier": 0.15876995720028617,
+            "calibration_gap": 0.0037130009563601796,
+            "logloss": 0.4931970638922203,
+            "mean_probability": 0.7872579328717165,
+            "n": 1617
+          },
+          "MARKET": {
+            "actual_rate": 0.7909709338280767,
+            "brier": 0.15911930607280417,
+            "calibration_gap": 0.020605417806155657,
+            "logloss": 0.4944250446540405,
+            "mean_probability": 0.770365516021921,
+            "n": 1617
+          },
+          "joint_m16f_max_abs_gap": 2.220446049250313e-16
+        },
+        "2.5": {
+          "JOINT": {
+            "actual_rate": 0.5720470006184292,
+            "brier": 0.2339784652898112,
+            "calibration_gap": 0.0070126067189002494,
+            "logloss": 0.6595281205678952,
+            "mean_probability": 0.5650343938995289,
+            "n": 1617
+          },
+          "M16F": {
+            "actual_rate": 0.5720470006184292,
+            "brier": 0.2339784652898112,
+            "calibration_gap": 0.0070126067189002494,
+            "logloss": 0.6595281205678952,
+            "mean_probability": 0.5650343938995289,
+            "n": 1617
+          },
+          "MARKET": {
+            "actual_rate": 0.5720470006184292,
+            "brier": 0.23398698419184003,
+            "calibration_gap": 0.009395839658036809,
+            "logloss": 0.6596637082617364,
+            "mean_probability": 0.5626511609603924,
+            "n": 1617
+          },
+          "joint_m16f_max_abs_gap": 2.220446049250313e-16
+        },
+        "3.5": {
+          "JOINT": {
+            "actual_rate": 0.3562152133580705,
+            "brier": 0.21855095109374315,
+            "calibration_gap": 0.0067305119578595085,
+            "logloss": 0.6276881614843545,
+            "mean_probability": 0.349484701400211,
+            "n": 1617
+          },
+          "M16F": {
+            "actual_rate": 0.3562152133580705,
+            "brier": 0.21855095109374315,
+            "calibration_gap": 0.0067305119578595085,
+            "logloss": 0.6276881614843545,
+            "mean_probability": 0.349484701400211,
+            "n": 1617
+          },
+          "MARKET": {
+            "actual_rate": 0.3562152133580705,
+            "brier": 0.2186675026317892,
+            "calibration_gap": -0.007512838592390159,
+            "logloss": 0.6279667902719462,
+            "mean_probability": 0.36372805195046065,
+            "n": 1617
+          },
+          "joint_m16f_max_abs_gap": 2.220446049250313e-16
+        }
+      }
+    }
+  },
+  "pre_cutoff_development": {
+    "feasibility": {
+      "attempted": 3620,
+      "btts_feasibility_margin": {
+        "mean": 0.030957736990888534,
+        "p01": -0.01567623206971006,
+        "p10": -0.008660419816014718,
+        "p50": 0.007010565349092557,
+        "p90": 0.09929196818484531
+      },
+      "feasible": 2284,
+      "feasible_rate": 0.630939226519337,
+      "infeasible": 1336
+    },
+    "scored": {
+      "btts": {
+        "M16F": {
+          "actual_rate": 0.5253940455341506,
+          "brier": 0.24303188438103876,
+          "calibration_gap": -0.01545573321634719,
+          "logloss": 0.6789315227090622,
+          "mean_probability": 0.5408497787504978,
+          "n": 2284
+        },
+        "MARKET": {
+          "actual_rate": 0.5253940455341506,
+          "brier": 0.24303188438103876,
+          "calibration_gap": -0.015455733216346856,
+          "logloss": 0.6789315227090624,
+          "mean_probability": 0.5408497787504974,
+          "n": 2284
+        },
+        "max_abs_probability_gap": 1.7819079545233762e-14
+      },
+      "lambda": {
+        "mean_abs_gap": 0.8249182197615889,
+        "mean_away": 1.3045863959475295,
+        "mean_home": 1.6767408075878645,
+        "mean_total": 2.9813272035353937
+      },
+      "n": 2284,
+      "one_x_two": {
+        "M16F": {
+          "argmax_accuracy": 0.5788091068301225,
+          "brier": 0.5566970903993734,
+          "logloss": 0.9413502440805277,
+          "n": 2284
+        },
+        "M16F_minus_MARKET": {
+          "argmax_accuracy": 0.0,
+          "brier": 0.0009660718688706549,
+          "logloss": 0.002221210088281911
+        },
+        "MARKET": {
+          "argmax_accuracy": 0.5788091068301225,
+          "brier": 0.5557310185305028,
+          "logloss": 0.9391290339922458,
+          "n": 2284
+        },
+        "away_mae": 0.021222268717418898,
+        "draw_mae": 0.013965618713673971,
+        "home_mae": 0.01804013686025751,
+        "mean_abs_probability_gap": 0.01774267476378346
+      },
+      "totals": {
+        "1.5": {
+          "JOINT": {
+            "actual_rate": 0.7762697022767076,
+            "brier": 0.168407217754211,
+            "calibration_gap": -0.011249963750139758,
+            "logloss": 0.5163797223135597,
+            "mean_probability": 0.7875196660268473,
+            "n": 2284
+          },
+          "M16F": {
+            "actual_rate": 0.7762697022767076,
+            "brier": 0.168407217754211,
+            "calibration_gap": -0.011249963750139758,
+            "logloss": 0.5163797223135597,
+            "mean_probability": 0.7875196660268473,
+            "n": 2284
+          },
+          "MARKET": {
+            "actual_rate": 0.7762697022767076,
+            "brier": 0.16820705561754865,
+            "calibration_gap": 0.004855442785426489,
+            "logloss": 0.5158986273306797,
+            "mean_probability": 0.7714142594912811,
+            "n": 2284
+          },
+          "joint_m16f_max_abs_gap": 1.1102230246251565e-16
+        },
+        "2.5": {
+          "JOINT": {
+            "actual_rate": 0.5678633975481612,
+            "brier": 0.2356731036146029,
+            "calibration_gap": 0.003145446260415019,
+            "logloss": 0.6636681981178477,
+            "mean_probability": 0.5647179512877462,
+            "n": 2284
+          },
+          "M16F": {
+            "actual_rate": 0.5678633975481612,
+            "brier": 0.2356731036146029,
+            "calibration_gap": 0.003145446260415019,
+            "logloss": 0.6636681981178477,
+            "mean_probability": 0.5647179512877462,
+            "n": 2284
+          },
+          "MARKET": {
+            "actual_rate": 0.5678633975481612,
+            "brier": 0.23584759016162624,
+            "calibration_gap": 0.005657577211195086,
+            "logloss": 0.664037812902422,
+            "mean_probability": 0.5622058203369661,
+            "n": 2284
+          },
+          "joint_m16f_max_abs_gap": 2.220446049250313e-16
+        },
+        "3.5": {
+          "JOINT": {
+            "actual_rate": 0.351138353765324,
+            "brier": 0.22031058111000368,
+            "calibration_gap": 0.002771265741951745,
+            "logloss": 0.6316828878220604,
+            "mean_probability": 0.34836708802337224,
+            "n": 2284
+          },
+          "M16F": {
+            "actual_rate": 0.351138353765324,
+            "brier": 0.22031058111000368,
+            "calibration_gap": 0.002771265741951745,
+            "logloss": 0.6316828878220604,
+            "mean_probability": 0.34836708802337224,
+            "n": 2284
+          },
+          "MARKET": {
+            "actual_rate": 0.351138353765324,
+            "brier": 0.22047256134243837,
+            "calibration_gap": -0.01101874255953994,
+            "logloss": 0.6319609453341368,
+            "mean_probability": 0.3621570963248639,
+            "n": 2284
+          },
+          "joint_m16f_max_abs_gap": 2.220446049250313e-16
+        }
+      }
+    }
+  },
+  "product_use": false,
+  "prospective_freeze": false,
+  "same_snapshot_market_inputs": true,
+  "snapshot_label": "T24",
+  "training": false,
+  "warning": "RETROSPECTIVE STRUCTURAL BENCHMARK / NOT FRESH VALIDATION"
+}

@@ -1,0 +1,19 @@
+========================================================================================================================
+MAGICSCORE FULL MODEL AUDIT
+PASS B.2 — TRANCHE G / M16E GOAL SPLIT + M16F GOAL DISTRIBUTION
+========================================================================================================================
+HISTORICAL STRUCTURAL VALIDATION / NOT PROSPECTIVE / NOT PRODUCT VALIDATION
+
+Pass B.2 SHA256: 0174fbfd88cd1e32377f0705bee649d4b4ec3fe579f15603e83e10a1c45e736a
+Analysis units: 52
+Typed ready: 41
+Needs adapter: 7
+
+M16E N=5327 PRE=3565 SEEN_POST=1762 RESULT=NEGATIVE_OVERALL_WITH_MIXED_SEEN_POST_CUTOFF_RESULT
+M16F TARGET=6059 FEASIBLE=3901 INFEASIBLE=2158 RATE=0.643835616
+M16F RESULT=STRUCTURALLY_COHERENT_LIMITED_COVERAGE_PREDICTIVELY_MIXED
+
+M16E/M16F COMMON N=3393
+Identity SHA256: 4be3da2be5d9442ea19eeba2889265a23c82033b8064678da536298de0d89317
+Direct paired comparison: INVALID (non-identical full populations and provenance).
+No fitting, threshold search, winner selection, DB, network, or predecessor adapter execution.
