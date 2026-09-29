@@ -1,0 +1,201 @@
+{
+  "beats_m14": false,
+  "calibration": {
+    "OVER": {
+      "hit_rate": 0.5477744807121662,
+      "m14_mean": 0.5356871844637597,
+      "m16g_mean": 0.5361594765367659,
+      "m2b_mean": 0.5239595094688693,
+      "market_mean": 0.5250465216133391,
+      "n": 1685
+    },
+    "UNDER_DERIVED": {
+      "hit_rate": 0.45222551928783383,
+      "m14_complement_mean": 0.4643128155362402,
+      "m16g_mean": 0.4638405234632341,
+      "m2b_mean": 0.47604049053113073,
+      "market_mean": 0.4749534783866609,
+      "n": 1685
+    }
+  },
+  "coefficients": [
+    [
+      "m2b_total_probability",
+      0.27824045847404244
+    ],
+    [
+      "m2b_lambda_sum",
+      -0.19158567197635182
+    ],
+    [
+      "m2b_lambda_away",
+      -0.12810826320430194
+    ],
+    [
+      "m2b_market_edge",
+      0.10336827977741725
+    ],
+    [
+      "m2b_lambda_home",
+      -0.06544546137955458
+    ],
+    [
+      "bookmaker_count",
+      -0.03776857033433555
+    ],
+    [
+      "m2b_lambda_abs_gap",
+      -0.033974598856838054
+    ]
+  ],
+  "coherence": {
+    "M14_NATIVE": {
+      "max_abs_error": 0.02557121662740469,
+      "mean_abs_error": 0.003994395774302659,
+      "n": 1555,
+      "violations_1e12": 1555
+    },
+    "M16G": {
+      "max_abs_error": 0.0,
+      "mean_abs_error": 0.0,
+      "n": 1685,
+      "violations_1e12": 0
+    },
+    "M2B_NATIVE": {
+      "max_abs_error": 0.0,
+      "mean_abs_error": 0.0,
+      "n": 1555,
+      "violations_1e12": 0
+    },
+    "MARKET_NATIVE": {
+      "max_abs_error": 2.220446049250313e-16,
+      "mean_abs_error": 3.091489193972301e-17,
+      "n": 1555,
+      "violations_1e12": 0
+    }
+  },
+  "coherence_pass": true,
+  "counts": {
+    "complete_validation_pairs": 1555,
+    "m14_train_rows": 5943,
+    "m14_validation_rows": 3293,
+    "m16g_train_matches": 3039,
+    "m16g_train_rows": 3039,
+    "m16g_validation_matches": 1685,
+    "m16g_validation_rows": 1685
+  },
+  "cutoff": "2026-09-15T00:00:00+00:00",
+  "delta_vs_m14": {
+    "brier": 0.0006737450817710933,
+    "logloss": 0.001381907695400142,
+    "roc_auc": -0.0053844163304070936
+  },
+  "delta_vs_market": {
+    "M14": {
+      "brier": 0.0009824535907645704,
+      "logloss": 0.001975634616330435,
+      "roc_auc": -0.0124458643644626
+    },
+    "M16G": {
+      "brier": 0.0016561986725356637,
+      "logloss": 0.003357542311730577,
+      "roc_auc": -0.017830280694869693
+    }
+  },
+  "experiment": "m16g_coherent_totals_v1",
+  "market": "TOTAL_GOALS_2.5",
+  "optimizer": {
+    "iterations": 14,
+    "objective": 2067.993560796458,
+    "success": true
+  },
+  "primary_pass": false,
+  "product_change": false,
+  "prospective_freeze_created": false,
+  "quality": {
+    "M14": {
+      "actual_hit_rate": 0.5477744807121662,
+      "brier": 0.2428705922828993,
+      "calibration_gap": 0.012087296248406432,
+      "logloss": 0.6787174336080427,
+      "mean_predicted_probability": 0.5356871844637597,
+      "n": 1685,
+      "roc_auc": 0.581568149051791
+    },
+    "M16G": {
+      "actual_hit_rate": 0.5477744807121662,
+      "brier": 0.2435443373646704,
+      "calibration_gap": 0.01161500417540029,
+      "logloss": 0.6800993413034429,
+      "mean_predicted_probability": 0.5361594765367659,
+      "n": 1685,
+      "roc_auc": 0.5761837327213839
+    },
+    "M2B_TOTAL": {
+      "actual_hit_rate": 0.5477744807121662,
+      "brier": 0.2473810946512099,
+      "calibration_gap": 0.0238149712432969,
+      "logloss": 0.6880381950006049,
+      "mean_predicted_probability": 0.5239595094688693,
+      "n": 1685,
+      "roc_auc": 0.5555802003622787
+    },
+    "MARKET": {
+      "actual_hit_rate": 0.5477744807121662,
+      "brier": 0.24188813869213474,
+      "calibration_gap": 0.022727959098827077,
+      "logloss": 0.6767417989917123,
+      "mean_predicted_probability": 0.5250465216133391,
+      "n": 1685,
+      "roc_auc": 0.5940140134162536
+    }
+  },
+  "source": {
+    "builder": "run_magicscore_totals_m14",
+    "m14_rebuild_source": {
+      "path": "/data/projects/football_predictor/artifacts/model_arena/market_universe_audit_v1/normalized_market_inventory.jsonl.gz",
+      "replay_matches": 5672,
+      "selected_matches": 5672,
+      "sha256": "1166f29948dd79c282c3b8a557bbe6fab3223f16cb8d8544ae5b4f8ac4c9f486"
+    },
+    "reference_m14_full_counts": {
+      "all_shadow_rows": 10108,
+      "primary_rows": 9236,
+      "train_matches": 3107,
+      "train_rows": 5943,
+      "validation_matches": 1738,
+      "validation_rows": 3293
+    },
+    "reference_m14_full_quality": {
+      "M14": {
+        "actual_hit_rate": 0.5110841178256909,
+        "brier": 0.2437601533755683,
+        "calibration_gap": 0.003127183894276797,
+        "logloss": 0.68052740227881,
+        "mean_predicted_probability": 0.5079569339314141,
+        "n": 3293,
+        "roc_auc": 0.5896225683949469
+      },
+      "M2B_TOTAL": {
+        "actual_hit_rate": 0.5110841178256909,
+        "brier": 0.24784290542631826,
+        "calibration_gap": 0.00431833256312486,
+        "logloss": 0.6889439675159144,
+        "mean_predicted_probability": 0.506765785262566,
+        "n": 3293,
+        "roc_auc": 0.5626749777644918
+      },
+      "MARKET": {
+        "actual_hit_rate": 0.5110841178256909,
+        "brier": 0.24281820762181297,
+        "calibration_gap": 0.003127313030478862,
+        "logloss": 0.6786481629564732,
+        "mean_predicted_probability": 0.507956804795212,
+        "n": 3293,
+        "roc_auc": 0.5973123636806501
+      }
+    },
+    "source_path": "artifacts/model_arena/market_universe_audit_v1/normalized_market_inventory.jsonl.gz"
+  },
+  "warning": "RETROSPECTIVE DEVELOPMENT / NOT FRESH VALIDATION"
+}

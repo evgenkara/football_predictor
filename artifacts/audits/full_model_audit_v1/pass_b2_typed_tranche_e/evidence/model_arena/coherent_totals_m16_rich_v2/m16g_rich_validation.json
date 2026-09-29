@@ -1,0 +1,353 @@
+{
+  "as_of": "2026-09-25T19:05:05.039533+00:00",
+  "beats_m14": false,
+  "beats_m16g_full": false,
+  "beats_m16g_subset": false,
+  "beats_market": false,
+  "coherence": {
+    "max_abs_error": 0.0,
+    "mean_abs_error": 0.0,
+    "violations_1e12": 0
+  },
+  "coherence_pass": true,
+  "counts": {
+    "full_train": 3039,
+    "full_validation": 1685,
+    "rich_train": 1019,
+    "rich_train_pct": 33.530766699572226,
+    "rich_validation": 514,
+    "rich_validation_pct": 30.504451038575667
+  },
+  "cutoff": "2026-09-15T00:00:00+00:00",
+  "delta": {
+    "M14": {
+      "brier": 0.003092561196675059,
+      "logloss": 0.0065700577063249055,
+      "roc_auc": -0.029035250463821938
+    },
+    "M16G_FULL": {
+      "brier": 0.0028061550081358855,
+      "logloss": 0.005983560388501119,
+      "roc_auc": -0.02940630797773669
+    },
+    "M16G_SUBSET": {
+      "brier": 0.0036684338261303573,
+      "logloss": 0.007740144852054653,
+      "roc_auc": -0.03291589363017944
+    },
+    "MARKET": {
+      "brier": 0.005329169989521043,
+      "logloss": 0.01102938735706327,
+      "roc_auc": -0.05265924551638845
+    }
+  },
+  "experiment": "m16g_rich_coherent_totals_v2",
+  "market": "TOTAL_GOALS_2.5",
+  "model": {
+    "base_feature_count": 7,
+    "feature_count": 59,
+    "l2": 1.0,
+    "optimizer_iterations": 115,
+    "optimizer_objective": 680.8303198627556,
+    "optimizer_success": true,
+    "rich_feature_count": 52
+  },
+  "primary_pass": false,
+  "product_change": false,
+  "prospective_freeze_created": false,
+  "quality": {
+    "M14": {
+      "actual_hit_rate": 0.5719844357976653,
+      "brier": 0.23943445853308526,
+      "calibration_gap": 0.02274828187616973,
+      "logloss": 0.6716105365574903,
+      "mean_predicted_probability": 0.5492361539214956,
+      "n": 514,
+      "roc_auc": 0.6006029684601113
+    },
+    "M16G_FULL": {
+      "actual_hit_rate": 0.5719844357976653,
+      "brier": 0.23972086472162443,
+      "calibration_gap": 0.02683596149279177,
+      "logloss": 0.672197033875314,
+      "mean_predicted_probability": 0.5451484743048736,
+      "n": 514,
+      "roc_auc": 0.600974025974026
+    },
+    "M16G_RICH": {
+      "actual_hit_rate": 0.5719844357976653,
+      "brier": 0.24252701972976032,
+      "calibration_gap": 0.0193451339206544,
+      "logloss": 0.6781805942638152,
+      "mean_predicted_probability": 0.5526393018770109,
+      "n": 514,
+      "roc_auc": 0.5715677179962894
+    },
+    "M16G_SUBSET": {
+      "actual_hit_rate": 0.5719844357976653,
+      "brier": 0.23885858590362996,
+      "calibration_gap": 0.02381031836024272,
+      "logloss": 0.6704404494117605,
+      "mean_predicted_probability": 0.5481741174374226,
+      "n": 514,
+      "roc_auc": 0.6044836116264688
+    },
+    "M2B": {
+      "actual_hit_rate": 0.5719844357976653,
+      "brier": 0.24594484819024648,
+      "calibration_gap": 0.03507743187484824,
+      "logloss": 0.6849791914547085,
+      "mean_predicted_probability": 0.5369070039228171,
+      "n": 514,
+      "roc_auc": 0.5460420531849103
+    },
+    "MARKET": {
+      "actual_hit_rate": 0.5719844357976653,
+      "brier": 0.23719784974023927,
+      "calibration_gap": 0.032940269585055915,
+      "logloss": 0.6671512069067519,
+      "mean_predicted_probability": 0.5390441662126094,
+      "n": 514,
+      "roc_auc": 0.6242269635126778
+    }
+  },
+  "top_coefficients": [
+    [
+      "fp4a_home_passes_accurate_for5",
+      0.5072481592353556
+    ],
+    [
+      "fp4a_home_passes_accurate_vs_away_defense",
+      0.47360187142756505
+    ],
+    [
+      "m2b_total_probability",
+      -0.3757259266365418
+    ],
+    [
+      "fp4a_home_passes_vs_away_defense",
+      -0.36491994230794544
+    ],
+    [
+      "fp4a_home_passes_for5",
+      -0.3264640079368345
+    ],
+    [
+      "m2b_lambda_sum",
+      0.244036419253745
+    ],
+    [
+      "fp4a_away_rich_count_365",
+      0.2373719000246057
+    ],
+    [
+      "fp4a_home_shots_against5",
+      -0.22733900135065002
+    ],
+    [
+      "fp4a_away_passes_for5",
+      -0.19663580280570717
+    ],
+    [
+      "fp4a_home_shots_inside_box_against5",
+      0.19613374010372178
+    ],
+    [
+      "fp4a_away_shots_inside_box_vs_home_defense",
+      -0.15676678813747874
+    ],
+    [
+      "fp4a_away_passes_against5",
+      0.1512824821733092
+    ],
+    [
+      "m2b_lambda_home",
+      0.15089232505222933
+    ],
+    [
+      "fp4a_home_passes_against5",
+      -0.12894244552223125
+    ],
+    [
+      "fp4a_away_shots_on_goal_for5",
+      0.11453275415026781
+    ],
+    [
+      "fp4a_away_pass_accuracy_for5",
+      0.11134862196585825
+    ],
+    [
+      "fp4a_away_shots_for5",
+      -0.09711059619460413
+    ],
+    [
+      "m2b_market_edge",
+      0.09415727515455558
+    ],
+    [
+      "fp4a_away_shots_vs_home_defense",
+      0.09234053872888152
+    ],
+    [
+      "fp4a_away_corners_for5",
+      0.0914870347499456
+    ],
+    [
+      "fp4a_away_passes_accurate_against5",
+      -0.08838181131515287
+    ],
+    [
+      "fp4a_home_rich_count_365",
+      -0.08715170921819074
+    ],
+    [
+      "fp4a_away_rich_days_since",
+      -0.07896952533703193
+    ],
+    [
+      "fp4a_home_rich_days_since",
+      0.07843416200601667
+    ],
+    [
+      "fp4a_away_pass_accuracy_vs_home_defense",
+      0.07813562879727162
+    ],
+    [
+      "fp4a_away_pass_accuracy_against5",
+      -0.07685755647433187
+    ],
+    [
+      "fp4a_home_pass_accuracy_for5",
+      -0.07335748110847859
+    ],
+    [
+      "m2b_lambda_away",
+      0.06953766127293469
+    ],
+    [
+      "fp4a_away_passes_vs_home_defense",
+      -0.06885883734252153
+    ],
+    [
+      "fp4a_home_shots_on_goal_against5",
+      0.06679938370452423
+    ],
+    [
+      "fp4a_away_shots_on_goal_against5",
+      -0.060183142672579695
+    ],
+    [
+      "fp4a_home_shots_on_goal_vs_away_defense",
+      0.059934647407563525
+    ],
+    [
+      "fp4a_away_shots_against5",
+      0.059073482248354126
+    ],
+    [
+      "bookmaker_count",
+      -0.05134029938762934
+    ],
+    [
+      "fp4a_home_shots_vs_away_defense",
+      -0.04937665692957616
+    ],
+    [
+      "fp4a_home_possession_against5",
+      0.047290805768399065
+    ],
+    [
+      "fp4a_home_possession_for5",
+      -0.04729080576839835
+    ],
+    [
+      "fp4a_home_corners_against5",
+      0.04522354246835771
+    ],
+    [
+      "fp4a_home_passes_accurate_against5",
+      -0.044739285781187854
+    ],
+    [
+      "fp4a_away_shots_on_goal_vs_home_defense",
+      0.037795587621556576
+    ],
+    [
+      "fp4a_home_shots_inside_box_vs_away_defense",
+      -0.03563662041733216
+    ],
+    [
+      "fp4a_away_passes_accurate_for5",
+      -0.033517833434406334
+    ],
+    [
+      "fp4a_away_shots_inside_box_against5",
+      0.03342053989210403
+    ],
+    [
+      "fp4a_home_pass_accuracy_against5",
+      0.032557183782939834
+    ],
+    [
+      "fp4a_away_corners_vs_home_defense",
+      0.03231854777127598
+    ],
+    [
+      "m2b_lambda_abs_gap",
+      -0.026108886047390634
+    ],
+    [
+      "fp4a_home_shots_on_goal_for5",
+      0.02580041848692107
+    ],
+    [
+      "fp4a_home_corners_vs_away_defense",
+      0.02411430601957998
+    ],
+    [
+      "fp4a_home_possession_vs_away_defense",
+      -0.0239677633221696
+    ],
+    [
+      "fp4a_away_possession_vs_home_defense",
+      -0.023967763322168392
+    ],
+    [
+      "fp4a_away_shots_inside_box_for5",
+      -0.02368655517795241
+    ],
+    [
+      "fp4a_away_corners_against5",
+      -0.020171283384140145
+    ],
+    [
+      "fp4a_home_shots_inside_box_for5",
+      -0.01611187001459107
+    ],
+    [
+      "fp4a_home_corners_for5",
+      0.013452977332321425
+    ],
+    [
+      "fp4a_away_possession_for5",
+      0.011866197956949438
+    ],
+    [
+      "fp4a_away_possession_against5",
+      -0.011866197956947105
+    ],
+    [
+      "fp4a_home_shots_for5",
+      -0.01028696001556419
+    ],
+    [
+      "fp4a_home_pass_accuracy_vs_away_defense",
+      -0.007718814662758006
+    ],
+    [
+      "fp4a_away_passes_accurate_vs_home_defense",
+      0.0028556697573927496
+    ]
+  ],
+  "warning": "RETROSPECTIVE DEVELOPMENT / NOT FRESH VALIDATION"
+}

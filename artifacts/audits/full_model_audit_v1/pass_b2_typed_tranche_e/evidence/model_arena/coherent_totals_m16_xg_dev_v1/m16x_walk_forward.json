@@ -1,0 +1,338 @@
+{
+  "aggregate": {
+    "M14": {
+      "actual_hit_rate": 0.5177165354330708,
+      "brier": 0.25040573730978144,
+      "calibration_gap": 0.05685008756736021,
+      "logloss": 0.6943273510436294,
+      "mean_predicted_probability": 0.574566623000431,
+      "n": 508,
+      "roc_auc": 0.5605649103747964
+    },
+    "M16G_BASE": {
+      "actual_hit_rate": 0.5177165354330708,
+      "brier": 0.2517977102955357,
+      "calibration_gap": 0.05447325243898693,
+      "logloss": 0.6973494040887066,
+      "mean_predicted_probability": 0.5721897878720578,
+      "n": 508,
+      "roc_auc": 0.5465973461627996
+    },
+    "M16X": {
+      "actual_hit_rate": 0.5177165354330708,
+      "brier": 0.25556565319441427,
+      "calibration_gap": 0.04568470419374415,
+      "logloss": 0.7061862072387818,
+      "mean_predicted_probability": 0.563401239626815,
+      "n": 508,
+      "roc_auc": 0.5419414914254677
+    },
+    "M2B": {
+      "actual_hit_rate": 0.5177165354330708,
+      "brier": 0.2477646546402804,
+      "calibration_gap": 0.017832572314970152,
+      "logloss": 0.6885700379801887,
+      "mean_predicted_probability": 0.535549107748041,
+      "n": 508,
+      "roc_auc": 0.5580197097850547
+    },
+    "MARKET": {
+      "actual_hit_rate": 0.5177165354330708,
+      "brier": 0.2457429165782733,
+      "calibration_gap": 0.01605764215241179,
+      "logloss": 0.6846059145511472,
+      "mean_predicted_probability": 0.5337741775854826,
+      "n": 508,
+      "roc_auc": 0.5703111662916116
+    }
+  },
+  "base_fold_wins": 2,
+  "beats_base": false,
+  "beats_m14": false,
+  "beats_market": false,
+  "counts": {
+    "m14_pre_cutoff_rows": 5943,
+    "normalized_xg_rows": 33454,
+    "oof_matches": 508,
+    "over_matches": 3039,
+    "trusted_xg_history_matches": 33177,
+    "xg_eligible_matches": 886
+  },
+  "development_end_exclusive": "2026-09-15T00:00:00+00:00",
+  "development_pass": false,
+  "experiment": "m16x_coherent_totals_xg_dev_v1",
+  "features": {
+    "base_count": 7,
+    "l2": 1.0,
+    "total_count": 17,
+    "xg_count": 10,
+    "xg_features": [
+      "xg_home_for3",
+      "xg_home_against3",
+      "xg_home_for5",
+      "xg_home_against5",
+      "xg_away_for3",
+      "xg_away_against3",
+      "xg_away_for5",
+      "xg_away_against5",
+      "xg_home_recency_log1p",
+      "xg_away_recency_log1p"
+    ]
+  },
+  "folds": [
+    {
+      "fold": 1,
+      "quality": {
+        "M14": {
+          "actual_hit_rate": 0.5370370370370371,
+          "brier": 0.24005971986038296,
+          "calibration_gap": 0.04401403213736543,
+          "logloss": 0.6727520869058741,
+          "mean_predicted_probability": 0.5810510691744025,
+          "n": 108,
+          "roc_auc": 0.6458620689655172
+        },
+        "M16G_BASE": {
+          "actual_hit_rate": 0.5370370370370371,
+          "brier": 0.24109129778310018,
+          "calibration_gap": 0.035643369112865364,
+          "logloss": 0.6750162559197977,
+          "mean_predicted_probability": 0.5726804061499025,
+          "n": 108,
+          "roc_auc": 0.6244827586206897
+        },
+        "M16X": {
+          "actual_hit_rate": 0.5370370370370371,
+          "brier": 0.24688329731315634,
+          "calibration_gap": 0.030719931598520267,
+          "logloss": 0.6879592490514953,
+          "mean_predicted_probability": 0.5677569686355574,
+          "n": 108,
+          "roc_auc": 0.5710344827586208
+        },
+        "M2B": {
+          "actual_hit_rate": 0.5370370370370371,
+          "brier": 0.23975983246465254,
+          "calibration_gap": 0.003322408387299358,
+          "logloss": 0.6722169486314065,
+          "mean_predicted_probability": 0.5337146286497377,
+          "n": 108,
+          "roc_auc": 0.6217241379310345
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.5370370370370371,
+          "brier": 0.2346414383443521,
+          "calibration_gap": 0.012197413867304219,
+          "logloss": 0.6620558549867203,
+          "mean_predicted_probability": 0.5248396231697329,
+          "n": 108,
+          "roc_auc": 0.6567241379310345
+        }
+      },
+      "train_n": 378,
+      "validation_end": "2026-09-10T00:30:00+00:00",
+      "validation_n": 108,
+      "validation_start": "2026-09-07T15:30:00+00:00",
+      "xg_beats_base": false,
+      "xg_beats_market": false
+    },
+    {
+      "fold": 2,
+      "quality": {
+        "M14": {
+          "actual_hit_rate": 0.5266666666666666,
+          "brier": 0.24716662199171122,
+          "calibration_gap": 0.062012598854534695,
+          "logloss": 0.6882784699787742,
+          "mean_predicted_probability": 0.5886792655212013,
+          "n": 150,
+          "roc_auc": 0.5831699055090034
+        },
+        "M16G_BASE": {
+          "actual_hit_rate": 0.5266666666666666,
+          "brier": 0.24923879266884255,
+          "calibration_gap": 0.06046465667164047,
+          "logloss": 0.6930448188337675,
+          "mean_predicted_probability": 0.5871313233383071,
+          "n": 150,
+          "roc_auc": 0.5690853984667499
+        },
+        "M16X": {
+          "actual_hit_rate": 0.5266666666666666,
+          "brier": 0.2653386155579643,
+          "calibration_gap": 0.043545367470001484,
+          "logloss": 0.7268227198428924,
+          "mean_predicted_probability": 0.5702120341366681,
+          "n": 150,
+          "roc_auc": 0.4993760028525584
+        },
+        "M2B": {
+          "actual_hit_rate": 0.5266666666666666,
+          "brier": 0.24193737727132245,
+          "calibration_gap": 0.010879847329145376,
+          "logloss": 0.6766072756040823,
+          "mean_predicted_probability": 0.537546513995812,
+          "n": 150,
+          "roc_auc": 0.5933321447673382
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.5266666666666666,
+          "brier": 0.24417749919696027,
+          "calibration_gap": 0.01325924973890269,
+          "logloss": 0.6816386030317327,
+          "mean_predicted_probability": 0.5399259164055693,
+          "n": 150,
+          "roc_auc": 0.5774647887323944
+        }
+      },
+      "train_n": 486,
+      "validation_end": "2026-09-12T14:00:00+00:00",
+      "validation_n": 150,
+      "validation_start": "2026-09-10T02:30:00+00:00",
+      "xg_beats_base": false,
+      "xg_beats_market": false
+    },
+    {
+      "fold": 3,
+      "quality": {
+        "M14": {
+          "actual_hit_rate": 0.5138888888888888,
+          "brier": 0.2624804950953607,
+          "calibration_gap": 0.05246821704647986,
+          "logloss": 0.7189088334458322,
+          "mean_predicted_probability": 0.5663571059353687,
+          "n": 144,
+          "roc_auc": 0.4611969111969112
+        },
+        "M16G_BASE": {
+          "actual_hit_rate": 0.5138888888888888,
+          "brier": 0.261991635856113,
+          "calibration_gap": 0.04961310333679214,
+          "logloss": 0.7177442628311004,
+          "mean_predicted_probability": 0.563501992225681,
+          "n": 144,
+          "roc_auc": 0.45444015444015445
+        },
+        "M16X": {
+          "actual_hit_rate": 0.5138888888888888,
+          "brier": 0.2572771906693777,
+          "calibration_gap": 0.043443519308049794,
+          "logloss": 0.7103889093023648,
+          "mean_predicted_probability": 0.5573324081969386,
+          "n": 144,
+          "roc_auc": 0.5343629343629344
+        },
+        "M2B": {
+          "actual_hit_rate": 0.5138888888888888,
+          "brier": 0.2566592918765702,
+          "calibration_gap": 0.022107604743319076,
+          "logloss": 0.7067522012257855,
+          "mean_predicted_probability": 0.5359964936322079,
+          "n": 144,
+          "roc_auc": 0.48841698841698844
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.5138888888888888,
+          "brier": 0.25970127452273317,
+          "calibration_gap": 0.01726491367884131,
+          "logloss": 0.7127980824785948,
+          "mean_predicted_probability": 0.5311538025677301,
+          "n": 144,
+          "roc_auc": 0.452992277992278
+        }
+      },
+      "train_n": 636,
+      "validation_end": "2026-09-13T14:00:00+00:00",
+      "validation_n": 144,
+      "validation_start": "2026-09-12T14:15:00+00:00",
+      "xg_beats_base": true,
+      "xg_beats_market": true
+    },
+    {
+      "fold": 4,
+      "quality": {
+        "M14": {
+          "actual_hit_rate": 0.49056603773584906,
+          "brier": 0.24912717184866956,
+          "calibration_gap": 0.06857562198594502,
+          "logloss": 0.6914757210501258,
+          "mean_predicted_probability": 0.5591416597217941,
+          "n": 106,
+          "roc_auc": 0.5740740740740741
+        },
+        "M16G_BASE": {
+          "actual_hit_rate": 0.49056603773584906,
+          "brier": 0.25247888873538354,
+          "calibration_gap": 0.07178248107143148,
+          "logloss": 0.698489103443219,
+          "mean_predicted_probability": 0.5623485188072805,
+          "n": 106,
+          "roc_auc": 0.5541310541310541
+        },
+        "M16X": {
+          "actual_hit_rate": 0.49056603773584906,
+          "brier": 0.24825705587600475,
+          "calibration_gap": 0.06700382280115513,
+          "logloss": 0.6898451270166526,
+          "mean_predicted_probability": 0.5575698605370042,
+          "n": 106,
+          "roc_auc": 0.5797720797720798
+        },
+        "M2B": {
+          "actual_hit_rate": 0.49056603773584906,
+          "brier": 0.25208337764297634,
+          "calibration_gap": 0.043417874145504465,
+          "logloss": 0.6974598162699853,
+          "mean_predicted_probability": 0.5339839118813535,
+          "n": 106,
+          "roc_auc": 0.5302706552706553
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.49056603773584906,
+          "brier": 0.24030677235618117,
+          "calibration_gap": 0.0471657347217499,
+          "logloss": 0.6734816785069757,
+          "mean_predicted_probability": 0.537731772457599,
+          "n": 106,
+          "roc_auc": 0.628383190883191
+        }
+      },
+      "train_n": 780,
+      "validation_end": "2026-09-14T23:30:00+00:00",
+      "validation_n": 106,
+      "validation_start": "2026-09-13T14:30:00+00:00",
+      "xg_beats_base": true,
+      "xg_beats_market": false
+    }
+  ],
+  "line": 2.5,
+  "market_fold_wins": 1,
+  "minimum_xg_history": 5,
+  "post_cutoff_scored": false,
+  "product_change": false,
+  "prospective_freeze_created": false,
+  "provider": "api_football",
+  "warning": "PRE-CUTOFF WALK-FORWARD DEVELOPMENT ONLY",
+  "xg_delta": {
+    "M14": {
+      "brier": 0.005159915884632826,
+      "logloss": 0.011858856195152367,
+      "roc_auc": -0.01862341894932873
+    },
+    "M16G_BASE": {
+      "brier": 0.0037679428988785513,
+      "logloss": 0.008836803150075179,
+      "roc_auc": -0.004655854737331988
+    },
+    "MARKET": {
+      "brier": 0.00982273661614097,
+      "logloss": 0.021580292687634617,
+      "roc_auc": -0.028369674866143946
+    }
+  },
+  "xg_exclusions": {
+    "incomplete_xg": 0,
+    "insufficient_history": 2153,
+    "missing_target": 0
+  }
+}
