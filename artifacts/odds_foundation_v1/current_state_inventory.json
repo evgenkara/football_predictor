@@ -1,0 +1,76 @@
+{
+  "schema_version": "magicscore_odds_foundation_current_state_v1",
+  "git": {
+    "branch": "web-foundation-v1",
+    "head": "abadc488a994e1491f00cf4e6c41a4b8fe64b545",
+    "tranche_h_committed": true
+  },
+  "stores": [
+    {
+      "model": "predictions.ApiFootballOddsSnapshot",
+      "migration": "predictions/0004",
+      "provider": "api_football",
+      "canonical_fixture_fk": true,
+      "raw_field": "raw_data",
+      "constraints": ["unique(match,snapshot_label)", "captured_at < kickoff"]
+    },
+    {
+      "path": "cache/beton_altenar/history",
+      "provider": "beton_altenar",
+      "storage": "immutable hashed JSON receipt plus metadata/API-context sidecars",
+      "canonical_fixture_fk": false
+    },
+    {
+      "model": "predictions.OddsPapiOddsSnapshot",
+      "migration": "predictions/0023 (untracked pre-existing workspace change)",
+      "provider": "oddspapi",
+      "status": "manual shadow-only; no unattended production schedule"
+    },
+    {
+      "model": "predictions.CanonicalOddsQuote",
+      "migration": "predictions/0023 (untracked pre-existing workspace change)",
+      "status": "rebuildable OddsPapi-specific canonical shadow rows",
+      "universal_contract": false,
+      "reason": "oddspapi_snapshot is mandatory"
+    }
+  ],
+  "ingestion": {
+    "api_football": [
+      "data_collector/api_football/prospective.py",
+      "data_collector/api_football/m20_odds.py",
+      "data_collector/management/commands/collect_api_football_odds.py"
+    ],
+    "beton_altenar": [
+      "data_collector/beton_altenar/provider.py",
+      "data_collector/beton_altenar/parser.py",
+      "data_collector/beton_altenar/snapshot_store.py"
+    ],
+    "oddspapi": [
+      "predictions/services/oddspapi_odds.py",
+      "predictions/management/commands/collect_oddspapi_fallback_shadow.py"
+    ]
+  },
+  "identity": [
+    "football.ExternalMatchId",
+    "data_collector/beton_altenar/matcher.py",
+    "data_collector/beton_altenar/safe_resolution.py",
+    "data_collector/identity/cross_source_shadow.py"
+  ],
+  "duplicated_no_vig_paths": [
+    "predictions/services/official_picks.py",
+    "data_collector/management/commands/audit_cross_source_odds.py",
+    "predictions/services/model_arena/btts_m13.py",
+    "predictions/services/model_arena/totals_m14.py",
+    "predictions/services/model_arena/double_chance_m15.py",
+    "predictions/services/model_arena/odds_microstructure.py",
+    "predictions/services/model_arena/odds_microstructure_v2.py",
+    "predictions/services/model_arena/prospective_v2.py",
+    "predictions/services/predictability_universe.py"
+  ],
+  "decision": {
+    "new_database_model": false,
+    "production_prediction_switch": false,
+    "historical_rewrite": false,
+    "contract_location": "predictions/services/odds_foundation"
+  }
+}
