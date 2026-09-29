@@ -23,7 +23,7 @@ from predictions.services.full_model_audit_performance import (
 
 
 SCHEMA_VERSION = (
-    "magicscore_full_model_audit_pass_b2_typed_v1"
+    "magicscore_full_model_audit_pass_b2_typed_v2"
 )
 
 AUDIT_VERSION = (
@@ -31,13 +31,13 @@ AUDIT_VERSION = (
 )
 
 PASS_NAME = (
-    "TYPED_PERFORMANCE_ADAPTERS_TRANCHE_A"
+    "TYPED_PERFORMANCE_ADAPTERS_TRANCHE_B"
 )
 
 OUTPUT_ROOT = Path(
     "artifacts/audits/"
     "full_model_audit_v1/"
-    "pass_b2_typed"
+    "pass_b2_typed_tranche_b"
 )
 
 SOURCE_ROLE_PATH = Path(
@@ -1836,11 +1836,1154 @@ def non_predictive_adapter(
     }
 
 
+
+# ============================================================
+# TRANCHE B — RISK STRATIFICATION
+# ============================================================
+
+def _median(
+    values,
+):
+    values = sorted(
+        values
+    )
+
+    if not values:
+        return None
+
+    n = len(
+        values
+    )
+
+    middle = n // 2
+
+    if n % 2:
+        return values[
+            middle
+        ]
+
+    return (
+        values[
+            middle - 1
+        ]
+        + values[
+            middle
+        ]
+    ) / 2.0
+
+
+def descriptive_risk_quartiles(
+    rows,
+):
+    """
+    Descriptive rank quartiles only.
+
+    They are NOT frozen policy thresholds and MUST NOT be
+    reused for routing without a separate prospective freeze.
+    """
+
+    rows = sorted(
+        rows,
+        key=lambda row: row[
+            "score"
+        ],
+    )
+
+    if not rows:
+        return {}
+
+    groups = {
+        "Q1_LOWEST_SCORE": [],
+        "Q2": [],
+        "Q3": [],
+        "Q4_HIGHEST_SCORE": [],
+    }
+
+    labels = list(
+        groups
+    )
+
+    n = len(
+        rows
+    )
+
+    for index, row in enumerate(
+        rows
+    ):
+        bucket = min(
+            3,
+            (
+                index
+                * 4
+            )
+            // n,
+        )
+
+        groups[
+            labels[
+                bucket
+            ]
+        ].append(
+            row
+        )
+
+    result = {}
+
+    for label, values in (
+        groups.items()
+    ):
+
+        scores = [
+            row[
+                "score"
+            ]
+            for row in values
+        ]
+
+        errors = sum(
+            row[
+                "error"
+            ]
+            for row in values
+        )
+
+        result[
+            label
+        ] = {
+            "n":
+                len(
+                    values
+                ),
+
+            "errors":
+                errors,
+
+            "error_rate":
+                (
+                    errors
+                    / len(
+                        values
+                    )
+                    if values
+                    else None
+                ),
+
+            "score_min":
+                min(
+                    scores
+                )
+                if scores
+                else None,
+
+            "score_max":
+                max(
+                    scores
+                )
+                if scores
+                else None,
+
+            "score_mean":
+                (
+                    sum(
+                        scores
+                    )
+                    / len(
+                        scores
+                    )
+                    if scores
+                    else None
+                ),
+        }
+
+    return result
+
+
+def risk_signal_adapter(
+    *,
+    candidate_path,
+    settlement_path,
+    signal_key,
+    join_keys,
+    adapter_name,
+):
+    candidates = load_jsonl(
+        candidate_path
+    )
+
+    settlements = load_jsonl(
+        settlement_path
+    )
+
+    settlement_map = (
+        unique_settlement_map(
+            settlements,
+            join_keys,
+        )
+    )
+
+    rows = []
+
+    matched = 0
+
+    for candidate in candidates:
+
+        key = tuple_key(
+            candidate,
+            join_keys,
+        )
+
+        settlement = (
+            settlement_map.get(
+                key
+            )
+            if key is not None
+            else None
+        )
+
+        if settlement is None:
+            continue
+
+        matched += 1
+
+        score = safe_float(
+            candidate.get(
+                signal_key
+            )
+        )
+
+        correct = safe_bool(
+            settlement.get(
+                "correct"
+            )
+        )
+
+        if (
+            score is None
+            or correct is None
+        ):
+            continue
+
+        rows.append({
+            "score":
+                score,
+
+            "error":
+                not correct,
+
+            "correct":
+                correct,
+        })
+
+    scores = [
+        row[
+            "score"
+        ]
+        for row in rows
+    ]
+
+    error_labels = [
+        row[
+            "error"
+        ]
+        for row in rows
+    ]
+
+    auc = roc_auc(
+        scores,
+        error_labels,
+    )
+
+    error_scores = [
+        row[
+            "score"
+        ]
+        for row in rows
+        if row[
+            "error"
+        ]
+    ]
+
+    hit_scores = [
+        row[
+            "score"
+        ]
+        for row in rows
+        if not row[
+            "error"
+        ]
+    ]
+
+    errors = len(
+        error_scores
+    )
+
+    hits = len(
+        hit_scores
+    )
+
+    return {
+        "state":
+            (
+                TYPED_READY
+                if rows
+                else ZERO_SETTLED
+            ),
+
+        "adapter":
+            adapter_name,
+
+        "metric_family":
+            "RISK_STRATIFICATION",
+
+        "metrics": {
+            "n":
+                len(
+                    rows
+                ),
+
+            "hits":
+                hits,
+
+            "errors":
+                errors,
+
+            "base_error_rate":
+                (
+                    errors
+                    / len(
+                        rows
+                    )
+                    if rows
+                    else None
+                ),
+
+            "primary_signal":
+                signal_key,
+
+            "error_roc_auc":
+                auc,
+
+            "mean_signal_error":
+                (
+                    sum(
+                        error_scores
+                    )
+                    / len(
+                        error_scores
+                    )
+                    if error_scores
+                    else None
+                ),
+
+            "mean_signal_hit":
+                (
+                    sum(
+                        hit_scores
+                    )
+                    / len(
+                        hit_scores
+                    )
+                    if hit_scores
+                    else None
+                ),
+
+            "median_signal_error":
+                _median(
+                    error_scores
+                ),
+
+            "median_signal_hit":
+                _median(
+                    hit_scores
+                ),
+
+            "descriptive_rank_quartiles":
+                descriptive_risk_quartiles(
+                    rows
+                ),
+
+            "quartiles_are_routing_thresholds":
+                False,
+
+            "threshold_fitted":
+                False,
+        },
+
+        "evidence": {
+            "candidate_rows":
+                len(
+                    candidates
+                ),
+
+            "settlement_rows":
+                len(
+                    settlements
+                ),
+
+            "matched_rows":
+                matched,
+
+            "scored_settled_rows":
+                len(
+                    rows
+                ),
+
+            "join_keys":
+                list(
+                    join_keys
+                ),
+
+            "files": [
+                candidate_path,
+                settlement_path,
+            ],
+        },
+    }
+
+
+def adapt_m16g():
+    return risk_signal_adapter(
+        candidate_path=(
+            "artifacts/model_arena/"
+            "m16g_1x2_fragility_shadow_v1/"
+            "prospective_candidates.jsonl"
+        ),
+        settlement_path=(
+            "artifacts/model_arena/"
+            "m16g_1x2_fragility_shadow_v1/"
+            "prospective_settlements.jsonl"
+        ),
+        signal_key=(
+            "primary_fragility_score"
+        ),
+        join_keys=(
+            "prediction_snapshot_id",
+        ),
+        adapter_name=(
+            "M16G_RISK_STRATIFICATION"
+        ),
+    )
+
+
+def adapt_m16l():
+    return risk_signal_adapter(
+        candidate_path=(
+            "artifacts/model_arena/"
+            "m16l_temporal_market_movement_shadow_v1/"
+            "prospective_candidates.jsonl"
+        ),
+        settlement_path=(
+            "artifacts/model_arena/"
+            "m16l_temporal_market_movement_shadow_v1/"
+            "prospective_settlements.jsonl"
+        ),
+        signal_key=(
+            "adverse_move_t24_t6"
+        ),
+        join_keys=(
+            "match_id",
+        ),
+        adapter_name=(
+            "M16L_RISK_STRATIFICATION"
+        ),
+    )
+
+
+# ============================================================
+# TRANCHE B — CROSS-MARKET PORTFOLIO
+# ============================================================
+
+def _consistent_market_map(
+    rows,
+    *,
+    outcome_key,
+    hit_key="hit",
+):
+    """
+    Build (match_id, outcome) -> settlement.
+
+    Duplicate source rows are allowed only if their hit value is
+    semantically identical. This protects the portfolio audit
+    from silently selecting one conflicting settlement.
+    """
+
+    result = {}
+
+    for row in rows:
+
+        match_id = row.get(
+            "match_id"
+        )
+
+        outcome = row.get(
+            outcome_key
+        )
+
+        if (
+            match_id is None
+            or outcome is None
+        ):
+            continue
+
+        key = (
+            str(
+                match_id
+            ),
+            str(
+                outcome
+            ).upper(),
+        )
+
+        hit = safe_bool(
+            row.get(
+                hit_key
+            )
+        )
+
+        if key in result:
+
+            previous_hit = safe_bool(
+                result[
+                    key
+                ].get(
+                    hit_key
+                )
+            )
+
+            if (
+                previous_hit is not None
+                and hit is not None
+                and previous_hit != hit
+            ):
+                raise RuntimeError(
+                    "Conflicting market settlement "
+                    f"for {key}"
+                )
+
+            continue
+
+        result[
+            key
+        ] = row
+
+    return result
+
+
+def portfolio_outcome_maps():
+    one_x_two_path = (
+        "artifacts/model_arena/"
+        "candidate_outcome_v2/"
+        "settlements.jsonl"
+    )
+
+    btts_path = (
+        "artifacts/model_arena/"
+        "btts_m13_v1/"
+        "prospective_settlements.jsonl"
+    )
+
+    dc_path = (
+        "artifacts/model_arena/"
+        "double_chance_m15_v1/"
+        "m15_prospective_settlements.jsonl"
+    )
+
+    one_x_two_rows = load_jsonl(
+        one_x_two_path
+    )
+
+    btts_rows = load_jsonl(
+        btts_path
+    )
+
+    dc_rows = load_jsonl(
+        dc_path
+    )
+
+    return {
+        "1X2":
+            _consistent_market_map(
+                one_x_two_rows,
+                outcome_key=(
+                    "outcome_key"
+                ),
+            ),
+
+        "BTTS":
+            _consistent_market_map(
+                btts_rows,
+                outcome_key=(
+                    "outcome"
+                ),
+            ),
+
+        "DOUBLE_CHANCE":
+            _consistent_market_map(
+                dc_rows,
+                outcome_key=(
+                    "outcome"
+                ),
+            ),
+
+        "_files": {
+            "1X2":
+                one_x_two_path,
+
+            "BTTS":
+                btts_path,
+
+            "DOUBLE_CHANCE":
+                dc_path,
+        },
+
+        "_row_counts": {
+            "1X2":
+                len(
+                    one_x_two_rows
+                ),
+
+            "BTTS":
+                len(
+                    btts_rows
+                ),
+
+            "DOUBLE_CHANCE":
+                len(
+                    dc_rows
+                ),
+        },
+    }
+
+
+def portfolio_selection_adapter(
+    *,
+    selection_path,
+    adapter_name,
+    group_with_arm,
+):
+    selections = load_jsonl(
+        selection_path
+    )
+
+    maps = (
+        portfolio_outcome_maps()
+    )
+
+    records = []
+
+    resolution_counts = Counter()
+
+    market_records = defaultdict(
+        list
+    )
+
+    arm_records = defaultdict(
+        list
+    )
+
+    for selection in selections:
+
+        market = str(
+            selection.get(
+                "market",
+                ""
+            )
+        ).upper()
+
+        outcome = str(
+            selection.get(
+                "outcome",
+                ""
+            )
+        ).upper()
+
+        match_id = selection.get(
+            "match_id"
+        )
+
+        policy = str(
+            selection.get(
+                "policy",
+                "ALL",
+            )
+        )
+
+        arm = selection.get(
+            "arm"
+        )
+
+        if (
+            group_with_arm
+            and arm is not None
+        ):
+            group = (
+                f"{arm}::{policy}"
+            )
+
+        else:
+            group = policy
+
+        source_map = maps.get(
+            market
+        )
+
+        settlement = None
+
+        if (
+            source_map is not None
+            and match_id is not None
+            and outcome
+        ):
+
+            settlement = source_map.get(
+                (
+                    str(
+                        match_id
+                    ),
+                    outcome,
+                )
+            )
+
+        correct = (
+            safe_bool(
+                settlement.get(
+                    "hit"
+                )
+            )
+            if settlement is not None
+            else None
+        )
+
+        if settlement is not None:
+            resolution_counts[
+                f"RESOLVED::{market}"
+            ] += 1
+        else:
+            resolution_counts[
+                f"UNRESOLVED::{market or 'UNKNOWN'}"
+            ] += 1
+
+        odds = safe_float(
+            selection.get(
+                "frozen_odds"
+            )
+        )
+
+        if (
+            odds is not None
+            and odds <= 1.0
+        ):
+            odds = None
+
+        probability = safe_float(
+            selection.get(
+                "probability"
+            )
+        )
+
+        row = {
+            "group":
+                group,
+
+            "correct":
+                correct,
+
+            "void":
+                False,
+
+            "odds":
+                odds,
+
+            "probability":
+                probability,
+
+            "day":
+                (
+                    selection.get(
+                        "local_date"
+                    )
+                    or parse_day(
+                        selection.get(
+                            "kickoff"
+                        )
+                    )
+                ),
+
+            "side":
+                (
+                    f"{market}:{outcome}"
+                    if market
+                    else outcome
+                ),
+        }
+
+        records.append(
+            row
+        )
+
+        market_records[
+            market
+        ].append(
+            row
+        )
+
+        if arm is not None:
+            arm_records[
+                str(
+                    arm
+                )
+            ].append(
+                row
+            )
+
+    by_policy = grouped_metrics(
+        records
+    )
+
+    by_market = {
+        market:
+            performance_metrics(
+                values
+            )
+        for market, values
+        in sorted(
+            market_records.items()
+        )
+    }
+
+    by_arm = {
+        arm:
+            performance_metrics(
+                values
+            )
+        for arm, values
+        in sorted(
+            arm_records.items()
+        )
+    }
+
+    overall = performance_metrics(
+        records
+    )
+
+    return {
+        "state":
+            (
+                TYPED_READY
+                if overall[
+                    "settled_n"
+                ]
+                > 0
+                else ZERO_SETTLED
+            ),
+
+        "adapter":
+            adapter_name,
+
+        "metric_family":
+            "CROSS_MARKET_SELECTION_PERFORMANCE",
+
+        "metrics": {
+            "overall":
+                overall,
+
+            "by_policy":
+                by_policy,
+
+            "by_market":
+                by_market,
+
+            "by_arm":
+                by_arm,
+
+            "cross_market_pooling_for_model_comparison":
+                False,
+        },
+
+        "evidence": {
+            "selection_rows":
+                len(
+                    selections
+                ),
+
+            "source_settlement_rows":
+                maps[
+                    "_row_counts"
+                ],
+
+            "resolution_counts":
+                dict(
+                    sorted(
+                        resolution_counts.items()
+                    )
+                ),
+
+            "selection_file":
+                selection_path,
+
+            "source_settlement_files":
+                maps[
+                    "_files"
+                ],
+
+            "resolution_identity":
+                [
+                    "market",
+                    "match_id",
+                    "outcome",
+                ],
+        },
+
+        "notes": [
+            (
+                "Portfolio outcome is resolved from the "
+                "frozen source-market settlement ledger."
+            ),
+            (
+                "1X2 -> Candidate Outcome v2; "
+                "BTTS -> M13; DOUBLE_CHANCE -> M15."
+            ),
+            (
+                "No market is re-scored and no threshold "
+                "is fitted by the audit."
+            ),
+        ],
+    }
+
+
+def adapt_cross_market_v1():
+    return portfolio_selection_adapter(
+        selection_path=(
+            "artifacts/model_arena/"
+            "cross_market_portfolio_v1/"
+            "prospective_daily_selections.jsonl"
+        ),
+        adapter_name=(
+            "CROSS_MARKET_V1_SOURCE_SETTLEMENT"
+        ),
+        group_with_arm=False,
+    )
+
+
+def adapt_cross_market_v2():
+    return portfolio_selection_adapter(
+        selection_path=(
+            "artifacts/model_arena/"
+            "cross_market_portfolio_v2/"
+            "prospective_daily_selections.jsonl"
+        ),
+        adapter_name=(
+            "CROSS_MARKET_V2_SOURCE_SETTLEMENT"
+        ),
+        group_with_arm=True,
+    )
+
+
+# ============================================================
+# TRANCHE B — DRAW SHIELD
+# ============================================================
+
+def adapt_draw_shield_m16():
+    report_path = (
+        "artifacts/model_arena/"
+        "draw_shield_m16_v1/"
+        "m16_draw_shield_report.json"
+    )
+
+    report = load_json(
+        report_path
+    )
+
+    required = (
+        "overall",
+        "shield_only_subset",
+        "draw_rescue",
+        "top_k",
+        "counts",
+    )
+
+    missing = [
+        key
+        for key in required
+        if key not in report
+    ]
+
+    if missing:
+        raise RuntimeError(
+            "M16 Draw Shield report contract missing: "
+            f"{missing}"
+        )
+
+    return {
+        "state":
+            TYPED_READY,
+
+        "adapter":
+            "DRAW_SHIELD_M16_REPORT",
+
+        "metric_family":
+            "COMPARATIVE_RISK_RESCUE",
+
+        "metrics": {
+            "overall":
+                report[
+                    "overall"
+                ],
+
+            "shield_only_subset":
+                report[
+                    "shield_only_subset"
+                ],
+
+            "draw_rescue":
+                report[
+                    "draw_rescue"
+                ],
+
+            "top_k":
+                report[
+                    "top_k"
+                ],
+
+            "by_original_outcome":
+                report.get(
+                    "by_original_outcome",
+                    {},
+                ),
+        },
+
+        "evidence": {
+            "report_file":
+                report_path,
+
+            "counts":
+                report[
+                    "counts"
+                ],
+
+            "data_quality":
+                report.get(
+                    "data_quality",
+                    {},
+                ),
+
+            "hard_minimum_dc_odds":
+                report.get(
+                    "hard_minimum_dc_odds"
+                ),
+
+            "report_is_authoritative":
+                True,
+        },
+
+        "notes": [
+            (
+                "Frozen experiment report is treated as "
+                "the canonical comparative endpoint."
+            ),
+            (
+                "Audit does not reconstruct or refit "
+                "the Draw Shield transformation."
+            ),
+        ],
+    }
+
+
+def adapt_draw_shield_m16b():
+    report_path = (
+        "artifacts/model_arena/"
+        "draw_shield_m16b_v1/"
+        "m16b_report.json"
+    )
+
+    report = load_json(
+        report_path
+    )
+
+    groups = report.get(
+        "groups"
+    )
+
+    counts = report.get(
+        "counts"
+    )
+
+    if not isinstance(
+        groups,
+        dict,
+    ):
+        raise RuntimeError(
+            "M16B Draw Shield report groups missing"
+        )
+
+    if not isinstance(
+        counts,
+        dict,
+    ):
+        raise RuntimeError(
+            "M16B Draw Shield report counts missing"
+        )
+
+    return {
+        "state":
+            TYPED_READY,
+
+        "adapter":
+            "DRAW_SHIELD_M16B_REPORT",
+
+        "metric_family":
+            "COMPARATIVE_RISK_RESCUE",
+
+        "metrics": {
+            "groups":
+                groups,
+
+            "group_count":
+                len(
+                    groups
+                ),
+        },
+
+        "evidence": {
+            "report_file":
+                report_path,
+
+            "counts":
+                counts,
+
+            "data_quality":
+                report.get(
+                    "data_quality",
+                    {},
+                ),
+
+            "hard_minimum_dc_odds":
+                report.get(
+                    "hard_minimum_dc_odds"
+                ),
+
+            "report_is_authoritative":
+                True,
+        },
+
+        "notes": [
+            (
+                "M16B group board is preserved verbatim "
+                "from the canonical experiment report."
+            ),
+            (
+                "No post-hoc policy or threshold is created."
+            ),
+        ],
+    }
+
+
 # ============================================================
 # DISPATCH
 # ============================================================
 
 EXPLICIT_ADAPTERS = {
+    # Tranche A
     "BTTS_M13_V1":
         adapt_m13,
 
@@ -1867,6 +3010,27 @@ EXPLICIT_ADAPTERS = {
 
     "TELEGRAM_SELECTOR_ARENA_V1":
         adapt_telegram_selector,
+
+    # Tranche B — risk
+    "M16G":
+        adapt_m16g,
+
+    "M16L":
+        adapt_m16l,
+
+    # Tranche B — portfolio
+    "CROSS_MARKET_PORTFOLIO_V1":
+        adapt_cross_market_v1,
+
+    "CROSS_MARKET_PORTFOLIO_V2":
+        adapt_cross_market_v2,
+
+    # Tranche B — comparative rescue
+    "DRAW_SHIELD_M16_V1":
+        adapt_draw_shield_m16,
+
+    "DRAW_SHIELD_M16B_V1":
+        adapt_draw_shield_m16b,
 }
 
 
@@ -1915,8 +3079,8 @@ def audit_unit(
 
             "notes": [
                 (
-                    "No typed adapter implemented in "
-                    "Tranche A. Raw generic accuracy is "
+                    "No typed adapter implemented through "
+                    "Tranche B. Raw generic accuracy is "
                     "not substituted."
                 )
             ],
@@ -2172,7 +3336,7 @@ def text_report(
     lines = [
         "=" * 150,
         "MAGICSCORE FULL MODEL AUDIT",
-        "PASS B.2 — TYPED PERFORMANCE ADAPTERS / TRANCHE A",
+        "PASS B.2 — TYPED PERFORMANCE ADAPTERS / TRANCHE B",
         "=" * 150,
         (
             "ROLE-AWARE / NO UNIVERSAL ACCURACY / "

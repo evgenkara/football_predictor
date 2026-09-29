@@ -225,3 +225,274 @@ class FullModelAuditTypedPerformanceTests(
             "one_sided_exact_sign_p",
             metrics,
         )
+
+
+class FullModelAuditTypedPerformanceTrancheBTests(
+    SimpleTestCase
+):
+    def test_m16g_uses_risk_semantics(
+        self,
+    ):
+        from predictions.services.full_model_audit_performance_typed import (
+            TYPED_READY,
+            adapt_m16g,
+        )
+
+        result = adapt_m16g()
+
+        self.assertEqual(
+            result[
+                "state"
+            ],
+            TYPED_READY,
+        )
+
+        self.assertEqual(
+            result[
+                "metric_family"
+            ],
+            "RISK_STRATIFICATION",
+        )
+
+        metrics = result[
+            "metrics"
+        ]
+
+        self.assertGreater(
+            metrics[
+                "n"
+            ],
+            0,
+        )
+
+        self.assertIn(
+            "error_roc_auc",
+            metrics,
+        )
+
+        self.assertNotIn(
+            "accuracy",
+            metrics,
+        )
+
+        self.assertFalse(
+            metrics[
+                "threshold_fitted"
+            ]
+        )
+
+        self.assertFalse(
+            metrics[
+                "quartiles_are_routing_thresholds"
+            ]
+        )
+
+    def test_m16l_uses_risk_semantics(
+        self,
+    ):
+        from predictions.services.full_model_audit_performance_typed import (
+            TYPED_READY,
+            adapt_m16l,
+        )
+
+        result = adapt_m16l()
+
+        self.assertEqual(
+            result[
+                "state"
+            ],
+            TYPED_READY,
+        )
+
+        self.assertEqual(
+            result[
+                "metric_family"
+            ],
+            "RISK_STRATIFICATION",
+        )
+
+        self.assertGreater(
+            result[
+                "metrics"
+            ][
+                "n"
+            ],
+            0,
+        )
+
+    def test_cross_market_v1_resolves_source_settlements(
+        self,
+    ):
+        from predictions.services.full_model_audit_performance_typed import (
+            TYPED_READY,
+            adapt_cross_market_v1,
+        )
+
+        result = (
+            adapt_cross_market_v1()
+        )
+
+        self.assertEqual(
+            result[
+                "state"
+            ],
+            TYPED_READY,
+        )
+
+        self.assertEqual(
+            result[
+                "metric_family"
+            ],
+            "CROSS_MARKET_SELECTION_PERFORMANCE",
+        )
+
+        overall = result[
+            "metrics"
+        ][
+            "overall"
+        ]
+
+        self.assertGreater(
+            overall[
+                "selection_n"
+            ],
+            0,
+        )
+
+        self.assertGreater(
+            overall[
+                "settled_n"
+            ],
+            0,
+        )
+
+        self.assertIn(
+            "by_market",
+            result[
+                "metrics"
+            ],
+        )
+
+    def test_cross_market_v2_keeps_arms_separate(
+        self,
+    ):
+        from predictions.services.full_model_audit_performance_typed import (
+            TYPED_READY,
+            adapt_cross_market_v2,
+        )
+
+        result = (
+            adapt_cross_market_v2()
+        )
+
+        self.assertEqual(
+            result[
+                "state"
+            ],
+            TYPED_READY,
+        )
+
+        metrics = result[
+            "metrics"
+        ]
+
+        self.assertIn(
+            "by_arm",
+            metrics,
+        )
+
+        self.assertTrue(
+            metrics[
+                "by_arm"
+            ]
+        )
+
+        self.assertFalse(
+            metrics[
+                "cross_market_pooling_for_model_comparison"
+            ]
+        )
+
+    def test_draw_shield_m16_uses_canonical_report(
+        self,
+    ):
+        from predictions.services.full_model_audit_performance_typed import (
+            TYPED_READY,
+            adapt_draw_shield_m16,
+        )
+
+        result = (
+            adapt_draw_shield_m16()
+        )
+
+        self.assertEqual(
+            result[
+                "state"
+            ],
+            TYPED_READY,
+        )
+
+        self.assertEqual(
+            result[
+                "metric_family"
+            ],
+            "COMPARATIVE_RISK_RESCUE",
+        )
+
+        self.assertTrue(
+            result[
+                "evidence"
+            ][
+                "report_is_authoritative"
+            ]
+        )
+
+        self.assertIn(
+            "shield_only_subset",
+            result[
+                "metrics"
+            ],
+        )
+
+        self.assertIn(
+            "draw_rescue",
+            result[
+                "metrics"
+            ],
+        )
+
+    def test_draw_shield_m16b_uses_group_board(
+        self,
+    ):
+        from predictions.services.full_model_audit_performance_typed import (
+            TYPED_READY,
+            adapt_draw_shield_m16b,
+        )
+
+        result = (
+            adapt_draw_shield_m16b()
+        )
+
+        self.assertEqual(
+            result[
+                "state"
+            ],
+            TYPED_READY,
+        )
+
+        self.assertGreater(
+            result[
+                "metrics"
+            ][
+                "group_count"
+            ],
+            0,
+        )
+
+        self.assertTrue(
+            result[
+                "evidence"
+            ][
+                "report_is_authoritative"
+            ]
+        )
