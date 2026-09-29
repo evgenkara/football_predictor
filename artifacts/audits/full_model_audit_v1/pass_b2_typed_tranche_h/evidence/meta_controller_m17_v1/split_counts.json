@@ -1,0 +1,29 @@
+{
+  "ARCHIVE_HOLDOUT": {
+    "candidate_rows": 12590,
+    "kickoff_groups": 1266,
+    "market_families": {
+      "1X2": 8364,
+      "OU25": 4226
+    },
+    "matches": 2788
+  },
+  "TRAIN": {
+    "candidate_rows": 51404,
+    "kickoff_groups": 5042,
+    "market_families": {
+      "1X2": 34686,
+      "OU25": 16718
+    },
+    "matches": 11562
+  },
+  "VALIDATION": {
+    "candidate_rows": 25115,
+    "kickoff_groups": 2560,
+    "market_families": {
+      "1X2": 16965,
+      "OU25": 8150
+    },
+    "matches": 5655
+  }
+}

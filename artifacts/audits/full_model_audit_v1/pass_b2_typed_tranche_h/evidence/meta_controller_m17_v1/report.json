@@ -1,0 +1,1239 @@
+{
+  "daily_cross_market_top_k": {
+    "ARCHIVE_HOLDOUT": {
+      "M17B_LOGIT": {
+        "1": {
+          "accuracy": 0.5205479452054794,
+          "average_odds": 1.4994863013698632,
+          "average_probability": 0.6554152467613272,
+          "calibration": -0.1348673015558478,
+          "flat_stake_profit": -33.300000000000004,
+          "full_days": 146,
+          "market_composition": {
+            "1X2": 88,
+            "OU25": 58
+          },
+          "roi": -0.22808219178082195,
+          "selections": 146,
+          "settled_n": 146,
+          "weakest_probability": 0.6554152467613272
+        },
+        "10": {
+          "accuracy": 0.5554511278195489,
+          "average_odds": 1.6202020676691729,
+          "average_probability": 0.6075434953760108,
+          "calibration": -0.05209236755646196,
+          "flat_stake_profit": -122.545,
+          "full_days": 77,
+          "market_composition": {
+            "1X2": 491,
+            "OU25": 573
+          },
+          "roi": -0.11517387218045112,
+          "selections": 1064,
+          "settled_n": 1064,
+          "weakest_probability": 0.5355763582039985
+        },
+        "20": {
+          "accuracy": 0.5494168201350522,
+          "average_odds": 1.6532719459791285,
+          "average_probability": 0.5946264552802516,
+          "calibration": -0.04520963514519938,
+          "flat_stake_profit": -174.43,
+          "full_days": 44,
+          "market_composition": {
+            "1X2": 677,
+            "OU25": 952
+          },
+          "roi": -0.1070779619398404,
+          "selections": 1629,
+          "settled_n": 1629,
+          "weakest_probability": 0.5014887991899014
+        },
+        "3": {
+          "accuracy": 0.5790754257907542,
+          "average_odds": 1.5592700729927005,
+          "average_probability": 0.6322753359878448,
+          "calibration": -0.05319991019709058,
+          "flat_stake_profit": -43.23,
+          "full_days": 126,
+          "market_composition": {
+            "1X2": 224,
+            "OU25": 187
+          },
+          "roi": -0.1051824817518248,
+          "selections": 411,
+          "settled_n": 411,
+          "weakest_probability": 0.6004131884760077
+        },
+        "5": {
+          "accuracy": 0.5732484076433121,
+          "average_odds": 1.5846337579617833,
+          "average_probability": 0.6219520695513107,
+          "calibration": -0.048703661907998574,
+          "flat_stake_profit": -64.16,
+          "full_days": 102,
+          "market_composition": {
+            "1X2": 317,
+            "OU25": 311
+          },
+          "roi": -0.1021656050955414,
+          "selections": 628,
+          "settled_n": 628,
+          "weakest_probability": 0.5732300321108714
+        }
+      },
+      "M17C_HGB": {
+        "1": {
+          "accuracy": 0.5753424657534246,
+          "average_odds": 1.514486301369863,
+          "average_probability": 0.6392124661024018,
+          "calibration": -0.06387000034897716,
+          "flat_stake_profit": -20.450000000000003,
+          "full_days": 146,
+          "market_composition": {
+            "1X2": 78,
+            "OU25": 68
+          },
+          "roi": -0.14006849315068495,
+          "selections": 146,
+          "settled_n": 146,
+          "weakest_probability": 0.6392124661024018
+        },
+        "10": {
+          "accuracy": 0.5582706766917294,
+          "average_odds": 1.6288063909774437,
+          "average_probability": 0.5932562191850834,
+          "calibration": -0.03498554249335406,
+          "flat_stake_profit": -112.27999999999999,
+          "full_days": 77,
+          "market_composition": {
+            "1X2": 470,
+            "OU25": 594
+          },
+          "roi": -0.10552631578947368,
+          "selections": 1064,
+          "settled_n": 1064,
+          "weakest_probability": 0.5283602082687968
+        },
+        "20": {
+          "accuracy": 0.5500306936771026,
+          "average_odds": 1.6582872928176797,
+          "average_probability": 0.5830420189818656,
+          "calibration": -0.03301132530476303,
+          "flat_stake_profit": -168.23000000000002,
+          "full_days": 44,
+          "market_composition": {
+            "1X2": 636,
+            "OU25": 993
+          },
+          "roi": -0.10327194597912831,
+          "selections": 1629,
+          "settled_n": 1629,
+          "weakest_probability": 0.4969109133338786
+        },
+        "3": {
+          "accuracy": 0.5815085158150851,
+          "average_odds": 1.5717518248175182,
+          "average_probability": 0.6155482565535402,
+          "calibration": -0.03403974073845506,
+          "flat_stake_profit": -39.35,
+          "full_days": 126,
+          "market_composition": {
+            "1X2": 213,
+            "OU25": 198
+          },
+          "roi": -0.09574209245742092,
+          "selections": 411,
+          "settled_n": 411,
+          "weakest_probability": 0.5856080073087949
+        },
+        "5": {
+          "accuracy": 0.5732484076433121,
+          "average_odds": 1.5938694267515925,
+          "average_probability": 0.6064434847845527,
+          "calibration": -0.03319507714124059,
+          "flat_stake_profit": -62.64,
+          "full_days": 102,
+          "market_composition": {
+            "1X2": 300,
+            "OU25": 328
+          },
+          "roi": -0.0997452229299363,
+          "selections": 628,
+          "settled_n": 628,
+          "weakest_probability": 0.5629116090683562
+        }
+      },
+      "MARKET": {
+        "1": {
+          "accuracy": 0.5547945205479452,
+          "average_odds": 1.4989383561643834,
+          "average_probability": 0.6305106764795008,
+          "calibration": -0.07571615593155556,
+          "flat_stake_profit": -25.57,
+          "full_days": 146,
+          "market_composition": {
+            "1X2": 73,
+            "OU25": 73
+          },
+          "roi": -0.17513698630136987,
+          "selections": 146,
+          "settled_n": 146,
+          "weakest_probability": 0.6305106764795008
+        },
+        "10": {
+          "accuracy": 0.556390977443609,
+          "average_odds": 1.6197415413533833,
+          "average_probability": 0.5872561704815625,
+          "calibration": -0.030865193037953542,
+          "flat_stake_profit": -121.01500000000001,
+          "full_days": 77,
+          "market_composition": {
+            "1X2": 447,
+            "OU25": 617
+          },
+          "roi": -0.11373590225563911,
+          "selections": 1064,
+          "settled_n": 1064,
+          "weakest_probability": 0.5202132304710723
+        },
+        "20": {
+          "accuracy": 0.5555555555555556,
+          "average_odds": 1.6529772866789443,
+          "average_probability": 0.5755689448035967,
+          "calibration": -0.02001338924804108,
+          "flat_stake_profit": -157.13,
+          "full_days": 44,
+          "market_composition": {
+            "1X2": 625,
+            "OU25": 1004
+          },
+          "roi": -0.09645794966236955,
+          "selections": 1629,
+          "settled_n": 1629,
+          "weakest_probability": 0.48843529832555804
+        },
+        "3": {
+          "accuracy": 0.5742092457420924,
+          "average_odds": 1.5586861313868616,
+          "average_probability": 0.609425647054811,
+          "calibration": -0.035216401312718526,
+          "flat_stake_profit": -45.67,
+          "full_days": 126,
+          "market_composition": {
+            "1X2": 196,
+            "OU25": 215
+          },
+          "roi": -0.11111922141119222,
+          "selections": 411,
+          "settled_n": 411,
+          "weakest_probability": 0.5798726759257495
+        },
+        "5": {
+          "accuracy": 0.589171974522293,
+          "average_odds": 1.5835191082802549,
+          "average_probability": 0.6004992993784074,
+          "calibration": -0.011327324856114429,
+          "flat_stake_profit": -49.760000000000005,
+          "full_days": 102,
+          "market_composition": {
+            "1X2": 272,
+            "OU25": 356
+          },
+          "roi": -0.07923566878980892,
+          "selections": 628,
+          "settled_n": 628,
+          "weakest_probability": 0.5564485974619153
+        }
+      },
+      "SOURCE_MODEL": {
+        "1": {
+          "accuracy": 0.5547945205479452,
+          "average_odds": 1.6582191780821918,
+          "average_probability": 0.610565001065008,
+          "calibration": -0.05577048051706279,
+          "flat_stake_profit": -12.92,
+          "full_days": 146,
+          "market_composition": {
+            "1X2": 82,
+            "OU25": 64
+          },
+          "roi": -0.0884931506849315,
+          "selections": 146,
+          "settled_n": 146,
+          "weakest_probability": 0.610565001065008
+        },
+        "10": {
+          "accuracy": 0.5150375939849624,
+          "average_odds": 1.7464050751879698,
+          "average_probability": 0.5573220334591218,
+          "calibration": -0.042284439474159385,
+          "flat_stake_profit": -128.29,
+          "full_days": 77,
+          "market_composition": {
+            "1X2": 404,
+            "OU25": 660
+          },
+          "roi": -0.12057330827067668,
+          "selections": 1064,
+          "settled_n": 1064,
+          "weakest_probability": 0.48647549967236164
+        },
+        "20": {
+          "accuracy": 0.5150399017802333,
+          "average_odds": 1.7651688152240639,
+          "average_probability": 0.5473321154596056,
+          "calibration": -0.032292213679372295,
+          "flat_stake_profit": -179.69,
+          "full_days": 44,
+          "market_composition": {
+            "1X2": 562,
+            "OU25": 1067
+          },
+          "roi": -0.11030693677102517,
+          "selections": 1629,
+          "settled_n": 1629,
+          "weakest_probability": 0.4530457354978412
+        },
+        "3": {
+          "accuracy": 0.5060827250608273,
+          "average_odds": 1.7090267639902676,
+          "average_probability": 0.5796522695919634,
+          "calibration": -0.07356954453113607,
+          "flat_stake_profit": -61.339999999999996,
+          "full_days": 126,
+          "market_composition": {
+            "1X2": 199,
+            "OU25": 212
+          },
+          "roi": -0.14924574209245742,
+          "selections": 411,
+          "settled_n": 411,
+          "weakest_probability": 0.5458084335994788
+        },
+        "5": {
+          "accuracy": 0.5159235668789809,
+          "average_odds": 1.7185270700636945,
+          "average_probability": 0.5704639332906781,
+          "calibration": -0.05454036641169724,
+          "flat_stake_profit": -80.125,
+          "full_days": 102,
+          "market_composition": {
+            "1X2": 271,
+            "OU25": 357
+          },
+          "roi": -0.1275875796178344,
+          "selections": 628,
+          "settled_n": 628,
+          "weakest_probability": 0.5239725201196047
+        }
+      }
+    },
+    "VALIDATION": {
+      "M17B_LOGIT": {
+        "1": {
+          "accuracy": 0.6331168831168831,
+          "average_odds": 1.5312662337662337,
+          "average_probability": 0.6511032082287804,
+          "calibration": -0.01798632511189735,
+          "flat_stake_profit": -12.970000000000004,
+          "full_days": 308,
+          "market_composition": {
+            "1X2": 177,
+            "OU25": 131
+          },
+          "roi": -0.042110389610389626,
+          "selections": 308,
+          "settled_n": 308,
+          "weakest_probability": 0.6511032082287804
+        },
+        "10": {
+          "accuracy": 0.5848876135820181,
+          "average_odds": 1.6410066953610714,
+          "average_probability": 0.6071291343968419,
+          "calibration": -0.02224152081482378,
+          "flat_stake_profit": -122.15,
+          "full_days": 147,
+          "market_composition": {
+            "1X2": 967,
+            "OU25": 1124
+          },
+          "roi": -0.05841702534672406,
+          "selections": 2091,
+          "settled_n": 2091,
+          "weakest_probability": 0.5380562976463521
+        },
+        "20": {
+          "accuracy": 0.5812101910828026,
+          "average_odds": 1.6669920382165604,
+          "average_probability": 0.5963553045390991,
+          "calibration": -0.015145113456296544,
+          "flat_stake_profit": -146.51,
+          "full_days": 84,
+          "market_composition": {
+            "1X2": 1353,
+            "OU25": 1787
+          },
+          "roi": -0.04665923566878981,
+          "selections": 3140,
+          "settled_n": 3140,
+          "weakest_probability": 0.509697314269297
+        },
+        "3": {
+          "accuracy": 0.6002415458937198,
+          "average_odds": 1.5834118357487923,
+          "average_probability": 0.6301701566864674,
+          "calibration": -0.029928610792747556,
+          "flat_stake_profit": -59.75,
+          "full_days": 248,
+          "market_composition": {
+            "1X2": 428,
+            "OU25": 400
+          },
+          "roi": -0.07216183574879227,
+          "selections": 828,
+          "settled_n": 828,
+          "weakest_probability": 0.5984897782967812
+        },
+        "5": {
+          "accuracy": 0.5957278481012658,
+          "average_odds": 1.6115822784810125,
+          "average_probability": 0.6194365156124775,
+          "calibration": -0.0237086675112117,
+          "flat_stake_profit": -77.32500000000002,
+          "full_days": 207,
+          "market_composition": {
+            "1X2": 636,
+            "OU25": 628
+          },
+          "roi": -0.06117484177215191,
+          "selections": 1264,
+          "settled_n": 1264,
+          "weakest_probability": 0.5719695433855172
+        }
+      },
+      "M17C_HGB": {
+        "1": {
+          "accuracy": 0.6103896103896104,
+          "average_odds": 1.54237012987013,
+          "average_probability": 0.6397947283917321,
+          "calibration": -0.029405118002121755,
+          "flat_stake_profit": -21.455000000000005,
+          "full_days": 308,
+          "market_composition": {
+            "1X2": 153,
+            "OU25": 155
+          },
+          "roi": -0.06965909090909092,
+          "selections": 308,
+          "settled_n": 308,
+          "weakest_probability": 0.6397947283917321
+        },
+        "10": {
+          "accuracy": 0.5767575322812052,
+          "average_odds": 1.648775705404113,
+          "average_probability": 0.5933080600747569,
+          "calibration": -0.016550527793551706,
+          "flat_stake_profit": -140.14,
+          "full_days": 147,
+          "market_composition": {
+            "1X2": 929,
+            "OU25": 1162
+          },
+          "roi": -0.06702056432329029,
+          "selections": 2091,
+          "settled_n": 2091,
+          "weakest_probability": 0.5275396099352588
+        },
+        "20": {
+          "accuracy": 0.575796178343949,
+          "average_odds": 1.6712866242038218,
+          "average_probability": 0.5839867196020785,
+          "calibration": -0.008190541258129458,
+          "flat_stake_profit": -165.22500000000002,
+          "full_days": 84,
+          "market_composition": {
+            "1X2": 1296,
+            "OU25": 1844
+          },
+          "roi": -0.05261942675159236,
+          "selections": 3140,
+          "settled_n": 3140,
+          "weakest_probability": 0.5010829325012572
+        },
+        "3": {
+          "accuracy": 0.5845410628019324,
+          "average_odds": 1.594136473429952,
+          "average_probability": 0.616397810841534,
+          "calibration": -0.03185674803960159,
+          "flat_stake_profit": -73.93,
+          "full_days": 248,
+          "market_composition": {
+            "1X2": 402,
+            "OU25": 426
+          },
+          "roi": -0.08928743961352657,
+          "selections": 828,
+          "settled_n": 828,
+          "weakest_probability": 0.5839091387231868
+        },
+        "5": {
+          "accuracy": 0.5941455696202531,
+          "average_odds": 1.621613924050633,
+          "average_probability": 0.6052978730457887,
+          "calibration": -0.011152303425535637,
+          "flat_stake_profit": -71.23,
+          "full_days": 207,
+          "market_composition": {
+            "1X2": 599,
+            "OU25": 665
+          },
+          "roi": -0.056352848101265826,
+          "selections": 1264,
+          "settled_n": 1264,
+          "weakest_probability": 0.5592108801078763
+        }
+      },
+      "MARKET": {
+        "1": {
+          "accuracy": 0.6233766233766234,
+          "average_odds": 1.529301948051948,
+          "average_probability": 0.627867720751486,
+          "calibration": -0.00449109737486264,
+          "flat_stake_profit": -17.830000000000005,
+          "full_days": 308,
+          "market_composition": {
+            "1X2": 149,
+            "OU25": 159
+          },
+          "roi": -0.05788961038961041,
+          "selections": 308,
+          "settled_n": 308,
+          "weakest_probability": 0.627867720751486
+        },
+        "10": {
+          "accuracy": 0.5872788139646102,
+          "average_odds": 1.639854136776662,
+          "average_probability": 0.5874682706438077,
+          "calibration": -0.0001894566791974528,
+          "flat_stake_profit": -115.43,
+          "full_days": 147,
+          "market_composition": {
+            "1X2": 878,
+            "OU25": 1213
+          },
+          "roi": -0.05520325203252033,
+          "selections": 2091,
+          "settled_n": 2091,
+          "weakest_probability": 0.5220881277017861
+        },
+        "20": {
+          "accuracy": 0.5786624203821656,
+          "average_odds": 1.666170382165605,
+          "average_probability": 0.5776455174497985,
+          "calibration": 0.0010169029323671142,
+          "flat_stake_profit": -162.24,
+          "full_days": 84,
+          "market_composition": {
+            "1X2": 1256,
+            "OU25": 1884
+          },
+          "roi": -0.051668789808917204,
+          "selections": 3140,
+          "settled_n": 3140,
+          "weakest_probability": 0.4955416643744547
+        },
+        "3": {
+          "accuracy": 0.605072463768116,
+          "average_odds": 1.5821678743961354,
+          "average_probability": 0.6086108921818473,
+          "calibration": -0.0035384284137313093,
+          "flat_stake_profit": -54.60000000000001,
+          "full_days": 248,
+          "market_composition": {
+            "1X2": 383,
+            "OU25": 445
+          },
+          "roi": -0.06594202898550726,
+          "selections": 828,
+          "settled_n": 828,
+          "weakest_probability": 0.5789158046248105
+        },
+        "5": {
+          "accuracy": 0.5965189873417721,
+          "average_odds": 1.6104865506329114,
+          "average_probability": 0.5986298443253179,
+          "calibration": -0.002110856983545739,
+          "flat_stake_profit": -75.00500000000001,
+          "full_days": 207,
+          "market_composition": {
+            "1X2": 574,
+            "OU25": 690
+          },
+          "roi": -0.05933939873417722,
+          "selections": 1264,
+          "settled_n": 1264,
+          "weakest_probability": 0.5542085364760424
+        }
+      },
+      "SOURCE_MODEL": {
+        "1": {
+          "accuracy": 0.551948051948052,
+          "average_odds": 1.688944805194805,
+          "average_probability": 0.6018055745143791,
+          "calibration": -0.04985752256632714,
+          "flat_stake_profit": -27.9,
+          "full_days": 308,
+          "market_composition": {
+            "1X2": 163,
+            "OU25": 145
+          },
+          "roi": -0.09058441558441557,
+          "selections": 308,
+          "settled_n": 308,
+          "weakest_probability": 0.6018055745143791
+        },
+        "10": {
+          "accuracy": 0.5193687230989957,
+          "average_odds": 1.7635652797704446,
+          "average_probability": 0.5571398432203991,
+          "calibration": -0.03777112012140338,
+          "flat_stake_profit": -218.78500000000003,
+          "full_days": 147,
+          "market_composition": {
+            "1X2": 831,
+            "OU25": 1260
+          },
+          "roi": -0.10463175514108083,
+          "selections": 2091,
+          "settled_n": 2091,
+          "weakest_probability": 0.48181584279823997
+        },
+        "20": {
+          "accuracy": 0.530891719745223,
+          "average_odds": 1.778595541401274,
+          "average_probability": 0.5491183419811795,
+          "calibration": -0.018226622235956502,
+          "flat_stake_profit": -234.32000000000002,
+          "full_days": 84,
+          "market_composition": {
+            "1X2": 1125,
+            "OU25": 2015
+          },
+          "roi": -0.07462420382165606,
+          "selections": 3140,
+          "settled_n": 3140,
+          "weakest_probability": 0.4508366210164142
+        },
+        "3": {
+          "accuracy": 0.5036231884057971,
+          "average_odds": 1.733780193236715,
+          "average_probability": 0.5781711030709886,
+          "calibration": -0.0745479146651915,
+          "flat_stake_profit": -127.80000000000001,
+          "full_days": 248,
+          "market_composition": {
+            "1X2": 399,
+            "OU25": 429
+          },
+          "roi": -0.15434782608695655,
+          "selections": 828,
+          "settled_n": 828,
+          "weakest_probability": 0.5419048781700327
+        },
+        "5": {
+          "accuracy": 0.5110759493670886,
+          "average_odds": 1.7479232594936709,
+          "average_probability": 0.5674326277472972,
+          "calibration": -0.056356678380208636,
+          "flat_stake_profit": -165.56,
+          "full_days": 207,
+          "market_composition": {
+            "1X2": 566,
+            "OU25": 698
+          },
+          "roi": -0.13098101265822784,
+          "selections": 1264,
+          "settled_n": 1264,
+          "weakest_probability": 0.5165000604431161
+        }
+      }
+    }
+  },
+  "dataset": {
+    "candidate_rows": 89109,
+    "excluded_markets": {
+      "BTTS": "Frozen HIST1/HIST2 source has no clean bookmaker BTTS closing rows.",
+      "DOUBLE_CHANCE": "Frozen HIST1/HIST2 source has no clean bookmaker Double Chance closing rows."
+    },
+    "identity": "match_id + kickoff + market_family + outcome",
+    "identity_sha256": "2346ab5980d8a55d060b92e99c40fa5cf2e7a32e6c18a92c7379e78d9c14825e",
+    "included_markets": [
+      "1X2",
+      "OU25"
+    ],
+    "matches": 20005,
+    "source": {
+      "hist1_market_policy": "clean BOOKMAKER CLOSING only; median raw odds; component-median no-vig",
+      "hist1_path": "/data/projects/football_predictor/research/output/hist1/full_20260913_final/cohort.jsonl.gz",
+      "hist1_sha256": "1b01d30a83bd58a6256a2eb4d9c1e6da7bfbacca65066ea754500b86ed481424",
+      "hist2_feature_policy": "prior_match.kickoff < target.kickoff",
+      "hist2_path": "/data/projects/football_predictor/research/output/hist2/freeze_20260913_v1/universe_a_feature_matrix.jsonl.gz",
+      "hist2_sha256": "e1f5e0195c33a349e0c1240edae7781bd3f82db1cd96076b9c9fc74a1bbe9ff4"
+    },
+    "target": "hit: candidate outcome equals settled final result"
+  },
+  "feature_inventory": {
+    "categorical": [
+      "market_family",
+      "outcome",
+      "league_identity",
+      "source_model_identity",
+      "source_timing_class"
+    ],
+    "forbidden_columns": [
+      "actual_outcome",
+      "away_goals",
+      "candidate_id",
+      "hit",
+      "home_goals",
+      "kickoff",
+      "match_id",
+      "profit",
+      "result",
+      "split"
+    ],
+    "lead_time": "Exact per-row capture unavailable; no numeric lead-time value fabricated.",
+    "numeric": [
+      "source_model_probability",
+      "market_probability",
+      "probability_minus_market",
+      "abs_probability_minus_market",
+      "bookmaker_odds",
+      "implied_probability",
+      "estimated_ev",
+      "bookmaker_count",
+      "source_rank",
+      "market_rank",
+      "rank_gap",
+      "top_outcome_agreement"
+    ]
+  },
+  "leakage_checks": {
+    "archive_holdout_fit_rows": 0,
+    "base_prediction_policy": "annual expanding-window; fit_end_exclusive <= target year start",
+    "candidate_identities_unique": true,
+    "future_odds_used": false,
+    "holdout_tuning": false,
+    "match_split_isolation": true,
+    "meta_fit_splits": [
+      "TRAIN"
+    ],
+    "post_kickoff_source_rows": 0,
+    "prospective_ledgers_used": false,
+    "rolling_performance_features_used": false,
+    "same_kickoff_split_isolation": true,
+    "source_capture_policy": "HIST1 clean BOOKMAKER CLOSING; exact capture timestamp unavailable and never fabricated",
+    "target_or_result_features_used": false
+  },
+  "meta_replacements_vs_source": {
+    "ARCHIVE_HOLDOUT": {
+      "M17B_LOGIT": {
+        "1": {
+          "changed_meta_accuracy": 0.509090909090909,
+          "changed_source_accuracy": 0.5545454545454546,
+          "displaced_market_families": {
+            "1X2": 54,
+            "OU25": 56
+          },
+          "entered_market_families": {
+            "1X2": 60,
+            "OU25": 50
+          },
+          "mean_probability_uplift": 0.044850245696319235,
+          "net_correct_picks": -5,
+          "picks_changed": 110,
+          "weakest_probability_uplift": 0.044850245696319235,
+          "wins_gained": 56,
+          "wins_lost": 61
+        },
+        "10": {
+          "changed_meta_accuracy": 0.5852156057494866,
+          "changed_source_accuracy": 0.49691991786447637,
+          "displaced_market_families": {
+            "1X2": 128,
+            "OU25": 359
+          },
+          "entered_market_families": {
+            "1X2": 215,
+            "OU25": 272
+          },
+          "mean_probability_uplift": 0.05022146191688903,
+          "net_correct_picks": 43,
+          "picks_changed": 487,
+          "weakest_probability_uplift": 0.04910085853163687,
+          "wins_gained": 285,
+          "wins_lost": 242
+        },
+        "20": {
+          "changed_meta_accuracy": 0.5688350983358548,
+          "changed_source_accuracy": 0.48411497730711045,
+          "displaced_market_families": {
+            "1X2": 147,
+            "OU25": 514
+          },
+          "entered_market_families": {
+            "1X2": 262,
+            "OU25": 399
+          },
+          "mean_probability_uplift": 0.047294339820646014,
+          "net_correct_picks": 56,
+          "picks_changed": 661,
+          "weakest_probability_uplift": 0.048443063692060195,
+          "wins_gained": 376,
+          "wins_lost": 320
+        },
+        "3": {
+          "changed_meta_accuracy": 0.6239316239316239,
+          "changed_source_accuracy": 0.49572649572649574,
+          "displaced_market_families": {
+            "1X2": 92,
+            "OU25": 142
+          },
+          "entered_market_families": {
+            "1X2": 117,
+            "OU25": 117
+          },
+          "mean_probability_uplift": 0.052623066395881435,
+          "net_correct_picks": 30,
+          "picks_changed": 234,
+          "weakest_probability_uplift": 0.05460475487652883,
+          "wins_gained": 146,
+          "wins_lost": 116
+        },
+        "5": {
+          "changed_meta_accuracy": 0.6234939759036144,
+          "changed_source_accuracy": 0.5150602409638554,
+          "displaced_market_families": {
+            "1X2": 111,
+            "OU25": 221
+          },
+          "entered_market_families": {
+            "1X2": 157,
+            "OU25": 175
+          },
+          "mean_probability_uplift": 0.05148813626063253,
+          "net_correct_picks": 36,
+          "picks_changed": 332,
+          "weakest_probability_uplift": 0.04925751199126671,
+          "wins_gained": 207,
+          "wins_lost": 171
+        }
+      },
+      "M17C_HGB": {
+        "1": {
+          "changed_meta_accuracy": 0.5585585585585585,
+          "changed_source_accuracy": 0.5315315315315315,
+          "displaced_market_families": {
+            "1X2": 57,
+            "OU25": 54
+          },
+          "entered_market_families": {
+            "1X2": 53,
+            "OU25": 58
+          },
+          "mean_probability_uplift": 0.028647465037393793,
+          "net_correct_picks": 3,
+          "picks_changed": 111,
+          "weakest_probability_uplift": 0.028647465037393793,
+          "wins_gained": 62,
+          "wins_lost": 59
+        },
+        "10": {
+          "changed_meta_accuracy": 0.6028513238289206,
+          "changed_source_accuracy": 0.5091649694501018,
+          "displaced_market_families": {
+            "1X2": 142,
+            "OU25": 349
+          },
+          "entered_market_families": {
+            "1X2": 208,
+            "OU25": 283
+          },
+          "mean_probability_uplift": 0.03593418572596163,
+          "net_correct_picks": 46,
+          "picks_changed": 491,
+          "weakest_probability_uplift": 0.04188470859643517,
+          "wins_gained": 296,
+          "wins_lost": 250
+        },
+        "20": {
+          "changed_meta_accuracy": 0.5741029641185648,
+          "changed_source_accuracy": 0.48517940717628705,
+          "displaced_market_families": {
+            "1X2": 160,
+            "OU25": 481
+          },
+          "entered_market_families": {
+            "1X2": 234,
+            "OU25": 407
+          },
+          "mean_probability_uplift": 0.03570990352226,
+          "net_correct_picks": 57,
+          "picks_changed": 641,
+          "weakest_probability_uplift": 0.04386517783603738,
+          "wins_gained": 368,
+          "wins_lost": 311
+        },
+        "3": {
+          "changed_meta_accuracy": 0.6337448559670782,
+          "changed_source_accuracy": 0.5061728395061729,
+          "displaced_market_families": {
+            "1X2": 100,
+            "OU25": 143
+          },
+          "entered_market_families": {
+            "1X2": 114,
+            "OU25": 129
+          },
+          "mean_probability_uplift": 0.03589598696157681,
+          "net_correct_picks": 31,
+          "picks_changed": 243,
+          "weakest_probability_uplift": 0.03979957370931608,
+          "wins_gained": 154,
+          "wins_lost": 123
+        },
+        "5": {
+          "changed_meta_accuracy": 0.6204819277108434,
+          "changed_source_accuracy": 0.5120481927710844,
+          "displaced_market_families": {
+            "1X2": 118,
+            "OU25": 214
+          },
+          "entered_market_families": {
+            "1X2": 147,
+            "OU25": 185
+          },
+          "mean_probability_uplift": 0.03597955149387455,
+          "net_correct_picks": 36,
+          "picks_changed": 332,
+          "weakest_probability_uplift": 0.03893908894875153,
+          "wins_gained": 206,
+          "wins_lost": 170
+        }
+      }
+    },
+    "VALIDATION": {
+      "M17B_LOGIT": {
+        "1": {
+          "changed_meta_accuracy": 0.6363636363636364,
+          "changed_source_accuracy": 0.5227272727272727,
+          "displaced_market_families": {
+            "1X2": 109,
+            "OU25": 111
+          },
+          "entered_market_families": {
+            "1X2": 123,
+            "OU25": 97
+          },
+          "mean_probability_uplift": 0.04929763371440132,
+          "net_correct_picks": 25,
+          "picks_changed": 220,
+          "weakest_probability_uplift": 0.04929763371440132,
+          "wins_gained": 140,
+          "wins_lost": 115
+        },
+        "10": {
+          "changed_meta_accuracy": 0.6354733405875952,
+          "changed_source_accuracy": 0.48639825897714906,
+          "displaced_market_families": {
+            "1X2": 269,
+            "OU25": 650
+          },
+          "entered_market_families": {
+            "1X2": 405,
+            "OU25": 514
+          },
+          "mean_probability_uplift": 0.049989291176442796,
+          "net_correct_picks": 137,
+          "picks_changed": 919,
+          "weakest_probability_uplift": 0.05624045484811213,
+          "wins_gained": 584,
+          "wins_lost": 447
+        },
+        "20": {
+          "changed_meta_accuracy": 0.6190089358245329,
+          "changed_source_accuracy": 0.49065800162469536,
+          "displaced_market_families": {
+            "1X2": 271,
+            "OU25": 960
+          },
+          "entered_market_families": {
+            "1X2": 499,
+            "OU25": 732
+          },
+          "mean_probability_uplift": 0.04723696255791965,
+          "net_correct_picks": 158,
+          "picks_changed": 1231,
+          "weakest_probability_uplift": 0.05886069325288279,
+          "wins_gained": 762,
+          "wins_lost": 604
+        },
+        "3": {
+          "changed_meta_accuracy": 0.6493775933609959,
+          "changed_source_accuracy": 0.483402489626556,
+          "displaced_market_families": {
+            "1X2": 211,
+            "OU25": 271
+          },
+          "entered_market_families": {
+            "1X2": 240,
+            "OU25": 242
+          },
+          "mean_probability_uplift": 0.05199905361547874,
+          "net_correct_picks": 80,
+          "picks_changed": 482,
+          "weakest_probability_uplift": 0.05658490012674844,
+          "wins_gained": 313,
+          "wins_lost": 233
+        },
+        "5": {
+          "changed_meta_accuracy": 0.6380655226209049,
+          "changed_source_accuracy": 0.4711388455538221,
+          "displaced_market_families": {
+            "1X2": 232,
+            "OU25": 409
+          },
+          "entered_market_families": {
+            "1X2": 302,
+            "OU25": 339
+          },
+          "mean_probability_uplift": 0.05200388786518029,
+          "net_correct_picks": 107,
+          "picks_changed": 641,
+          "weakest_probability_uplift": 0.05546948294240106,
+          "wins_gained": 409,
+          "wins_lost": 302
+        }
+      },
+      "M17C_HGB": {
+        "1": {
+          "changed_meta_accuracy": 0.6082949308755761,
+          "changed_source_accuracy": 0.5253456221198156,
+          "displaced_market_families": {
+            "1X2": 111,
+            "OU25": 106
+          },
+          "entered_market_families": {
+            "1X2": 101,
+            "OU25": 116
+          },
+          "mean_probability_uplift": 0.03798915387735302,
+          "net_correct_picks": 18,
+          "picks_changed": 217,
+          "weakest_probability_uplift": 0.03798915387735302,
+          "wins_gained": 132,
+          "wins_lost": 114
+        },
+        "10": {
+          "changed_meta_accuracy": 0.6112886048988285,
+          "changed_source_accuracy": 0.483493077742279,
+          "displaced_market_families": {
+            "1X2": 282,
+            "OU25": 657
+          },
+          "entered_market_families": {
+            "1X2": 380,
+            "OU25": 559
+          },
+          "mean_probability_uplift": 0.03616821685435778,
+          "net_correct_picks": 120,
+          "picks_changed": 939,
+          "weakest_probability_uplift": 0.04572376713701887,
+          "wins_gained": 574,
+          "wins_lost": 454
+        },
+        "20": {
+          "changed_meta_accuracy": 0.6026058631921825,
+          "changed_source_accuracy": 0.48778501628664495,
+          "displaced_market_families": {
+            "1X2": 295,
+            "OU25": 933
+          },
+          "entered_market_families": {
+            "1X2": 466,
+            "OU25": 762
+          },
+          "mean_probability_uplift": 0.034868377620899005,
+          "net_correct_picks": 141,
+          "picks_changed": 1228,
+          "weakest_probability_uplift": 0.05024631148484304,
+          "wins_gained": 740,
+          "wins_lost": 599
+        },
+        "3": {
+          "changed_meta_accuracy": 0.6206185567010309,
+          "changed_source_accuracy": 0.4824742268041237,
+          "displaced_market_families": {
+            "1X2": 212,
+            "OU25": 273
+          },
+          "entered_market_families": {
+            "1X2": 215,
+            "OU25": 270
+          },
+          "mean_probability_uplift": 0.038226707770545376,
+          "net_correct_picks": 67,
+          "picks_changed": 485,
+          "weakest_probability_uplift": 0.042004260553154094,
+          "wins_gained": 301,
+          "wins_lost": 234
+        },
+        "5": {
+          "changed_meta_accuracy": 0.6314152410575428,
+          "changed_source_accuracy": 0.4681181959564541,
+          "displaced_market_families": {
+            "1X2": 242,
+            "OU25": 401
+          },
+          "entered_market_families": {
+            "1X2": 275,
+            "OU25": 368
+          },
+          "mean_probability_uplift": 0.03786524529849156,
+          "net_correct_picks": 105,
+          "picks_changed": 643,
+          "weakest_probability_uplift": 0.0427108196647602,
+          "wins_gained": 406,
+          "wins_lost": 301
+        }
+      }
+    }
+  },
+  "probability_quality": {
+    "ARCHIVE_HOLDOUT": {
+      "M17B_LOGIT": {
+        "accuracy": 0.6497220015885623,
+        "brier": 0.2154646960760216,
+        "calibration_gap": -0.000882521219595922,
+        "hit_rate": 0.3892772041302621,
+        "log_loss": 0.6190487851484997,
+        "mean_probability": 0.39015972534985804,
+        "n": 12590,
+        "roc_auc": 0.6790036691904839
+      },
+      "M17C_HGB": {
+        "accuracy": 0.6471008737092931,
+        "brier": 0.21563362076148931,
+        "calibration_gap": -0.0032736736566528757,
+        "hit_rate": 0.3892772041302621,
+        "log_loss": 0.619476591312642,
+        "mean_probability": 0.392550877786915,
+        "n": 12590,
+        "roc_auc": 0.6780014610526558
+      },
+      "MARKET": {
+        "accuracy": 0.6482922954725973,
+        "brier": 0.21548450739071204,
+        "calibration_gap": 0.0,
+        "hit_rate": 0.3892772041302621,
+        "log_loss": 0.6192506868154285,
+        "mean_probability": 0.3892772041302621,
+        "n": 12590,
+        "roc_auc": 0.6783625977738066
+      },
+      "SOURCE_MODEL": {
+        "accuracy": 0.6312152501985703,
+        "brier": 0.22169812519984464,
+        "calibration_gap": 0.0,
+        "hit_rate": 0.3892772041302621,
+        "log_loss": 0.6335005272728966,
+        "mean_probability": 0.3892772041302621,
+        "n": 12590,
+        "roc_auc": 0.6500278143474373
+      }
+    },
+    "VALIDATION": {
+      "M17B_LOGIT": {
+        "accuracy": 0.6539916384630698,
+        "brier": 0.21429430617823797,
+        "calibration_gap": -0.00034067522588487886,
+        "hit_rate": 0.38741787776229347,
+        "log_loss": 0.6170302808679914,
+        "mean_probability": 0.38775855298817835,
+        "n": 25115,
+        "roc_auc": 0.6820013687735916
+      },
+      "M17C_HGB": {
+        "accuracy": 0.6551463268962772,
+        "brier": 0.21464593597415793,
+        "calibration_gap": -0.0014615719578060515,
+        "hit_rate": 0.38741787776229347,
+        "log_loss": 0.6177365900335753,
+        "mean_probability": 0.3888794497200995,
+        "n": 25115,
+        "roc_auc": 0.6805176689698893
+      },
+      "MARKET": {
+        "accuracy": 0.6545888911009357,
+        "brier": 0.2142499297108427,
+        "calibration_gap": 0.0,
+        "hit_rate": 0.38741787776229347,
+        "log_loss": 0.6169253011590815,
+        "mean_probability": 0.38741787776229347,
+        "n": 25115,
+        "roc_auc": 0.6822562251976588
+      },
+      "SOURCE_MODEL": {
+        "accuracy": 0.6324905434999004,
+        "brier": 0.2214310383774088,
+        "calibration_gap": 0.0,
+        "hit_rate": 0.38741787776229347,
+        "log_loss": 0.6331103276136955,
+        "mean_probability": 0.38741787776229347,
+        "n": 25115,
+        "roc_auc": 0.6515255746561115
+      }
+    }
+  },
+  "recommendation": "RESEARCH PROMISING \u2014 DO NOT FREEZE YET",
+  "replacement_definition": {
+    "mean_probability_uplift": "mean meta score on meta Top-K minus mean SOURCE score on SOURCE Top-K",
+    "picks_changed": "meta selected candidate IDs absent from SOURCE Top-K",
+    "weakest_probability_uplift": "mean daily weakest meta score minus mean daily weakest SOURCE score",
+    "wins_gained": "correct candidates entering the meta Top-K",
+    "wins_lost": "correct SOURCE candidates displaced from the Top-K"
+  },
+  "splits": {
+    "ARCHIVE_HOLDOUT": {
+      "candidate_rows": 12590,
+      "kickoff_groups": 1266,
+      "market_families": {
+        "1X2": 8364,
+        "OU25": 4226
+      },
+      "matches": 2788
+    },
+    "TRAIN": {
+      "candidate_rows": 51404,
+      "kickoff_groups": 5042,
+      "market_families": {
+        "1X2": 34686,
+        "OU25": 16718
+      },
+      "matches": 11562
+    },
+    "VALIDATION": {
+      "candidate_rows": 25115,
+      "kickoff_groups": 2560,
+      "market_families": {
+        "1X2": 16965,
+        "OU25": 8150
+      },
+      "matches": 5655
+    }
+  },
+  "title": "MAGICSCORE M17 META CONTROLLER \u2014 PHASE 1",
+  "version": "meta_controller_m17_v1"
+}

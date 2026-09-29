@@ -1,0 +1,22 @@
+========================================================================================================================
+MAGICSCORE FULL MODEL AUDIT
+PASS B.2 — TRANCHE H / META CONTROLLER M17 V1 + V2
+========================================================================================================================
+HISTORICAL META VALIDATION / NOT PROSPECTIVE / NOT PRODUCT VALIDATION
+
+Pass B.2 SHA256: 058ef928b437e4da5b7cc0f513c02a98e0fdf0b337e9dd61a28fb21965a78189
+Analysis units: 52
+Typed ready: 43
+Needs adapter: 5
+
+M17 V1 ROLE=CANDIDATE_CORRECTNESS_PROBABILITY_SCORER_USED_FOR_CROSS_MARKET_RERANKING
+M17 V1 RESULT=MIXED_NON_REPLICATED_VS_MARKET ROI_COMPLETE=False
+M17 V2 ROLE=MARKET_RESIDUAL_CANDIDATE_CORRECTNESS_SCORER_USED_FOR_RERANKING_AND_DESCRIPTIVE_ABSTENTION
+M17 V2 RESULT=NEGATIVE_NON_REPLICATED_VS_MARKET ROI_COMPLETE=False
+
+V1/V2 COMMON N=89109 V1_ONLY=0 V2_ONLY=0
+Identity SHA256: 2346ab5980d8a55d060b92e99c40fa5cf2e7a32e6c18a92c7379e78d9c14825e
+Direct paired comparison valid: True
+V2 point-estimate probability improvement over V1: True
+Market superiority demonstrated: False
+No fitting, threshold search, winner selection, DB, network, ROI promotion, or predecessor adapter execution.
