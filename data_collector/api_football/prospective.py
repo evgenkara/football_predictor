@@ -240,7 +240,7 @@ class ProspectiveContextCollector:
 
         self.kind = kind
         self.config = self.CONFIG[kind]
-        self.hours_min = max(6, hours_min) if kind == "odds" else hours_min
+        self.hours_min = max(0.5, hours_min) if kind == "odds" else hours_min
         self.hours_max = min(30, hours_max) if kind == "odds" else hours_max
         self.max_requests = max_requests
         self.daily_reserve = daily_reserve
@@ -339,6 +339,126 @@ class ProspectiveContextCollector:
                     for link in links if link.match_id not in self.states], ignore_conflicts=True)
                 self.states = {state.match_id: state for state in ApiFootballOddsCollectionState.objects.filter(
                     match_id__in=[link.match_id for link in links])}
+
+                # Empty odds responses may have collection state
+                # without a persisted ApiFootballOddsSnapshot.
+                # Any previously attempted, non-terminal fixture
+                # must therefore be treated as a retry.
+                state_retry_ids = {
+                    match_id
+                    for match_id, state in self.states.items()
+                    if state.attempts > 0
+                    and match_id not in existing_match_ids
+                }
+
+                retry_ids.update(state_retry_ids)
+                self.retry_candidates = len(retry_ids)
+
+                # The original pending ordering was calculated before
+                # state-only retries were known. Re-sort now so first
+                # observations and retries are classified correctly.
+                pending.sort(
+                    key=lambda link: (
+                        link.match.start_timestamp,
+                        link.match_id in retry_ids,
+                        str(link.external_id),
+                        link.pk,
+                    )
+                )
+
+                # --------------------------------------------------
+                # Magicscore odds priority
+                # --------------------------------------------------
+                #
+                # 2 = High Confidence
+                # 1 = prospective confidence >= 0.65
+                # 0 = ordinary prospective / no prediction
+                #
+                # This affects ordering/cooldown only. It does NOT
+                # increase max_requests or the persistent quota.
+                from predictions.models import (
+                    MagicscorePredictionSnapshot,
+                )
+
+                from data_collector.api_football.odds_scheduling import (
+                    ODDS_PRIORITY_HIGH_CONFIDENCE,
+                    ODDS_PRIORITY_NORMAL,
+                    ODDS_PRIORITY_STRONG,
+                )
+
+                match_ids_for_priority = [
+                    link.match_id
+                    for link in links
+                ]
+
+                self.odds_priority_by_match = {
+                    match_id: ODDS_PRIORITY_NORMAL
+                    for match_id in match_ids_for_priority
+                }
+
+                self.odds_confidence_by_match = {}
+
+                prediction_rows = (
+                    MagicscorePredictionSnapshot.objects
+                    .filter(
+                        match_id__in=match_ids_for_priority,
+                        snapshot_label__iexact="PROSPECTIVE",
+                        model_version="magicscore_1x2_v0.9.1",
+                    )
+                    .values(
+                        "match_id",
+                        "confidence",
+                        "high_confidence",
+                    )
+                )
+
+                for prediction in prediction_rows:
+                    match_id = prediction["match_id"]
+
+                    confidence = float(
+                        prediction["confidence"]
+                        or 0.0
+                    )
+
+                    current_confidence = (
+                        self.odds_confidence_by_match.get(
+                            match_id,
+                            0.0,
+                        )
+                    )
+
+                    self.odds_confidence_by_match[
+                        match_id
+                    ] = max(
+                        current_confidence,
+                        confidence,
+                    )
+
+                    if prediction["high_confidence"]:
+                        priority = (
+                            ODDS_PRIORITY_HIGH_CONFIDENCE
+                        )
+
+                    elif confidence >= 0.65:
+                        priority = (
+                            ODDS_PRIORITY_STRONG
+                        )
+
+                    else:
+                        priority = (
+                            ODDS_PRIORITY_NORMAL
+                        )
+
+                    self.odds_priority_by_match[
+                        match_id
+                    ] = max(
+                        self.odds_priority_by_match.get(
+                            match_id,
+                            ODDS_PRIORITY_NORMAL,
+                        ),
+                        priority,
+                    )
+
                 mapping_counts = {}
                 for link in links:
                     mapping_counts[link.match_id] = mapping_counts.get(link.match_id, 0) + 1
@@ -360,10 +480,44 @@ class ProspectiveContextCollector:
                     item = self.candidate_evidence[link.match_id]
                     if state.quarantined_at:
                         item.update(outcome="quarantine", quarantine_reason=state.quarantine_reason)
-                    elif link.match_id in retry_ids and not retry_due(state, self.now, link.match.start_timestamp):
-                        item["outcome"] = "cooldown"
-                    item.update(last_attempt_at=state.last_attempt_at.isoformat() if state.last_attempt_at else None,
-                                consecutive_empty=state.consecutive_empty)
+                    else:
+                        priority = (
+                            self.odds_priority_by_match.get(
+                                link.match_id,
+                                0,
+                            )
+                        )
+
+                        item.update(
+                            prediction_priority=priority,
+                            prediction_confidence=(
+                                self.odds_confidence_by_match.get(
+                                    link.match_id
+                                )
+                            ),
+                        )
+
+                        if (
+                            link.match_id in retry_ids
+                            and not retry_due(
+                                state,
+                                self.now,
+                                link.match.start_timestamp,
+                                priority=priority,
+                            )
+                        ):
+                            item["outcome"] = "cooldown"
+
+                    item.update(
+                        last_attempt_at=(
+                            state.last_attempt_at.isoformat()
+                            if state.last_attempt_at
+                            else None
+                        ),
+                        consecutive_empty=(
+                            state.consecutive_empty
+                        ),
+                    )
                 pending = [link for link in pending if self.candidate_evidence[link.match_id]["outcome"] not in ("quarantine", "cooldown")]
 
             if self.kind == "odds":
@@ -409,8 +563,19 @@ class ProspectiveContextCollector:
 
             if self.kind == "odds":
                 pending = [link for link in pending if self.candidate_evidence[link.match_id]["coverage"]]
-                self.scheduler = FairRequests(pending, retry_ids, max(0, self.max_requests-self.client.request_count),
-                                              lambda: self.client.request_count)
+                self.scheduler = FairRequests(
+                    pending,
+                    retry_ids,
+                    max(
+                        0,
+                        self.max_requests
+                        - self.client.request_count,
+                    ),
+                    lambda: self.client.request_count,
+                    priority_by_match=(
+                        self.odds_priority_by_match
+                    ),
+                )
                 pending = self.scheduler
             for link in pending:
                 evidence = self.candidate_evidence.get(link.match_id)
@@ -458,14 +623,30 @@ class ProspectiveContextCollector:
                 finally:
                     if self.active_state and self.client.request_count > requests_before:
                         state = self.active_state
-                        state.last_attempt_at = timezone.now()
-                        state.first_attempted_at = state.first_attempted_at or state.last_attempt_at
+                        finished_at = timezone.now()
+                        state.first_attempted_at = state.first_attempted_at or finished_at
                         state.attempts += 1
+                        # A quota/class interruption between pagination pages is
+                        # not a completed observation.  Keep the charged request
+                        # count, but do not put the fixture into the empty-result
+                        # cooldown: the next budget window must restart page 1
+                        # and may persist only a complete receipt.
+                        interrupted = bool(
+                            evidence
+                            and evidence.get("outcome") in {"interrupted", "class_budget"}
+                        )
+                        if interrupted:
+                            state.attempt_started_at = None
+                        else:
+                            state.last_attempt_at = finished_at
                         if evidence and evidence["outcome"] in ("still_empty", "created") and not evidence.get("available"):
                             state.consecutive_empty += 1
-                        else:
+                        elif not interrupted:
                             state.consecutive_empty = 0
-                        state.save(update_fields=["last_attempt_at", "first_attempted_at", "attempts", "consecutive_empty"])
+                        state.save(update_fields=[
+                            "last_attempt_at", "first_attempted_at",
+                            "attempt_started_at", "attempts", "consecutive_empty",
+                        ])
                     self.active_state = None
                     if evidence is not None:
                         evidence["requests"] += self.client.request_count - requests_before
