@@ -1,0 +1,48 @@
+{
+  "candidate_dataset": {
+    "experiment": "candidate_outcome_v2",
+    "freeze_sha256": "a19c5a834610f27bd01ea2ea6d5d153cbf22eecaf3f5a9d9cf191de6f2f48638"
+  },
+  "checkpoints": [
+    50,
+    100,
+    250,
+    500,
+    1000
+  ],
+  "development_reference_only": {
+    "M7R_EV05": {
+      "n": 78,
+      "roi": 0.0481
+    },
+    "M7R_EV10": {
+      "n": 38,
+      "roi": 0.2042
+    },
+    "validation_period": "2026-09-15 onward retrospective",
+    "warning": "Observed retrospective validation results. Not prospective evidence."
+  },
+  "experiment": "m7r_candidate_scorer_shadow_v1",
+  "frozen_at": "2026-09-20T11:41:36.500268+00:00",
+  "model": {
+    "path": "artifacts/model_arena/candidate_scorer_m7_v1/m7r_model.joblib",
+    "sha256": "d9c3276c6ce1b0ae77c26af38f8c87f4e19b0b65323caa402b47191740dfd83a",
+    "training_manifest_sha256": "ed87cc1950dc9bb6269d49a732f9fa3320c5926fb445a5e84d5a6030bc094050"
+  },
+  "prospective_policy": {
+    "candidate_frozen_after_m7_freeze_only": true,
+    "no_backfill": true,
+    "no_model_changes": true,
+    "no_threshold_changes": true,
+    "one_pick_max_per_match": true,
+    "ranking": "highest predicted EV among eligible rich candidates"
+  },
+  "rules": {
+    "M7R_EV05": {
+      "predicted_ev_min": 0.05
+    },
+    "M7R_EV10": {
+      "predicted_ev_min": 0.1
+    }
+  }
+}

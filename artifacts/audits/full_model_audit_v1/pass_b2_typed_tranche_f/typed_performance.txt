@@ -1,0 +1,28 @@
+========================================================================================================================
+MAGICSCORE FULL MODEL AUDIT
+PASS B.2 — TRANCHE F / M7 CANDIDATE SCORER + M10 MARKET RESIDUAL
+========================================================================================================================
+HISTORICAL TIME-HELD ONLY / NOT PROSPECTIVE / NOT PRODUCT VALIDATION
+
+Pass B.2 SHA256: e78a550f661d9ad9d127c0b01d75b00e6b34d92aa62c7ddd42b5de9926d906a0
+Analysis units: 52
+Typed ready: 39
+Needs adapter: 9
+
+PROBABILITY QUALITY
+------------------------------------------------------------------------------------------------------------------------
+M7U  N=1852 BRIER=0.232598368 LOGLOSS=0.657588146 AUC=0.637103754
+M7R  N=506 BRIER=0.232117367 LOGLOSS=0.656248085 AUC=0.642492855
+M10R N=506 BRIER=0.231708552 LOGLOSS=0.655460337 AUC=0.645840241
+
+CROSS-MODEL
+------------------------------------------------------------------------------------------------------------------------
+M7 rich and M10 ordered population identity: PASS, common N=506
+Identity SHA256: 6577a415bfacab17959527cd000279fb5c0b5a04f841e87cad135cefad180800
+
+SCIENTIFIC GUARD
+------------------------------------------------------------------------------------------------------------------------
+All historical threshold tables are RETROSPECTIVE_DESCRIPTIVE and exploratory.
+Later prospective freezes are chronology evidence only; this adapter contains no prospective settlements.
+No threshold winner, production policy, training, refit, DB, or network operation was performed.
+Frozen Tranche E rows are carried forward exactly; earlier adapters are not executed.
