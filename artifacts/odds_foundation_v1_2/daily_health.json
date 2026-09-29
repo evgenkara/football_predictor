@@ -1,0 +1,34 @@
+{
+  "cohort_size": 183,
+  "collector": {
+    "empty_receipts": 9,
+    "partial_pagination": 0,
+    "provider_available": true,
+    "provider_errors": 0,
+    "requests": 50,
+    "successful_receipts": 41,
+    "target_success_rate": 0.82
+  },
+  "coverage": {
+    "ANY_PROVIDER_EVENT": 84.153,
+    "CLOSE": 19.672,
+    "T1": 79.781,
+    "T24": 44.809,
+    "T6": 75.41
+  },
+  "critical_reasons": [],
+  "date": "2026-09-29",
+  "degraded_reasons": [
+    "CORE_3_T24_BELOW_65",
+    "CORE_3_T6_BELOW_85",
+    "CORE_3_CLOSE_BELOW_60",
+    "ANY_PROVIDER_EVENT_BELOW_90"
+  ],
+  "quota": {
+    "ledger_valid": true,
+    "remaining": 5570,
+    "reserve": 500
+  },
+  "schema_version": "magicscore_daily_odds_health_v1_2",
+  "status": "DEGRADED"
+}

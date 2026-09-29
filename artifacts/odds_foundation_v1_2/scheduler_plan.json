@@ -1,0 +1,36 @@
+{
+  "behavior": [
+    "wake",
+    "reconstruct_due_targets",
+    "skip_satisfied",
+    "rank_safe_identity_gaps",
+    "apply_shared_quota_budget",
+    "capture_complete_receipts_only"
+  ],
+  "deployment_status": "PREPARED_NOT_INSTALLED",
+  "dry_run": "MAGICSCORE_ODDS_TARGET_MODE=dry-run",
+  "lock": "logs/api_football_collection.lock",
+  "max_requests_per_wake": 20,
+  "priority": [
+    "T24",
+    "T6",
+    "T1",
+    "T12",
+    "T3",
+    "CLOSE"
+  ],
+  "quota_consumer": "odds_retry",
+  "reason": "15 minutes fits the narrowest 30-minute T1 window and leaves multiple CLOSE opportunities without minute polling",
+  "safe_restart": true,
+  "schema_version": "magicscore_targeted_odds_scheduler_v1_2",
+  "systemd_on_calendar": "*-*-* *:02,17,32,47:00",
+  "target_windows_minutes": {
+    "CLOSE": 55,
+    "T1": 30,
+    "T12": 180,
+    "T24": 360,
+    "T3": 60,
+    "T6": 120
+  },
+  "wake_interval_minutes": 15
+}

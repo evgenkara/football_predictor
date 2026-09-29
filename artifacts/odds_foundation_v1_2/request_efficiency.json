@@ -1,0 +1,59 @@
+{
+  "aggregate_same_cohort_warning": {
+    "T1_delta": 55,
+    "concurrent_non_rollout_T1_gain": 50
+  },
+  "by_batch": {
+    "A": {
+      "complete": 15,
+      "empty": 5,
+      "new_core_3": {
+        "CLOSE": 11,
+        "T1": 4
+      },
+      "requests": 20
+    },
+    "B": {
+      "complete": 26,
+      "empty": 4,
+      "new_core_3": {
+        "CLOSE": 25,
+        "T1": 1
+      },
+      "requests": 30
+    }
+  },
+  "by_cutoff": {
+    "CLOSE": {
+      "new_core_3": 36,
+      "requests": 45,
+      "value_per_request": 0.8
+    },
+    "T1": {
+      "new_core_3": 5,
+      "requests": 5,
+      "value_per_request": 1.0
+    },
+    "T24": {
+      "new_core_3": 0,
+      "requests": 0,
+      "value_per_request": null
+    },
+    "T6": {
+      "new_core_3": 0,
+      "requests": 0,
+      "value_per_request": null
+    }
+  },
+  "measurement": "attributable target/cutoff instances; concurrent collector gain excluded",
+  "overall": {
+    "http_requests": 50,
+    "new_core_3_covered_per_request": 0.9,
+    "new_core_3_covered_target_instances": 45,
+    "new_model_ready_per_request": 0.9,
+    "new_model_ready_target_instances": 45,
+    "successful_canonical_snapshots": 41,
+    "successful_canonical_snapshots_per_request": 0.82
+  },
+  "schema_version": "magicscore_odds_request_efficiency_v1_2"
+}
