@@ -1,0 +1,43 @@
+{
+  "arena_version": "v1",
+  "artifact": {
+    "manifest": "/data/projects/football_predictor/artifacts/model_arena/v1/models/m3b_direct_hgb_context/manifest.json",
+    "model": "/data/projects/football_predictor/artifacts/model_arena/v1/models/m3b_direct_hgb_context/model.joblib",
+    "predictions": "/data/projects/football_predictor/artifacts/model_arena/v1/development_m3b_direct_hgb_context_predictions.jsonl.gz"
+  },
+  "coverage": 1.0,
+  "evaluation_target_count": 166995,
+  "feature_pack": "FP3_CONTEXT",
+  "metrics": {
+    "accuracy": 0.5196143597113686,
+    "calibration_gap": -0.0038051389426915216,
+    "draw": {
+      "average_precision": 0.28925984575335173,
+      "mean_p_draw_actual_draw": 0.2457811237521967,
+      "mean_p_draw_non_draw": 0.22497490208947787,
+      "prevalence": 0.23319859876044194,
+      "roc_auc": 0.5906827798814454
+    },
+    "home_away": {
+      "accuracy": 0.6775684878018305,
+      "brier": 0.20456858924025673,
+      "logloss": 0.5938907249762319,
+      "n": 128052,
+      "roc_auc": 0.731245926107932
+    },
+    "mean_confidence": 0.5234194986540601,
+    "multiclass_brier": 0.5894167181423886,
+    "multiclass_logloss": 0.9883555985203357,
+    "n": 166995,
+    "predicted_counts": {
+      "A": 54207,
+      "D": 1753,
+      "H": 111035
+    }
+  },
+  "model_key": "m3b_direct_hgb_context",
+  "model_name": "M3b Direct HGB Context",
+  "stage": "development",
+  "training_target_count": 334488,
+  "valid_prediction_count": 166995
+}

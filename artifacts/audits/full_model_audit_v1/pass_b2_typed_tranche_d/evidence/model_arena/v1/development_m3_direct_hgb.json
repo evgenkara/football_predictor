@@ -1,0 +1,43 @@
+{
+  "arena_version": "v1",
+  "artifact": {
+    "manifest": "/data/projects/football_predictor/artifacts/model_arena/v1/models/m3_direct_hgb/manifest.json",
+    "model": "/data/projects/football_predictor/artifacts/model_arena/v1/models/m3_direct_hgb/model.joblib",
+    "predictions": "/data/projects/football_predictor/artifacts/model_arena/v1/development_m3_direct_hgb_predictions.jsonl.gz"
+  },
+  "coverage": 1.0,
+  "evaluation_target_count": 166995,
+  "feature_pack": "FP2_ELO_FORM_GOALS_PRIORS",
+  "metrics": {
+    "accuracy": 0.5177759813168059,
+    "calibration_gap": -0.007972144293927785,
+    "draw": {
+      "average_precision": 0.2863638255447095,
+      "mean_p_draw_actual_draw": 0.24278287574370852,
+      "mean_p_draw_non_draw": 0.2223560384140526,
+      "prevalence": 0.23319859876044194,
+      "roc_auc": 0.5877655382597371
+    },
+    "home_away": {
+      "accuracy": 0.6755146346796614,
+      "brier": 0.20602388070278935,
+      "logloss": 0.5973400635221526,
+      "n": 128052,
+      "roc_auc": 0.7268429678342937
+    },
+    "mean_confidence": 0.5257481256107337,
+    "multiclass_brier": 0.5918405669040199,
+    "multiclass_logloss": 0.9920843691782489,
+    "n": 166995,
+    "predicted_counts": {
+      "A": 53161,
+      "D": 1854,
+      "H": 111980
+    }
+  },
+  "model_key": "m3_direct_hgb",
+  "model_name": "M3 Direct HGB",
+  "stage": "development",
+  "training_target_count": 334488,
+  "valid_prediction_count": 166995
+}

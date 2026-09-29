@@ -1,0 +1,123 @@
+{
+  "frozen_selection_tiers": {
+    "CORE_090": {
+      "accuracy": 0.9372623574144486,
+      "actual_draw_rate": 0.03802281368821293,
+      "coverage": 0.005014777385832777,
+      "mean_confidence": 0.9390433137545356,
+      "missed_draws": 20,
+      "n": 526,
+      "wrong_ha_side": 13
+    },
+    "ELITE_092": {
+      "accuracy": 0.9538461538461539,
+      "actual_draw_rate": 0.026923076923076925,
+      "coverage": 0.002478787300981981,
+      "mean_confidence": 0.9498595570486954,
+      "missed_draws": 7,
+      "n": 260,
+      "wrong_ha_side": 5
+    },
+    "MAGIC_094": {
+      "accuracy": 0.9459459459459459,
+      "actual_draw_rate": 0.02702702702702703,
+      "coverage": 0.0007055010010487177,
+      "mean_confidence": 0.9617124827325498,
+      "missed_draws": 2,
+      "n": 74,
+      "wrong_ha_side": 2
+    }
+  },
+  "label": "ARCHIVE HOLDOUT \u2014 NOT FINAL PROSPECTIVE VALIDATION",
+  "metrics": {
+    "M2b": {
+      "accuracy": 0.515015730765564,
+      "calibration_gap": -0.009472213309056676,
+      "draw": {
+        "average_precision": 0.2901923907786227,
+        "mean_p_draw_actual_draw": 0.2425842809494486,
+        "mean_p_draw_non_draw": 0.22651456682710921,
+        "prevalence": 0.23312041186004387,
+        "roc_auc": 0.5910201755502317
+      },
+      "home_away": {
+        "accuracy": 0.671560705139362,
+        "brier": 0.20657037026288774,
+        "logloss": 0.5996389432764675,
+        "n": 80438,
+        "roc_auc": 0.7251409131309394
+      },
+      "mean_confidence": 0.5244879440746206,
+      "multiclass_brier": 0.5921332928698382,
+      "multiclass_logloss": 0.9933018905109389,
+      "n": 104890,
+      "predicted_counts": {
+        "A": 35642,
+        "D": 32,
+        "H": 69216
+      }
+    },
+    "M3b": {
+      "accuracy": 0.5141862903994661,
+      "calibration_gap": -0.009404323586307273,
+      "draw": {
+        "average_precision": 0.28502113585882954,
+        "mean_p_draw_actual_draw": 0.24300339967823936,
+        "mean_p_draw_non_draw": 0.22339503206362024,
+        "prevalence": 0.23312041186004387,
+        "roc_auc": 0.5863230760404876
+      },
+      "home_away": {
+        "accuracy": 0.6712126109550213,
+        "brier": 0.206553058589178,
+        "logloss": 0.5982443180920469,
+        "n": 80438,
+        "roc_auc": 0.7240164675711154
+      },
+      "mean_confidence": 0.5235906139857733,
+      "multiclass_brier": 0.5923656053206334,
+      "multiclass_logloss": 0.9929037641059132,
+      "n": 104890,
+      "predicted_counts": {
+        "A": 34458,
+        "D": 1191,
+        "H": 69241
+      }
+    },
+    "M4": {
+      "accuracy": 0.5146248450757936,
+      "calibration_gap": -0.0054226014958796975,
+      "draw": {
+        "average_precision": 0.28825225375949043,
+        "mean_p_draw_actual_draw": 0.24713994793947017,
+        "mean_p_draw_non_draw": 0.22853548316751876,
+        "prevalence": 0.23312041186004387,
+        "roc_auc": 0.5905491886465198
+      },
+      "home_away": {
+        "accuracy": 0.6710385638628509,
+        "brier": 0.20672538704531188,
+        "logloss": 0.5985755710035048,
+        "n": 80438,
+        "roc_auc": 0.7231931140319072
+      },
+      "mean_confidence": 0.5200474465716733,
+      "multiclass_brier": 0.5917874700763044,
+      "multiclass_logloss": 0.9921397823480267,
+      "n": 104890,
+      "predicted_counts": {
+        "A": 35204,
+        "D": 354,
+        "H": 69332
+      }
+    }
+  },
+  "odds_note": "No bookmaker odds are used in this probability-model holdout. Product odds filter remains a separate Selection Arena.",
+  "period": {
+    "end_exclusive": "2026-09-01T00:00:00+00:00",
+    "start": "2026-01-01T00:00:00+00:00"
+  },
+  "selection_note": "Thresholds 0.90/0.92/0.94 were frozen before archive-holdout evaluation.",
+  "target_count": 104890,
+  "target_id_sha256": "0e54a1aee688f332bb20aabe0bf62e4f1c65219457ffc8821b2856b02f01b5df"
+}

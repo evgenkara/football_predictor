@@ -6,7 +6,6 @@ import json
 
 from collections import Counter
 from datetime import datetime
-from datetime import timezone as dt_timezone
 from pathlib import Path
 
 from django.conf import settings
@@ -16,7 +15,6 @@ from predictions.services.full_model_audit_performance_typed import (
     NON_PREDICTIVE_READY,
     TYPED_READY,
     ZERO_SETTLED,
-    load_role_contract,
 )
 
 SCHEMA_VERSION = (
@@ -42,6 +40,25 @@ SOURCE_ROLE_PATH = Path(
     "full_model_audit_v1_4/"
     "pass_a_roles/"
     "unit_roles.json"
+)
+
+EVIDENCE_ROOT = Path(
+    "artifacts/audits/"
+    "full_model_audit_v1/"
+    "pass_b2_typed_tranche_d/"
+    "evidence"
+)
+
+EVIDENCE_MANIFEST_PATH = Path(
+    "artifacts/audits/"
+    "full_model_audit_v1/"
+    "pass_b2_typed_tranche_d/"
+    "evidence_manifest.json"
+)
+
+EXPECTED_EVIDENCE_COUNT = 25
+EVIDENCE_MANIFEST_SCHEMA = (
+    "magicscore_tranche_d_evidence_manifest_v1"
 )
 
 TRANCHE_C_PATH = Path(
@@ -256,6 +273,20 @@ POST_HOLDOUT_REPORT = (
 )
 
 
+def expected_evidence_provenance():
+    return {
+        str(
+            SOURCE_ROLE_PATH
+        ),
+        *PRIMARY_REPORTS.values(),
+        *PRIMARY_PREDICTIONS.values(),
+        SPECIALIST_REPORT,
+        SPECIALIST_PREDICTIONS,
+        ARCHIVE_HOLDOUT_REPORT,
+        POST_HOLDOUT_REPORT,
+    }
+
+
 METRIC_KEYS = {
     "accuracy",
     "coverage",
@@ -382,6 +413,288 @@ def sha256_file(
     return digest.hexdigest()
 
 
+def verify_evidence_bundle():
+    manifest_path = (
+        repo_root()
+        / EVIDENCE_MANIFEST_PATH
+    )
+
+    if not manifest_path.is_file():
+        raise RuntimeError(
+            "Tranche D evidence manifest is missing: "
+            f"{EVIDENCE_MANIFEST_PATH}"
+        )
+
+    try:
+        manifest = json.loads(
+            manifest_path.read_text(
+                encoding="utf-8"
+            )
+        )
+    except (
+        OSError,
+        json.JSONDecodeError,
+    ) as exc:
+        raise RuntimeError(
+            "Tranche D evidence manifest is unreadable"
+        ) from exc
+
+    if manifest.get(
+        "schema_version"
+    ) != EVIDENCE_MANIFEST_SCHEMA:
+        raise RuntimeError(
+            "Unexpected Tranche D evidence manifest schema"
+        )
+
+    if manifest.get(
+        "pass_name"
+    ) != PASS_NAME:
+        raise RuntimeError(
+            "Unexpected Tranche D evidence manifest pass"
+        )
+
+    entries = manifest.get(
+        "files"
+    )
+
+    if not isinstance(
+        entries,
+        list,
+    ):
+        raise RuntimeError(
+            "Tranche D evidence manifest files must be a list"
+        )
+
+    if (
+        manifest.get(
+            "evidence_count"
+        )
+        != EXPECTED_EVIDENCE_COUNT
+        or len(
+            entries
+        )
+        != EXPECTED_EVIDENCE_COUNT
+    ):
+        raise RuntimeError(
+            "Tranche D evidence count mismatch"
+        )
+
+    canonical_paths = [
+        entry.get(
+            "canonical_bundle_path"
+        )
+        for entry in entries
+        if isinstance(
+            entry,
+            dict,
+        )
+    ]
+
+    if (
+        len(
+            canonical_paths
+        )
+        != len(
+            entries
+        )
+        or canonical_paths
+        != sorted(
+            canonical_paths
+        )
+    ):
+        raise RuntimeError(
+            "Tranche D evidence manifest paths are not canonical"
+        )
+
+    evidence_root = (
+        repo_root()
+        / EVIDENCE_ROOT
+    ).resolve()
+
+    index = {}
+    total_bytes = 0
+
+    for entry in entries:
+        provenance = entry.get(
+            "original_provenance_path"
+        )
+        canonical = entry.get(
+            "canonical_bundle_path"
+        )
+        expected_size = entry.get(
+            "size_bytes"
+        )
+        expected_sha256 = entry.get(
+            "sha256"
+        )
+
+        if (
+            not isinstance(
+                provenance,
+                str,
+            )
+            or provenance in index
+            or not isinstance(
+                canonical,
+                str,
+            )
+            or not isinstance(
+                expected_size,
+                int,
+            )
+            or expected_size < 0
+            or not isinstance(
+                expected_sha256,
+                str,
+            )
+            or len(
+                expected_sha256
+            )
+            != 64
+        ):
+            raise RuntimeError(
+                "Invalid Tranche D evidence manifest entry"
+            )
+
+        path = (
+            repo_root()
+            / canonical
+        ).resolve()
+
+        try:
+            path.relative_to(
+                evidence_root
+            )
+        except ValueError as exc:
+            raise RuntimeError(
+                "Tranche D evidence path escapes bundle: "
+                f"{canonical}"
+            ) from exc
+
+        if not path.is_file():
+            raise RuntimeError(
+                "Tranche D evidence file is missing: "
+                f"{canonical}"
+            )
+
+        actual_size = path.stat().st_size
+
+        if actual_size != expected_size:
+            raise RuntimeError(
+                "Tranche D evidence size mismatch: "
+                f"{canonical}"
+            )
+
+        if sha256_file(
+            path
+        ) != expected_sha256:
+            raise RuntimeError(
+                "Tranche D evidence SHA-256 mismatch: "
+                f"{canonical}"
+            )
+
+        total_bytes += actual_size
+        index[
+            provenance
+        ] = {
+            **entry,
+            "physical_path":
+                path,
+        }
+
+    if set(
+        index
+    ) != expected_evidence_provenance():
+        raise RuntimeError(
+            "Tranche D evidence provenance set mismatch"
+        )
+
+    if manifest.get(
+        "total_bytes"
+    ) != total_bytes:
+        raise RuntimeError(
+            "Tranche D evidence total byte count mismatch"
+        )
+
+    canonical_generated_at = manifest.get(
+        "canonical_generated_at"
+    )
+
+    if not isinstance(
+        canonical_generated_at,
+        str,
+    ) or not canonical_generated_at:
+        raise RuntimeError(
+            "Tranche D canonical generated_at is missing"
+        )
+
+    return (
+        manifest,
+        index,
+    )
+
+
+def evidence_path(
+    provenance_path,
+    evidence_index=None,
+):
+    if evidence_index is None:
+        _, evidence_index = (
+            verify_evidence_bundle()
+        )
+
+    try:
+        return evidence_index[
+            str(
+                provenance_path
+            )
+        ][
+            "physical_path"
+        ]
+    except KeyError as exc:
+        raise RuntimeError(
+            "Unregistered Tranche D evidence provenance: "
+            f"{provenance_path}"
+        ) from exc
+
+
+def load_evidence_json(
+    provenance_path,
+    evidence_index,
+):
+    return json.loads(
+        evidence_path(
+            provenance_path,
+            evidence_index,
+        ).read_text(
+            encoding="utf-8"
+        )
+    )
+
+
+def load_bundled_role_contract(
+    evidence_index,
+):
+    payload = load_evidence_json(
+        SOURCE_ROLE_PATH,
+        evidence_index,
+    )
+
+    units = payload[
+        "hardened_analysis_units"
+    ]
+
+    if len(
+        units
+    ) != 52:
+        raise RuntimeError(
+            "Expected 52 hardened units, got "
+            f"{len(units)}"
+        )
+
+    return payload
+
+
 def normalize(
     value,
 ) -> str:
@@ -482,24 +795,6 @@ def load_tranche_c_predecessors():
     return (
         payload,
         by_id,
-    )
-
-
-def optional_json(
-    relative_path,
-):
-    path = (
-        repo_root()
-        / relative_path
-    )
-
-    if not path.is_file():
-        return None
-
-    return json.loads(
-        path.read_text(
-            encoding="utf-8"
-        )
     )
 
 
@@ -743,10 +1038,11 @@ ID_FIELD_CANDIDATES = (
 
 def prediction_universe_fingerprint(
     relative_path,
+    evidence_index,
 ):
-    path = (
-        repo_root()
-        / relative_path
+    path = evidence_path(
+        relative_path,
+        evidence_index,
     )
 
     row_count = 0
@@ -856,9 +1152,11 @@ def epoch_evidence(
     report_path,
     prediction_path=None,
     label,
+    evidence_index,
 ):
-    report = load_json(
-        report_path
+    report = load_evidence_json(
+        report_path,
+        evidence_index,
     )
 
     result = {
@@ -868,11 +1166,13 @@ def epoch_evidence(
         "report_path":
             report_path,
 
-        "report_sha256":
-            sha256_file(
-                repo_root()
-                / report_path
-            ),
+            "report_sha256":
+                sha256_file(
+                    evidence_path(
+                        report_path,
+                        evidence_index,
+                    )
+                ),
 
         "report_contract":
             report_contract(
@@ -895,7 +1195,8 @@ def epoch_evidence(
             "prediction_universe"
         ] = (
             prediction_universe_fingerprint(
-                prediction_path
+                prediction_path,
+                evidence_index,
             )
         )
 
@@ -972,7 +1273,14 @@ def primary_epoch_label(
 
 def adapt_historical_model(
     identifier,
+    *,
+    evidence_index=None,
 ):
+    if evidence_index is None:
+        _, evidence_index = (
+            verify_evidence_bundle()
+        )
+
     primary = epoch_evidence(
         report_path=(
             PRIMARY_REPORTS[
@@ -989,40 +1297,49 @@ def adapt_historical_model(
                 identifier
             )
         ),
+        evidence_index=evidence_index,
     )
 
-    specialist_report = (
-        optional_json(
-            SPECIALIST_REPORT
-        )
-    )
+    specialist_report = None
+    archive_report = None
+    post_report = None
 
-    archive_report = (
-        optional_json(
-            ARCHIVE_HOLDOUT_REPORT
+    if identifier in {
+        "M2B",
+        "M3B",
+        "M4",
+        "M5",
+        "M6",
+    }:
+        specialist_report = (
+            load_evidence_json(
+                SPECIALIST_REPORT,
+                evidence_index,
+            )
         )
-    )
 
-    post_report = (
-        optional_json(
-            POST_HOLDOUT_REPORT
+    if identifier in {
+        "M2B",
+        "M3B",
+        "M4",
+    }:
+        archive_report = (
+            load_evidence_json(
+                ARCHIVE_HOLDOUT_REPORT,
+                evidence_index,
+            )
         )
-    )
+
+        post_report = (
+            load_evidence_json(
+                POST_HOLDOUT_REPORT,
+                evidence_index,
+            )
+        )
 
     comparisons = {}
 
-    if (
-        identifier
-        in {
-            "M2B",
-            "M3B",
-            "M4",
-            "M5",
-            "M6",
-        }
-        and specialist_report
-        is not None
-    ):
+    if specialist_report is not None:
 
         comparisons[
             "SPECIALIST_FP4A_DEVELOPMENT_2025"
@@ -1031,16 +1348,7 @@ def adapt_historical_model(
             identifier,
         )
 
-    if (
-        identifier
-        in {
-            "M2B",
-            "M3B",
-            "M4",
-        }
-        and archive_report
-        is not None
-    ):
+    if archive_report is not None:
 
         comparisons[
             "ARCHIVE_HOLDOUT_2026"
@@ -1049,16 +1357,7 @@ def adapt_historical_model(
             identifier,
         )
 
-    if (
-        identifier
-        in {
-            "M2B",
-            "M3B",
-            "M4",
-        }
-        and post_report
-        is not None
-    ):
+    if post_report is not None:
 
         comparisons[
             "FIRST_FROZEN_POST_HOLDOUT"
@@ -1150,10 +1449,6 @@ def adapt_historical_model(
                             "M3B",
                             "M4",
                         }
-                        and (
-                            repo_root()
-                            / POST_HOLDOUT_REPORT
-                        ).is_file()
                     )
                     else None
                 ),
@@ -1175,63 +1470,103 @@ def adapt_historical_model(
     }
 
 
-def adapt_m0():
+def adapt_m0(
+    *,
+    evidence_index=None,
+):
     return adapt_historical_model(
-        "M0"
+        "M0",
+        evidence_index=evidence_index,
     )
 
 
-def adapt_m1():
+def adapt_m1(
+    *,
+    evidence_index=None,
+):
     return adapt_historical_model(
-        "M1"
+        "M1",
+        evidence_index=evidence_index,
     )
 
 
-def adapt_m2():
+def adapt_m2(
+    *,
+    evidence_index=None,
+):
     return adapt_historical_model(
-        "M2"
+        "M2",
+        evidence_index=evidence_index,
     )
 
 
-def adapt_m2b():
+def adapt_m2b(
+    *,
+    evidence_index=None,
+):
     return adapt_historical_model(
-        "M2B"
+        "M2B",
+        evidence_index=evidence_index,
     )
 
 
-def adapt_m3():
+def adapt_m3(
+    *,
+    evidence_index=None,
+):
     return adapt_historical_model(
-        "M3"
+        "M3",
+        evidence_index=evidence_index,
     )
 
 
-def adapt_m3b():
+def adapt_m3b(
+    *,
+    evidence_index=None,
+):
     return adapt_historical_model(
-        "M3B"
+        "M3B",
+        evidence_index=evidence_index,
     )
 
 
-def adapt_m4():
+def adapt_m4(
+    *,
+    evidence_index=None,
+):
     return adapt_historical_model(
-        "M4"
+        "M4",
+        evidence_index=evidence_index,
     )
 
 
-def adapt_m5():
+def adapt_m5(
+    *,
+    evidence_index=None,
+):
     return adapt_historical_model(
-        "M5"
+        "M5",
+        evidence_index=evidence_index,
     )
 
 
-def adapt_m6():
+def adapt_m6(
+    *,
+    evidence_index=None,
+):
     return adapt_historical_model(
-        "M6"
+        "M6",
+        evidence_index=evidence_index,
     )
 
 
-def adapt_m8():
+def adapt_m8(
+    *,
+    evidence_index=None,
+):
     return adapt_historical_model(
-        "M8"
+        "M8",
+        evidence_index=evidence_index,
     )
 
 
@@ -1299,6 +1634,8 @@ def wrap_result(
 
 def audit_unit(
     unit,
+    *,
+    evidence_index,
 ):
     identifier = unit[
         "analysis_unit_id"
@@ -1318,7 +1655,9 @@ def audit_unit(
 
     return wrap_result(
         unit,
-        adapter(),
+        adapter(
+            evidence_index=evidence_index,
+        ),
     )
 
 
@@ -1425,8 +1764,15 @@ def arena_v1_comparability(
 
 
 def build_tranche_d_audit():
+    (
+        evidence_manifest,
+        evidence_index,
+    ) = verify_evidence_bundle()
+
     role_contract = (
-        load_role_contract()
+        load_bundled_role_contract(
+            evidence_index
+        )
     )
 
     units = role_contract[
@@ -1469,7 +1815,8 @@ def build_tranche_d_audit():
         if identifier in TRANCHE_D_IDS:
             reports.append(
                 audit_unit(
-                    unit
+                    unit,
+                    evidence_index=evidence_index,
                 )
             )
             continue
@@ -1606,12 +1953,14 @@ def build_tranche_d_audit():
         )
     )
 
-    specialist = load_json(
-        SPECIALIST_REPORT
+    specialist = load_evidence_json(
+        SPECIALIST_REPORT,
+        evidence_index,
     )
 
-    archive = load_json(
-        ARCHIVE_HOLDOUT_REPORT
+    archive = load_evidence_json(
+        ARCHIVE_HOLDOUT_REPORT,
+        evidence_index,
     )
 
     specialist_matrix = {
@@ -1653,9 +2002,9 @@ def build_tranche_d_audit():
             PASS_NAME,
 
         "generated_at":
-            datetime.now(
-                dt_timezone.utc
-            ).isoformat(),
+            evidence_manifest[
+                "canonical_generated_at"
+            ],
 
         "input_contract": {
             "analysis_units":
@@ -1670,9 +2019,27 @@ def build_tranche_d_audit():
 
             "official_v1_4_sha256":
                 sha256_file(
-                    repo_root()
-                    / SOURCE_ROLE_PATH
+                    evidence_path(
+                        SOURCE_ROLE_PATH,
+                        evidence_index,
+                    )
                 ),
+
+            "evidence_manifest_path":
+                str(
+                    EVIDENCE_MANIFEST_PATH
+                ),
+
+            "evidence_manifest_sha256":
+                sha256_file(
+                    repo_root()
+                    / EVIDENCE_MANIFEST_PATH
+                ),
+
+            "evidence_count":
+                evidence_manifest[
+                    "evidence_count"
+                ],
 
             "tranche_c_path":
                 str(
@@ -1758,8 +2125,10 @@ def build_tranche_d_audit():
 
                 "report_sha256":
                     sha256_file(
-                        repo_root()
-                        / SPECIALIST_REPORT
+                        evidence_path(
+                            SPECIALIST_REPORT,
+                            evidence_index,
+                        )
                     ),
 
                 "prediction_path":
@@ -1767,8 +2136,10 @@ def build_tranche_d_audit():
 
                 "prediction_sha256":
                     sha256_file(
-                        repo_root()
-                        / SPECIALIST_PREDICTIONS
+                        evidence_path(
+                            SPECIALIST_PREDICTIONS,
+                            evidence_index,
+                        )
                     ),
 
                 "models":
@@ -1793,8 +2164,10 @@ def build_tranche_d_audit():
 
                 "report_sha256":
                     sha256_file(
-                        repo_root()
-                        / ARCHIVE_HOLDOUT_REPORT
+                        evidence_path(
+                            ARCHIVE_HOLDOUT_REPORT,
+                            evidence_index,
+                        )
                     ),
 
                 "models":

@@ -1,0 +1,295 @@
+{
+  "arena_version": "v1",
+  "as_of": "2026-09-20T08:35:31.789901+00:00",
+  "evaluation_start": "2026-09-01T00:00:00+00:00",
+  "finished_target_count": 10638,
+  "frozen_rules": {
+    "consensus_models": [
+      "M2b",
+      "M3b"
+    ],
+    "m4_veto": false,
+    "thresholds": {
+      "CORE_090": 0.9,
+      "ELITE_092": 0.92,
+      "MAGIC_094": 0.94
+    },
+    "thresholds_modified_after_holdout": false
+  },
+  "label": "FIRST FROZEN POST-HOLDOUT VALIDATION",
+  "model_metrics": {
+    "M2b": {
+      "accuracy": 0.5126903553299492,
+      "calibration_gap": -0.010729683568099668,
+      "draw": {
+        "average_precision": 0.2806918076367599,
+        "mean_p_draw_actual_draw": 0.23939293951608542,
+        "mean_p_draw_non_draw": 0.22554474559276347,
+        "prevalence": 0.233502538071066,
+        "roc_auc": 0.5818694637092648
+      },
+      "home_away": {
+        "accuracy": 0.6688741721854304,
+        "brier": 0.20847785670371333,
+        "logloss": 0.6039890340856722,
+        "n": 8154,
+        "roc_auc": 0.7220180978921659
+      },
+      "mean_confidence": 0.5234200388980489,
+      "multiclass_brier": 0.5963046872294089,
+      "multiclass_logloss": 0.9990934986311842,
+      "n": 10638,
+      "predicted_counts": {
+        "A": 3721,
+        "D": 2,
+        "H": 6915
+      }
+    },
+    "M3b": {
+      "accuracy": 0.5066741868772325,
+      "calibration_gap": -0.02013709259894192,
+      "draw": {
+        "average_precision": 0.27534598093030316,
+        "mean_p_draw_actual_draw": 0.23307024761307227,
+        "mean_p_draw_non_draw": 0.21647281113555125,
+        "prevalence": 0.233502538071066,
+        "roc_auc": 0.5733512730185475
+      },
+      "home_away": {
+        "accuracy": 0.6618837380426784,
+        "brier": 0.20876938528005737,
+        "logloss": 0.6030366333049086,
+        "n": 8154,
+        "roc_auc": 0.7193883545735835
+      },
+      "mean_confidence": 0.5268112794761745,
+      "multiclass_brier": 0.5976211655915151,
+      "multiclass_logloss": 1.0003396659260664,
+      "n": 10638,
+      "predicted_counts": {
+        "A": 3603,
+        "D": 89,
+        "H": 6946
+      }
+    },
+    "M4": {
+      "accuracy": 0.5095882684715172,
+      "calibration_gap": -0.012229273974021848,
+      "draw": {
+        "average_precision": 0.28103238659223806,
+        "mean_p_draw_actual_draw": 0.24181006190180013,
+        "mean_p_draw_non_draw": 0.22488449640687255,
+        "prevalence": 0.233502538071066,
+        "roc_auc": 0.5844238051170365
+      },
+      "home_away": {
+        "accuracy": 0.6642138827569292,
+        "brier": 0.20925205270424999,
+        "logloss": 0.6047157680135751,
+        "n": 8154,
+        "roc_auc": 0.7186338197250731
+      },
+      "mean_confidence": 0.521817542445539,
+      "multiclass_brier": 0.5963823434771246,
+      "multiclass_logloss": 0.9985927179333659,
+      "n": 10638,
+      "predicted_counts": {
+        "A": 3765,
+        "D": 26,
+        "H": 6847
+      }
+    }
+  },
+  "odds_semantics": {
+    "price": "median bookmaker Match Winner odds",
+    "requires_available": true,
+    "requires_captured_before_kickoff": true,
+    "requires_source_updated_before_kickoff": true,
+    "roi_note": "Flat ROI is a descriptive median-price proxy, not a single-bookmaker executable backtest.",
+    "source": "API-Football"
+  },
+  "tiers": {
+    "CORE_090": {
+      "odds": {
+        "all_priced": {
+          "accuracy": 1.0,
+          "ci95": [
+            0.7224672001371106,
+            0.9999999999999999
+          ],
+          "correct": 10,
+          "errors": 0,
+          "flat_roi_proxy": 0.055500000000000035,
+          "mean_odds": 1.0554999999999999,
+          "median_odds": 1.0350000000000001,
+          "n": 10
+        },
+        "available_n": 10,
+        "coverage": 0.136986301369863,
+        "odds_1_15_1_39": {
+          "accuracy": 1.0,
+          "ci95": [
+            0.20654931437723742,
+            1.0
+          ],
+          "correct": 1,
+          "errors": 0,
+          "flat_roi_proxy": 0.19999999999999996,
+          "mean_odds": 1.2,
+          "median_odds": 1.2,
+          "n": 1
+        },
+        "odds_below_1_15": {
+          "accuracy": 1.0,
+          "ci95": [
+            0.700854951580456,
+            1.0
+          ],
+          "correct": 9,
+          "errors": 0,
+          "flat_roi_proxy": 0.03944444444444449,
+          "mean_odds": 1.0394444444444444,
+          "median_odds": 1.03,
+          "n": 9
+        },
+        "odds_gte_1_40": {
+          "accuracy": null,
+          "ci95": null,
+          "flat_roi_proxy": null,
+          "mean_odds": null,
+          "median_odds": null,
+          "n": 0
+        }
+      },
+      "selection": {
+        "accuracy": 0.9041095890410958,
+        "ci95": [
+          0.815043633098338,
+          0.9527710454031941
+        ],
+        "correct": 66,
+        "errors": 7,
+        "n": 73
+      },
+      "threshold": 0.9
+    },
+    "ELITE_092": {
+      "odds": {
+        "all_priced": {
+          "accuracy": 1.0,
+          "ci95": [
+            0.5655175352168252,
+            1.0
+          ],
+          "correct": 5,
+          "errors": 0,
+          "flat_roi_proxy": 0.04600000000000004,
+          "mean_odds": 1.046,
+          "median_odds": 1.03,
+          "n": 5
+        },
+        "available_n": 5,
+        "coverage": 0.15151515151515152,
+        "odds_1_15_1_39": {
+          "accuracy": null,
+          "ci95": null,
+          "flat_roi_proxy": null,
+          "mean_odds": null,
+          "median_odds": null,
+          "n": 0
+        },
+        "odds_below_1_15": {
+          "accuracy": 1.0,
+          "ci95": [
+            0.5655175352168252,
+            1.0
+          ],
+          "correct": 5,
+          "errors": 0,
+          "flat_roi_proxy": 0.04600000000000004,
+          "mean_odds": 1.046,
+          "median_odds": 1.03,
+          "n": 5
+        },
+        "odds_gte_1_40": {
+          "accuracy": null,
+          "ci95": null,
+          "flat_roi_proxy": null,
+          "mean_odds": null,
+          "median_odds": null,
+          "n": 0
+        }
+      },
+      "selection": {
+        "accuracy": 0.9696969696969697,
+        "ci95": [
+          0.846812746178811,
+          0.9946305894631283
+        ],
+        "correct": 32,
+        "errors": 1,
+        "n": 33
+      },
+      "threshold": 0.92
+    },
+    "MAGIC_094": {
+      "odds": {
+        "all_priced": {
+          "accuracy": 1.0,
+          "ci95": [
+            0.3423802275066531,
+            1.0
+          ],
+          "correct": 2,
+          "errors": 0,
+          "flat_roi_proxy": 0.015000000000000013,
+          "mean_odds": 1.0150000000000001,
+          "median_odds": 1.0150000000000001,
+          "n": 2
+        },
+        "available_n": 2,
+        "coverage": 0.14285714285714285,
+        "odds_1_15_1_39": {
+          "accuracy": null,
+          "ci95": null,
+          "flat_roi_proxy": null,
+          "mean_odds": null,
+          "median_odds": null,
+          "n": 0
+        },
+        "odds_below_1_15": {
+          "accuracy": 1.0,
+          "ci95": [
+            0.3423802275066531,
+            1.0
+          ],
+          "correct": 2,
+          "errors": 0,
+          "flat_roi_proxy": 0.015000000000000013,
+          "mean_odds": 1.0150000000000001,
+          "median_odds": 1.0150000000000001,
+          "n": 2
+        },
+        "odds_gte_1_40": {
+          "accuracy": null,
+          "ci95": null,
+          "flat_roi_proxy": null,
+          "mean_odds": null,
+          "median_odds": null,
+          "n": 0
+        }
+      },
+      "selection": {
+        "accuracy": 1.0,
+        "ci95": [
+          0.7846891972623642,
+          1.0
+        ],
+        "correct": 14,
+        "errors": 0,
+        "n": 14
+      },
+      "threshold": 0.94
+    }
+  }
+}

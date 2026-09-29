@@ -1,0 +1,42 @@
+==========================================================================================================================================================
+MAGICSCORE FULL MODEL AUDIT
+PASS B.2 — TRANCHE D / HISTORICAL 1X2 MODEL LINEAGE
+==========================================================================================================================================================
+NO REFIT / HISTORICAL EPOCH PRESERVATION / NO CROSS-EPOCH RANKING
+
+Pass B.2 SHA256: c80cb698c14062effa2726db87a262cf8166b426bb61ee202caa6c78fe5ab81e
+Analysis units: 52
+Typed ready: 33
+Non-predictive: 4
+Needs adapter: 15
+
+LINEAGE
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+M0   LEAGUE_PRIOR                ARENA_V1_DEVELOPMENT              N=166995  ID_SHA=67ab00438f19
+M1   ELO_LOGISTIC                ARENA_V1_DEVELOPMENT              N=166995  ID_SHA=67ab00438f19
+M2   POISSON                     ARENA_V1_DEVELOPMENT              N=166995  ID_SHA=67ab00438f19
+M2B  POISSON_CONTEXT             ARENA_V1_DEVELOPMENT              N=166995  ID_SHA=67ab00438f19
+M3   DIRECT_HGB                  ARENA_V1_DEVELOPMENT              N=166995  ID_SHA=67ab00438f19
+M3B  DIRECT_HGB_CONTEXT          ARENA_V1_DEVELOPMENT              N=166995  ID_SHA=67ab00438f19
+M4   TWO_STAGE                   ARENA_V1_DEVELOPMENT              N=166995  ID_SHA=67ab00438f19
+M5   DIRECT_HGB_RICH_STATS       FP4A_DEVELOPMENT_2025_ONLY        N=25790   ID_SHA=dfacc8724f60
+M6   POISSON_RICH_STATS          FP4A_DEVELOPMENT_2025_ONLY        N=25790   ID_SHA=dfacc8724f60
+M8   LOGISTIC_STACKER            M8_STACKER_TIME_VALIDATION        N=8953    ID_SHA=fb4ee1f3e63b
+
+COMPARABILITY
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+Arena v1 development: IDENTICAL_DEVELOPMENT_UNIVERSE
+Specialist FP4A Development: AUTHORITATIVE_IDENTICAL_SEGMENT
+Archive Holdout M2B/M3B/M4: AUTHORITATIVE_FROZEN_HOLDOUT
+M8: SEPARATE_META_MODEL_EPOCH
+
+SCIENTIFIC GUARD
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+NO training.
+NO refit.
+NO threshold fitting.
+NO settlement recalculation.
+NO cross-epoch ranking.
+NO invented ROI.
+NO scientific status changes.
+NO product changes.
