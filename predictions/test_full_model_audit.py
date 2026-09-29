@@ -1,109 +1,243 @@
-from pathlib import Path
-
-from django.conf import settings
 from django.test import SimpleTestCase
 
 from predictions.services.full_model_audit import (
     build_inventory,
-    discover_management_commands,
-    discover_source_modules,
 )
 
 
-class FullModelAuditDiscoveryTests(
+class FullModelAuditCanonicalCatalogTests(
     SimpleTestCase
 ):
-    def test_model_arena_modules_are_auto_discovered(
-        self,
+    @classmethod
+    def setUpClass(
+        cls,
     ):
-        root = (
-            Path(
-                settings.BASE_DIR
-            )
-            / "predictions/services/model_arena"
+        super().setUpClass()
+
+        cls.payload = (
+            build_inventory()
         )
 
-        if not root.exists():
-            return
-
-        expected = {
-            str(
-                path.resolve().relative_to(
-                    Path(
-                        settings.BASE_DIR
-                    ).resolve()
-                )
-            )
-            for path in root.rglob(
-                "*.py"
-            )
-            if path.name
-            != "__init__.py"
-        }
-
-        discovered = {
+        cls.catalog = {
             row[
-                "path"
+                "canonical_id"
+            ]:
+                row
+            for row in cls.payload[
+                "canonical_catalog"
             ]
-            for row in discover_source_modules()
         }
 
-        self.assertTrue(
-            expected.issubset(
-                discovered
-            ),
-            (
-                "Full Audit failed to enroll "
-                f"model_arena modules: "
-                f"{sorted(expected - discovered)}"
-            ),
-        )
-
-    def test_express_family_is_first_class(
+    def test_raw_discovery_is_preserved(
         self,
     ):
-        payload = build_inventory()
-
-        express = payload[
-            "express_family"
-        ]
+        self.assertIn(
+            "raw_discovery",
+            self.payload,
+        )
 
         self.assertGreater(
-            len(
-                express
-            ),
-            0,
-            (
-                "Existing Magicscore express family "
-                "was not discovered by Full Audit."
-            ),
+            self.payload[
+                "summary"
+            ][
+                "raw_lexical_identifiers"
+            ],
+            100,
         )
 
-        self.assertTrue(
-            any(
-                (
-                    row[
-                        "strategy_id"
-                    ].startswith(
-                        "MSX"
-                    )
-                    or "EXPRESS"
-                    in row[
-                        "strategy_id"
-                    ]
-                )
-                for row in express
-            )
-        )
-
-    def test_pass_a_does_not_calculate_performance(
+    def test_canonical_catalog_is_smaller_than_raw_token_space(
         self,
     ):
-        payload = build_inventory()
+        self.assertLess(
+            self.payload[
+                "summary"
+            ][
+                "canonical_entities"
+            ],
+            self.payload[
+                "summary"
+            ][
+                "raw_lexical_identifiers"
+            ],
+        )
 
-        guard = payload[
+    def test_metric_suffixes_are_not_canonical_entities(
+        self,
+    ):
+        for identifier in (
+            "M10R_ACC",
+            "M16G_SUPPORT_RANK",
+            "V091_HOME",
+            "M14_PROBABILITY",
+        ):
+            self.assertNotIn(
+                identifier,
+                self.catalog,
+            )
+
+    def test_registered_experiments_are_canonical(
+        self,
+    ):
+        for identifier in (
+            "M16D",
+            "M16G",
+            "M16L",
+            "M17C",
+            "M17D",
+            "PREDICTABILITY_SHADOW_ROUTER_V0",
+            "PREDICTABILITY_SHADOW_ROUTER_V01",
+            "TELEGRAM_SELECTOR_ARENA_V1",
+        ):
+            self.assertIn(
+                identifier,
+                self.catalog,
+            )
+
+            self.assertTrue(
+                self.catalog[
+                    identifier
+                ][
+                    "registered"
+                ]
+            )
+
+            self.assertEqual(
+                self.catalog[
+                    identifier
+                ][
+                    "enrollment_class"
+                ],
+                "REGISTERED",
+            )
+
+    def test_product_router_sources_are_linked(
+        self,
+    ):
+        links = {
+            row[
+                "experiment_id"
+            ]:
+                row
+            for row in self.payload[
+                "registry_links"
+            ]
+        }
+
+        for identifier in (
+            "PREDICTABILITY_SHADOW_ROUTER_V0",
+            "PREDICTABILITY_SHADOW_ROUTER_V01",
+            "TELEGRAM_SELECTOR_ARENA_V1",
+        ):
+            self.assertEqual(
+                links[
+                    identifier
+                ][
+                    "source_link_status"
+                ],
+                "LINKED",
+            )
+
+    def test_real_artifact_experiments_are_canonical(
+        self,
+    ):
+        expected = (
+            "MARKET_RESIDUAL_M10_V1",
+            "TOTALS_M14_V1",
+            "BTTS_M13_V1",
+            "DOUBLE_CHANCE_M15_V1",
+            "CROSS_MARKET_PORTFOLIO_V1",
+            "CROSS_MARKET_PORTFOLIO_V2",
+        )
+
+        for identifier in expected:
+            self.assertIn(
+                identifier,
+                self.catalog,
+            )
+
+            self.assertTrue(
+                self.catalog[
+                    identifier
+                ][
+                    "artifact_dirs"
+                ]
+            )
+
+    def test_canonical_express_family_excludes_audit_internals(
+        self,
+    ):
+        express = {
+            row[
+                "strategy_id"
+            ]
+            for row in self.payload[
+                "canonical_express_family"
+            ]
+        }
+
+        for identifier in (
+            "MSX060",
+            "MSX065",
+            "MSX6570",
+            "MSX6570D",
+            "EXPRESS_1X2_SHADOW_060_V1",
+            "EXPRESS_1X2_SHADOW_065_V1",
+            "EXPRESS_1X2_SHADOW_065_070_V1",
+            "EXPRESS_1X2_SHADOW_065_070_DRAW027_V1",
+        ):
+            self.assertIn(
+                identifier,
+                express,
+            )
+
+        for false_positive in (
+            "EXPRESS_FAMILY",
+            "EXPRESS_IDS",
+            "EXPRESS_IDS_FROM_TEXT",
+            "EXPRESS_STRATEGY_RE",
+            "EXPRESS_SUMMARY",
+        ):
+            self.assertNotIn(
+                false_positive,
+                express,
+            )
+
+    def test_v091_is_visible_without_suffix_noise(
+        self,
+    ):
+        self.assertIn(
+            "V091",
+            self.catalog,
+        )
+
+        self.assertNotIn(
+            "V091_HOME",
+            self.catalog,
+        )
+
+        self.assertNotIn(
+            "V091_PICK",
+            self.catalog,
+        )
+
+    def test_pass_a_remains_outcome_blind(
+        self,
+    ):
+        guard = self.payload[
             "scientific_guard"
         ]
+
+        self.assertFalse(
+            guard[
+                "settlement_payload_parsed"
+            ]
+        )
+
+        self.assertFalse(
+            guard[
+                "outcome_payload_interpreted"
+            ]
+        )
 
         self.assertFalse(
             guard[
@@ -117,60 +251,29 @@ class FullModelAuditDiscoveryTests(
             ]
         )
 
-        self.assertFalse(
-            guard[
-                "settlement_payload_parsed"
-            ]
-        )
-
-        self.assertFalse(
-            guard[
-                "product_policy_changed"
-            ]
-        )
-
-    def test_future_enrollment_contract_is_explicit(
+    def test_future_enrollment_contract_is_canonical(
         self,
     ):
-        payload = build_inventory()
-
-        contract = payload[
+        contract = self.payload[
             "future_enrollment_contract"
         ]
 
-        self.assertEqual(
+        self.assertFalse(
             contract[
-                "model_arena_modules"
-            ],
-            "AUTO_INCLUDE_ALL",
+                "lexical_tokens_are_entities"
+            ]
         )
 
         self.assertEqual(
             contract[
                 "express_family"
             ],
-            "FIRST_CLASS_AUTO_DISCOVERY",
+            "FIRST_CLASS_CANONICAL_DISCOVERY",
         )
 
         self.assertEqual(
             contract[
                 "unregistered_behavior"
             ],
-            (
-                "KEEP_VISIBLE_AND_FLAG_FOR_CLASSIFICATION"
-            ),
-        )
-
-    def test_command_discovery_is_live(
-        self,
-    ):
-        commands = (
-            discover_management_commands()
-        )
-
-        self.assertGreater(
-            len(
-                commands
-            ),
-            0,
+            "KEEP_VISIBLE_AS_NEEDS_CLASSIFICATION",
         )

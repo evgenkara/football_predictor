@@ -15,11 +15,11 @@ from django.conf import settings
 
 
 SCHEMA_VERSION = (
-    "magicscore_full_model_audit_v1_pass_a"
+    "magicscore_full_model_audit_v1_1_pass_a"
 )
 
 AUDIT_VERSION = (
-    "FULL_MODEL_AUDIT_V1"
+    "FULL_MODEL_AUDIT_V1_1"
 )
 
 PASS_NAME = (
@@ -141,7 +141,7 @@ EXPRESS_STRATEGY_RE = re.compile(
 
 AUDIT_REPORT_ROOT = Path(
     "artifacts/audits/"
-    "full_model_audit_v1/"
+    "full_model_audit_v1_1/"
     "pass_a"
 )
 
@@ -1676,6 +1676,1235 @@ def build_warnings(
 
 
 # ============================================================
+# CANONICAL EXPERIMENT CATALOG v1.1
+# ============================================================
+
+CANONICAL_CLASS_PRIORITY = {
+    "SOURCE_ONLY": 10,
+    "EXPRESS_POLICY": 20,
+    "ARTIFACT_BACKED": 30,
+    "REGISTERED": 40,
+}
+
+
+STRICT_BASE_ID_RE = re.compile(
+    r"^(?:"
+    r"MSX\d+[A-Z]?"
+    r"|V\d{3,4}"
+    r"|M\d{1,3}[A-Z]?"
+    r")$",
+    re.IGNORECASE,
+)
+
+
+BASE_FAMILY_RE = re.compile(
+    r"(?:^|_)("
+    r"MSX\d+[A-Z]?"
+    r"|V\d{3,4}"
+    r"|M\d{1,3}[A-Z]?"
+    r")(?:_|$)",
+    re.IGNORECASE,
+)
+
+
+CANONICAL_EXPRESS_RE = re.compile(
+    r"^(?:"
+    r"MSX\d+[A-Z0-9_]*"
+    r"|EXPRESS_1X2_SHADOW_[A-Z0-9_]+_V\d+"
+    r")$",
+    re.IGNORECASE,
+)
+
+
+EXPLICIT_ID_CONSTANTS = (
+    "EXPERIMENT_ID",
+    "EXPERIMENT",
+    "MODEL_VERSION",
+    "STRATEGY_ID",
+    "STRATEGY",
+)
+
+
+CANONICAL_SOURCE_KEYWORDS = (
+    "shadow",
+    "router",
+    "selector",
+    "portfolio",
+    "residual",
+    "btts",
+    "total",
+    "goal",
+    "draw",
+    "fragility",
+    "temporal",
+    "coherent",
+    "model",
+)
+
+
+def normalize_catalog_id(
+    value,
+) -> str:
+    value = str(
+        value
+    ).strip().upper()
+
+    value = re.sub(
+        r"[^A-Z0-9]+",
+        "_",
+        value,
+    )
+
+    value = re.sub(
+        r"_+",
+        "_",
+        value,
+    )
+
+    return value.strip(
+        "_"
+    )
+
+
+def canonical_family_id(
+    canonical_id: str,
+) -> str | None:
+    match = BASE_FAMILY_RE.search(
+        canonical_id
+    )
+
+    if not match:
+        return None
+
+    return match.group(
+        1
+    ).upper()
+
+
+def path_stem_id(
+    path_string: str,
+) -> str:
+    return normalize_catalog_id(
+        Path(
+            path_string
+        ).stem
+    )
+
+
+def _path_has_token(
+    path_string: str,
+    token: str,
+) -> bool:
+    stem = path_stem_id(
+        path_string
+    )
+
+    token = normalize_catalog_id(
+        token
+    )
+
+    if not token:
+        return False
+
+    if stem == token:
+        return True
+
+    padded = (
+        "_"
+        + stem
+        + "_"
+    )
+
+    needle = (
+        "_"
+        + token
+        + "_"
+    )
+
+    return needle in padded
+
+
+def enhanced_registry_links(
+    registry,
+    source_index,
+    source_modules,
+    commands,
+):
+    links = []
+
+    all_paths = [
+        (
+            row[
+                "path"
+            ],
+            "SOURCE",
+        )
+        for row in source_modules
+    ] + [
+        (
+            row[
+                "path"
+            ],
+            "COMMAND",
+        )
+        for row in commands
+    ]
+
+    for item in registry:
+
+        experiment_id = (
+            item[
+                "experiment_id"
+            ]
+            or ""
+        )
+
+        primary_source = []
+        primary_commands = []
+
+        for path, kind in all_paths:
+
+            if not _path_has_token(
+                path,
+                experiment_id,
+            ):
+                continue
+
+            if kind == "SOURCE":
+                primary_source.append(
+                    path
+                )
+            else:
+                primary_commands.append(
+                    path
+                )
+
+        references = source_index.get(
+            experiment_id.upper(),
+            [],
+        )
+
+        linked = bool(
+            primary_source
+            or primary_commands
+            or references
+        )
+
+        links.append({
+            "experiment_id":
+                experiment_id,
+
+            "primary_source_files":
+                sorted(
+                    set(
+                        primary_source
+                    )
+                ),
+
+            "primary_command_files":
+                sorted(
+                    set(
+                        primary_commands
+                    )
+                ),
+
+            "reference_files":
+                sorted(
+                    set(
+                        references
+                    )
+                ),
+
+            "source_link_status":
+                (
+                    "LINKED"
+                    if linked
+                    else "NO_SOURCE_ID_MATCH"
+                ),
+
+            "artifact_status":
+                (
+                    "PRESENT"
+                    if item[
+                        "artifact_dir_exists"
+                    ]
+                    else "MISSING_OR_UNDECLARED"
+                ),
+        })
+
+    return links
+
+
+def canonical_express_family(
+    raw_express_family,
+):
+    output = []
+
+    audit_source_suffix = (
+        "predictions/services/"
+        "full_model_audit.py"
+    )
+
+    for row in raw_express_family:
+
+        strategy_id = normalize_catalog_id(
+            row[
+                "strategy_id"
+            ]
+        )
+
+        if not CANONICAL_EXPRESS_RE.fullmatch(
+            strategy_id
+        ):
+            continue
+
+        source_files = [
+            path
+            for path in row[
+                "source_files"
+            ]
+            if not path.endswith(
+                audit_source_suffix
+            )
+        ]
+
+        command_files = list(
+            row[
+                "command_files"
+            ]
+        )
+
+        script_files = list(
+            row[
+                "script_files"
+            ]
+        )
+
+        artifact_units = list(
+            row[
+                "artifact_units"
+            ]
+        )
+
+        # Prevent Full Audit from discovering identifiers
+        # only because its own implementation mentions them.
+        if not (
+            source_files
+            or command_files
+            or script_files
+            or artifact_units
+        ):
+            continue
+
+        output.append({
+            "strategy_id":
+                strategy_id,
+
+            "family":
+                "EXPRESS",
+
+            "source_files":
+                sorted(
+                    source_files
+                ),
+
+            "command_files":
+                sorted(
+                    command_files
+                ),
+
+            "script_files":
+                sorted(
+                    script_files
+                ),
+
+            "artifact_units":
+                sorted(
+                    artifact_units
+                ),
+
+            "full_audit_enrollment":
+                "CANONICAL_AUTO_DISCOVERED",
+        })
+
+    return sorted(
+        output,
+        key=lambda row: row[
+            "strategy_id"
+        ],
+    )
+
+
+def canonical_artifact_id(
+    directory: str,
+) -> str:
+    basename = Path(
+        directory
+    ).name
+
+    normalized = normalize_catalog_id(
+        basename
+    )
+
+    if re.fullmatch(
+        r"V\d+",
+        normalized,
+    ):
+        parent = normalize_catalog_id(
+            Path(
+                directory
+            ).parent.name
+        )
+
+        return (
+            f"{parent}_{normalized}"
+        )
+
+    return normalized
+
+
+def explicit_constant_entity_ids(
+    row,
+) -> list[str]:
+    values = []
+
+    for key in EXPLICIT_ID_CONSTANTS:
+
+        value = row.get(
+            "constants",
+            {},
+        ).get(
+            key
+        )
+
+        if not isinstance(
+            value,
+            str,
+        ):
+            continue
+
+        normalized = normalize_catalog_id(
+            value
+        )
+
+        if not normalized:
+            continue
+
+        if STRICT_BASE_ID_RE.fullmatch(
+            normalized
+        ):
+            values.append(
+                normalized
+            )
+            continue
+
+        upper = normalized.upper()
+
+        if any(
+            keyword.upper()
+            in upper
+            for keyword in (
+                "SHADOW",
+                "ROUTER",
+                "SELECTOR",
+                "PORTFOLIO",
+                "MODEL",
+                "ARENA",
+            )
+        ):
+            values.append(
+                normalized
+            )
+
+    return sorted(
+        set(
+            values
+        )
+    )
+
+
+def _new_catalog_entity(
+    canonical_id,
+):
+    return {
+        "canonical_id":
+            canonical_id,
+
+        "display_name":
+            canonical_id,
+
+        "family_id":
+            canonical_family_id(
+                canonical_id
+            ),
+
+        "entity_kind":
+            "RESEARCH_EXPERIMENT",
+
+        "enrollment_class":
+            "SOURCE_ONLY",
+
+        "scientific_status":
+            "NEEDS_CLASSIFICATION",
+
+        "registered":
+            False,
+
+        "market":
+            None,
+
+        "role":
+            None,
+
+        "permissions":
+            {},
+
+        "artifact_dirs":
+            set(),
+
+        "source_files":
+            set(),
+
+        "command_files":
+            set(),
+
+        "script_files":
+            set(),
+
+        "reference_files":
+            set(),
+
+        "aliases":
+            set(),
+
+        "evidence_sources":
+            set(),
+    }
+
+
+def _upgrade_class(
+    entity,
+    enrollment_class,
+):
+    current = entity[
+        "enrollment_class"
+    ]
+
+    if (
+        CANONICAL_CLASS_PRIORITY[
+            enrollment_class
+        ]
+        >
+        CANONICAL_CLASS_PRIORITY[
+            current
+        ]
+    ):
+        entity[
+            "enrollment_class"
+        ] = enrollment_class
+
+
+def build_canonical_catalog(
+    *,
+    registry,
+    source_modules,
+    commands,
+    scripts,
+    artifacts,
+    source_index,
+    registry_links,
+    express_family,
+):
+    entities = {}
+
+    def get_entity(
+        canonical_id,
+    ):
+        canonical_id = normalize_catalog_id(
+            canonical_id
+        )
+
+        entity = entities.get(
+            canonical_id
+        )
+
+        if entity is None:
+            entity = _new_catalog_entity(
+                canonical_id
+            )
+
+            entities[
+                canonical_id
+            ] = entity
+
+        return entity
+
+
+    # --------------------------------------------------------
+    # 1. Evidence Registry is highest-authority identity.
+    # --------------------------------------------------------
+
+    link_by_id = {
+        row[
+            "experiment_id"
+        ]:
+            row
+        for row in registry_links
+    }
+
+    artifact_to_registry = {}
+
+    for row in registry:
+
+        canonical_id = normalize_catalog_id(
+            row[
+                "experiment_id"
+            ]
+        )
+
+        entity = get_entity(
+            canonical_id
+        )
+
+        _upgrade_class(
+            entity,
+            "REGISTERED",
+        )
+
+        entity[
+            "entity_kind"
+        ] = "REGISTERED_EXPERIMENT"
+
+        entity[
+            "scientific_status"
+        ] = row[
+            "scientific_status"
+        ]
+
+        entity[
+            "registered"
+        ] = True
+
+        entity[
+            "display_name"
+        ] = (
+            row[
+                "display_name"
+            ]
+            or canonical_id
+        )
+
+        entity[
+            "market"
+        ] = row[
+            "market"
+        ]
+
+        entity[
+            "role"
+        ] = row[
+            "role"
+        ]
+
+        entity[
+            "permissions"
+        ] = row[
+            "permissions"
+        ]
+
+        entity[
+            "evidence_sources"
+        ].add(
+            "EVIDENCE_REGISTRY"
+        )
+
+        if row[
+            "artifact_dir"
+        ]:
+            entity[
+                "artifact_dirs"
+            ].add(
+                row[
+                    "artifact_dir"
+                ]
+            )
+
+            artifact_to_registry[
+                row[
+                    "artifact_dir"
+                ]
+            ] = canonical_id
+
+        link = link_by_id.get(
+            row[
+                "experiment_id"
+            ],
+            {},
+        )
+
+        entity[
+            "source_files"
+        ].update(
+            link.get(
+                "primary_source_files",
+                [],
+            )
+        )
+
+        entity[
+            "command_files"
+        ].update(
+            link.get(
+                "primary_command_files",
+                [],
+            )
+        )
+
+        entity[
+            "reference_files"
+        ].update(
+            link.get(
+                "reference_files",
+                [],
+            )
+        )
+
+
+    # --------------------------------------------------------
+    # 2. Artifact-backed experiments.
+    # --------------------------------------------------------
+
+    claimed_source_files = set()
+
+    for entity in entities.values():
+        claimed_source_files.update(
+            entity[
+                "source_files"
+            ]
+        )
+
+    source_by_stem = {}
+
+    for row in source_modules:
+
+        path = row[
+            "path"
+        ]
+
+        stem = path_stem_id(
+            path
+        )
+
+        source_by_stem.setdefault(
+            stem,
+            []
+        ).append(
+            path
+        )
+
+    for artifact in artifacts:
+
+        directory = artifact[
+            "directory"
+        ]
+
+        registry_id = (
+            artifact_to_registry.get(
+                directory
+            )
+        )
+
+        if registry_id:
+            entity = get_entity(
+                registry_id
+            )
+
+        else:
+            canonical_id = (
+                canonical_artifact_id(
+                    directory
+                )
+            )
+
+            entity = get_entity(
+                canonical_id
+            )
+
+            _upgrade_class(
+                entity,
+                "ARTIFACT_BACKED",
+            )
+
+            entity[
+                "entity_kind"
+            ] = "ARTIFACT_EXPERIMENT"
+
+        entity[
+            "artifact_dirs"
+        ].add(
+            directory
+        )
+
+        entity[
+            "aliases"
+        ].add(
+            Path(
+                directory
+            ).name
+        )
+
+        entity[
+            "evidence_sources"
+        ].add(
+            "ARTIFACT_DIRECTORY"
+        )
+
+        artifact_stem = normalize_catalog_id(
+            Path(
+                directory
+            ).name
+        )
+
+        for stem, paths in source_by_stem.items():
+
+            if not stem:
+                continue
+
+            related = (
+                artifact_stem == stem
+                or artifact_stem.startswith(
+                    stem + "_"
+                )
+                or stem.startswith(
+                    artifact_stem + "_"
+                )
+            )
+
+            if not related:
+                continue
+
+            entity[
+                "source_files"
+            ].update(
+                paths
+            )
+
+            claimed_source_files.update(
+                paths
+            )
+
+
+    # --------------------------------------------------------
+    # 3. Explicit source-declared identities.
+    # --------------------------------------------------------
+
+    audit_service = (
+        "predictions/services/"
+        "full_model_audit.py"
+    )
+
+    for row in source_modules:
+
+        path = row[
+            "path"
+        ]
+
+        if path.endswith(
+            audit_service
+        ):
+            continue
+
+        for canonical_id in (
+            explicit_constant_entity_ids(
+                row
+            )
+        ):
+            entity = get_entity(
+                canonical_id
+            )
+
+            entity[
+                "source_files"
+            ].add(
+                path
+            )
+
+            entity[
+                "aliases"
+            ].add(
+                Path(
+                    path
+                ).stem
+            )
+
+            entity[
+                "evidence_sources"
+            ].add(
+                "EXPLICIT_SOURCE_CONSTANT"
+            )
+
+            claimed_source_files.add(
+                path
+            )
+
+
+    # --------------------------------------------------------
+    # 4. Strict model-family tokens.
+    #
+    # Lexical suffixes such as M10R_ACC or V091_HOME are
+    # intentionally excluded here.
+    # --------------------------------------------------------
+
+    for identifier, paths in source_index.items():
+
+        if not STRICT_BASE_ID_RE.fullmatch(
+            identifier
+        ):
+            continue
+
+        entity = get_entity(
+            identifier
+        )
+
+        entity[
+            "reference_files"
+        ].update(
+            paths
+        )
+
+        entity[
+            "evidence_sources"
+        ].add(
+            "STRICT_BASE_IDENTIFIER"
+        )
+
+
+    # --------------------------------------------------------
+    # 5. model_arena research modules not already represented.
+    # --------------------------------------------------------
+
+    for row in source_modules:
+
+        path = row[
+            "path"
+        ]
+
+        normalized_path = path.replace(
+            "\\",
+            "/",
+        )
+
+        if (
+            "/model_arena/"
+            not in (
+                "/"
+                + normalized_path
+            )
+        ):
+            continue
+
+        if path in claimed_source_files:
+            continue
+
+        stem = path_stem_id(
+            path
+        )
+
+        lower = Path(
+            path
+        ).stem.lower()
+
+        has_model_token = bool(
+            re.search(
+                r"(?:^|_)m\d{1,3}[a-z]?(?:_|$)",
+                lower,
+            )
+        )
+
+        has_research_keyword = any(
+            keyword in lower
+            for keyword in CANONICAL_SOURCE_KEYWORDS
+        )
+
+        if not (
+            has_model_token
+            or has_research_keyword
+        ):
+            continue
+
+        entity = get_entity(
+            stem
+        )
+
+        entity[
+            "entity_kind"
+        ] = "SOURCE_RESEARCH_ENTITY"
+
+        entity[
+            "source_files"
+        ].add(
+            path
+        )
+
+        entity[
+            "aliases"
+        ].add(
+            Path(
+                path
+            ).stem
+        )
+
+        entity[
+            "evidence_sources"
+        ].add(
+            "MODEL_ARENA_SOURCE"
+        )
+
+
+    # --------------------------------------------------------
+    # 6. Canonical EXPRESS policies.
+    # --------------------------------------------------------
+
+    for row in express_family:
+
+        canonical_id = row[
+            "strategy_id"
+        ]
+
+        entity = get_entity(
+            canonical_id
+        )
+
+        if not entity[
+            "registered"
+        ]:
+            _upgrade_class(
+                entity,
+                "EXPRESS_POLICY",
+            )
+
+            entity[
+                "entity_kind"
+            ] = "EXPRESS_POLICY"
+
+        entity[
+            "source_files"
+        ].update(
+            row[
+                "source_files"
+            ]
+        )
+
+        entity[
+            "command_files"
+        ].update(
+            row[
+                "command_files"
+            ]
+        )
+
+        entity[
+            "script_files"
+        ].update(
+            row[
+                "script_files"
+            ]
+        )
+
+        entity[
+            "artifact_dirs"
+        ].update(
+            row[
+                "artifact_units"
+            ]
+        )
+
+        entity[
+            "evidence_sources"
+        ].add(
+            "EXPRESS_AUTO_DISCOVERY"
+        )
+
+
+    # --------------------------------------------------------
+    # FINALIZE
+    # --------------------------------------------------------
+
+    output = []
+
+    for canonical_id, entity in sorted(
+        entities.items()
+    ):
+
+        finalized = dict(
+            entity
+        )
+
+        for field in (
+            "artifact_dirs",
+            "source_files",
+            "command_files",
+            "script_files",
+            "reference_files",
+            "aliases",
+            "evidence_sources",
+        ):
+            finalized[
+                field
+            ] = sorted(
+                entity[
+                    field
+                ]
+            )
+
+        output.append(
+            finalized
+        )
+
+    return output
+
+
+def canonical_catalog_summary(
+    catalog,
+):
+    class_counts = Counter(
+        row[
+            "enrollment_class"
+        ]
+        for row in catalog
+    )
+
+    status_counts = Counter(
+        row[
+            "scientific_status"
+        ]
+        or "UNKNOWN"
+        for row in catalog
+    )
+
+    kind_counts = Counter(
+        row[
+            "entity_kind"
+        ]
+        for row in catalog
+    )
+
+    unclassified = [
+        row[
+            "canonical_id"
+        ]
+        for row in catalog
+        if row[
+            "scientific_status"
+        ]
+        == "NEEDS_CLASSIFICATION"
+    ]
+
+    return {
+        "entities":
+            len(
+                catalog
+            ),
+
+        "registered":
+            sum(
+                row[
+                    "registered"
+                ]
+                for row in catalog
+            ),
+
+        "needs_classification":
+            len(
+                unclassified
+            ),
+
+        "enrollment_class_counts":
+            dict(
+                sorted(
+                    class_counts.items()
+                )
+            ),
+
+        "scientific_status_counts":
+            dict(
+                sorted(
+                    status_counts.items()
+                )
+            ),
+
+        "entity_kind_counts":
+            dict(
+                sorted(
+                    kind_counts.items()
+                )
+            ),
+
+        "unclassified_ids":
+            sorted(
+                unclassified
+            ),
+    }
+
+
+def canonical_warnings(
+    *,
+    registry_links,
+    catalog,
+    express_family,
+):
+    warnings = []
+
+    for row in registry_links:
+
+        if (
+            row[
+                "source_link_status"
+            ]
+            != "LINKED"
+        ):
+            warnings.append({
+                "kind":
+                    "REGISTRY_WITHOUT_SOURCE_LINK",
+
+                "experiment_id":
+                    row[
+                        "experiment_id"
+                    ],
+            })
+
+    unclassified = [
+        row[
+            "canonical_id"
+        ]
+        for row in catalog
+        if row[
+            "scientific_status"
+        ]
+        == "NEEDS_CLASSIFICATION"
+    ]
+
+    if unclassified:
+        warnings.append({
+            "kind":
+                "CANONICAL_NEEDS_CLASSIFICATION",
+
+            "count":
+                len(
+                    unclassified
+                ),
+        })
+
+    if not express_family:
+        warnings.append({
+            "kind":
+                "CANONICAL_EXPRESS_FAMILY_NOT_DISCOVERED",
+        })
+
+    return warnings
+
+
+# ============================================================
 # MAIN INVENTORY
 # ============================================================
 
@@ -1709,7 +2938,7 @@ def build_inventory() -> dict:
         )
     )
 
-    express_family = (
+    raw_express_family = (
         discover_express_family(
             source_modules,
             commands,
@@ -1718,10 +2947,18 @@ def build_inventory() -> dict:
         )
     )
 
-    cross_links = (
-        build_cross_links(
+    express_family = (
+        canonical_express_family(
+            raw_express_family
+        )
+    )
+
+    registry_links = (
+        enhanced_registry_links(
             registry,
             source_index,
+            source_modules,
+            commands,
         )
     )
 
@@ -1735,25 +2972,41 @@ def build_inventory() -> dict:
         for row in registry
     }
 
-    source_identifiers_without_registry = [
+    raw_unregistered_identifiers = [
         identifier
         for identifier in source_index
         if identifier
         not in registered_ids
     ]
 
-    warnings = (
-        build_warnings(
+    catalog = (
+        build_canonical_catalog(
             registry=registry,
+            source_modules=source_modules,
+            commands=commands,
+            scripts=scripts,
+            artifacts=artifacts,
+            source_index=source_index,
+            registry_links=registry_links,
             express_family=express_family,
-            cross_links=cross_links,
-            source_identifiers_without_registry=(
-                source_identifiers_without_registry
-            ),
         )
     )
 
-    scientific_status_counts = Counter(
+    catalog_summary = (
+        canonical_catalog_summary(
+            catalog
+        )
+    )
+
+    warnings = (
+        canonical_warnings(
+            registry_links=registry_links,
+            catalog=catalog,
+            express_family=express_family,
+        )
+    )
+
+    registry_status_counts = Counter(
         row[
             "scientific_status"
         ]
@@ -1830,20 +3083,23 @@ def build_inventory() -> dict:
 
             "artifact_jsonl_line_counts_only":
                 True,
+
+            "canonicalization_reads_outcomes":
+                False,
         },
 
         "future_enrollment_contract": {
             "model_arena_modules":
-                "AUTO_INCLUDE_ALL",
+                "AUTO_DISCOVER_ALL_RESEARCH_ENTITIES",
 
             "service_discovery":
                 (
-                    "NAME_KEYWORDS_OR_EXPERIMENT_IDENTIFIERS"
+                    "RAW_DISCOVERY_PLUS_CANONICALIZATION"
                 ),
 
             "management_command_discovery":
                 (
-                    "NAME_KEYWORDS_OR_EXPERIMENT_IDENTIFIERS"
+                    "RAW_DISCOVERY_PLUS_CANONICALIZATION"
                 ),
 
             "script_discovery":
@@ -1855,18 +3111,29 @@ def build_inventory() -> dict:
                 ),
 
             "express_family":
-                "FIRST_CLASS_AUTO_DISCOVERY",
+                "FIRST_CLASS_CANONICAL_DISCOVERY",
 
             "unregistered_behavior":
                 (
-                    "KEEP_VISIBLE_AND_FLAG_FOR_CLASSIFICATION"
+                    "KEEP_VISIBLE_AS_NEEDS_CLASSIFICATION"
                 ),
+
+            "lexical_tokens_are_entities":
+                False,
+
+            "identity_priority": [
+                "EVIDENCE_REGISTRY",
+                "ARTIFACT_DIRECTORY",
+                "EXPLICIT_SOURCE_CONSTANT",
+                "MODEL_ARENA_SOURCE",
+                "STRICT_BASE_IDENTIFIER",
+            ],
 
             "rule":
                 (
-                    "New experiments must never disappear "
-                    "from Full Audit merely because they "
-                    "lack Evidence Registry registration."
+                    "Every future experiment must appear "
+                    "in the canonical catalog even before "
+                    "formal Evidence Registry enrollment."
                 ),
         },
 
@@ -1896,30 +3163,50 @@ def build_inventory() -> dict:
                     artifacts
                 ),
 
-            "express_strategies":
-                len(
-                    express_family
-                ),
-
-            "source_identifiers":
+            "raw_lexical_identifiers":
                 len(
                     source_index
                 ),
 
-            "source_identifiers_without_exact_registry":
+            "raw_identifiers_without_exact_registry":
                 len(
-                    source_identifiers_without_registry
+                    raw_unregistered_identifiers
                 ),
+
+            "raw_express_candidates":
+                len(
+                    raw_express_family
+                ),
+
+            "canonical_express_policies":
+                len(
+                    express_family
+                ),
+
+            "canonical_entities":
+                catalog_summary[
+                    "entities"
+                ],
+
+            "canonical_registered":
+                catalog_summary[
+                    "registered"
+                ],
+
+            "canonical_needs_classification":
+                catalog_summary[
+                    "needs_classification"
+                ],
 
             "warnings":
                 len(
                     warnings
                 ),
 
-            "scientific_status_counts":
+            "registry_scientific_status_counts":
                 dict(
                     sorted(
-                        scientific_status_counts.items()
+                        registry_status_counts.items()
                     )
                 ),
 
@@ -1938,32 +3225,44 @@ def build_inventory() -> dict:
                 ),
         },
 
+        "canonical_catalog_summary":
+            catalog_summary,
+
+        "canonical_catalog":
+            catalog,
+
+        "canonical_express_family":
+            express_family,
+
         "registry":
             registry,
 
-        "source_modules":
-            source_modules,
-
-        "management_commands":
-            commands,
-
-        "scripts":
-            scripts,
-
-        "source_identifier_index":
-            source_index,
-
-        "source_identifiers_without_exact_registry":
-            source_identifiers_without_registry,
-
-        "express_family":
-            express_family,
+        "registry_links":
+            registry_links,
 
         "artifact_units":
             artifacts,
 
-        "cross_links":
-            cross_links,
+        # Raw discovery retained as diagnostic evidence only.
+        "raw_discovery": {
+            "source_modules":
+                source_modules,
+
+            "management_commands":
+                commands,
+
+            "scripts":
+                scripts,
+
+            "source_identifier_index":
+                source_index,
+
+            "source_identifiers_without_exact_registry":
+                raw_unregistered_identifiers,
+
+            "raw_express_family":
+                raw_express_family,
+        },
 
         "warnings":
             warnings,
@@ -1983,15 +3282,19 @@ def text_report(
         "summary"
     ]
 
+    catalog_summary = payload[
+        "canonical_catalog_summary"
+    ]
+
     lines = [
         "=" * 154,
-        "MAGICSCORE FULL MODEL AUDIT v1",
-        "PASS A — INVENTORY & CONTRACT AUDIT",
+        "MAGICSCORE FULL MODEL AUDIT v1.1",
+        "PASS A — CANONICAL EXPERIMENT CATALOG",
         "=" * 154,
         (
-            "READ-ONLY SCIENTIFIC INVENTORY / "
-            "NO ACCURACY / NO ROI / "
-            "NO OUTCOME INTERPRETATION"
+            "READ-ONLY / OUTCOME-BLIND / "
+            "RAW DISCOVERY PRESERVED / "
+            "LEXICAL TOKENS ARE NOT EXPERIMENTS"
         ),
         "",
         (
@@ -2024,44 +3327,63 @@ def text_report(
             f"{summary['registry_entries']}"
         ),
         (
-            f"Discovered model/service modules: "
-            f"{summary['source_modules']}"
-        ),
-        (
-            f"Discovered management commands: "
-            f"{summary['management_commands']}"
-        ),
-        (
-            f"Discovered scripts: "
-            f"{summary['scripts']}"
-        ),
-        (
-            f"Discovered artifact units: "
+            f"Artifact experiment units: "
             f"{summary['artifact_units']}"
         ),
         (
-            f"Discovered EXPRESS strategies: "
-            f"{summary['express_strategies']}"
+            f"Raw lexical identifiers: "
+            f"{summary['raw_lexical_identifiers']}"
         ),
         (
-            f"Source experiment identifiers: "
-            f"{summary['source_identifiers']}"
+            "Raw identifiers without exact Registry ID: "
+            f"{summary['raw_identifiers_without_exact_registry']}"
         ),
         (
-            "Identifiers without exact Registry ID: "
-            f"{summary['source_identifiers_without_exact_registry']}"
+            f"Raw EXPRESS candidates: "
+            f"{summary['raw_express_candidates']}"
         ),
         (
-            f"Audit warnings: "
+            f"Canonical EXPRESS policies: "
+            f"{summary['canonical_express_policies']}"
+        ),
+        (
+            f"CANONICAL ENTITIES: "
+            f"{summary['canonical_entities']}"
+        ),
+        (
+            f"Registered canonical entities: "
+            f"{summary['canonical_registered']}"
+        ),
+        (
+            f"Needs classification: "
+            f"{summary['canonical_needs_classification']}"
+        ),
+        (
+            f"Canonical warnings: "
             f"{summary['warnings']}"
         ),
         "",
-        "SCIENTIFIC STATUS",
+        "CANONICAL ENROLLMENT CLASSES",
         "-" * 154,
     ]
 
     for key, value in (
-        summary[
+        catalog_summary[
+            "enrollment_class_counts"
+        ].items()
+    ):
+        lines.append(
+            f"{key:<30} {value}"
+        )
+
+    lines.extend([
+        "",
+        "CANONICAL SCIENTIFIC STATUS",
+        "-" * 154,
+    ])
+
+    for key, value in (
+        catalog_summary[
             "scientific_status_counts"
         ].items()
     ):
@@ -2071,137 +3393,51 @@ def text_report(
 
     lines.extend([
         "",
-        "EVIDENCE REGISTRY",
+        "CANONICAL EXPERIMENT CATALOG",
         "-" * 154,
         (
-            "ID                                  "
-            "MARKET        ROLE                     "
+            "CANONICAL ID                           "
+            "FAMILY      CLASS              "
             "STATUS                     "
-            "ARTIFACT FREEZE CAND SETT PRODUCT"
+            "ART SRC CMD REF"
         ),
     ])
 
     for row in payload[
-        "registry"
+        "canonical_catalog"
     ]:
 
-        permissions = row[
-            "permissions"
-        ]
-
-        product = any(
-            permissions.get(
-                key,
-                False,
-            )
-            for key in (
-                "publication_veto",
-                "product_router",
-                "product_publish",
-            )
-        )
-
         lines.append(
-            f"{(row['experiment_id'] or ''):<36} "
-            f"{str(row['market'] or ''):<13} "
-            f"{str(row['role'] or ''):<24} "
-            f"{str(row['scientific_status'] or ''):<26} "
-            f"{str(row['artifact_dir_exists']):<8} "
-            f"{str((row['freeze'] or {}).get('exists')):<6} "
-            f"{str((row['candidate_ledger'] or {}).get('exists')):<4} "
-            f"{str((row['settlement_ledger'] or {}).get('exists')):<4} "
-            f"{str(product)}"
+            f"{row['canonical_id']:<38} "
+            f"{str(row['family_id'] or '-'):<11} "
+            f"{row['enrollment_class']:<18} "
+            f"{str(row['scientific_status'] or '-'):<26} "
+            f"{len(row['artifact_dirs']):<3} "
+            f"{len(row['source_files']):<3} "
+            f"{len(row['command_files']):<3} "
+            f"{len(row['reference_files'])}"
         )
 
     lines.extend([
         "",
-        "EXPRESS FAMILY",
+        "CANONICAL EXPRESS FAMILY",
         "-" * 154,
     ])
 
     if payload[
-        "express_family"
+        "canonical_express_family"
     ]:
 
         for row in payload[
-            "express_family"
+            "canonical_express_family"
         ]:
 
             lines.append(
-                f"{row['strategy_id']:<24} "
-                f"{row['full_audit_enrollment']:<18} "
+                f"{row['strategy_id']:<42} "
                 f"sources={len(row['source_files'])} "
                 f"commands={len(row['command_files'])} "
                 f"scripts={len(row['script_files'])} "
                 f"artifacts={len(row['artifact_units'])}"
-            )
-
-            for source in row[
-                "source_files"
-            ]:
-                lines.append(
-                    f"    SOURCE   {source}"
-                )
-
-            for command in row[
-                "command_files"
-            ]:
-                lines.append(
-                    f"    COMMAND  {command}"
-                )
-
-            for script in row[
-                "script_files"
-            ]:
-                lines.append(
-                    f"    SCRIPT   {script}"
-                )
-
-            for artifact in row[
-                "artifact_units"
-            ]:
-                lines.append(
-                    f"    ARTIFACT {artifact}"
-                )
-
-    else:
-        lines.append(
-            "NO EXPRESS FAMILY DISCOVERED"
-        )
-
-    lines.extend([
-        "",
-        "REGISTRY ↔ SOURCE LINKS",
-        "-" * 154,
-    ])
-
-    for row in payload[
-        "cross_links"
-    ]:
-
-        lines.append(
-            f"{row['experiment_id']:<38} "
-            f"{row['source_link_status']:<24} "
-            f"{row['artifact_status']:<24} "
-            f"{','.join(row['source_files']) or '-'}"
-        )
-
-    lines.extend([
-        "",
-        "SOURCE IDENTIFIERS WITHOUT EXACT REGISTRY ID",
-        "-" * 154,
-    ])
-
-    unregistered = payload[
-        "source_identifiers_without_exact_registry"
-    ]
-
-    if unregistered:
-
-        for identifier in unregistered:
-            lines.append(
-                f"{identifier:<24} "
-                "NEEDS_CLASSIFICATION"
             )
 
     else:
@@ -2211,20 +3447,42 @@ def text_report(
 
     lines.extend([
         "",
-        "ARTIFACT UNITS",
+        "REGISTRY ↔ PRIMARY SOURCE LINKS",
         "-" * 154,
     ])
 
     for row in payload[
-        "artifact_units"
+        "registry_links"
     ]:
 
         lines.append(
-            f"{row['directory']} "
-            f"freeze={row['freeze_files']} "
-            f"candidate={row['candidate_ledgers']} "
-            f"settlement={row['settlement_ledgers']} "
-            f"files={len(row['files'])}"
+            f"{row['experiment_id']:<40} "
+            f"{row['source_link_status']:<22} "
+            f"src={len(row['primary_source_files'])} "
+            f"cmd={len(row['primary_command_files'])} "
+            f"refs={len(row['reference_files'])}"
+        )
+
+    lines.extend([
+        "",
+        "NEEDS CLASSIFICATION",
+        "-" * 154,
+    ])
+
+    unclassified = catalog_summary[
+        "unclassified_ids"
+    ]
+
+    if unclassified:
+
+        for canonical_id in unclassified:
+            lines.append(
+                canonical_id
+            )
+
+    else:
+        lines.append(
+            "NONE"
         )
 
     lines.extend([
@@ -2255,38 +3513,47 @@ def text_report(
 
     lines.extend([
         "",
-        "FUTURE MODEL ENROLLMENT CONTRACT",
+        "RAW DISCOVERY DIAGNOSTIC",
         "-" * 154,
         (
-            "1. Every predictions/services/model_arena/*.py "
-            "experiment is automatically included."
+            "Raw lexical discovery is retained in inventory.json "
+            "for provenance only."
         ),
         (
-            "2. Shadow/router/selector/arena/express/"
-            "portfolio/model services are automatically scanned."
+            "Names such as M10R_ACC, M16G_SUPPORT_RANK and "
+            "V091_HOME are references/fields, not canonical entities."
+        ),
+        "",
+        "FUTURE ENROLLMENT CONTRACT",
+        "-" * 154,
+        (
+            "1. Evidence Registry is highest-authority identity."
         ),
         (
-            "3. Matching management commands are automatically scanned."
+            "2. Artifact directories create real experiment entities."
         ),
         (
-            "4. Research shell scripts are scanned for experiment IDs."
+            "3. Explicit source experiment constants create source identities."
         ),
         (
-            "5. Experiment artifacts under model_arena/product "
-            "are automatically inventoried."
+            "4. model_arena research modules remain visible."
         ),
         (
-            "6. Missing Evidence Registry registration does NOT hide "
-            "a model: it becomes NEEDS_CLASSIFICATION."
+            "5. Strict base identifiers M*/V*/MSX* may surface "
+            "unregistered research families."
         ),
         (
-            "7. EXPRESS/MSX strategies are a first-class Full Audit family."
+            "6. Arbitrary lexical suffixes are diagnostic only."
+        ),
+        (
+            "7. Future experiments cannot disappear merely because "
+            "Registry enrollment has not happened yet."
         ),
         "",
         "SCIENTIFIC GUARD",
         "-" * 154,
-        "NO model outcome payload interpreted.",
         "NO settlement payload parsed.",
+        "NO outcomes interpreted.",
         "NO accuracy calculated.",
         "NO ROI calculated.",
         "NO thresholds fitted.",
@@ -2301,13 +3568,79 @@ def text_report(
     )
 
 
+def canonical_text_report(
+    payload: dict,
+) -> str:
+    compact = {
+        "schema_version":
+            payload[
+                "schema_version"
+            ],
+
+        "audit_version":
+            payload[
+                "audit_version"
+            ],
+
+        "generated_at":
+            payload[
+                "generated_at"
+            ],
+
+        "git":
+            payload[
+                "git"
+            ],
+
+        "summary":
+            payload[
+                "canonical_catalog_summary"
+            ],
+
+        "canonical_catalog":
+            payload[
+                "canonical_catalog"
+            ],
+
+        "canonical_express_family":
+            payload[
+                "canonical_express_family"
+            ],
+
+        "registry_links":
+            payload[
+                "registry_links"
+            ],
+
+        "warnings":
+            payload[
+                "warnings"
+            ],
+    }
+
+    return (
+        json.dumps(
+            compact,
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n"
+    )
+
+
 # ============================================================
 # REPORT ARTIFACT
 # ============================================================
 
 def write_report(
     payload: dict,
-) -> tuple[Path, Path]:
+) -> tuple[
+    Path,
+    Path,
+    Path,
+    Path,
+]:
     root = (
         repo_root()
         / AUDIT_REPORT_ROOT
@@ -2318,17 +3651,27 @@ def write_report(
         exist_ok=True,
     )
 
-    json_path = (
+    inventory_json = (
         root
         / "inventory.json"
     )
 
-    text_path = (
+    inventory_text = (
         root
         / "inventory.txt"
     )
 
-    json_path.write_text(
+    catalog_json = (
+        root
+        / "canonical_catalog.json"
+    )
+
+    catalog_text = (
+        root
+        / "canonical_catalog.txt"
+    )
+
+    inventory_json.write_text(
         json.dumps(
             payload,
             ensure_ascii=False,
@@ -2339,14 +3682,91 @@ def write_report(
         encoding="utf-8",
     )
 
-    text_path.write_text(
+    inventory_text.write_text(
         text_report(
             payload
         ),
         encoding="utf-8",
     )
 
+    canonical_payload = {
+        "schema_version":
+            payload[
+                "schema_version"
+            ],
+
+        "audit_version":
+            payload[
+                "audit_version"
+            ],
+
+        "generated_at":
+            payload[
+                "generated_at"
+            ],
+
+        "git":
+            payload[
+                "git"
+            ],
+
+        "scientific_guard":
+            payload[
+                "scientific_guard"
+            ],
+
+        "future_enrollment_contract":
+            payload[
+                "future_enrollment_contract"
+            ],
+
+        "summary":
+            payload[
+                "canonical_catalog_summary"
+            ],
+
+        "canonical_catalog":
+            payload[
+                "canonical_catalog"
+            ],
+
+        "canonical_express_family":
+            payload[
+                "canonical_express_family"
+            ],
+
+        "registry_links":
+            payload[
+                "registry_links"
+            ],
+
+        "warnings":
+            payload[
+                "warnings"
+            ],
+    }
+
+    catalog_json.write_text(
+        json.dumps(
+            canonical_payload,
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    catalog_text.write_text(
+        canonical_text_report(
+            payload
+        ),
+        encoding="utf-8",
+    )
+
     return (
-        json_path,
-        text_path,
+        inventory_json,
+        inventory_text,
+        catalog_json,
+        catalog_text,
     )
