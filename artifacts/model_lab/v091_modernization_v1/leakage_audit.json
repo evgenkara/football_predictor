@@ -1,0 +1,136 @@
+{
+  "fail_closed": true,
+  "features": [
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "ad_lambda_away",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "ad_lambda_home",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "ad_p_away",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "ad_p_draw",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "ad_p_home",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "artifact_fit_cutoff",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_STATIC",
+      "feature": "competition_id",
+      "reason": "identity or schedule metadata"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "competition_name",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "confidence",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "data_cutoff",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "direct_p_away",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "direct_p_draw",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "direct_p_home",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_STATIC",
+      "feature": "fixture_id",
+      "reason": "identity or schedule metadata"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "generated_at",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_STATIC",
+      "feature": "kickoff",
+      "reason": "identity or schedule metadata"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "p_away",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "p_draw",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "p_home",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "predicted_class",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "sos_lambda_away",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "sos_lambda_home",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "sos_p_away",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "sos_p_draw",
+      "reason": "immutable pre-match model or context value"
+    },
+    {
+      "classification": "SAFE_PREMATCH",
+      "feature": "sos_p_home",
+      "reason": "immutable pre-match model or context value"
+    }
+  ],
+  "passed": true,
+  "target_columns_excluded_from_features": [
+    "actual_class",
+    "target",
+    "settled_at"
+  ]
+}

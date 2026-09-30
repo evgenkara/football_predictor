@@ -1,0 +1,20 @@
+{
+  "dataset_sha256": "d5346b256d1fab7e72c7ca2dbf55f78562cbdca1bc9d057321cd0f4f64de9b3d",
+  "date_range": [
+    "2026-09-14T23:00:00+00:00",
+    "2026-09-30T16:00:00+00:00"
+  ],
+  "feature_schema_sha256": "8c4a44e82d9de28cd6dded8e12b1087488d52f3dbd2e7172a02a93ecc9561f60",
+  "fixture_id_sha256": "033f9ac91e187d0d1585fb0a7bec0f62daac54808f5ddc67ab61c7bc76a7d04a",
+  "immutable": true,
+  "row_count": 6354,
+  "source": "immutable MagicscorePredictionSnapshot prediction fields exported once; settlement target copied at export",
+  "source_artifact_hashes": {
+    "v091_manifest": "ffb64d4e2dc3fdcb66881418f68ec147c5f632c8fe3db7e3ac2c113754e0ffa5"
+  },
+  "target_counts": {
+    "A": 2147,
+    "D": 1421,
+    "H": 2786
+  }
+}

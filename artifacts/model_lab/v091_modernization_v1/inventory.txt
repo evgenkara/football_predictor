@@ -1,0 +1,96 @@
+V091 FROZEN FORENSIC INVENTORY
+{
+  "architecture": "weighted ensemble: online attack/defense Poisson + two Poisson HGB regressors + multiclass HGB classifier",
+  "artifact_manifest": "artifacts/production/magicscore_1x2_v0.9.1_20260915T004255+0300/manifest.json",
+  "base_commit": "8781b6d88c52c0c914bbedfe4b6d1274212a46b6",
+  "calibration": "none",
+  "confidence": "max final H/D/A probability",
+  "constants": {
+    "attack_defense": {
+      "away_baseline_clamp": [
+        0.5,
+        2.8
+      ],
+      "home_baseline_clamp": [
+        0.6,
+        3.0
+      ],
+      "lambda_clamp": [
+        0.05,
+        6.0
+      ],
+      "learning_rate": 0.035,
+      "min_global_matches": 1000,
+      "min_tournament_matches": 100,
+      "rating_limit": 1.5,
+      "rating_shrink": 0.995,
+      "startup_away_goal_baseline": 1.2,
+      "startup_home_goal_baseline": 1.5
+    },
+    "direct_1x2": {
+      "class_order": [
+        0,
+        1,
+        2
+      ],
+      "l2_regularization": 1.0,
+      "learning_rate": 0.05,
+      "loss": "log_loss",
+      "max_iter": 350,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 40,
+      "random_state": 42
+    },
+    "elo": {
+      "base_rating": 1500.0,
+      "home_advantage": 60.0,
+      "k_factor": 20.0
+    },
+    "ensemble": {
+      "attack_defense": 0.57,
+      "direct_1x2": 0.1462,
+      "sos_poisson": 0.2838
+    },
+    "high_confidence_threshold": 0.745,
+    "history_start": "2022-01-01T00:00:00+00:00",
+    "model_version": "magicscore_1x2_v0.9.1",
+    "provider": "api_football",
+    "raw_metrics": [
+      "shots",
+      "shots_on_goal",
+      "shots_inside_box",
+      "shots_outside_box",
+      "blocked_shots",
+      "possession",
+      "corners",
+      "passes",
+      "passes_accurate"
+    ],
+    "rolling_window": 5,
+    "sos_poisson": {
+      "l2_regularization": 1.0,
+      "learning_rate": 0.05,
+      "loss": "poisson",
+      "max_goals": 12,
+      "max_iter": 350,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 40,
+      "random_state": 42
+    },
+    "training_start_year": 2023
+  },
+  "features": "predictions/services/magicscore_v091/features.py",
+  "frozen_implementation_modified": false,
+  "ledger_model": "predictions.MagicscorePredictionSnapshot",
+  "model_version": "magicscore_1x2_v0.9.1",
+  "preprocessing": "chronological rolling last-five state; native HGB NaN handling; Elo and schedule-strength features",
+  "probability_generation": "component probabilities combined by frozen weights then normalized",
+  "publication_threshold": 0.745,
+  "source_dependencies": [
+    "football.Match",
+    "football.MatchStatistics(provider=api_football)"
+  ],
+  "target": "0=H, 1=D, 2=A from full-time score",
+  "training": "predictions/services/magicscore_v091/training.py",
+  "training_period": "history from 2022-01-01; targets from 2023; fit cutoff 2026-09-14T21:42:55.782329+00:00"
+}
