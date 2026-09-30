@@ -1,0 +1,15 @@
+BETON PRIMARY ODDS + IDENTITY RESOLUTION v1
+Decision: READY_WITH_LIMITATIONS
+Capture: 127 -> 158 events (+31)
+Website observation: 159; gap: 1
+Identity baseline SAFE: 37
+Identity baseline AMBIGUOUS/UNMATCHED: 0/121
+Identity improved SAFE/REVIEW/AMBIGUOUS/UNMATCHED/STRUCTURAL: 57/96/0/4/1 (+20 SAFE)
+API target fixtures: 127; BETON events: 158
+SAFE coverage: 44.88% of API universe; 36.08% of BETON universe
+Registry states: {"competition": {"CONFLICT": 0, "PROPOSED": 31, "REJECTED": 0, "VERIFIED": 11}, "event": {"CONFLICT": 0, "PROPOSED": 50, "REJECTED": 0, "VERIFIED": 49}, "team": {"CONFLICT": 0, "PROPOSED": 198, "REJECTED": 0, "VERIFIED": 0}}
+Market coverage among SAFE: {"1X2": {"complete": 56, "percentage": 98.25, "safe_matches": 57}, "ASIAN_HANDICAP": {"complete": 0, "percentage": 0.0, "safe_matches": 57}, "BTTS": {"complete": 46, "percentage": 80.7, "safe_matches": 57}, "DOUBLE_CHANCE": {"complete": 54, "percentage": 94.74, "safe_matches": 57}, "OU1.5": {"complete": 4, "percentage": 7.02, "safe_matches": 57}, "OU2.5": {"complete": 35, "percentage": 61.4, "safe_matches": 57}, "OU3.5": {"complete": 15, "percentage": 26.32, "safe_matches": 57}}
+Scientific cutoff coverage among SAFE: {"CLOSE": {"fixtures": 57, "percentage": 100.0, "safe_fixtures": 57}, "T1": {"fixtures": 57, "percentage": 100.0, "safe_fixtures": 57}, "T12": {"fixtures": 48, "percentage": 84.21, "safe_fixtures": 57}, "T24": {"fixtures": 34, "percentage": 59.65, "safe_fixtures": 57}, "T3": {"fixtures": 56, "percentage": 98.25, "safe_fixtures": 57}, "T6": {"fixtures": 55, "percentage": 96.49, "safe_fixtures": 57}}
+Routing: BETON primary for complete markets; API-Football Odds then OddsPapi fallback; all quotes retained.
+Scientific cutoffs use exact capture timestamps; scheduler slot names never imply T24/T6/T1.
+Scheduler prepared but not deployed. External requests: 0. Model behavior changes: none.

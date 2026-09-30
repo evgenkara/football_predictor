@@ -1,0 +1,27 @@
+{
+  "beton_captured_events": 158,
+  "beton_events_with_both_teams_resolved": 57,
+  "beton_events_with_competition_resolved": 91,
+  "beton_events_with_time_candidate": 154,
+  "loss_reasons": {
+    "BASELINE:UNIQUE_EXACT_NAMES": 32,
+    "BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES": 5,
+    "NO_API_TIME_CANDIDATE": 4,
+    "RESERVE_LABEL_MISMATCH": 1,
+    "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')": 5,
+    "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')": 8,
+    "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')": 5,
+    "SAFE_RULE:DIACRITIC_ONLY;side_rules=('DIACRITIC_ONLY', 'CLUB_DESIGNATOR_VARIANT')": 1,
+    "SAFE_RULE:DIACRITIC_ONLY;side_rules=('DIACRITIC_ONLY', 'EXACT_NAME')": 1,
+    "TEAM_OR_COMPETITION_ALIAS_REQUIRED": 96
+  },
+  "resolution_states": {
+    "AMBIGUOUS": 0,
+    "REVIEW": 96,
+    "SAFE": 57,
+    "STRUCTURAL_MISMATCH": 1,
+    "UNMATCHED": 4
+  },
+  "schema_version": "odds_beton_primary_v1",
+  "total_api_football_target_fixtures": 127
+}

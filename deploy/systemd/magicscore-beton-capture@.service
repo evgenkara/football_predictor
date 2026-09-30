@@ -1,0 +1,15 @@
+[Unit]
+Description=Magicscore BETON immutable %i snapshot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+ExecStart=/data/projects/football_predictor/scripts/beton_altenar_capture_slot.sh %i
+Restart=no
+TimeoutStartSec=360
+
+[Install]
+WantedBy=multi-user.target

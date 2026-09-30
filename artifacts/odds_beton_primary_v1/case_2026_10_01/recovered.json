@@ -1,0 +1,282 @@
+[
+  {
+    "api_match_id": 1505589,
+    "api_teams": [
+      "Real Betis",
+      "AD Ceuta FC"
+    ],
+    "beton_event_id": "17838661",
+    "beton_teams": [
+      "Real Betis",
+      "AD Ceuta"
+    ],
+    "kickoff": "2026-10-01T18:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+  },
+  {
+    "api_match_id": 1503068,
+    "api_teams": [
+      "Colón Res.",
+      "Deportivo Riestra Res."
+    ],
+    "beton_event_id": "17842278",
+    "beton_teams": [
+      "Colon (Res.)",
+      "Deportivo Riestra (Res.)"
+    ],
+    "kickoff": "2026-10-01T18:00:00+00:00",
+    "reason": "SAFE_RULE:DIACRITIC_ONLY;side_rules=('DIACRITIC_ONLY', 'EXACT_NAME')"
+  },
+  {
+    "api_match_id": 1505583,
+    "api_teams": [
+      "River AC",
+      "Picos"
+    ],
+    "beton_event_id": "17879895",
+    "beton_teams": [
+      "River",
+      "SE Picos"
+    ],
+    "kickoff": "2026-09-30T21:30:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+  },
+  {
+    "api_match_id": 1503088,
+    "api_teams": [
+      "Envigado",
+      "Orsomarso"
+    ],
+    "beton_event_id": "17843886",
+    "beton_teams": [
+      "Envigado FC",
+      "Orsomarso"
+    ],
+    "kickoff": "2026-10-01T20:30:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+  },
+  {
+    "api_match_id": 1503089,
+    "api_teams": [
+      "Cumbayá",
+      "Santo Domingo"
+    ],
+    "beton_event_id": "17842248",
+    "beton_teams": [
+      "Cumbaya FC",
+      "CD Santo Domingo"
+    ],
+    "kickoff": "2026-10-01T20:30:00+00:00",
+    "reason": "SAFE_RULE:DIACRITIC_ONLY;side_rules=('DIACRITIC_ONLY', 'CLUB_DESIGNATOR_VARIANT')"
+  },
+  {
+    "api_match_id": 1503022,
+    "api_teams": [
+      "La Viena FC",
+      "AL Nasr SC"
+    ],
+    "beton_event_id": "17823222",
+    "beton_teams": [
+      "La Viena FC",
+      "Al Nasr"
+    ],
+    "kickoff": "2026-10-01T12:30:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+  },
+  {
+    "api_match_id": 1503047,
+    "api_teams": [
+      "Ashdod",
+      "Maccabi Herzliya"
+    ],
+    "beton_event_id": "17823230",
+    "beton_teams": [
+      "FC Ashdod",
+      "Maccabi Herzliya"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+  },
+  {
+    "api_match_id": 1503041,
+    "api_teams": [
+      "Hapoel Afula",
+      "Hapoel Rishon LeZion"
+    ],
+    "beton_event_id": "17823239",
+    "beton_teams": [
+      "Hapoel Afula FC",
+      "Hapoel Rishon Lezion FC"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+  },
+  {
+    "api_match_id": 1503045,
+    "api_teams": [
+      "Maccabi Kabilio Jaffa",
+      "Hapoel Acre"
+    ],
+    "beton_event_id": "17823233",
+    "beton_teams": [
+      "Maccabi Kabilio Jaffa",
+      "Hapoel Acre FC"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+  },
+  {
+    "api_match_id": 1505586,
+    "api_teams": [
+      "Mombasa Elite",
+      "Kariobangi Sharks"
+    ],
+    "beton_event_id": "17845425",
+    "beton_teams": [
+      "Mombasa Elite FC",
+      "Kariobangi Sharks"
+    ],
+    "kickoff": "2026-10-01T11:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+  },
+  {
+    "api_match_id": 1503012,
+    "api_teams": [
+      "Khovd Western",
+      "Deren"
+    ],
+    "beton_event_id": "17788597",
+    "beton_teams": [
+      "Khovd Western FC",
+      "Deren"
+    ],
+    "kickoff": "2026-10-01T05:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+  },
+  {
+    "api_match_id": 1503051,
+    "api_teams": [
+      "Madla",
+      "Viking"
+    ],
+    "beton_event_id": "17759064",
+    "beton_teams": [
+      "Madla",
+      "Viking FK"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+  },
+  {
+    "api_match_id": 1503030,
+    "api_teams": [
+      "Al Musannah",
+      "Ibri"
+    ],
+    "beton_event_id": "17839914",
+    "beton_teams": [
+      "AL Musannah SC",
+      "Ibri"
+    ],
+    "kickoff": "2026-10-01T14:25:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+  },
+  {
+    "api_match_id": 1503034,
+    "api_teams": [
+      "Al-Gharafa",
+      "Al Mesaimeer"
+    ],
+    "beton_event_id": "17823226",
+    "beton_teams": [
+      "Al-Gharafa SC",
+      "Al Mesaimeer"
+    ],
+    "kickoff": "2026-10-01T15:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+  },
+  {
+    "api_match_id": 1503026,
+    "api_teams": [
+      "Sharjah FC",
+      "Al-Dhafra"
+    ],
+    "beton_event_id": "17823235",
+    "beton_teams": [
+      "Sharjah FC",
+      "Al Dhafra FC"
+    ],
+    "kickoff": "2026-10-01T13:15:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+  },
+  {
+    "api_match_id": 1503036,
+    "api_teams": [
+      "Baniyas SC",
+      "Al Wahda FC"
+    ],
+    "beton_event_id": "17823236",
+    "beton_teams": [
+      "FC Baniyas",
+      "Al Wahda"
+    ],
+    "kickoff": "2026-10-01T15:45:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+  },
+  {
+    "api_match_id": 1502996,
+    "api_teams": [
+      "Brooklyn",
+      "Detroit City"
+    ],
+    "beton_event_id": "17823212",
+    "beton_teams": [
+      "Brooklyn FC",
+      "Detroit City FC"
+    ],
+    "kickoff": "2026-09-30T23:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+  },
+  {
+    "api_match_id": 1503002,
+    "api_teams": [
+      "Rhode Island",
+      "Indy Eleven"
+    ],
+    "beton_event_id": "17823221",
+    "beton_teams": [
+      "Rhode Island FC",
+      "Indy Eleven"
+    ],
+    "kickoff": "2026-09-30T23:30:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+  },
+  {
+    "api_match_id": 1503009,
+    "api_teams": [
+      "Sacramento Republic",
+      "Las Vegas Lights"
+    ],
+    "beton_event_id": "17823216",
+    "beton_teams": [
+      "Sacramento Republic FC",
+      "Las Vegas Lights"
+    ],
+    "kickoff": "2026-10-01T02:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+  },
+  {
+    "api_match_id": 1502998,
+    "api_teams": [
+      "Chattanooga Red Wolves",
+      "Spokane Velocity"
+    ],
+    "beton_event_id": "17833462",
+    "beton_teams": [
+      "Chattanooga Red Wolves SC",
+      "Spokane Velocity FC"
+    ],
+    "kickoff": "2026-09-30T23:00:00+00:00",
+    "reason": "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+  }
+]

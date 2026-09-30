@@ -19,7 +19,7 @@ class BetonSnapshotStoreTests(SimpleTestCase):
         self.store = BetonSnapshotStore(self.root)
 
         self.payload = {
-            "events": [{"id": 1001}],
+            "events": [{"id": 1001, "startDate": "2026-09-27T12:30:45.123456Z"}],
             "markets": [{"id": 2001}, {"id": 2002}],
             "odds": [{"id": 3001}, {"id": 3002}, {"id": 3003}],
         }
@@ -67,6 +67,11 @@ class BetonSnapshotStoreTests(SimpleTestCase):
         self.assertEqual(metadata["event_count"], 1)
         self.assertEqual(metadata["market_count"], 2)
         self.assertEqual(metadata["odd_count"], 3)
+        self.assertEqual(metadata["event_timing"], [{
+            "event_id": "1001",
+            "kickoff": "2026-09-27T12:30:45.123456Z",
+            "seconds_to_kickoff": 7200,
+        }])
 
     def test_sha256_matches_exact_stored_payload(self):
         snapshot = self._store()

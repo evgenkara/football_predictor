@@ -1,0 +1,1821 @@
+[
+  {
+    "beton_away": "San Luis",
+    "beton_competition": "Primera B",
+    "beton_event_id": "17614144",
+    "beton_home": "San Felipe",
+    "candidate_api_fixture_ids": [
+      "1511688"
+    ],
+    "kickoff": "2026-09-30T21:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Santa Fe (W)",
+    "beton_competition": "Panama Liga de Futbol Femenino",
+    "beton_event_id": "17838663",
+    "beton_home": "Panama Norte FC Women",
+    "candidate_api_fixture_ids": [
+      "1511688"
+    ],
+    "kickoff": "2026-09-30T21:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Universidad Catolica (W)",
+    "beton_competition": "Chile Primera Division Women",
+    "beton_event_id": "17845422",
+    "beton_home": "Unión Española (W)",
+    "candidate_api_fixture_ids": [
+      "1511688"
+    ],
+    "kickoff": "2026-09-30T21:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Fraijanes FC",
+    "beton_competition": "Primera Division",
+    "beton_event_id": "17858926",
+    "beton_home": "Aff Guatemala",
+    "candidate_api_fixture_ids": [
+      "1511688"
+    ],
+    "kickoff": "2026-09-30T21:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Juventud Copalera",
+    "beton_competition": "Primera Division",
+    "beton_event_id": "17858927",
+    "beton_home": "Deportivo Iztapa",
+    "candidate_api_fixture_ids": [
+      "1511688"
+    ],
+    "kickoff": "2026-09-30T21:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "CD Platense U20",
+    "beton_competition": "El Salvador Primera Division Reserves",
+    "beton_event_id": "17887304",
+    "beton_home": "Alianza FC  U20",
+    "candidate_api_fixture_ids": [
+      "1511688"
+    ],
+    "kickoff": "2026-09-30T21:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Santa Lucia Cotzumalguapa",
+    "beton_competition": "Primera Division",
+    "beton_event_id": "17865399",
+    "beton_home": "Csd Amatitlan",
+    "candidate_api_fixture_ids": [
+      "1600612",
+      "1642012"
+    ],
+    "kickoff": "2026-09-30T21:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Municipal Limeno U20",
+    "beton_competition": "El Salvador Primera Division Reserves",
+    "beton_event_id": "17880022",
+    "beton_home": "CD Inca Aruba (Res)",
+    "candidate_api_fixture_ids": [
+      "1600612",
+      "1642012"
+    ],
+    "kickoff": "2026-09-30T21:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Newell's Old Boys (Res.)",
+    "beton_competition": "Campeonato de Reserva de Primera Division",
+    "beton_event_id": "17833315",
+    "beton_home": "Central Cordoba (Res.)",
+    "candidate_api_fixture_ids": [
+      "1612058",
+      "1630323"
+    ],
+    "kickoff": "2026-09-30T22:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Atlético Huejutla",
+    "beton_competition": "Mexico Liga TDP",
+    "beton_event_id": "17876702",
+    "beton_home": "Club la Piedad F.C. Querétaro",
+    "candidate_api_fixture_ids": [
+      "1612058",
+      "1630323"
+    ],
+    "kickoff": "2026-09-30T22:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Sport Club Rio Grande",
+    "beton_competition": "Brazil Gaucho 2nd Division",
+    "beton_event_id": "17888965",
+    "beton_home": "Cruz Alta",
+    "candidate_api_fixture_ids": [
+      "1610849",
+      "1610850",
+      "1619696",
+      "1630319",
+      "1639310"
+    ],
+    "kickoff": "2026-09-30T22:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Penarol",
+    "beton_competition": "Primera Division",
+    "beton_event_id": "17744861",
+    "beton_home": "Torque",
+    "candidate_api_fixture_ids": [
+      "1631695",
+      "1611274",
+      "1493716",
+      "1493718",
+      "1493923",
+      "1517357",
+      "1641861",
+      "1643184",
+      "1610848"
+    ],
+    "kickoff": "2026-09-30T23:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Heroes de Zaci FC",
+    "beton_competition": "Liga Premier",
+    "beton_event_id": "17849463",
+    "beton_home": "Correcaminos UAT II",
+    "candidate_api_fixture_ids": [
+      "1631695",
+      "1611274",
+      "1493716",
+      "1493718",
+      "1493923",
+      "1517357",
+      "1641861",
+      "1643184",
+      "1610848"
+    ],
+    "kickoff": "2026-09-30T23:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Academia Champions FC",
+    "beton_competition": "Panama Liga Prom",
+    "beton_event_id": "17866758",
+    "beton_home": "Costa Del Este FC",
+    "candidate_api_fixture_ids": [
+      "1631695",
+      "1611274",
+      "1493716",
+      "1493718",
+      "1493923",
+      "1517357",
+      "1641861",
+      "1643184",
+      "1610848"
+    ],
+    "kickoff": "2026-09-30T23:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "O'Higgins",
+    "beton_competition": "Copa Chile",
+    "beton_event_id": "17872777",
+    "beton_home": "D. Concepción",
+    "candidate_api_fixture_ids": [
+      "1631695",
+      "1611274",
+      "1493716",
+      "1493718",
+      "1493923",
+      "1517357",
+      "1641861",
+      "1643184",
+      "1610848"
+    ],
+    "kickoff": "2026-09-30T23:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Picuiense PB",
+    "beton_competition": "Paraibano, Serie B",
+    "beton_event_id": "17839059",
+    "beton_home": "Auto Esporte",
+    "candidate_api_fixture_ids": [
+      "1631695",
+      "1611274",
+      "1493716",
+      "1493718",
+      "1493923",
+      "1517357",
+      "1641861",
+      "1643184",
+      "1610848",
+      "1490500",
+      "1493719",
+      "1637822"
+    ],
+    "kickoff": "2026-09-30T23:15:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Paderborn",
+    "beton_competition": "Club Friendly Games",
+    "beton_event_id": "17708312",
+    "beton_home": "DC United",
+    "candidate_api_fixture_ids": [
+      "1610848",
+      "1490500",
+      "1493719",
+      "1637822"
+    ],
+    "kickoff": "2026-09-30T23:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Saint Louis City SC",
+    "beton_competition": "Major League Soccer",
+    "beton_event_id": "17864037",
+    "beton_home": "New York Red Bulls",
+    "candidate_api_fixture_ids": [
+      "1610848",
+      "1490500",
+      "1493719",
+      "1637822"
+    ],
+    "kickoff": "2026-09-30T23:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "CD Platense Municipal Zacatecoluca",
+    "beton_competition": "Primera Division",
+    "beton_event_id": "17785954",
+    "beton_home": "Alianza",
+    "candidate_api_fixture_ids": [
+      "1493717",
+      "1640511"
+    ],
+    "kickoff": "2026-10-01T00:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Chichicasteco FC",
+    "beton_competition": "Primera Division",
+    "beton_event_id": "17858932",
+    "beton_home": "Deportivo Gomerano",
+    "candidate_api_fixture_ids": [
+      "1600614",
+      "1549703"
+    ],
+    "kickoff": "2026-10-01T01:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "La Familia FC",
+    "beton_competition": "Panama Liga Prom",
+    "beton_event_id": "17868488",
+    "beton_home": "Atletico Nacional",
+    "candidate_api_fixture_ids": [
+      "1600614",
+      "1549703"
+    ],
+    "kickoff": "2026-10-01T01:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Palestino",
+    "beton_competition": "Club Friendly Games",
+    "beton_event_id": "17879749",
+    "beton_home": "Alianza Lima",
+    "candidate_api_fixture_ids": [
+      "1600614",
+      "1549703"
+    ],
+    "kickoff": "2026-10-01T01:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Mictlan",
+    "beton_competition": "Primera Division",
+    "beton_event_id": "17879766",
+    "beton_home": "Nueva Santa Rosa Cdf",
+    "candidate_api_fixture_ids": [
+      "1600614",
+      "1549703"
+    ],
+    "kickoff": "2026-10-01T01:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "FC Agniputhra",
+    "beton_competition": "India Bangalore League Super Division",
+    "beton_event_id": "17867405",
+    "beton_home": "FC Real Bengaluru",
+    "candidate_api_fixture_ids": [],
+    "kickoff": "2026-10-01T05:30:00+00:00",
+    "reason": "NO_API_TIME_CANDIDATE",
+    "state": "UNMATCHED"
+  },
+  {
+    "beton_away": "Tuv Azarganuud",
+    "beton_competition": "Mongolia Premier League",
+    "beton_event_id": "17788594",
+    "beton_home": "Khaan Khuns - Erchim FC",
+    "candidate_api_fixture_ids": [
+      "1637962",
+      "1640436"
+    ],
+    "kickoff": "2026-10-01T08:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Southern District Football Club",
+    "beton_competition": "Hong Kong League Cup",
+    "beton_event_id": "17788595",
+    "beton_home": "Golik North District",
+    "candidate_api_fixture_ids": [
+      "1637962",
+      "1640436"
+    ],
+    "kickoff": "2026-10-01T08:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "FC Bengaluru United",
+    "beton_competition": "India Bangalore League Super Division",
+    "beton_event_id": "17867404",
+    "beton_home": "HAL SC Bangalore",
+    "candidate_api_fixture_ids": [
+      "1637962",
+      "1640436"
+    ],
+    "kickoff": "2026-10-01T08:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Ryntih",
+    "beton_competition": "India Shillong First Division",
+    "beton_event_id": "17886488",
+    "beton_home": "Pohkseh",
+    "candidate_api_fixture_ids": [
+      "1637962",
+      "1640436"
+    ],
+    "kickoff": "2026-10-01T08:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Terengganu FA U20",
+    "beton_competition": "Malaysia Presidents Cup U20",
+    "beton_event_id": "17867429",
+    "beton_home": "Misc Touchtronics FC U20",
+    "candidate_api_fixture_ids": [],
+    "kickoff": "2026-10-01T08:45:00+00:00",
+    "reason": "NO_API_TIME_CANDIDATE",
+    "state": "UNMATCHED"
+  },
+  {
+    "beton_away": "Slaven Belupo",
+    "beton_competition": "Club Friendly Games",
+    "beton_event_id": "17881811",
+    "beton_home": "Olimpija Ljubljana",
+    "candidate_api_fixture_ids": [],
+    "kickoff": "2026-10-01T10:00:00+00:00",
+    "reason": "NO_API_TIME_CANDIDATE",
+    "state": "UNMATCHED"
+  },
+  {
+    "beton_away": "Ecuador",
+    "beton_competition": "Int. Friendly Games",
+    "beton_event_id": "17448027",
+    "beton_home": "Japan",
+    "candidate_api_fixture_ids": [],
+    "kickoff": "2026-10-01T10:10:00+00:00",
+    "reason": "NO_API_TIME_CANDIDATE",
+    "state": "UNMATCHED"
+  },
+  {
+    "beton_away": "Asc And Center FC",
+    "beton_competition": "India Bangalore League Super Division",
+    "beton_event_id": "17867454",
+    "beton_home": "FC Parikrama",
+    "candidate_api_fixture_ids": [
+      "1642984"
+    ],
+    "kickoff": "2026-10-01T10:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Türkiye U19",
+    "beton_competition": "U19 Friendly Games",
+    "beton_event_id": "17883316",
+    "beton_home": "France U19",
+    "candidate_api_fixture_ids": [
+      "1642984",
+      "1637963",
+      "1642330"
+    ],
+    "kickoff": "2026-10-01T10:45:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Hong Kong FC",
+    "beton_competition": "Hong Kong League Cup",
+    "beton_event_id": "17788592",
+    "beton_home": "Sha Tin",
+    "candidate_api_fixture_ids": [
+      "1642984",
+      "1637963",
+      "1642330"
+    ],
+    "kickoff": "2026-10-01T11:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Shillong Lajong FC Reserves",
+    "beton_competition": "India Shillong Premier League",
+    "beton_event_id": "17867406",
+    "beton_home": "Langsning SC",
+    "candidate_api_fixture_ids": [
+      "1641714",
+      "1641715",
+      "1642895",
+      "1642896"
+    ],
+    "kickoff": "2026-10-01T11:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "WSG Tirol",
+    "beton_competition": "Club Friendly Games",
+    "beton_event_id": "17845424",
+    "beton_home": "Regensburg",
+    "candidate_api_fixture_ids": [
+      "1586584",
+      "1640073",
+      "1642897"
+    ],
+    "kickoff": "2026-10-01T12:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "FC Tzofi Haifa",
+    "beton_competition": "Liga Bet ",
+    "beton_event_id": "17867396",
+    "beton_home": "FC Kababir",
+    "candidate_api_fixture_ids": [
+      "1586584",
+      "1640073",
+      "1642897"
+    ],
+    "kickoff": "2026-10-01T12:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Hapoel Bnei Baan",
+    "beton_competition": "Liga Bet ",
+    "beton_event_id": "17876723",
+    "beton_home": "Maccabi Ihud Bnei Avtin",
+    "candidate_api_fixture_ids": [
+      "1586584",
+      "1640073",
+      "1642897"
+    ],
+    "kickoff": "2026-10-01T12:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Singapore",
+    "beton_competition": "FIFA ASEAN Cup",
+    "beton_event_id": "17759190",
+    "beton_home": "Malaysia",
+    "candidate_api_fixture_ids": [
+      "1594850",
+      "1594851",
+      "1594852",
+      "1594853",
+      "1594854"
+    ],
+    "kickoff": "2026-10-01T12:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Bangladesh",
+    "beton_competition": "FIFA ASEAN Cup",
+    "beton_event_id": "17759194",
+    "beton_home": "Indonesia",
+    "candidate_api_fixture_ids": [
+      "1594850",
+      "1594851",
+      "1594852",
+      "1594853",
+      "1594854"
+    ],
+    "kickoff": "2026-10-01T12:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "El Terasanah",
+    "beton_competition": "2nd Division",
+    "beton_event_id": "17787608",
+    "beton_home": "Pharco FC",
+    "candidate_api_fixture_ids": [
+      "1594850",
+      "1594851",
+      "1594852",
+      "1594853",
+      "1594854"
+    ],
+    "kickoff": "2026-10-01T12:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "FC Masar",
+    "beton_competition": "2nd Division",
+    "beton_event_id": "17823225",
+    "beton_home": "El Mansurah",
+    "candidate_api_fixture_ids": [
+      "1594850",
+      "1594851",
+      "1594852",
+      "1594853",
+      "1594854"
+    ],
+    "kickoff": "2026-10-01T12:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Ascent Academy Women",
+    "beton_competition": "League Women",
+    "beton_event_id": "17884312",
+    "beton_home": "Mighty Wanderers Women",
+    "candidate_api_fixture_ids": [
+      "1594850",
+      "1594851",
+      "1594852",
+      "1594853",
+      "1594854"
+    ],
+    "kickoff": "2026-10-01T12:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Ntopwa FC Women",
+    "beton_competition": "League Women",
+    "beton_event_id": "17884394",
+    "beton_home": "Rumphi Sisters Women",
+    "candidate_api_fixture_ids": [
+      "1594850",
+      "1594851",
+      "1594852",
+      "1594853",
+      "1594854"
+    ],
+    "kickoff": "2026-10-01T12:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "US Palmese 1914",
+    "beton_competition": "Club Friendly Games",
+    "beton_event_id": "17888707",
+    "beton_home": "Juve Stabia",
+    "candidate_api_fixture_ids": [
+      "1636369",
+      "1636370"
+    ],
+    "kickoff": "2026-10-01T13:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Hatta SC",
+    "beton_competition": "League Cup",
+    "beton_event_id": "17823213",
+    "beton_home": "United FC",
+    "candidate_api_fixture_ids": [
+      "1636369",
+      "1636370",
+      "1621895",
+      "1636199"
+    ],
+    "kickoff": "2026-10-01T13:15:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Maccabi Nujeidat Ahmad",
+    "beton_competition": "Liga Alef",
+    "beton_event_id": "17828743",
+    "beton_home": "Hapoel Bnei Jat United",
+    "candidate_api_fixture_ids": [
+      "1636369",
+      "1636370",
+      "1621895",
+      "1636199"
+    ],
+    "kickoff": "2026-10-01T13:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Samail SC",
+    "beton_competition": "Oman Professional League Cup",
+    "beton_event_id": "17839913",
+    "beton_home": "AL Nasr FC",
+    "candidate_api_fixture_ids": [
+      "1636369",
+      "1636370",
+      "1621895",
+      "1636199"
+    ],
+    "kickoff": "2026-10-01T13:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "SM Asyut",
+    "beton_competition": "Egypt Second Division B",
+    "beton_event_id": "17867431",
+    "beton_home": "Sila SC",
+    "candidate_api_fixture_ids": [
+      "1636369",
+      "1636370",
+      "1621895",
+      "1636199"
+    ],
+    "kickoff": "2026-10-01T13:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Italy U19",
+    "beton_competition": "U19 Friendly Games",
+    "beton_event_id": "17883236",
+    "beton_home": "Croatia U19",
+    "candidate_api_fixture_ids": [
+      "1636369",
+      "1636370",
+      "1621895",
+      "1636199"
+    ],
+    "kickoff": "2026-10-01T13:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Lebanon",
+    "beton_competition": "Int. Friendly Games",
+    "beton_event_id": "17805441",
+    "beton_home": "Maldives",
+    "candidate_api_fixture_ids": [
+      "1640512",
+      "1642985",
+      "1642986"
+    ],
+    "kickoff": "2026-10-01T14:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "UMECIT FC (W)",
+    "beton_competition": "Panama Liga de Futbol Femenino",
+    "beton_event_id": "17844797",
+    "beton_home": "CD Plaza Amador (W)",
+    "candidate_api_fixture_ids": [
+      "1640512",
+      "1642985",
+      "1642986"
+    ],
+    "kickoff": "2026-10-01T14:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "KS Rozwoj Katowice",
+    "beton_competition": "IV Liga",
+    "beton_event_id": "17867394",
+    "beton_home": "LKS Przemsza Siewierz",
+    "candidate_api_fixture_ids": [
+      "1640512",
+      "1642985",
+      "1642986"
+    ],
+    "kickoff": "2026-10-01T14:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "TSV Havelse",
+    "beton_competition": "Club Friendly Games",
+    "beton_event_id": "17881235",
+    "beton_home": "VfL Wolfsburg",
+    "candidate_api_fixture_ids": [
+      "1640512",
+      "1642985",
+      "1642986"
+    ],
+    "kickoff": "2026-10-01T14:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Ireland U19",
+    "beton_competition": "U19 Friendly Games",
+    "beton_event_id": "17883258",
+    "beton_home": "Qatar U19",
+    "candidate_api_fixture_ids": [
+      "1640512",
+      "1642985",
+      "1642986"
+    ],
+    "kickoff": "2026-10-01T14:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "United Arab Emirates U19",
+    "beton_competition": "U19 Friendly Games",
+    "beton_event_id": "17884203",
+    "beton_home": "Azerbaijan U19",
+    "candidate_api_fixture_ids": [
+      "1640512",
+      "1642985",
+      "1642986"
+    ],
+    "kickoff": "2026-10-01T14:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Universidad Latina",
+    "beton_competition": "Panama Liga Prom",
+    "beton_event_id": "17884214",
+    "beton_home": "San Francisco FC B",
+    "candidate_api_fixture_ids": [
+      "1640512",
+      "1642985",
+      "1642986"
+    ],
+    "kickoff": "2026-10-01T14:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Fanja",
+    "beton_competition": "Oman Professional League Cup",
+    "beton_event_id": "17839918",
+    "beton_home": "Bahla Club",
+    "candidate_api_fixture_ids": [
+      "1636200",
+      "1636201"
+    ],
+    "kickoff": "2026-10-01T14:25:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Furth",
+    "beton_competition": "Club Friendly Games",
+    "beton_event_id": "17837589",
+    "beton_home": "VfB Stuttgart",
+    "candidate_api_fixture_ids": [
+      "1628900",
+      "1640047",
+      "1636371"
+    ],
+    "kickoff": "2026-10-01T15:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Ironi Beit Shemesh",
+    "beton_competition": "Liga Alef",
+    "beton_event_id": "17851797",
+    "beton_home": "Maccabi Y.",
+    "candidate_api_fixture_ids": [
+      "1628900",
+      "1640047",
+      "1636371"
+    ],
+    "kickoff": "2026-10-01T15:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Lillestrom",
+    "beton_competition": "Norway NM Cupen",
+    "beton_event_id": "17759062",
+    "beton_home": "Baerum",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Hapoel Kfar Saba FC",
+    "beton_competition": "National League",
+    "beton_event_id": "17823217",
+    "beton_home": "MSK Kiryat Yam",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Maccabi Ironi Kiryat Gat",
+    "beton_competition": "National League",
+    "beton_event_id": "17823218",
+    "beton_home": "Bnei Yehuda Tel Aviv FC",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "FC Kafr Qasim",
+    "beton_competition": "National League",
+    "beton_event_id": "17823228",
+    "beton_home": "Hapoel Raanana FC",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Hapoel Kfar Shelem",
+    "beton_competition": "National League",
+    "beton_event_id": "17823231",
+    "beton_home": "Maccabi Bnei Reineh",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Ironi Modiin",
+    "beton_competition": "National League",
+    "beton_event_id": "17823232",
+    "beton_home": "Maccabi Achi Nazareth FC",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Hapoel Azor FC",
+    "beton_competition": "Liga Alef",
+    "beton_event_id": "17828745",
+    "beton_home": "FC Sderot",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Karela United FC",
+    "beton_competition": "Premier League",
+    "beton_event_id": "17840668",
+    "beton_home": "Asante Kotoko",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Sama AL Sarhan",
+    "beton_competition": "Jordan First Division",
+    "beton_event_id": "17841243",
+    "beton_home": "Ittihad AL Ramtha",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "AL Ahli Jordan",
+    "beton_competition": "Jordan First Division",
+    "beton_event_id": "17841244",
+    "beton_home": "Jerash",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Dar AL Dawa",
+    "beton_competition": "Jordan First Division",
+    "beton_event_id": "17841245",
+    "beton_home": "Al-Yarmouk",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Beitar Tel Aviv Bat Yam FC",
+    "beton_competition": "Liga Bet ",
+    "beton_event_id": "17866216",
+    "beton_home": "Beitar Kfar Saba Shlomi",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Kumu",
+    "beton_competition": "Kolmonen",
+    "beton_event_id": "17867445",
+    "beton_home": "LAUTP II",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Maccabi Ironi Kfar Yona FC",
+    "beton_competition": "Liga Bet ",
+    "beton_event_id": "17877750",
+    "beton_home": "FC Givat Olga",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Brazil U20",
+    "beton_competition": "U20 Friendly Games",
+    "beton_event_id": "17884163",
+    "beton_home": "USA U20",
+    "candidate_api_fixture_ids": [
+      "1636371",
+      "1621622",
+      "1350186",
+      "1528916",
+      "1545851",
+      "1555163",
+      "1555164",
+      "1555165",
+      "1555166",
+      "1555167",
+      "1555168",
+      "1555169",
+      "1555170",
+      "1568189",
+      "1637885",
+      "1638129",
+      "1638130",
+      "1642987",
+      "1642988"
+    ],
+    "kickoff": "2026-10-01T16:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Hapoel Urbani Karmiel",
+    "beton_competition": "Liga Alef",
+    "beton_event_id": "17803763",
+    "beton_home": "Hapoel Umm AL Fahm",
+    "candidate_api_fixture_ids": [
+      "1621349",
+      "1350185",
+      "1621623",
+      "1638293",
+      "1638315"
+    ],
+    "kickoff": "2026-10-01T16:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Tzeirey Um El Fahem",
+    "beton_competition": "Liga Alef",
+    "beton_event_id": "17828528",
+    "beton_home": "Hapoel Tirat HaCarmel",
+    "candidate_api_fixture_ids": [
+      "1621349",
+      "1350185",
+      "1621623",
+      "1638293",
+      "1638315"
+    ],
+    "kickoff": "2026-10-01T16:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Hapoel Marmorek FC",
+    "beton_competition": "Liga Alef",
+    "beton_event_id": "17841645",
+    "beton_home": "FC Kfar Saba",
+    "candidate_api_fixture_ids": [
+      "1621349",
+      "1350185",
+      "1621623",
+      "1638293",
+      "1638315"
+    ],
+    "kickoff": "2026-10-01T16:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Inter Milan (W)",
+    "beton_competition": " UEFA Womens Champions League ",
+    "beton_event_id": "17788591",
+    "beton_home": "Austria Wien/ USC Landhaus (W)",
+    "candidate_api_fixture_ids": [
+      "1621349",
+      "1350185",
+      "1621623",
+      "1638293",
+      "1638315",
+      "1350184",
+      "1642898"
+    ],
+    "kickoff": "2026-10-01T16:45:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Servette Chenois (W)",
+    "beton_competition": " UEFA Womens Champions League ",
+    "beton_event_id": "17842054",
+    "beton_home": "HB Koege (W)",
+    "candidate_api_fixture_ids": [
+      "1621349",
+      "1350185",
+      "1621623",
+      "1638293",
+      "1638315",
+      "1350184",
+      "1642898"
+    ],
+    "kickoff": "2026-10-01T16:45:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Hapoel Hod Hasharon",
+    "beton_competition": "Liga Bet ",
+    "beton_event_id": "17851798",
+    "beton_home": "Ironi Beit Dagan",
+    "candidate_api_fixture_ids": [
+      "1638293",
+      "1638315",
+      "1350184",
+      "1642898",
+      "1619348",
+      "1639146",
+      "1639147"
+    ],
+    "kickoff": "2026-10-01T17:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Club Lujan Reserve",
+    "beton_competition": "Argentina Primera C Metropolitana Reserves",
+    "beton_event_id": "17858935",
+    "beton_home": "Argentino de Rosario Reserve",
+    "candidate_api_fixture_ids": [
+      "1638293",
+      "1638315",
+      "1350184",
+      "1642898",
+      "1619348",
+      "1639146",
+      "1639147"
+    ],
+    "kickoff": "2026-10-01T17:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Swieqi United",
+    "beton_competition": "First Division, Women",
+    "beton_event_id": "17876717",
+    "beton_home": "Mgarr United Women",
+    "candidate_api_fixture_ids": [
+      "1638293",
+      "1638315",
+      "1350184",
+      "1642898",
+      "1619348",
+      "1639146",
+      "1639147"
+    ],
+    "kickoff": "2026-10-01T17:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Maccabi Beer Sheva",
+    "beton_competition": "Liga Bet ",
+    "beton_event_id": "17876647",
+    "beton_home": "Ihud Tzeirey Abu Gosh",
+    "candidate_api_fixture_ids": [
+      "1350184",
+      "1642898",
+      "1619348",
+      "1639146",
+      "1639147",
+      "1641151"
+    ],
+    "kickoff": "2026-10-01T17:15:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "SC Zwettl",
+    "beton_competition": "Austrian Landesliga",
+    "beton_event_id": "17788589",
+    "beton_home": "SKN St Polten Juniors",
+    "candidate_api_fixture_ids": [
+      "1619348",
+      "1639146",
+      "1639147",
+      "1641151"
+    ],
+    "kickoff": "2026-10-01T17:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "MS Bnei Jaffo Ortodoxim",
+    "beton_competition": "Liga Bet ",
+    "beton_event_id": "17851799",
+    "beton_home": "AS Holon Mor",
+    "candidate_api_fixture_ids": [
+      "1619348",
+      "1639146",
+      "1639147",
+      "1641151"
+    ],
+    "kickoff": "2026-10-01T17:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Gimnasia de Mendoza Reserve",
+    "beton_competition": "Campeonato de Reserva de Primera Division",
+    "beton_event_id": "17842277",
+    "beton_home": "Barracas Central (Res.)",
+    "candidate_api_fixture_ids": [
+      "1605272",
+      "1605273",
+      "1605274",
+      "1605275",
+      "1605276",
+      "1610852",
+      "1612057",
+      "1612059",
+      "1612061",
+      "1612069",
+      "1612072",
+      "1642899",
+      "1350181"
+    ],
+    "kickoff": "2026-10-01T18:00:00+00:00",
+    "reason": "RESERVE_LABEL_MISMATCH",
+    "state": "STRUCTURAL_MISMATCH"
+  },
+  {
+    "beton_away": "AD Isidro Metapan U20",
+    "beton_competition": "El Salvador Primera Division Reserves",
+    "beton_event_id": "17889277",
+    "beton_home": "CD Fas U20",
+    "candidate_api_fixture_ids": [
+      "1605272",
+      "1605273",
+      "1605274",
+      "1605275",
+      "1605276",
+      "1610852",
+      "1612057",
+      "1612059",
+      "1612061",
+      "1612069",
+      "1612072",
+      "1642899",
+      "1350181"
+    ],
+    "kickoff": "2026-10-01T18:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Paulo Jacinto AL",
+    "beton_competition": "U20 Copa Alagoas",
+    "beton_event_id": "17891310",
+    "beton_home": "Murici FC AL",
+    "candidate_api_fixture_ids": [
+      "1605272",
+      "1605273",
+      "1605274",
+      "1605275",
+      "1605276",
+      "1610852",
+      "1612057",
+      "1612059",
+      "1612061",
+      "1612069",
+      "1612072",
+      "1642899",
+      "1350181"
+    ],
+    "kickoff": "2026-10-01T18:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Follo U19",
+    "beton_competition": "U19 Nasjonal",
+    "beton_event_id": "17875818",
+    "beton_home": "Nordstrand U19",
+    "candidate_api_fixture_ids": [
+      "1605272",
+      "1605273",
+      "1605274",
+      "1605275",
+      "1605276",
+      "1610852",
+      "1612057",
+      "1612059",
+      "1612061",
+      "1612069",
+      "1612072",
+      "1642899",
+      "1350181"
+    ],
+    "kickoff": "2026-10-01T18:15:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Haslum IL U19",
+    "beton_competition": "U19 Nasjonal",
+    "beton_event_id": "17875819",
+    "beton_home": "Ullensaker U19",
+    "candidate_api_fixture_ids": [
+      "1605272",
+      "1605273",
+      "1605274",
+      "1605275",
+      "1605276",
+      "1610852",
+      "1612057",
+      "1612059",
+      "1612061",
+      "1612069",
+      "1612072",
+      "1642899",
+      "1350181"
+    ],
+    "kickoff": "2026-10-01T18:15:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Klofta U19",
+    "beton_competition": "U19 Nasjonal",
+    "beton_event_id": "17885447",
+    "beton_home": "Sarpsborg FK",
+    "candidate_api_fixture_ids": [
+      "1605272",
+      "1605273",
+      "1605274",
+      "1605275",
+      "1605276",
+      "1610852",
+      "1612057",
+      "1612059",
+      "1612061",
+      "1612069",
+      "1612072",
+      "1642899",
+      "1350181"
+    ],
+    "kickoff": "2026-10-01T18:15:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Grorud U19",
+    "beton_competition": "U19 Nasjonal",
+    "beton_event_id": "17885448",
+    "beton_home": "Gjellerasen U19",
+    "candidate_api_fixture_ids": [
+      "1605272",
+      "1605273",
+      "1605274",
+      "1605275",
+      "1605276",
+      "1610852",
+      "1612057",
+      "1612059",
+      "1612061",
+      "1612069",
+      "1612072",
+      "1642899",
+      "1350181"
+    ],
+    "kickoff": "2026-10-01T18:15:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Skeid U19",
+    "beton_competition": "U19 Nasjonal",
+    "beton_event_id": "17875820",
+    "beton_home": "Skedsmo U19",
+    "candidate_api_fixture_ids": [
+      "1350181",
+      "1350187",
+      "1528917",
+      "1528918",
+      "1528919",
+      "1528920",
+      "1528921",
+      "1528922",
+      "1545607",
+      "1574751"
+    ],
+    "kickoff": "2026-10-01T18:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "CD Luis Angel Firpo U20",
+    "beton_competition": "El Salvador Primera Division Reserves",
+    "beton_event_id": "17889278",
+    "beton_home": "CD Fuerte San Francisco U20",
+    "candidate_api_fixture_ids": [
+      "1350181",
+      "1350187",
+      "1528917",
+      "1528918",
+      "1528919",
+      "1528920",
+      "1528921",
+      "1528922",
+      "1545607",
+      "1574751"
+    ],
+    "kickoff": "2026-10-01T18:30:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Austria",
+    "beton_competition": "UEFA Nations League",
+    "beton_event_id": "17671772",
+    "beton_home": "Ireland",
+    "candidate_api_fixture_ids": [
+      "1350187",
+      "1528917",
+      "1528918",
+      "1528919",
+      "1528920",
+      "1528921",
+      "1528922",
+      "1545607",
+      "1574751",
+      "1601401",
+      "1638321",
+      "1638330",
+      "1639967"
+    ],
+    "kickoff": "2026-10-01T18:45:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Argentinos Juniors (Res.)",
+    "beton_competition": "Campeonato de Reserva de Primera Division",
+    "beton_event_id": "17843065",
+    "beton_home": "Velez Sarsfield (Res.)",
+    "candidate_api_fixture_ids": [
+      "1350187",
+      "1528917",
+      "1528918",
+      "1528919",
+      "1528920",
+      "1528921",
+      "1528922",
+      "1545607",
+      "1574751",
+      "1601401",
+      "1638321",
+      "1638330",
+      "1639967"
+    ],
+    "kickoff": "2026-10-01T18:45:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Oud-Heuverlee Leuven (W)",
+    "beton_competition": " UEFA Womens Champions League ",
+    "beton_event_id": "17817880",
+    "beton_home": "Paris Saint Germain (W)",
+    "candidate_api_fixture_ids": [
+      "1350187",
+      "1528917",
+      "1528918",
+      "1528919",
+      "1528920",
+      "1528921",
+      "1528922",
+      "1545607",
+      "1574751",
+      "1601401",
+      "1638321",
+      "1638330",
+      "1639967"
+    ],
+    "kickoff": "2026-10-01T19:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Municipal Santa Ana",
+    "beton_competition": "Liga de Ascenso",
+    "beton_event_id": "17843597",
+    "beton_home": "AD Cariari Pococi",
+    "candidate_api_fixture_ids": [
+      "1350187",
+      "1528917",
+      "1528918",
+      "1528919",
+      "1528920",
+      "1528921",
+      "1528922",
+      "1545607",
+      "1574751",
+      "1601401",
+      "1638321",
+      "1638330",
+      "1639967"
+    ],
+    "kickoff": "2026-10-01T19:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Tarma",
+    "beton_competition": "Copa de la Liga",
+    "beton_event_id": "17838657",
+    "beton_home": "Sporting Cristal",
+    "candidate_api_fixture_ids": [
+      "1612070",
+      "1635842",
+      "1639968"
+    ],
+    "kickoff": "2026-10-01T20:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  },
+  {
+    "beton_away": "Keflavik/Reynir/Hafnir U19",
+    "beton_competition": "Iceland U19 League",
+    "beton_event_id": "17868464",
+    "beton_home": "FH",
+    "candidate_api_fixture_ids": [
+      "1612070",
+      "1635842",
+      "1639968"
+    ],
+    "kickoff": "2026-10-01T20:00:00+00:00",
+    "reason": "TEAM_OR_COMPETITION_ALIAS_REQUIRED",
+    "state": "REVIEW"
+  }
+]

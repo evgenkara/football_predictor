@@ -1,0 +1,202 @@
+{
+  "capture": {
+    "absolute_gap": 1,
+    "event_gain": 31,
+    "percentage_gap": 0.63,
+    "schema_version": "odds_beton_primary_v1",
+    "snapshot_events": 158,
+    "snapshots": [
+      {
+        "captured_at": "2026-09-30T11:00:05.251686+00:00",
+        "events": 127,
+        "funnel": {
+          "captured_events": 127,
+          "markets": 544,
+          "selections_odds": 1335,
+          "unique_competitions": 52,
+          "unique_competitors": 254
+        },
+        "markets": 544,
+        "odds": 1335,
+        "sha256": "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d"
+      },
+      {
+        "captured_at": "2026-09-30T18:44:56.646722+00:00",
+        "events": 158,
+        "funnel": {
+          "captured_events": 158,
+          "markets": 655,
+          "selections_odds": 1614,
+          "unique_competitions": 67,
+          "unique_competitors": 316
+        },
+        "markets": 655,
+        "odds": 1614,
+        "sha256": "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e"
+      }
+    ],
+    "target_local_date": "2026-10-01",
+    "timezone": "Europe/Kyiv",
+    "website_count_source": "MANUALLY_SUPPLIED",
+    "website_observed_events": 159
+  },
+  "decision": "READY_WITH_LIMITATIONS",
+  "external_requests": 0,
+  "future_markets": {
+    "cards": {
+      "available_in_reference_coupon": false,
+      "historical_feasibility": "NOT_ESTABLISHED",
+      "provider_market_ids": []
+    },
+    "corners": {
+      "available_in_reference_coupon": false,
+      "historical_feasibility": "NOT_ESTABLISHED",
+      "provider_market_ids": []
+    }
+  },
+  "identity_baseline": {
+    "ambiguous": 0,
+    "safe": 37,
+    "unmatched": 121
+  },
+  "identity_improved": {
+    "beton_captured_events": 158,
+    "beton_events_with_both_teams_resolved": 57,
+    "beton_events_with_competition_resolved": 91,
+    "beton_events_with_time_candidate": 154,
+    "loss_reasons": {
+      "BASELINE:UNIQUE_EXACT_NAMES": 32,
+      "BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES": 5,
+      "NO_API_TIME_CANDIDATE": 4,
+      "RESERVE_LABEL_MISMATCH": 1,
+      "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')": 5,
+      "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')": 8,
+      "SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')": 5,
+      "SAFE_RULE:DIACRITIC_ONLY;side_rules=('DIACRITIC_ONLY', 'CLUB_DESIGNATOR_VARIANT')": 1,
+      "SAFE_RULE:DIACRITIC_ONLY;side_rules=('DIACRITIC_ONLY', 'EXACT_NAME')": 1,
+      "TEAM_OR_COMPETITION_ALIAS_REQUIRED": 96
+    },
+    "resolution_states": {
+      "AMBIGUOUS": 0,
+      "REVIEW": 96,
+      "SAFE": 57,
+      "STRUCTURAL_MISMATCH": 1,
+      "UNMATCHED": 4
+    },
+    "schema_version": "odds_beton_primary_v1",
+    "total_api_football_target_fixtures": 127
+  },
+  "market_coverage": {
+    "among_safe": {
+      "1X2": {
+        "complete": 56,
+        "percentage": 98.25,
+        "safe_matches": 57
+      },
+      "ASIAN_HANDICAP": {
+        "complete": 0,
+        "percentage": 0.0,
+        "safe_matches": 57
+      },
+      "BTTS": {
+        "complete": 46,
+        "percentage": 80.7,
+        "safe_matches": 57
+      },
+      "DOUBLE_CHANCE": {
+        "complete": 54,
+        "percentage": 94.74,
+        "safe_matches": 57
+      },
+      "OU1.5": {
+        "complete": 4,
+        "percentage": 7.02,
+        "safe_matches": 57
+      },
+      "OU2.5": {
+        "complete": 35,
+        "percentage": 61.4,
+        "safe_matches": 57
+      },
+      "OU3.5": {
+        "complete": 15,
+        "percentage": 26.32,
+        "safe_matches": 57
+      }
+    },
+    "schema_version": "odds_beton_primary_v1"
+  },
+  "model_behavior_changed": false,
+  "registries": {
+    "competition": {
+      "CONFLICT": 0,
+      "PROPOSED": 31,
+      "REJECTED": 0,
+      "VERIFIED": 11
+    },
+    "event": {
+      "CONFLICT": 0,
+      "PROPOSED": 50,
+      "REJECTED": 0,
+      "VERIFIED": 49
+    },
+    "team": {
+      "CONFLICT": 0,
+      "PROPOSED": 198,
+      "REJECTED": 0,
+      "VERIFIED": 0
+    }
+  },
+  "reverse_api_fixture_funnel": {
+    "BETON_EVENT_PRESENT_BUT_UNRESOLVED": 34,
+    "MATCHED_TO_BETON": 57,
+    "STRUCTURAL_MISMATCH": 1,
+    "UNRESOLVED_PRESENCE": 35
+  },
+  "reverse_beton_funnel": {
+    "captured": 158,
+    "football_events_in_target_date": 158,
+    "no_api_time_candidate": 4,
+    "note": "BETON-only events are universe differences unless identity evidence proves otherwise",
+    "safe_api_fixture": 57,
+    "with_api_time_candidate": 154
+  },
+  "safe_gain": 20,
+  "scheduling": {
+    "deployed": false,
+    "prepared": true
+  },
+  "schema_version": "odds_beton_primary_v1",
+  "scientific_cutoff_coverage": {
+    "CLOSE": {
+      "fixtures": 57,
+      "percentage": 100.0,
+      "safe_fixtures": 57
+    },
+    "T1": {
+      "fixtures": 57,
+      "percentage": 100.0,
+      "safe_fixtures": 57
+    },
+    "T12": {
+      "fixtures": 48,
+      "percentage": 84.21,
+      "safe_fixtures": 57
+    },
+    "T24": {
+      "fixtures": 34,
+      "percentage": 59.65,
+      "safe_fixtures": 57
+    },
+    "T3": {
+      "fixtures": 56,
+      "percentage": 98.25,
+      "safe_fixtures": 57
+    },
+    "T6": {
+      "fixtures": 55,
+      "percentage": 96.49,
+      "safe_fixtures": 57
+    }
+  }
+}
