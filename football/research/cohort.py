@@ -29,8 +29,17 @@ def dt(value):
 
 
 def digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
-                                     allow_nan=False).encode()).hexdigest()
+    # Same canonical JSON bytes as json.dumps(...).encode(), but streamed
+    # directly into SHA256 instead of materializing one huge string + bytes.
+    sha = hashlib.sha256()
+    encoder = json.JSONEncoder(
+        sort_keys=True,
+        separators=(',', ':'),
+        allow_nan=False,
+    )
+    for chunk in encoder.iterencode(value):
+        sha.update(chunk.encode())
+    return sha.hexdigest()
 
 
 def horizon(hours):
@@ -126,15 +135,16 @@ def provenance(snapshot, match, fixture_id, state):
 def classify(candidate, as_of, duplicate=False):
     match, snapshots, state = candidate['match'], candidate['snapshots'], candidate['state']
     mappings = candidate['fixture_ids']
+    snapshot_count = candidate.get('snapshot_count', len(snapshots))
     fixture_id = mappings[0] if len(mappings) == 1 else ''
     reasons = []
-    if duplicate or len(snapshots) > 1:
+    if duplicate or snapshot_count > 1:
         reasons.append('EXCLUDE_DUPLICATE_IDENTITY')
     if not fixture_id:
         reasons.append('EXCLUDE_FIXTURE_IDENTITY_CONFLICT')
     if state and state['quarantined_at']:
         reasons.append('EXCLUDE_PROVENANCE_QUARANTINE')
-    snapshot = snapshots[0] if len(snapshots) == 1 else None
+    snapshot = snapshots[0] if snapshot_count == 1 and len(snapshots) == 1 else None
     markets, rejects, hours = [], [], None
     if snapshot:
         try:
@@ -313,6 +323,11 @@ def build(source, decision_after=None, decision_before=None, era=None):
     candidates = source['candidates']
     mids = Counter(c['match']['id'] for c in candidates)
     fids = Counter(fid for c in candidates for fid in c['fixture_ids'])
+    # Compute integrity hash while the immutable source is still complete.
+    # digest() is streaming, so this no longer allocates another source-sized
+    # JSON string in memory.
+    source_sha256 = digest(source)
+
     rows = {}
     for c in sorted(candidates,key=lambda c:c['match']['id']):
         mid = c['match']['id']
@@ -321,9 +336,16 @@ def build(source, decision_after=None, decision_before=None, era=None):
         if mid in rows and rows[mid] != row:
             raise ValueError('conflicting duplicate source candidate')
         rows[mid] = row
+
+        # classify() has already consumed and hashed the complete candidate.
+        # Release the two dominant JSON payloads before building subsequent
+        # research structures.
+        c['snapshots'].clear()
+        c['match']['raw_data'] = None
+
     rows = filter_decisions(list(rows.values()), decision_after, decision_before, era)
     manifest = dict(cohort_version=POLICY_VERSION, as_of=source['as_of'], start=source['start'],
-                    provider='api_football', capture_window_hours=[6,30], source_sha256=digest(source),
+                    provider='api_football', capture_window_hours=[6,30], source_sha256=source_sha256,
                     decision_filters=dict(after=str(decision_after) if decision_after else None,
                                           before=str(decision_before) if decision_before else None, era=era),
                     rows_sha256=digest(rows), source_candidate_records=len(candidates), **summarize(rows))
