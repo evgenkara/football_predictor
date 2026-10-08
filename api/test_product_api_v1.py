@@ -247,6 +247,34 @@ class ProductApiV1Tests(TestCase):
         self.assertIn(inside_early_utc.pk, match_ids)
         self.assertNotIn(outside_at_next_midnight.pk, match_ids)
 
+    def test_home_timezone_handles_dst_fall_back_day(self):
+        requested_date = date(2026, 11, 1)
+        late_local_match = Match.objects.create(
+            home_team=self.home_team,
+            away_team=self.away_team,
+            tournament=self.tournament,
+            season=self.season,
+            start_timestamp=datetime(
+                2026, 11, 2, 7, 30, tzinfo=ZoneInfo("UTC")
+            ),
+            status="scheduled",
+        )
+
+        response = self.client.get(
+            reverse("api_v1:home"),
+            {
+                "date": requested_date.isoformat(),
+                "timezone": "America/Los_Angeles",
+            },
+        )
+
+        match_ids = [
+            match["id"]
+            for league in response.json()["leagues"]
+            for match in league["matches"]
+        ]
+        self.assertIn(late_local_match.pk, match_ids)
+
     def test_invalid_dates_return_json_400(self):
         for endpoint in ("api_v1:home", "api_v1:picks"):
             for invalid_date in ("21-09-2026", "20260921"):

@@ -54,13 +54,13 @@
                 <h2 id="competitions-title">{% translate "Турниры" %}</h2>
             </div>
             <nav class="p2-competition-list" data-tournament-list aria-label="{% translate 'Фильтр турниров' %}">
-                <a href="?date={{ selected_date|date:'Y-m-d' }}" class="p2-competition-row{% if not selected_tournament %} is-active{% endif %}" {% if not selected_tournament %}aria-current="page"{% endif %}>
+                <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}" class="p2-competition-row{% if not selected_tournament %} is-active{% endif %}" {% if not selected_tournament %}aria-current="page"{% endif %}>
                     <span class="p2-competition-glyph" aria-hidden="true">◎</span>
                     <span>{% translate "Все матчи" %}</span>
                     <b>{{ counts.all }}</b>
                 </a>
                 {% for tournament in tournaments %}
-                    <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;tournament={{ tournament.id }}" class="p2-competition-row{% if selected_tournament == tournament.id|stringformat:'s' %} is-active{% endif %}" data-tournament-row data-tournament-id="{{ tournament.id }}" {% if selected_tournament == tournament.id|stringformat:'s' %}aria-current="page"{% endif %}>
+                    <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}&amp;tournament={{ tournament.id }}" class="p2-competition-row{% if selected_tournament == tournament.id|stringformat:'s' %} is-active{% endif %}" data-tournament-row data-tournament-id="{{ tournament.id }}" {% if selected_tournament == tournament.id|stringformat:'s' %}aria-current="page"{% endif %}>
                         <span class="p2-competition-logo" aria-hidden="true">
                             {% if tournament.web_logo_url %}
                                 <img src="{{ tournament.web_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ tournament.web_display_name|slice:":1" }}</span>
@@ -93,17 +93,17 @@
             <details class="p2-mobile-filter">
                 <summary><span aria-hidden="true">◎</span><span>{% if selected_tournament_obj %}{{ selected_tournament_obj.web_display_name }}{% else %}{% translate "Все турниры" %}{% endif %}</span><b>{{ counts.all }}</b></summary>
                 <div>
-                    <a href="?date={{ selected_date|date:'Y-m-d' }}">{% translate "Все турниры" %}</a>
+                    <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}">{% translate "Все турниры" %}</a>
                     {% for tournament in tournaments %}
-                        <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;tournament={{ tournament.id }}" data-tournament-row data-tournament-id="{{ tournament.id }}">{{ tournament.web_display_title }} <small>{{ tournament.web_match_count }}</small></a>
+                        <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}&amp;tournament={{ tournament.id }}" data-tournament-row data-tournament-id="{{ tournament.id }}">{{ tournament.web_display_title }} <small>{{ tournament.web_match_count }}</small></a>
                     {% endfor %}
                 </div>
             </details>
 
             <nav class="p2-date-strip" aria-label="{% translate 'Выбор даты' %}">
                 {% for item in navigation_dates %}
-                    <a href="?date={{ item.date|date:'Y-m-d' }}{% if selected_tournament %}&amp;tournament={{ selected_tournament }}{% endif %}" class="p2-date-item{% if item.is_selected %} is-active{% endif %}" {% if item.is_selected %}aria-current="date"{% endif %}>
-                        <span>{{ item.label }}</span><b>{{ item.date|date:"d" }}</b><small>{{ item.date|date:"M" }}</small>
+                    <a href="?date={{ item.date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}{% if selected_tournament %}&amp;tournament={{ selected_tournament }}{% endif %}" class="p2-date-item{% if item.is_today %} is-today{% endif %}{% if item.is_selected %} is-active{% endif %}" {% if item.is_selected %}aria-current="date"{% endif %}>
+                        <span class="p2-date-weekday">{{ item.label }}</span><span class="p2-date-value"><b>{{ item.date|date:"d" }}</b><small>{{ item.date|date:"M" }}</small></span>{% if item.today_label %}<em>{{ item.today_label }}</em>{% endif %}
                     </a>
                 {% endfor %}
             </nav>
@@ -189,7 +189,7 @@
                     <section class="p2-empty">
                         <span aria-hidden="true">○</span><h2>{% translate "Матчей на эту дату пока нет" %}</h2>
                         <p>{% translate "Выберите соседний день — расписание и прогнозы появятся здесь." %}</p>
-                        {% if not is_today %}<a href="?date={{ today|date:'Y-m-d' }}">{% translate "Вернуться к сегодняшним матчам" %}</a>{% endif %}
+                        {% if not is_today %}<a href="?date={{ today|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}">{% translate "Вернуться к сегодняшним матчам" %}</a>{% endif %}
                     </section>
                 {% endfor %}
             </div>

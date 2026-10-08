@@ -207,6 +207,34 @@ class ProductSyncContextTests(TestCase):
         )
         self.assertNotIn(self.history_match.pk, match_ids)
 
+    def test_45_day_product_window_includes_distant_canonical_fixture(self):
+        distant = self.make_match(
+            self.home,
+            self.away,
+            days=44,
+            status="scheduled",
+        )
+
+        short_payload = build_product_payload(
+            now=self.now,
+            past_days=3,
+            future_days=14,
+        )
+        release_payload = build_product_payload(
+            now=self.now,
+            past_days=3,
+            future_days=45,
+        )
+
+        self.assertNotIn(
+            distant.pk,
+            self.section_ids(short_payload, "football.Match"),
+        )
+        self.assertIn(
+            distant.pk,
+            self.section_ids(release_payload, "football.Match"),
+        )
+
     def test_fast_raw_and_predictions_remain_bounded(self):
         payload = self.build_fast()
         raw_match_ids = {

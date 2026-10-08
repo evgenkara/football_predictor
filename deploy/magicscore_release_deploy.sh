@@ -346,6 +346,7 @@ sed -n '1,30p' \
 
 REQUIRED_FILES=(
     "manage.py"
+    "requirements.txt"
     "config/settings.py"
     "config/wsgi.py"
     "web/urls.py"
@@ -353,6 +354,17 @@ REQUIRED_FILES=(
     "web/templates/web/base.html"
     "web/static/web/analytics-consent.js"
     "web/static/web/product-analytics.js"
+    "web/static_version.py"
+    "web/services/media.py"
+    "web/services/logo_registry.py"
+    "web/services/logo_audit.py"
+    "web/management/__init__.py"
+    "web/management/commands/__init__.py"
+    "web/management/commands/audit_team_logos.py"
+    "web/data/team_logo_registry.json"
+    "web/data/unavailable_team_logos.json"
+    "web/static/web/team-logos/26451.png"
+    "web/static/web/team-logos/ATTRIBUTION.md"
     "api/urls.py"
 )
 

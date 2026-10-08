@@ -41,7 +41,10 @@ FINISHED_STATUSES = {
 
 
 STATUS_MAP = {
-    "TBD": "scheduled",
+    # A provider TBD fixture can carry a provisional timestamp, but it is not
+    # a confirmed scheduled kickoff.  Keep that distinction all the way to
+    # public product surfaces.
+    "TBD": "tbd",
     "NS": "scheduled",
 
     "1H": "live",

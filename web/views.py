@@ -2,6 +2,7 @@ import os
 from collections import OrderedDict
 from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, render
@@ -189,9 +190,8 @@ def _make_official_pick_preview(snapshot):
     )
 
 
-def _day_bounds(day):
-    tz = timezone.get_current_timezone()
-
+def _day_bounds(day, tz=None):
+    tz = tz or timezone.get_current_timezone()
     start = timezone.make_aware(
         datetime.combine(day, time.min),
         tz,
@@ -208,16 +208,33 @@ def _day_bounds(day):
     return start, end
 
 
-def _requested_date(request):
+def _requested_timezone(request):
+    value = (
+        request.GET.get("timezone")
+        or request.COOKIES.get("magicscore_timezone")
+    )
+
+    if not value:
+        tz = timezone.get_current_timezone()
+        return tz, str(tz)
+
+    try:
+        return ZoneInfo(value), value
+    except (TypeError, ValueError, ZoneInfoNotFoundError):
+        tz = timezone.get_current_timezone()
+        return tz, str(tz)
+
+
+def _requested_date(request, tz=None):
     value = request.GET.get("date")
 
     if not value:
-        return timezone.localdate()
+        return timezone.localdate(timezone=tz)
 
     try:
         return date.fromisoformat(value)
     except ValueError:
-        return timezone.localdate()
+        return timezone.localdate(timezone=tz)
 
 
 def _match_state(match):
@@ -252,6 +269,11 @@ def _attach_media(matches, tournaments):
     team_ids = set()
 
     for match in matches:
+        tournament_raw_id = (
+            (match.tournament.raw_data or {})
+            .get("api_football", {})
+            .get("id")
+        )
         team_ids.add(match.home_team_id)
         team_ids.add(match.away_team_id)
 
@@ -283,33 +305,34 @@ def _attach_media(matches, tournaments):
 
     for match in matches:
         match.home_logo_url = team_logo_url(
-            team_provider_ids.get(
-                match.home_team_id
-            ),
+            team_provider_ids.get(match.home_team_id)
+            or (match.home_team.raw_data or {}).get("api_football", {}).get("id"),
             team_id=match.home_team_id,
             raw_logo_url=(
                 (match.home_team.raw_data or {})
                 .get("api_football", {})
                 .get("logo")
             ),
+            country_code=match.home_team.country_code,
+            is_national=(match.home_team.raw_data or {}).get("api_football", {}).get("national") is True,
         )
 
         match.away_logo_url = team_logo_url(
-            team_provider_ids.get(
-                match.away_team_id
-            ),
+            team_provider_ids.get(match.away_team_id)
+            or (match.away_team.raw_data or {}).get("api_football", {}).get("id"),
             team_id=match.away_team_id,
             raw_logo_url=(
                 (match.away_team.raw_data or {})
                 .get("api_football", {})
                 .get("logo")
             ),
+            country_code=match.away_team.country_code,
+            is_national=(match.away_team.raw_data or {}).get("api_football", {}).get("national") is True,
         )
 
         match.tournament_logo_url = tournament_logo_url(
-            tournament_provider_ids.get(
-                match.tournament_id
-            )
+            tournament_provider_ids.get(match.tournament_id)
+            or tournament_raw_id
         )
 
         match.tournament_flag_url = country_flag_url(
@@ -319,7 +342,7 @@ def _attach_media(matches, tournaments):
     for tournament_id, tournament in tournaments.items():
         api_football_id = tournament_provider_ids.get(
             tournament_id
-        )
+        ) or (tournament.raw_data or {}).get("api_football", {}).get("id")
 
         tournament.web_logo_url = tournament_logo_url(
             api_football_id
@@ -355,8 +378,9 @@ def _attach_media(matches, tournaments):
 
 
 def home(request):
-    selected_date = _requested_date(request)
-    start, end = _day_bounds(selected_date)
+    requested_timezone, timezone_name = _requested_timezone(request)
+    selected_date = _requested_date(request, requested_timezone)
+    start, end = _day_bounds(selected_date, requested_timezone)
 
     selected_tournament = request.GET.get(
         "tournament",
@@ -689,7 +713,7 @@ def home(request):
         ),
     }
 
-    today = timezone.localdate()
+    today = timezone.localdate(timezone=requested_timezone)
 
     language = (
         get_language()
@@ -733,17 +757,11 @@ def home(request):
 
     navigation_dates = []
 
-    for navigation_date in (
-        selected_date - timedelta(days=1),
-        selected_date,
-        selected_date + timedelta(days=1),
-    ):
-        if navigation_date == today:
-            label = _("Сегодня")
-        else:
-            label = weekdays[
-                navigation_date.weekday()
-            ]
+    for offset in range(-3, 4):
+        navigation_date = today + timedelta(days=offset)
+        label = weekdays[
+            navigation_date.weekday()
+        ]
 
         navigation_dates.append(
             {
@@ -753,47 +771,58 @@ def home(request):
                     navigation_date
                     == selected_date
                 ),
+                "is_today": (
+                    navigation_date
+                    == today
+                ),
+                "today_label": (
+                    _("Сегодня")
+                    if navigation_date == today
+                    else ""
+                ),
             }
         )
 
-    return render(
-        request,
-        "web/home.html",
-        {
-            "matches": matches,
-            "match_groups": match_groups,
-            "top_matches": top_matches,
-            "official_matches": official_matches,
-            "default_favorite_league_ids": (
-                default_favorite_league_ids
-            ),
-            "tournaments": list(
-                tournaments.values()
-            ),
-            "selected_tournament": (
-                selected_tournament
-            ),
-            "selected_tournament_obj": (
-                selected_tournament_obj
-            ),
-            "selected_date": selected_date,
-            "today": today,
-            "previous_date": (
-                selected_date
-                - timedelta(days=1)
-            ),
-            "next_date": (
-                selected_date
-                + timedelta(days=1)
-            ),
-            "is_today": (
-                selected_date == today
-            ),
-            "navigation_dates": navigation_dates,
-            "favorite_team_ids": favorite_team_ids,
-            "counts": counts,
-        },
-    )
+    with timezone.override(requested_timezone):
+        return render(
+            request,
+            "web/home.html",
+            {
+                "matches": matches,
+                "match_groups": match_groups,
+                "top_matches": top_matches,
+                "official_matches": official_matches,
+                "default_favorite_league_ids": (
+                    default_favorite_league_ids
+                ),
+                "tournaments": list(
+                    tournaments.values()
+                ),
+                "selected_tournament": (
+                    selected_tournament
+                ),
+                "selected_tournament_obj": (
+                    selected_tournament_obj
+                ),
+                "selected_date": selected_date,
+                "today": today,
+                "selected_timezone": timezone_name,
+                "previous_date": (
+                    selected_date
+                    - timedelta(days=1)
+                ),
+                "next_date": (
+                    selected_date
+                    + timedelta(days=1)
+                ),
+                "is_today": (
+                    selected_date == today
+                ),
+                "navigation_dates": navigation_dates,
+                "favorite_team_ids": favorite_team_ids,
+                "counts": counts,
+            },
+        )
 
 
 def match_detail(request, match_id):
@@ -839,30 +868,32 @@ def match_detail(request, match_id):
             flat=True,
         )
         .first()
-    )
+    ) or (match.tournament.raw_data or {}).get("api_football", {}).get("id")
 
     match.home_logo_url = team_logo_url(
-        team_provider_ids.get(
-            match.home_team_id
-        ),
+        team_provider_ids.get(match.home_team_id)
+        or (match.home_team.raw_data or {}).get("api_football", {}).get("id"),
         team_id=match.home_team_id,
         raw_logo_url=(
             (match.home_team.raw_data or {})
             .get("api_football", {})
             .get("logo")
         ),
+        country_code=match.home_team.country_code,
+        is_national=(match.home_team.raw_data or {}).get("api_football", {}).get("national") is True,
     )
 
     match.away_logo_url = team_logo_url(
-        team_provider_ids.get(
-            match.away_team_id
-        ),
+        team_provider_ids.get(match.away_team_id)
+        or (match.away_team.raw_data or {}).get("api_football", {}).get("id"),
         team_id=match.away_team_id,
         raw_logo_url=(
             (match.away_team.raw_data or {})
             .get("api_football", {})
             .get("logo")
         ),
+        country_code=match.away_team.country_code,
+        is_national=(match.away_team.raw_data or {}).get("api_football", {}).get("national") is True,
     )
 
     match.home_team_url = team_url(

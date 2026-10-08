@@ -63,6 +63,34 @@ def _provider_logo_url(provider_id):
     )
 
 
+def provider_team_logo_url(external_id):
+    provider_id = _provider_id(external_id)
+    return _provider_logo_url(provider_id) if provider_id else None
+
+
+def player_photo_url(player_id, raw_photo_url=None):
+    provider_id = _provider_id(player_id)
+
+    if provider_id is None or provider_id == "0":
+        return None
+
+    expected = (
+        f"{API_SPORTS_MEDIA}"
+        f"/football/players/{quote(provider_id)}.png"
+    )
+
+    if not raw_photo_url:
+        return expected
+
+    parsed = urlparse(str(raw_photo_url))
+    if (
+        parsed.scheme == "https"
+        and parsed.netloc == "media.api-sports.io"
+        and parsed.path == f"/football/players/{provider_id}.png"
+    ):
+        return str(raw_photo_url)
+
+    return expected
 
 
 def _trusted_raw_logo(raw_logo_url, provider_id):
@@ -136,12 +164,19 @@ def team_logo_url(
     *,
     team_id=None,
     raw_logo_url=None,
+    country_code=None,
+    is_national=False,
 ):
-    return resolve_team_logo(
+    resolution = resolve_team_logo(
         external_id,
         team_id=team_id,
         raw_logo_url=raw_logo_url,
-    ).url
+    )
+    if resolution.url:
+        return resolution.url
+    if is_national and len(str(country_code or "").strip()) == 2:
+        return country_flag_url(country_code)
+    return None
 
 
 def tournament_logo_url(external_id):

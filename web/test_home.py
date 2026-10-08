@@ -1,4 +1,5 @@
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -238,10 +239,38 @@ class HomeExperienceTests(TestCase):
             ]
         }
 
+        self.assertEqual(len(response.context["navigation_dates"]), 7)
+        self.assertEqual(
+            response.context["navigation_dates"][0]["date"],
+            self.day - timedelta(days=3),
+        )
+        self.assertEqual(
+            response.context["navigation_dates"][-1]["date"],
+            self.day + timedelta(days=3),
+        )
+        self.assertEqual(
+            sum(item["is_today"] for item in response.context["navigation_dates"]),
+            1,
+        )
+
         self.assertEqual(
             labels[self.day],
-            "Сегодня",
+            (
+                "Пн",
+                "Вт",
+                "Ср",
+                "Чт",
+                "Пт",
+                "Сб",
+                "Вс",
+            )[self.day.weekday()],
         )
+        today_item = next(
+            item
+            for item in response.context["navigation_dates"]
+            if item["date"] == self.day
+        )
+        self.assertEqual(str(today_item["today_label"]), "Сегодня")
 
         self.assertEqual(
             labels[tomorrow],
@@ -274,6 +303,43 @@ class HomeExperienceTests(TestCase):
         invalid = self.client.get(reverse("web:home"), {"date": "not-a-date"})
         self.assertEqual(invalid.status_code, 200)
         self.assertEqual(invalid.context["selected_date"], self.day)
+
+    def test_home_filters_by_selected_timezone_day_boundary(self):
+        requested_date = date(2026, 9, 24)
+        inside = Match.objects.create(
+            tournament=self.premier_league,
+            season=self.premier_season,
+            home_team=self.favorite_team,
+            away_team=self.away_team,
+            start_timestamp=datetime(
+                2026, 9, 25, 6, 30, tzinfo=ZoneInfo("UTC")
+            ),
+            status="scheduled",
+        )
+        outside = Match.objects.create(
+            tournament=self.premier_league,
+            season=self.premier_season,
+            home_team=self.favorite_team,
+            away_team=self.away_team,
+            start_timestamp=datetime(
+                2026, 9, 25, 7, 0, tzinfo=ZoneInfo("UTC")
+            ),
+            status="scheduled",
+        )
+
+        response = self.client.get(
+            reverse("web:home"),
+            {
+                "date": requested_date.isoformat(),
+                "timezone": "America/Los_Angeles",
+            },
+        )
+
+        match_ids = {match.pk for match in response.context["matches"]}
+        self.assertIn(inside.pk, match_ids)
+        self.assertNotIn(outside.pk, match_ids)
+        self.assertEqual(response.context["selected_timezone"], "America/Los_Angeles")
+        self.assertContains(response, "timezone=America/Los_Angeles")
 
     def test_authenticated_favorite_is_marked_without_leaking_other_user(self):
         self.client.force_login(self.user)

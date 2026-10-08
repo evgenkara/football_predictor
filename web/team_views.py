@@ -40,6 +40,7 @@ def team_detail(
     if tab not in {
         "recent",
         "upcoming",
+        "lineups",
     }:
         tab = "recent"
 

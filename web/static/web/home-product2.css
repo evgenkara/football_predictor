@@ -400,7 +400,7 @@
 
 .p2-date-strip {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 8px;
     padding: 6px;
     border: 1px solid var(--p2-border);
@@ -411,15 +411,43 @@
 .p2-date-item {
     min-height: 54px;
     display: grid;
-    grid-template-columns: auto auto auto;
+    grid-template-columns: 1fr;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    justify-items: center;
+    gap: 1px;
+    padding: 7px 4px;
     border: 1px solid transparent;
     border-radius: 11px;
     color: var(--p2-text-muted);
     font-size: 12px;
     text-transform: uppercase;
+}
+
+.p2-date-weekday {
+    font-size: 9px;
+    font-weight: 760;
+    letter-spacing: .08em;
+}
+
+.p2-date-value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.p2-date-value small {
+    font-size: 9px;
+    letter-spacing: .04em;
+}
+
+.p2-date-item em {
+    color: var(--p2-lime);
+    font-size: 7.5px;
+    font-style: normal;
+    font-weight: 800;
+    letter-spacing: .08em;
 }
 
 .p2-date-item b {
@@ -432,6 +460,12 @@
     color: var(--p2-lime);
     border-color: rgba(199, 255, 25, .23);
     background: var(--p2-lime-subdued);
+}
+.p2-date-item.is-today:not(.is-active) {
+    box-shadow: inset 0 0 0 1px rgba(200, 255, 48, .42);
+}
+.p2-date-item.is-today:not(.is-active) span {
+    color: var(--p2-lime);
 }
 
 .p2-date-item.is-active b { color: var(--p2-text); }
@@ -994,19 +1028,24 @@
     .p2-feed-summary span:not(.is-live) { display: none; }
 
     .p2-date-strip {
+        display: flex;
         gap: 5px;
         padding: 5px;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
     }
 
     .p2-date-item {
-        min-height: 58px;
+        flex: 0 0 62px;
+        min-height: 62px;
         grid-template-columns: 1fr;
         justify-items: center;
         gap: 0;
+        scroll-snap-align: center;
     }
 
     .p2-date-item b { font-size: 17px; }
-    .p2-date-item small { display: none; }
+    .p2-date-item small { display: inline; }
 
     .p2-league-toggle {
         min-height: 58px;

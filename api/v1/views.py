@@ -93,7 +93,11 @@ def _day_bounds_in_timezone(selected_date, tz):
         datetime.combine(selected_date, time.min),
         tz,
     )
-    return start, start + timedelta(days=1)
+    end = timezone.make_aware(
+        datetime.combine(selected_date + timedelta(days=1), time.min),
+        tz,
+    )
+    return start, end
 
 
 def _parse_home_day(request):
