@@ -3814,3 +3814,452 @@ header {
         font-size: 8.5px;
     }
 }
+
+
+/* STAGE 2F — MATCH EVENTS AND LINEUPS */
+/* Shared desktop/mobile design. Do not modify pitch styles. */
+
+/* Full-width match sections */
+.mc2-page,
+.mc2-content {
+    min-width: 0;
+}
+
+.mc2-content > .mc2-section {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: 0;
+}
+
+/* Match events: HOME | MINUTE | AWAY */
+.mc2-event {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 5px 0;
+}
+
+.mc2-event-minute {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.mc2-event-icon {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    z-index: 1;
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+}
+
+.mc2-event-copy {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    padding-right: 29px;
+    text-align: right;
+}
+
+.mc2-event-copy strong {
+    font-size: 11px;
+    line-height: 1.25;
+}
+
+.mc2-event-copy span {
+    font-size: 9px;
+    line-height: 1.3;
+}
+
+.mc2-event.away .mc2-event-icon {
+    grid-column: 3;
+    justify-self: start;
+}
+
+.mc2-event.away .mc2-event-copy {
+    grid-column: 3;
+    padding-right: 0;
+    padding-left: 29px;
+    text-align: left;
+}
+
+.mc2-event-team {
+    display: none;
+}
+
+/* Compact two-column lineups */
+.mc2-lineups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding-top: 12px;
+}
+
+.mc2-lineup {
+    min-width: 0;
+    padding: 10px;
+}
+
+.mc2-lineup-head {
+    min-width: 0;
+    gap: 6px;
+}
+
+.mc2-player {
+    grid-template-columns: 24px 20px minmax(0, 1fr) 22px;
+    min-height: 32px;
+    gap: 5px;
+}
+
+.mc2-player-avatar {
+    width: 23px;
+    height: 23px;
+}
+
+.mc2-player strong {
+    min-width: 0;
+    font-size: 11px;
+}
+
+.mc2-coach {
+    overflow-wrap: anywhere;
+}
+
+/* Mobile */
+@media (max-width: 720px) {
+    .mc2-page,
+    .mc2-content {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .mc2-hero,
+    .mc2-intelligence,
+    .mc2-content > .mc2-section {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        margin-inline: 0;
+    }
+
+    .mc2-event {
+        grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+        gap: 4px;
+        min-height: 36px;
+        padding: 4px 0;
+    }
+
+    .mc2-event-icon {
+        width: 19px;
+        height: 19px;
+        font-size: 10px;
+    }
+
+    .mc2-event-copy {
+        padding-right: 23px;
+    }
+
+    .mc2-event.away .mc2-event-copy {
+        padding-right: 0;
+        padding-left: 23px;
+    }
+
+    .mc2-event-copy strong {
+        font-size: 10px;
+    }
+
+    .mc2-event-copy span {
+        font-size: 8.5px;
+    }
+
+    .mc2-lineups {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding-top: 9px;
+    }
+
+    .mc2-lineup {
+        padding: 7px 6px;
+    }
+
+    .mc2-lineup-head {
+        gap: 3px;
+        padding-bottom: 7px;
+    }
+
+    .mc2-lineup-head strong {
+        font-size: 10px;
+    }
+
+    .mc2-lineup-head span {
+        padding: 3px 4px;
+        font-size: 8px;
+    }
+
+    .mc2-player {
+        grid-template-columns: 19px 15px minmax(0, 1fr);
+        gap: 3px;
+        min-height: 29px;
+    }
+
+    .mc2-player-avatar {
+        width: 19px;
+        height: 19px;
+    }
+
+    .mc2-player strong {
+        font-size: 9.5px;
+    }
+
+    .mc2-player span {
+        font-size: 9px;
+    }
+
+    .mc2-player small {
+        display: none;
+    }
+
+    .mc2-coach {
+        font-size: 9px;
+    }
+}
+
+
+/* STAGE 2F — EDGE-ALIGNED MATCH TIMELINE */
+
+.mc2-timeline {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    min-width: 0;
+}
+
+.mc2-event-sides {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.mc2-event-sides span {
+    min-width: 0;
+}
+
+.mc2-event-sides span:nth-child(2) {
+    display: none;
+}
+
+.mc2-period-break {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 9px 0 5px;
+    padding: 9px 11px;
+    background: #09232b;
+    color: #dbe6e9;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.mc2-period-break b {
+    font-size: 11px;
+    color: #fff;
+}
+
+.mc2-timeline .mc2-event {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    gap: 6px;
+    padding: 5px 3px;
+    border-bottom: 0;
+}
+
+.mc2-timeline .mc2-event.away {
+    flex-direction: row-reverse;
+}
+
+.mc2-timeline .mc2-event-minute {
+    display: block;
+    flex: 0 0 auto;
+    width: 35px;
+    color: #dce4e5;
+    text-align: left;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.mc2-timeline .mc2-event.away .mc2-event-minute {
+    text-align: right;
+}
+
+.mc2-timeline .mc2-event-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 23px;
+    width: 23px;
+    height: 23px;
+    font-size: 11px;
+}
+
+.mc2-timeline .mc2-event-score {
+    flex: 0 0 auto;
+    padding: 4px 6px;
+    border-radius: 5px;
+    background: #18323c;
+    color: #f8ffff;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.mc2-timeline .mc2-event-copy,
+.mc2-timeline .mc2-event.away .mc2-event-copy {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+}
+
+.mc2-timeline .mc2-event.away .mc2-event-copy {
+    text-align: right;
+}
+
+.mc2-timeline .mc2-event-copy strong {
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+.mc2-timeline .mc2-event-copy span {
+    font-size: 9px;
+    line-height: 1.25;
+}
+
+.mc2-timeline .mc2-event-team {
+    display: none;
+}
+
+@media (max-width: 720px) {
+    .mc2-timeline .mc2-event {
+        min-height: 31px;
+        gap: 5px;
+        padding: 4px 1px;
+    }
+
+    .mc2-timeline .mc2-event-minute {
+        width: 32px;
+        font-size: 10px;
+    }
+
+    .mc2-timeline .mc2-event-icon {
+        flex-basis: 21px;
+        width: 21px;
+        height: 21px;
+        font-size: 10px;
+    }
+
+    .mc2-timeline .mc2-event-score {
+        padding: 3px 4px;
+        font-size: 9px;
+    }
+
+    .mc2-timeline .mc2-event-copy strong {
+        font-size: 10px;
+    }
+
+    .mc2-timeline .mc2-event-copy span {
+        font-size: 8.5px;
+    }
+
+    .mc2-period-break {
+        margin-block: 7px 4px;
+        padding: 8px;
+    }
+}
+
+
+/* STAGE 2F — MOBILE WIDTH FIX */
+/* Prevent grid min-content expansion. Pitch positions unchanged. */
+
+.mc2-page {
+    min-width: 0;
+}
+
+.mc2-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+}
+
+.mc2-content > .mc2-section {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+}
+
+.mc2-content > .mc2-section > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.mc2-timeline,
+.mc2-stats,
+.mc2-lineups {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.mc2-lineups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mc2-lineup {
+    min-width: 0;
+}
+
+.mc2-shared-pitch-wrap {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+}
+
+.mc2-shared-pitch {
+    max-width: 100%;
+}
+
+@media (max-width: 760px) {
+    .mc2-page,
+    .mc2-hero,
+    .mc2-intelligence,
+    .mc2-nav,
+    .mc2-content {
+        box-sizing: border-box;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .mc2-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

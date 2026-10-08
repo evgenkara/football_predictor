@@ -757,7 +757,7 @@ def home(request):
 
     navigation_dates = []
 
-    for offset in range(-3, 4):
+    for offset in range(-10, 11):
         navigation_date = today + timedelta(days=offset)
         label = weekdays[
             navigation_date.weekday()
