@@ -206,3 +206,10 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = (
 SECURE_HSTS_PRELOAD = (
     os.environ.get("DJANGO_SECURE_HSTS_PRELOAD", "0") == "1"
 )
+
+# Product 2.0: content-derived static asset version.
+from web.static_version import static_tree_version
+
+MAGICSCORE_STATIC_VERSION = static_tree_version(
+    BASE_DIR / "web" / "static" / "web"
+)

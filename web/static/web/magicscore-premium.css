@@ -4853,6 +4853,10 @@ body .league-spoiler .match-card .team-side.away .team-name {
     font-weight: 800;
 }
 
+.global-search-result-logo [hidden] {
+    display: none;
+}
+
 .global-search-result strong {
     display: block;
 

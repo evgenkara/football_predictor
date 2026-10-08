@@ -1150,3 +1150,51 @@ msgstr "Today"
 #: web/views.py:688
 msgid "Завтра"
 msgstr "Tomorrow"
+
+#: web/templates/web/home.html
+msgid "Футбольная аналитика"
+msgstr "FOOTBALL INTELLIGENCE"
+
+#: web/templates/web/home.html
+msgid "Футбол в цифрах."
+msgstr "Football in numbers."
+
+#: web/templates/web/home.html
+msgid "Решения в деталях."
+msgstr "Decisions in detail."
+
+#: web/templates/web/home.html
+msgid "Матчи, вероятности исходов и аналитика Magicscore — в одном спокойном рабочем пространстве."
+msgstr "Matches, outcome probabilities and Magicscore analytics — in one focused workspace."
+
+#: web/templates/web/home.html
+msgid "Смотреть матчи"
+msgstr "View matches"
+
+#: web/templates/web/home.html
+msgid "Возможности Premium"
+msgstr "Premium features"
+
+#: web/templates/web/home.html
+msgid "Данные выбранного дня"
+msgstr "Selected day data"
+
+#: web/templates/web/home.html
+msgid "матчи"
+msgstr "matches"
+
+#: web/templates/web/home.html
+msgid "с прогнозом"
+msgstr "with predictions"
+
+#: web/templates/web/home.html
+msgid "в эфире"
+msgstr "live"
+
+#: web/templates/web/home.html
+msgid "Добавить турнир в избранное"
+msgstr "Add league to favorites"
+
+#: web/templates/web/home.html
+msgid "Удалить турнир из избранного"
+msgstr "Remove league from favorites"

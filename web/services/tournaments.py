@@ -38,6 +38,18 @@ FAVORITE_API_FOOTBALL = {
 }
 
 
+# Product order is explicit because mapping/dictionary order must not become
+# part of the public favorites contract.
+DEFAULT_FAVORITE_API_FOOTBALL_IDS = (
+    "39",   # England — Premier League
+    "140",  # Spain — La Liga
+    "78",   # Germany — Bundesliga
+    "135",  # Italy — Serie A
+    "61",   # France — Ligue 1
+    "333",  # Ukraine — Premier League
+)
+
+
 LEAGUE_PRIORITIES = (
     ("england", ("premier league",)),
     ("spain", ("laliga", "la liga")),

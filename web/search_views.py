@@ -81,6 +81,7 @@ def _team_candidates(query):
             "slug",
             "short_name",
             "country_code",
+            "raw_data",
         )
         .distinct()[:50]
     )

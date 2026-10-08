@@ -925,6 +925,26 @@ def _build_standings(
         )
         return empty
 
+    selected_provider_ids = {
+        str((row.get("team") or {}).get("id"))
+        for row in selected
+        if (
+            isinstance(row, dict)
+            and (row.get("team") or {}).get("id") is not None
+        )
+    }
+    canonical_logo_identities = {
+        str(identity.external_id): identity
+        for identity in (
+            ExternalTeamId.objects
+            .filter(
+                provider=API_FOOTBALL,
+                external_id__in=selected_provider_ids,
+            )
+            .select_related("team")
+        )
+    }
+
     rows = []
 
     for row in selected:
@@ -993,6 +1013,9 @@ def _build_standings(
         )
 
         team_id = team.get("id")
+        logo_identity = canonical_logo_identities.get(
+            str(team_id)
+        )
 
         form = str(
             row.get("form")
@@ -1008,7 +1031,24 @@ def _build_standings(
                     or "—"
                 ),
                 "team_logo": (
-                    team_logo_url(team.get("id"))
+                    team_logo_url(
+                        team_id,
+                        team_id=(
+                            logo_identity.team_id
+                            if logo_identity
+                            else None
+                        ),
+                        raw_logo_url=(
+                            (
+                                logo_identity.team.raw_data
+                                or {}
+                            )
+                            .get("api_football", {})
+                            .get("logo")
+                            if logo_identity
+                            else None
+                        ),
+                    )
                     or ""
                 ),
                 "played": (

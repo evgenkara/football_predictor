@@ -9,6 +9,7 @@ from football.models import Team
 from web.services.team_center import (
     build_team_center,
     team_slug,
+    team_url,
 )
 
 
@@ -25,12 +26,7 @@ def team_detail(
     canonical_slug = team_slug(team)
 
     if slug != canonical_slug:
-        return redirect(
-            "web:team-detail",
-            team_id=team.pk,
-            slug=canonical_slug,
-            permanent=True,
-        )
+        return redirect(team_url(team), permanent=True)
 
     context = build_team_center(
         team

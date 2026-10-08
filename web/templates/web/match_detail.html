@@ -4,7 +4,7 @@
 {% block title %}{{ match.home_team.name }} — {{ match.away_team.name }} | Magicscore{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}-mobile3">
+    <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}">
 {% endblock %}
 
 {% block content %}
@@ -418,4 +418,4 @@
 
 {% endblock %}
 
-{% block extra_js %}<script src="{% static 'web/match-center.js' %}?v={{ static_v }}-pass2" defer></script>{% endblock %}
+{% block extra_js %}<script src="{% static 'web/match-center.js' %}?v={{ static_v }}" defer></script>{% endblock %}

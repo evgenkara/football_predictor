@@ -1,0 +1,20 @@
+[
+  {
+    "team_id": 672,
+    "identity_provider": "api_football",
+    "provider_id": "26451",
+    "source_provider": "wikimedia_commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Carbon_Cherkassy_Logo.png",
+    "identity_verified": true,
+    "last_checked_at": "2026-10-08T12:05:00Z",
+    "asset_status": "verified",
+    "usage_permission": "permitted",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "public_url": "/static/web/team-logos/26451.png",
+    "local_asset_path": "web/static/web/team-logos/26451.png",
+    "sha256": "499c675d5471200bf4abc018d43054ff30799d2f2982b162dc549734a594b345",
+    "format": "png",
+    "storage": "release_static"
+  }
+]

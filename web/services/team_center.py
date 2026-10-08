@@ -1,3 +1,5 @@
+import re
+
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
@@ -23,11 +25,14 @@ def _tournament_display(tournament):
 
 
 def team_slug(team):
-    return (
-        team.slug
-        or slugify(team.name)
-        or f"team-{team.pk}"
-    )
+    stored_slug = (team.slug or "").strip()
+
+    # Keep the persisted public slug authoritative whenever it can
+    # be represented by Django's <slug:slug> route converter.
+    if re.fullmatch(r"[-a-zA-Z0-9_]+", stored_slug):
+        return stored_slug
+
+    return slugify(team.name) or f"team-{team.pk}"
 
 
 def team_url(team):
@@ -57,33 +62,40 @@ def team_logo(team):
     if not external_id:
         return None
 
-    return team_logo_url(external_id)
+    return team_logo_url(
+        external_id,
+        team_id=team.pk,
+        raw_logo_url=(
+            (team.raw_data or {})
+            .get("api_football", {})
+            .get("logo")
+        ),
+    )
 
 
 def _logo_map(team_ids):
-    external = {
-        row["team_id"]: row["external_id"]
+    return {
+        row.team_id: (
+            team_logo_url(
+                row.external_id,
+                team_id=row.team_id,
+                raw_logo_url=(
+                    (row.team.raw_data or {})
+                    .get("api_football", {})
+                    .get("logo")
+                ),
+            )
+            if row.external_id
+            else None
+        )
         for row in (
             ExternalTeamId.objects
             .filter(
                 team_id__in=team_ids,
                 provider="api_football",
             )
-            .values(
-                "team_id",
-                "external_id",
-            )
+            .select_related("team")
         )
-    }
-
-    return {
-        team_id: (
-            team_logo_url(external_id)
-            if external_id
-            else None
-        )
-        for team_id, external_id
-        in external.items()
     }
 
 

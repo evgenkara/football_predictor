@@ -65,7 +65,15 @@ def serialize_team(team):
     return {
         "id": team.pk,
         "name": team.name,
-        "logo": team_logo_url(external_id),
+        "logo": team_logo_url(
+            external_id,
+            team_id=team.pk,
+            raw_logo_url=(
+                (team.raw_data or {})
+                .get("api_football", {})
+                .get("logo")
+            ),
+        ),
     }
 
 
