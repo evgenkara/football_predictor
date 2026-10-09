@@ -15,7 +15,8 @@ legacy-to-v2 ownership hand-off. Highlightly is **NO-GO**.
 
 ## Actual execution graph
 
-`run_provider_pipeline_cycle` is the single v2 entry point:
+`run_provider_pipeline_cycle` is the bounded plan/current-cycle entry point;
+shared backlog execution is a separate explicit worker command:
 
 1. `AutonomousCollectionPlanner` reads a bounded, lane-ordered Match window.
 2. It evaluates canonical quality and source availability for statistics,
@@ -29,9 +30,9 @@ legacy-to-v2 ownership hand-off. Highlightly is **NO-GO**.
    across the dry-run plan and reports `quota_estimate` by provider.
 6. `--commit-plan` creates a persistent deduplicated task. Without this flag the
    whole operation is read-only.
-7. `--execute` claims a task with a database lease, atomically debits every
-   applicable quota window, invokes the adapter, records the response and stores
-   append-only RAW.
+7. `--execute` claims only tasks created by that invocation, with a database
+   lease, atomically debits every applicable quota window, invokes the adapter,
+   records the response and stores append-only RAW.
 8. A successful/partial RAW receipt is replayed immediately through its
    versioned normalizer. Unsafe identity is recorded as rejected.
 9. Verified normalized data is materialized into a compact, RAW-free projection.
@@ -147,6 +148,9 @@ Observation points:
 
 - `plan_provider_collection`: current queue/quota eligibility, read-only;
 - `run_provider_pipeline_cycle` without flags: discovery and quota-cost dry-run;
+- `run_provider_pipeline_cycle --commit-plan --execute`: execute only tasks
+  created by that invocation, never unrelated tasks already in the queue;
+- `run_provider_queue_worker`: explicitly execute due work from the shared queue;
 - `report_provider_pipeline`: quota windows, cooldowns, request errors/429,
   latency, RAW coverage, normalization outcomes and queue state;
 - Django admin: policies/windows/reservations/metrics/tasks;

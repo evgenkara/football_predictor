@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Exists, F, OuterRef
 from django.utils import timezone
 
 from football.models import ExternalMatchId, Match, RawMatchData
@@ -23,6 +22,7 @@ from provider_data.models import (
 from provider_data.normalizers.registry import NORMALIZERS
 from provider_data.quality import events_are_usable, statistics_quality
 from provider_data.services.match_stats_router import MatchStatisticsRouter
+from provider_data.services.identity import admitted_observations
 from provider_data.services.quota import QuotaManager
 
 
@@ -311,21 +311,7 @@ class AutonomousCollectionPlanner:
 
     @staticmethod
     def _admitted(queryset):
-        verified_link = ProviderMatchLink.objects.filter(
-            provider_id=OuterRef("provider_id"),
-            match_id=OuterRef("match_id"),
-            external_match_id=OuterRef("external_match_id"),
-            is_safe=True,
-            is_verified=True,
-        )
-        canonical_api_link = ExternalMatchId.objects.filter(
-            provider="api_football",
-            match_id=OuterRef("match_id"),
-            external_id=OuterRef("external_match_id"),
-        )
-        return queryset.filter(
-            snapshot__external_match_id=F("external_match_id"),
-        ).filter(Exists(verified_link) | Exists(canonical_api_link))
+        return admitted_observations(queryset)
 
     @staticmethod
     def _max_age(lane, capability):

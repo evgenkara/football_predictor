@@ -104,6 +104,7 @@ class RawReplayService:
                 provider=snapshot.provider,
                 external_match_id=snapshot.external_match_id,
                 is_safe=True,
+                is_verified=True,
             )
             .select_related("match")
             .order_by("-is_verified", "-confidence", "pk")

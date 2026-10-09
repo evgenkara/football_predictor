@@ -62,9 +62,9 @@ class AdaptiveCollectionScheduler:
             task.pk,
         )
 
-    def candidates(self, *, now=None):
+    def candidates(self, *, now=None, task_ids=None):
         now = now or timezone.now()
-        return (
+        queryset = (
             ProviderCollectionTask.objects.filter(
                 status__in=[CollectionTaskStatus.PENDING, CollectionTaskStatus.RETRY],
                 due_at__lte=now,
@@ -82,10 +82,16 @@ class AdaptiveCollectionScheduler:
             )
             .select_related("provider", "endpoint", "match")
         )
+        if task_ids is not None:
+            queryset = queryset.filter(pk__in=task_ids)
+        return queryset
 
-    def plan(self, *, limit=100, now=None):
+    def plan(self, *, limit=100, now=None, task_ids=None):
         now = now or timezone.now()
-        tasks = sorted(self.candidates(now=now), key=lambda row: self.score(row, now))
+        tasks = sorted(
+            self.candidates(now=now, task_ids=task_ids),
+            key=lambda row: self.score(row, now),
+        )
         result = []
         for task in tasks[:limit]:
             decision = self.quota.inspect(

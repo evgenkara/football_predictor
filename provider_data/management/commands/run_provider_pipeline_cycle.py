@@ -38,7 +38,13 @@ class Command(BaseCommand):
         if options["execute"]:
             scheduler = AdaptiveCollectionScheduler()
             executor = ProviderTaskExecutor()
-            for row in scheduler.plan(limit=options["task_limit"]):
+            cycle_task_ids = [
+                row["task_id"] for row in result.tasks
+                if row.get("status") == "created"
+            ]
+            for row in scheduler.plan(
+                limit=options["task_limit"], task_ids=cycle_task_ids,
+            ):
                 if not row.allowed:
                     continue
                 try:
