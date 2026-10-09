@@ -21,6 +21,10 @@ LANE_RANK = {
     CollectionLane.HISTORICAL: 4,
 }
 
+COORDINATED_PROVIDER_SLUGS = (
+    "api_football", "bsd_football", "goal_api", "highlightly",
+)
+
 
 @dataclass(frozen=True)
 class PlannedTask:
@@ -72,6 +76,10 @@ class AdaptiveCollectionScheduler:
                 Q(endpoint__metadata__implementation_status__isnull=True)
                 | ~Q(endpoint__metadata__implementation_status="unsupported")
             )
+            .filter(
+                ~Q(provider__slug__in=COORDINATED_PROVIDER_SLUGS)
+                | Q(endpoint__metadata__collection_owner="v2")
+            )
             .select_related("provider", "endpoint", "match")
         )
 
@@ -114,6 +122,10 @@ class AdaptiveCollectionScheduler:
             not task.provider.is_enabled
             or not task.endpoint.is_enabled
             or task.endpoint.metadata.get("implementation_status") == "unsupported"
+            or (
+                task.provider.slug in COORDINATED_PROVIDER_SLUGS
+                and task.endpoint.metadata.get("collection_owner") != "v2"
+            )
         ):
             raise ValueError("endpoint_not_operational")
         if task.due_at > now or (task.lease_until and task.lease_until >= now):

@@ -2,11 +2,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from django.db.models import Exists, F, OuterRef
+
+from football.models import ExternalMatchId
 from football.models import MatchStatistics
 from provider_data.models import (
     ProviderCapability,
     ProviderCapabilityCode,
     ProviderMatchStatisticsObservation,
+    ProviderMatchLink,
 )
 
 
@@ -230,9 +234,24 @@ class MatchStatisticsRouter:
                 },
             })
 
+        verified_link = ProviderMatchLink.objects.filter(
+            provider_id=OuterRef("provider_id"),
+            match_id=OuterRef("match_id"),
+            external_match_id=OuterRef("external_match_id"),
+            is_safe=True,
+            is_verified=True,
+        )
+        canonical_api_link = ExternalMatchId.objects.filter(
+            provider="api_football",
+            match_id=OuterRef("match_id"),
+            external_id=OuterRef("external_match_id"),
+        )
         provider_rows = ProviderMatchStatisticsObservation.objects.filter(
             match_id__in=match_ids,
             provider__slug__in=priorities,
+            snapshot__external_match_id=F("external_match_id"),
+        ).filter(
+            Exists(verified_link) | Exists(canonical_api_link),
         ).select_related("provider", "snapshot").order_by(
             "match_id", "provider_id", "-source_available_at", "-id",
         )

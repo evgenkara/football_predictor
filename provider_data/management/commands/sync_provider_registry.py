@@ -58,6 +58,12 @@ class Command(BaseCommand):
                                 "implementation_status": (
                                     "implemented" if definition.operational else "unsupported"
                                 ),
+                                # Registry sync must never silently start a
+                                # second collector beside legacy cron/systemd.
+                                # An audited cutover changes this to ``v2``
+                                # only after the legacy owner is stopped.
+                                "collection_owner": "legacy",
+                                "legacy_overlap_guard": True,
                             },
                         },
                     )

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import SimpleNamespace
 
 from django.db import transaction
 from django.utils import timezone
+
+from football.models import ExternalMatchId
 
 from provider_data.models import (
     NormalizationAttemptStatus,
@@ -96,7 +99,7 @@ class RawReplayService:
 
     @staticmethod
     def _safe_link(snapshot):
-        return (
+        link = (
             ProviderMatchLink.objects.filter(
                 provider=snapshot.provider,
                 external_match_id=snapshot.external_match_id,
@@ -106,6 +109,19 @@ class RawReplayService:
             .order_by("-is_verified", "-confidence", "pk")
             .first()
         )
+        if link is not None:
+            return link
+        # API-Football's legacy canonical ID table predates ProviderMatchLink.
+        # Its provider/external_id uniqueness is accepted identity evidence;
+        # no fuzzy or newly inferred link is admitted here.
+        if snapshot.provider.slug == "api_football":
+            legacy = ExternalMatchId.objects.filter(
+                provider="api_football",
+                external_id=snapshot.external_match_id,
+            ).select_related("match").first()
+            if legacy is not None:
+                return SimpleNamespace(match=legacy.match)
+        return None
     @transaction.atomic
     def _persist(self, snapshot, link, capability, version, output, accepted, rejected):
         available_at = snapshot.fetched_at

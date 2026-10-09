@@ -17,10 +17,10 @@ class ApiFootballAdapter(ProviderAdapter):
     endpoints = (
         EndpointDefinition("fixtures", ProviderCapabilityCode.FIXTURES, "/fixtures", retry_policy=DEFAULT_RETRY),
         EndpointDefinition("scores", ProviderCapabilityCode.RESULTS, "/fixtures", retry_policy=DEFAULT_RETRY),
-        EndpointDefinition("statistics", ProviderCapabilityCode.TEAM_MATCH_STATS, "/fixtures/statistics", retry_policy=DEFAULT_RETRY),
-        EndpointDefinition("lineups", ProviderCapabilityCode.LINEUPS, "/fixtures/lineups", retry_policy=DEFAULT_RETRY),
+        EndpointDefinition("statistics", ProviderCapabilityCode.TEAM_MATCH_STATS, "/fixtures/statistics", retry_policy=DEFAULT_RETRY, metadata={"match_identity_param": "fixture"}),
+        EndpointDefinition("lineups", ProviderCapabilityCode.LINEUPS, "/fixtures/lineups", retry_policy=DEFAULT_RETRY, metadata={"match_identity_param": "fixture"}),
         EndpointDefinition("players", ProviderCapabilityCode.PLAYER_MATCH_STATS, "/fixtures/players", retry_policy=DEFAULT_RETRY),
-        EndpointDefinition("events", ProviderCapabilityCode.EVENTS, "/fixtures/events", retry_policy=DEFAULT_RETRY),
+        EndpointDefinition("events", ProviderCapabilityCode.EVENTS, "/fixtures/events", retry_policy=DEFAULT_RETRY, metadata={"match_identity_param": "fixture"}),
         EndpointDefinition("standings", ProviderCapabilityCode.STANDINGS, "/standings", retry_policy=DEFAULT_RETRY),
         EndpointDefinition("odds", ProviderCapabilityCode.ODDS, "/odds", retry_policy=DEFAULT_RETRY),
     )

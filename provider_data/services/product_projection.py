@@ -5,13 +5,16 @@ import json
 from dataclasses import dataclass
 
 from django.db import transaction
+from django.db.models import Exists, F, OuterRef
 from django.utils import timezone
 
+from football.models import ExternalMatchId
 from provider_data.models import (
     ProviderCapability,
     ProviderCapabilityCode,
     ProviderMatchEventObservation,
     ProviderMatchLineupObservation,
+    ProviderMatchLink,
     ProviderProductProjection,
 )
 from provider_data.services.match_stats_router import MatchStatisticsRouter, STAT_FIELDS
@@ -112,12 +115,15 @@ class ProductProjectionService:
 
     def _lineup(self, match_id, cutoff):
         priorities = self._priorities(ProviderCapabilityCode.LINEUPS)
+        verified_link, canonical_api_link = self._identity_queries()
         rows = (
             ProviderMatchLineupObservation.objects.filter(
                 match_id=match_id,
                 provider__slug__in=priorities,
                 source_available_at__lte=cutoff,
+                snapshot__external_match_id=F("external_match_id"),
             )
+            .filter(Exists(verified_link) | Exists(canonical_api_link))
             .select_related("provider", "snapshot")
             .prefetch_related("players")
             .order_by("-source_available_at", "-id")
@@ -160,11 +166,15 @@ class ProductProjectionService:
 
     def _events(self, match_id, cutoff):
         priorities = self._priorities(ProviderCapabilityCode.EVENTS)
+        verified_link, canonical_api_link = self._identity_queries()
         heads = list(
             ProviderMatchEventObservation.objects.filter(
                 match_id=match_id,
                 provider__slug__in=priorities,
                 source_available_at__lte=cutoff,
+                snapshot__external_match_id=F("external_match_id"),
+            ).filter(
+                Exists(verified_link) | Exists(canonical_api_link),
             ).select_related("provider").order_by("-source_available_at", "-id")
         )
         if not heads:
@@ -194,6 +204,23 @@ class ProductProjectionService:
             source_available_at=head.source_available_at,
             data_cutoff=cutoff,
             payload={"events": events, "provenance": head.provenance},
+        )
+
+    @staticmethod
+    def _identity_queries():
+        return (
+            ProviderMatchLink.objects.filter(
+                provider_id=OuterRef("provider_id"),
+                match_id=OuterRef("match_id"),
+                external_match_id=OuterRef("external_match_id"),
+                is_safe=True,
+                is_verified=True,
+            ),
+            ExternalMatchId.objects.filter(
+                provider="api_football",
+                match_id=OuterRef("match_id"),
+                external_id=OuterRef("external_match_id"),
+            ),
         )
 
     @transaction.atomic

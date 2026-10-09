@@ -18,6 +18,9 @@ from provider_data.models import (
 )
 from provider_data.services.quota import QuotaManager
 from provider_data.services.scheduler import AdaptiveCollectionScheduler
+from provider_data.services.product_projection import ProductProjectionService
+from provider_data.services.replay import RawReplayService
+from provider_data.normalizers.registry import NORMALIZERS
 
 
 class ProviderTaskExecutor:
@@ -97,6 +100,21 @@ class ProviderTaskExecutor:
                 error=f"raw_persistence_after_http: {exc}",
             )
             raise
+        if response.semantic_status in {SemanticStatus.SUCCESS, SemanticStatus.PARTIAL}:
+            try:
+                self._postprocess(task, snapshot)
+            except Exception as exc:
+                # Transport already happened and RAW is durable. Retrying the
+                # HTTP request would double-spend; preserve the receipt and
+                # leave normalization/project recovery to replay.
+                self._finish_task(
+                    task,
+                    snapshot,
+                    retry=False,
+                    blocked=True,
+                    error=f"postprocess_after_raw: {type(exc).__name__}: {exc}",
+                )
+                raise
         retry = response.semantic_status in {
             SemanticStatus.ERROR,
             SemanticStatus.RATE_LIMITED,
@@ -108,6 +126,53 @@ class ProviderTaskExecutor:
             blocked=blocked, error=response.error,
         )
         return task, reservation, snapshot
+
+    @staticmethod
+    def _postprocess(task, snapshot):
+        key = (task.provider.slug, task.capability)
+        if key not in NORMALIZERS:
+            ProviderTaskExecutor._checkpoint(task.pk, {
+                "normalization": "unsupported",
+                "projection": "not_attempted",
+            })
+            return
+        counts = RawReplayService().replay(
+            provider_slug=task.provider.slug,
+            capability=task.capability,
+            after_id=snapshot.pk - 1,
+            limit=1,
+            commit=True,
+        )
+        if counts.errors:
+            raise RuntimeError("normalization_error")
+        projection_status = "not_available"
+        projection_id = None
+        if counts.accepted and task.match_id:
+            candidate = ProductProjectionService().build(
+                task.match_id,
+                task.capability,
+                cutoff=timezone.now(),
+            )
+            if candidate is not None:
+                projection, _ = ProductProjectionService().persist(candidate)
+                projection_status = "persisted"
+                projection_id = projection.pk
+        ProviderTaskExecutor._checkpoint(task.pk, {
+            "normalization": (
+                "accepted" if counts.accepted
+                else ("identity_rejected" if counts.rejected else "empty")
+            ),
+            "normalization_version": NORMALIZERS[key][0],
+            "projection": projection_status,
+            "projection_id": projection_id,
+        })
+
+    @staticmethod
+    @transaction.atomic
+    def _checkpoint(task_id, values):
+        task = ProviderCollectionTask.objects.select_for_update().get(pk=task_id)
+        task.checkpoint = {**task.checkpoint, **values}
+        task.save(update_fields=["checkpoint", "updated_at"])
 
     def _record_response_resilient(self, reservation, **values):
         try:
