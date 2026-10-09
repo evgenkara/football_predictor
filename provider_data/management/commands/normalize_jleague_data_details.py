@@ -330,6 +330,9 @@ class Command(BaseCommand):
         stats = result[
             "stats"
         ]
+        from provider_data.quality import lineup_quality, statistics_quality
+        stats_quality = statistics_quality(stats)
+        lineup_result = lineup_quality(result.get("players"))
 
         statistics, _ = (
             ProviderMatchStatisticsObservation
@@ -357,9 +360,9 @@ class Command(BaseCommand):
                         )
                         for key in stats
                     },
-                    "available_pair_count": 3,
+                    "available_pair_count": stats_quality["available_pair_count"],
                     "conflict_count": 0,
-                    "is_complete": False,
+                    "is_complete": stats_quality["is_complete"],
                     "metadata": {
                         "surface": (
                             "SFMS02"
@@ -402,14 +405,10 @@ class Command(BaseCommand):
                     "home_formation": "",
                     "away_formation": "",
                     "home_starter_count": (
-                        result[
-                            "home_starter_count"
-                        ]
+                        lineup_result["home_starter_count"]
                     ),
                     "away_starter_count": (
-                        result[
-                            "away_starter_count"
-                        ]
+                        lineup_result["away_starter_count"]
                     ),
                     "home_squad_count": (
                         result[
@@ -421,7 +420,7 @@ class Command(BaseCommand):
                             "away_squad_count"
                         ]
                     ),
-                    "is_complete": True,
+                    "is_complete": lineup_result["is_complete"],
                     "metadata": {
                         "surface": (
                             "SFMS02"

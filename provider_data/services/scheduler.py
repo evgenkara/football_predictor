@@ -68,6 +68,10 @@ class AdaptiveCollectionScheduler:
                 endpoint__is_enabled=True,
             )
             .filter(Q(lease_until__isnull=True) | Q(lease_until__lt=now))
+            .filter(
+                Q(endpoint__metadata__implementation_status__isnull=True)
+                | ~Q(endpoint__metadata__implementation_status="unsupported")
+            )
             .select_related("provider", "endpoint", "match")
         )
 
@@ -106,6 +110,12 @@ class AdaptiveCollectionScheduler:
         )
         if task.status not in {CollectionTaskStatus.PENDING, CollectionTaskStatus.RETRY}:
             raise ValueError("task_not_claimable")
+        if (
+            not task.provider.is_enabled
+            or not task.endpoint.is_enabled
+            or task.endpoint.metadata.get("implementation_status") == "unsupported"
+        ):
+            raise ValueError("endpoint_not_operational")
         if task.due_at > now or (task.lease_until and task.lease_until >= now):
             raise ValueError("task_not_due")
         attempt = task.attempts + 1

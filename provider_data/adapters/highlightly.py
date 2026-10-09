@@ -20,13 +20,13 @@ SAFE_HEADERS = {
 class HighlightlyAdapter(ProviderAdapter):
     slug = "highlightly"
     endpoints = (
-        EndpointDefinition("fixtures", ProviderCapabilityCode.FIXTURES, "/matches"),
-        EndpointDefinition("match_detail", ProviderCapabilityCode.EVENTS, "/matches/{match_id}"),
-        EndpointDefinition("statistics", ProviderCapabilityCode.TEAM_MATCH_STATS, "/statistics/{match_id}"),
-        EndpointDefinition("lineups", ProviderCapabilityCode.LINEUPS, "/lineups/{match_id}"),
-        EndpointDefinition("players", ProviderCapabilityCode.PLAYER_MATCH_STATS, "/box-score/{match_id}"),
-        EndpointDefinition("standings", ProviderCapabilityCode.STANDINGS, "/standings"),
-        EndpointDefinition("odds", ProviderCapabilityCode.ODDS, "/odds"),
+        EndpointDefinition("fixtures", ProviderCapabilityCode.FIXTURES, "/matches", operational=False),
+        EndpointDefinition("match_detail", ProviderCapabilityCode.EVENTS, "/matches/{match_id}", operational=False),
+        EndpointDefinition("statistics", ProviderCapabilityCode.TEAM_MATCH_STATS, "/statistics/{match_id}", operational=False),
+        EndpointDefinition("lineups", ProviderCapabilityCode.LINEUPS, "/lineups/{match_id}", operational=False),
+        EndpointDefinition("players", ProviderCapabilityCode.PLAYER_MATCH_STATS, "/box-score/{match_id}", operational=False),
+        EndpointDefinition("standings", ProviderCapabilityCode.STANDINGS, "/standings", operational=False),
+        EndpointDefinition("odds", ProviderCapabilityCode.ODDS, "/odds", operational=False),
     )
     normalizer_versions = {}
 

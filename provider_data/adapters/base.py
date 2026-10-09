@@ -15,6 +15,7 @@ class EndpointDefinition:
     quota_cost: int = 1
     retry_policy: Mapping[str, Any] = field(default_factory=dict)
     metadata: Mapping[str, Any] = field(default_factory=dict)
+    operational: bool = True
 
 
 @dataclass(frozen=True)
@@ -41,11 +42,17 @@ class ProviderAdapter(ABC):
 
     @property
     def capabilities(self) -> frozenset[str]:
-        return frozenset(endpoint.capability for endpoint in self.endpoints)
+        return frozenset(
+            endpoint.capability for endpoint in self.endpoints if endpoint.operational
+        )
 
     def endpoint(self, key: str) -> EndpointDefinition:
         for endpoint in self.endpoints:
             if endpoint.key == key:
+                if not endpoint.operational:
+                    raise NotImplementedError(
+                        f"{self.slug}:{key} is declared but not operational"
+                    )
                 return endpoint
         raise KeyError(f"Unknown {self.slug} endpoint: {key}")
 

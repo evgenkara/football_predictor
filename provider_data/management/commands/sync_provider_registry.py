@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 
 from provider_data.adapters.registry import load_builtin_adapters
-from provider_data.models import Provider, ProviderCapability, ProviderEndpoint
+from provider_data.models import CapabilityStatus, Provider, ProviderCapability, ProviderEndpoint
 
 
 class Command(BaseCommand):
@@ -28,9 +28,21 @@ class Command(BaseCommand):
                     f"cost={definition.quota_cost}"
                 )
                 if commit:
-                    ProviderCapability.objects.get_or_create(
+                    ProviderCapability.objects.update_or_create(
                         provider=provider,
                         capability=definition.capability,
+                        defaults={
+                            "status": (
+                                CapabilityStatus.RESEARCH
+                                if definition.operational
+                                else CapabilityStatus.DISABLED
+                            ),
+                            "metadata": {
+                                "implementation_status": (
+                                    "implemented" if definition.operational else "unsupported"
+                                ),
+                            },
+                        },
                     )
                     ProviderEndpoint.objects.update_or_create(
                         provider=provider,
@@ -40,7 +52,13 @@ class Command(BaseCommand):
                             "path_template": definition.path_template,
                             "quota_cost": definition.quota_cost,
                             "retry_policy": dict(definition.retry_policy),
-                            "metadata": dict(definition.metadata),
+                            "is_enabled": definition.operational,
+                            "metadata": {
+                                **dict(definition.metadata),
+                                "implementation_status": (
+                                    "implemented" if definition.operational else "unsupported"
+                                ),
+                            },
                         },
                     )
         self.stdout.write("DRY RUN" if not commit else "COMMITTED")

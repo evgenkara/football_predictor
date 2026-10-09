@@ -365,6 +365,9 @@ class Command(BaseCommand):
             # TEAM STATS
             # ------------------------------------------------------
 
+            from provider_data.quality import lineup_quality, statistics_quality
+            stats_quality = statistics_quality(stats)
+            lineup_quality_result = lineup_quality(players)
             source_types = {
                 key: (
                     "jleague_official_"
@@ -391,11 +394,9 @@ class Command(BaseCommand):
                         "source_types": (
                             source_types
                         ),
-                        "available_pair_count": (
-                            len(stats) // 2
-                        ),
+                        "available_pair_count": stats_quality["available_pair_count"],
                         "conflict_count": 0,
-                        "is_complete": False,
+                        "is_complete": stats_quality["is_complete"],
                         "metadata": {
                             "source": (
                                 "official_match_page"
@@ -459,13 +460,13 @@ class Command(BaseCommand):
                                 "away_formation"
                             ]
                         ),
-                        "home_starter_count": 11,
-                        "away_starter_count": 11,
+                        "home_starter_count": lineup_quality_result["home_starter_count"],
+                        "away_starter_count": lineup_quality_result["away_starter_count"],
                         "home_squad_count": 11,
                         "away_squad_count": 11,
                         # Starting XI complete,
                         # bench not normalized yet.
-                        "is_complete": False,
+                        "is_complete": lineup_quality_result["is_complete"],
                         "metadata": {
                             "starters_complete": True,
                             "bench_complete": False,

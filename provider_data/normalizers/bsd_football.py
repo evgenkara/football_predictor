@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from provider_data.normalizers.base import NormalizationOutput, first, number
+from provider_data.quality import lineup_quality
 
 
 VERSION = "bsd_canonical_v1"
@@ -51,7 +52,6 @@ def normalize_lineups(payload):
         starters = block.get("players") or []
         substitutes = block.get("substitutes") or []
         result[f"{side}_formation"] = str(block.get("formation") or "")
-        result[f"{side}_starter_count"] = len(starters)
         result[f"{side}_squad_count"] = len(starters) + len(substitutes)
         for row_index, (row, starter) in enumerate(
             [(item, True) for item in starters] + [(item, False) for item in substitutes]
@@ -70,10 +70,7 @@ def normalize_lineups(payload):
                 "position_group": str(row.get("position") or ""),
                 "metadata": {"captain": bool(row.get("captain"))},
             })
-    result["is_complete"] = (
-        result.get("home_starter_count") == 11
-        and result.get("away_starter_count") == 11
-    )
+    result.update(lineup_quality(result["players"]))
     return NormalizationOutput(lineup=result)
 
 

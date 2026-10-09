@@ -15,6 +15,7 @@ from provider_data.models import (
     ProviderRawSnapshot,
     ProviderRequestMetric,
 )
+from provider_data.services.coverage_audit import _api_covered, _normalized_source_sets
 
 
 def provider_pipeline_report(*, now=None):
@@ -92,40 +93,29 @@ def provider_pipeline_report(*, now=None):
             "queue": queue,
         })
 
-    api_stats = MatchStatistics.objects.filter(
-        provider="api_football", match_id=OuterRef("match_id")
-    )
-    api_lineups = RawMatchData.objects.filter(
-        provider="api_football", data_type=RawMatchData.DataType.LINEUPS,
-        match_id=OuterRef("match_id"),
-    )
-    api_events = RawMatchData.objects.filter(
-        provider="api_football", data_type=RawMatchData.DataType.EVENT,
-        match_id=OuterRef("match_id"),
-    )
-    incremental = {
-        "statistics": list(
-            ProviderMatchStatisticsObservation.objects.annotate(
-                api_present=Exists(api_stats)
-            ).filter(api_present=False).values("provider__slug").annotate(
-                matches=Count("match_id", distinct=True)
-            ).order_by("provider__slug")
-        ),
-        "lineups": list(
-            ProviderMatchLineupObservation.objects.annotate(
-                api_present=Exists(api_lineups)
-            ).filter(api_present=False).values("provider__slug").annotate(
-                matches=Count("match_id", distinct=True)
-            ).order_by("provider__slug")
-        ),
-        "events": list(
-            ProviderMatchEventObservation.objects.annotate(
-                api_present=Exists(api_events)
-            ).filter(api_present=False).values("provider__slug").annotate(
-                matches=Count("match_id", distinct=True)
-            ).order_by("provider__slug")
-        ),
-    }
+    incremental = {}
+    for label, capability in (
+        ("statistics", "team_match_stats"),
+        ("lineups", "lineups"),
+        ("events", "events"),
+    ):
+        sources = _normalized_source_sets(capability)
+        candidates = set().union(*sources.values()) if sources else set()
+        api_usable = _api_covered(capability, candidates)
+        per_provider = {
+            provider: ids - api_usable for provider, ids in sources.items()
+        }
+        union = set().union(*per_provider.values()) if per_provider else set()
+        incremental[label] = {
+            "by_provider": [
+                {"provider__slug": provider, "matches": len(ids)}
+                for provider, ids in sorted(per_provider.items())
+            ],
+            "deduplicated_union_matches": len(union),
+            "cross_provider_duplicates_removed": (
+                sum(map(len, per_provider.values())) - len(union)
+            ),
+        }
     return {
         "generated_at": now,
         "providers": providers,

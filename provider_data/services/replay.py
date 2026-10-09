@@ -16,6 +16,7 @@ from provider_data.models import (
     ProviderRawSnapshot,
 )
 from provider_data.normalizers.registry import get_normalizer
+from provider_data.quality import statistics_quality
 
 
 @dataclass
@@ -118,6 +119,7 @@ class RawReplayService:
             for key in output.stats
         }
         if output.stats:
+            quality = statistics_quality(output.stats, conflicts=output.conflicts)
             ProviderMatchStatisticsObservation.objects.get_or_create(
                 snapshot=snapshot,
                 normalization_version=version,
@@ -130,9 +132,9 @@ class RawReplayService:
                     "source_types": output.source_types,
                     "provenance": provenance,
                     "source_available_at": available_at,
-                    "available_pair_count": len(output.stats) // 2,
+                    "available_pair_count": quality["available_pair_count"],
                     "conflict_count": len(output.conflicts),
-                    "is_complete": len(output.stats) >= 20 and not output.conflicts,
+                    "is_complete": quality["is_complete"],
                 },
             )
         if output.lineup:

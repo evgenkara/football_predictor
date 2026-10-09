@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.db import close_old_connections
 from django.test import TestCase, TransactionTestCase
@@ -22,11 +23,13 @@ from provider_data.models import (
     ProviderNormalizationAttempt,
     ProviderQuotaPolicy,
     ProviderQuotaWindow,
+    ProviderRequestMetric,
     ProviderRequestReservation,
     ProviderRawSnapshot,
     ProviderProductProjection,
     QuotaWindowKind,
     SemanticStatus,
+    ReservationStatus,
 )
 from provider_data.services.quota import QuotaDenied, QuotaManager
 from provider_data.services.scheduler import AdaptiveCollectionScheduler
@@ -36,6 +39,7 @@ from provider_data.services.product_projection import ProductProjectionService
 from provider_data.services.executor import ProviderTaskExecutor
 from provider_data.services.observability import provider_pipeline_report
 from provider_data.services.coverage_audit import audit_replay_coverage
+from provider_data.quality import events_are_usable, lineup_quality, statistics_quality
 from predictions.services.product_sync import build_product_payload, build_provider_history_payload
 
 
@@ -69,12 +73,101 @@ class AdapterContractTests(TestCase):
             registry.slugs(),
             ("api_football", "bsd_football", "goal_api", "highlightly"),
         )
-        for slug in registry.slugs():
+        for slug in ("api_football", "bsd_football", "goal_api"):
             adapter_type = registry._types[slug]
             keys = {row.key for row in adapter_type.endpoints}
             self.assertIn("fixtures", keys)
             self.assertIn("statistics", keys)
             self.assertIn("lineups", keys)
+        highlightly = registry._types["highlightly"]
+        self.assertTrue(all(not endpoint.operational for endpoint in highlightly.endpoints))
+
+
+class QualityPredicateTests(TestCase):
+    def test_statistics_require_real_pairs_and_accept_zero(self):
+        stats = {
+            "home_shots": 0, "away_shots": 0,
+            "home_corners": 1, "away_corners": 2,
+            "home_fouls": 3, "away_fouls": 4,
+            "home_offsides": 0, "away_offsides": 1,
+            "home_possession": 50, "away_possession": 50,
+            "home_red_cards": 0,
+            "metadata": {"many": "keys do not count"},
+        }
+        quality = statistics_quality(stats)
+        self.assertEqual(quality["available_pair_count"], 5)
+        self.assertTrue(quality["is_usable"])
+        self.assertNotIn("red_cards", quality["paired_fields"])
+
+    def test_statistics_conflict_removes_pair_from_usable_count(self):
+        stats = {
+            f"{side}_{name}": 0
+            for name in ("shots", "corners", "fouls", "offsides", "possession")
+            for side in ("home", "away")
+        }
+        quality = statistics_quality(stats, conflicts={"shots": [1, 2]})
+        self.assertEqual(quality["available_pair_count"], 5)
+        self.assertEqual(quality["usable_pair_count"], 4)
+        self.assertFalse(quality["is_usable"])
+
+
+    def test_statistics_usable_is_not_necessarily_complete(self):
+        def paired(names):
+            return {
+                f"{side}_{name}": 0
+                for name in names
+                for side in ("home", "away")
+            }
+
+        partial = statistics_quality(paired([
+            "shots", "corners", "fouls",
+            "offsides", "possession",
+        ]))
+        self.assertTrue(partial["is_usable"])
+        self.assertFalse(partial["is_complete"])
+        self.assertEqual(
+            partial["missing_core_groups"], ["shots_on_target"]
+        )
+
+        bsd = statistics_quality(paired([
+            "total_shots", "shots_on_target",
+            "ball_possession", "corner_kicks", "fouls",
+        ]))
+        self.assertTrue(bsd["is_usable"])
+        self.assertTrue(bsd["is_complete"])
+
+        goal = statistics_quality(paired([
+            "shots", "shots_on_goal",
+            "possession", "corners", "fouls",
+        ]))
+        self.assertTrue(goal["is_complete"])
+
+        conflicted = statistics_quality(
+            paired([
+                "total_shots", "shots_on_target",
+                "ball_possession", "corner_kicks", "fouls",
+            ]),
+            conflicts={"fouls": [1, 2]},
+        )
+        self.assertFalse(conflicted["is_complete"])
+
+    def test_lineup_requires_unique_starters_on_both_sides(self):
+        players = []
+        for side in ("home", "away"):
+            players.extend({
+                "side": side, "starter": True,
+                "external_player_id": str(index), "player_name": f"P{index}",
+            } for index in range(11))
+        players.append(dict(players[0]))
+        self.assertTrue(lineup_quality(players)["is_complete"])
+        players[-1] = dict(players[11])
+        players.pop(12)
+        self.assertFalse(lineup_quality(players)["is_complete"])
+
+    def test_empty_and_unknown_events_are_not_usable(self):
+        self.assertFalse(events_are_usable([]))
+        self.assertFalse(events_are_usable([{"event_type": "unknown"}]))
+        self.assertTrue(events_are_usable([{"event_type": "goal", "minute": 0}]))
 
 
 class QuotaManagerTests(PipelineFixtureMixin, TestCase):
@@ -265,6 +358,22 @@ class ConcurrentQuotaTests(PipelineFixtureMixin, TransactionTestCase):
 
 
 class ExecutorTests(PipelineFixtureMixin, TestCase):
+    def executor_fixture(self, adapter_type=None):
+        provider, endpoint = self.make_endpoint(slug="failure_provider")
+        self.policy(provider, limit_units=10)
+        task = ProviderCollectionTask.objects.create(
+            provider=provider,
+            endpoint=endpoint,
+            capability="team_match_stats",
+            lane=CollectionLane.LIVE,
+            dedupe_key="failure:1",
+            request_params={"path_values": {"match_id": "1"}},
+        )
+        registry = AdapterRegistry()
+        if adapter_type is not None:
+            registry.register(adapter_type)
+        return task, registry
+
     def test_opt_in_executor_reserves_then_persists_raw(self):
         provider, endpoint = self.make_endpoint(slug="fake_provider")
         self.policy(provider, limit_units=2)
@@ -312,6 +421,104 @@ class ExecutorTests(PipelineFixtureMixin, TestCase):
         self.assertEqual(provider_report["requests"]["successes"], 1)
         self.assertEqual(provider_report["coverage"][0]["receipts"], 1)
 
+    def test_adapter_creation_failure_has_no_reservation_or_lease(self):
+        task, registry = self.executor_fixture()
+        with self.assertRaisesRegex(KeyError, "No adapter"):
+            ProviderTaskExecutor(registry=registry).execute(task.pk, worker_id="worker")
+        task.refresh_from_db()
+        self.assertEqual((task.status, task.attempts), ("retry", 1))
+        self.assertEqual(task.lease_owner, "")
+        self.assertIsNone(task.lease_until)
+        self.assertEqual(ProviderRequestReservation.objects.count(), 0)
+        self.assertEqual(ProviderQuotaWindow.objects.count(), 0)
+
+    def test_prepare_failure_has_no_reservation_or_lease(self):
+        class PrepareFailure(ProviderAdapter):
+            slug = "failure_provider"
+            endpoints = (EndpointDefinition(
+                "statistics", "team_match_stats", "/statistics/{match_id}",
+            ),)
+
+            def prepare(self, *args, **kwargs):
+                raise ValueError("prepare exploded")
+
+            def execute(self, request):
+                raise AssertionError("transport must not run")
+
+        task, registry = self.executor_fixture(PrepareFailure)
+        with self.assertRaisesRegex(ValueError, "prepare exploded"):
+            ProviderTaskExecutor(registry=registry).execute(task.pk, worker_id="worker")
+        task.refresh_from_db()
+        self.assertEqual(task.status, "retry")
+        self.assertEqual(ProviderRequestReservation.objects.count(), 0)
+        self.assertEqual(ProviderQuotaWindow.objects.count(), 0)
+
+    def test_transport_failure_is_accounted_and_releases_lease(self):
+        class TransportFailure(ProviderAdapter):
+            slug = "failure_provider"
+            endpoints = (EndpointDefinition(
+                "statistics", "team_match_stats", "/statistics/{match_id}",
+            ),)
+
+            def execute(self, request):
+                raise TimeoutError("transport timeout")
+
+        task, registry = self.executor_fixture(TransportFailure)
+        with self.assertRaises(TimeoutError):
+            ProviderTaskExecutor(registry=registry).execute(task.pk, worker_id="worker")
+        task.refresh_from_db()
+        reservation = ProviderRequestReservation.objects.get()
+        self.assertEqual(reservation.status, ReservationStatus.FAILED)
+        self.assertEqual(reservation.metric.semantic_status, SemanticStatus.ERROR)
+        self.assertEqual(task.status, "retry")
+        self.assertEqual(task.lease_owner, "")
+        self.assertIsNone(task.lease_until)
+
+    def test_raw_failure_keeps_sent_request_metric_and_releases_lease(self):
+        class SuccessAdapter(ProviderAdapter):
+            slug = "failure_provider"
+            endpoints = (EndpointDefinition(
+                "statistics", "team_match_stats", "/statistics/{match_id}",
+            ),)
+
+            def execute(self, request):
+                return AdapterResponse(200, {"ok": True}, b'{"ok":true}', {}, "success")
+
+        task, registry = self.executor_fixture(SuccessAdapter)
+        executor = ProviderTaskExecutor(registry=registry)
+        with patch.object(executor, "_persist_snapshot", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                executor.execute(task.pk, worker_id="worker")
+        task.refresh_from_db()
+        reservation = ProviderRequestReservation.objects.get()
+        self.assertEqual(reservation.status, ReservationStatus.SUCCEEDED)
+        self.assertEqual(ProviderRequestMetric.objects.count(), 1)
+        self.assertEqual(ProviderRawSnapshot.objects.count(), 0)
+        self.assertEqual(task.status, "blocked")
+        self.assertIn("raw_persistence_after_http", task.last_error)
+        self.assertIsNone(task.lease_until)
+
+    def test_response_accounting_failure_uses_minimal_recovery(self):
+        class SuccessAdapter(ProviderAdapter):
+            slug = "failure_provider"
+            endpoints = (EndpointDefinition(
+                "statistics", "team_match_stats", "/statistics/{match_id}",
+            ),)
+
+            def execute(self, request):
+                return AdapterResponse(200, {"ok": True}, b'{"ok":true}', {}, "success")
+
+        task, registry = self.executor_fixture(SuccessAdapter)
+        with patch.object(QuotaManager, "record_response", side_effect=RuntimeError("metric write")):
+            ProviderTaskExecutor(registry=registry).execute(task.pk, worker_id="worker")
+        reservation = ProviderRequestReservation.objects.get()
+        task.refresh_from_db()
+        self.assertEqual(reservation.status, ReservationStatus.SUCCEEDED)
+        self.assertEqual(reservation.metadata["accounting_recovery"], "RuntimeError")
+        self.assertEqual(ProviderRequestMetric.objects.count(), 1)
+        self.assertEqual(task.status, "complete")
+        self.assertIsNone(task.lease_until)
+
 
 class ReplayAndRoutingTests(TestCase):
     def setUp(self):
@@ -344,11 +551,80 @@ class ReplayAndRoutingTests(TestCase):
             semantic_status="success",
         )
 
+
+    def test_coverage_identity_requires_exact_snapshot_and_external_id(self):
+        from provider_data.services.coverage_audit import (
+            _normalized_layer_counts,
+            _normalized_source_sets,
+        )
+
+        # bsd-1 is already safe and verified in setUp().
+        # bsd-2 belongs to the same canonical match but is unverified.
+        second_link = ProviderMatchLink.objects.create(
+            provider=self.provider,
+            match=self.match,
+            external_match_id="bsd-2",
+            is_safe=False,
+            is_verified=False,
+        )
+
+        snapshot = self.snapshot(
+            "team_match_stats",
+            {"response": []},
+            external_id="bsd-2",
+        )
+
+        observation = ProviderMatchStatisticsObservation.objects.create(
+            snapshot=snapshot,
+            provider=self.provider,
+            match=self.match,
+            external_match_id="bsd-2",
+            normalization_version="identity_gate_test_v1",
+            stats={
+                "home_shots": 0, "away_shots": 0,
+                "home_corners": 1, "away_corners": 2,
+                "home_fouls": 3, "away_fouls": 4,
+                "home_offsides": 0, "away_offsides": 1,
+                "home_possession": 50, "away_possession": 50,
+            },
+        )
+
+        def coverage():
+            sources = _normalized_source_sets("team_match_stats")
+            return _normalized_layer_counts(
+                "team_match_stats", sources
+            )["bsd_football"]
+
+        # A verified bsd-1 must not validate bsd-2.
+        result = coverage()
+        self.assertEqual(result["observed"], 1)
+        self.assertEqual(result["usable"], 1)
+        self.assertEqual(result["safe"], 0)
+        self.assertEqual(result["verified"], 0)
+        self.assertEqual(result["production_admitted"], 0)
+
+        # The exact matching link must pass.
+        second_link.is_safe = True
+        second_link.is_verified = True
+        second_link.save(update_fields=["is_safe", "is_verified"])
+
+        result = coverage()
+        self.assertEqual(result["safe"], 1)
+        self.assertEqual(result["verified"], 1)
+
+        # Even a verified link cannot validate a mismatched snapshot.
+        observation.external_match_id = "bsd-1"
+        observation.save(update_fields=["external_match_id"])
+
+        result = coverage()
+        self.assertEqual(result["safe"], 0)
+        self.assertEqual(result["verified"], 0)
+
     def test_replay_is_versioned_idempotent_and_network_free(self):
         snapshot = self.snapshot("team_match_stats", {
             "stats": {
-                "home": {"total_shots": 12, "shots_on_target": 5, "ball_possession": 55},
-                "away": {"total_shots": 8, "shots_on_target": 2, "ball_possession": 45},
+                "home": {"total_shots": 12, "shots_on_target": 5, "ball_possession": 55, "corner_kicks": 4, "fouls": 0},
+                "away": {"total_shots": 8, "shots_on_target": 2, "ball_possession": 45, "corner_kicks": 2, "fouls": 0},
             }
         })
         service = RawReplayService()
@@ -493,6 +769,7 @@ class ReplayAndRoutingTests(TestCase):
         )
         service = ProductProjectionService()
         candidate = service.build(self.match.pk, "team_match_stats", cutoff=timezone.now())
+        self.assertEqual(candidate.quality_status, "partial")
         row, created = service.persist(candidate)
         self.assertTrue(created)
         self.assertEqual(row.payload["fields"]["home_shots"]["value"], 4)

@@ -407,19 +407,20 @@ def normalize_statistics_payload(payload):
                     for home, away in unique
                 ]
 
+    from provider_data.quality import statistics_quality
+
+    quality = statistics_quality(stats, conflicts=conflicts)
     return {
         "stats": stats,
         "conflicts": conflicts,
         "source_types": source_types,
-        "available_pair_count": len(
-            resolved_types
-        ),
+        "available_pair_count": quality[
+            "available_pair_count"
+        ],
         "conflict_count": len(
             conflicts
         ),
-        "is_complete": CORE_TYPES.issubset(
-            resolved_types
-        ),
+        "is_complete": quality["is_complete"],
         "resolved_types": sorted(
             resolved_types
         ),
@@ -430,6 +431,7 @@ def normalize_statistics_payload(payload):
 
 
 def normalize_lineup_payload(payload):
+    from provider_data.quality import lineup_quality
     data = (payload or {}).get("data") or {}
 
     result = {
@@ -455,10 +457,6 @@ def normalize_lineup_payload(payload):
         substitutes = (
             block.get("substitutes")
             or []
-        )
-
-        counts[f"{side}_starter_count"] = (
-            len(starters)
         )
 
         counts[f"{side}_squad_count"] = (
@@ -519,15 +517,6 @@ def normalize_lineup_payload(payload):
 
     result.update(counts)
 
-    result["is_complete"] = bool(
-        counts.get(
-            "home_starter_count"
-        ) == 11
-        and counts.get(
-            "away_starter_count"
-        ) == 11
-        and result["home_formation"]
-        and result["away_formation"]
-    )
+    result.update(lineup_quality(result["players"]))
 
     return result

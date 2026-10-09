@@ -15,6 +15,7 @@ from provider_data.models import (
     ProviderProductProjection,
 )
 from provider_data.services.match_stats_router import MatchStatisticsRouter, STAT_FIELDS
+from provider_data.quality import statistics_quality
 
 
 PROJECTION_VERSION = "provider_product_v1"
@@ -91,6 +92,12 @@ class ProductProjectionService:
             }
         if not fields or not available:
             return None
+
+        quality = statistics_quality({
+            name: item["value"]
+            for name, item in fields.items()
+        })
+
         return ProjectionCandidate(
             match_id=match_id,
             capability=ProviderCapabilityCode.TEAM_MATCH_STATS,
@@ -99,6 +106,7 @@ class ProductProjectionService:
             source_snapshot_id=None,
             source_available_at=max(available),
             data_cutoff=cutoff,
+            quality_status="accepted" if quality["is_complete"] else "partial",
             payload={"fields": fields},
         )
 
