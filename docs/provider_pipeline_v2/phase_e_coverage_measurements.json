@@ -1,0 +1,68 @@
+{
+  "measured_at": "2026-10-09",
+  "mode": "read_only_local_database_shadow_replay",
+  "real_api_requests": 0,
+  "api_football_baseline_matches": {
+    "statistics": 913327,
+    "lineups": 1503366,
+    "events": 1503366
+  },
+  "existing_normalized_increment_beyond_api_football": {
+    "statistics": {
+      "union": 2438,
+      "goal": 76,
+      "jleague": 2362
+    },
+    "lineups": {
+      "union": 72,
+      "goal": 72
+    }
+  },
+  "raw_replay_potential_beyond_api_football": {
+    "bsd": {
+      "statistics": {
+        "receipts": 7572,
+        "parsed": 7485,
+        "rejected": 87,
+        "safe_identity_receipts": 7485,
+        "canonical_matches": 7193,
+        "incremental_matches": 703,
+        "manually_verified_identity_links": 0
+      },
+      "lineups": {
+        "receipts": 4193,
+        "parsed": 4193,
+        "canonical_matches": 4193,
+        "incremental_matches": 42,
+        "manually_verified_identity_links": 0
+      },
+      "events": {
+        "receipts": 5065,
+        "parsed": 5065,
+        "canonical_matches": 5065,
+        "incremental_matches": 48,
+        "manually_verified_identity_links": 0
+      }
+    },
+    "goal": {
+      "statistics": {
+        "receipts": 108,
+        "parsed": 107,
+        "rejected": 1,
+        "incremental_matches": 76,
+        "manually_verified_identity_links": 0
+      },
+      "lineups": {
+        "receipts": 91,
+        "parsed": 91,
+        "incremental_matches": 72,
+        "manually_verified_identity_links": 0
+      }
+    },
+    "highlightly": {
+      "receipts": 0,
+      "incremental_matches": 0
+    }
+  },
+  "admission_note": "BSD values are shadow potential only; safe identity passed but manual verification is zero. Cross-provider increments must not be summed without overlap analysis."
+}

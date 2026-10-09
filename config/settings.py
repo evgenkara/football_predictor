@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'api',
     'football',
+    'provider_data',
     'predictions',
     'data_collector',
     'chronicle',
@@ -212,4 +213,10 @@ from web.static_version import static_tree_version
 
 MAGICSCORE_STATIC_VERSION = static_tree_version(
     BASE_DIR / "web" / "static" / "web"
+)
+
+# Append-only provider payloads must stay outside release directories and Git.
+PROVIDER_RAW_ROOT = os.environ.get(
+    "PROVIDER_RAW_ROOT",
+    "/data/magicscore/provider_raw",
 )

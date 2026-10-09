@@ -27,9 +27,10 @@ from predictions.models import (
     MagicscorePredictionSnapshot,
     OfficialPick,
 )
+from provider_data.models import ProviderProductProjection
 
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 MODEL_VERSION = "magicscore_1x2_v0.9.1"
 SNAPSHOT_LABEL = "PROSPECTIVE"
 
@@ -56,6 +57,10 @@ MODEL_ORDER = (
     ),
     ("football.Season", Season),
     ("football.Match", Match),
+    (
+        "provider_data.ProviderProductProjection",
+        ProviderProductProjection,
+    ),
     (
         "football.RawMatchData",
         RawMatchData,
@@ -85,6 +90,7 @@ EXCLUDED_FIELDS = {
     "football.ExternalTeamId": set(),
     "football.Season": {"raw_data"},
     "football.Match": {"raw_data"},
+    "provider_data.ProviderProductProjection": set(),
     "football.RawMatchData": set(),
     "football.TournamentStandings": set(),
     # Official Pick freezes all publication-relevant odds values.
@@ -333,6 +339,16 @@ def build_product_payload(
 
     sections = {
         **_canonical_dependency_sections(matches),
+        "provider_data.ProviderProductProjection": _records(
+            "provider_data.ProviderProductProjection",
+            ProviderProductProjection,
+            ProviderProductProjection.objects.filter(
+                match_id__in=match_ids,
+                is_current=True,
+                source_available_at__lte=now,
+                quality_status__in=("accepted", "partial"),
+            ),
+        ),
         "football.RawMatchData": _records(
             "football.RawMatchData",
             RawMatchData,
@@ -475,6 +491,16 @@ def build_product_context_payload(
 
     sections = {
         **_canonical_dependency_sections(context_matches),
+        "provider_data.ProviderProductProjection": _records(
+            "provider_data.ProviderProductProjection",
+            ProviderProductProjection,
+            ProviderProductProjection.objects.filter(
+                match_id__in=context_match_ids,
+                is_current=True,
+                source_available_at__lte=now,
+                quality_status__in=("accepted", "partial"),
+            ),
+        ),
         "football.RawMatchData": _empty_section(
             "football.RawMatchData",
             RawMatchData,
@@ -514,6 +540,39 @@ def build_product_context_payload(
                 h2h_match_ids - history_match_ids
             ),
         },
+        "sections": sections,
+    }
+
+
+def build_provider_history_payload(*, start, end, as_of=None):
+    """Separate additive historical projection payload; never includes RAW."""
+    as_of = as_of or timezone.now()
+    matches = Match.objects.filter(
+        start_timestamp__gte=start,
+        start_timestamp__lt=end,
+    )
+    match_ids = matches.values_list("pk", flat=True)
+    sections = {
+        **_canonical_dependency_sections(matches),
+        "provider_data.ProviderProductProjection": _records(
+            "provider_data.ProviderProductProjection",
+            ProviderProductProjection,
+            ProviderProductProjection.objects.filter(
+                match_id__in=match_ids,
+                is_current=True,
+                source_available_at__lte=as_of,
+                quality_status__in=("accepted", "partial"),
+            ),
+        ),
+    }
+    for label, model in MODEL_ORDER:
+        sections.setdefault(label, _empty_section(label, model))
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "model_version": MODEL_VERSION,
+        "generated_at": as_of,
+        "window": {"start": start, "end": end},
+        "kind": "provider_history_backfill",
         "sections": sections,
     }
 
