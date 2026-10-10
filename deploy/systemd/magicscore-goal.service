@@ -1,0 +1,13 @@
+[Unit]
+Description=Magicscore GOAL API Collector
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=-/data/projects/football_predictor/.env
+ExecStart=/usr/bin/flock -n /tmp/magicscore-goal.lock /data/projects/football_predictor/scripts/goal_cycle.sh
+TimeoutStartSec=1200
+MemoryMax=1G

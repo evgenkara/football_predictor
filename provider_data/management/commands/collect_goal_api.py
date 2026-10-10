@@ -22,6 +22,7 @@ from provider_data.adapters.goal_api import (
 )
 from provider_data.identity import touch_provider_identifier
 from provider_data.models import (
+    CollectionLane,
     FetchRunStatus,
     ObservationPhase,
     Provider,
@@ -37,6 +38,11 @@ from provider_data.models import (
     ResolutionMethod,
     SemanticStatus,
 )
+from provider_data.services.goal_quota import (
+    GoalQuotaCoordinator,
+    GoalQuotaDuplicate,
+)
+from provider_data.services.quota import QuotaDenied
 
 
 PROVIDER_SLUG = "goal_api"
@@ -198,6 +204,17 @@ class Command(BaseCommand):
         except GoalApiConfigurationError as exc:
             raise CommandError(str(exc)) from exc
 
+        quota = GoalQuotaCoordinator(provider)
+        try:
+            decision = quota.inspect(
+                f"/fixtures/date/{target_date}",
+                lane=CollectionLane.HISTORICAL,
+            )
+        except QuotaDenied as exc:
+            raise CommandError(f"GOAL quota closed: {exc.reason}") from exc
+        if not decision.allowed:
+            raise CommandError(f"GOAL quota closed: {decision.reason}")
+
         run = ProviderFetchRun.objects.create(
             provider=provider,
             capability=ProviderCapabilityCode.FIXTURES,
@@ -244,11 +261,22 @@ class Command(BaseCommand):
                 )
 
                 try:
-                    response = client.get(
+                    response, receipt = quota.get(
+                        client,
                         path,
                         params=params,
+                        lane=CollectionLane.HISTORICAL,
+                        source=COLLECTOR_VERSION,
+                        metadata={"fetch_run_id": run.pk},
                     )
+                except GoalQuotaDuplicate:
+                    self.stdout.write("  already accounted in this UTC window")
+                    break
+                except QuotaDenied as exc:
+                    run.error = f"quota:{exc.reason}"
+                    break
                 except GoalApiNetworkError as exc:
+                    counters["requests"] += 1
                     counters["errors"] += 1
                     run.error = str(exc)
                     break
@@ -266,6 +294,7 @@ class Command(BaseCommand):
                     semantic_status=semantic_status,
                     target_date=target_date,
                     offset=offset,
+                    reservation_id=receipt.reservation.pk,
                 )
 
                 if semantic_status == SemanticStatus.SUCCESS:
@@ -393,6 +422,7 @@ class Command(BaseCommand):
         semantic_status,
         target_date,
         offset,
+        reservation_id,
     ):
         raw = response.raw_body or b""
 
@@ -413,6 +443,8 @@ class Command(BaseCommand):
             "collection_mode": "date_fixture_inventory",
             "target_date": target_date,
             "offset": offset,
+            "quota_reservation_id": reservation_id,
+            "quota_cost_units": 1,
         }
 
         if isinstance(payload, dict):

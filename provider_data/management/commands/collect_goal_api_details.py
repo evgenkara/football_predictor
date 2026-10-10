@@ -5,6 +5,7 @@ import json
 import time
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db.models import Case, Exists, IntegerField, OuterRef, Value, When
 from django.utils import timezone
 
 from provider_data.adapters.goal_api import (
@@ -14,6 +15,7 @@ from provider_data.adapters.goal_api import (
 )
 from provider_data.identity import touch_provider_identifier
 from provider_data.models import (
+    CollectionLane,
     FetchRunStatus,
     ObservationPhase,
     Provider,
@@ -22,10 +24,17 @@ from provider_data.models import (
     ProviderEntityType,
     ProviderFetchRun,
     ProviderMatchLink,
+    ProviderMatchLineupObservation,
+    ProviderMatchStatisticsObservation,
     ProviderRawSnapshot,
     ProviderSnapshotCapability,
     SemanticStatus,
 )
+from provider_data.services.goal_quota import (
+    GoalQuotaCoordinator,
+    GoalQuotaDuplicate,
+)
+from provider_data.services.quota import QuotaDenied
 
 
 PROVIDER_SLUG = "goal_api"
@@ -38,6 +47,19 @@ ENDPOINTS = (
     ("events", ProviderCapabilityCode.EVENTS),
     ("substitutions", ProviderCapabilityCode.EVENTS),
     ("cards", ProviderCapabilityCode.EVENTS),
+)
+
+SOUTH_AMERICA_CODES = (
+    "AR", "BO", "BR", "CL", "CO", "EC", "GY", "PE", "PY", "SR", "UY", "VE",
+)
+SOUTH_AMERICA_GOAL_LEAGUES = (
+    "cmr77dvtd009arx06r01ub8mw",  # Argentina Primera Nacional
+    "cmr77dvww00bgrx06cb9fmnv0",  # Brazil Serie B
+    "cmr77dvxw00earx06esy4oem6",  # Brazil Serie C
+    "cmr77dvv600asrx06y051mw74",  # Colombia Primera B
+    "cmr77dvvi00axrx06sjsji50a",  # Chile Primera B
+    "cmr77dwyu00ovrx063ml0lzfm",  # Uruguay Segunda
+    "cmr77dvvu00b6rx06w6hoiwiu",  # Peru Segunda
 )
 
 
@@ -237,6 +259,13 @@ def detail_semantics(kind, payload):
     )
 
 
+def quality_endpoint_is_covered(link, kind: str) -> bool:
+    return bool(
+        (kind == "statistics" and link.api_stats_usable)
+        or (kind == "lineups" and link.complete_lineup_available)
+    )
+
+
 class Command(BaseCommand):
     help = (
         "Collect GOAL API match detail for already-safe "
@@ -289,6 +318,11 @@ class Command(BaseCommand):
             help="Fetch again even when this historical endpoint already exists.",
         )
         parser.add_argument(
+            "--refresh-reason",
+            default="",
+            help="Required audit justification when --refresh is used.",
+        )
+        parser.add_argument(
             "--adaptive",
             action="store_true",
             help=(
@@ -319,7 +353,13 @@ class Command(BaseCommand):
             "statistics",
         ]
         refresh = options["refresh"]
+        refresh_reason = options["refresh_reason"].strip()
         adaptive = options["adaptive"]
+
+        if refresh and not refresh_reason:
+            raise CommandError("--refresh requires --refresh-reason")
+        if refresh_reason and not refresh:
+            raise CommandError("--refresh-reason requires --refresh")
 
         if (
             adaptive
@@ -357,6 +397,18 @@ class Command(BaseCommand):
         except GoalApiConfigurationError as exc:
             raise CommandError(str(exc)) from exc
 
+        quota = GoalQuotaCoordinator(provider)
+        first_kind = requested[0]
+        try:
+            decision = quota.inspect(
+                f"/fixtures/preflight/{first_kind}",
+                lane=CollectionLane.HISTORICAL,
+            )
+        except QuotaDenied as exc:
+            raise CommandError(f"GOAL quota closed: {exc.reason}") from exc
+        if not decision.allowed:
+            raise CommandError(f"GOAL quota closed: {decision.reason}")
+
         if rescue_only:
             link_qs = (
                 ProviderMatchLink.objects
@@ -388,14 +440,43 @@ class Command(BaseCommand):
                 )
             )
 
+        api_stats_usable = ProviderMatchStatisticsObservation.objects.filter(
+            match_id=OuterRef("match_id"),
+            provider__slug="api_football",
+            is_complete=True,
+        )
+        complete_lineup = ProviderMatchLineupObservation.objects.filter(
+            match_id=OuterRef("match_id"),
+            is_complete=True,
+        )
         links = list(
             link_qs
+            .annotate(
+                api_stats_usable=Exists(api_stats_usable),
+                complete_lineup_available=Exists(complete_lineup),
+                south_america_rank=Case(
+                    When(match__tournament__country_code__in=SOUTH_AMERICA_CODES, then=Value(0)),
+                    When(external_tournament_id__in=SOUTH_AMERICA_GOAL_LEAGUES, then=Value(0)),
+                    default=Value(1),
+                    output_field=IntegerField(),
+                ),
+                causal_history_rank=Case(
+                    When(match__start_timestamp__lt=timezone.now(), then=Value(0)),
+                    default=Value(1),
+                    output_field=IntegerField(),
+                ),
+            )
             .select_related(
                 "match",
                 "match__home_team",
                 "match__away_team",
+                "match__tournament",
             )
             .order_by(
+                "api_stats_usable",
+                "complete_lineup_available",
+                "south_america_rank",
+                "causal_history_rank",
                 "source_kickoff",
                 "external_match_id",
             )[:limit]
@@ -428,6 +509,10 @@ class Command(BaseCommand):
                 "collector_version": COLLECTOR_VERSION,
                 "schema_version": SCHEMA_VERSION,
                 "multi_capability_run": True,
+                "targeting_policy": (
+                    "api_football_stats_gap,lineup_gap,south_america,causal_history"
+                ),
+                "refresh_reason": refresh_reason,
             },
         )
 
@@ -440,6 +525,8 @@ class Command(BaseCommand):
             "errors": 0,
             "players_seen": 0,
             "lineups_skipped_stats_gate": 0,
+            "quality_covered_skips": 0,
+            "quota_duplicates": 0,
         }
 
         try:
@@ -460,6 +547,12 @@ class Command(BaseCommand):
                         f"{link.external_match_id}/"
                         f"{kind}"
                     )
+
+                    quality_covered = quality_endpoint_is_covered(link, kind)
+                    if quality_covered and not refresh:
+                        counters["quality_covered_skips"] += 1
+                        self.stdout.write(f"  {kind:14} QUALITY_COVERED")
+                        continue
 
                     if not refresh:
                         existing = (
@@ -504,10 +597,13 @@ class Command(BaseCommand):
                         )
 
                         allowed = bool(
-                            gate
-                            and gate.semantic_status in (
-                                SemanticStatus.SUCCESS,
-                                SemanticStatus.PARTIAL,
+                            link.api_stats_usable
+                            or (
+                                gate
+                                and gate.semantic_status in (
+                                    SemanticStatus.SUCCESS,
+                                    SemanticStatus.PARTIAL,
+                                )
                             )
                         )
 
@@ -525,8 +621,32 @@ class Command(BaseCommand):
                             continue
 
                     try:
-                        response = client.get(path)
+                        response, receipt = quota.get(
+                            client,
+                            path,
+                            lane=CollectionLane.HISTORICAL,
+                            source=COLLECTOR_VERSION,
+                            metadata={
+                                "fetch_run_id": run.pk,
+                                "external_match_id": link.external_match_id,
+                                "target_priority": {
+                                    "api_stats_gap": not link.api_stats_usable,
+                                    "lineup_gap": not link.complete_lineup_available,
+                                    "south_america": link.south_america_rank == 0,
+                                    "causal_history": link.causal_history_rank == 0,
+                                },
+                                "refresh_reason": refresh_reason,
+                            },
+                        )
+                    except GoalQuotaDuplicate:
+                        counters["quota_duplicates"] += 1
+                        self.stdout.write(f"  {kind:14} ALREADY_ACCOUNTED")
+                        continue
+                    except QuotaDenied as exc:
+                        run.error = f"quota:{exc.reason}"
+                        raise CommandError(run.error) from exc
                     except GoalApiNetworkError as exc:
+                        counters["requests"] += 1
                         counters["errors"] += 1
                         self.stderr.write(
                             f"  {kind}: NETWORK ERROR {exc}"
@@ -548,6 +668,8 @@ class Command(BaseCommand):
                             semantic_status=http_semantic,
                             detail_metadata={
                                 "detail_state": "request_failure",
+                                "quota_reservation_id": receipt.reservation.pk,
+                                "quota_cost_units": 1,
                             },
                         )
 
@@ -560,6 +682,7 @@ class Command(BaseCommand):
                             metadata={
                                 "endpoint_kind": kind,
                                 "detail_state": "request_failure",
+                                "quota_reservation_id": receipt.reservation.pk,
                             },
                         )
 
@@ -571,6 +694,8 @@ class Command(BaseCommand):
                             f"{http_semantic}"
                         )
 
+                        if response.status_code == 429:
+                            raise CommandError("GOAL quota cooldown after HTTP 429")
                         continue
 
                     (
@@ -583,6 +708,10 @@ class Command(BaseCommand):
                         kind,
                         response.payload,
                     )
+                    detail_metadata.update({
+                        "quota_reservation_id": receipt.reservation.pk,
+                        "quota_cost_units": 1,
+                    })
 
                     snapshot = self.persist_snapshot(
                         provider=provider,

@@ -103,7 +103,13 @@ class GoalApiClient:
         self,
         path: str,
         params: dict[str, Any] | None = None,
+        *,
+        quota_reservation_id: int | None = None,
     ) -> GoalApiResponse:
+        if not quota_reservation_id:
+            raise GoalApiConfigurationError(
+                "Direct GOAL transport is disabled; reserve shared quota first."
+            )
         params = {
             str(k): v
             for k, v in (params or {}).items()
@@ -191,9 +197,23 @@ class GoalApiAdapter(ProviderAdapter):
 
     def __init__(self, client=None):
         self.client = client or GoalApiClient()
+        self.quota_reservation_id = None
+
+    def authorize_quota(self, reservation):
+        if reservation.provider.slug != self.slug:
+            raise GoalApiConfigurationError("GOAL quota reservation provider mismatch.")
+        self.quota_reservation_id = reservation.pk
 
     def execute(self, request):
-        response = self.client.get(request.path, dict(request.params))
+        if isinstance(self.client, GoalApiClient):
+            # ProviderTaskExecutor reserves through QuotaManager before execute.
+            response = self.client.get(
+                request.path,
+                dict(request.params),
+                quota_reservation_id=self.quota_reservation_id,
+            )
+        else:
+            response = self.client.get(request.path, dict(request.params))
         return AdapterResponse(
             response.status_code, response.payload, response.raw_body, response.headers,
             self.semantic_status(response.status_code, response.payload),

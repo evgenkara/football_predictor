@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Bounded RAW-only research collector for Highlightly and GOAL API.
 
-This command never imports Django and never writes to the Magicscore database.
-It is deliberately usable only with an explicit ``--execute`` flag.  Every
-response is retained alongside a sanitized request ledger and a resumable
-checkpoint.  The first request to each provider is a quota probe; collection
-stops immediately if the documented quota headers are absent.
+This command is deliberately usable only with an explicit ``--execute`` flag.
+Every response is retained alongside a sanitized request ledger and a
+resumable checkpoint. GOAL additionally writes request reservations to the
+shared Django quota ledger before transport; it never writes domain data.
 """
 
 from __future__ import annotations
@@ -21,6 +20,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
+from types import SimpleNamespace
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -185,6 +185,7 @@ class Collector:
         hard_limit: int,
         timeout: float,
         sleep_seconds: float,
+        quota_backend=None,
     ):
         self.provider = provider
         self.api_key = api_key
@@ -196,6 +197,7 @@ class Collector:
         self.hard_limit = hard_limit
         self.timeout = timeout
         self.sleep_seconds = sleep_seconds
+        self.quota_backend = quota_backend
         self.base_url = (
             "https://soccer.highlightly.net"
             if provider == "highlightly"
@@ -315,6 +317,36 @@ class Collector:
         if not self._can_request():
             raise StopProvider(self.halted_reason)
 
+        receipt = None
+        if self.provider == "goal_api":
+            if self.quota_backend is None:
+                self.halted_reason = "shared_quota_backend_required"
+                raise StopProvider(self.halted_reason)
+            try:
+                receipt = self.quota_backend.reserve(
+                    path,
+                    params=params,
+                    source="daily_source_campaign_v2",
+                    metadata={
+                        "campaign_output": str(self.output),
+                        "capability": capability,
+                        "external_match_id": external_match_id,
+                        "external_tournament_id": external_tournament_id,
+                    },
+                )
+            except Exception as exc:
+                from provider_data.services.goal_quota import GoalQuotaDuplicate
+                from provider_data.services.quota import QuotaDenied
+
+                if isinstance(exc, GoalQuotaDuplicate):
+                    self.halted_reason = "shared_quota_duplicate_without_local_raw"
+                elif isinstance(exc, QuotaDenied):
+                    self.halted_reason = f"shared_quota:{exc.reason}"
+                else:
+                    self.halted_reason = f"shared_quota_error:{type(exc).__name__}"
+                self._save_checkpoint()
+                raise StopProvider(self.halted_reason) from exc
+
         url = self.base_url + "/" + path.lstrip("/")
         if params:
             url += "?" + urlencode(params, doseq=True)
@@ -330,6 +362,8 @@ class Collector:
             body = exc.read()
             source_headers = exc.headers
         except (URLError, TimeoutError) as exc:
+            if receipt is not None:
+                self.quota_backend.record_uncertain(receipt, exc)
             self.halted_reason = f"network_error:{type(exc).__name__}"
             self._save_checkpoint()
             raise StopProvider(self.halted_reason) from exc
@@ -340,6 +374,20 @@ class Collector:
             for k, v in source_headers.items()
             if str(k).lower() in SAFE_HEADERS
         }
+        try:
+            payload = json.loads(body.decode("utf-8")) if body else None
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            payload = None
+        if receipt is not None:
+            self.quota_backend.record_response(
+                receipt,
+                SimpleNamespace(
+                    status_code=status,
+                    payload=payload,
+                    raw_body=body,
+                    headers=safe_headers,
+                ),
+            )
         limit, remaining, reset = self._quota_from_headers(safe_headers)
         if limit is not None:
             self.quota_limit = int(limit)
@@ -349,11 +397,6 @@ class Collector:
             self.quota_remaining = None
         if reset is not None:
             self.quota_reset = str(reset)
-
-        try:
-            payload = json.loads(body.decode("utf-8")) if body else None
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            payload = None
 
         sequence = self.requests_used
         stem = f"{sequence:04d}_{capability}_{request_hash[:12]}"
@@ -376,6 +419,10 @@ class Collector:
             "payload_size_bytes": len(body),
             "external_ids": discover_ids(payload),
             "raw_path": str(raw_path),
+            "quota_reservation_id": (
+                receipt.reservation.pk if receipt is not None else None
+            ),
+            "quota_cost_units": 1 if receipt is not None else None,
         }
         atomic_json(metadata_path, metadata)
         with self.ledger_path.open("a", encoding="utf-8") as handle:
@@ -617,6 +664,19 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def shared_goal_quota_backend():
+    """Initialize Django without evaluating the production dotenv as shell."""
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+    import django
+
+    django.setup()
+    from provider_data.models import Provider
+    from provider_data.services.goal_quota import GoalQuotaCoordinator
+
+    provider = Provider.objects.get(slug="goal_api", is_enabled=True)
+    return GoalQuotaCoordinator(provider)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv or sys.argv[1:])
     if not (1 <= args.highlightly_hard_limit <= 100):
@@ -650,6 +710,11 @@ def main(argv: list[str] | None = None) -> int:
                 hard_limit=(args.highlightly_hard_limit if provider == "highlightly" else args.goal_hard_limit),
                 timeout=args.timeout,
                 sleep_seconds=args.sleep,
+                quota_backend=(
+                    shared_goal_quota_backend()
+                    if provider == "goal_api"
+                    else None
+                ),
             )
             collector.run()
             print(

@@ -54,6 +54,8 @@ class ProviderTaskExecutor:
             worker_id=worker_id,
             now=now,
         )
+        if hasattr(adapter, "authorize_quota"):
+            adapter.authorize_quota(reservation)
         started = timezone.now()
         try:
             response = adapter.execute(request)

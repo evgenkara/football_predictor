@@ -5,8 +5,11 @@ from provider_data.models import (
     Provider,
     ProviderCapability,
     ProviderCapabilityCode,
+    ProviderEndpoint,
     ProviderSourceKind,
 )
+from provider_data.adapters.goal_api import GoalApiAdapter
+from provider_data.services.goal_quota import configure_goal_quota
 
 
 PROVIDER_SLUG = "goal_api"
@@ -192,6 +195,28 @@ class Command(BaseCommand):
                 f"{row.status}"
             )
 
+        for definition in GoalApiAdapter.endpoints:
+            ProviderEndpoint.objects.update_or_create(
+                provider=provider,
+                key=definition.key,
+                defaults={
+                    "capability": definition.capability,
+                    "path_template": definition.path_template,
+                    "quota_cost": definition.quota_cost,
+                    "retry_policy": dict(definition.retry_policy),
+                    "is_enabled": definition.operational,
+                    "metadata": {
+                        **dict(definition.metadata),
+                        "implementation_status": "implemented",
+                        "collection_owner": "legacy",
+                        "legacy_overlap_guard": True,
+                        "shared_goal_quota_required": True,
+                    },
+                },
+            )
+
+        policy = configure_goal_quota(provider)
+
         action = "CREATED" if created else "UPDATED"
 
         self.stdout.write("")
@@ -199,4 +224,8 @@ class Command(BaseCommand):
             self.style.SUCCESS(
                 f"{action}: {provider.slug} / {provider.name}"
             )
+        )
+        self.stdout.write(
+            "QUOTA: 1000 requests/calendar day, UTC; "
+            f"ledger_complete_from={policy.metadata['ledger_complete_from_utc']}"
         )

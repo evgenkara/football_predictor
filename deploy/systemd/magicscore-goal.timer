@@ -1,0 +1,10 @@
+[Unit]
+Description=GOAL API Collection Schedule
+
+[Timer]
+OnCalendar=*-*-* 06,12,18,23:15:00 Europe/Kyiv
+Persistent=false
+Unit=magicscore-goal.service
+
+[Install]
+WantedBy=timers.target

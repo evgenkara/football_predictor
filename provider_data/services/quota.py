@@ -115,6 +115,19 @@ def _effective_remaining(policy, window, used):
     return min(candidates) if candidates else None
 
 
+def _active_cooldown(policy: ProviderQuotaPolicy, now: datetime):
+    """A provider 429 remains authoritative even if UTC midnight intervenes."""
+    return (
+        ProviderQuotaWindow.objects.filter(
+            policy=policy,
+            cooldown_until__gt=now,
+        )
+        .order_by("cooldown_until")
+        .values_list("cooldown_until", flat=True)
+        .last()
+    )
+
+
 class QuotaManager:
     """Database-backed conservative quota arbitration."""
 
@@ -138,6 +151,12 @@ class QuotaManager:
         narrowest = None
         reset_at = None
         for policy in policies:
+            active_cooldown = _active_cooldown(policy, now)
+            if active_cooldown:
+                return QuotaDecision(
+                    False, "cooldown", cost, 0, active_cooldown,
+                    tuple(p.pk for p in policies),
+                )
             start, end = _calendar_bounds(policy, now)
             window = ProviderQuotaWindow.objects.filter(
                 policy=policy,
@@ -210,6 +229,11 @@ class QuotaManager:
 
         locked_windows = []
         for policy in policies:
+            active_cooldown = _active_cooldown(policy, now)
+            if active_cooldown:
+                raise QuotaDenied(
+                    "cooldown", policy=policy, reset_at=active_cooldown,
+                )
             start, end = _calendar_bounds(policy, now)
             defaults = {
                 "window_end": end,
