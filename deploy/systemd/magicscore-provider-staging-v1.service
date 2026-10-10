@@ -1,0 +1,29 @@
+[Unit]
+Description=Magicscore bounded autonomous provider staging tick
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+Group=karabass
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=/etc/magicscore/provider-staging-v1.env
+ExecStart=/data/projects/football_predictor/.venv/bin/python scripts/provider_research/autonomous_provider_staging.py --config config/provider_staging_v1.json --output-root /data/staging/magicscore_provider_autonomous_v1 --env-file /data/projects/football_predictor/.env --production-root /data/projects/football_predictor --execute
+TimeoutStartSec=660
+MemoryMax=768M
+CPUQuota=75%
+TasksMax=64
+UMask=0077
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadOnlyPaths=/data/projects/football_predictor
+ReadWritePaths=/data/staging/magicscore_provider_autonomous_v1

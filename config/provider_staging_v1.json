@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "campaign": {
+    "duration_hours": 72,
+    "max_runtime_seconds": 600,
+    "max_requests_per_run": 8,
+    "max_raw_bytes_per_run": 20971520,
+    "minimum_free_bytes": 1073741824
+  },
+  "providers": {
+    "api_football": {
+      "mode": "production_evidence",
+      "interval_seconds": 3600,
+      "production_timers": ["football-api-unattended.timer", "magicscore-m20-odds.timer"]
+    },
+    "bsd_football": {
+      "mode": "staging_http",
+      "adapter": "bsd_recent",
+      "credential": "BSD_API_KEY",
+      "interval_seconds": 21600,
+      "max_requests_per_run": 1,
+      "max_requests_per_utc_day": 4,
+      "max_raw_bytes_per_run": 5242880,
+      "production_timers": []
+    },
+    "promiedos": {
+      "mode": "production_evidence",
+      "interval_seconds": 14400,
+      "production_timers": ["magicscore-provider-promiedos.timer"]
+    },
+    "saudi_spl_fantasy": {
+      "mode": "production_evidence",
+      "interval_seconds": 21600,
+      "production_timers": ["magicscore-provider-saudi.timer"]
+    },
+    "highlightly": {
+      "mode": "staging_http",
+      "adapter": "highlightly_targeted",
+      "credential": "HIGHLIGHTLY_API_KEY",
+      "interval_seconds": 21600,
+      "max_requests_per_run": 1,
+      "max_requests_per_utc_day": 4,
+      "max_raw_bytes_per_run": 5242880,
+      "production_timers": []
+    },
+    "goal_api": {
+      "mode": "goal_canary",
+      "credential": "GOAL_API_KEY",
+      "not_before_utc": "2026-10-11T00:00:00Z",
+      "interval_seconds": 86400,
+      "max_requests_per_run": 5,
+      "max_requests_total": 5,
+      "max_raw_bytes_per_run": 10485760,
+      "production_timers": ["magicscore-goal.timer"],
+      "require_timers_inactive": true
+    },
+    "pfl_official": {
+      "mode": "production_evidence",
+      "interval_seconds": 3600,
+      "production_timers": ["magicscore-pfl.timer"]
+    },
+    "jleague_official": {
+      "mode": "staging_http",
+      "adapter": "jleague_manifest",
+      "interval_seconds": 43200,
+      "max_requests_per_run": 1,
+      "max_requests_per_utc_day": 2,
+      "max_raw_bytes_per_run": 2097152,
+      "production_timers": []
+    },
+    "beton_altenar": {
+      "mode": "production_evidence",
+      "interval_seconds": 3600,
+      "production_timers": ["magicscore-beton-today.timer", "magicscore-beton-tomorrow.timer"]
+    },
+    "oddspapi": {
+      "mode": "blocked",
+      "reason": "legacy collector is production-only shadow writer; quota remaining is unconfirmed",
+      "interval_seconds": 86400,
+      "production_timers": []
+    }
+  }
+}

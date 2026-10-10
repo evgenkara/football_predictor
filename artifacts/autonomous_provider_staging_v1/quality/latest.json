@@ -1,0 +1,521 @@
+{
+  "date": "2026-10-10",
+  "generated_at": "2026-10-10T06:20:49.603401Z",
+  "production_evidence_available": true,
+  "providers": {
+    "api_football": {
+      "availability_relative_to_kickoff_seconds": null,
+      "blocker": "",
+      "canonical_identity": {
+        "ambiguous": 0,
+        "independently_verified": 0,
+        "matched": 0,
+        "note": "staging never creates or verifies identity",
+        "staging_admissions": 0
+      },
+      "collection_status": "REUSE_PRODUCTION",
+      "http_errors_today": 0,
+      "http_responses_today": 2752,
+      "new_coverage_beyond_api_football": 0,
+      "new_coverage_note": "production safe-link evidence only; staging RAW never contributes automatically",
+      "normalized_responses": 0,
+      "production_admitted_responses": 0,
+      "production_latest_run": {
+        "errors": 0,
+        "evidence": "same-day quota ledger",
+        "quota_remaining": 4477,
+        "requests": 2752,
+        "started_at": "2026-10-10T06:20:49.603401Z",
+        "success": null
+      },
+      "raw_responses": {
+        "production_total": 7519085,
+        "staging_today": 0
+      },
+      "requests_per_new_usable_match": null,
+      "unique_external_match_ids": {
+        "production_evidence": 1511676,
+        "staging": 0
+      },
+      "usable": {
+        "events": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "lineups": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "raw_by_capability": {},
+        "statistics": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "xg": {
+          "production_normalized": 0,
+          "staging": 0
+        }
+      }
+    },
+    "beton_altenar": {
+      "availability_relative_to_kickoff_seconds": null,
+      "blocker": "",
+      "canonical_identity": {
+        "ambiguous": 0,
+        "independently_verified": 0,
+        "matched": 0,
+        "note": "staging never creates or verifies identity",
+        "staging_admissions": 0
+      },
+      "collection_status": "REUSE_PRODUCTION",
+      "http_errors_today": 0,
+      "http_responses_today": 1,
+      "new_coverage_beyond_api_football": 0,
+      "new_coverage_note": "production safe-link evidence only; staging RAW never contributes automatically",
+      "normalized_responses": 0,
+      "production_admitted_responses": 0,
+      "production_latest_run": {
+        "errors": 0,
+        "event_count": 532,
+        "market_count": 2457,
+        "requests": 1,
+        "started_at": "2026-10-10T05:00:09.879381+00:00",
+        "success": 1
+      },
+      "raw_responses": {
+        "production_total": 0,
+        "staging_today": 0
+      },
+      "requests_per_new_usable_match": null,
+      "unique_external_match_ids": {
+        "production_evidence": 0,
+        "staging": 0
+      },
+      "usable": {
+        "events": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "lineups": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "raw_by_capability": {},
+        "statistics": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "xg": {
+          "production_normalized": 0,
+          "staging": 0
+        }
+      }
+    },
+    "bsd_football": {
+      "availability_relative_to_kickoff_seconds": 5863508.670099215,
+      "blocker": "",
+      "canonical_identity": {
+        "ambiguous": 0,
+        "independently_verified": 0,
+        "matched": 180239,
+        "note": "staging never creates or verifies identity",
+        "staging_admissions": 0
+      },
+      "collection_status": "READY",
+      "http_errors_today": 0,
+      "http_responses_today": 0,
+      "new_coverage_beyond_api_football": 505,
+      "new_coverage_note": "production safe-link evidence only; staging RAW never contributes automatically",
+      "normalized_responses": 0,
+      "production_admitted_responses": 0,
+      "production_latest_run": {
+        "errors": 0,
+        "requests": 1824,
+        "started_at": "2026-10-09 12:03:19.019725+03:00",
+        "success": 1291
+      },
+      "raw_responses": {
+        "production_total": 29552,
+        "staging_today": 0
+      },
+      "requests_per_new_usable_match": 0.0,
+      "unique_external_match_ids": {
+        "production_evidence": 8372,
+        "staging": 0
+      },
+      "usable": {
+        "events": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "lineups": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "raw_by_capability": {},
+        "statistics": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "xg": {
+          "production_normalized": 0,
+          "staging": 0
+        }
+      }
+    },
+    "goal_api": {
+      "availability_relative_to_kickoff_seconds": null,
+      "blocker": "utc_cutoff_not_reached",
+      "canonical_identity": {
+        "ambiguous": 0,
+        "independently_verified": 0,
+        "matched": 129,
+        "note": "staging never creates or verifies identity",
+        "staging_admissions": 0
+      },
+      "collection_status": "BLOCKED",
+      "http_errors_today": 0,
+      "http_responses_today": 0,
+      "new_coverage_beyond_api_football": 76,
+      "new_coverage_note": "production safe-link evidence only; staging RAW never contributes automatically",
+      "normalized_responses": 0,
+      "production_admitted_responses": 0,
+      "production_latest_run": {
+        "errors": 0,
+        "requests": 2,
+        "started_at": "2026-10-08 00:50:30.871943+03:00",
+        "success": 2
+      },
+      "raw_responses": {
+        "production_total": 260,
+        "staging_today": 0
+      },
+      "requests_per_new_usable_match": 0.0,
+      "unique_external_match_ids": {
+        "production_evidence": 129,
+        "staging": 0
+      },
+      "usable": {
+        "events": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "lineups": {
+          "production_normalized": 91,
+          "staging": 0
+        },
+        "raw_by_capability": {},
+        "statistics": {
+          "production_normalized": 108,
+          "staging": 0
+        },
+        "xg": {
+          "production_normalized": 0,
+          "staging": 0
+        }
+      }
+    },
+    "highlightly": {
+      "availability_relative_to_kickoff_seconds": null,
+      "blocker": "",
+      "canonical_identity": {
+        "ambiguous": 0,
+        "independently_verified": 0,
+        "matched": 0,
+        "note": "staging never creates or verifies identity",
+        "staging_admissions": 0
+      },
+      "collection_status": "READY",
+      "http_errors_today": 0,
+      "http_responses_today": 0,
+      "new_coverage_beyond_api_football": 0,
+      "new_coverage_note": "production safe-link evidence only; staging RAW never contributes automatically",
+      "normalized_responses": 0,
+      "production_admitted_responses": 0,
+      "production_latest_run": null,
+      "raw_responses": {
+        "production_total": 0,
+        "staging_today": 0
+      },
+      "requests_per_new_usable_match": null,
+      "unique_external_match_ids": {
+        "production_evidence": 0,
+        "staging": 0
+      },
+      "usable": {
+        "events": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "lineups": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "raw_by_capability": {},
+        "statistics": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "xg": {
+          "production_normalized": 0,
+          "staging": 0
+        }
+      }
+    },
+    "jleague_official": {
+      "availability_relative_to_kickoff_seconds": null,
+      "blocker": "",
+      "canonical_identity": {
+        "ambiguous": 0,
+        "independently_verified": 0,
+        "matched": 2363,
+        "note": "staging never creates or verifies identity",
+        "staging_admissions": 0
+      },
+      "collection_status": "READY",
+      "http_errors_today": 0,
+      "http_responses_today": 0,
+      "new_coverage_beyond_api_football": 0,
+      "new_coverage_note": "production safe-link evidence only; staging RAW never contributes automatically",
+      "normalized_responses": 0,
+      "production_admitted_responses": 0,
+      "production_latest_run": {
+        "errors": 0,
+        "requests": 1,
+        "started_at": "2026-10-08 21:52:45.807322+03:00",
+        "success": 1
+      },
+      "raw_responses": {
+        "production_total": 2372,
+        "staging_today": 0
+      },
+      "requests_per_new_usable_match": null,
+      "unique_external_match_ids": {
+        "production_evidence": 2363,
+        "staging": 0
+      },
+      "usable": {
+        "events": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "lineups": {
+          "production_normalized": 2363,
+          "staging": 0
+        },
+        "raw_by_capability": {},
+        "statistics": {
+          "production_normalized": 2363,
+          "staging": 0
+        },
+        "xg": {
+          "production_normalized": 0,
+          "staging": 0
+        }
+      }
+    },
+    "oddspapi": {
+      "availability_relative_to_kickoff_seconds": null,
+      "blocker": "legacy collector is production-only shadow writer; quota remaining is unconfirmed",
+      "canonical_identity": {
+        "ambiguous": 0,
+        "independently_verified": 0,
+        "matched": 0,
+        "note": "staging never creates or verifies identity",
+        "staging_admissions": 0
+      },
+      "collection_status": "BLOCKED",
+      "http_errors_today": 0,
+      "http_responses_today": 0,
+      "new_coverage_beyond_api_football": 0,
+      "new_coverage_note": "production safe-link evidence only; staging RAW never contributes automatically",
+      "normalized_responses": 0,
+      "production_admitted_responses": 0,
+      "production_latest_run": null,
+      "raw_responses": {
+        "production_total": 2064,
+        "staging_today": 0
+      },
+      "requests_per_new_usable_match": null,
+      "unique_external_match_ids": {
+        "production_evidence": 0,
+        "staging": 0
+      },
+      "usable": {
+        "events": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "lineups": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "raw_by_capability": {},
+        "statistics": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "xg": {
+          "production_normalized": 0,
+          "staging": 0
+        }
+      }
+    },
+    "pfl_official": {
+      "availability_relative_to_kickoff_seconds": null,
+      "blocker": "",
+      "canonical_identity": {
+        "ambiguous": 0,
+        "independently_verified": 0,
+        "matched": 166,
+        "note": "staging never creates or verifies identity",
+        "staging_admissions": 0
+      },
+      "collection_status": "REUSE_PRODUCTION",
+      "http_errors_today": 0,
+      "http_responses_today": 3,
+      "new_coverage_beyond_api_football": 0,
+      "new_coverage_note": "production safe-link evidence only; staging RAW never contributes automatically",
+      "normalized_responses": 0,
+      "production_admitted_responses": 0,
+      "production_latest_run": {
+        "errors": 0,
+        "requests": 3,
+        "started_at": "2026-10-10 09:00:02.196711+03:00",
+        "success": 3
+      },
+      "raw_responses": {
+        "production_total": 16,
+        "staging_today": 0
+      },
+      "requests_per_new_usable_match": null,
+      "unique_external_match_ids": {
+        "production_evidence": 0,
+        "staging": 0
+      },
+      "usable": {
+        "events": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "lineups": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "raw_by_capability": {},
+        "statistics": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "xg": {
+          "production_normalized": 0,
+          "staging": 0
+        }
+      }
+    },
+    "promiedos": {
+      "availability_relative_to_kickoff_seconds": 8742.924778,
+      "blocker": "",
+      "canonical_identity": {
+        "ambiguous": 0,
+        "independently_verified": 0,
+        "matched": 188,
+        "note": "staging never creates or verifies identity",
+        "staging_admissions": 0
+      },
+      "collection_status": "REUSE_PRODUCTION",
+      "http_errors_today": 1,
+      "http_responses_today": 0,
+      "new_coverage_beyond_api_football": 0,
+      "new_coverage_note": "production safe-link evidence only; staging RAW never contributes automatically",
+      "normalized_responses": 0,
+      "production_admitted_responses": 0,
+      "production_latest_run": {
+        "errors": 1,
+        "requests": 0,
+        "started_at": "2026-10-10 08:24:56.684610+03:00",
+        "success": 0
+      },
+      "raw_responses": {
+        "production_total": 123,
+        "staging_today": 0
+      },
+      "requests_per_new_usable_match": null,
+      "unique_external_match_ids": {
+        "production_evidence": 87,
+        "staging": 0
+      },
+      "usable": {
+        "events": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "lineups": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "raw_by_capability": {},
+        "statistics": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "xg": {
+          "production_normalized": 0,
+          "staging": 0
+        }
+      }
+    },
+    "saudi_spl_fantasy": {
+      "availability_relative_to_kickoff_seconds": null,
+      "blocker": "",
+      "canonical_identity": {
+        "ambiguous": 0,
+        "independently_verified": 0,
+        "matched": 86,
+        "note": "staging never creates or verifies identity",
+        "staging_admissions": 0
+      },
+      "collection_status": "REUSE_PRODUCTION",
+      "http_errors_today": 0,
+      "http_responses_today": 2,
+      "new_coverage_beyond_api_football": 0,
+      "new_coverage_note": "production safe-link evidence only; staging RAW never contributes automatically",
+      "normalized_responses": 0,
+      "production_admitted_responses": 0,
+      "production_latest_run": {
+        "errors": 0,
+        "requests": 2,
+        "started_at": "2026-10-10 07:11:39.858963+03:00",
+        "success": 2
+      },
+      "raw_responses": {
+        "production_total": 106,
+        "staging_today": 0
+      },
+      "requests_per_new_usable_match": null,
+      "unique_external_match_ids": {
+        "production_evidence": 0,
+        "staging": 0
+      },
+      "usable": {
+        "events": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "lineups": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "raw_by_capability": {},
+        "statistics": {
+          "production_normalized": 0,
+          "staging": 0
+        },
+        "xg": {
+          "production_normalized": 0,
+          "staging": 0
+        }
+      }
+    }
+  }
+}

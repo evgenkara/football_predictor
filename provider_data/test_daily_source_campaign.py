@@ -54,3 +54,18 @@ class DailySourceCampaignTests(TestCase):
             collector.requests_used = 1
             self.assertFalse(collector._can_request())
             self.assertEqual(collector.halted_reason, "hard_limit_reached")
+
+    def test_raw_byte_limit_is_fail_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            collector = Collector(
+                provider="goal_api",
+                api_key="not-a-real-key",
+                output=Path(directory),
+                hard_limit=5,
+                timeout=1,
+                sleep_seconds=0,
+                max_raw_bytes=1024,
+            )
+            collector.raw_bytes_used = 1024
+            self.assertFalse(collector._can_request())
+            self.assertEqual(collector.halted_reason, "raw_byte_limit_reached")

@@ -1,0 +1,185 @@
+{
+  "generated_at": "2026-10-10T06:15:32.810320Z",
+  "http_requests": 0,
+  "limits": {
+    "duration_hours": 72,
+    "max_raw_bytes_per_run": 20971520,
+    "max_requests_per_run": 8,
+    "max_runtime_seconds": 600,
+    "minimum_free_bytes": 1073741824
+  },
+  "production_timers": {
+    "football-api-unattended.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 03:20:00 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sun 2026-10-11 03:20:00 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-beton-today.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 08:00:00 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 14:00:00 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-beton-tomorrow.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 08:00:00 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 12:00:00 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-goal.timer": {
+      "ActiveState": "inactive",
+      "LastTriggerUSec": "",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "",
+      "UnitFileState": "disabled"
+    },
+    "magicscore-m20-odds.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 09:07:03 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 09:37:00 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-pfl.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 09:10:00 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 09:20:00 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-provider-promiedos.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 08:24:38 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 12:20:59 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-provider-saudi.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 07:11:39 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 13:15:23 EEST",
+      "UnitFileState": "enabled"
+    }
+  },
+  "production_writes": 0,
+  "providers": {
+    "api_football": {
+      "active_production_timers": [
+        "football-api-unattended.timer",
+        "magicscore-m20-odds.timer"
+      ],
+      "blocker": "",
+      "credential_present": null,
+      "mode": "production_evidence",
+      "production_timers": [
+        "football-api-unattended.timer",
+        "magicscore-m20-odds.timer"
+      ],
+      "status": "REUSE_PRODUCTION"
+    },
+    "beton_altenar": {
+      "active_production_timers": [
+        "magicscore-beton-today.timer",
+        "magicscore-beton-tomorrow.timer"
+      ],
+      "blocker": "",
+      "credential_present": null,
+      "mode": "production_evidence",
+      "production_timers": [
+        "magicscore-beton-today.timer",
+        "magicscore-beton-tomorrow.timer"
+      ],
+      "status": "REUSE_PRODUCTION"
+    },
+    "bsd_football": {
+      "active_production_timers": [],
+      "blocker": "",
+      "credential_present": true,
+      "mode": "staging_http",
+      "production_timers": [],
+      "status": "READY"
+    },
+    "goal_api": {
+      "active_production_timers": [],
+      "blocker": "utc_cutoff_not_reached",
+      "credential_present": true,
+      "mode": "goal_canary",
+      "production_timers": [
+        "magicscore-goal.timer"
+      ],
+      "status": "BLOCKED"
+    },
+    "highlightly": {
+      "active_production_timers": [],
+      "blocker": "",
+      "credential_present": true,
+      "mode": "staging_http",
+      "production_timers": [],
+      "status": "READY"
+    },
+    "jleague_official": {
+      "active_production_timers": [],
+      "blocker": "",
+      "credential_present": null,
+      "mode": "staging_http",
+      "production_timers": [],
+      "status": "READY"
+    },
+    "oddspapi": {
+      "active_production_timers": [],
+      "blocker": "legacy collector is production-only shadow writer; quota remaining is unconfirmed",
+      "credential_present": null,
+      "mode": "blocked",
+      "production_timers": [],
+      "status": "BLOCKED"
+    },
+    "pfl_official": {
+      "active_production_timers": [
+        "magicscore-pfl.timer"
+      ],
+      "blocker": "",
+      "credential_present": null,
+      "mode": "production_evidence",
+      "production_timers": [
+        "magicscore-pfl.timer"
+      ],
+      "status": "REUSE_PRODUCTION"
+    },
+    "promiedos": {
+      "active_production_timers": [
+        "magicscore-provider-promiedos.timer"
+      ],
+      "blocker": "",
+      "credential_present": null,
+      "mode": "production_evidence",
+      "production_timers": [
+        "magicscore-provider-promiedos.timer"
+      ],
+      "status": "REUSE_PRODUCTION"
+    },
+    "saudi_spl_fantasy": {
+      "active_production_timers": [
+        "magicscore-provider-saudi.timer"
+      ],
+      "blocker": "",
+      "credential_present": null,
+      "mode": "production_evidence",
+      "production_timers": [
+        "magicscore-provider-saudi.timer"
+      ],
+      "status": "REUSE_PRODUCTION"
+    }
+  },
+  "special_findings": {
+    "goal": "shared quota manager is mandatory; canary is capped at five total requests and production timer must remain inactive",
+    "jleague": "J1 excluded by frozen J2/J3 manifest and command choices; bounded J2/J3 history is available without broad discovery",
+    "oddspapi": "legacy production-only shadow collector found; quota remaining is not exposed, so HTTP remains blocked",
+    "pfl": "official collector exposes current First/Second A/Second B calendar and standings endpoints without a season selector"
+  },
+  "timer_changes": 0
+}

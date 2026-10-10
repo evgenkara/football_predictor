@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly tick for accepted 72-hour Magicscore provider staging campaign
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5m
+Persistent=false
+Unit=magicscore-provider-staging-v1.service
+
+[Install]
+WantedBy=timers.target

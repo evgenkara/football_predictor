@@ -186,6 +186,7 @@ class Collector:
         timeout: float,
         sleep_seconds: float,
         quota_backend=None,
+        max_raw_bytes: int = 25 * 1024 * 1024,
     ):
         self.provider = provider
         self.api_key = api_key
@@ -198,6 +199,7 @@ class Collector:
         self.timeout = timeout
         self.sleep_seconds = sleep_seconds
         self.quota_backend = quota_backend
+        self.max_raw_bytes = max_raw_bytes
         self.base_url = (
             "https://soccer.highlightly.net"
             if provider == "highlightly"
@@ -212,6 +214,10 @@ class Collector:
         self.halted_reason = ""
         self.responses: list[dict[str, Any]] = []
         self.cached: dict[str, dict[str, Any]] = self._load_cached_ledger()
+        self.raw_bytes_used = sum(
+            int(record.get("payload_size_bytes") or 0)
+            for record in self.cached.values()
+        )
         self.candidates: dict[str, dict[str, Any]] = {}
         self.raw_dir.mkdir(parents=True, exist_ok=True)
 
@@ -278,6 +284,9 @@ class Collector:
         )
 
     def _can_request(self) -> bool:
+        if self.raw_bytes_used >= self.max_raw_bytes:
+            self.halted_reason = "raw_byte_limit_reached"
+            return False
         if self.requests_used >= self.hard_limit:
             self.halted_reason = "hard_limit_reached"
             return False
@@ -352,14 +361,15 @@ class Collector:
             url += "?" + urlencode(params, doseq=True)
         request = Request(url, headers=self._headers(), method="GET")
         started = utc_now()
+        remaining_raw_bytes = self.max_raw_bytes - self.raw_bytes_used
         try:
             with urlopen(request, timeout=self.timeout) as response:
                 status = int(response.status)
-                body = response.read()
+                body = response.read(remaining_raw_bytes + 1)
                 source_headers = response.headers
         except HTTPError as exc:
             status = int(exc.code)
-            body = exc.read()
+            body = exc.read(remaining_raw_bytes + 1)
             source_headers = exc.headers
         except (URLError, TimeoutError) as exc:
             if receipt is not None:
@@ -369,6 +379,10 @@ class Collector:
             raise StopProvider(self.halted_reason) from exc
 
         self.requests_used += 1
+        truncated = len(body) > remaining_raw_bytes
+        if truncated:
+            body = body[:remaining_raw_bytes]
+        self.raw_bytes_used += len(body)
         safe_headers = {
             str(k).lower(): str(v)
             for k, v in source_headers.items()
@@ -417,6 +431,7 @@ class Collector:
             "response_headers": safe_headers,
             "content_sha256": content_sha,
             "payload_size_bytes": len(body),
+            "truncated": truncated,
             "external_ids": discover_ids(payload),
             "raw_path": str(raw_path),
             "quota_reservation_id": (
@@ -434,6 +449,11 @@ class Collector:
         self.responses.append({**metadata, "payload": payload})
         self.cached[request_hash] = metadata
         self._save_checkpoint()
+
+        if truncated:
+            self.halted_reason = "raw_byte_limit_exceeded"
+            self._save_checkpoint()
+            raise StopProvider(self.halted_reason)
 
         if status in (401, 403):
             self.halted_reason = f"authentication_stopped:{status}"
@@ -660,6 +680,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--goal-hard-limit", type=int, default=1000)
     parser.add_argument("--timeout", type=float, default=30.0)
     parser.add_argument("--sleep", type=float, default=0.12)
+    parser.add_argument("--max-raw-bytes", type=int, default=25 * 1024 * 1024)
     parser.add_argument("--execute", action="store_true")
     return parser.parse_args(argv)
 
@@ -683,6 +704,8 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("--highlightly-hard-limit must be in 1..100")
     if not (1 <= args.goal_hard_limit <= 1000):
         raise SystemExit("--goal-hard-limit must be in 1..1000")
+    if not (1024 <= args.max_raw_bytes <= 100 * 1024 * 1024):
+        raise SystemExit("--max-raw-bytes must be in 1024..104857600")
     if not args.execute:
         print("dry-run: add --execute to make bounded provider requests", file=sys.stderr)
         return 2
@@ -715,6 +738,7 @@ def main(argv: list[str] | None = None) -> int:
                     if provider == "goal_api"
                     else None
                 ),
+                max_raw_bytes=args.max_raw_bytes,
             )
             collector.run()
             print(
