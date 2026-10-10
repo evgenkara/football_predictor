@@ -1,0 +1,67 @@
+{
+  "inspection": {
+    "cutoff": "2026-10-11T00:00:00+00:00",
+    "fail_closed": true,
+    "reason": "goal_quota_remaining_unknown",
+    "reservations": 1000,
+    "windows": [
+      {
+        "observed_remaining": 0,
+        "status": "cooldown",
+        "used_units": 1000,
+        "window_start": "2026-10-09 00:00:00+00:00"
+      }
+    ]
+  },
+  "probe_returncode": 0,
+  "probe_stderr": "",
+  "steps": [
+    {
+      "command": [
+        "migrate",
+        "--noinput",
+        "--verbosity",
+        "0"
+      ],
+      "returncode": 0,
+      "stderr": "System check identified some issues:\n\nWARNINGS:\nprovider_data.ProviderQuotaPolicy: (models.W047) SQLite does not support UniqueConstraint.nulls_distinct.\n\tHINT: A constraint won't be created. Silence this warning if you don't care about it.\n",
+      "stdout": ""
+    },
+    {
+      "command": [
+        "bootstrap_goal_api"
+      ],
+      "returncode": 0,
+      "stderr": "System check identified some issues:\n\nWARNINGS:\nprovider_data.ProviderQuotaPolicy: (models.W047) SQLite does not support UniqueConstraint.nulls_distinct.\n\tHINT: A constraint won't be created. Silence this warning if you don't care about it.\n",
+      "stdout": "CREATE goal_api     fixtures                 research\nCREATE goal_api     results                  research\nCREATE goal_api     lineups                  research\nCREATE goal_api     team_match_stats         research\nCREATE goal_api     events                   research\nCREATE goal_api     team_identity            research\nCREATE goal_api     player_identity          research\nCREATE goal_api     tournament_identity      research\nCREATE goal_api     season_identity          research\nCREATE goal_api     player_match_stats       disabled\n\nCREATED: goal_api / GOAL API\nQUOTA: 1000 requests/calendar day, UTC; ledger_complete_from=2026-10-11T00:00:00+00:00\n"
+    },
+    {
+      "command": [
+        "import_goal_research_quota_ledger",
+        "/data/staging/magicscore_provider_v22/daily_research_2026-10-09/goal_api/request_ledger.ndjson",
+        "--date",
+        "2026-10-09",
+        "--expected-count",
+        "1000",
+        "--commit"
+      ],
+      "returncode": 0,
+      "stderr": "System check identified some issues:\n\nWARNINGS:\nprovider_data.ProviderQuotaPolicy: (models.W047) SQLite does not support UniqueConstraint.nulls_distinct.\n\tHINT: A constraint won't be created. Silence this warning if you don't care about it.\n",
+      "stdout": "validated 1000 GOAL attempts for 2026-10-09\nimported=1000 duplicates=0 date=2026-10-09\n"
+    },
+    {
+      "command": [
+        "import_goal_research_quota_ledger",
+        "/data/staging/magicscore_provider_v22/daily_research_2026-10-09/goal_api/request_ledger.ndjson",
+        "--date",
+        "2026-10-09",
+        "--expected-count",
+        "1000",
+        "--commit"
+      ],
+      "returncode": 0,
+      "stderr": "System check identified some issues:\n\nWARNINGS:\nprovider_data.ProviderQuotaPolicy: (models.W047) SQLite does not support UniqueConstraint.nulls_distinct.\n\tHINT: A constraint won't be created. Silence this warning if you don't care about it.\n",
+      "stdout": "validated 1000 GOAL attempts for 2026-10-09\nimported=0 duplicates=1000 date=2026-10-09\n"
+    }
+  ]
+}

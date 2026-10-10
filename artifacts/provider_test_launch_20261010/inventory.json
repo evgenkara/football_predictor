@@ -1,0 +1,508 @@
+{
+  "beton_same_day_evidence": {
+    "available": true,
+    "captured_at": "2026-10-10T05:00:09.879381+00:00",
+    "content_sha256": "c4334d955b9768708ba3dd5472569c1d10da417fe44c44c0a0309304e7b5fc36",
+    "event_count": 532,
+    "http_status": 200,
+    "market_count": 2457,
+    "metadata_path": "/data/projects/football_predictor/cache/beton_altenar/history/2026/10/20261010T050009879381Z_tomorrow.meta.json",
+    "odds_count": null,
+    "request_count": null
+  },
+  "credentials_present": {
+    "api_football": true,
+    "bsd_football": true,
+    "goal_api": true,
+    "highlightly": true,
+    "oddspapi": true
+  },
+  "database": {
+    "database_mode": "read_only",
+    "goal_quota_schema_deployed": false,
+    "jleague": {
+      "coverage": [
+        {
+          "competition": "J2 League",
+          "matched": 462,
+          "year": 2023
+        },
+        {
+          "competition": "J2 League",
+          "matched": 380,
+          "year": 2024
+        },
+        {
+          "competition": "J2 League",
+          "matched": 380,
+          "year": 2025
+        },
+        {
+          "competition": "J3 League",
+          "matched": 380,
+          "year": 2023
+        },
+        {
+          "competition": "J3 League",
+          "matched": 380,
+          "year": 2024
+        },
+        {
+          "competition": "J3 League",
+          "matched": 380,
+          "year": 2025
+        },
+        {
+          "competition": "J3 League",
+          "matched": 1,
+          "year": 2026
+        }
+      ],
+      "j1_status": "not_collected",
+      "sfms02_sample": {
+        "content_sha256": "e780dcc09bb2bec5cb52adeb975c91301891de4066133cddb2181743cc6662ca",
+        "external_match_id": "data:match_card:29076",
+        "payload_ref": "jleague_official/2023/detail/29076/e780dcc09bb2bec5cb52adeb975c91301891de4066133cddb2181743cc6662ca.html.gz",
+        "source_event_time": "2023-06-24 12:03:00+03:00"
+      }
+    },
+    "pfl": {
+      "history": "bootstrap/current calendars only; multi-season history not proven",
+      "leagues": {
+        "/calendar-json/1": {
+          "fetched_at": "2026-10-09 14:19:00.792757+03:00",
+          "finished_results": 80,
+          "matches": 240
+        },
+        "/calendar-json/2a": {
+          "fetched_at": "2026-10-09 17:00:04.763705+03:00",
+          "finished_results": 37,
+          "matches": 72
+        },
+        "/calendar-json/2b": {
+          "fetched_at": "2026-10-09 23:30:04.799677+03:00",
+          "finished_results": 36,
+          "matches": 72
+        }
+      },
+      "lineups": "unsupported_by_current_api",
+      "matches": 384,
+      "new_matches_since_previous_snapshot": 0,
+      "results": 153,
+      "statistics": "unsupported_by_current_api"
+    },
+    "providers": {
+      "api_football": {
+        "enabled": true,
+        "latest_raw": null,
+        "legacy_latest_raw": "2026-10-10 08:22:45.427935+03:00",
+        "legacy_raw_count": 7519050,
+        "lineups": 0,
+        "matched_ids": 1511676,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      },
+      "beton_altenar": {
+        "enabled": true,
+        "latest_raw": null,
+        "lineups": 0,
+        "matched_ids": 0,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      },
+      "bsd_football": {
+        "enabled": true,
+        "latest_raw": "2026-10-09 12:47:31.139962+03:00",
+        "latest_run": {
+          "attempted": 1824,
+          "empty": 533,
+          "errors": 0,
+          "finished_at": "2026-10-09 12:47:31.149061+03:00",
+          "metadata": {
+            "last_quota_remaining": 47,
+            "session_requests": 7463,
+            "stop_reason": "provider_quota_reserve"
+          },
+          "started_at": "2026-10-09 12:03:19.019725+03:00",
+          "status": "partial",
+          "success": 1291
+        },
+        "lineups": 0,
+        "matched_ids": 180239,
+        "player_stats": 0,
+        "raw_count": 29552,
+        "statistics": 0
+      },
+      "finland_taso": {
+        "enabled": false,
+        "latest_raw": null,
+        "lineups": 0,
+        "matched_ids": 0,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      },
+      "football_data_org": {
+        "enabled": true,
+        "latest_raw": null,
+        "lineups": 0,
+        "matched_ids": 0,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      },
+      "goal_api": {
+        "enabled": true,
+        "latest_raw": "2026-10-08 00:50:34.776863+03:00",
+        "latest_run": {
+          "attempted": 2,
+          "empty": 0,
+          "errors": 0,
+          "finished_at": "2026-10-08 00:50:36.105761+03:00",
+          "metadata": {
+            "collector_version": "goal_api_fixture_collector_v1",
+            "counters": {
+              "conflicts": 0,
+              "empty": 0,
+              "errors": 0,
+              "fixture_rows": 139,
+              "requests": 2,
+              "resolved": 0,
+              "reverse_exact": 0,
+              "success": 2,
+              "unresolved": 0
+            },
+            "schema_version": "goal_api_raw_v1"
+          },
+          "started_at": "2026-10-08 00:50:30.871943+03:00",
+          "status": "success",
+          "success": 2
+        },
+        "lineups": 91,
+        "matched_ids": 129,
+        "player_stats": 0,
+        "raw_count": 260,
+        "statistics": 108
+      },
+      "highlightly": {
+        "enabled": true,
+        "latest_raw": null,
+        "lineups": 0,
+        "matched_ids": 0,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      },
+      "jleague_official": {
+        "enabled": true,
+        "latest_raw": "2026-10-08 21:52:47.912862+03:00",
+        "latest_run": {
+          "attempted": 1,
+          "empty": 0,
+          "errors": 0,
+          "finished_at": "2026-10-08 21:52:47.924047+03:00",
+          "metadata": {
+            "collector_version": "jleague_sfms02_backfill_v1",
+            "last_external_match_id": "data:match_card:29076",
+            "last_index": 1,
+            "last_snapshot_id": 24981,
+            "resume_mode": true
+          },
+          "started_at": "2026-10-08 21:52:45.807322+03:00",
+          "status": "success",
+          "success": 1
+        },
+        "lineups": 2363,
+        "matched_ids": 2363,
+        "player_stats": 0,
+        "raw_count": 2372,
+        "statistics": 2363
+      },
+      "jleague_open_data": {
+        "enabled": true,
+        "latest_raw": null,
+        "lineups": 0,
+        "matched_ids": 0,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      },
+      "kleague_official": {
+        "enabled": true,
+        "latest_raw": null,
+        "lineups": 0,
+        "matched_ids": 0,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      },
+      "netsumiru_japan": {
+        "enabled": true,
+        "latest_raw": null,
+        "lineups": 0,
+        "matched_ids": 0,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      },
+      "oddspapi": {
+        "enabled": true,
+        "latest_raw": null,
+        "lineups": 0,
+        "matched_ids": 0,
+        "odds_snapshots": 2064,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      },
+      "pfl_official": {
+        "enabled": false,
+        "latest_raw": "2026-10-09 23:30:06.983839+03:00",
+        "latest_run": {
+          "attempted": 3,
+          "empty": 0,
+          "errors": 0,
+          "finished_at": "2026-10-09 23:30:07.046088+03:00",
+          "metadata": {
+            "collector": "pfl_incremental_v1",
+            "drift_count": 0
+          },
+          "started_at": "2026-10-09 23:30:02.069902+03:00",
+          "status": "success",
+          "success": 3
+        },
+        "lineups": 0,
+        "matched_ids": 166,
+        "player_stats": 0,
+        "raw_count": 16,
+        "statistics": 0
+      },
+      "promiedos": {
+        "enabled": true,
+        "latest_raw": "2026-10-10 04:25:43.639391+03:00",
+        "latest_run": {
+          "attempted": 2,
+          "empty": 0,
+          "errors": 0,
+          "finished_at": "2026-10-10 04:25:43.664815+03:00",
+          "metadata": {
+            "counters": {
+              "http_success": 2,
+              "snapshots_created": 2
+            },
+            "errors": [],
+            "finished_promiedos": 13,
+            "planned_fetches": 2,
+            "safe_finished_links": 13
+          },
+          "started_at": "2026-10-10 04:25:41.931958+03:00",
+          "status": "success",
+          "success": 2
+        },
+        "lineups": 0,
+        "matched_ids": 188,
+        "player_stats": 0,
+        "raw_count": 123,
+        "statistics": 0
+      },
+      "saudi_spl_fantasy": {
+        "enabled": true,
+        "latest_raw": "2026-10-10 07:11:40.907243+03:00",
+        "latest_run": {
+          "attempted": 2,
+          "empty": 0,
+          "errors": 0,
+          "finished_at": "2026-10-10 07:11:44.994839+03:00",
+          "metadata": {
+            "fixtures": 306,
+            "players": 704,
+            "resolution": {
+              "AMBIGUOUS": 3,
+              "KNOWN_LINK": 86,
+              "NO_CANDIDATE": 217
+            },
+            "teams": 18
+          },
+          "started_at": "2026-10-10 07:11:39.858963+03:00",
+          "status": "success",
+          "success": 2
+        },
+        "lineups": 0,
+        "matched_ids": 86,
+        "player_stats": 2192,
+        "raw_count": 106,
+        "statistics": 0
+      },
+      "sofascore": {
+        "legacy_latest_raw": "2026-08-24 10:46:41.076216+03:00",
+        "legacy_raw_count": 4900,
+        "matched_ids": 2862
+      },
+      "sportsbook_api2": {
+        "enabled": true,
+        "latest_raw": null,
+        "lineups": 0,
+        "matched_ids": 0,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      },
+      "thesportsdb": {
+        "enabled": true,
+        "latest_raw": null,
+        "lineups": 0,
+        "matched_ids": 0,
+        "player_stats": 0,
+        "raw_count": 0,
+        "statistics": 0
+      }
+    }
+  },
+  "entrypoints": {
+    "api_football": {
+      "capability": "fixtures/results/statistics/lineups/events/players/odds",
+      "class": "working_legacy",
+      "entrypoints": [
+        "sync_api_football_recent",
+        "collect_api_football_stats",
+        "collect_api_football_odds_m20"
+      ]
+    },
+    "beton_altenar": {
+      "capability": "prematch odds",
+      "class": "working_legacy",
+      "entrypoints": [
+        "capture_beton_altenar_snapshot",
+        "scripts/beton_altenar_capture_slot.sh"
+      ]
+    },
+    "bsd_football": {
+      "capability": "fixtures/results/statistics/lineups/events/players/standings",
+      "class": "canary_after_offline_replay",
+      "entrypoints": [
+        "collect_bsd_football",
+        "collect_bsd_global_catalog",
+        "collect_bsd_global_enrichment"
+      ]
+    },
+    "goal_api": {
+      "capability": "fixtures/results/statistics/lineups/events",
+      "class": "blocked_until_utc_cutoff",
+      "entrypoints": [
+        "collect_goal_api",
+        "collect_goal_api_details",
+        "scripts/goal_cycle.sh"
+      ]
+    },
+    "highlightly": {
+      "capability": "fixtures/statistics/lineups/events/player box score",
+      "class": "canary",
+      "entrypoints": [
+        "scripts/provider_research/daily_source_campaign.py"
+      ]
+    },
+    "jleague_official": {
+      "capability": "J1/J2/J3 fixtures/statistics/lineups/events by actual availability",
+      "class": "canary_after_offline_replay",
+      "entrypoints": [
+        "collect_jleague_sfms02_backfill",
+        "probe_jleague_data_details",
+        "normalize_jleague_data_details"
+      ]
+    },
+    "oddspapi": {
+      "capability": "prematch odds",
+      "class": "blocked_unknown_quota_shadow_only",
+      "entrypoints": [
+        "collect_oddspapi_fallback_shadow (production-only)"
+      ]
+    },
+    "pfl_official": {
+      "capability": "First/Second League fixtures/results/standings",
+      "class": "working_legacy_gated",
+      "entrypoints": [
+        "collect_pfl_official (production-only)",
+        "pfl_live_gate (production-only)"
+      ]
+    },
+    "promiedos": {
+      "capability": "fixtures/results/statistics/lineups/events",
+      "class": "working_legacy",
+      "entrypoints": [
+        "collect_promiedos_cycle",
+        "collect_promiedos",
+        "collect_promiedos_gamecenter"
+      ]
+    },
+    "saudi_spl_fantasy": {
+      "capability": "fixtures/results/player statistics",
+      "class": "working_legacy",
+      "entrypoints": [
+        "collect_saudi_spl_cycle",
+        "collect_saudi_spl",
+        "collect_saudi_spl_live"
+      ]
+    }
+  },
+  "generated_at": "2026-10-10T05:24:39.884873Z",
+  "schedules": {
+    "football-api-unattended.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 03:20:00 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sun 2026-10-11 03:20:00 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-beton-today.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 08:00:00 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 14:00:00 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-beton-tomorrow.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 08:00:00 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 12:00:00 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-goal.timer": {
+      "ActiveState": "inactive",
+      "LastTriggerUSec": "",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "",
+      "UnitFileState": "disabled"
+    },
+    "magicscore-m20-odds.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 08:07:09 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 08:37:00 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-pfl.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 08:20:00 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 08:30:00 EEST",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-provider-promiedos.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 08:24:38 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "",
+      "UnitFileState": "enabled"
+    },
+    "magicscore-provider-saudi.timer": {
+      "ActiveState": "active",
+      "LastTriggerUSec": "Sat 2026-10-10 07:11:39 EEST",
+      "LoadState": "loaded",
+      "NextElapseUSecRealtime": "Sat 2026-10-10 13:15:23 EEST",
+      "UnitFileState": "enabled"
+    }
+  }
+}

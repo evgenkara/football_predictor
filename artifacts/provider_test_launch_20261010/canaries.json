@@ -1,0 +1,51 @@
+{
+  "api_football": {
+    "attempted": 2502,
+    "blocker": "same-day production quota ledger; duplicate HTTP skipped",
+    "quota_remaining": 4762,
+    "success": 1,
+    "useful_raw": 7519050
+  },
+  "beton_altenar": {
+    "attempted": 1,
+    "blocker": "same-day systemd immutable snapshot evidence",
+    "success": 1,
+    "useful_raw": 1
+  },
+  "bsd_football": {
+    "attempted": 2,
+    "blocker": "",
+    "quota_remaining": "\"football\";r=7499;t=67288",
+    "success": 1,
+    "useful_raw": 1
+  },
+  "highlightly": {
+    "attempted": 3,
+    "blocker": "",
+    "quota_remaining": "97",
+    "success": 1,
+    "useful_raw": 1
+  },
+  "jleague_official": {
+    "attempted": 3,
+    "blocker": "",
+    "quota_remaining": "not_applicable",
+    "success": 1,
+    "useful_raw": 1
+  },
+  "pfl_official": {
+    "attempted": 3,
+    "success": 3,
+    "useful_raw": 16
+  },
+  "promiedos": {
+    "attempted": 2,
+    "success": 2,
+    "useful_raw": 123
+  },
+  "saudi_spl_fantasy": {
+    "attempted": 2,
+    "success": 2,
+    "useful_raw": 106
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "capability": "sfms02",
+  "content_sha256": "55b9f4a57737d7d3eefc8513bee4d75365ddba4e99857b7cd5efc45e10dccc7d",
+  "error": "",
+  "external_ids": [],
+  "fetched_at": "2026-10-10T05:18:31.827138Z",
+  "http_status": 200,
+  "payload_size_bytes": 121173,
+  "provider": "jleague_official",
+  "raw_path": "artifacts/provider_test_launch_20261010/jleague_official/raw/0001_sfms02_55b9f4a57737.html",
+  "response_headers": {
+    "content-type": "text/html;charset=UTF-8",
+    "date": "Sat, 10 Oct 2026 05:18:32 GMT"
+  },
+  "useful_raw": true
+}

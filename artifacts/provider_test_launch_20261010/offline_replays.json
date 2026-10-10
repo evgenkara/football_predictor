@@ -1,0 +1,77 @@
+{
+  "bsd_football": {
+    "capabilities": {
+      "events": {
+        "events": 20,
+        "external_match_id": "10025",
+        "fetched_at": "2026-10-09 12:47:30.822142+03:00",
+        "rejected": 0,
+        "usable": true
+      },
+      "lineups": {
+        "complete": true,
+        "external_match_id": "10025",
+        "fetched_at": "2026-10-09 12:47:30.530504+03:00",
+        "players": 40,
+        "usable": true
+      },
+      "team_match_stats": {
+        "actual_values": {
+          "away_blocked_shots": 4,
+          "away_corners": 8,
+          "away_fouls": 9,
+          "away_goalkeeper_saves": 4,
+          "away_offsides": 5,
+          "away_passes": 407,
+          "away_passes_accurate": 346,
+          "away_passes_pct": 85.0,
+          "away_possession": 51.0,
+          "away_shots": 15,
+          "away_shots_inside_box": 11,
+          "away_shots_off_goal": 8,
+          "away_shots_on_goal": 3,
+          "away_shots_outside_box": 4,
+          "away_xg": 1.41,
+          "home_blocked_shots": 4,
+          "home_corners": 2,
+          "home_fouls": 10,
+          "home_goalkeeper_saves": 3,
+          "home_offsides": 1,
+          "home_passes": 410,
+          "home_passes_accurate": 327,
+          "home_passes_pct": 79.8,
+          "home_possession": 49.0,
+          "home_shots": 14,
+          "home_shots_inside_box": 6,
+          "home_shots_off_goal": 3,
+          "home_shots_on_goal": 7,
+          "home_shots_outside_box": 8,
+          "home_xg": 1.33
+        },
+        "external_match_id": "216373",
+        "fetched_at": "2026-10-09 12:47:31.139962+03:00",
+        "fields": 30,
+        "usable": true
+      }
+    },
+    "passed": true
+  },
+  "jleague_official": {
+    "actual_values_present": true,
+    "away_starters": 11,
+    "events": 12,
+    "external_match_id": "data:match_card:29076",
+    "home_starters": 11,
+    "passed": true,
+    "players": 36,
+    "statistics": {
+      "away_corners": 8,
+      "away_free_kicks": 13,
+      "away_shots": 10,
+      "home_corners": 3,
+      "home_free_kicks": 16,
+      "home_shots": 9
+    },
+    "unresolved_events": 0
+  }
+}

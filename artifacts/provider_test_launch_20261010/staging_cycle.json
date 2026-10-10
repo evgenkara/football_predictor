@@ -1,0 +1,226 @@
+{
+  "generated_at": "2026-10-10T05:24:39.950918Z",
+  "jleague": {
+    "coverage": [
+      {
+        "competition": "J2 League",
+        "matched": 462,
+        "year": 2023
+      },
+      {
+        "competition": "J2 League",
+        "matched": 380,
+        "year": 2024
+      },
+      {
+        "competition": "J2 League",
+        "matched": 380,
+        "year": 2025
+      },
+      {
+        "competition": "J3 League",
+        "matched": 380,
+        "year": 2023
+      },
+      {
+        "competition": "J3 League",
+        "matched": 380,
+        "year": 2024
+      },
+      {
+        "competition": "J3 League",
+        "matched": 380,
+        "year": 2025
+      },
+      {
+        "competition": "J3 League",
+        "matched": 1,
+        "year": 2026
+      }
+    ],
+    "j1_status": "not_collected",
+    "offline_replay": {
+      "actual_values_present": true,
+      "away_starters": 11,
+      "events": 12,
+      "external_match_id": "data:match_card:29076",
+      "home_starters": 11,
+      "passed": true,
+      "players": 36,
+      "statistics": {
+        "away_corners": 8,
+        "away_free_kicks": 13,
+        "away_shots": 10,
+        "home_corners": 3,
+        "home_free_kicks": 16,
+        "home_shots": 9
+      },
+      "unresolved_events": 0
+    },
+    "sfms02_sample": {
+      "content_sha256": "e780dcc09bb2bec5cb52adeb975c91301891de4066133cddb2181743cc6662ca",
+      "external_match_id": "data:match_card:29076",
+      "payload_ref": "jleague_official/2023/detail/29076/e780dcc09bb2bec5cb52adeb975c91301891de4066133cddb2181743cc6662ca.html.gz",
+      "source_event_time": "2023-06-24 12:03:00+03:00"
+    }
+  },
+  "pfl": {
+    "history": "bootstrap/current calendars only; multi-season history not proven",
+    "leagues": {
+      "/calendar-json/1": {
+        "fetched_at": "2026-10-09 14:19:00.792757+03:00",
+        "finished_results": 80,
+        "matches": 240
+      },
+      "/calendar-json/2a": {
+        "fetched_at": "2026-10-09 17:00:04.763705+03:00",
+        "finished_results": 37,
+        "matches": 72
+      },
+      "/calendar-json/2b": {
+        "fetched_at": "2026-10-09 23:30:04.799677+03:00",
+        "finished_results": 36,
+        "matches": 72
+      }
+    },
+    "lineups": "unsupported_by_current_api",
+    "matches": 384,
+    "new_matches_since_previous_snapshot": 0,
+    "results": 153,
+    "statistics": "unsupported_by_current_api"
+  },
+  "production_writes": 0,
+  "providers": [
+    {
+      "attempted_requests": 2502,
+      "blocker": "same-day production quota ledger; duplicate HTTP skipped",
+      "capability": "fixtures/results/statistics/lineups/events/players/odds",
+      "collector_class": "working_legacy",
+      "matched_ids": 1511676,
+      "next_action": "retain staging evidence; no production enablement",
+      "provider": "api_football",
+      "quota_remaining": 4762,
+      "success": 1,
+      "useful_raw": 7519050
+    },
+    {
+      "attempted_requests": 2,
+      "blocker": "",
+      "capability": "fixtures/results/statistics/lineups/events/players/standings",
+      "collector_class": "canary_after_offline_replay",
+      "matched_ids": 180239,
+      "next_action": "retain staging evidence; no production enablement",
+      "provider": "bsd_football",
+      "quota_remaining": "\"football\";r=7499;t=67288",
+      "success": 1,
+      "useful_raw": 1
+    },
+    {
+      "attempted_requests": 2,
+      "blocker": "duplicate production HTTP intentionally skipped",
+      "capability": "fixtures/results/statistics/lineups/events",
+      "collector_class": "working_legacy",
+      "matched_ids": 188,
+      "next_action": "retain staging evidence; no production enablement",
+      "provider": "promiedos",
+      "quota_remaining": null,
+      "success": 2,
+      "useful_raw": 123
+    },
+    {
+      "attempted_requests": 2,
+      "blocker": "duplicate production HTTP intentionally skipped",
+      "capability": "fixtures/results/player statistics",
+      "collector_class": "working_legacy",
+      "matched_ids": 86,
+      "next_action": "retain staging evidence; no production enablement",
+      "provider": "saudi_spl_fantasy",
+      "quota_remaining": null,
+      "success": 2,
+      "useful_raw": 106
+    },
+    {
+      "attempted_requests": 3,
+      "blocker": "",
+      "capability": "fixtures/statistics/lineups/events/player box score",
+      "collector_class": "canary",
+      "matched_ids": 0,
+      "next_action": "retain staging evidence; no production enablement",
+      "provider": "highlightly",
+      "quota_remaining": "97",
+      "success": 1,
+      "useful_raw": 1
+    },
+    {
+      "attempted_requests": 0,
+      "blocker": "goal_quota_remaining_unknown",
+      "capability": "fixtures/results/statistics/lineups/events",
+      "collector_class": "blocked_until_utc_cutoff",
+      "matched_ids": 129,
+      "next_action": "first HTTP only after 2026-10-11T00:00:00+00:00 and operator acceptance",
+      "provider": "goal_api",
+      "quota_remaining": null,
+      "success": 0,
+      "useful_raw": 260
+    },
+    {
+      "attempted_requests": 1,
+      "blocker": "duplicate production HTTP intentionally skipped",
+      "capability": "prematch odds",
+      "collector_class": "working_legacy",
+      "matched_ids": 0,
+      "next_action": "retain staging evidence; no production enablement",
+      "provider": "beton_altenar",
+      "quota_remaining": null,
+      "success": 1,
+      "useful_raw": 1
+    },
+    {
+      "attempted_requests": 0,
+      "blocker": "quota unknown; shadow-only collector absent from this worktree",
+      "capability": "prematch odds",
+      "collector_class": "blocked_unknown_quota_shadow_only",
+      "matched_ids": 0,
+      "next_action": "document quota and port/review collector before HTTP",
+      "provider": "oddspapi",
+      "quota_remaining": null,
+      "success": 0,
+      "useful_raw": 0
+    },
+    {
+      "attempted_requests": 3,
+      "blocker": "duplicate production HTTP intentionally skipped",
+      "capability": "First/Second League fixtures/results/standings",
+      "collector_class": "working_legacy_gated",
+      "matched_ids": 166,
+      "next_action": "retain staging evidence; no production enablement",
+      "provider": "pfl_official",
+      "quota_remaining": null,
+      "success": 3,
+      "useful_raw": 16
+    },
+    {
+      "attempted_requests": 3,
+      "blocker": "",
+      "capability": "J1/J2/J3 fixtures/statistics/lineups/events by actual availability",
+      "collector_class": "canary_after_offline_replay",
+      "matched_ids": 2363,
+      "next_action": "retain staging evidence; no production enablement",
+      "provider": "jleague_official",
+      "quota_remaining": "not_applicable",
+      "success": 1,
+      "useful_raw": 1
+    }
+  ],
+  "providers_admitted": [
+    "api_football",
+    "bsd_football",
+    "promiedos",
+    "saudi_spl_fantasy",
+    "highlightly",
+    "beton_altenar",
+    "pfl_official",
+    "jleague_official"
+  ],
+  "timer_changes": 0
+}

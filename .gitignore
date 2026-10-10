@@ -32,6 +32,7 @@ htmlcov/
 # Old local SQLite database.
 # Our real database is PostgreSQL.
 db.sqlite3
+artifacts/provider_test_launch_*/goal_staging/*.sqlite3
 
 # Prospective odds microstructure runtime store; freeze and audit are tracked.
 artifacts/model_arena/odds_microstructure_v1/observations.sqlite3*

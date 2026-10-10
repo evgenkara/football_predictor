@@ -1,0 +1,30 @@
+{
+  "capability": "fixtures",
+  "content_sha256": "c6bc09f2ff94c61582f1bfdbd67e94382c485ae883dab712a66e75d5cc6911bc",
+  "error": "",
+  "external_ids": [
+    "203974",
+    "204248",
+    "214851",
+    "215227",
+    "265294",
+    "272948",
+    "273287",
+    "305505",
+    "305604",
+    "402113",
+    "402115"
+  ],
+  "fetched_at": "2026-10-10T05:18:39.439537Z",
+  "http_status": 200,
+  "payload_size_bytes": 3129,
+  "provider": "bsd_football",
+  "raw_path": "artifacts/provider_test_launch_20261010/bsd_football/raw/0001_fixtures_c6bc09f2ff94.json",
+  "response_headers": {
+    "content-type": "application/json",
+    "date": "Sat, 10 Oct 2026 05:18:39 GMT",
+    "ratelimit": "\"football\";r=7499;t=67288",
+    "ratelimit-policy": "\"football\";q=7500;w=86400"
+  },
+  "useful_raw": true
+}

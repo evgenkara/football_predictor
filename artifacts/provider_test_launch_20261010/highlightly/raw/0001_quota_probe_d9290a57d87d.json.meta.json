@@ -1,0 +1,22 @@
+{
+  "capability": "quota_probe",
+  "content_sha256": "d9290a57d87d6a690ff0dd1e8552871cf8dc7e7bbb2470fb646f7fc582eaf17c",
+  "error": "",
+  "external_ids": [
+    "1635"
+  ],
+  "fetched_at": "2026-10-10T05:18:39.253169Z",
+  "http_status": 200,
+  "payload_size_bytes": 333,
+  "provider": "highlightly",
+  "raw_path": "artifacts/provider_test_launch_20261010/highlightly/raw/0001_quota_probe_d9290a57d87d.json",
+  "response_headers": {
+    "content-length": "333",
+    "content-type": "application/json; charset=utf-8",
+    "date": "Sat, 10 Oct 2026 05:18:39 GMT",
+    "etag": "W/\"14d-hDNNcqB7RvpVkTCzaejXwTGzOsM\"",
+    "x-ratelimit-requests-limit": "100",
+    "x-ratelimit-requests-remaining": "97"
+  },
+  "useful_raw": true
+}
