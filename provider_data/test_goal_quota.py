@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.db import close_old_connections
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.core.management import call_command
 
 from provider_data.models import (
@@ -61,6 +61,12 @@ class GoalQuotaFixtureMixin:
 
 
 class GoalQuotaTests(GoalQuotaFixtureMixin, TestCase):
+    @override_settings(PROVIDER_DISALLOW_INDEPENDENT_QUOTA=True)
+    def test_independent_staging_database_is_forbidden(self):
+        provider, _ = self.make_goal()
+        with self.assertRaisesRegex(QuotaDenied, "independent_quota_database_forbidden"):
+            GoalQuotaCoordinator(provider)
+
     def test_transport_observes_reservation_before_request(self):
         provider, policy = self.make_goal()
         self.confirm_from(policy, datetime(2020, 1, 1, tzinfo=UTC))

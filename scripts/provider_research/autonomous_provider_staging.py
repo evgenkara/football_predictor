@@ -41,6 +41,7 @@ SAFE_HEADERS = {
     "x-ratelimit-requests-limit", "x-ratelimit-requests-remaining",
 }
 HIGHLIGHTLY_TARGETS = ((110563, 2026), (62056, 2026), (64609, 2026), (285018, 2020))
+PROVIDER_SECRET_KEYS = {"BSD_API_KEY", "HIGHLIGHTLY_API_KEY", "GOAL_API_KEY", "ODDSPAPI_API_KEY"}
 
 
 def utc_now() -> datetime:
@@ -102,7 +103,7 @@ def load_config(path: Path) -> dict[str, Any]:
     if not 1 <= int(campaign.get("max_requests_per_run", 0)) <= 25:
         raise ValueError("max_requests_per_run must be in 1..25")
     for slug, policy in providers.items():
-        if policy.get("mode") not in {"production_evidence", "staging_http", "goal_canary", "blocked"}:
+        if policy.get("mode") not in {"production_evidence", "staging_http", "goal_canary", "oddspapi_canary", "blocked"}:
             raise ValueError(f"invalid mode for {slug}")
         if int(policy.get("interval_seconds", 0)) < 300:
             raise ValueError(f"unsafe interval for {slug}")
@@ -175,6 +176,8 @@ def provider_statuses(config: dict[str, Any], env: dict[str, str], timers: dict[
             status, blocker = "BLOCKED", "production_timer_active:" + ",".join(active)
         elif mode == "goal_canary" and now < parse_time(policy["not_before_utc"]):
             status, blocker = "BLOCKED", "utc_cutoff_not_reached"
+        elif mode == "oddspapi_canary":
+            status, blocker = "RUNTIME_GATED", "shared_quota_confirmation_required_before_http"
         result[slug] = {
             "mode": mode, "status": status, "blocker": blocker,
             "production_timers": policy.get("production_timers", []),
@@ -320,15 +323,18 @@ def goal_canary(policy: dict[str, Any], *, env: dict[str, str], env_file: Path,
     if not execute:
         return {"status": "DUE", "reason": "execute_not_requested"}
     child = os.environ.copy()
-    child.update(env)
-    child.update({"DJANGO_SETTINGS_MODULE": "config.settings_provider_staging", "PROVIDER_TEST_STAGING_ROOT": str(goal_root)})
-    commands = (
-        [sys.executable, "manage.py", "migrate", "--noinput", "--verbosity", "0"],
-        [sys.executable, "manage.py", "bootstrap_goal_api"],
-        [sys.executable, "scripts/provider_research/daily_source_campaign.py", "--provider", "goal_api",
-         "--output-root", str(goal_root), "--env-file", str(env_file), "--goal-hard-limit", str(policy["max_requests_total"]),
-         "--max-raw-bytes", str(policy["max_raw_bytes_per_run"]), "--timeout", "30", "--sleep", "0.5", "--execute"],
-    )
+    child.update({key: value for key, value in env.items() if key in PROVIDER_SECRET_KEYS})
+    child.update({
+        "DJANGO_SETTINGS_MODULE": "config.settings_provider_quota",
+        "PROVIDER_REQUIRE_SHARED_QUOTA": "1",
+    })
+    commands = ([
+        sys.executable, "scripts/provider_research/daily_source_campaign.py", "--provider", "goal_api",
+        "--output-root", str(goal_root), "--env-file", str(env_file),
+        "--goal-hard-limit", str(policy["max_requests_total"]),
+        "--max-raw-bytes", str(policy["max_raw_bytes_per_run"]),
+        "--timeout", "30", "--sleep", "0.5", "--execute",
+    ],)
     steps = []
     for command in commands:
         done = subprocess.run(command, cwd=PROJECT_ROOT, env=child, text=True, capture_output=True, timeout=timeout)
@@ -350,6 +356,59 @@ def goal_canary(policy: dict[str, Any], *, env: dict[str, str], env_file: Path,
             "canary_summary": summary,
         })
     return {"status": "COMPLETE" if summary.get("requests_used") else "BLOCKED", "summary": summary, "steps": steps}
+
+
+def oddspapi_canary(policy: dict[str, Any], *, env: dict[str, str], output: Path,
+                     timeout: int, execute: bool) -> dict[str, Any]:
+    root = output / "oddspapi"
+    checkpoint_path = root / "oddspapi" / "checkpoint.json"
+    checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8")) if checkpoint_path.is_file() else {}
+    if int(checkpoint.get("requests_used", 0)) >= int(policy["max_requests_total"]):
+        return {"status": "COMPLETE", "reason": "canary_limit_recorded", "summary": checkpoint}
+    if not execute:
+        return {"status": "DUE", "reason": "execute_not_requested"}
+    child = os.environ.copy()
+    child.update({key: value for key, value in env.items() if key in PROVIDER_SECRET_KEYS})
+    child.update({
+        "DJANGO_SETTINGS_MODULE": "config.settings_provider_quota",
+        "PROVIDER_REQUIRE_SHARED_QUOTA": "1",
+    })
+    command = [
+        sys.executable, "manage.py", "collect_oddspapi_staging",
+        "--output-root", str(root),
+        "--max-requests", str(policy["max_requests_total"]),
+        "--max-raw-bytes", str(policy["max_raw_bytes_per_run"]),
+        "--timeout", "30", "--execute",
+    ]
+    done = subprocess.run(command, cwd=PROJECT_ROOT, env=child, text=True, capture_output=True, timeout=timeout)
+    step = {"command": command[1:3], "returncode": done.returncode,
+            "stdout": done.stdout[-2000:], "stderr": done.stderr[-2000:]}
+    checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8")) if checkpoint_path.is_file() else {}
+    if done.returncode:
+        return {"status": "BLOCKED", "reason": "oddspapi_quota_or_transport_rejected", "steps": [step]}
+    return {"status": "COMPLETE", "summary": checkpoint, "steps": [step]}
+
+
+def merge_oddspapi_record(output: Path) -> int:
+    checkpoint_path = output / "oddspapi" / "oddspapi" / "checkpoint.json"
+    if not checkpoint_path.is_file():
+        return 0
+    record = json.loads(checkpoint_path.read_text(encoding="utf-8")).get("last_record")
+    if not record:
+        return 0
+    destination = output / "audit" / "request_ledger.ndjson"
+    reservation_id = record.get("quota_reservation_id")
+    existing = {row.get("quota_reservation_id") for row in read_ledger(destination)}
+    if reservation_id in existing:
+        return 0
+    append_json(destination, {
+        **record,
+        "request_fingerprint": f"oddspapi:reservation:{reservation_id}",
+        "capability": "odds_fixture_board",
+        "external_ids": [],
+        "raw_usable": int(record.get("http_status") or 0) == 200,
+    })
+    return 1
 
 
 def merge_goal_ledger(output: Path) -> int:
@@ -586,7 +645,7 @@ def preflight(config: dict[str, Any], env: dict[str, str], output: Path, now: da
         "special_findings": {
             "jleague": "J1 excluded by frozen J2/J3 manifest and command choices; bounded J2/J3 history is available without broad discovery",
             "pfl": "official collector exposes current First/Second A/Second B calendar and standings endpoints without a season selector",
-            "oddspapi": "legacy production-only shadow collector found; quota remaining is not exposed, so HTTP remains blocked",
+            "oddspapi": "legacy collector and 31 same-day artifacts found; RAW canary remains runtime-blocked until shared-ledger reconciliation confirms remaining and 00:00 UTC reset",
             "goal": "shared quota manager is mandatory; canary is capped at five total requests and production timer must remain inactive",
         },
     }
@@ -645,6 +704,18 @@ def run_tick(args: argparse.Namespace, config: dict[str, Any], env: dict[str, st
             results[provider] = result
             if args.execute:
                 imported = merge_goal_ledger(output)
+                result["merged_audit_records"] = imported
+                used_requests += imported
+                state["last_runs"][provider] = iso(now)
+            continue
+        if policy["mode"] == "oddspapi_canary":
+            result = oddspapi_canary(
+                policy, env=env, output=output,
+                timeout=min(300, int(campaign["max_runtime_seconds"])), execute=args.execute,
+            )
+            results[provider] = result
+            if args.execute:
+                imported = merge_oddspapi_record(output)
                 result["merged_audit_records"] = imported
                 used_requests += imported
                 state["last_runs"][provider] = iso(now)

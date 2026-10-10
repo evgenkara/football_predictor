@@ -9,6 +9,8 @@ User=karabass
 Group=karabass
 WorkingDirectory=/data/projects/football_predictor
 EnvironmentFile=/etc/magicscore/provider-staging-v1.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings_provider_quota
+Environment=PROVIDER_REQUIRE_SHARED_QUOTA=1
 ExecStart=/data/projects/football_predictor/.venv/bin/python scripts/provider_research/autonomous_provider_staging.py --config config/provider_staging_v1.json --output-root /data/staging/magicscore_provider_autonomous_v1 --env-file /data/projects/football_predictor/.env --production-root /data/projects/football_predictor --execute
 TimeoutStartSec=660
 MemoryMax=768M

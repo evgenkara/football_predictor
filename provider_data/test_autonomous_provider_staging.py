@@ -32,7 +32,8 @@ class AutonomousProviderStagingTests(TestCase):
         self.assertEqual(set(config["providers"]), REQUIRED_PROVIDERS)
         self.assertEqual(config["campaign"]["duration_hours"], 72)
         self.assertLessEqual(config["campaign"]["max_requests_per_run"], 25)
-        self.assertEqual(config["providers"]["oddspapi"]["mode"], "blocked")
+        self.assertEqual(config["providers"]["oddspapi"]["mode"], "oddspapi_canary")
+        self.assertEqual(config["providers"]["oddspapi"]["max_requests_total"], 5)
 
     def test_env_parser_does_not_execute_shell(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -46,6 +47,7 @@ class AutonomousProviderStagingTests(TestCase):
         self.assertEqual(statuses["goal_api"]["status"], "BLOCKED")
         self.assertIn(statuses["goal_api"]["blocker"], {"credential_missing", "utc_cutoff_not_reached"})
         self.assertEqual(statuses["bsd_football"]["blocker"], "credential_missing")
+        self.assertEqual(statuses["oddspapi"]["blocker"], "credential_missing")
         self.assertEqual(statuses["api_football"]["status"], "REUSE_PRODUCTION")
 
     def test_active_goal_production_timer_blocks_staging_http(self):
@@ -54,6 +56,15 @@ class AutonomousProviderStagingTests(TestCase):
         statuses = provider_statuses(config, {"GOAL_API_KEY": "present"}, timers, datetime(2026, 10, 12, tzinfo=timezone.utc))
         self.assertEqual(statuses["goal_api"]["status"], "BLOCKED")
         self.assertIn("production_timer_active", statuses["goal_api"]["blocker"])
+
+    def test_oddspapi_remains_runtime_gated_even_with_credential(self):
+        config = load_config(DEFAULT_CONFIG)
+        statuses = provider_statuses(config, {"ODDSPAPI_API_KEY": "present"}, {}, NOW)
+        self.assertEqual(statuses["oddspapi"]["status"], "RUNTIME_GATED")
+        self.assertEqual(
+            statuses["oddspapi"]["blocker"],
+            "shared_quota_confirmation_required_before_http",
+        )
 
     def test_headers_are_allowlisted_and_request_dedupe_is_slot_scoped(self):
         headers = sanitized_headers({"Authorization": "secret", "X-RateLimit-Remaining": "9"})
@@ -104,7 +115,7 @@ class AutonomousProviderStagingTests(TestCase):
 
     def test_dry_run_plans_but_does_not_write_request_ledger(self):
         config = load_config(DEFAULT_CONFIG)
-        env = {"BSD_API_KEY": "x", "HIGHLIGHTLY_API_KEY": "x", "GOAL_API_KEY": "x"}
+        env = {"BSD_API_KEY": "x", "HIGHLIGHTLY_API_KEY": "x", "GOAL_API_KEY": "x", "ODDSPAPI_API_KEY": "x"}
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             initialize_campaign(config, output, NOW, "test")

@@ -1,8 +1,8 @@
-"""Isolated settings for provider launch acceptance.
+"""Isolated settings for provider launch acceptance excluding shared quotas.
 
-This module deliberately replaces the production database and RAW root.  It
-may import normal application settings, but no staging command can connect to
-the production PostgreSQL database through this settings module.
+This module deliberately replaces the production database and RAW root. GOAL
+and OddsPapi coordinators reject it: quota-bearing staging collectors must use
+``settings_provider_quota`` and the shared PostgreSQL control plane.
 """
 
 import os
@@ -22,4 +22,5 @@ DATABASES = {  # noqa: F405
 }
 
 PROVIDER_RAW_ROOT = str(STAGING_ROOT / "provider_raw")
+PROVIDER_DISALLOW_INDEPENDENT_QUOTA = True
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

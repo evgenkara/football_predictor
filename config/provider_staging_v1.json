@@ -74,9 +74,12 @@
       "production_timers": ["magicscore-beton-today.timer", "magicscore-beton-tomorrow.timer"]
     },
     "oddspapi": {
-      "mode": "blocked",
-      "reason": "legacy collector is production-only shadow writer; quota remaining is unconfirmed",
+      "mode": "oddspapi_canary",
+      "credential": "ODDSPAPI_API_KEY",
       "interval_seconds": 86400,
+      "max_requests_per_run": 5,
+      "max_requests_total": 5,
+      "max_raw_bytes_per_run": 10485760,
       "production_timers": []
     }
   }

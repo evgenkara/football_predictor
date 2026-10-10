@@ -19,6 +19,7 @@ from provider_data.models import (
     SemanticStatus,
 )
 from provider_data.services.quota import QuotaDenied, QuotaManager, ReservationResult
+from provider_data.services.quota_runtime import assert_shared_quota_database
 
 
 GOAL_PROVIDER_SLUG = "goal_api"
@@ -154,6 +155,7 @@ class GoalQuotaCoordinator:
             raise ValueError("GoalQuotaCoordinator requires goal_api provider")
         self.provider = provider
         self.manager = manager or QuotaManager()
+        assert_shared_quota_database()
 
     def _policy(self) -> ProviderQuotaPolicy:
         policy = ProviderQuotaPolicy.objects.filter(

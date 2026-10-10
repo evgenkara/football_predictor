@@ -18,7 +18,7 @@ hourly wake-up only after explicit operator approval.
 | Украина ПФЛ | reuse production evidence | 1h | 0 |
 | J.League SFMS02 | staging historical RAW | 12h | 1 / 2 |
 | BETON/Altenar | reuse production evidence | 1h | 0 |
-| OddsPapi | BLOCKED | — | 0 |
+| OddsPapi | staging RAW canary | 24h | 5 total across the campaign |
 
 Every exact request is deduplicated inside its interval bucket. The campaign
 also enforces a filesystem lock, a ten-minute process deadline, eight requests
@@ -26,8 +26,10 @@ and 20 MiB of RAW per tick, provider daily budgets, one GiB minimum free space,
 content hashes, append-only request/cycle ledgers and a hard campaign deadline.
 An HTTP 401/403/429 is retained as evidence and is never retried by the tick.
 
-GOAL uses the existing shared quota coordinator in an isolated SQLite staging
-database. The canary is refused before `2026-10-11T00:00:00Z`, while the
+GOAL uses the existing shared quota coordinator in production PostgreSQL. The
+staging service connects as a dedicated role which can mutate only four quota
+runtime tables; startup fails if that role has DML privileges on any other
+table. The canary is refused before `2026-10-11T00:00:00Z`, while the
 production timer is active, or when the quota manager fails closed. Its local
 checkpoint caps the complete canary at five transport attempts, including the
 quota probe. A successful canary writes `goal/targeted_collection_plan.json`
@@ -105,6 +107,64 @@ older seasons cannot be claimed from this interface. The existing gated
 production collector remains the only HTTP owner during this campaign.
 
 OddsPapi's legacy `collect_oddspapi_fallback_shadow` was found in the production
-tree. It is manual, tied to production `Match` and shadow odds tables, may issue
-one fixture-board plus batched detail requests, and does not expose confirmed
-remaining quota. It is therefore intentionally BLOCKED.
+tree, and `ODDSPAPI_API_KEY` is present in the production dotenv. For the UTC
+day 2026-10-10 its cache proves 31 attempts (one fixture board and 30 batch
+responses), implying at most 219 of the free 250 remain. That inference alone
+does not authorize HTTP. `reconcile_oddspapi_quota` must match the artifact
+count and receive operator-confirmed remaining/reset evidence. Until then the
+shared ledger fails closed. The new collector requests only a fixture board,
+writes RAW plus sanitized metadata under the staging root, never imports or
+writes football/prediction identity models, never retries 429, and has a
+persisted five-request campaign ceiling.
+
+## Shared quota control-plane deployment
+
+Apply only the provider-data migration and bootstrap rows with the normal
+deployment identity. These commands do not start HTTP or timers:
+
+```bash
+cd /data/projects/football_predictor
+.venv/bin/python manage.py migrate provider_data
+.venv/bin/python manage.py bootstrap_goal_api
+.venv/bin/python manage.py bootstrap_oddspapi_staging
+
+sudo -u postgres createuser --pwprompt magicscore_provider_quota
+sudo -u postgres psql -d football_predictor \
+  --set=quota_role=magicscore_provider_quota \
+  --set=quota_database=football_predictor \
+  --file deploy/sql/provider_quota_runtime_role.sql
+```
+
+Put only the restricted database connection and guard values in the root-owned
+`/etc/magicscore/provider-staging-v1.env`; provider API keys continue to be
+read from the production dotenv as data and DB variables from that file are
+not passed to child collectors:
+
+```dotenv
+DB_NAME=football_predictor
+DB_USER=magicscore_provider_quota
+DB_PASSWORD=<operator-supplied>
+DB_HOST=127.0.0.1
+DB_PORT=5432
+PROVIDER_QUOTA_DB_ROLE=magicscore_provider_quota
+```
+
+Reconcile OddsPapi in dry-run mode first. The commit form is safe only after
+the operator has verified the dashboard's remaining value and the next reset
+is exactly midnight UTC:
+
+```bash
+.venv/bin/python manage.py reconcile_oddspapi_quota \
+  cache/odds_sources/oddspapi/shadow \
+  --date 2026-10-10 --expected-count 31 \
+  --confirmed-remaining 219 --confirmed-reset 2026-10-11T00:00:00Z \
+  --evidence 'provider dashboard checked by OPERATOR at TIMESTAMP'
+
+# Repeat the reviewed command with --commit. Do not add --commit if the
+# dashboard value/reset differs; investigate and use the lower confirmed value.
+```
+
+The existing campaign state directory is reused verbatim; never remove
+`state/campaign.json`, provider checkpoints, or audit ledgers during deploy.
+Install the service unit and run `--preflight`, but leave
+`magicscore-provider-staging-v1.timer` disabled until explicit acceptance.

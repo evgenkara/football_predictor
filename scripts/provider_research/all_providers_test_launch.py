@@ -453,39 +453,16 @@ def replay_jleague(db: dict[str, Any], production_raw_root: Path, output: Path) 
 
 def staging_goal_acceptance(project: Path, output: Path, env: dict[str, str], ledger: Path) -> dict[str, Any]:
     root = output / "goal_staging"
-    child_env = os.environ.copy()
-    child_env.update(env)
-    child_env.update({
-        "DJANGO_SETTINGS_MODULE": "config.settings_provider_staging",
-        "PROVIDER_TEST_STAGING_ROOT": str(root),
-    })
-    python = sys.executable
-    commands = [
-        [python, "manage.py", "migrate", "--noinput", "--verbosity", "0"],
-        [python, "manage.py", "bootstrap_goal_api"],
-        [python, "manage.py", "import_goal_research_quota_ledger", str(ledger), "--date", "2026-10-09", "--expected-count", "1000", "--commit"],
-        [python, "manage.py", "import_goal_research_quota_ledger", str(ledger), "--date", "2026-10-09", "--expected-count", "1000", "--commit"],
-    ]
-    outputs = []
-    for command in commands:
-        completed = subprocess.run(command, cwd=project, env=child_env, text=True, capture_output=True, timeout=180)
-        outputs.append({"command": command[2:], "returncode": completed.returncode, "stdout": completed.stdout[-4000:], "stderr": completed.stderr[-2000:]})
-        if completed.returncode:
-            break
-    probe = subprocess.run(
-        [python, "manage.py", "shell", "-c",
-         "from provider_data.models import ProviderQuotaWindow,ProviderRequestReservation,ProviderQuotaPolicy; "
-         "from provider_data.services.goal_quota import GoalQuotaCoordinator; from provider_data.models import Provider; "
-         "from provider_data.services.quota import QuotaDenied; import json; p=Provider.objects.get(slug='goal_api'); q=GoalQuotaCoordinator(p); "
-         "d={'windows':list(ProviderQuotaWindow.objects.values('window_start','used_units','observed_remaining','status')),"
-         "'reservations':ProviderRequestReservation.objects.count(),'cutoff':ProviderQuotaPolicy.objects.get(provider=p,endpoint=None).metadata.get('ledger_complete_from_utc')}; "
-         "\ntry: q.inspect('/leagues',lane='historical'); d['fail_closed']=False\nexcept QuotaDenied as e: d.update(fail_closed=True,reason=e.reason)\nprint(json.dumps(d,default=str))"],
-        cwd=project, env=child_env, text=True, capture_output=True, timeout=60,
-    )
-    detail = None
-    if probe.returncode == 0 and probe.stdout.strip():
-        detail = json.loads(probe.stdout.strip().splitlines()[-1])
-    result = {"steps": outputs, "inspection": detail, "probe_returncode": probe.returncode, "probe_stderr": probe.stderr[-2000:]}
+    result = {
+        "steps": [],
+        "inspection": {
+            "fail_closed": True,
+            "reason": "shared_postgresql_quota_runtime_required",
+            "legacy_ledger": str(ledger),
+        },
+        "probe_returncode": None,
+        "probe_stderr": "independent SQLite GOAL quota acceptance was retired",
+    }
     atomic_json(root / "acceptance.json", result)
     return result
 
