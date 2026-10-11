@@ -11,6 +11,7 @@ from data_collector.beton_altenar.longitudinal import (
     duplicate_groups,
     history_summary,
 )
+from data_collector.beton_altenar.api_context import ApiContextStatus, load_snapshot_api_context
 
 
 class Command(BaseCommand):
@@ -78,6 +79,12 @@ class Command(BaseCommand):
             return
 
         for index, snapshot in enumerate(snapshots, start=1):
+            context = load_snapshot_api_context(snapshot)
+            context_label = (
+                "LEGACY_CONTEXT_MISSING"
+                if context.status == ApiContextStatus.MISSING_LEGACY
+                else context.status.value
+            )
             self.stdout.write(
                 f"{index:03d} "
                 f"captured={snapshot.captured_at.isoformat()} "
@@ -87,8 +94,28 @@ class Command(BaseCommand):
                 f"events={snapshot.event_count} "
                 f"markets={snapshot.market_count} "
                 f"odds={snapshot.odd_count} "
-                f"sha256={snapshot.sha256[:12]}..."
+                f"sha256={snapshot.sha256[:12]}... "
+                f"context_status={context_label}"
             )
+            self.stdout.write("  API CONTEXT")
+            if context.status == ApiContextStatus.AVAILABLE_VALID:
+                manifest = context.manifest or {}
+                self.stdout.write("  status: AVAILABLE_VALID")
+                self.stdout.write(f"  schema: {manifest['schema_version']}")
+                self.stdout.write(f"  manifest captured_at: {manifest['manifest_captured_at']}")
+                self.stdout.write(f"  BETON captured_at: {manifest['beton_snapshot_captured_at']}")
+                self.stdout.write(f"  capture delta seconds: {manifest['capture_delta_seconds']}")
+                self.stdout.write(f"  fixtures frozen: {manifest['fixture_count']}")
+                self.stdout.write(f"  manifest sha256: {manifest['manifest_sha256']}")
+                self.stdout.write(f"  BETON snapshot sha256: {manifest['beton_snapshot_sha256']}")
+                self.stdout.write("  reconstruction: IMMUTABLE_CAPTURE_TIME_CONTEXT")
+            elif context.status == ApiContextStatus.MISSING_LEGACY:
+                self.stdout.write("  status: LEGACY_CONTEXT_MISSING")
+                self.stdout.write("  reconstruction: NOT_AVAILABLE")
+            else:
+                self.stdout.write(f"  status: {context.status.value}")
+                self.stdout.write("  reconstruction: NOT_AVAILABLE")
+                self.stdout.write(f"  reason: {context.reason}")
 
         if duplicates:
             self.stdout.write("")

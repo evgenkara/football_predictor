@@ -19,6 +19,9 @@ from data_collector.services.telegram_control import (
     HELP,
     TelegramControlBot,
     build_model_arena_report,
+    build_m17_v3_report,
+    build_markets_report,
+    build_express_v11_report,
     send_screen,
     send_text_chunks,
     split_telegram_text,
@@ -52,7 +55,7 @@ class TelegramTests(SimpleTestCase):
 
     def test_control_command_menu(self):
         expected = (
-            "help", "status", "screen", "report", "arena", "stats", "growth", "plans",
+            "help", "status", "screen", "report", "arena", "m17", "markets", "express", "stats", "growth", "plans",
             "activity", "funnel", "sources", "audit", "audit_v091",
             "audit_express", "audit_goal_market", "audit_telegram", "audit_all",
         )
@@ -101,6 +104,118 @@ class TelegramTests(SimpleTestCase):
 
         command.assert_called_once()
         self.assertEqual(result, "ARENA REPORT")
+
+    def test_m17_command_uses_fixed_report_builder(self):
+        with patch(
+            CONTROL + "build_m17_v3_report",
+            return_value="MAGICSCORE M17-v3 REPORT",
+        ) as builder, patch(
+            CONTROL + "send_text_chunks",
+            return_value=True,
+        ) as sender:
+            self.bot.handle_update(update("/m17"))
+
+        builder.assert_called_once_with()
+        sender.assert_called_once_with(
+            self.notifier,
+            "MAGICSCORE M17-v3 REPORT",
+        )
+
+    def test_m17_builder_calls_management_command_in_process(self):
+        def fake_call(command, **kwargs):
+            self.assertEqual(
+                command,
+                "report_magicscore_m17_v3_shadow",
+            )
+            kwargs["stdout"].write("M17 REPORT\n")
+
+        with patch(
+            CONTROL + "call_command",
+            side_effect=fake_call,
+        ) as command:
+            result = build_m17_v3_report()
+
+        command.assert_called_once()
+        self.assertEqual(result, "M17 REPORT")
+
+    def test_markets_command_uses_fixed_report_builder(self):
+        with patch(
+            CONTROL + "build_markets_report",
+            return_value="MARKETS REPORT",
+        ) as builder, patch(
+            CONTROL + "send_text_chunks",
+            return_value=True,
+        ) as sender:
+            self.bot.handle_update(update("/markets"))
+
+        builder.assert_called_once_with()
+        sender.assert_called_once_with(
+            self.notifier,
+            "MARKETS REPORT",
+        )
+
+
+    def test_markets_builder_calls_management_command_in_process(self):
+        calls = []
+
+        def fake_call(command, **kwargs):
+            calls.append(command)
+
+            kwargs["stdout"].write(
+                f"{command} REPORT\n"
+            )
+
+        with patch(
+            CONTROL + "call_command",
+            side_effect=fake_call,
+        ):
+            result = build_markets_report()
+
+        self.assertEqual(
+            calls,
+            [
+                "report_magicscore_candidate_matrix_predictability",
+                "report_magicscore_unified_market_pairwise_v2",
+                "report_magicscore_value_router_v1",
+                "report_magicscore_express_router_v1",
+                "report_magicscore_express_router_v11",
+            ],
+        )
+
+        self.assertIn(
+            "candidate_matrix",
+            result,
+        )
+
+        self.assertIn(
+            "pairwise_v2",
+            result,
+        )
+
+        self.assertIn(
+            "value_router_v1",
+            result,
+        )
+
+    def test_express_command_uses_fixed_builder(self):
+        with patch(CONTROL + "build_express_v11_report", return_value="SHADOW") as builder, \
+             patch(CONTROL + "send_text_chunks", return_value=True) as sender:
+            self.bot.handle_update(update("/express"))
+        builder.assert_called_once_with()
+        sender.assert_called_once_with(self.notifier, "SHADOW")
+
+    def test_express_builder_refreshes_official_report(self):
+        report = {"experiment": "express_router_v1_1", "performance": {},
+                  "strategies": {}}
+        with patch(CONTROL + "call_command") as command, \
+             patch(CONTROL + "json.loads", return_value=report), \
+             patch(CONTROL + "format_report", return_value="STATUS") as render, \
+             patch(CONTROL + "EXPRESS_V11_REPORT_JSON") as path:
+            path.read_text.return_value = "{}"
+            self.assertEqual(build_express_v11_report(), "STATUS")
+        self.assertEqual(command.call_args.args[0],
+                         "report_magicscore_express_router_v11")
+        render.assert_called_once_with(report)
 
     def test_arena_long_report_is_split_safely(self):
         text = "\n".join(

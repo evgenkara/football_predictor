@@ -146,17 +146,44 @@ class Command(BaseCommand):
             )
 
         pairs = {}
+        pair_priority = {}
 
         for match in matches:
-            pairs[
-                (
-                    match.tournament_id,
-                    match.season_id,
-                )
-            ] = (
+            key = (
+                match.tournament_id,
+                match.season_id,
+            )
+
+            pairs[key] = (
                 match.tournament,
                 match.season,
             )
+
+            seconds = (
+                match.start_timestamp
+                - now
+            ).total_seconds()
+
+            # Product priority:
+            # 1. nearest upcoming matches
+            # 2. recently finished matches
+            #
+            # This makes standings useful primarily where
+            # users need them before kickoff.
+            priority = (
+                0 if seconds >= 0 else 1,
+                abs(seconds),
+            )
+
+            current_priority = (
+                pair_priority.get(key)
+            )
+
+            if (
+                current_priority is None
+                or priority < current_priority
+            ):
+                pair_priority[key] = priority
 
         tournament_ids = {
             key[0]
@@ -287,6 +314,13 @@ class Command(BaseCommand):
 
         candidates.sort(
             key=lambda item: (
+                pair_priority.get(
+                    (
+                        item[0].id,
+                        item[1].id,
+                    ),
+                    (2, float("inf")),
+                ),
                 item[0].name,
                 item[1].name,
             )

@@ -62,7 +62,7 @@ def _longest_losing_streak(settled_rows):
 
 class Command(BaseCommand):
     help = (
-        "Report prospective MSX060/MSX065 "
+        "Report prospective Magicscore "
         "shadow express performance"
     )
 

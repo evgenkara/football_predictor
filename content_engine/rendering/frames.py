@@ -22,8 +22,12 @@ from content_engine.rendering.models import SceneType
 from content_engine.rendering.motion import (
     Transition,
     ball_position,
+    chase_head_position,
     frame_time,
+    kinetic_slide_progress,
     motion_state,
+    team_lock_offset,
+    team_lock_scale,
     total_frame_count,
 )
 
@@ -385,18 +389,87 @@ class FrameRenderer:
             ),
         )
 
-    def _draw_crest(self, layer, draw, role, bounds, progress, effects, *, opacity=1.0):
+    def _draw_crest(
+        self,
+        layer,
+        draw,
+        role,
+        bounds,
+        progress,
+        effects,
+        *,
+        opacity=1.0,
+        lock_in=False,
+        entry_dx=0.0,
+    ):
         source = self._crest_source(role)
+
         if source is None:
             return
-        progress = max(0.0, min(1.0, float(progress)))
-        scale = (0.88 + 0.12 * progress) * effects.crest_scale
+
+        progress = max(
+            0.0,
+            min(
+                1.0,
+                float(progress),
+            ),
+        )
+
+        if lock_in:
+            scale = (
+                team_lock_scale(progress)
+                * effects.crest_scale
+            )
+
+            entrance_x = team_lock_offset(
+                progress,
+                entry_dx,
+            )
+        else:
+            scale = (
+                0.88
+                + 0.12 * progress
+            ) * effects.crest_scale
+
+            entrance_x = 0.0
+
         offset_x, offset_y = effects.crest_offset
+
+        offset_x += entrance_x
+
         target = Bounds(
-            bounds.left + round(bounds.width * (1 - scale) / 2 + offset_x),
-            bounds.top + round(bounds.height * (1 - scale) / 2 + (1 - progress) * 18 + offset_y),
-            bounds.right - round(bounds.width * (1 - scale) / 2 - offset_x),
-            bounds.bottom - round(bounds.height * (1 - scale) / 2 - offset_y) + round((1 - progress) * 18),
+            bounds.left
+            + round(
+                bounds.width
+                * (1 - scale)
+                / 2
+                + offset_x
+            ),
+            bounds.top
+            + round(
+                bounds.height
+                * (1 - scale)
+                / 2
+                + (1 - progress) * 18
+                + offset_y
+            ),
+            bounds.right
+            - round(
+                bounds.width
+                * (1 - scale)
+                / 2
+                - offset_x
+            ),
+            bounds.bottom
+            - round(
+                bounds.height
+                * (1 - scale)
+                / 2
+                - offset_y
+            )
+            + round(
+                (1 - progress) * 18
+            ),
         )
         glow = 0.24 + (effects.crest_scale - 1.0) * 8.0
         draw.ellipse(
@@ -643,10 +716,27 @@ class FrameRenderer:
         away = parts[-1] if len(parts) > 1 else ""
         home_crest, away_crest = match_crest_placements()
         self._draw_crest(
-            layer, draw, "home", home_crest, state.primary_progress, state.effects, opacity=state.opacity
+            layer,
+            draw,
+            "home",
+            home_crest,
+            state.primary_progress,
+            state.effects,
+            opacity=state.opacity,
+            lock_in=True,
+            entry_dx=-84,
         )
+
         self._draw_crest(
-            layer, draw, "away", away_crest, state.secondary_progress, state.effects, opacity=state.opacity
+            layer,
+            draw,
+            "away",
+            away_crest,
+            state.secondary_progress,
+            state.effects,
+            opacity=state.opacity,
+            lock_in=True,
+            entry_dx=84,
         )
         rows = (
             ("home", home, Bounds(112, 800, 468, 1030), state.primary_progress),
@@ -665,14 +755,42 @@ class FrameRenderer:
                 spacing=12,
             )
             color = self.colors.text_secondary if role == "versus" else self.colors.text_primary
-            direction = -1 if role == "home" else 1
+            direction = (
+                -1
+                if role == "home"
+                else 1
+            )
+
+            kinetic = kinetic_slide_progress(
+                progress
+            )
+
+            travel = (
+                56
+                if role != "versus"
+                else 26
+            )
+
             self._draw_centered(
                 draw,
                 fitted,
                 color,
-                opacity=state.opacity * progress,
-                dx=state.translate_x + text_x + direction * (1 - progress) * 30,
-                dy=state.translate_y + text_y,
+                opacity=(
+                    state.opacity
+                    * progress
+                ),
+                dx=(
+                    state.translate_x
+                    + text_x
+                    + direction
+                    * (1 - kinetic)
+                    * travel
+                ),
+                dy=(
+                    state.translate_y
+                    + text_y
+                    + (1 - kinetic) * 8
+                ),
                 spacing=12,
             )
         context = self._fit(
@@ -716,13 +834,32 @@ class FrameRenderer:
             max_lines=6,
             spacing=20,
         )
+        signal_text_progress = (
+            kinetic_slide_progress(
+                state.secondary_progress
+            )
+        )
+
         self._draw_centered(
             draw,
             headline,
             self.colors.text_primary,
-            opacity=state.opacity * state.secondary_progress,
-            dx=state.translate_x + text_x,
-            dy=state.translate_y + text_y + (1 - state.secondary_progress) * 30,
+            opacity=(
+                state.opacity
+                * state.secondary_progress
+            ),
+            dx=(
+                state.translate_x
+                + text_x
+                + (1 - signal_text_progress)
+                * 46
+            ),
+            dy=(
+                state.translate_y
+                + text_y
+                + (1 - signal_text_progress)
+                * 14
+            ),
             spacing=20,
         )
         probability_font = self._font(TYPOGRAPHY.probability if primary else 126)
@@ -756,19 +893,100 @@ class FrameRenderer:
             radius=19,
             fill=_rgba(self.colors.surface_elevated, state.opacity),
         )
-        filled = probability_bar_width(state.probability_progress, bar_width)
+        filled = probability_bar_width(
+            state.probability_progress,
+            bar_width,
+        )
+
         if filled:
+            bar_color = (
+                self.colors.accent_primary
+                if primary
+                else self.colors.accent_secondary
+            )
+
             draw.rounded_rectangle(
                 (
                     bar_left,
-                    bar_top + state.translate_y + text_y,
+                    bar_top
+                    + state.translate_y
+                    + text_y,
                     bar_left + filled,
-                    bar_top + bar_height + state.translate_y + text_y,
+                    bar_top
+                    + bar_height
+                    + state.translate_y
+                    + text_y,
                 ),
-                radius=min(19, filled // 2),
-                fill=_rgba(self.colors.accent_primary if primary else self.colors.accent_secondary, state.opacity),
+                radius=min(
+                    19,
+                    filled // 2,
+                ),
+                fill=_rgba(
+                    bar_color,
+                    state.opacity,
+                ),
             )
-        self._draw_ball(draw, state)
+
+            # Moving analytical chase-head.
+            #
+            # It exists only while the bar is being built,
+            # then disappears completely in the final readable
+            # state.
+            if (
+                0.02
+                < state.probability_progress
+                < 0.995
+            ):
+                chase = chase_head_position(
+                    state.probability_progress
+                )
+
+                head_x = (
+                    bar_left
+                    + round(
+                        filled
+                        * chase
+                    )
+                )
+
+                head_width = 34
+
+                left = max(
+                    bar_left,
+                    head_x - head_width,
+                )
+
+                right = min(
+                    bar_left + filled,
+                    head_x + 6,
+                )
+
+                if right > left:
+                    draw.rounded_rectangle(
+                        (
+                            left,
+                            bar_top
+                            + state.translate_y
+                            + text_y
+                            - 3,
+                            right,
+                            bar_top
+                            + bar_height
+                            + state.translate_y
+                            + text_y
+                            + 3,
+                        ),
+                        radius=12,
+                        fill=_rgba(
+                            self.colors.text_primary,
+                            state.opacity * 0.72,
+                        ),
+                    )
+
+        self._draw_ball(
+            draw,
+            state,
+        )
 
     def _draw_stat_comparison(self, layer, draw, scene, state):
         self._eyebrow(draw, scene, state)

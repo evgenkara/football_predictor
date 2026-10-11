@@ -7,8 +7,9 @@ from django import template
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.safestring import mark_safe
-from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
+
+from web.services.team_center import team_url
 
 
 register = template.Library()
@@ -42,16 +43,6 @@ def _absolute(path):
         path = f"/{path}"
 
     return f"{_base_url()}{path}"
-
-
-def _team_slug(team):
-    return (
-        slugify(
-            team.name or "",
-            allow_unicode=False,
-        )
-        or f"team-{team.pk}"
-    )
 
 
 def _route_name(request):
@@ -88,15 +79,7 @@ def _canonical_for(context, request, route_name):
         team = context.get("team")
 
         if team is not None:
-            return _absolute(
-                reverse(
-                    "web:team-detail",
-                    kwargs={
-                        "team_id": team.pk,
-                        "slug": _team_slug(team),
-                    },
-                )
-            )
+            return _absolute(team_url(team))
 
     path = getattr(
         request,
@@ -339,7 +322,7 @@ def organization_json_ld():
         "logo": _absolute(
             static(
                 "web/branding/"
-                "magicscore-icon.png"
+                "magicscore-icon-192.png"
             )
         ),
     }
@@ -401,15 +384,7 @@ def breadcrumb_json_ld(context):
                 "@type": "ListItem",
                 "position": 2,
                 "name": team.name,
-                "item": _absolute(
-                    reverse(
-                        "web:team-detail",
-                        kwargs={
-                            "team_id": team.pk,
-                            "slug": _team_slug(team),
-                        },
-                    )
-                ),
+                "item": _absolute(team_url(team)),
             }
         )
 

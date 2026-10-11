@@ -4,7 +4,7 @@
 export API_FOOTBALL_BUDGET_MODE=LIVE_RESEARCH
 export API_FOOTBALL_QUOTA_LEDGER="$PROJECT/logs/api_football_quota.json"
 # Kept equal to archive_policy.BUDGETS by the shell-policy regression test.
-export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100}'
+export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100,"match_center":650}'
 # Odds = daily pipeline 600 + 12 two-hour cycles * 150. All pages/HTTP retries
 # and whole-command retries debit the same persistent daily allocation.
 ODDS_DAILY_MAX=600

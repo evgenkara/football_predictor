@@ -394,3 +394,493 @@ def build_status():
     except Exception:
         lines.append("Historical cursor: unavailable")
     return "\n".join(lines)
+
+
+def build_prediction_performance_report():
+    """
+    Read-only Magicscore prospective/product performance report.
+
+    Important distinctions:
+    - all prospective snapshots = raw model performance;
+    - High Confidence = model HC subset;
+    - admin Telegram feed = predictions actually delivered to admins;
+    - Official Picks = prospectively selected product picks;
+    - Telegram Official Picks = unique Official Picks actually delivered
+      to non-admin subscribers.
+
+    No provider calls and no database writes.
+    """
+    from statistics import mean
+
+    from django.db.models import Count, Q
+
+    from predictions.models import (
+        MagicscorePredictionSnapshot,
+        MagicscoreTelegramDelivery,
+        OfficialPick,
+    )
+
+    model_version = "magicscore_1x2_v0.9.1"
+
+    pending_status = (
+        MagicscorePredictionSnapshot
+        .SettlementStatus
+        .PENDING
+    )
+
+    settled_status = (
+        MagicscorePredictionSnapshot
+        .SettlementStatus
+        .SETTLED
+    )
+
+    void_status = (
+        MagicscorePredictionSnapshot
+        .SettlementStatus
+        .VOID
+    )
+
+
+    def pct(value):
+        if value is None:
+            return "N/A"
+
+        return f"{100.0 * value:.2f}%"
+
+
+    def snapshot_metrics(queryset):
+        queryset = queryset.distinct()
+
+        values = queryset.aggregate(
+            total=Count(
+                "id",
+                distinct=True,
+            ),
+            pending=Count(
+                "id",
+                filter=Q(
+                    settlement_status=(
+                        pending_status
+                    )
+                ),
+                distinct=True,
+            ),
+            settled=Count(
+                "id",
+                filter=Q(
+                    settlement_status=(
+                        settled_status
+                    )
+                ),
+                distinct=True,
+            ),
+            void=Count(
+                "id",
+                filter=Q(
+                    settlement_status=(
+                        void_status
+                    )
+                ),
+                distinct=True,
+            ),
+            won=Count(
+                "id",
+                filter=Q(
+                    settlement_status=(
+                        settled_status
+                    ),
+                    correct=True,
+                ),
+                distinct=True,
+            ),
+            lost=Count(
+                "id",
+                filter=Q(
+                    settlement_status=(
+                        settled_status
+                    ),
+                    correct=False,
+                ),
+                distinct=True,
+            ),
+        )
+
+        settled = (
+            values["settled"]
+            or 0
+        )
+
+        won = (
+            values["won"]
+            or 0
+        )
+
+        values["accuracy"] = (
+            won / settled
+            if settled
+            else None
+        )
+
+        return values
+
+
+    def pick_metrics(queryset):
+        picks = list(
+            queryset
+            .select_related(
+                "prediction_snapshot"
+            )
+            .order_by(
+                "selected_at",
+                "id",
+            )
+        )
+
+        total = len(picks)
+
+        pending = 0
+        settled = 0
+        void = 0
+        won = 0
+        lost = 0
+
+        profit = 0.0
+        odds = []
+
+        for pick in picks:
+            snapshot = (
+                pick.prediction_snapshot
+            )
+
+            odds.append(
+                float(
+                    pick.bookmaker_odds
+                )
+            )
+
+            if (
+                snapshot.settlement_status
+                == pending_status
+            ):
+                pending += 1
+
+            elif (
+                snapshot.settlement_status
+                == void_status
+            ):
+                void += 1
+
+            elif (
+                snapshot.settlement_status
+                == settled_status
+            ):
+                settled += 1
+
+                if snapshot.correct is True:
+                    won += 1
+
+                    profit += (
+                        float(
+                            pick.bookmaker_odds
+                        )
+                        - 1.0
+                    )
+
+                elif snapshot.correct is False:
+                    lost += 1
+                    profit -= 1.0
+
+        accuracy = (
+            won / settled
+            if settled
+            else None
+        )
+
+        stakes = (
+            settled
+            + void
+        )
+
+        roi = (
+            profit / stakes
+            if stakes
+            else None
+        )
+
+        avg_odds = (
+            mean(odds)
+            if odds
+            else None
+        )
+
+        return {
+            "total": total,
+            "pending": pending,
+            "settled": settled,
+            "void": void,
+            "won": won,
+            "lost": lost,
+            "accuracy": accuracy,
+            "avg_odds": avg_odds,
+            "profit": profit,
+            "roi": roi,
+        }
+
+
+    prospective = (
+        MagicscorePredictionSnapshot.objects
+        .filter(
+            model_version=model_version,
+            snapshot_label__iexact=(
+                "PROSPECTIVE"
+            ),
+        )
+    )
+
+    overall = snapshot_metrics(
+        prospective
+    )
+
+    high_confidence = (
+        snapshot_metrics(
+            prospective.filter(
+                high_confidence=True
+            )
+        )
+    )
+
+
+    # ------------------------------------------------------
+    # Actual ADMIN Telegram feed
+    # ------------------------------------------------------
+
+    admin_snapshot_ids = (
+        MagicscoreTelegramDelivery.objects
+        .filter(
+            subscriber__is_admin=True,
+            prediction_sent_at__isnull=False,
+            snapshot__model_version=(
+                model_version
+            ),
+        )
+        .values_list(
+            "snapshot_id",
+            flat=True,
+        )
+        .distinct()
+    )
+
+    admin_feed = snapshot_metrics(
+        prospective.filter(
+            id__in=admin_snapshot_ids
+        )
+    )
+
+
+    # ------------------------------------------------------
+    # Official Picks — selected product cohort
+    # ------------------------------------------------------
+
+    official = (
+        OfficialPick.objects
+        .filter(
+            selection_version=(
+                OfficialPick
+                .SELECTION_VERSION_V1
+            ),
+            prediction_snapshot__model_version=(
+                model_version
+            ),
+        )
+    )
+
+    official_metrics = (
+        pick_metrics(
+            official
+        )
+    )
+
+
+    # ------------------------------------------------------
+    # Official Picks actually sent to non-admin users.
+    #
+    # Count each snapshot once even if several subscribers
+    # received the same pick.
+    # ------------------------------------------------------
+
+    telegram_official_snapshot_ids = (
+        MagicscoreTelegramDelivery.objects
+        .filter(
+            subscriber__is_admin=False,
+            prediction_sent_at__isnull=False,
+            snapshot__model_version=(
+                model_version
+            ),
+            snapshot__official_picks__selection_version=(
+                OfficialPick
+                .SELECTION_VERSION_V1
+            ),
+        )
+        .values_list(
+            "snapshot_id",
+            flat=True,
+        )
+        .distinct()
+    )
+
+    telegram_official = (
+        official.filter(
+            prediction_snapshot_id__in=(
+                telegram_official_snapshot_ids
+            )
+        )
+    )
+
+    telegram_official_metrics = (
+        pick_metrics(
+            telegram_official
+        )
+    )
+
+
+    def snapshot_section(
+        title,
+        values,
+    ):
+        return [
+            title,
+            (
+                "Всего: "
+                f"{values['total']:,}"
+            ),
+            (
+                "Pending / settled / void: "
+                f"{values['pending']:,} / "
+                f"{values['settled']:,} / "
+                f"{values['void']:,}"
+            ),
+            (
+                "Верно / неверно: "
+                f"{values['won']:,} / "
+                f"{values['lost']:,}"
+            ),
+            (
+                "Accuracy: "
+                f"{pct(values['accuracy'])}"
+            ),
+        ]
+
+
+    def pick_section(
+        title,
+        values,
+    ):
+        avg_odds = (
+            f"{values['avg_odds']:.3f}"
+            if values["avg_odds"]
+            is not None
+            else "N/A"
+        )
+
+        return [
+            title,
+            (
+                "Всего: "
+                f"{values['total']:,}"
+            ),
+            (
+                "Pending / settled / void: "
+                f"{values['pending']:,} / "
+                f"{values['settled']:,} / "
+                f"{values['void']:,}"
+            ),
+            (
+                "Верно / неверно: "
+                f"{values['won']:,} / "
+                f"{values['lost']:,}"
+            ),
+            (
+                "Accuracy: "
+                f"{pct(values['accuracy'])}"
+            ),
+            (
+                "Средний коэффициент: "
+                f"{avg_odds}"
+            ),
+            (
+                "Profit: "
+                f"{values['profit']:+.3f}u"
+            ),
+            (
+                "ROI: "
+                f"{pct(values['roi'])}"
+            ),
+        ]
+
+
+    lines = [
+        "📊 MAGICSCORE — СТАТИСТИКА ПРОГНОЗОВ",
+        "",
+        f"Модель: {model_version}",
+        "",
+    ]
+
+    lines.extend(
+        snapshot_section(
+            "⚽ ВСЕ PROSPECTIVE",
+            overall,
+        )
+    )
+
+    lines.append("")
+
+    lines.extend(
+        snapshot_section(
+            "🔥 HIGH CONFIDENCE",
+            high_confidence,
+        )
+    )
+
+    lines.append("")
+
+    lines.extend(
+        snapshot_section(
+            "🛠 ADMIN TELEGRAM FEED",
+            admin_feed,
+        )
+    )
+
+    lines.append("")
+
+    lines.extend(
+        pick_section(
+            "⭐ OFFICIAL PICKS",
+            official_metrics,
+        )
+    )
+
+    lines.append("")
+
+    lines.extend(
+        pick_section(
+            "📨 TELEGRAM OFFICIAL PICKS",
+            telegram_official_metrics,
+        )
+    )
+
+    lines.extend(
+        [
+            "",
+            (
+                "Admin feed = только реально "
+                "доставленные прогнозы."
+            ),
+            (
+                "Telegram Official = уникальные "
+                "Official Picks, реально отправленные "
+                "обычным подписчикам."
+            ),
+        ]
+    )
+
+    return "\n".join(lines)

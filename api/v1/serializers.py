@@ -29,7 +29,13 @@ def _iso(value):
 
 def _external_id(obj):
     rows = getattr(obj, "_api_football_ids", ())
-    return rows[0].external_id if rows else None
+    if rows:
+        return rows[0].external_id
+    return (
+        (getattr(obj, "raw_data", None) or {})
+        .get("api_football", {})
+        .get("id")
+    )
 
 
 def _outcome_label(outcome):
@@ -65,7 +71,21 @@ def serialize_team(team):
     return {
         "id": team.pk,
         "name": team.name,
-        "logo": team_logo_url(external_id),
+        "logo": team_logo_url(
+            external_id,
+            team_id=team.pk,
+            raw_logo_url=(
+                (team.raw_data or {})
+                .get("api_football", {})
+                .get("logo")
+            ),
+            country_code=team.country_code,
+            is_national=(
+                (team.raw_data or {})
+                .get("api_football", {})
+                .get("national") is True
+            ),
+        ),
     }
 
 

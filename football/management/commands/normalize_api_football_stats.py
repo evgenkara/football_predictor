@@ -636,6 +636,39 @@ class Command(BaseCommand):
                 away_stats,
             )
 
+            if not any(
+                value is not None
+                for value in values.values()
+            ):
+                raw.normalization_status = (
+                    RawMatchData
+                    .NormalizationStatus
+                    .EMPTY
+                )
+
+                raw.normalized_at = (
+                    timezone.now()
+                )
+
+                raw.normalization_error = ""
+
+                raw.save(
+                    update_fields=[
+                        "normalization_status",
+                        "normalization_error",
+                        "normalized_at",
+                        "updated_at",
+                    ]
+                )
+
+                self.stdout.write(
+                    f"{number:03d} | "
+                    f"{match} | "
+                    "EMPTY statistics"
+                )
+
+                continue
+
             if (
                 values["home_xg"]
                 is None

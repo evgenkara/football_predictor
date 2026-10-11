@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'api',
     'football',
+    "provider_data",
     'predictions',
     'data_collector',
     'chronicle',
@@ -205,4 +206,117 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = (
 )
 SECURE_HSTS_PRELOAD = (
     os.environ.get("DJANGO_SECURE_HSTS_PRELOAD", "0") == "1"
+)
+
+# One content-derived release version covers frontend CSS/JS/branding assets.
+# Registry-managed team logos are excluded so coverage growth does not churn
+# unrelated frontend URLs.
+from web.static_version import static_tree_version
+
+MAGICSCORE_STATIC_VERSION = static_tree_version(
+    BASE_DIR / "web" / "static" / "web"
+)
+
+
+# TikTok account credentials encryption.
+#
+# The first key encrypts new values. Additional keys are accepted for
+# decryption so keys can be rotated without invalidating stored tokens.
+TIKTOK_TOKEN_ENCRYPTION_KEYS = [
+    key.strip()
+    for key in os.environ.get(
+        "TIKTOK_TOKEN_ENCRYPTION_KEYS",
+        "",
+    ).split(",")
+    if key.strip()
+]
+
+
+# TikTok for Developers — Login Kit / Content Posting API.
+#
+# Sandbox and Production credentials are intentionally isolated.
+# Switching environment requires a process restart because settings
+# are resolved when Django starts.
+
+TIKTOK_ENVIRONMENT = os.environ.get(
+    "TIKTOK_ENVIRONMENT",
+    "sandbox",
+).strip().lower()
+
+if TIKTOK_ENVIRONMENT not in {
+    "sandbox",
+    "production",
+}:
+    raise RuntimeError(
+        "TIKTOK_ENVIRONMENT must be "
+        "'sandbox' or 'production'."
+    )
+
+
+TIKTOK_SANDBOX_CLIENT_KEY = os.environ.get(
+    "TIKTOK_SANDBOX_CLIENT_KEY",
+    "",
+).strip()
+
+TIKTOK_SANDBOX_CLIENT_SECRET = os.environ.get(
+    "TIKTOK_SANDBOX_CLIENT_SECRET",
+    "",
+).strip()
+
+
+TIKTOK_PRODUCTION_CLIENT_KEY = os.environ.get(
+    "TIKTOK_PRODUCTION_CLIENT_KEY",
+    "",
+).strip()
+
+TIKTOK_PRODUCTION_CLIENT_SECRET = os.environ.get(
+    "TIKTOK_PRODUCTION_CLIENT_SECRET",
+    "",
+).strip()
+
+
+if TIKTOK_ENVIRONMENT == "sandbox":
+    TIKTOK_CLIENT_KEY = (
+        TIKTOK_SANDBOX_CLIENT_KEY
+    )
+    TIKTOK_CLIENT_SECRET = (
+        TIKTOK_SANDBOX_CLIENT_SECRET
+    )
+else:
+    TIKTOK_CLIENT_KEY = (
+        TIKTOK_PRODUCTION_CLIENT_KEY
+    )
+    TIKTOK_CLIENT_SECRET = (
+        TIKTOK_PRODUCTION_CLIENT_SECRET
+    )
+
+
+TIKTOK_ACCOUNT_REDIRECT_URI = os.environ.get(
+    "TIKTOK_ACCOUNT_REDIRECT_URI",
+    "",
+).strip()
+
+TIKTOK_ACCOUNT_SCOPES = [
+    scope.strip()
+    for scope in os.environ.get(
+        "TIKTOK_ACCOUNT_SCOPES",
+        "video.publish",
+    ).split(",")
+    if scope.strip()
+]
+
+TIKTOK_OAUTH_STATE_TTL_SECONDS = int(
+    os.environ.get(
+        "TIKTOK_OAUTH_STATE_TTL_SECONDS",
+        "600",
+    )
+)
+
+
+# ProviderData append-only raw storage.
+# Must live outside release directories.
+import os as _provider_data_os
+PROVIDER_RAW_ROOT = _provider_data_os.environ.get(
+    "PROVIDER_RAW_ROOT",
+    "/data/magicscore/provider_raw",
 )

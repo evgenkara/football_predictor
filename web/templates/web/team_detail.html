@@ -7,7 +7,7 @@
 
 {% block content %}
 
-<main class="team-center shell">
+<div class="team-center shell">
 
     <section class="team-center-hero">
 
@@ -99,15 +99,12 @@
             {% translate "Предстоящие" %}
         </a>
 
-        <span
-            class="
-                team-center-tab
-                is-disabled
-            "
-            title="{% translate 'После нормализации данных игроков' %}"
+        <a
+            href="?tab=lineups"
+            class="team-center-tab{% if active_tab == 'lineups' %} is-active{% endif %}"
         >
             {% translate "Состав" %}
-        </span>
+        </a>
 
     </nav>
 
@@ -127,6 +124,7 @@
                     <a
                         href="{{ row.match_url }}"
                         class="team-match-row team-match-row-v2"
+                        data-match-id="{{ row.match.id }}"
                     >
 
                         <div class="team-match-meta-v2">
@@ -255,7 +253,7 @@
 
             </div>
 
-        {% else %}
+        {% elif active_tab == "upcoming" %}
 
             <div class="team-center-panel-head">
                 {% translate "Предстоящие матчи" %}
@@ -267,6 +265,7 @@
 
                     <a
                         href="{{ row.match_url }}"
+                        data-match-id="{{ row.match.id }}"
                         class="
                             team-match-row
                             team-match-row-v2
@@ -287,6 +286,12 @@
                             <span class="team-match-time-v2">
                                 {{ row.match.start_timestamp|date:"H:i" }}
                             </span>
+
+                            {% if not row.is_confirmed_schedule %}
+                                <span class="team-match-status-v2 is-{{ row.fixture_state }}">
+                                    {{ row.status_label }}
+                                </span>
+                            {% endif %}
 
                         </div>
 
@@ -313,7 +318,11 @@
                                         <img
                                             src="{{ row.home_logo }}"
                                             alt="{{ row.home_team.name }}"
+                                            loading="lazy"
+                                            decoding="async"
+                                            onerror="this.hidden=true;this.nextElementSibling.hidden=false"
                                         >
+                                        <span hidden>{{ row.home_team.name|slice:":1" }}</span>
                                     {% else %}
                                         <span>
                                             {{ row.home_team.name|slice:":1" }}
@@ -350,7 +359,11 @@
                                         <img
                                             src="{{ row.away_logo }}"
                                             alt="{{ row.away_team.name }}"
+                                            loading="lazy"
+                                            decoding="async"
+                                            onerror="this.hidden=true;this.nextElementSibling.hidden=false"
                                         >
+                                        <span hidden>{{ row.away_team.name|slice:":1" }}</span>
                                     {% else %}
                                         <span>
                                             {{ row.away_team.name|slice:":1" }}
@@ -381,10 +394,35 @@
 
             </div>
 
+        {% else %}
+
+            <div class="team-center-panel-head">
+                {% translate "Состав команды" %}
+            </div>
+
+            {% if squad_available %}
+                <div class="team-squad-note">{% translate "Игроки из последних доступных заявок и протоколов матчей. Состав обновляется по мере публикации данных источником." %}</div>
+                <div class="team-squad-grid">
+                    {% for player in squad %}
+                        <article class="team-squad-player">
+                            <span class="team-squad-photo">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden>{{ player.name|slice:":1" }}</i>{% else %}<i>{{ player.name|slice:":1" }}</i>{% endif %}</span>
+                            <span class="team-squad-number">{{ player.number|default_if_none:"—" }}</span>
+                            <strong>{{ player.name }}</strong>
+                            <small>{{ player.position|default:"—" }}</small>
+                            {% if player.last_role %}<em>{% if player.last_role == "starter" %}{% translate "Последний матч: старт" %}{% else %}{% translate "Последний матч: запас" %}{% endif %}</em>{% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="team-center-empty">
+                    {% translate "Источник пока не опубликовал состав команды." %}
+                </div>
+            {% endif %}
+
         {% endif %}
 
     </section>
 
-</main>
+</div>
 
 {% endblock %}

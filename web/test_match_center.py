@@ -186,15 +186,25 @@ class MatchCenterExperienceTests(TestCase):
                 "referee": "A. Referee",
             }
         }])
-        cls._raw("event", [{
-            "time": {"elapsed": 51},
-            "team": {"id": 101, "name": cls.home_team.name},
-            "player": {"name": "Alex Forward"},
-            "assist": {"name": "Sam Creator"},
-            "type": "Goal",
-            "detail": "Normal Goal",
-            "comments": "2-1",
-        }])
+        cls._raw("event", [
+            {
+                "time": {"elapsed": 51},
+                "team": {"id": 101, "name": cls.home_team.name},
+                "player": {"name": "Alex Forward"},
+                "assist": {"name": "Sam Creator"},
+                "type": "Goal",
+                "detail": "Normal Goal",
+                "comments": "2-1",
+            },
+            {
+                "time": {"elapsed": 63},
+                "team": {"id": 101, "name": cls.home_team.name},
+                "player": {"name": "Home Keeper"},
+                "assist": {"name": "Home Substitute"},
+                "type": "subst",
+                "detail": "Substitution 1",
+            },
+        ])
         cls._raw("statistics", [
             {"team": {"id": 101, "name": cls.home_team.name}, "statistics": [
                 {"type": "Ball Possession", "value": "58%"},
@@ -210,15 +220,39 @@ class MatchCenterExperienceTests(TestCase):
                 "team": {"id": 101, "name": cls.home_team.name},
                 "formation": "4-3-3",
                 "coach": {"name": "H. Coach"},
-                "startXI": [{"player": {"id": 1, "name": "Home Keeper", "number": 1, "pos": "G"}}],
-                "substitutes": [],
+                "startXI": [{"player": {"id": 1, "name": "Home Keeper", "number": 1, "pos": "G", "grid": "1:1"}}],
+                "substitutes": [{"player": {"id": 3, "name": "Home Substitute", "number": 12, "pos": "G"}}],
             },
             {
                 "team": {"id": 202, "name": cls.away_team.name},
                 "formation": "4-2-3-1",
                 "coach": {"name": "A. Coach"},
-                "startXI": [{"player": {"id": 2, "name": "Away Keeper", "number": 1, "pos": "G"}}],
+                "startXI": [{"player": {"id": 2, "name": "Away Keeper", "number": 1, "pos": "G", "grid": "1:1"}}],
                 "substitutes": [],
+            },
+        ])
+        cls._raw("players", [
+            {
+                "team": {"id": 101, "name": cls.home_team.name},
+                "players": [{
+                    "player": {
+                        "id": 1,
+                        "name": "Home Keeper",
+                        "photo": "https://media.api-sports.io/football/players/1.png",
+                    },
+                    "statistics": [{"games": {"number": 1, "position": "G"}}],
+                }],
+            },
+            {
+                "team": {"id": 202, "name": cls.away_team.name},
+                "players": [{
+                    "player": {
+                        "id": 2,
+                        "name": "Away Keeper",
+                        "photo": "https://media.api-sports.io/football/players/2.png",
+                    },
+                    "statistics": [{"games": {"number": 1, "position": "G"}}],
+                }],
             },
         ])
 
@@ -418,6 +452,42 @@ class MatchCenterExperienceTests(TestCase):
         self.assertContains(response, "Владение")
         self.assertContains(response, "Home Keeper")
         self.assertContains(response, "Magicscore Arena")
+        self.assertContains(response, 'class="mc2-lineups"')
+        self.assertContains(response, 'class="mc2-lineup"', count=2)
+        self.assertContains(response, 'class="mc2-shared-pitch"', count=1)
+        self.assertContains(response, 'class="mc2-pitch-player is-home"', count=1)
+        self.assertContains(response, 'class="mc2-pitch-player is-away"', count=1)
+        self.assertContains(response, "--pitch-x: 26.0%")
+        self.assertContains(response, "/football/players/1.png")
+        self.assertContains(response, "4-3-3")
+        self.assertContains(response, "4-2-3-1")
+        self.assertContains(response, "Home Substitute")
+        self.assertContains(response, "63′")
+
+        home_lineup = response.context["match_center"]["home_lineup"]
+        self.assertEqual(home_lineup["start"][0]["number"], 1)
+        self.assertEqual(home_lineup["start"][0]["pos"], "G")
+        self.assertEqual(home_lineup["pitch_players"][0]["pitch_x"], 50.0)
+        self.assertEqual(home_lineup["substitutions"][0]["player_in"], "Home Substitute")
+
+    def test_team_lineups_tab_uses_stored_match_squad_and_photos(self):
+        response = self.client.get(
+            reverse(
+                "web:team-detail",
+                kwargs={
+                    "team_id": self.home_team.pk,
+                    "slug": "north-london-fc",
+                },
+            ),
+            {"tab": "lineups"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["active_tab"], "lineups")
+        self.assertTrue(response.context["squad_available"])
+        self.assertContains(response, "Home Keeper")
+        self.assertContains(response, "/football/players/1.png")
+        self.assertContains(response, 'class="team-squad-grid"')
 
     def test_finished_and_cancelled_states_render_safely(self):
         finished = self.client.get(reverse("web:match-detail", args=(self.finished_match.pk,)))
@@ -441,6 +511,85 @@ class MatchCenterExperienceTests(TestCase):
         self.assertContains(response, "1 : 1")
         self.assertContains(response, "Таблица")
         self.assertContains(response, 'class="is-match-team"', count=2)
+
+    def test_missing_provider_standings_fall_back_to_canonical_results(self):
+        league = Tournament.objects.create(
+            name="Fallback League",
+            raw_data={"api_football": {"standings": True}},
+        )
+        season = Season.objects.create(tournament=league, name="2026")
+        third = Team.objects.create(name="Fallback Athletic")
+        base = timezone.now() - timedelta(days=4)
+        for index, (home, away, home_score, away_score) in enumerate((
+            (self.home_team, self.away_team, 2, 0),
+            (third, self.home_team, 1, 1),
+            (self.away_team, third, 3, 1),
+        )):
+            Match.objects.create(
+                home_team=home,
+                away_team=away,
+                tournament=league,
+                season=season,
+                start_timestamp=base + timedelta(days=index),
+                status="finished",
+                home_score=home_score,
+                away_score=away_score,
+                raw_data={"api_football": {"league": {"round": f"Regular Season - {index + 1}"}}},
+            )
+        current = Match.objects.create(
+            home_team=self.home_team,
+            away_team=third,
+            tournament=league,
+            season=season,
+            start_timestamp=timezone.now() + timedelta(days=2),
+            status="scheduled",
+            raw_data={"api_football": {"league": {"round": "Regular Season - 4"}}},
+        )
+
+        response = self.client.get(reverse("web:match-detail", args=(current.pk,)))
+        standings = response.context["match_center"]["standings"]
+
+        self.assertTrue(standings["available"])
+        self.assertEqual(standings["source"], "canonical_results")
+        self.assertEqual(len(standings["rows"]), 3)
+        self.assertContains(response, "По сыгранным матчам")
+
+    def test_cup_match_renders_real_rounds_as_knockout_bracket(self):
+        cup = Tournament.objects.create(
+            name="Test Cup",
+            raw_data={"api_football": {"standings": False}},
+        )
+        season = Season.objects.create(tournament=cup, name="2026")
+        third = Team.objects.create(name="Cup Athletic")
+        fourth = Team.objects.create(name="Cup Rovers")
+
+        def cup_match(home, away, day, round_name, home_score=None, away_score=None):
+            return Match.objects.create(
+                home_team=home,
+                away_team=away,
+                tournament=cup,
+                season=season,
+                start_timestamp=timezone.now() + timedelta(days=day),
+                status="finished" if home_score is not None else "scheduled",
+                home_score=home_score,
+                away_score=away_score,
+                raw_data={"api_football": {"league": {"round": round_name}}},
+            )
+
+        cup_match(self.home_team, self.away_team, -6, "Semi-finals", 2, 1)
+        cup_match(self.away_team, self.home_team, -2, "Semi-finals", 1, 1)
+        cup_match(third, fourth, -3, "Semi-finals", 1, 0)
+        current = cup_match(self.home_team, third, 3, "Final")
+
+        response = self.client.get(reverse("web:match-detail", args=(current.pk,)))
+        bracket = response.context["match_center"]["bracket"]
+
+        self.assertTrue(bracket["available"])
+        self.assertEqual([row["name"] for row in bracket["rounds"]], ["Semi-finals", "Final"])
+        self.assertEqual(bracket["rounds"][0]["pairings"][0]["home_score"], 3)
+        self.assertContains(response, "Турнирная сетка")
+        self.assertContains(response, 'class="mc2-bracket"')
+        self.assertNotContains(response, "Таблица недоступна")
 
     def test_missing_logos_render_initial_fallbacks(self):
         response = self.client.get(reverse("web:match-detail", args=(self.cancelled_match.pk,)))

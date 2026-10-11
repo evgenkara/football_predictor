@@ -32,6 +32,12 @@ class Command(BaseCommand):
         parser.add_argument("--artifact-dir", required=True)
         parser.add_argument("--match-id", type=int)
         parser.add_argument("--hours-ahead", type=float, default=24.0)
+        parser.add_argument(
+            "--min-hours-ahead",
+            type=float,
+            default=0.0,
+            help="Exclude matches closer than this many hours; default preserves legacy behavior.",
+        )
         parser.add_argument("--snapshot-label", default="PROSPECTIVE")
         parser.add_argument(
             "--benchmark",
@@ -64,15 +70,32 @@ class Command(BaseCommand):
             invocation_mode = "single"
         else:
             hours_ahead = options["hours_ahead"]
+            min_hours_ahead = options["min_hours_ahead"]
+
             if hours_ahead <= 0:
                 raise CommandError("--hours-ahead must be greater than zero")
+
+            if min_hours_ahead < 0:
+                raise CommandError("--min-hours-ahead cannot be negative")
+
+            if min_hours_ahead >= hours_ahead:
+                raise CommandError(
+                    "--min-hours-ahead must be less than --hours-ahead"
+                )
+
             matches = list(
                 Match.objects.select_related(
                     "home_team", "away_team", "tournament"
                 ).filter(
                     status__in=UPCOMING_STATUSES,
-                    start_timestamp__gt=batch_as_of,
-                    start_timestamp__lte=batch_as_of + timedelta(hours=hours_ahead),
+                    start_timestamp__gt=(
+                        batch_as_of
+                        + timedelta(hours=min_hours_ahead)
+                    ),
+                    start_timestamp__lte=(
+                        batch_as_of
+                        + timedelta(hours=hours_ahead)
+                    ),
                 ).order_by("start_timestamp", "pk")
             )
             invocation_mode = "batch"

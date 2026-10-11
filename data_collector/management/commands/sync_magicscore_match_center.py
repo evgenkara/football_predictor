@@ -106,6 +106,11 @@ class Command(BaseCommand):
             default=900,
         )
 
+        parser.add_argument(
+            "--live-all",
+            action="store_true",
+        )
+
     def handle(self, *args, **options):
         now = timezone.now()
 
@@ -153,6 +158,14 @@ class Command(BaseCommand):
             )
 
         links = list(links)
+
+        if options["live_all"] and options["commit"] and not explicit_ids:
+            from data_collector.api_football.live_all_service import run_live_all
+            run_live_all(
+                links=links, now=now, options=options,
+                final_statuses=FINAL_STATUSES, log=self.stdout.write,
+            )
+            return
 
         match_ids = [
             link.match_id
@@ -280,9 +293,17 @@ class Command(BaseCommand):
 
             counters[category] += 1
 
+        # LIVE FAIRNESS V1:
+        # Preserve category priority, then serve oldest RAW first.
+        # Never-fetched matches go first.
+        # Prevent recently started matches starving older live games.
         candidates.sort(
             key=lambda item: (
                 item[0],
+                item[4] is not None,
+                item[4].timestamp()
+                if item[4] is not None
+                else float("-inf"),
                 item[1],
                 item[2],
             )

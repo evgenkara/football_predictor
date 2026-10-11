@@ -403,7 +403,7 @@ def parse_m14(text):
         parts = line.split()
 
         if (
-            len(parts) < 5
+            len(parts) < 11
             or not wanted.match(
                 parts[0]
             )
@@ -417,6 +417,8 @@ def parse_m14(text):
                 parts[2],
                 parts[3],
                 parts[4],
+                parts[9],
+                parts[10],
             )
         except ValueError:
             continue

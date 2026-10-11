@@ -2,8 +2,18 @@
 
 from predictions.models import MagicscorePredictionSnapshot
 
-STRATEGIES = (("MSX060", "express_1x2_shadow_060_v1"),
-              ("MSX065", "express_1x2_shadow_065_v1"))
+STRATEGIES = (
+    ("MSX060", "express_1x2_shadow_060_v1"),
+    ("MSX065", "express_1x2_shadow_065_v1"),
+    (
+        "MSX6570",
+        "express_1x2_shadow_065_070_v1",
+    ),
+    (
+        "MSX6570D",
+        "express_1x2_shadow_065_070_draw027_v1",
+    ),
+)
 
 
 def _pick_state(pick):

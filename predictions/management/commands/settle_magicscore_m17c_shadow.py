@@ -13,6 +13,7 @@ from predictions.services.model_arena.m17c_btts_decisiveness_shadow import (
     checked_candidates,
     read_jsonl,
     utcnow,
+    aware,
     checked_settlements,
 )
 
@@ -29,10 +30,11 @@ class Command(BaseCommand):
             checked_candidates()
         )
 
-        existing = checked_settlements(
+        existing, quarantined = checked_settlements(
             candidates=candidates,
             freeze=freeze,
             digest=digest,
+            return_quarantine=True,
         )
 
         settled_matches = {
@@ -41,7 +43,7 @@ class Command(BaseCommand):
                     "match_id"
                 ]
             )
-            for row in existing
+            for row in (existing + quarantined)
         }
 
         m13_rows = read_m13_jsonl(
@@ -77,6 +79,7 @@ class Command(BaseCommand):
         now = utcnow()
         new_rows = []
         pending = 0
+        temporal_source_skipped = 0
 
         for candidate in candidates:
             match_id = int(
@@ -130,6 +133,18 @@ class Command(BaseCommand):
                 raise RuntimeError(
                     f"M13 settlement side mismatch {key}"
                 )
+
+            # M17C_TEMPORAL_QUARANTINE_V1: validate original M13
+            # settlement time, not a fresh copy-time timestamp.
+            source_time = aware(source["settled_at"])
+            candidate_kickoff = aware(candidate["kickoff"])
+            if not (candidate_kickoff <= source_time <= now):
+                temporal_source_skipped += 1
+                pending += 1
+                self.stdout.write(
+                    f"TEMPORAL_INVALID M13 source excluded: {match_id}"
+                )
+                continue
 
             home_goals = int(
                 source[

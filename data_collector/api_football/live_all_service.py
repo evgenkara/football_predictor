@@ -1,0 +1,178 @@
+"""Bulk live heartbeat + targeted reconciliation using the existing API-Football collector."""
+from datetime import timedelta
+
+from django.db.models import Max
+
+from football.models import Match, RawMatchData
+from data_collector.api_football.global_collector import (
+    GlobalApiFootballCollector, HistoricalBackfillPaused,
+)
+from data_collector.api_football.quota import QuotaPaused
+
+
+def run_live_all(*, links, now, options, final_statuses, log):
+    """Commit-mode bounded bulk sync; existing --match-ids still use legacy path."""
+    collector = GlobalApiFootballCollector(
+        cursor=None,
+        max_requests=options["max_requests"],
+        request_interval=options["request_interval"],
+        daily_reserve=options["daily_reserve"],
+        logger=log,
+    )
+    client = collector.client
+    stats = dict(bulk_saved=0, targeted_saved=0, bulk_rows=0, missing_live=0,
+                 targeted_pending=0, requests=0)
+    try:
+        if client.quota is None or client.quota.consumer != "match_center":
+            raise RuntimeError("SAFETY STOP: Match Center must use the shared match_center quota")
+        if options["max_requests"] < 1:
+            raise RuntimeError("SAFETY STOP: invalid max_requests")
+
+        by_external = {str(link.external_id): link for link in links}
+        if len(by_external) != len(links):
+            raise RuntimeError("SAFETY STOP: duplicate API-Football external IDs in sync window")
+        mids = [link.match_id for link in links]
+        latest = dict(
+            RawMatchData.objects.filter(
+                match_id__in=mids,
+                provider="api_football",
+                data_type=RawMatchData.DataType.FIXTURE,
+            ).values("match_id").annotate(fetched=Max("fetched_at"))
+            .values_list("match_id", "fetched")
+        ) if mids else {}
+
+        bulk_row_map = {}
+        matched_ids = set()
+        has_live = any((link.match.status or "").strip().lower() == "live"
+                       for link in links)
+        has_due_kickoff = any(
+            (link.match.status or "").strip().lower() == "scheduled"
+            and link.match.start_timestamp <= now + timedelta(minutes=3)
+            for link in links
+        )
+        if has_live or has_due_kickoff:
+            if not collector.quota_available():
+                log("LIVE ALL: quota guard stopped before bulk request")
+                return
+            data = collector._request("fixtures", {"live": "all"}, use_cache=False)
+            if not isinstance(data, dict) or not isinstance(data.get("response"), list):
+                raise RuntimeError("LIVE ALL: invalid API response, no writes")
+            if data.get("errors"):
+                raise RuntimeError("LIVE ALL: API errors: " + repr(data["errors"]))
+            stats["bulk_rows"] = len(data["response"])
+            for row in data["response"]:
+                if not isinstance(row, dict):
+                    raise RuntimeError("LIVE ALL: malformed fixture row, no writes")
+                fixture = row.get("fixture")
+                if not isinstance(fixture, dict) or fixture.get("id") is None:
+                    raise RuntimeError("LIVE ALL: fixture without ID, no writes")
+                eid = str(fixture["id"])
+                if eid in bulk_row_map:
+                    raise RuntimeError("LIVE ALL: duplicate provider fixture ID, no writes")
+                bulk_row_map[eid] = row
+
+            candidate_ids = [eid for eid in by_external if eid in bulk_row_map]
+            # A result sync may finalize a fixture while the HTTP call is in flight.
+            active_ids = set(Match.objects.filter(
+                pk__in=[by_external[eid].match_id for eid in candidate_ids],
+            ).exclude(status__in=final_statuses).values_list("pk", flat=True))
+            matched_ids = {
+                eid for eid in candidate_ids
+                if by_external[eid].match_id in active_ids
+            }
+            if matched_ids:
+                ordered = sorted(matched_ids)
+                stats["bulk_saved"] = collector._store_detail_batch(
+                    requested_ids=ordered,
+                    data={"response": [bulk_row_map[eid] for eid in ordered]},
+                )
+            log("LIVE ALL: returned=%d mapped=%d saved=%d requests=%d" % (
+                stats["bulk_rows"], len(candidate_ids), stats["bulk_saved"],
+                client.request_count,
+            ))
+        else:
+            log("LIVE ALL: no live or imminent kickoff; skipping bulk API request")
+
+        def age_seconds(match_id):
+            fetched = latest.get(match_id)
+            return float("inf") if fetched is None else max(0, (now - fetched).total_seconds())
+
+        # Missed live fixtures come first; 'not in live=all' is NOT proof of FT.
+        target = []
+        for eid, link in by_external.items():
+            if eid in matched_ids:
+                continue
+            m = link.match
+            status = (m.status or "").strip().lower()
+            if status in final_statuses:
+                continue
+            age = age_seconds(m.id)
+            if status == "live":
+                stats["missing_live"] += 1
+                priority, interval = 0, 150
+            elif status in ("interrupted", "suspended"):
+                priority, interval = 1, 600
+            elif m.start_timestamp <= now:
+                # Kickoff/late status and finalization verification.
+                priority, interval = 2, 180 if m.start_timestamp >= now - timedelta(hours=3) else 600
+            elif m.start_timestamp <= now + timedelta(minutes=5):
+                priority, interval = 3, 900
+            else:
+                continue
+            if age >= interval:
+                # oldest first within each class, never-fetched first
+                target.append((priority, -age, m.id, eid))
+        target.sort()
+        limit = min(collector.BATCH_SIZE, max(1, options["max_fixtures"]))
+        batch = [entry[3] for entry in target[:limit]]
+        stats["targeted_pending"] = max(0, len(target) - len(batch))
+        if batch and collector.quota_available():
+            data = collector._request(
+                "fixtures", {"ids": "-".join(batch)}, use_cache=False,
+            )
+            if not isinstance(data, dict) or not isinstance(data.get("response"), list):
+                raise RuntimeError("TARGETED: invalid API response, no writes")
+            if data.get("errors"):
+                raise RuntimeError("TARGETED: API errors: " + repr(data["errors"]))
+            rows = {}
+            for row in data["response"]:
+                if not isinstance(row, dict) or not isinstance(row.get("fixture"), dict):
+                    raise RuntimeError("TARGETED: invalid fixture row")
+                fid = row["fixture"].get("id")
+                if fid is None:
+                    raise RuntimeError("TARGETED: missing fixture ID")
+                sid = str(fid)
+                if sid in rows:
+                    raise RuntimeError("TARGETED: duplicate fixture ID")
+                rows[sid] = row
+            current_active = set(Match.objects.filter(
+                pk__in=[by_external[eid].match_id for eid in batch],
+            ).exclude(status__in=final_statuses).values_list("pk", flat=True))
+            present = [eid for eid in batch if eid in rows and by_external[eid].match_id in current_active]
+            missing = [eid for eid in batch if eid not in rows]
+            if missing:
+                log("TARGETED: provider omitted IDs (retry later): " + ",".join(missing))
+            if present:
+                stats["targeted_saved"] = collector._store_detail_batch(
+                    requested_ids=present,
+                    data={"response": [rows[eid] for eid in present]},
+                )
+            log("TARGETED: requested=%d saved=%d remaining_queue=%d" % (
+                len(batch), stats["targeted_saved"], stats["targeted_pending"]
+            ))
+        elif batch:
+            log("TARGETED: quota guard prevented fallback; pending=%d" % len(target))
+        if stats["missing_live"]:
+            log("LIVE ALL: missing_from_bulk=%d (targeted when quota/due permit)" % stats["missing_live"])
+        if stats["targeted_pending"]:
+            log("LIVE ALL WARNING: targeted backlog=%d; 3-minute guarantee not met" % stats["targeted_pending"])
+
+    except (QuotaPaused, HistoricalBackfillPaused) as exc:
+        log("LIVE ALL: quota pause: %s" % exc)
+    finally:
+        stats["requests"] = client.request_count
+        log("LIVE ALL RESULT: bulk_saved=%d targeted_saved=%d requests=%d daily_remaining=%s" % (
+            stats["bulk_saved"], stats["targeted_saved"], stats["requests"],
+            client.daily_remaining,
+        ))
+        client.close()

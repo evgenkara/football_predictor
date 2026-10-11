@@ -4,6 +4,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from football.models import ExternalProvider
+
 
 class ProspectiveBet(models.Model):
 
@@ -530,6 +532,344 @@ class ApiFootballOddsSnapshot(models.Model):
             f"{self.snapshot_label} | "
             f"bookmakers={self.bookmaker_count}"
         )
+
+
+class OddsPapiOddsSnapshot(models.Model):
+    """Immutable OddsPapi bookmaker receipt plus mutable normalization state."""
+
+    class SnapshotLabel(models.TextChoices):
+        T24 = "T24", "T-24h"
+        T6 = "T6", "T-6h"
+        T1 = "T1", "T-1h"
+        CLOSE = "CLOSE", "Close"
+
+    class NormalizationStatus(models.TextChoices):
+        PENDING = "pending", "Pending"
+        SUCCESS = "success", "Success"
+        ERROR = "error", "Error"
+
+    IMMUTABLE_FIELDS = (
+        "match_id",
+        "fixture_id",
+        "bookmaker",
+        "snapshot_label",
+        "kickoff",
+        "captured_at",
+        "hours_to_kickoff",
+        "available",
+        "market_count",
+        "source_updated_at",
+        "raw_data",
+    )
+
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="oddspapi_odds_snapshots",
+    )
+    fixture_id = models.CharField(max_length=128, db_index=True)
+    bookmaker = models.CharField(max_length=64, db_index=True)
+    snapshot_label = models.CharField(
+        max_length=16,
+        choices=SnapshotLabel.choices,
+        db_index=True,
+    )
+    kickoff = models.DateTimeField(db_index=True)
+    captured_at = models.DateTimeField(default=timezone.now, db_index=True)
+    hours_to_kickoff = models.FloatField()
+    available = models.BooleanField(default=False, db_index=True)
+    market_count = models.PositiveIntegerField(default=0)
+    source_updated_at = models.DateTimeField(null=True, blank=True)
+    raw_data = models.JSONField(default=dict)
+    normalization_status = models.CharField(
+        max_length=16,
+        choices=NormalizationStatus.choices,
+        default=NormalizationStatus.PENDING,
+        db_index=True,
+    )
+    normalization_error = models.TextField(blank=True, default="")
+    normalized_at = models.DateTimeField(null=True, blank=True)
+
+    # Version of the canonical normalizer that has successfully processed
+    # this immutable raw receipt. Blank means legacy / not version-tracked.
+    normalization_version = models.CharField(
+        max_length=32,
+        blank=True,
+        default="",
+        db_index=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("match", "bookmaker", "snapshot_label"),
+                name="uniq_oddspapi_match_book_label",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    ~models.Q(snapshot_label__in=("T24", "T6", "T1"))
+                    | models.Q(captured_at__lt=models.F("kickoff"))
+                ),
+                name="oddspapi_scheduled_before_kick",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=("bookmaker", "snapshot_label", "kickoff"),
+                name="oddspapi_book_label_kick_idx",
+            ),
+            models.Index(
+                fields=("available", "kickoff"),
+                name="oddspapi_available_kick_idx",
+            ),
+        ]
+        ordering = ("-captured_at",)
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            original = type(self).objects.filter(pk=self.pk).values(
+                *self.IMMUTABLE_FIELDS
+            ).first()
+            if original:
+                changed = [
+                    field for field in self.IMMUTABLE_FIELDS
+                    if getattr(self, field) != original[field]
+                ]
+                if changed:
+                    raise ValidationError(
+                        "Raw OddsPapi snapshot fields are immutable: "
+                        + ", ".join(changed)
+                    )
+        return super().save(*args, **kwargs)
+
+
+class CanonicalOddsQuote(models.Model):
+    """A rebuildable canonical selection derived from an immutable receipt."""
+
+    class Period(models.TextChoices):
+        FULL_TIME = "FULL_TIME", "Full time"
+        FIRST_HALF = "FIRST_HALF", "First half"
+        SECOND_HALF = "SECOND_HALF", "Second half"
+
+    class MarketFamily(models.TextChoices):
+        RESULT_1X2 = "RESULT_1X2", "1X2"
+        BTTS = "BTTS", "Both teams to score"
+        DOUBLE_CHANCE = "DOUBLE_CHANCE", "Double chance"
+        TOTALS = "TOTALS", "Totals"
+        ASIAN_HANDICAP = "ASIAN_HANDICAP", "Asian handicap"
+        TEAM_TOTAL = "TEAM_TOTAL", "Team total"
+
+        CORNERS_TOTAL = "CORNERS_TOTAL", "Corners total"
+        CORNERS_TEAM_TOTAL = "CORNERS_TEAM_TOTAL", "Corners team total"
+        CORNERS_ASIAN_HANDICAP = (
+            "CORNERS_ASIAN_HANDICAP",
+            "Corners Asian handicap",
+        )
+        CORNERS_1X2 = "CORNERS_1X2", "Corners 1X2"
+
+        YELLOW_CARDS_TOTAL = (
+            "YELLOW_CARDS_TOTAL",
+            "Yellow cards total",
+        )
+        YELLOW_CARDS_TEAM_TOTAL = (
+            "YELLOW_CARDS_TEAM_TOTAL",
+            "Yellow cards team total",
+        )
+        YELLOW_CARDS_ASIAN_HANDICAP = (
+            "YELLOW_CARDS_ASIAN_HANDICAP",
+            "Yellow cards Asian handicap",
+        )
+        YELLOW_CARDS_1X2 = (
+            "YELLOW_CARDS_1X2",
+            "Yellow cards 1X2",
+        )
+
+    class TeamScope(models.TextChoices):
+        NONE = "NONE", "None"
+        HOME = "HOME", "Home"
+        AWAY = "AWAY", "Away"
+
+    class Selection(models.TextChoices):
+        HOME = "HOME", "Home"
+        DRAW = "DRAW", "Draw"
+        AWAY = "AWAY", "Away"
+        YES = "YES", "Yes"
+        NO = "NO", "No"
+        HOME_DRAW = "HOME_DRAW", "Home or draw"
+        DRAW_AWAY = "DRAW_AWAY", "Draw or away"
+        HOME_AWAY = "HOME_AWAY", "Home or away"
+        OVER = "OVER", "Over"
+        UNDER = "UNDER", "Under"
+
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="canonical_odds_quotes",
+    )
+    # Odds-source namespace, intentionally independent from
+    # football.ExternalProvider (entity identity providers).
+    provider = models.CharField(
+        max_length=32,
+        db_index=True,
+    )
+    bookmaker = models.CharField(max_length=64, db_index=True)
+    snapshot_label = models.CharField(max_length=16, db_index=True)
+    period = models.CharField(max_length=24, choices=Period.choices)
+    market_family = models.CharField(max_length=32, choices=MarketFamily.choices)
+    team_scope = models.CharField(
+        max_length=16,
+        choices=TeamScope.choices,
+        default=TeamScope.NONE,
+    )
+    line = models.DecimalField(
+        max_digits=9,
+        decimal_places=3,
+        null=True,
+        blank=True,
+    )
+    selection = models.CharField(max_length=24, choices=Selection.choices)
+    decimal_odds = models.DecimalField(max_digits=10, decimal_places=4)
+    source_market_id = models.CharField(max_length=128)
+    source_updated_at = models.DateTimeField(null=True, blank=True)
+    captured_at = models.DateTimeField(db_index=True)
+    normalizer_version = models.CharField(max_length=32, default="oddspapi_v1")
+    # Legacy/direct receipt reference for OddsPapi. Other providers use
+    # the generic provenance fields below.
+    oddspapi_snapshot = models.ForeignKey(
+        OddsPapiOddsSnapshot,
+        on_delete=models.PROTECT,
+        related_name="canonical_quotes",
+        null=True,
+        blank=True,
+    )
+
+    # Provider-agnostic immutable receipt identity.
+    #
+    # Examples:
+    #   oddspapi:823
+    #   api_football:17518
+    #   beton_altenar:20261004T170004252537Z_today.json
+    source_snapshot_key = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+    source_event_id = models.CharField(
+        max_length=128,
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+    source_provenance = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(decimal_odds__gt=1),
+                name="canonical_decimal_odds_gt_one",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        market_family__in=(
+                            "TOTALS",
+                            "ASIAN_HANDICAP",
+                            "TEAM_TOTAL",
+                            "CORNERS_TOTAL",
+                            "CORNERS_TEAM_TOTAL",
+                            "CORNERS_ASIAN_HANDICAP",
+                            "YELLOW_CARDS_TOTAL",
+                            "YELLOW_CARDS_TEAM_TOTAL",
+                            "YELLOW_CARDS_ASIAN_HANDICAP",
+                        ),
+                        line__isnull=False,
+                    )
+                    | models.Q(
+                        market_family__in=(
+                            "RESULT_1X2",
+                            "BTTS",
+                            "DOUBLE_CHANCE",
+                            "CORNERS_1X2",
+                            "YELLOW_CARDS_1X2",
+                        ),
+                        line__isnull=True,
+                    )
+                ),
+                name="canonical_line_matches_family",
+            ),
+            models.UniqueConstraint(
+                fields=(
+                    "oddspapi_snapshot", "period", "market_family",
+                    "team_scope", "selection",
+                ),
+                condition=models.Q(line__isnull=True),
+                name="uniq_canonical_oddspapi_no_line",
+            ),
+            models.UniqueConstraint(
+                fields=(
+                    "oddspapi_snapshot", "period", "market_family",
+                    "team_scope", "line", "selection",
+                ),
+                condition=models.Q(line__isnull=False),
+                name="uniq_canonical_oddspapi_line",
+            ),
+                    models.UniqueConstraint(
+                fields=(
+                    "provider",
+                    "source_snapshot_key",
+                    "match",
+                    "bookmaker",
+                    "period",
+                    "market_family",
+                    "team_scope",
+                    "selection",
+                ),
+                condition=models.Q(
+                    source_snapshot_key__isnull=False,
+                    line__isnull=True,
+                ),
+                name="uniq_canonical_source_no_line",
+            ),
+            models.UniqueConstraint(
+                fields=(
+                    "provider",
+                    "source_snapshot_key",
+                    "match",
+                    "bookmaker",
+                    "period",
+                    "market_family",
+                    "team_scope",
+                    "line",
+                    "selection",
+                ),
+                condition=models.Q(
+                    source_snapshot_key__isnull=False,
+                    line__isnull=False,
+                ),
+                name="uniq_canonical_source_line",
+            ),
+]
+        indexes = [
+            models.Index(
+                fields=(
+                    "match", "market_family", "period", "team_scope",
+                    "line", "captured_at",
+                ),
+                name="canonical_match_market_idx",
+            ),
+            models.Index(
+                fields=("provider", "bookmaker", "captured_at"),
+                name="canonical_provider_book_idx",
+            ),
+            models.Index(
+                fields=("source_updated_at",),
+                name="canonical_source_updated_idx",
+            ),
+        ]
 
 
 class ApiFootballOddsCollectionState(models.Model):
@@ -1160,6 +1500,151 @@ class OfficialPick(models.Model):
             f"odds={self.bookmaker_odds:.2f})"
         )
 
+
+
+class MagicscoreSingleShadowPick(models.Model):
+    """
+    Frozen prospective single-selection experiment.
+
+    This model is deliberately isolated from OfficialPick and all
+    user-facing delivery. A qualifying single is frozen independently
+    of whether it later finds another leg for an express.
+    """
+
+    OUTCOME_CHOICES = (
+        ("H", "Home"),
+        ("D", "Draw"),
+        ("A", "Away"),
+    )
+
+    match = models.ForeignKey(
+        "football.Match",
+        on_delete=models.PROTECT,
+        related_name="magicscore_single_shadow_picks",
+    )
+
+    prediction_snapshot = models.ForeignKey(
+        "predictions.MagicscorePredictionSnapshot",
+        on_delete=models.PROTECT,
+        related_name="single_shadow_picks",
+    )
+
+    odds_snapshot = models.ForeignKey(
+        "predictions.ApiFootballOddsSnapshot",
+        on_delete=models.PROTECT,
+        related_name="single_shadow_picks",
+    )
+
+    selection_version = models.CharField(
+        max_length=96,
+        db_index=True,
+    )
+
+    selected_outcome = models.CharField(
+        max_length=1,
+        choices=OUTCOME_CHOICES,
+    )
+
+    confidence = models.FloatField()
+
+    model_probability = models.FloatField()
+    bookmaker_odds = models.FloatField()
+    market_fair_probability = models.FloatField()
+
+    edge = models.FloatField()
+    expected_value = models.FloatField()
+
+    model_draw_probability = models.FloatField()
+    market_draw_probability = models.FloatField()
+    market_minus_model_draw = models.FloatField()
+
+    bookmaker_count = models.PositiveIntegerField()
+
+    qualified_at = models.DateTimeField(
+        default=timezone.now,
+        db_index=True,
+    )
+
+    metadata = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ("-qualified_at",)
+        constraints = [
+            models.UniqueConstraint(
+                fields=("match", "selection_version"),
+                name="unique_single_shadow_match_version",
+            ),
+            models.UniqueConstraint(
+                fields=(
+                    "prediction_snapshot",
+                    "selection_version",
+                ),
+                name="unique_single_shadow_snapshot_version",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    bookmaker_odds__gt=1.0
+                ),
+                name="single_shadow_valid_odds",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    confidence__gte=0.0
+                )
+                & models.Q(
+                    confidence__lte=1.0
+                ),
+                name="single_shadow_valid_confidence",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    model_probability__gte=0.0
+                )
+                & models.Q(
+                    model_probability__lte=1.0
+                ),
+                name="single_shadow_valid_model_probability",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    market_fair_probability__gte=0.0
+                )
+                & models.Q(
+                    market_fair_probability__lte=1.0
+                ),
+                name="single_shadow_valid_market_probability",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    model_draw_probability__gte=0.0
+                )
+                & models.Q(
+                    model_draw_probability__lte=1.0
+                ),
+                name="single_shadow_valid_model_draw",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    market_draw_probability__gte=0.0
+                )
+                & models.Q(
+                    market_draw_probability__lte=1.0
+                ),
+                name="single_shadow_valid_market_draw",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"SingleShadowPick("
+            f"{self.selection_version}, "
+            f"match={self.match_id}, "
+            f"{self.selected_outcome}@"
+            f"{self.bookmaker_odds:.2f})"
+        )
 
 
 class MagicscoreExpressPick(models.Model):

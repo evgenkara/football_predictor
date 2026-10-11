@@ -381,6 +381,20 @@ def settle_rows(candidates, settlements, matches, now, digest):
             reasons["pending"]+=1; continue
         if match.start_timestamp.isoformat()!=row["kickoff"]:
             reasons["kickoff_changed"]+=1; continue
+        # Never settle before the frozen scheduled kickoff.
+        if now <= match.start_timestamp:
+            reasons["before_kickoff"] += 1
+            continue
+
+        # Accept only confirmed full-time results.
+        if str(match.status).strip().lower() != "finished":
+            reasons["not_finished"] += 1
+            continue
+
+        # Conservative minimum duration after scheduled kickoff.
+        if (now - match.start_timestamp).total_seconds() < 7200:
+            reasons["too_early_for_final"] += 1
+            continue
         hit=int(btts_result(match.home_score,match.away_score)==row["outcome"])
         output.append(dict(schema_version=1,experiment=EXPERIMENT,match_id=row["match_id"],outcome=row["outcome"],
                            settled_at=now.isoformat(),home_goals=int(match.home_score),away_goals=int(match.away_score),

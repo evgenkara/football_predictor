@@ -372,6 +372,98 @@ def build_product_payload(
     }
 
 
+
+def build_live_delta_payload(
+    *,
+    since,
+    now=None,
+    past_hours=12,
+    future_hours=6,
+    explicit_match_ids=None,
+    max_matches=2000,
+):
+    """Bounded compatible product payload containing live/recently changed rows.
+
+    With explicit_match_ids, ignore the rolling time window; intended only for
+    a manually validated repair, not scheduled operation. All sections keep the
+    exact schema-5 structure used by the existing VPS importer.
+    """
+    now = now or timezone.now()
+    if timezone.is_naive(since):
+        raise ValueError("Live delta watermark must be timezone-aware")
+    if since > now:
+        raise ValueError("Live delta watermark is in the future")
+    if past_hours <= 0 or future_hours < 0 or max_matches <= 0:
+        raise ValueError("Invalid live delta bounds")
+
+    window_start = now - timedelta(hours=past_hours)
+    window_end = now + timedelta(hours=future_hours)
+    window = Match.objects.filter(
+        start_timestamp__gte=window_start,
+        start_timestamp__lt=window_end,
+    )
+    types = (
+        RawMatchData.DataType.FIXTURE,
+        RawMatchData.DataType.EVENT,
+        RawMatchData.DataType.STATISTICS,
+        RawMatchData.DataType.LINEUPS,
+    )
+
+    if explicit_match_ids is not None:
+        ids = set(explicit_match_ids)
+        if not ids or len(ids) > max_matches or not all(
+            isinstance(pk, int) and pk > 0 for pk in ids
+        ):
+            raise ValueError("Invalid manual match ID selection")
+        actual = set(Match.objects.filter(pk__in=ids).values_list("pk", flat=True))
+        if actual != ids:
+            raise ValueError("Missing manual match IDs")
+    else:
+        ids = set(
+            window.filter(status__in=("live", "interrupted"))
+            .values_list("pk", flat=True)
+        )
+        ids.update(
+            window.filter(updated_at__gte=since).values_list("pk", flat=True)
+        )
+        ids.update(
+            RawMatchData.objects.filter(
+                match_id__in=window.values("pk"),
+                provider="api_football",
+                data_type__in=types,
+                fetched_at__gte=since,
+            ).values_list("match_id", flat=True)
+        )
+        if len(ids) > max_matches:
+            raise RuntimeError(
+                f"Live delta contains {len(ids)} matches; cap={max_matches}"
+            )
+
+    matches = Match.objects.filter(pk__in=ids)
+    raw = RawMatchData.objects.filter(
+        match_id__in=ids,
+        provider="api_football",
+        data_type__in=types,
+    )
+    sections = {
+        label: _empty_section(label, model)
+        for label, model in MODEL_ORDER
+    }
+    sections.update(_canonical_dependency_sections(matches))
+    sections["football.RawMatchData"] = _records(
+        "football.RawMatchData", RawMatchData, raw
+    )
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "model_version": MODEL_VERSION,
+        "kind": "live_delta_v1",
+        "generated_at": now,
+        "window": {"start": window_start, "end": window_end},
+        "sections": sections,
+    }
+
+
 def build_product_context_payload(
     *,
     past_days=3,
@@ -650,6 +742,22 @@ def _sync_section(
             create_rows.append(row)
             continue
 
+        # MAGICSCORE_LIVE_DELTA_V1: never regress match or RAW freshness.
+        freshness_field = (
+            "updated_at" if model is Match
+            else "fetched_at" if model is RawMatchData
+            else None
+        )
+        if freshness_field is not None:
+            incoming_at = row.get(freshness_field)
+            stored_at = getattr(current, freshness_field)
+            if incoming_at is None:
+                raise RuntimeError(
+                    f"Missing {freshness_field} in incoming {label} row {pk}"
+                )
+            if stored_at is not None and incoming_at < stored_at:
+                continue
+
         changed = []
 
         for attname, value in row.items():
@@ -758,6 +866,14 @@ def _reset_sequences():
             cursor.execute(statement)
 
 
+
+def _lock_product_import_transaction():
+    """Serialize full, context and live-delta writers on PostgreSQL."""
+    if connection.vendor == "postgresql":
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_xact_lock(%s)", [834710192])
+
+
 def import_product_payload(
     payload,
     *,
@@ -771,6 +887,7 @@ def import_product_payload(
     results = {}
 
     with transaction.atomic():
+        _lock_product_import_transaction()
         for label, model in MODEL_ORDER:
             if label not in sections:
                 raise RuntimeError(

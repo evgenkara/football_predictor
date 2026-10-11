@@ -6,9 +6,9 @@ from xml.sax.saxutils import escape
 
 from django.http import Http404, HttpResponse
 from django.urls import reverse
-from django.utils.text import slugify
 
 from football.models import Match, Team
+from web.services.team_center import team_url
 
 
 PUBLIC_BASE_URL = (
@@ -208,34 +208,17 @@ def sitemap_teams(request, page):
     rows = (
         Team.objects
         .order_by("pk")
-        .values_list(
-            "pk",
+        .only(
+            "id",
             "name",
+            "slug",
         )[start:end]
     )
 
     urls = []
 
-    for team_id, name in rows:
-        slug = (
-            slugify(
-                name or "",
-                allow_unicode=False,
-            )
-            or f"team-{team_id}"
-        )
-
-        urls.append(
-            _absolute(
-                reverse(
-                    "web:team-detail",
-                    kwargs={
-                        "team_id": team_id,
-                        "slug": slug,
-                    },
-                )
-            )
-        )
+    for team in rows:
+        urls.append(_absolute(team_url(team)))
 
     return _xml_response(
         _urlset(urls)

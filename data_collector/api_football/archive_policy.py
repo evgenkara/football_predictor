@@ -15,6 +15,7 @@ LIVE_CONSUMERS = (
     'odds',
     'odds_retry',
     'odds_m20',
+    'match_center',
 )
 BUDGETS = dict(
     recent=400,

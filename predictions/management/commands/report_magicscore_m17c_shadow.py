@@ -32,10 +32,11 @@ class Command(BaseCommand):
             checked_candidates()
         )
 
-        settlements = checked_settlements(
+        settlements, temporal_quarantine = checked_settlements(
             candidates=candidates,
             freeze=freeze,
             digest=digest,
+            return_quarantine=True,
         )
 
         settlements_by_match = {
@@ -132,8 +133,16 @@ class Command(BaseCommand):
         )
 
         self.stdout.write(
-            f"Pending: {len(candidates)-len(settlements)}"
+            f"Pending: {len(candidates)-len(settlements)-len(temporal_quarantine)}"
         )
+        self.stdout.write(
+            f"TEMPORAL_INVALID excluded: {len(temporal_quarantine)}"
+        )
+        if temporal_quarantine:
+            self.stdout.write(
+                "TEMPORAL_INVALID match IDs: "
+                + ", ".join(str(r["match_id"]) for r in temporal_quarantine)
+            )
 
         self.stdout.write(
             ""

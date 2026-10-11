@@ -19,7 +19,11 @@ from .seo_views import (
 from .views import home, match_detail, match_live_state
 from .team_views import team_detail
 from .search_views import search_api
-from .tiktok_views import tiktok_oauth_callback
+from .tiktok_views import (
+    tiktok_account_callback,
+    tiktok_account_connect,
+    tiktok_oauth_callback,
+)
 from .account_views import (
     account_center,
     account_favorite_delete,
@@ -39,8 +43,13 @@ urlpatterns = [
         name="tiktok-oauth-callback",
     ),
     path(
+        "tiktok/account/connect/",
+        tiktok_account_connect,
+        name="tiktok-account-connect",
+    ),
+    path(
         "tiktok/account/callback/",
-        tiktok_oauth_callback,
+        tiktok_account_callback,
         name="tiktok-account-callback",
     ),
     path(

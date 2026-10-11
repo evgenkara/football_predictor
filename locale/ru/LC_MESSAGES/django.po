@@ -6,19 +6,18 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: Magicscore\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-22 00:31+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
-"Language: \n"
+"Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
-"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
-"(n%100>=11 && n%100<=14)? 2 : 3);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 
 #: web/account_views.py:45
 msgid "Футбол каждый день"
@@ -1126,3 +1125,51 @@ msgstr ""
 #: web/views.py:688
 msgid "Завтра"
 msgstr ""
+
+#: web/templates/web/home.html
+msgid "Футбольная аналитика"
+msgstr "ФУТБОЛЬНАЯ АНАЛИТИКА"
+
+#: web/templates/web/home.html
+msgid "Футбол в цифрах."
+msgstr "Футбол в цифрах."
+
+#: web/templates/web/home.html
+msgid "Решения в деталях."
+msgstr "Решения в деталях."
+
+#: web/templates/web/home.html
+msgid "Матчи, вероятности исходов и аналитика Magicscore — в одном спокойном рабочем пространстве."
+msgstr "Матчи, вероятности исходов и аналитика Magicscore — в одном спокойном рабочем пространстве."
+
+#: web/templates/web/home.html
+msgid "Смотреть матчи"
+msgstr "Смотреть матчи"
+
+#: web/templates/web/home.html
+msgid "Возможности Premium"
+msgstr "Возможности Premium"
+
+#: web/templates/web/home.html
+msgid "Данные выбранного дня"
+msgstr "Данные выбранного дня"
+
+#: web/templates/web/home.html
+msgid "матчи"
+msgstr "матчи"
+
+#: web/templates/web/home.html
+msgid "с прогнозом"
+msgstr "с прогнозом"
+
+#: web/templates/web/home.html
+msgid "в эфире"
+msgstr "в эфире"
+
+#: web/templates/web/home.html
+msgid "Добавить турнир в избранное"
+msgstr "Добавить турнир в избранное"
+
+#: web/templates/web/home.html
+msgid "Удалить турнир из избранного"
+msgstr "Удалить турнир из избранного"

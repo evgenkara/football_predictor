@@ -1,16 +1,33 @@
+import re
+
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
 
 from football.models import (
     ExternalTeamId,
     Match,
+    RawMatchData,
     Team,
 )
 
-from web.services.media import team_logo_url
+from web.services.media import player_photo_url, team_logo_url
 from web.services.tournaments import tournament_presentation
+
+
+FUTURE_STATUS_PRESENTATION = {
+    "scheduled": ("scheduled", _("Scheduled")),
+    "tbd": ("tbd", _("TBD")),
+    "postponed": ("postponed", _("Postponed")),
+    "suspended": ("suspended", _("Suspended")),
+    "interrupted": ("interrupted", _("Interrupted")),
+    "cancelled": ("cancelled", _("Cancelled")),
+    "abandoned": ("abandoned", _("Abandoned")),
+    "awarded": ("awarded", _("Awarded")),
+    "walkover": ("walkover", _("Walkover")),
+}
 
 
 def _tournament_display(tournament):
@@ -23,11 +40,14 @@ def _tournament_display(tournament):
 
 
 def team_slug(team):
-    return (
-        team.slug
-        or slugify(team.name)
-        or f"team-{team.pk}"
-    )
+    stored_slug = (team.slug or "").strip()
+
+    # Keep the persisted public slug authoritative whenever it can
+    # be represented by Django's <slug:slug> route converter.
+    if re.fullmatch(r"[-a-zA-Z0-9_]+", stored_slug):
+        return stored_slug
+
+    return slugify(team.name) or f"team-{team.pk}"
 
 
 def team_url(team):
@@ -41,50 +61,178 @@ def team_url(team):
 
 
 def team_logo(team):
-    external_id = (
-        ExternalTeamId.objects
-        .filter(
-            team_id=team.pk,
-            provider="api_football",
-        )
-        .values_list(
-            "external_id",
-            flat=True,
-        )
-        .first()
-    )
-
-    if not external_id:
-        return None
-
-    return team_logo_url(external_id)
+    return _logo_map({team.pk}).get(team.pk)
 
 
 def _logo_map(team_ids):
-    external = {
-        row["team_id"]: row["external_id"]
+    teams = {
+        team.pk: team
+        for team in Team.objects.filter(pk__in=team_ids)
+    }
+    identities = {
+        row.team_id: row
         for row in (
             ExternalTeamId.objects
             .filter(
                 team_id__in=team_ids,
                 provider="api_football",
             )
-            .values(
-                "team_id",
-                "external_id",
-            )
+            .select_related("team")
         )
     }
+    result = {}
 
-    return {
-        team_id: (
-            team_logo_url(external_id)
-            if external_id
-            else None
+    for team_id, team in teams.items():
+        identity = identities.get(team_id)
+        api_data = (team.raw_data or {}).get("api_football", {})
+        external_id = (
+            identity.external_id
+            if identity is not None
+            else api_data.get("id")
         )
-        for team_id, external_id
-        in external.items()
-    }
+        result[team_id] = team_logo_url(
+            external_id,
+            team_id=team_id,
+            raw_logo_url=api_data.get("logo"),
+            country_code=team.country_code,
+            is_national=api_data.get("national") is True,
+        )
+
+    return result
+
+
+def _raw_response(raw):
+    data = raw.data if raw is not None else None
+    response = data.get("response") if isinstance(data, dict) else None
+    return response if isinstance(response, list) else []
+
+
+def _provider_team_row(rows, team, external_id):
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        provider_team = row.get("team") or {}
+        if (
+            external_id
+            and provider_team.get("id") is not None
+            and str(provider_team["id"]) == str(external_id)
+        ):
+            return row
+        if (
+            str(provider_team.get("name") or "").strip().casefold()
+            == team.name.strip().casefold()
+        ):
+            return row
+    return None
+
+
+def _build_team_squad(team, reference_match):
+    if reference_match is None:
+        return []
+
+    identity = (
+        ExternalTeamId.objects
+        .filter(team=team, provider="api_football")
+        .values_list("external_id", flat=True)
+        .first()
+    )
+    match_ids = list(
+        Match.objects
+        .filter(
+            Q(home_team=team) | Q(away_team=team),
+            season=reference_match.season,
+        )
+        .values_list("pk", flat=True)
+    )
+    raws = list(
+        RawMatchData.objects
+        .filter(
+            match_id__in=match_ids,
+            provider="api_football",
+            data_type__in=("lineups", "players"),
+        )
+        .select_related("match")
+        .order_by("-match__start_timestamp", "-fetched_at", "-id")
+    )
+    squad = {}
+
+    def upsert(player, *, number=None, position=None, photo=None, role=None):
+        player_id = player.get("id")
+        name = str(player.get("name") or "").strip()
+        if not name:
+            return
+        key = ("id", str(player_id)) if player_id not in (None, 0, "0") else ("name", name.casefold())
+        entry = squad.setdefault(
+            key,
+            {
+                "id": player_id,
+                "name": name,
+                "number": number,
+                "position": position or "",
+                "photo": photo,
+                "starts": 0,
+                "substitute_appearances": 0,
+                "last_role": role or "",
+            },
+        )
+        if entry["number"] is None and number is not None:
+            entry["number"] = number
+        if not entry["position"] and position:
+            entry["position"] = position
+        if not entry["photo"] and photo:
+            entry["photo"] = photo
+        if not entry["last_role"] and role:
+            entry["last_role"] = role
+        if role == "starter":
+            entry["starts"] += 1
+        elif role == "substitute":
+            entry["substitute_appearances"] += 1
+
+    for raw in raws:
+        team_row = _provider_team_row(_raw_response(raw), team, identity)
+        if not team_row:
+            continue
+
+        if raw.data_type == "lineups":
+            for key, role in (("startXI", "starter"), ("substitutes", "substitute")):
+                for item in team_row.get(key) or []:
+                    if not isinstance(item, dict):
+                        continue
+                    player = item.get("player") or {}
+                    upsert(
+                        player,
+                        number=player.get("number"),
+                        position=player.get("pos"),
+                        role=role,
+                    )
+        else:
+            for item in team_row.get("players") or []:
+                if not isinstance(item, dict):
+                    continue
+                player = item.get("player") or {}
+                statistics = item.get("statistics") or []
+                games = (
+                    (statistics[0].get("games") or {})
+                    if statistics and isinstance(statistics[0], dict)
+                    else {}
+                )
+                upsert(
+                    player,
+                    number=games.get("number"),
+                    position=games.get("position"),
+                    photo=player_photo_url(player.get("id"), player.get("photo")),
+                )
+
+    position_order = {"G": 0, "D": 1, "M": 2, "F": 3}
+    return sorted(
+        squad.values(),
+        key=lambda player: (
+            position_order.get(player["position"], 9),
+            player["number"] is None,
+            player["number"] or 999,
+            player["name"].casefold(),
+        ),
+    )
 
 
 def _match_row(match, team, logos):
@@ -123,6 +271,11 @@ def _match_row(match, team, logos):
 
     tournament_name = _tournament_display(
         match.tournament
+    )
+
+    fixture_state, status_label = FUTURE_STATUS_PRESENTATION.get(
+        (match.status or "").strip().lower(),
+        ((match.status or "unknown").strip().lower(), match.status or "Unknown"),
     )
 
     return {
@@ -165,6 +318,9 @@ def _match_row(match, team, logos):
         "tournament_name": tournament_name,
         "venue": "H" if is_home else "A",
         "result": result,
+        "fixture_state": fixture_state,
+        "status_label": status_label,
+        "is_confirmed_schedule": fixture_state == "scheduled",
 
         "score": (
             f"{match.home_score}:"
@@ -176,6 +332,25 @@ def _match_row(match, team, logos):
             else None
         ),
     }
+
+
+def team_future_matches(team, *, now=None):
+    """Canonical, uncapped future schedule used by HTML, API and audits."""
+    now = now or timezone.now()
+    return (
+        Match.objects
+        .filter(
+            Q(home_team=team) | Q(away_team=team),
+            start_timestamp__gt=now,
+        )
+        .select_related(
+            "home_team",
+            "away_team",
+            "tournament",
+            "season",
+        )
+        .order_by("start_timestamp", "pk")
+    )
 
 
 def build_team_center(team):
@@ -207,15 +382,7 @@ def build_team_center(team):
         )[:15]
     )
 
-    upcoming = list(
-        base
-        .filter(
-            start_timestamp__gt=now,
-        )
-        .order_by(
-            "start_timestamp"
-        )[:15]
-    )
+    upcoming = list(team_future_matches(team, now=now))
 
     related_team_ids = {
         team.pk,
@@ -253,6 +420,11 @@ def build_team_center(team):
             reference_match.tournament
         )
 
+    squad = _build_team_squad(
+        team,
+        reference_match,
+    )
+
     return {
         "team": team,
         "team_logo": logos.get(
@@ -278,4 +450,6 @@ def build_team_center(team):
             )
             for match in upcoming
         ],
+        "squad": squad,
+        "squad_available": bool(squad),
     }

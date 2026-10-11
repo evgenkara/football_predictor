@@ -10,6 +10,7 @@ from django.core.management.base import (
     BaseCommand,
     CommandError,
 )
+from football.models import Match
 
 from predictions.models import (
     MagicscorePredictionSnapshot,
@@ -21,33 +22,30 @@ from predictions.services.official_picks_v2 import (
     evaluate_snapshot,
 )
 
-from data_collector.beton_altenar.competition_resolution import (
-    CompetitionResolutionAuditor,
-)
-from data_collector.beton_altenar.entity_resolution import (
-    EntityResolutionAuditor,
-)
 from data_collector.beton_altenar.longitudinal import (
     discover_snapshots,
+)
+from data_collector.beton_altenar.api_context import (
+    ApiContextStatus,
+    fixtures_from_api_context,
+    load_snapshot_api_context,
+    universes_from_api_context,
 )
 from data_collector.beton_altenar.longitudinal_coverage import (
     aggregate_daily_records,
     build_daily_records,
     canonical_daily_snapshots,
 )
-from data_collector.beton_altenar.matcher import (
-    BetonFixtureMatcher,
-)
 from data_collector.beton_altenar.parser import (
     BetonAltenarParser,
+)
+from data_collector.beton_altenar.safe_resolution import (
+    resolve_safe_fixtures,
 )
 from data_collector.beton_altenar.target_coverage import (
     TargetUniverse,
     TargetUniverseCoverageAuditor,
     local_day_bounds,
-)
-from data_collector.beton_altenar.team_resolution import (
-    TeamEntityResolutionAuditor,
 )
 from data_collector.management.commands.audit_beton_altenar import (
     Command as BetonAuditCommand,
@@ -55,9 +53,11 @@ from data_collector.management.commands.audit_beton_altenar import (
 
 
 SNAPSHOT_LABEL = "PROSPECTIVE"
+UPCOMING_STATUSES = ("scheduled", "not_started", "upcoming")
 
 UNIVERSE_ORDER = (
     "API_FOOTBALL_TODAY_ALL",
+    "MAGICSCORE_MODEL_UNIVERSE",
     "CORE_PRODUCT_UNIVERSE",
     "MAGICSCORE_HIGH_CONFIDENCE",
     "OFFICIAL_PICK_CANDIDATES",
@@ -75,6 +75,11 @@ class Command(BaseCommand):
             "--history-root",
             default="cache/beton_altenar/history",
         )
+        parser.add_argument(
+            "--allow-legacy-current-db",
+            action="store_true",
+            help="Explicitly permit non-reproducible current-DB reconstruction for legacy snapshots",
+        )
 
     @staticmethod
     def _load_stable_universes(
@@ -85,6 +90,11 @@ class Command(BaseCommand):
             fixture.match_id
             for fixture in fixtures
         }
+        model_ids = set(Match.objects.filter(
+            pk__in=fixture_ids,
+            status__in=UPCOMING_STATUSES,
+            start_timestamp__gt=snapshot_at,
+        ).values_list("pk", flat=True))
 
         snapshots = list(
             MagicscorePredictionSnapshot.objects.filter(
@@ -134,6 +144,11 @@ class Command(BaseCommand):
                 "API_FOOTBALL_TODAY_ALL",
                 frozenset(fixture_ids),
                 "All API-Football fixtures on this local day.",
+            ),
+            TargetUniverse(
+                "MAGICSCORE_MODEL_UNIVERSE",
+                frozenset(model_ids),
+                "NON_REPRODUCIBLE current-DB model eligibility fallback.",
             ),
             TargetUniverse(
                 "CORE_PRODUCT_UNIVERSE",
@@ -210,11 +225,8 @@ class Command(BaseCommand):
         self.stdout.write(
             "HISTORICAL UNIVERSE SAFETY"
         )
-        self.stdout.write(
-            "MAGICSCORE_MODEL_UNIVERSE: unavailable "
-            "for longitudinal reconstruction because current "
-            "Match.status is mutable after capture time."
-        )
+        self.stdout.write("manifest-backed snapshots: immutable capture-time reconstruction")
+        self.stdout.write("legacy snapshots: fail-closed unless --allow-legacy-current-db is explicit")
 
         if not daily_snapshots:
             self.stdout.write(
@@ -238,13 +250,6 @@ class Command(BaseCommand):
                     f"en-GB, got {snapshot.culture!r}"
                 )
 
-            day_start, day_end = (
-                local_day_bounds(
-                    snapshot.local_date,
-                    settings.TIME_ZONE,
-                )
-            )
-
             parsed = parser.normalize_response(
                 snapshot.payload
             )
@@ -261,58 +266,37 @@ class Command(BaseCommand):
                 )
             ]
 
-            fixtures = (
-                fixture_loader
-                ._load_api_fixtures(
-                    events,
-                    start=day_start,
-                    end=day_end,
-                )
-            )
+            context = load_snapshot_api_context(snapshot)
+            self.stdout.write("\nAPI CONTEXT")
+            if context.status == ApiContextStatus.AVAILABLE_VALID:
+                manifest = context.manifest or {}
+                fixtures = fixtures_from_api_context(context)
+                universes, official_reasons = universes_from_api_context(context)
+                self.stdout.write("status: AVAILABLE_VALID")
+                self.stdout.write(f"schema: {manifest['schema_version']}")
+                self.stdout.write(f"manifest captured_at: {manifest['manifest_captured_at']}")
+                self.stdout.write(f"BETON captured_at: {manifest['beton_snapshot_captured_at']}")
+                self.stdout.write(f"capture delta seconds: {manifest['capture_delta_seconds']}")
+                self.stdout.write(f"fixtures frozen: {manifest['fixture_count']}")
+                self.stdout.write(f"manifest sha256: {manifest['manifest_sha256']}")
+                self.stdout.write(f"BETON snapshot sha256: {manifest['beton_snapshot_sha256']}")
+                self.stdout.write("reconstruction: IMMUTABLE_CAPTURE_TIME_CONTEXT")
+            elif context.status == ApiContextStatus.MISSING_LEGACY:
+                self.stdout.write("status: LEGACY_CONTEXT_MISSING")
+                self.stdout.write("reconstruction: NOT_AVAILABLE")
+                if not options["allow_legacy_current_db"]:
+                    self.stdout.write("coverage: NOT_REPRODUCIBLE; snapshot skipped")
+                    continue
+                self.stdout.write(self.style.WARNING("NON_REPRODUCIBLE_CURRENT_DB_FALLBACK"))
+                day_start, day_end = local_day_bounds(snapshot.local_date, settings.TIME_ZONE)
+                fixtures = fixture_loader._load_api_fixtures(events, start=day_start, end=day_end)
+                universes, official_reasons = self._load_stable_universes(fixtures, snapshot.captured_at)
+            else:
+                raise CommandError(f"API context {context.status}: {context.reason}")
 
-            baseline = (
-                BetonFixtureMatcher()
-                .match_all(
-                    events,
-                    fixtures,
-                )
-            )
-
-            entity_report = (
-                EntityResolutionAuditor(
-                    fixtures
-                ).audit(
-                    events,
-                    baseline,
-                )
-            )
-
-            competition_report = (
-                CompetitionResolutionAuditor(
-                    fixtures
-                ).audit(
-                    events,
-                    baseline,
-                    entity_report,
-                )
-            )
-
-            team_report = (
-                TeamEntityResolutionAuditor(
-                    fixtures
-                ).audit(
-                    events,
-                    baseline,
-                    entity_report,
-                    competition_report,
-                )
-            )
-
-            universes, official_reasons = (
-                self._load_stable_universes(
-                    fixtures,
-                    snapshot.captured_at,
-                )
+            resolution = resolve_safe_fixtures(
+                events,
+                fixtures,
             )
 
             report = (
@@ -320,7 +304,7 @@ class Command(BaseCommand):
                     fixtures
                 ).audit(
                     events,
-                    team_report,
+                    resolution.team_report,
                     universes,
                 )
             )

@@ -23,7 +23,7 @@ HORIZONS = (
         target_hours=1.0,
         min_hours=0.5,
         max_hours=1.5,
-        priority=0,
+        priority=2,
     ),
     M20Horizon(
         label="M20_T6",
@@ -37,7 +37,7 @@ HORIZONS = (
         target_hours=24.0,
         min_hours=22.0,
         max_hours=26.0,
-        priority=2,
+        priority=0,
     ),
 )
 

@@ -10,6 +10,7 @@ User=CHANGE_ME
 WorkingDirectory=/data/projects/football_predictor
 EnvironmentFile=/data/projects/football_predictor/.env
 ExecStart=/data/projects/football_predictor/scripts/magicscore_record_prospective.sh
+ExecStartPost=-/data/projects/football_predictor/.venv/bin/python /data/projects/football_predictor/manage.py track_magicscore_express_shadow --commit
 UMask=0077
 NoNewPrivileges=true
 PrivateDevices=true

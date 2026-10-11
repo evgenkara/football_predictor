@@ -184,6 +184,13 @@ class Command(BaseCommand):
             default=200000,
         )
 
+        parser.add_argument(
+            "--match-id",
+            type=int,
+            action="append",
+            default=None,
+        )
+
     def handle(
         self,
         *args,
@@ -227,6 +234,9 @@ class Command(BaseCommand):
             )
             .order_by("id")
         )
+
+        if options["match_id"]:
+            qs = qs.filter(match_id__in=options["match_id"])
 
         raw_ids = list(
             qs.values_list(
@@ -403,6 +413,45 @@ class Command(BaseCommand):
                             away_block
                         )
                     )
+
+                    home_has_values = any(
+                        value not in (None, "")
+                        for value in home_stats.values()
+                    )
+
+                    away_has_values = any(
+                        value not in (None, "")
+                        for value in away_stats.values()
+                    )
+
+                    if (
+                        not home_has_values
+                        and not away_has_values
+                    ):
+                        raw.normalization_status = (
+                            RawMatchData
+                            .NormalizationStatus
+                            .EMPTY
+                        )
+
+                        raw.normalized_at = (
+                            timezone.now()
+                        )
+
+                        raw.normalization_error = ""
+
+                        raw.save(
+                            update_fields=[
+                                "normalization_status",
+                                "normalization_attempts",
+                                "normalization_error",
+                                "normalized_at",
+                                "updated_at",
+                            ]
+                        )
+
+                        empty += 1
+                        continue
 
                     defaults = {
                         "raw_source":

@@ -9,14 +9,13 @@ from zoneinfo import ZoneInfo
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from data_collector.beton_altenar.competition_resolution import (
-    CompetitionResolutionAuditor,
-)
-from data_collector.beton_altenar.entity_resolution import (
-    EntityResolutionAuditor,
-)
 from data_collector.beton_altenar.longitudinal import (
     discover_snapshots,
+)
+from data_collector.beton_altenar.api_context import (
+    ApiContextStatus,
+    fixtures_from_api_context,
+    load_snapshot_api_context,
 )
 from data_collector.beton_altenar.longitudinal_entity import (
     aggregate_team_mapping_evidence,
@@ -24,16 +23,11 @@ from data_collector.beton_altenar.longitudinal_entity import (
     proposed_alias_observations,
     safe_mapping_observations,
 )
-from data_collector.beton_altenar.matcher import (
-    BetonFixtureMatcher,
-    MatchClassification,
-)
+from data_collector.beton_altenar.matcher import MatchClassification
 from data_collector.beton_altenar.parser import BetonAltenarParser
+from data_collector.beton_altenar.safe_resolution import resolve_safe_fixtures
 from data_collector.beton_altenar.target_coverage import (
     local_day_bounds,
-)
-from data_collector.beton_altenar.team_resolution import (
-    TeamEntityResolutionAuditor,
 )
 from data_collector.management.commands.audit_beton_altenar import (
     Command as BetonAuditCommand,
@@ -55,6 +49,11 @@ class Command(BaseCommand):
             "--examples",
             type=int,
             default=30,
+        )
+        parser.add_argument(
+            "--allow-legacy-current-db",
+            action="store_true",
+            help="Explicitly permit non-reproducible current-DB reconstruction for legacy snapshots",
         )
 
     def handle(self, *args, **options):
@@ -113,11 +112,6 @@ class Command(BaseCommand):
                     f"{snapshot.metadata_path}"
                 )
 
-            day_start, day_end = local_day_bounds(
-                snapshot.local_date,
-                settings.TIME_ZONE,
-            )
-
             parsed = parser.normalize_response(
                 snapshot.payload
             )
@@ -132,44 +126,37 @@ class Command(BaseCommand):
                 )
             ]
 
-            fixtures = fixture_loader._load_api_fixtures(
-                events,
-                start=day_start,
-                end=day_end,
-            )
+            context = load_snapshot_api_context(snapshot)
+            self.stdout.write("\nAPI CONTEXT")
+            if context.status == ApiContextStatus.AVAILABLE_VALID:
+                manifest = context.manifest or {}
+                fixtures = fixtures_from_api_context(context)
+                self.stdout.write("status: AVAILABLE_VALID")
+                self.stdout.write(f"schema: {manifest['schema_version']}")
+                self.stdout.write(f"manifest captured_at: {manifest['manifest_captured_at']}")
+                self.stdout.write(f"BETON captured_at: {manifest['beton_snapshot_captured_at']}")
+                self.stdout.write(f"capture delta seconds: {manifest['capture_delta_seconds']}")
+                self.stdout.write(f"fixtures frozen: {manifest['fixture_count']}")
+                self.stdout.write(f"manifest sha256: {manifest['manifest_sha256']}")
+                self.stdout.write(f"BETON snapshot sha256: {manifest['beton_snapshot_sha256']}")
+                self.stdout.write("reconstruction: IMMUTABLE_CAPTURE_TIME_CONTEXT")
+            elif context.status == ApiContextStatus.MISSING_LEGACY:
+                self.stdout.write("status: LEGACY_CONTEXT_MISSING")
+                self.stdout.write("reconstruction: NOT_AVAILABLE")
+                if not options["allow_legacy_current_db"]:
+                    self.stdout.write("entity resolution: NOT_REPRODUCIBLE; snapshot skipped")
+                    continue
+                self.stdout.write(self.style.WARNING("NON_REPRODUCIBLE_CURRENT_DB_FALLBACK"))
+                day_start, day_end = local_day_bounds(snapshot.local_date, settings.TIME_ZONE)
+                fixtures = fixture_loader._load_api_fixtures(events, start=day_start, end=day_end)
+            else:
+                raise CommandError(f"API context {context.status}: {context.reason}")
 
-            baseline = BetonFixtureMatcher().match_all(
+            resolution = resolve_safe_fixtures(
                 events,
                 fixtures,
             )
-
-            entity_report = EntityResolutionAuditor(
-                fixtures
-            ).audit(
-                events,
-                baseline,
-            )
-
-            competition_report = (
-                CompetitionResolutionAuditor(fixtures).audit(
-                    events,
-                    baseline,
-                    entity_report,
-                )
-            )
-
-            team_report = TeamEntityResolutionAuditor(
-                fixtures
-            ).audit(
-                events,
-                baseline,
-                entity_report,
-                competition_report,
-            )
-
-            safe_results = team_report[
-                "mode_results"
-            ]["safe_resolution"]
+            safe_results = resolution.safe_results
 
             safe_observations = (
                 safe_mapping_observations(
@@ -181,7 +168,7 @@ class Command(BaseCommand):
             alias_observations = (
                 proposed_alias_observations(
                     snapshot,
-                    team_report[
+                    resolution.team_report[
                         "true_alias_candidates"
                     ],
                 )

@@ -68,6 +68,7 @@ class DjangoOddsRepository:
     def _canonical_row_to_quote(row):
         market = None
         line = float(row.line) if row.line is not None else None
+
         if row.market_family == "RESULT_1X2":
             market = MarketId.MATCH_WINNER_1X2
         elif row.market_family == "BTTS":
@@ -78,8 +79,38 @@ class DjangoOddsRepository:
             market = canonical_total_market(line)
         elif row.market_family == "ASIAN_HANDICAP":
             market = MarketId.ASIAN_HANDICAP
+
         if market is None:
             return None
+
+        source_event_id = row.source_event_id
+
+        # Backwards compatibility for the 91k+ existing OddsPapi rows.
+        if (
+            not source_event_id
+            and row.oddspapi_snapshot_id
+        ):
+            source_event_id = str(
+                row.oddspapi_snapshot.fixture_id
+            )
+
+        if not source_event_id:
+            source_event_id = (
+                f"{row.provider}:{row.match_id}"
+            )
+
+        provenance = dict(
+            row.source_provenance or {}
+        )
+
+        provenance.update({
+            "model": "predictions.CanonicalOddsQuote",
+            "quote_id": row.pk,
+            "source_snapshot_key": row.source_snapshot_key,
+            "oddspapi_snapshot_id": row.oddspapi_snapshot_id,
+            "normalizer_version": row.normalizer_version,
+        })
+
         try:
             return CanonicalQuote(
                 fixture_id=row.match_id,
@@ -92,16 +123,14 @@ class DjangoOddsRepository:
                 captured_at=row.captured_at,
                 kickoff_at=row.match.start_timestamp,
                 status=QuoteStatus.ACTIVE,
-                provider_event_id=str(row.oddspapi_snapshot.fixture_id),
+                provider_event_id=source_event_id,
                 provider_market_id=row.source_market_id,
                 provider_selection_id=row.selection,
-                identity=direct_identity(row.match_id, str(row.oddspapi_snapshot.fixture_id)),
-                raw_provenance={
-                    "model": "predictions.CanonicalOddsQuote",
-                    "quote_id": row.pk,
-                    "snapshot_id": row.oddspapi_snapshot_id,
-                    "normalizer_version": row.normalizer_version,
-                },
+                identity=direct_identity(
+                    row.match_id,
+                    source_event_id,
+                ),
+                raw_provenance=provenance,
             )
         except ValueError:
             return None

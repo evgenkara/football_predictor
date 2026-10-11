@@ -753,18 +753,15 @@ def store_fixture_detail(
             statistics,
     }
 
-    RawMatchData.objects.update_or_create(
-        match=match,
-        provider=PROVIDER,
-        data_type=(
-            RawMatchData
-            .DataType
-            .STATISTICS
-        ),
-        defaults={
-            "data":
-                stats_data,
-        },
+    # Use the shared guarded statistics refresh policy.
+    from data_collector.api_football.global_collector import (
+        GlobalApiFootballCollector,
+    )
+
+    GlobalApiFootballCollector._store_raw(
+        match,
+        RawMatchData.DataType.STATISTICS,
+        stats_data,
     )
 
     return True

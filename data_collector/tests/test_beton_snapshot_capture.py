@@ -11,6 +11,27 @@ from django.core.management import call_command
 from django.test import SimpleTestCase
 
 from data_collector.beton_altenar.types import FetchResult
+from data_collector.beton_altenar.client import BetonClientError
+
+
+def fake_api_context(**kwargs):
+    captured = kwargs["manifest_captured_at"].isoformat()
+    return {
+        "schema_version": "beton_api_context_v1",
+        "created_at": captured,
+        "manifest_captured_at": captured,
+        "beton_snapshot_captured_at": None,
+        "capture_delta_seconds": None,
+        "beton_snapshot_sha256": None,
+        "beton_snapshot_filename": None,
+        "local_date": kwargs["local_date"].isoformat(),
+        "scope": kwargs["scope"],
+        "culture": kwargs["culture"],
+        "timezone": kwargs["timezone_name"],
+        "fixture_count": 0,
+        "fixtures": [],
+        "manifest_sha256": None,
+    }
 
 
 class FakeBetonClient:
@@ -72,6 +93,11 @@ class FakeBetonClient:
     "data_collector.management.commands."
     "capture_beton_altenar_snapshot.BetonAltenarClient",
     FakeBetonClient,
+)
+@patch(
+    "data_collector.management.commands."
+    "capture_beton_altenar_snapshot.build_snapshot_api_context",
+    fake_api_context,
 )
 class BetonSnapshotCaptureTests(SimpleTestCase):
     def setUp(self):
@@ -177,3 +203,23 @@ class BetonSnapshotCaptureTests(SimpleTestCase):
         self.assertEqual(metadata["odd_count"], 1)
         self.assertEqual(metadata["http_status"], 200)
         self.assertEqual(metadata["request_params"]["sportId"], 66)
+        self.assertEqual(metadata["api_context_schema_version"], "beton_api_context_v1")
+        context_path = metadata_files[0].with_name(metadata["api_context_filename"])
+        self.assertTrue(context_path.exists())
+
+    def test_failed_request_leaves_no_final_manifest(self):
+        class FailingClient(FakeBetonClient):
+            def get_json(self, *args, **kwargs):
+                self.request_count += 1
+                raise BetonClientError("synthetic failure")
+
+        with patch(
+            "data_collector.management.commands.capture_beton_altenar_snapshot.BetonAltenarClient",
+            FailingClient,
+        ):
+            with self.assertRaisesMessage(Exception, "synthetic failure"):
+                call_command(
+                    "capture_beton_altenar_snapshot", "--live-http", "--today",
+                    "--output-dir", str(self.output_dir), stdout=StringIO(),
+                )
+        self.assertFalse(list(self.output_dir.rglob("*.api_context.json")))

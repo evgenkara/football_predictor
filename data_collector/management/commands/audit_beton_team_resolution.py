@@ -6,11 +6,8 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
-from data_collector.beton_altenar.competition_resolution import CompetitionResolutionAuditor
-from data_collector.beton_altenar.entity_resolution import EntityResolutionAuditor
-from data_collector.beton_altenar.matcher import BetonFixtureMatcher
 from data_collector.beton_altenar.parser import BetonAltenarParser
-from data_collector.beton_altenar.team_resolution import TeamEntityResolutionAuditor
+from data_collector.beton_altenar.safe_resolution import resolve_safe_fixtures
 from data_collector.management.commands.audit_beton_altenar import Command as BetonAuditCommand
 from data_collector.management.commands.audit_beton_entity_resolution import Command as EntityAuditCommand
 
@@ -31,14 +28,7 @@ class Command(BaseCommand):
         )
         events = list(BetonAltenarParser().normalize_response(payload).events)
         fixtures = BetonAuditCommand()._load_api_fixtures(events)
-        baseline = BetonFixtureMatcher().match_all(events, fixtures)
-        entity_report = EntityResolutionAuditor(fixtures).audit(events, baseline)
-        competition_report = CompetitionResolutionAuditor(fixtures).audit(
-            events, baseline, entity_report
-        )
-        report = TeamEntityResolutionAuditor(fixtures).audit(
-            events, baseline, entity_report, competition_report
-        )
+        report = resolve_safe_fixtures(events, fixtures).team_report
 
         self.stdout.write("=" * 70)
         self.stdout.write("TEAM ENTITY RESOLUTION AUDIT v0.3")

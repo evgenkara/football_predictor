@@ -12,8 +12,12 @@ class Command(BaseCommand):
         parser.add_argument('--run-log', help='Optional JSONL journal to aggregate observed runs.')
 
     def handle(self, *args, **options):
+        already_in_transaction = connection.in_atomic_block
         with transaction.atomic():
-            if connection.vendor == 'postgresql':
+            # PostgreSQL permits SET TRANSACTION only before the transaction's
+            # first query.  Respect a caller-owned transaction (notably Django
+            # TestCase) instead of trying to change its isolation mid-flight.
+            if connection.vendor == 'postgresql' and not already_in_transaction:
                 with connection.cursor() as cursor:
                     cursor.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
             result = odds_metrics()

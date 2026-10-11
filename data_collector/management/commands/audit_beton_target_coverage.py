@@ -15,16 +15,13 @@ from predictions.models import MagicscorePredictionSnapshot
 from predictions.services.magicscore_v091.constants import MODEL_VERSION
 from predictions.services.official_picks_v2 import evaluate_snapshot
 
-from data_collector.beton_altenar.competition_resolution import CompetitionResolutionAuditor
-from data_collector.beton_altenar.entity_resolution import EntityResolutionAuditor
-from data_collector.beton_altenar.matcher import BetonFixtureMatcher
 from data_collector.beton_altenar.parser import BetonAltenarParser
+from data_collector.beton_altenar.safe_resolution import resolve_safe_fixtures
 from data_collector.beton_altenar.target_coverage import (
     TargetUniverse,
     TargetUniverseCoverageAuditor,
     local_day_bounds,
 )
-from data_collector.beton_altenar.team_resolution import TeamEntityResolutionAuditor
 from data_collector.management.commands.audit_beton_altenar import Command as BetonAuditCommand
 from data_collector.management.commands.audit_beton_entity_resolution import Command as EntityAuditCommand
 
@@ -126,17 +123,10 @@ class Command(BaseCommand):
         fixtures = BetonAuditCommand()._load_api_fixtures(
             events, start=day_start, end=day_end
         )
-        baseline = BetonFixtureMatcher().match_all(events, fixtures)
-        entity_report = EntityResolutionAuditor(fixtures).audit(events, baseline)
-        competition_report = CompetitionResolutionAuditor(fixtures).audit(
-            events, baseline, entity_report
-        )
-        team_report = TeamEntityResolutionAuditor(fixtures).audit(
-            events, baseline, entity_report, competition_report
-        )
+        resolution = resolve_safe_fixtures(events, fixtures)
         universes, official_reasons = self._load_universes(fixtures, snapshot_at)
         report = TargetUniverseCoverageAuditor(fixtures).audit(
-            events, team_report, universes
+            events, resolution.team_report, universes
         )
 
         self.stdout.write("=" * 70)

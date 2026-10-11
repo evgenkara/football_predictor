@@ -566,72 +566,49 @@ def checked_settlements(
     candidates=None,
     freeze=None,
     digest=None,
+    return_quarantine=False,
 ):
-    if (
-        candidates is None
-        or freeze is None
-        or digest is None
-    ):
-        (
-            candidates,
-            freeze,
-            digest,
-        ) = checked_candidates(
-            root
-        )
+    """Validate all rows; quarantine only the exact temporal violation.
+
+    All other integrity failures remain fatal, including duplicates, orphans,
+    mismatched signatures, scores and outcomes. The original append-only
+    settlement journal is never edited.
+
+    M17C_TEMPORAL_QUARANTINE_V1
+    """
+    if candidates is None or freeze is None or digest is None:
+        candidates, freeze, digest = checked_candidates(root)
 
     candidates_by_match = {
-        int(
-            row[
-                "match_id"
-            ]
-        ): row
-        for row
-        in candidates
+        int(row["match_id"]): row for row in candidates
     }
-
-    rows = read_jsonl(
-        Path(root)
-        / SETTLEMENTS
-    )
-
+    rows = read_jsonl(Path(root) / SETTLEMENTS)
     seen = set()
+    valid = []
+    quarantined = []
 
     for row in rows:
-        match_id = int(
-            row[
-                "match_id"
-            ]
-        )
-
+        match_id = int(row["match_id"])
         if match_id in seen:
-            raise RuntimeError(
-                f"duplicate M17C settlement {match_id}"
-            )
+            raise RuntimeError(f"duplicate M17C settlement {match_id}")
+        seen.add(match_id)
 
-        candidate = (
-            candidates_by_match.get(
-                match_id
-            )
-        )
-
+        candidate = candidates_by_match.get(match_id)
         if candidate is None:
-            raise RuntimeError(
-                f"orphan M17C settlement {match_id}"
-            )
+            raise RuntimeError(f"orphan M17C settlement {match_id}")
 
-        validate_settlement(
-            row,
-            candidate,
-            freeze,
-            digest,
-        )
+        try:
+            validate_settlement(row, candidate, freeze, digest)
+        except RuntimeError as exc:
+            if str(exc) != f"settlement before kickoff {match_id}":
+                raise
+            quarantined.append(row)
+        else:
+            valid.append(row)
 
-        seen.add(
-            match_id
-        )
-
-    return rows
+    if return_quarantine:
+        return valid, quarantined
+    return valid
 
 def auc_binary(
     positive_scores,

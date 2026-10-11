@@ -26,13 +26,14 @@
 
     <link
         rel="icon"
-        type="image/png"
-        href="{% static 'web/branding/magicscore-icon.png' %}?v={{ static_v }}"
+        type="image/webp"
+        href="{% static 'web/branding/magicscore-icon-192.webp' %}?v={{ static_v }}"
     >
 
     <link
         rel="apple-touch-icon"
-        href="{% static 'web/branding/magicscore-icon.png' %}?v={{ static_v }}"
+        sizes="192x192"
+        href="{% static 'web/branding/magicscore-icon-192.png' %}?v={{ static_v }}"
     >
 
     <title>{{ seo.title }}</title>
@@ -108,24 +109,32 @@
 
     <link
         rel="stylesheet"
-        href="{% static 'web/magicscore.css' %}?v=mobile3-20260924"
+        href="{% static 'web/magicscore.css' %}?v={{ static_v }}"
     >
 
     <link
         rel="stylesheet"
-        href="{% static 'web/magicscore-premium.css' %}?v=mobile3-20260924"
+        href="{% static 'web/magicscore-premium.css' %}?v={{ static_v }}"
     >
 
-    
     <link
         rel="stylesheet"
-        href="{% static 'web/analytics-consent.css' %}?v=web-4"
+        href="{% static 'web/product2.css' %}?v={{ static_v }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{% static 'web/analytics-consent.css' %}?v={{ static_v }}"
     >
 
 {% block extra_css %}{% endblock %}
 </head>
 
-<body>
+<body class="product2-shell {% block body_class %}{% endblock %}">
+
+<a class="skip-link" href="#main-content">
+    {% translate "Перейти к основному содержанию" %}
+</a>
 
 <header class="site-header">
     <div class="shell site-header-inner">
@@ -136,9 +145,20 @@
             aria-label="MagicScore"
         >
             <img
-                src="{% static 'web/branding/magicscore-wordmark.png' %}?v={{ static_v }}"
-                alt="MagicScore"
-                class="brand-logo"
+                src="{% static 'web/branding/magicscore-wordmark-420.webp' %}?v={{ static_v }}"
+                alt=""
+                class="brand-logo brand-logo--desktop"
+                width="420"
+                height="140"
+                decoding="async"
+            >
+            <img
+                src="{% static 'web/branding/magicscore-icon-192.webp' %}?v={{ static_v }}"
+                alt=""
+                class="brand-logo brand-logo--mobile"
+                width="192"
+                height="192"
+                decoding="async"
             >
         </a>
 
@@ -146,17 +166,13 @@
 
             <a
                 href="{% url 'web:home' %}"
-                class="active"
+                data-nav-item="matches"
+                {% if request.resolver_match.url_name == "home" or request.resolver_match.url_name == "match-detail" %}
+                    class="active"
+                    aria-current="page"
+                {% endif %}
             >
                 {% translate "Матчи" %}
-            </a>
-
-            <a href="#">
-                {% translate "Прогнозы" %}
-            </a>
-
-            <a href="#">
-                {% translate "Аналитика" %}
             </a>
 
             <a
@@ -273,6 +289,9 @@
             class="global-search-trigger"
             data-global-search-trigger
             aria-label="{% translate 'Поиск' %}"
+            aria-haspopup="dialog"
+            aria-controls="global-search-dialog"
+            aria-expanded="false"
         >
             <span class="global-search-trigger-icon">
                 ⌕
@@ -299,7 +318,17 @@
     hidden
 >
 
-    <div class="global-search-dialog">
+    <div
+        id="global-search-dialog"
+        class="global-search-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="global-search-title"
+    >
+
+        <h2 id="global-search-title" class="sr-only">
+            {% translate "Поиск команд и матчей" %}
+        </h2>
 
         <div class="global-search-head">
 
@@ -338,7 +367,7 @@
 
 
 
-<main class="page">
+<main class="page" id="main-content" tabindex="-1">
     <div class="shell">
         {% block content %}
         {% endblock %}
@@ -350,7 +379,9 @@
 
     <a
         href="{% url 'web:home' %}"
-        class="mobile-nav-item active"
+        data-nav-item="matches"
+        class="mobile-nav-item{% if request.resolver_match.url_name == "home" or request.resolver_match.url_name == "match-detail" %} active{% endif %}"
+        {% if request.resolver_match.url_name == "home" or request.resolver_match.url_name == "match-detail" %}aria-current="page"{% endif %}
     >
         <span class="mobile-nav-icon">
             ⚽
@@ -358,14 +389,14 @@
         {% translate "Матчи" %}
     </a>
 
-    <span class="mobile-nav-item">
+    <span class="mobile-nav-item is-disabled" aria-disabled="true">
         <span class="mobile-nav-icon">
             ◉
         </span>
         {% translate "Лайв" %}
     </span>
 
-    <span class="mobile-nav-item">
+    <span class="mobile-nav-item is-disabled" aria-disabled="true">
         <span class="mobile-nav-icon">
             ▥
         </span>
@@ -384,7 +415,9 @@
 
     <a
         href="{% if request.user.is_authenticated %}{% url 'web:account' %}{% else %}{% url 'web:account-login' %}{% endif %}"
-        class="mobile-nav-item"
+        data-nav-item="profile"
+        class="mobile-nav-item{% if request.resolver_match.url_name == "account" or request.resolver_match.url_name == "account-login" or request.resolver_match.url_name == "account-register" %} active{% endif %}"
+        {% if request.resolver_match.url_name == "account" or request.resolver_match.url_name == "account-login" or request.resolver_match.url_name == "account-register" %}aria-current="page"{% endif %}
     >
         <span class="mobile-nav-icon">
             ○
@@ -396,12 +429,12 @@
 
 
 <script
-    src="{% static 'web/language-switcher.js' %}?v=2a3ce3b"
+    src="{% static 'web/language-switcher.js' %}?v={{ static_v }}"
     defer
 ></script>
 
 <script
-    src="{% static 'web/global-search.js' %}?v=20260919-01"
+    src="{% static 'web/global-search.js' %}?v={{ static_v }}"
     defer
 ></script>
 
@@ -478,12 +511,12 @@
 </script>
 
 <script
-    src="{% static 'web/analytics-consent.js' %}?v=web-4-2"
+    src="{% static 'web/analytics-consent.js' %}?v={{ static_v }}"
     defer
 ></script>
 
 <script
-    src="{% static 'web/product-analytics.js' %}?v=web-4-2"
+    src="{% static 'web/product-analytics.js' %}?v={{ static_v }}"
     defer
 ></script>
 

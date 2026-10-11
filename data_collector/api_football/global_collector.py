@@ -41,7 +41,10 @@ FINISHED_STATUSES = {
 
 
 STATUS_MAP = {
-    "TBD": "scheduled",
+    # A provider TBD fixture can carry a provisional timestamp, but it is not
+    # a confirmed scheduled kickoff.  Keep that distinction all the way to
+    # public product surfaces.
+    "TBD": "tbd",
     "NS": "scheduled",
 
     "1H": "live",
@@ -716,21 +719,108 @@ class GlobalApiFootballCollector:
         }
 
     @staticmethod
-    def _store_raw(
-        match,
-        data_type,
-        data,
-    ):
+    def _store_raw(match, data_type, data):
+        from django.db import transaction
 
-        RawMatchData.objects.update_or_create(
-            match=match,
-            provider=PROVIDER,
-            data_type=data_type,
-            defaults={
-                "data":
-                    data,
-            },
-        )
+        if data_type != RawMatchData.DataType.STATISTICS:
+            RawMatchData.objects.update_or_create(
+                match=match,
+                provider=PROVIDER,
+                data_type=data_type,
+                defaults={"data": data},
+            )
+            return
+
+        def usable_fields(payload):
+            if not isinstance(payload, dict):
+                return None
+            blocks = payload.get("response")
+            if not isinstance(blocks, list) or len(blocks) != 2:
+                return None
+
+            result = {}
+            for block in blocks:
+                if not isinstance(block, dict):
+                    return None
+                team = block.get("team") or {}
+                team_id = team.get("id")
+                if team_id is None or str(team_id) in result:
+                    return None
+
+                stats = block.get("statistics") or []
+                fields = {
+                    str(item["type"])
+                    for item in stats
+                    if isinstance(item, dict)
+                    and item.get("type")
+                    and item.get("value") is not None
+                    and item.get("value") != ""
+                }
+                if not fields:
+                    return None
+
+                result[str(team_id)] = fields
+
+            return result
+
+        with transaction.atomic():
+            raw, created = (
+                RawMatchData.objects.select_for_update()
+                .get_or_create(
+                    match=match,
+                    provider=PROVIDER,
+                    data_type=data_type,
+                    defaults={"data": data},
+                )
+            )
+
+            if created or raw.data == data:
+                return
+
+            old_fields = usable_fields(raw.data)
+            new_fields = usable_fields(data)
+
+            if not new_fields:
+                return
+
+            old_blocks = (raw.data or {}).get("response") or []
+            old_ids = {
+                str(b["team"]["id"])
+                for b in old_blocks
+                if isinstance(b, dict)
+                and isinstance(b.get("team"), dict)
+                and b["team"].get("id") is not None
+            }
+
+            if len(old_ids) == 2 and old_ids != set(new_fields):
+                return
+
+            if old_fields:
+                if set(old_fields) != set(new_fields):
+                    return
+                if any(
+                    not fields.issubset(new_fields[team_id])
+                    for team_id, fields in old_fields.items()
+                ):
+                    return
+
+            raw.data = data
+            raw.normalization_status = (
+                RawMatchData.NormalizationStatus.PENDING
+            )
+            raw.normalization_attempts = 0
+            raw.normalization_error = ""
+            raw.normalized_at = None
+
+            raw.save(update_fields=[
+                "data",
+                "normalization_status",
+                "normalization_attempts",
+                "normalization_error",
+                "normalized_at",
+                "fetched_at",
+                "updated_at",
+            ])
 
     # =====================================================
     # PENDING DETAILS

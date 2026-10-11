@@ -8,6 +8,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django import forms
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.utils.translation import gettext_lazy as _
 
@@ -140,7 +141,11 @@ def account_login(request: HttpRequest) -> HttpResponse:
 
         next_url = request.POST.get("next") or request.GET.get("next")
 
-        if next_url and next_url.startswith("/"):
+        if next_url and url_has_allowed_host_and_scheme(
+            url=next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
             return redirect(next_url)
 
         return redirect("web:account")

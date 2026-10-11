@@ -31,4 +31,19 @@ export API_FOOTBALL_QUOTA_CONSUMER=recent
     --max-requests 100 \
     --request-interval 0.25
 
+
 "$PYTHON" manage.py settle_magicscore_v091
+
+echo "===== M17-v3 PREDICTABILITY SETTLE ====="
+if ! "$PYTHON" manage.py \
+    settle_magicscore_m17_v3_shadow
+then
+    echo "WARNING: M17-v3 settlement failed; results refresh remains valid." >&2
+fi
+
+echo "===== M17-v3 PREDICTABILITY REPORT ====="
+if ! "$PYTHON" manage.py \
+    report_magicscore_m17_v3_shadow
+then
+    echo "WARNING: M17-v3 report failed; results refresh remains valid." >&2
+fi

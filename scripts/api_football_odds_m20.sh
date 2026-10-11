@@ -29,10 +29,31 @@ if ! flock -w 25 9; then
     exit 0
 fi
 
+M17_V091_ARTIFACT_DIR="$PROJECT/artifacts/production/magicscore_1x2_v0.9.1_20260915T004255+0300"
+
+echo "===== M17-v3 T24 V091 PRE-CAPTURE ====="
+if ! "$PROJECT/.venv/bin/python" manage.py \
+    record_magicscore_v091 \
+    --artifact-dir "$M17_V091_ARTIFACT_DIR" \
+    --min-hours-ahead 22 \
+    --hours-ahead 26 \
+    --snapshot-label M17_T24
+then
+    echo "WARNING: M17-v3 T24 V091 pre-capture failed; M20 collection continues." >&2
+fi
+
 "$PROJECT/.venv/bin/python" manage.py \
     collect_api_football_odds_m20 \
-    --max-requests 50 \
+    --max-requests 25 \
     --request-interval 0.35 \
     --daily-reserve "$SAFETY_RESERVE"
+
+
+echo "===== M17-v3 PREDICTABILITY COLLECT ====="
+if ! "$PROJECT/.venv/bin/python" manage.py \
+    collect_magicscore_m17_v3_shadow
+then
+    echo "WARNING: M17-v3 prospective collect failed; M20 capture remains valid." >&2
+fi
 
 echo "M20 ODDS FINISH: $(date --iso-8601=seconds)"

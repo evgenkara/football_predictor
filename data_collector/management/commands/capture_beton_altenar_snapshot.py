@@ -15,6 +15,7 @@ from data_collector.beton_altenar.client import (
 )
 from data_collector.beton_altenar.provider import BetonAltenarOddsProvider
 from data_collector.beton_altenar.snapshot_store import BetonSnapshotStore
+from data_collector.beton_altenar.api_context import build_snapshot_api_context
 
 
 CANONICAL_CULTURE = "en-GB"
@@ -125,6 +126,17 @@ class Command(BaseCommand):
         self.stdout.write(f"scope: {scope}")
         self.stdout.write(f"local_date: {target_date.isoformat()}")
 
+        # Freeze database context before the one and only external request.  No
+        # transaction is held while HTTP is in progress.
+        manifest_captured_at = datetime.now(timezone.utc)
+        api_context = build_snapshot_api_context(
+            local_date=target_date,
+            scope=scope,
+            culture=CANONICAL_CULTURE,
+            timezone_name=settings.TIME_ZONE,
+            manifest_captured_at=manifest_captured_at,
+        )
+
         try:
             fetched = client.get_json(
                 provider.ENDPOINT,
@@ -157,6 +169,7 @@ class Command(BaseCommand):
             http_status=fetched.http_status,
             request_params=params,
             endpoint_type=endpoint_type,
+            api_context=api_context,
         )
 
         events = len(fetched.payload.get("events") or [])
@@ -172,3 +185,5 @@ class Command(BaseCommand):
         self.stdout.write(f"sha256: {snapshot.sha256}")
         self.stdout.write(f"payload: {snapshot.payload_path}")
         self.stdout.write(f"metadata: {snapshot.metadata_path}")
+        self.stdout.write(f"api context: {snapshot.api_context_path}")
+        self.stdout.write(f"api context sha256: {snapshot.api_context_sha256}")

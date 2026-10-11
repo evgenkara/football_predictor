@@ -12,6 +12,13 @@ REMOTE_DIR="/var/lib/magicscore-sync/inbox"
 REMOTE_FILE="$REMOTE_DIR/product.json.gz"
 
 LOCK_FILE="/tmp/magicscore-product-sync.lock"
+FUTURE_DAYS="${MAGICSCORE_PRODUCT_SYNC_FUTURE_DAYS:-14}"
+
+if ! [[ "$FUTURE_DAYS" =~ ^[0-9]+$ ]] \
+    || (( FUTURE_DAYS < 14 || FUTURE_DAYS > 60 )); then
+    echo "MAGICSCORE_PRODUCT_SYNC_FUTURE_DAYS must be an integer from 14 to 60." >&2
+    exit 2
+fi
 
 exec 9>"$LOCK_FILE"
 
@@ -35,7 +42,7 @@ echo "=== EXPORT ==="
 "$PYTHON" manage.py export_magicscore_product \
     --output "$TMP" \
     --past-days 3 \
-    --future-days 14
+    --future-days "$FUTURE_DAYS"
 
 echo "=== TRANSFER ==="
 

@@ -1,65 +1,230 @@
-(function () {
+(function (root, factory) {
     "use strict";
 
-    const STORAGE_KEY = "magicscore.collapsedLeagues.web3";
+    const api = factory();
 
-    function readCollapsed() {
+    if (typeof module === "object" && module.exports) {
+        module.exports = api;
+    }
+
+    if (root && root.document) {
+        api.init(root.document, root.localStorage);
+    }
+})(typeof window !== "undefined" ? window : null, function () {
+    "use strict";
+
+    const STORAGE_KEY = "magicscore.favorite_leagues.v1";
+
+    function normalizeIds(value) {
+        if (!Array.isArray(value)) return [];
+
+        return Array.from(new Set(
+            value
+                .map(String)
+                .filter((id) => /^\d+$/.test(id))
+        ));
+    }
+
+    function readFavorites(storage) {
         try {
-            const value = window.localStorage.getItem(STORAGE_KEY);
-            return value === null ? null : new Set(JSON.parse(value).map(String));
+            const stored = storage.getItem(STORAGE_KEY);
+            return new Set(normalizeIds(JSON.parse(stored || "[]")));
         } catch (error) {
-            return null;
+            return new Set();
         }
     }
 
-    function writeCollapsed(collapsed) {
+    function loadFavorites(storage, defaultIds) {
+        const defaults = normalizeIds(defaultIds);
+
         try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(collapsed)));
+            if (storage.getItem(STORAGE_KEY) !== null) {
+                return readFavorites(storage);
+            }
         } catch (error) {
-            // Collapse still works when storage is unavailable.
+            return new Set(defaults);
+        }
+
+        const favorites = new Set(defaults);
+        writeFavorites(storage, favorites);
+        return favorites;
+    }
+
+    function writeFavorites(storage, favorites) {
+        try {
+            storage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(Array.from(favorites))
+            );
+        } catch (error) {
+            // League controls remain usable when storage is unavailable.
         }
     }
 
-    function init() {
-        const sections = Array.from(document.querySelectorAll("[data-league-section]"));
-        if (!sections.length) return;
+    function defaultExpanded(favorites) {
+        return new Set(favorites);
+    }
 
-        const stored = readCollapsed();
-        const collapsed = stored || new Set(
-            sections
-                .filter((section) => section.classList.contains("is-collapsed"))
-                .map((section) => String(section.dataset.tournamentId))
+    function toggleExpanded(expanded, id) {
+        const normalizedId = String(id);
+
+        if (expanded.has(normalizedId)) expanded.delete(normalizedId);
+        else expanded.add(normalizedId);
+
+        return expanded;
+    }
+
+    function toggleFavorite(favorites, expanded, id) {
+        const normalizedId = String(id);
+
+        if (favorites.has(normalizedId)) {
+            favorites.delete(normalizedId);
+            expanded.delete(normalizedId);
+        } else {
+            favorites.add(normalizedId);
+            expanded.add(normalizedId);
+        }
+    }
+
+    function orderedTournamentIds(ids, favorites, defaultIds) {
+        const source = normalizeIds(ids);
+        const defaults = normalizeIds(defaultIds);
+        const favoriteOrder = Array.from(favorites);
+        const originalRank = new Map(
+            source.map((id, index) => [id, index])
+        );
+        const defaultRank = new Map(
+            defaults.map((id, index) => [id, index])
+        );
+        const favoriteRank = new Map(
+            favoriteOrder.map((id, index) => [id, index])
         );
 
-        function render(section) {
-            const id = String(section.dataset.tournamentId);
-            const isCollapsed = collapsed.has(id);
-            const button = section.querySelector("[data-league-toggle]");
-            const content = document.getElementById(button.getAttribute("aria-controls"));
+        return source.slice().sort((left, right) => {
+            const leftFavorite = favorites.has(left);
+            const rightFavorite = favorites.has(right);
 
-            section.classList.toggle("is-collapsed", isCollapsed);
-            button.setAttribute("aria-expanded", String(!isCollapsed));
-            if (content) content.hidden = isCollapsed;
-        }
+            if (leftFavorite !== rightFavorite) {
+                return leftFavorite ? -1 : 1;
+            }
 
-        sections.forEach((section) => {
-            const button = section.querySelector("[data-league-toggle]");
-            if (!button) return;
+            if (leftFavorite) {
+                const leftDefault = defaultRank.has(left);
+                const rightDefault = defaultRank.has(right);
 
-            render(section);
-            button.addEventListener("click", () => {
-                const id = String(section.dataset.tournamentId);
-                if (collapsed.has(id)) collapsed.delete(id);
-                else collapsed.add(id);
-                writeCollapsed(collapsed);
-                render(section);
-            });
+                if (leftDefault !== rightDefault) {
+                    return leftDefault ? -1 : 1;
+                }
+
+                if (leftDefault) {
+                    return defaultRank.get(left) - defaultRank.get(right);
+                }
+
+                return favoriteRank.get(left) - favoriteRank.get(right);
+            }
+
+            return originalRank.get(left) - originalRank.get(right);
         });
     }
 
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", init, { once: true });
-    } else {
-        init();
+    function init(document, storage) {
+        const sections = Array.from(document.querySelectorAll("[data-league-section]"));
+        const home = document.querySelector("[data-default-favorite-league-ids]");
+        const defaultIds = normalizeIds(
+            (home?.dataset.defaultFavoriteLeagueIds || "").split(",")
+        );
+        const favorites = loadFavorites(storage, defaultIds);
+        const expanded = defaultExpanded(favorites);
+        const lists = Array.from(document.querySelectorAll("[data-tournament-list]"));
+        const originalRows = new Map();
+
+        lists.forEach((list) => {
+            originalRows.set(
+                list,
+                Array.from(list.children).filter(
+                    (row) => row.matches("[data-tournament-row]")
+                )
+            );
+        });
+
+        function reorder() {
+            lists.forEach((list) => {
+                const rows = originalRows.get(list) || [];
+                const byId = new Map(
+                    rows.map((row) => [String(row.dataset.tournamentId), row])
+                );
+                const orderedIds = orderedTournamentIds(
+                    rows.map((row) => row.dataset.tournamentId),
+                    favorites,
+                    defaultIds
+                );
+
+                orderedIds.forEach((id) => list.appendChild(byId.get(id)));
+            });
+        }
+
+        function render(section) {
+            const id = String(section.dataset.tournamentId);
+            const isExpanded = expanded.has(id);
+            const isFavorite = favorites.has(id);
+            const toggle = section.querySelector("[data-league-toggle]");
+            const favorite = section.querySelector("[data-league-favorite]");
+            const content = document.getElementById(toggle.getAttribute("aria-controls"));
+
+            section.classList.toggle("is-collapsed", !isExpanded);
+            toggle.setAttribute("aria-expanded", String(isExpanded));
+
+            if (content) content.hidden = !isExpanded;
+
+            if (favorite) {
+                favorite.classList.toggle("is-favorite", isFavorite);
+                favorite.setAttribute("aria-pressed", String(isFavorite));
+                favorite.setAttribute(
+                    "aria-label",
+                    isFavorite ? favorite.dataset.labelRemove : favorite.dataset.labelAdd
+                );
+                favorite.querySelector("span").textContent = isFavorite ? "★" : "☆";
+            }
+        }
+
+        sections.forEach((section) => {
+            const id = String(section.dataset.tournamentId);
+            const toggle = section.querySelector("[data-league-toggle]");
+            const favorite = section.querySelector("[data-league-favorite]");
+
+            if (!toggle || !favorite) return;
+
+            render(section);
+
+            toggle.addEventListener("click", () => {
+                toggleExpanded(expanded, id);
+                render(section);
+            });
+
+            favorite.addEventListener("click", (event) => {
+                event.stopPropagation();
+
+                toggleFavorite(favorites, expanded, id);
+
+                writeFavorites(storage, favorites);
+                render(section);
+                reorder();
+            });
+        });
+
+        reorder();
     }
-})();
+
+    return {
+        STORAGE_KEY,
+        defaultExpanded,
+        init,
+        loadFavorites,
+        normalizeIds,
+        orderedTournamentIds,
+        readFavorites,
+        toggleExpanded,
+        toggleFavorite,
+        writeFavorites,
+    };
+});

@@ -1,4 +1,5 @@
 """Authorized, fixed-command Telegram control loop. No Telegram text is executable."""
+import json
 import logging
 import os
 import subprocess
@@ -19,6 +20,8 @@ from data_collector.services.telegram_reports import (
 )
 from predictions.services import telegram_analytics
 from data_collector.services.magicscore_strategy_audits import AUDITS, run_audit
+from data_collector.services.express_v11_telegram import format_report
+from predictions.services.model_arena.express_router_v11 import REPORT_JSON as EXPRESS_V11_REPORT_JSON
 
 logger = logging.getLogger(__name__)
 CONTROL_COMMANDS = (
@@ -27,6 +30,9 @@ CONTROL_COMMANDS = (
     ("screen", "Скриншот рабочего стола"),
     ("report", "Общий отчёт системы"),
     ("arena", "Model Arena prospective"),
+    ("m17", "M17-v3 Predictability"),
+    ("markets", "OU25/BTTS Predictability"),
+    ("express", "Express v1.1 prospective"),
     ("stats", "Статистика Telegram"),
     ("growth", "Рост подписчиков"),
     ("plans", "Тарифы подписчиков"),
@@ -77,6 +83,73 @@ def build_model_arena_report():
     )
     text = output.getvalue().strip()
     return text or "Model Arena report completed with no output."
+
+
+def build_m17_v3_report():
+    """Run the frozen M17-v3 prospective shadow report in-process."""
+    output = StringIO()
+    call_command(
+        "report_magicscore_m17_v3_shadow",
+        stdout=output,
+        stderr=output,
+        verbosity=0,
+    )
+    text = output.getvalue().strip()
+    return text or "M17-v3 report completed with no output."
+
+
+def build_markets_report():
+    """
+    Read-only prospective market pipeline:
+
+    Candidate Matrix Predictability
+        -> Pairwise v2
+        -> Value Router v1
+    """
+    commands = (
+        "report_magicscore_candidate_matrix_predictability",
+        "report_magicscore_unified_market_pairwise_v2",
+        "report_magicscore_value_router_v1",
+        "report_magicscore_express_router_v1",
+        "report_magicscore_express_router_v11",
+    )
+
+    sections = []
+
+    for command in commands:
+        output = StringIO()
+
+        call_command(
+            command,
+            stdout=output,
+            stderr=output,
+            verbosity=0,
+        )
+
+        text = output.getvalue().strip()
+
+        if not text:
+            text = (
+                f"{command} completed "
+                "with no output."
+            )
+
+        sections.append(text)
+
+    return (
+        "\n\n"
+        + ("=" * 72)
+        + "\n\n"
+    ).join(sections)
+
+def build_express_v11_report():
+    """Recompute frozen v1.1 research report, then format its verified JSON."""
+    call_command(
+        "report_magicscore_express_router_v11",
+        stdout=StringIO(), stderr=StringIO(), verbosity=0,
+    )
+    payload = json.loads(EXPRESS_V11_REPORT_JSON.read_text(encoding="utf-8"))
+    return format_report(payload)
 
 
 def _telegram_units(text):
@@ -323,6 +396,28 @@ class TelegramControlBot:
             if not send_text_chunks(self.notifier, report):
                 self.notifier.send(
                     "Model Arena delivery failed. Please try again later."
+                )
+
+        elif command == "/m17":
+            report = build_m17_v3_report()
+            if not send_text_chunks(self.notifier, report):
+                self.notifier.send(
+                    "M17-v3 report delivery failed. Please try again later."
+                )
+
+        elif command == "/markets":
+            report = build_markets_report()
+            if not send_text_chunks(self.notifier, report):
+                self.notifier.send(
+                    "Markets report delivery failed. Please try again later."
+                )
+
+
+        elif command == "/express":
+            report = build_express_v11_report()
+            if not send_text_chunks(self.notifier, report):
+                self.notifier.send(
+                    "Express v1.1 delivery failed. Please try again later."
                 )
 
         elif command == "/predictions":

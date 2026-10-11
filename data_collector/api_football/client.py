@@ -113,6 +113,24 @@ class ApiFootballClient:
             "x-apisports-key":
                 self.api_key,
         })
+        # P36.11B: append-only HTTP response observation, two flags required.
+        # Intentionally installed LAST in __init__, after session and quota exist.
+        if (
+            os.environ.get('MAGICSCORE_P36_MAIN_HTTP_ARCHIVE') == '1'
+            and os.environ.get('MAGICSCORE_P36_HTTP_OBSERVER') == '1'
+        ):
+            if self.quota is None or self.quota.consumer != 'match_center':
+                raise RuntimeError('P36.11B requires match_center quota consumer')
+            from pathlib import Path as _P3611Path
+            from data_collector.api_football.immutable_http_observer import (
+                install_response_observer as _p3611_install_observer,
+            )
+            _p3611_install_observer(
+                self,
+                _P3611Path(__file__).resolve().parents[2]
+                / 'artifacts' / 'provider_audits'
+                / 'p36_11_api_football_main_http_observations',
+            )
 
     def get_fixtures_by_ids(
         self,

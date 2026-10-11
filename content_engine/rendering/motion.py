@@ -121,6 +121,80 @@ def ease_in_cubic(progress):
     return value**3
 
 
+
+# ============================================================
+# MAGICSCORE MOTION STAGE 1
+# ============================================================
+
+def ease_out_quint(progress):
+    """Fast initial movement with a very soft final landing."""
+    value = _validated_progress(progress)
+    return 1.0 - (1.0 - value) ** 5
+
+
+def kinetic_slide_progress(progress):
+    """
+    Stronger motion curve for UI panels/text.
+
+    This is intentionally not a linear fade:
+    the element covers most of its travel early and then
+    settles gently into its final position.
+    """
+    return ease_out_quint(progress)
+
+
+def team_lock_scale(progress):
+    """
+    Premium team-mark lock-in.
+
+    Starts smaller, briefly passes through a tiny optical
+    overshoot and settles at exactly 1.0.
+
+    No bounce loop. No cartoon spring.
+    """
+    value = _validated_progress(progress)
+
+    base = 0.90 + 0.10 * ease_out_quint(value)
+
+    # Small controlled optical overshoot.
+    # sin(pi*x) is zero at both endpoints.
+    overshoot = 0.022 * math.sin(math.pi * value)
+
+    return base + overshoot
+
+
+def team_lock_offset(progress, travel_px):
+    """
+    Horizontal travel for opposing team marks.
+
+    Negative travel_px = enters from left.
+    Positive travel_px = enters from right.
+    """
+    value = kinetic_slide_progress(progress)
+
+    if isinstance(travel_px, bool) or not isinstance(
+        travel_px,
+        (int, float),
+    ):
+        raise ValueError(
+            "travel_px must be numeric."
+        )
+
+    return float(travel_px) * (1.0 - value)
+
+
+def chase_head_position(progress):
+    """
+    Moving highlight head for analytical bars.
+    """
+    return ease_out_quint(progress)
+
+
+# ============================================================
+# END MAGICSCORE MOTION STAGE 1
+# ============================================================
+
+
 EASE_STANDARD = ease_out_cubic
 EASE_EMPHASIS = ease_in_out_cubic
 EASE_EXIT = ease_in_cubic

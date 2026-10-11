@@ -3,6 +3,7 @@ anyio==4.14.2
 asgiref==3.12.1
 certifi==2026.7.22
 cffi==2.1.1
+cryptography==47.0.0
 curl_cffi==0.16.0
 Django==6.1
 h11==0.16.0
@@ -13,6 +14,7 @@ joblib==1.5.3
 narwhals==2.25.0
 numpy==2.5.2
 pandas==3.0.5
+Pillow==12.3.0
 psycopg==3.3.4
 psycopg-binary==3.3.4
 pycparser==3.0
@@ -20,6 +22,7 @@ pydantic==2.13.4
 pydantic_core==2.46.4
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
+rapidfuzz==3.14.6
 scikit-learn==1.9.0
 scipy==1.18.1
 six==1.17.0
