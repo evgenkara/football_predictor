@@ -2,6 +2,8 @@
 
 from collections.abc import Iterable
 
+from django.db.models import F
+
 from predictions.models import MagicscorePredictionSnapshot, OfficialPick
 from predictions.services.product_sync import MODEL_VERSION, SNAPSHOT_LABEL
 
@@ -22,6 +24,9 @@ def product_prediction_queryset():
         .filter(
             model_version=MODEL_VERSION,
             snapshot_label__iexact=SNAPSHOT_LABEL,
+            # A rescheduled fixture invalidates the old probability vector.
+            # Keep historical snapshots for settlement, but do not serve them.
+            kickoff=F("match__start_timestamp"),
         )
         .order_by("-generated_at", "-pk")
     )

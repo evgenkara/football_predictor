@@ -343,6 +343,18 @@ class MatchCenterExperienceTests(TestCase):
         self.assertNotContains(response, MODEL_VERSION)
         self.assertNotContains(response, "EDGE")
 
+    def test_rescheduled_match_does_not_display_old_probabilities(self):
+        self.match.start_timestamp += timedelta(minutes=30)
+        self.match.save(update_fields=["start_timestamp"])
+
+        response = self.client.get(
+            reverse("web:match-detail", args=(self.match.pk,))
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.context["prediction"])
+        self.assertContains(response, "Прогноз пока недоступен")
+        self.assertNotContains(response, 'mc2-reference-choice-probability')
+
     def test_upcoming_match_has_lazy_read_only_market_comparison(self):
         from unittest.mock import patch
 

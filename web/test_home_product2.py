@@ -116,6 +116,14 @@ class Product2HomeContractTests(TestCase):
         self.assertNotIn("p2-odds", card)
         self.assertNotIn("MAGICSCORE PICK", card)
 
+        # Old immutable snapshot must disappear if the match is rescheduled.
+        self.match.start_timestamp += timedelta(minutes=30)
+        self.match.save(update_fields=["start_timestamp"])
+        refreshed = self._match_card(self._home())
+        self.assertIn('data-has-prediction="false"', refreshed)
+        self.assertIn("Вероятности пока недоступны", refreshed)
+        self.assertNotIn("p2-probabilities", refreshed)
+
     def test_desktop_and_mobile_contract_share_one_match_feed(self):
         response = self._home()
 

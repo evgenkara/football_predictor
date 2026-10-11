@@ -500,6 +500,35 @@ class ProductApiV1Tests(TestCase):
             "high_confidence",
         )
 
+    def test_rescheduled_match_hides_stale_prediction_on_api(self):
+        self.make_official_pick(
+            selection_version=OfficialPick.SELECTION_VERSION_V2,
+            selected_at=self.match.start_timestamp - timedelta(hours=3),
+        )
+        before = self.client.get(
+            reverse("api_v1:match-detail", args=(self.match.pk,))
+        )
+        self.assertEqual(before.status_code, 200)
+        self.assertIsNotNone(before.json()["prediction"])
+
+        self.match.start_timestamp += timedelta(minutes=30)
+        self.match.save(update_fields=["start_timestamp"])
+
+        detail = self.client.get(
+            reverse("api_v1:match-detail", args=(self.match.pk,))
+        )
+        self.assertEqual(detail.status_code, 200)
+        self.assertIsNone(detail.json()["prediction"])
+
+        homepage = self.client.get(reverse("api_v1:home"))
+        league_matches = [
+            item
+            for league in homepage.json()["leagues"]
+            for item in league["matches"]
+        ]
+        target = next(item for item in league_matches if item["id"] == self.match.pk)
+        self.assertIsNone(target["prediction"])
+
     def test_endpoints_are_get_only(self):
         urls = (
             reverse("api_v1:home"),
