@@ -25,6 +25,62 @@ test "$SHA" = "$REMOTE_SHA" || {
     exit 1
 }
 
+echo "===== VALIDATE CANDIDATE ARCHIVE (BEFORE TESTS) ====="
+mkdir -p "$OUT_DIR"
+ARCHIVE="$OUT_DIR/magicscore-alpha-0.1-$SHA.tar.gz"
+TEMP="$(mktemp "$ARCHIVE.tmp.XXXXXX")"
+trap 'rm -f "$TEMP"' EXIT
+
+# Tracked runtime trees only: no local .env, model artifacts, backups or docs.
+git archive --format=tar.gz --output="$TEMP" "$SHA" \
+    manage.py requirements.txt \
+    api config content_engine data_collector deploy football locale \
+    models predictions provider_data scripts web
+
+"$PYTHON" -B - "$TEMP" <<'PY'
+import sys
+import tarfile
+from pathlib import PurePosixPath
+
+required = {
+    "manage.py", "requirements.txt", "config/settings.py",
+    "config/wsgi.py", "api/urls.py", "web/urls.py",
+    "web/templates/web/base.html",
+    "web/templates/web/home.html",
+    "web/templates/web/match_detail.html",
+    "web/static/web/analytics-consent.js",
+    "web/static/web/product-analytics.js",
+    "web/static/web/probability-profile.js",
+    "web/static/web/match-center.css",
+    "web/static/web/team-logos/26451.png",
+    "web/services/logo_audit.py",
+    "web/management/commands/audit_team_logos.py",
+    "web/data/team_logo_registry.json",
+    "web/data/unavailable_team_logos.json",
+    "deploy/magicscore_release_deploy.sh",
+    "predictions/services/product_records.py",
+}
+forbidden = {"artifacts", "cache", "backups", "docs", "datasets", "research"}
+with tarfile.open(sys.argv[1], "r:gz") as tar:
+    members = tar.getmembers()
+    names = {item.name.rstrip("/") for item in members if item.isfile()}
+    assert required <= names, f"Missing runtime files: {sorted(required - names)}"
+    for item in members:
+        path = PurePosixPath(item.name)
+        assert not path.is_absolute() and ".." not in path.parts, item.name
+        # Match the VPS policy: forbid root data directories only.
+        # football/research is legitimate tracked Python source.
+        assert path.parts[0] not in forbidden, item.name
+        assert item.isfile() or item.isdir(), f"Unexpected archive member: {item.name}"
+assert members, "Empty archive"
+print(f"Archive contract PASS: {len(names)} tracked files")
+PY
+
+SIZE="$(stat -c %s "$TEMP")"
+test "$SIZE" -le $((50 * 1024 * 1024)) || {
+    echo "ERROR: release archive exceeds 50 MiB" >&2
+    exit 1
+}
 echo "===== ALPHA 0.1 PRODUCT RELEASE GATE ====="
 echo "Commit: $SHA"
 echo "Isolated PostgreSQL test database / no production modifications"
@@ -72,60 +128,6 @@ if command -v node >/dev/null 2>&1; then
     node --check web/static/web/probability-profile.js
 fi
 
-echo "===== BUILD IMMUTABLE RELEASE CANDIDATE ====="
-mkdir -p "$OUT_DIR"
-ARCHIVE="$OUT_DIR/magicscore-alpha-0.1-$SHA.tar.gz"
-TEMP="$(mktemp "$ARCHIVE.tmp.XXXXXX")"
-trap 'rm -f "$TEMP"' EXIT
-
-# Tracked runtime trees only: no local .env, model artifacts, backups or docs.
-git archive --format=tar.gz --output="$TEMP" "$SHA" \
-    manage.py requirements.txt \
-    api config content_engine data_collector deploy football locale \
-    models predictions provider_data scripts web
-
-"$PYTHON" -B - "$TEMP" <<'PY'
-import sys
-import tarfile
-from pathlib import PurePosixPath
-
-required = {
-    "manage.py", "requirements.txt", "config/settings.py",
-    "config/wsgi.py", "api/urls.py", "web/urls.py",
-    "web/templates/web/base.html",
-    "web/templates/web/home.html",
-    "web/templates/web/match_detail.html",
-    "web/static/web/analytics-consent.js",
-    "web/static/web/product-analytics.js",
-    "web/static/web/probability-profile.js",
-    "web/static/web/match-center.css",
-    "web/static/web/team-logos/26451.png",
-    "web/services/logo_audit.py",
-    "web/management/commands/audit_team_logos.py",
-    "web/data/team_logo_registry.json",
-    "web/data/unavailable_team_logos.json",
-    "deploy/magicscore_release_deploy.sh",
-    "predictions/services/product_records.py",
-}
-forbidden = {"artifacts", "cache", "backups", "docs", "datasets", "research"}
-with tarfile.open(sys.argv[1], "r:gz") as tar:
-    members = tar.getmembers()
-    names = {item.name.rstrip("/") for item in members if item.isfile()}
-    assert required <= names, f"Missing runtime files: {sorted(required - names)}"
-    for item in members:
-        path = PurePosixPath(item.name)
-        assert not path.is_absolute() and ".." not in path.parts, item.name
-        assert not (set(path.parts) & forbidden), item.name
-        assert item.isfile() or item.isdir(), f"Unexpected archive member: {item.name}"
-assert members, "Empty archive"
-print(f"Archive contract PASS: {len(names)} tracked files")
-PY
-
-SIZE="$(stat -c %s "$TEMP")"
-test "$SIZE" -le $((50 * 1024 * 1024)) || {
-    echo "ERROR: release archive exceeds 50 MiB" >&2
-    exit 1
-}
 mv -f "$TEMP" "$ARCHIVE"
 trap - EXIT
 sha256sum "$ARCHIVE"
