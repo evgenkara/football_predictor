@@ -1,3 +1,4 @@
+import os
 from io import StringIO
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
@@ -103,6 +104,26 @@ def scheduled_fixture(fixture_id, home_id, away_id):
 
 
 class RecentSyncQuotaRegressionTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        # These mocked requests must not debit, or be blocked by, the
+        # workstation's live API-Football daily quota ledger. Production
+        # quota arbitration remains enabled and unchanged.
+        isolated_environment = patch.dict(
+            os.environ,
+            {
+                "API_FOOTBALL_QUOTA_LEDGER": "",
+                "MAGICSCORE_P36_MAIN_HTTP_ARCHIVE": "0",
+                "MAGICSCORE_P36_HTTP_OBSERVER": "0",
+            },
+        )
+        isolated_environment.start()
+        self.addCleanup(isolated_environment.stop)
+
+    def test_mock_client_is_not_bound_to_live_quota_ledger(self):
+        client = self.make_client()
+        self.assertIsNone(client.quota)
+        self.assertIsNone(client.daily_remaining)
 
     def make_client(
         self,
