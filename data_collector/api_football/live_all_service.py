@@ -59,12 +59,13 @@ def _live_statistics_due(links, now, *, interval_minutes=45):
             )
             for row in rows
         )
-        if usable:
-            latest[match_id] = fetched
+        latest[match_id] = (fetched, usable)
     due = []
     for link in live:
-        timestamp = latest.get(link.match_id)
-        if timestamp is not None and (now - timestamp).total_seconds() < interval_minutes * 60:
+        state = latest.get(link.match_id)
+        timestamp, usable = state if state is not None else (None, False)
+        cooldown = interval_minutes if usable else 20
+        if timestamp is not None and (now - timestamp).total_seconds() < cooldown * 60:
             continue
         age = (now - timestamp).total_seconds() if timestamp else float("inf")
         due.append((-age, link.match_id, link))
@@ -304,7 +305,14 @@ def run_live_all(*, links, now, options, final_statuses, log):
                         )
                         log("LIVE STATS: match=%s saved=2 teams" % target_stats.match_id)
                     else:
-                        log("LIVE STATS: match=%s no usable statistics" % target_stats.match_id)
+                        # Record a *real* empty provider response to enforce
+                        # a cooldown; never fabricate it from /fixtures bulk.
+                        collector._store_raw(
+                            target_stats.match,
+                            RawMatchData.DataType.STATISTICS,
+                            packet,
+                        )
+                        log("LIVE STATS: match=%s unavailable; retry after cooldown" % target_stats.match_id)
                 else:
                     log("LIVE STATS: match=%s provider returned no valid data" % target_stats.match_id)
 
