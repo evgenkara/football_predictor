@@ -342,6 +342,31 @@ class MatchCenterExperienceTests(TestCase):
         self.assertNotContains(response, MODEL_VERSION)
         self.assertNotContains(response, "EDGE")
 
+    def test_upcoming_match_has_lazy_read_only_market_comparison(self):
+        from unittest.mock import patch
+
+        with patch("api.v1.probability_profile.predict_snapshot") as calculator:
+            response = self.client.get(
+                reverse("web:match-detail", args=(self.match.pk,))
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-probability-profile')
+        self.assertContains(
+            response,
+            reverse("api_v1:probability-profile", args=(self.match.pk,)),
+        )
+        self.assertContains(response, "Сравнить вероятности с рынком")
+        self.assertContains(response, "Букмекерский рынок")
+        calculator.assert_not_called()
+
+    def test_finished_match_omits_market_comparison(self):
+        response = self.client.get(
+            reverse("web:match-detail", args=(self.finished_match.pk,))
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'data-probability-profile')
+
     def test_match_analysis_narrative_is_rendered_cutoff_safe(self):
         response = self.client.get(
             reverse(

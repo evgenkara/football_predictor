@@ -3814,3 +3814,86 @@ header {
         font-size: 8.5px;
     }
 }
+
+/* Read-only, on-demand model vs bookmaker comparison (Alpha 0.1). */
+.mc2-market-profile {
+    margin: 12px 0 16px;
+    border: 1px solid var(--mc2-line);
+    border-radius: 16px;
+    background: var(--mc2-panel);
+    overflow: hidden;
+}
+.mc2-market-profile > summary {
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 18px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--mc2-text);
+}
+.mc2-market-profile > summary:focus-visible {
+    outline: 2px solid var(--mc2-lime);
+    outline-offset: -3px;
+}
+.mc2-market-profile > summary small {
+    color: var(--mc2-muted);
+    white-space: nowrap;
+    font-size: 12px;
+}
+.mc2-market-profile-note {
+    margin: 0;
+    padding: 0 18px 12px;
+    color: var(--mc2-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.mc2-market-profile-content {
+    padding: 0 18px 18px;
+}
+.mc2-market-profile-content > p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--mc2-muted);
+}
+.mc2-market-profile-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+.mc2-market-profile-table th,
+.mc2-market-profile-table td {
+    text-align: center;
+    padding: 12px 5px;
+    border-top: 1px solid var(--mc2-line);
+    font-size: 13px;
+}
+.mc2-market-profile-table th {
+    color: var(--mc2-muted);
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 600;
+}
+.mc2-market-profile-table th:first-child,
+.mc2-market-profile-table td:first-child {
+    text-align: left;
+    width: 18%;
+}
+.mc2-market-profile-table td {
+    color: var(--mc2-text);
+    font-weight: 650;
+}
+.mc2-market-profile-table td.mc2-market-profile-market {
+    color: var(--mc2-lime);
+}
+@media (max-width: 480px) {
+    .mc2-market-profile > summary,
+    .mc2-market-profile-content,
+    .mc2-market-profile-note { padding-left: 12px; padding-right: 12px; }
+    .mc2-market-profile-table th,
+    .mc2-market-profile-table td { font-size: 11px; padding: 11px 2px; }
+}

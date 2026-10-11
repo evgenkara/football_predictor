@@ -287,6 +287,32 @@
     {% endif %}
 </section>
 
+
+    {% if match_state == "upcoming" %}
+    <details
+        class="mc2-market-profile"
+        data-probability-profile
+        data-endpoint="{% url 'api_v1:probability-profile' match.id %}"
+        data-model-label="{% translate 'Модель Magicscore' %}"
+        data-market-label="{% translate 'Букмекерский рынок' %}"
+        data-outcome-label="{% translate 'Исход' %}"
+        data-loading-label="{% translate 'Загрузка вероятностей…' %}"
+        data-unavailable-label="{% translate 'Достоверные вероятности для сравнения недоступны' %}"
+        data-error-label="{% translate 'Не удалось загрузить данные' %}"
+        data-bookmakers-label="{% translate 'Букмекеров' %}"
+    >
+        <summary>
+            <span>{% translate "Сравнить вероятности с рынком" %}</span>
+            <small>1 · X · 2</small>
+        </summary>
+        <p class="mc2-market-profile-note">
+            {% translate "Оценка букмекеров не является прогнозом Magicscore и не означает рекомендацию для ставки." %}
+        </p>
+        <div class="mc2-market-profile-content" data-probability-body aria-live="polite"></div>
+        <noscript>{% translate "Для сравнения вероятностей требуется JavaScript." %}</noscript>
+    </details>
+    {% endif %}
+
     {% if analysis_narrative %}
     <section
         id="analysis"
@@ -454,4 +480,7 @@
 
 {% endblock %}
 
-{% block extra_js %}<script src="{% static 'web/match-center.js' %}?v={{ static_v }}" defer></script>{% endblock %}
+{% block extra_js %}
+<script src="{% static 'web/match-center.js' %}?v={{ static_v }}" defer></script>
+<script src="{% static 'web/probability-profile.js' %}?v={{ static_v }}" defer></script>
+{% endblock %}
