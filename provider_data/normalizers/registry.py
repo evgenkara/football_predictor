@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from provider_data.models import ProviderCapabilityCode
-from provider_data.normalizers import api_football, bsd_football
+from provider_data.normalizers import api_football, bsd_football, live_football_api
 from provider_data.normalizers.base import NormalizationOutput
 from provider_data.normalizers.goal_api import normalize_lineup_payload, normalize_statistics_payload
 
@@ -20,6 +20,7 @@ def _goal_lineup(payload):
 
 
 NORMALIZERS = {
+    ("live_football_api", ProviderCapabilityCode.TEAM_MATCH_STATS): (live_football_api.VERSION, live_football_api.normalize_statistics),
     ("api_football", ProviderCapabilityCode.TEAM_MATCH_STATS): (api_football.VERSION, api_football.normalize_statistics),
     ("api_football", ProviderCapabilityCode.LINEUPS): (api_football.VERSION, api_football.normalize_lineups),
     ("api_football", ProviderCapabilityCode.EVENTS): (api_football.VERSION, api_football.normalize_events),
