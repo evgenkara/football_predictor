@@ -298,6 +298,10 @@ def normalize_jleague_record(record: dict[str, Any], output: Path) -> dict[str, 
     if record.get("provider") != "jleague_official" or not record.get("raw_usable"):
         return record
     try:
+        import sys
+        root_path = str(PROJECT_ROOT)
+        if root_path not in sys.path:
+            sys.path.insert(0, root_path)
         from provider_data.normalizers.jleague_data_sfms02 import normalize_sfms02
         normalized = normalize_sfms02((output / record["raw_path"]).read_text(encoding="utf-8"))
         quality = {
@@ -309,6 +313,7 @@ def normalize_jleague_record(record: dict[str, Any], output: Path) -> dict[str, 
         }
         record["quality"] = quality
         record["normalized"] = quality["usable"]
+        record.pop("normalization_error", None)
     except Exception as exc:  # audit must survive parser failures
         record["normalization_error"] = type(exc).__name__
     return record
