@@ -1,0 +1,345 @@
+tournament,season,capability,safe_receipts,useful_matches,api_useful_matches,incremental_matches,historical_training_eligible,direct_prematch_feature_eligible,strict_actual_xg_matches
+2. Bundesliga,2026,events,54,54,54,0,54,0,0
+2. Bundesliga,2026,lineups,54,54,54,0,54,0,0
+2. Bundesliga,2026,player_stats,54,54,54,0,54,0,0
+2. Bundesliga,2026,statistics,54,54,54,0,54,0,50
+Allsvenskan,2026,events,66,66,66,0,66,0,0
+Allsvenskan,2026,lineups,66,66,66,0,66,0,0
+Allsvenskan,2026,player_stats,66,66,66,0,66,0,0
+Allsvenskan,2026,statistics,66,66,66,0,66,0,0
+Botola Pro,2025,events,1,1,1,0,1,0,0
+Botola Pro,2025,lineups,1,1,1,0,1,0,0
+Botola Pro,2025,player_stats,1,1,0,1,1,0,0
+Botola Pro,2025,statistics,1,1,1,0,1,0,0
+Botola Pro,2026,events,9,9,9,0,9,0,0
+Botola Pro,2026,lineups,9,9,2,7,9,0,0
+Botola Pro,2026,player_stats,9,9,0,9,9,0,0
+Botola Pro,2026,statistics,9,9,7,2,9,0,9
+Bundesliga,2026,events,63,63,63,0,63,0,0
+Bundesliga,2026,lineups,63,63,63,0,63,0,0
+Bundesliga,2026,player_stats,63,63,63,0,63,0,0
+Bundesliga,2026,statistics,63,63,63,0,63,0,58
+CAF Champions League,2026,events,44,44,34,10,44,0,0
+CAF Champions League,2026,lineups,44,0,11,0,0,0,0
+CAF Champions League,2026,player_stats,44,0,0,0,0,0,0
+CAF Champions League,2026,statistics,44,0,24,0,0,0,0
+CONCACAF Nations League,2025,events,73,73,73,0,73,0,0
+CONCACAF Nations League,2025,lineups,73,73,65,8,73,0,0
+CONCACAF Nations League,2025,player_stats,73,73,65,8,73,0,0
+CONCACAF Nations League,2025,statistics,73,73,68,5,73,0,0
+CONMEBOL Libertadores,2026,events,20,20,20,0,20,0,0
+CONMEBOL Libertadores,2026,lineups,20,20,20,0,20,0,0
+CONMEBOL Libertadores,2026,player_stats,20,20,20,0,20,0,0
+CONMEBOL Libertadores,2026,statistics,20,20,20,0,20,0,19
+CONMEBOL Sudamericana,2026,events,28,28,27,1,28,0,0
+CONMEBOL Sudamericana,2026,lineups,28,28,28,0,28,0,0
+CONMEBOL Sudamericana,2026,player_stats,28,28,28,0,28,0,0
+CONMEBOL Sudamericana,2026,statistics,28,28,28,0,28,0,26
+Campeonato de Portugal Prio - Group A,2026,events,23,23,22,1,23,0,0
+Campeonato de Portugal Prio - Group A,2026,lineups,23,15,0,15,15,0,0
+Campeonato de Portugal Prio - Group A,2026,player_stats,23,0,0,0,0,0,0
+Campeonato de Portugal Prio - Group A,2026,statistics,23,23,19,4,23,0,15
+Campeonato de Portugal Prio - Group B,2026,events,24,24,23,1,24,0,0
+Campeonato de Portugal Prio - Group B,2026,lineups,24,15,0,15,15,0,0
+Campeonato de Portugal Prio - Group B,2026,player_stats,24,0,0,0,0,0,0
+Campeonato de Portugal Prio - Group B,2026,statistics,24,24,16,8,24,0,15
+Campeonato de Portugal Prio - Group C,2026,events,24,24,24,0,24,0,0
+Campeonato de Portugal Prio - Group C,2026,lineups,24,14,0,14,14,0,0
+Campeonato de Portugal Prio - Group C,2026,player_stats,24,0,0,0,0,0,0
+Campeonato de Portugal Prio - Group C,2026,statistics,24,24,11,13,24,0,14
+Campeonato de Portugal Prio - Group D,2026,events,19,18,18,1,18,0,0
+Campeonato de Portugal Prio - Group D,2026,lineups,19,7,0,7,7,0,0
+Campeonato de Portugal Prio - Group D,2026,player_stats,19,0,0,0,0,0,0
+Campeonato de Portugal Prio - Group D,2026,statistics,19,17,11,7,17,0,7
+Challenger Pro League,2026,events,18,18,18,0,18,0,0
+Challenger Pro League,2026,lineups,18,18,17,1,18,0,0
+Challenger Pro League,2026,player_stats,18,18,11,7,18,0,0
+Challenger Pro League,2026,statistics,18,18,18,0,18,0,17
+Championship,2026,events,45,45,45,0,45,0,0
+Championship,2026,lineups,45,45,43,2,45,0,0
+Championship,2026,player_stats,45,45,43,2,45,0,0
+Championship,2026,statistics,45,45,43,2,45,0,39
+Club Friendly Games,Club Friendly Games 2026,events,41,41,0,41,41,0,0
+Club Friendly Games,Club Friendly Games 2026,lineups,41,36,0,36,36,0,0
+Club Friendly Games,Club Friendly Games 2026,player_stats,41,36,0,36,36,0,0
+Club Friendly Games,Club Friendly Games 2026,statistics,41,34,0,34,34,0,2
+Como Cup,2026,events,2,2,1,1,2,0,0
+Como Cup,2026,lineups,2,2,2,0,2,0,0
+Como Cup,2026,player_stats,2,2,0,2,2,0,0
+Como Cup,2026,statistics,2,2,1,1,2,0,0
+Copa Colombia,2026,events,19,19,19,0,19,0,0
+Copa Colombia,2026,lineups,19,19,0,19,19,0,0
+Copa Colombia,2026,player_stats,19,19,0,19,19,0,0
+Copa Colombia,2026,statistics,19,18,19,0,18,0,16
+Copa Do Brasil,2026,events,24,24,24,0,24,0,0
+Copa Do Brasil,2026,lineups,24,24,24,0,24,0,0
+Copa Do Brasil,2026,player_stats,24,24,24,0,24,0,0
+Copa Do Brasil,2026,statistics,24,24,24,0,24,0,24
+Copa del Rey,2026,events,7,7,4,3,7,0,0
+Copa del Rey,2026,lineups,7,0,0,0,0,0,0
+Copa del Rey,2026,player_stats,7,0,0,0,0,0,0
+Copa del Rey,2026,statistics,7,7,4,3,7,0,0
+Coppa Italia,2026,events,27,27,27,0,27,0,0
+Coppa Italia,2026,lineups,27,27,25,2,27,0,0
+Coppa Italia,2026,player_stats,27,25,21,4,25,0,0
+Coppa Italia,2026,statistics,27,23,25,2,23,0,0
+Cup,2026,events,29,29,29,0,29,0,0
+Cup,2026,lineups,29,29,6,23,29,0,0
+Cup,2026,player_stats,29,28,0,28,28,0,0
+Cup,2026,statistics,29,29,12,17,29,0,0
+Czech Liga,2026,events,62,62,62,0,62,0,0
+Czech Liga,2026,lineups,62,62,62,0,62,0,0
+Czech Liga,2026,player_stats,62,0,62,0,0,0,0
+Czech Liga,2026,statistics,62,62,62,0,62,0,56
+DFB Pokal,2026,events,28,28,28,0,28,0,0
+DFB Pokal,2026,lineups,28,28,28,0,28,0,0
+DFB Pokal,2026,player_stats,28,28,25,3,28,0,0
+DFB Pokal,2026,statistics,28,28,28,0,28,0,0
+Ekstraklasa,2026,events,60,60,60,0,60,0,0
+Ekstraklasa,2026,lineups,60,60,59,1,60,0,0
+Ekstraklasa,2026,player_stats,60,60,59,1,60,0,0
+Ekstraklasa,2026,statistics,60,60,60,0,60,0,53
+Eliteserien,2026,events,46,46,46,0,46,0,0
+Eliteserien,2026,lineups,46,46,46,0,46,0,0
+Eliteserien,2026,player_stats,46,46,46,0,46,0,0
+Eliteserien,2026,statistics,46,46,46,0,46,0,44
+Emperor Cup,2023,player_stats,86,64,0,64,64,0,0
+Emperor Cup,2023,statistics,86,1,46,0,1,0,0
+Emperor Cup,2024,player_stats,84,62,0,62,62,0,0
+Emperor Cup,2024,statistics,84,0,18,0,0,0,0
+Emperor Cup,2025,player_stats,72,50,0,50,50,0,0
+Emperor Cup,2025,statistics,72,60,22,46,60,0,0
+Emperor Cup,2026,events,52,52,50,2,52,0,0
+Emperor Cup,2026,lineups,52,33,17,33,33,0,0
+Emperor Cup,2026,player_stats,52,33,0,33,33,0,0
+Emperor Cup,2026,statistics,52,45,1,44,45,0,0
+Eredivisie,2026,events,56,56,56,0,56,0,0
+Eredivisie,2026,lineups,56,56,56,0,56,0,0
+Eredivisie,2026,player_stats,56,56,56,0,56,0,0
+Eredivisie,2026,statistics,56,56,56,0,56,0,50
+FA Cup,2026,events,272,271,33,238,271,0,0
+FA Cup,2026,lineups,272,1,14,1,1,0,0
+FA Cup,2026,player_stats,272,1,0,1,1,0,0
+FA Cup,2026,statistics,272,16,68,5,16,0,0
+First League,2026,events,56,56,55,1,56,0,0
+First League,2026,lineups,56,56,55,1,56,0,0
+First League,2026,player_stats,56,56,0,56,56,0,0
+First League,2026,statistics,56,56,56,0,56,0,53
+Friendlies,2026,events,60,60,52,8,60,0,0
+Friendlies,2026,lineups,60,50,49,3,50,0,0
+Friendlies,2026,player_stats,60,50,29,21,50,0,0
+Friendlies,2026,statistics,60,45,53,2,45,0,2
+Friendlies Clubs,2026,events,896,770,693,156,770,0,0
+Friendlies Clubs,2026,lineups,896,388,737,73,388,0,0
+Friendlies Clubs,2026,player_stats,896,372,0,372,372,0,0
+Friendlies Clubs,2026,statistics,896,526,470,219,526,0,10
+Girabola,2026,events,28,28,1,27,28,0,0
+Girabola,2026,lineups,28,0,0,0,0,0,0
+Girabola,2026,player_stats,28,0,0,0,0,0,0
+Girabola,2026,statistics,28,14,18,4,14,0,0
+J1 League,2023,player_stats,207,206,207,0,206,0,0
+J1 League,2023,statistics,305,251,305,0,251,0,0
+J1 League,2024,player_stats,379,379,379,0,379,0,0
+J1 League,2024,statistics,379,378,379,0,378,0,0
+J1 League,2025,player_stats,378,378,378,0,378,0,0
+J1 League,2025,statistics,378,378,378,0,378,0,0
+J1 League,2026,player_stats,199,199,199,0,199,0,0
+J1 League,2026,statistics,199,199,199,0,199,0,0
+J1 League,2027,events,80,80,80,0,80,0,0
+J1 League,2027,lineups,80,80,80,0,80,0,0
+J1 League,2027,player_stats,80,80,80,0,80,0,0
+J1 League,2027,statistics,80,80,80,0,80,0,0
+Jupiler Pro League,2026,events,39,39,39,0,39,0,0
+Jupiler Pro League,2026,lineups,39,39,39,0,39,0,0
+Jupiler Pro League,2026,player_stats,39,39,39,0,39,0,0
+Jupiler Pro League,2026,statistics,39,39,39,0,39,0,38
+K League 1,2023,player_stats,166,166,80,86,166,0,0
+K League 1,2023,statistics,232,202,232,0,202,0,0
+K League 1,2024,player_stats,231,231,71,160,231,0,0
+K League 1,2024,statistics,231,230,196,35,230,0,0
+K League 1,2025,player_stats,232,232,107,125,232,0,0
+K League 1,2025,statistics,232,232,198,34,232,0,0
+K League 1,2026,events,74,74,74,0,74,0,0
+K League 1,2026,lineups,74,74,74,0,74,0,0
+K League 1,2026,player_stats,180,180,84,96,180,0,0
+K League 1,2026,statistics,180,180,144,36,180,0,0
+K League 2,2023,player_stats,2,1,0,1,1,0,0
+K League 2,2023,statistics,2,2,2,0,2,0,0
+K League 2,2024,player_stats,2,2,0,2,2,0,0
+K League 2,2024,statistics,2,2,1,1,2,0,2
+K League 2,2025,player_stats,2,2,0,2,2,0,0
+K League 2,2025,statistics,2,2,2,0,2,0,2
+Kirin Cup,2026,events,3,3,3,0,3,0,0
+Kirin Cup,2026,lineups,3,3,3,0,3,0,0
+Kirin Cup,2026,player_stats,3,3,3,0,3,0,0
+Kirin Cup,2026,statistics,3,3,3,0,3,0,2
+LaLiga,2026,events,59,59,58,1,59,0,0
+LaLiga,2026,lineups,59,59,59,0,59,0,0
+LaLiga,2026,player_stats,59,59,59,0,59,0,0
+LaLiga,2026,statistics,59,59,59,0,59,0,52
+LaLiga,LaLiga 26/27,events,1,1,0,1,1,0,0
+LaLiga,LaLiga 26/27,lineups,1,1,0,1,1,0,0
+LaLiga,LaLiga 26/27,player_stats,1,1,0,1,1,0,0
+LaLiga,LaLiga 26/27,statistics,1,1,0,1,1,0,1
+LaLiga 2,LaLiga 2 26/27,events,3,3,0,3,3,0,0
+LaLiga 2,LaLiga 2 26/27,lineups,3,3,0,3,3,0,0
+LaLiga 2,LaLiga 2 26/27,player_stats,3,3,0,3,3,0,0
+LaLiga 2,LaLiga 2 26/27,statistics,3,3,0,3,3,0,0
+League Cup,2026,events,54,54,54,0,54,0,0
+League Cup,2026,lineups,54,54,54,0,54,0,0
+League Cup,2026,player_stats,54,54,54,0,54,0,0
+League Cup,2026,statistics,54,54,54,0,54,0,0
+League One,2026,events,82,82,81,1,82,0,0
+League One,2026,lineups,82,82,82,0,82,0,0
+League One,2026,player_stats,82,82,76,6,82,0,0
+League One,2026,statistics,82,82,76,6,82,0,76
+League Two,2026,events,93,93,93,0,93,0,0
+League Two,2026,lineups,93,93,93,0,93,0,0
+League Two,2026,player_stats,93,93,82,11,93,0,0
+League Two,2026,statistics,93,93,82,11,93,0,0
+Liga 3,2026,events,40,40,40,0,40,0,0
+Liga 3,2026,lineups,40,40,24,16,40,0,0
+Liga 3,2026,player_stats,40,40,0,40,40,0,0
+Liga 3,2026,statistics,40,40,34,6,40,0,0
+Liga I,2026,events,65,65,65,0,65,0,0
+Liga I,2026,lineups,65,65,65,0,65,0,0
+Liga I,2026,player_stats,65,64,64,0,64,0,0
+Liga I,2026,statistics,65,65,65,0,65,0,0
+Liga MX,2026,events,72,72,72,0,72,0,0
+Liga MX,2026,lineups,72,72,71,1,72,0,0
+Liga MX,2026,player_stats,72,72,71,1,72,0,0
+Liga MX,2026,statistics,72,72,72,0,72,0,62
+Liga Profesional Argentina,2026,events,142,142,142,0,142,0,0
+Liga Profesional Argentina,2026,lineups,142,142,140,2,142,0,0
+Liga Profesional Argentina,2026,player_stats,142,142,139,3,142,0,0
+Liga Profesional Argentina,2026,statistics,142,142,141,1,142,0,132
+Ligue 1,2026,events,45,45,45,0,45,0,0
+Ligue 1,2026,lineups,45,45,32,13,45,0,0
+Ligue 1,2026,player_stats,45,44,25,19,44,0,0
+Ligue 1,2026,statistics,45,35,37,6,35,0,22
+Ligue 2,2026,events,42,42,42,0,42,0,0
+Ligue 2,2026,lineups,42,42,42,0,42,0,0
+Ligue 2,2026,player_stats,42,42,42,0,42,0,0
+Ligue 2,2026,statistics,42,42,42,0,42,0,0
+Major League Soccer,2026,events,177,177,177,0,177,0,0
+Major League Soccer,2026,lineups,177,177,175,2,177,0,0
+Major League Soccer,2026,player_stats,177,177,175,2,177,0,0
+Major League Soccer,2026,statistics,177,177,177,0,177,0,160
+NPFL,2027,events,67,67,42,25,67,0,0
+NPFL,2027,lineups,67,61,1,60,61,0,0
+NPFL,2027,player_stats,67,58,0,58,58,0,0
+NPFL,2027,statistics,67,40,30,18,40,0,0
+NWSL Women,2026,events,98,98,98,0,98,0,0
+NWSL Women,2026,lineups,98,98,98,0,98,0,0
+NWSL Women,2026,player_stats,98,98,88,10,98,0,0
+NWSL Women,2026,statistics,99,99,99,0,99,0,0
+National League,2026,events,143,143,143,0,143,0,0
+National League,2026,lineups,143,143,48,95,143,0,0
+National League,2026,player_stats,143,143,0,143,143,0,0
+National League,2026,statistics,143,142,71,71,142,0,141
+Premier League,2026,events,35,35,35,0,35,0,0
+Premier League,2026,lineups,35,35,35,0,35,0,0
+Premier League,2026,player_stats,35,35,35,0,35,0,0
+Premier League,2026,statistics,35,35,35,0,35,0,31
+Premier League - Summer Series,2025,events,3,3,3,0,3,0,0
+Premier League - Summer Series,2025,lineups,3,3,3,0,3,0,0
+Premier League - Summer Series,2025,player_stats,3,3,0,3,3,0,0
+Premier League - Summer Series,2025,statistics,3,3,2,1,3,0,0
+Premiership,2026,events,42,42,42,0,42,0,0
+Premiership,2026,lineups,42,42,42,0,42,0,0
+Premiership,2026,player_stats,42,42,42,0,42,0,0
+Premiership,2026,statistics,42,42,42,0,42,0,36
+Primeira Liga,2026,events,56,56,56,0,56,0,0
+Primeira Liga,2026,lineups,56,56,56,0,56,0,0
+Primeira Liga,2026,player_stats,56,56,56,0,56,0,0
+Primeira Liga,2026,statistics,56,56,56,0,56,0,52
+Primera A,2026,events,82,82,79,3,82,0,0
+Primera A,2026,lineups,82,82,78,4,82,0,0
+Primera A,2026,player_stats,82,82,77,5,82,0,0
+Primera A,2026,statistics,82,82,81,1,82,0,72
+Primera División Femenina,2026,events,37,37,37,0,37,0,0
+Primera División Femenina,2026,lineups,37,37,0,37,37,0,0
+Primera División Femenina,2026,player_stats,37,37,0,37,37,0,0
+Primera División Femenina,2026,statistics,37,37,32,5,37,0,35
+Pro League,2026,events,63,63,63,0,63,0,0
+Pro League,2026,lineups,63,63,62,1,63,0,0
+Pro League,2026,player_stats,63,63,61,2,63,0,0
+Pro League,2026,statistics,63,63,62,1,63,0,59
+Queensland NPL,2026,events,24,24,23,1,24,0,0
+Queensland NPL,2026,lineups,24,22,0,22,22,0,0
+Queensland NPL,2026,player_stats,24,0,0,0,0,0,0
+Queensland NPL,2026,statistics,24,22,10,13,22,0,20
+Segunda División,2026,events,63,63,63,0,63,0,0
+Segunda División,2026,lineups,63,63,62,1,63,0,0
+Segunda División,2026,player_stats,63,63,63,0,63,0,0
+Segunda División,2026,statistics,63,63,63,0,63,0,0
+Segunda Liga,2026,events,48,48,48,0,48,0,0
+Segunda Liga,2026,lineups,48,48,47,1,48,0,0
+Segunda Liga,2026,player_stats,48,48,0,48,48,0,0
+Segunda Liga,2026,statistics,48,48,45,3,48,0,0
+Serie A,2026,events,142,142,141,1,142,0,0
+Serie A,2026,lineups,142,142,141,1,142,0,0
+Serie A,2026,player_stats,142,142,139,3,142,0,0
+Serie A,2026,statistics,142,142,142,0,142,0,131
+Serie B,2026,events,183,183,183,0,183,0,0
+Serie B,2026,lineups,183,183,183,0,183,0,0
+Serie B,2026,player_stats,183,133,183,0,133,0,0
+Serie B,2026,statistics,183,183,183,0,183,0,172
+Super League,2023,player_stats,203,203,203,0,203,0,0
+Super League,2023,statistics,240,240,240,0,240,0,0
+Super League,2024,player_stats,240,240,240,0,240,0,0
+Super League,2024,statistics,240,240,240,0,240,0,0
+Super League,2025,player_stats,239,239,239,0,239,0,0
+Super League,2025,statistics,240,240,240,0,240,0,0
+Super League,2026,events,103,103,102,1,103,0,0
+Super League,2026,lineups,103,103,101,2,103,0,0
+Super League,2026,player_stats,251,251,249,2,251,0,0
+Super League,2026,statistics,251,251,250,1,251,0,43
+Super League 1,2026,events,16,16,15,1,16,0,0
+Super League 1,2026,lineups,16,16,15,1,16,0,0
+Super League 1,2026,player_stats,16,16,15,1,16,0,0
+Super League 1,2026,statistics,16,16,16,0,16,0,14
+Superliga,2026,events,36,36,36,0,36,0,0
+Superliga,2026,lineups,36,36,36,0,36,0,0
+Superliga,2026,player_stats,36,36,36,0,36,0,0
+Superliga,2026,statistics,36,36,36,0,36,0,33
+Süper Lig,2026,events,48,48,47,1,48,0,0
+Süper Lig,2026,lineups,48,48,46,2,48,0,0
+Süper Lig,2026,player_stats,48,48,46,2,48,0,0
+Süper Lig,2026,statistics,48,48,48,0,48,0,43
+Taça de Portugal,2026,events,61,61,30,31,61,0,0
+Taça de Portugal,2026,lineups,61,0,2,0,0,0,0
+Taça de Portugal,2026,player_stats,61,0,0,0,0,0,0
+Taça de Portugal,2026,statistics,61,1,29,0,1,0,0
+UEFA Champions League,2026,events,53,53,53,0,53,0,0
+UEFA Champions League,2026,lineups,53,53,53,0,53,0,0
+UEFA Champions League,2026,player_stats,53,53,30,23,53,0,0
+UEFA Champions League,2026,statistics,53,52,45,8,52,0,13
+UEFA Europa Conference League,2026,events,113,113,113,0,113,0,0
+UEFA Europa Conference League,2026,lineups,113,113,113,0,113,0,0
+UEFA Europa Conference League,2026,player_stats,113,113,52,61,113,0,0
+UEFA Europa Conference League,2026,statistics,113,109,110,3,109,0,1
+UEFA Europa League,2026,events,52,52,52,0,52,0,0
+UEFA Europa League,2026,lineups,52,52,52,0,52,0,0
+UEFA Europa League,2026,player_stats,52,52,11,41,52,0,0
+UEFA Europa League,2026,statistics,52,52,52,0,52,0,11
+UEFA Nations League,2026,events,104,104,104,0,104,0,0
+UEFA Nations League,2026,lineups,104,104,103,1,104,0,0
+UEFA Nations League,2026,player_stats,104,104,103,1,104,0,0
+UEFA Nations League,2026,statistics,104,104,104,0,104,0,98
+UEFA Super Cup,2026,events,1,1,1,0,1,0,0
+UEFA Super Cup,2026,lineups,1,1,1,0,1,0,0
+UEFA Super Cup,2026,player_stats,1,1,1,0,1,0,0
+UEFA Super Cup,2026,statistics,1,1,1,0,1,0,0
+USL Championship,2026,events,140,140,140,0,140,0,0
+USL Championship,2026,lineups,140,140,72,68,140,0,0
+USL Championship,2026,player_stats,140,140,0,140,140,0,0
+USL Championship,2026,statistics,140,140,130,10,140,0,0
+Veikkausliiga,2026,events,32,32,32,0,32,0,0
+Veikkausliiga,2026,lineups,32,32,32,0,32,0,0
+Veikkausliiga,2026,player_stats,32,32,12,20,32,0,0
+Veikkausliiga,2026,statistics,32,32,25,7,32,0,27
+World Cup,2026,events,1,1,1,0,1,0,0
+World Cup,2026,lineups,1,1,1,0,1,0,0
+World Cup,2026,player_stats,1,1,1,0,1,0,0
+World Cup,2026,statistics,1,1,1,0,1,0,1
