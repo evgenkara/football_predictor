@@ -1,5 +1,7 @@
 # Instructions for assistants and coding agents — Magicscore
 
+**Read [ROADMAP.md](ROADMAP.md) first for milestones, dependencies and acceptance gates.**
+
 **Read [MAGICSCORE_DEVELOPMENT.md](MAGICSCORE_DEVELOPMENT.md) completely before making changes.** It is the canonical project brief: product goals, LIVE and calendar responsibilities, architecture, data locations, quota policy, branches, testing and deployment.
 
 Operational rules:
