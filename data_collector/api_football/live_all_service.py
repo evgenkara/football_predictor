@@ -154,7 +154,14 @@ def run_live_all(*, links, now, options, final_statuses, log):
         limit = min(collector.BATCH_SIZE, max(1, options["max_fixtures"]))
         batch = [entry[3] for entry in target[:limit]]
         stats["targeted_pending"] = max(0, len(target) - len(batch))
-        if batch and collector.quota_available():
+        detail_budget = (
+            bool(matched_ids)
+            and _detail_budget_allows(client.quota, now)
+        )
+        # Share a contested second request: one cycle prioritizes missing
+        # fixtures, the next refreshes timelines for mapped LIVE matches.
+        fallback_turn = int(now.timestamp() // 180) % 2 == 0
+        if batch and collector.quota_available() and (fallback_turn or not detail_budget):
             data = collector._request(
                 "fixtures", {"ids": "-".join(batch)}, use_cache=False,
             )
@@ -189,7 +196,7 @@ def run_live_all(*, links, now, options, final_statuses, log):
                 len(batch), stats["targeted_saved"], stats["targeted_pending"]
             ))
         elif batch:
-            log("TARGETED: quota guard prevented fallback; pending=%d" % len(target))
+            log("TARGETED: deferred/limited fallback; pending=%d" % len(target))
 
         # The bulk /fixtures?live=all endpoint has no timeline. A bounded
         # /fixtures?ids=... request embeds events, lineups and statistics for
@@ -198,7 +205,7 @@ def run_live_all(*, links, now, options, final_statuses, log):
         if (
             matched_ids
             and client.request_count < options["max_requests"]
-            and _detail_budget_allows(client.quota, now)
+            and detail_budget
             and collector.quota_available()
         ):
             active_live = set(
