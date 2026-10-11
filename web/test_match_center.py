@@ -352,6 +352,7 @@ class MatchCenterExperienceTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.context["prediction"])
+        self.assertIsNone(response.context["official_pick"])
         self.assertContains(response, "Прогноз пока недоступен")
         self.assertNotContains(response, 'mc2-reference-choice-probability')
 

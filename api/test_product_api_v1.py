@@ -510,6 +510,7 @@ class ProductApiV1Tests(TestCase):
         )
         self.assertEqual(before.status_code, 200)
         self.assertIsNotNone(before.json()["prediction"])
+        self.assertIsNotNone(before.json()["official_pick"])
 
         self.match.start_timestamp += timedelta(minutes=30)
         self.match.save(update_fields=["start_timestamp"])
@@ -519,6 +520,11 @@ class ProductApiV1Tests(TestCase):
         )
         self.assertEqual(detail.status_code, 200)
         self.assertIsNone(detail.json()["prediction"])
+        self.assertIsNone(detail.json()["official_pick"])
+
+        picks = self.client.get(reverse("api_v1:picks"))
+        self.assertEqual(picks.status_code, 200)
+        self.assertEqual(picks.json()["count"], 0)
 
         homepage = self.client.get(reverse("api_v1:home"))
         league_matches = [
@@ -528,6 +534,26 @@ class ProductApiV1Tests(TestCase):
         ]
         target = next(item for item in league_matches if item["id"] == self.match.pk)
         self.assertIsNone(target["prediction"])
+
+    def test_mismatched_odds_kickoff_cannot_publish_pick(self):
+        pick = self.make_official_pick(
+            selection_version=OfficialPick.SELECTION_VERSION_V2,
+            selected_at=self.match.start_timestamp - timedelta(hours=3),
+        )
+
+        pick.odds_snapshot.kickoff += timedelta(minutes=30)
+        pick.odds_snapshot.save(update_fields=["kickoff"])
+
+        detail = self.client.get(
+            reverse("api_v1:match-detail", args=(self.match.pk,))
+        )
+        self.assertEqual(detail.status_code, 200)
+        self.assertIsNotNone(detail.json()["prediction"])
+        self.assertIsNone(detail.json()["official_pick"])
+
+        picks = self.client.get(reverse("api_v1:picks"))
+        self.assertEqual(picks.status_code, 200)
+        self.assertEqual(picks.json()["count"], 0)
 
     def test_endpoints_are_get_only(self):
         urls = (

@@ -35,7 +35,15 @@ def product_prediction_queryset():
 def product_official_pick_queryset():
     return (
         OfficialPick.objects
-        .filter(selection_version__in=OFFICIAL_PICK_VERSIONS)
+        .filter(
+            selection_version__in=OFFICIAL_PICK_VERSIONS,
+            # A postponed match invalidates the frozen prediction AND odds.
+            # Do not expose historical selections as current product picks.
+            prediction_snapshot__match_id=F("match_id"),
+            prediction_snapshot__kickoff=F("match__start_timestamp"),
+            odds_snapshot__match_id=F("match_id"),
+            odds_snapshot__kickoff=F("match__start_timestamp"),
+        )
         .select_related("prediction_snapshot", "odds_snapshot")
         .order_by("-selected_at", "-pk")
     )
