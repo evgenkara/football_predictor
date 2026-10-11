@@ -1,0 +1,29 @@
+[Unit]
+Description=Magicscore BSD RAW-only targeted enrichment batch
+Wants=network-online.target
+After=network-online.target magicscore-provider-staging-v1.service
+
+[Service]
+Type=oneshot
+User=karabass
+Group=karabass
+WorkingDirectory=/data/staging/magicscore-bsd-enrichment-v1
+EnvironmentFile=/data/projects/football_predictor/.env
+ExecStart=/data/projects/football_predictor/.venv/bin/python scripts/provider_research/bsd_targeted_enrichment.py --output-root /data/staging/magicscore_bsd_targeted_enrichment_v1/runs/20261011 --manifest /data/staging/magicscore_bsd_targeted_enrichment_v1/runs/20261011/candidate_manifest.json --shared-state-root /data/staging/magicscore_provider_autonomous_v1 --quota-confirmation /data/staging/magicscore_bsd_targeted_enrichment_v1/state/quota_confirmation.json --refresh-quota-from-shared-ledger --env-file /data/projects/football_predictor/.env --execute --http-approved --max-requests 25
+TimeoutStartSec=660
+MemoryMax=512M
+CPUQuota=50%
+TasksMax=32
+UMask=0077
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+ReadOnlyPaths=/data/projects/football_predictor /data/staging/magicscore-bsd-enrichment-v1
+ReadWritePaths=/data/staging/magicscore_bsd_targeted_enrichment_v1 /data/staging/magicscore_provider_autonomous_v1

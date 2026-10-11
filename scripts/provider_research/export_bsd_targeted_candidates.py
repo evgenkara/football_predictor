@@ -96,6 +96,20 @@ WITH base AS (
     ON players.match_id = l.match_id
    AND players.provider = 'api_football' AND players.data_type = 'players'
   WHERE l.is_safe
+    AND NOT EXISTS (
+      SELECT 1
+      FROM provider_data_providermatchlink ambiguous
+      WHERE ambiguous.provider_id = l.provider_id
+        AND ambiguous.external_match_id = l.external_match_id
+        AND ambiguous.id <> l.id
+    )
+    AND NOT EXISTS (
+      SELECT 1
+      FROM provider_data_providermatchlink duplicate_match
+      WHERE duplicate_match.provider_id = l.provider_id
+        AND duplicate_match.match_id = l.match_id
+        AND duplicate_match.id <> l.id
+    )
     AND l.source_home_score IS NOT NULL
     AND l.source_away_score IS NOT NULL
     AND m.start_timestamp <= %(settled_before)s
@@ -382,8 +396,8 @@ def main() -> int:
     parser.add_argument("--raw-output-root", type=Path)
     parser.add_argument("--as-of")
     args = parser.parse_args()
-    if not 1 <= args.limit <= args.scan_limit <= 1000:
-        raise SystemExit("require 1 <= limit <= scan-limit <= 1000")
+    if not 1 <= args.limit <= args.scan_limit <= 10000:
+        raise SystemExit("require 1 <= limit <= scan-limit <= 10000")
     if args.raw_output_root and args.scan_limit != args.limit:
         raise SystemExit(
             "--raw-output-root requires --scan-limit equal to --limit"

@@ -1,0 +1,12 @@
+[Unit]
+Description=Frequent bounded BSD RAW-only targeted enrichment batches
+
+[Timer]
+OnBootSec=2m
+OnUnitActiveSec=2m
+RandomizedDelaySec=20s
+Persistent=false
+Unit=magicscore-bsd-targeted-enrichment-v1.service
+
+[Install]
+WantedBy=timers.target

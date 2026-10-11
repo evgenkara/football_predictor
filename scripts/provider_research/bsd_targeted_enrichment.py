@@ -13,6 +13,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -36,6 +37,8 @@ SAFE_HEADERS = {
     "retry-after", "ratelimit", "ratelimit-policy", "x-ratelimit-limit",
     "x-ratelimit-remaining", "x-ratelimit-reset",
 }
+RATE_LIMIT_RE = re.compile(r'r=(\d+);t=(\d+)')
+RATE_POLICY_RE = re.compile(r'q=(\d+);w=(\d+)')
 
 
 class SafetyError(RuntimeError):
@@ -89,6 +92,20 @@ def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def load_env(path: Path) -> dict[str, str]:
+    values = {}
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        value = value.strip()
+        if len(value) > 1 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        values[key.removeprefix("export ").strip()] = value
+    return values
+
+
 def read_ledger(path: Path) -> list[dict[str, Any]]:
     if not path.is_file():
         return []
@@ -113,6 +130,76 @@ def sanitized_headers(headers: Any) -> dict[str, str]:
         for key, value in (headers.items() if headers else [])
         if str(key).lower() in SAFE_HEADERS
     }
+
+
+def provider_quota(headers: dict[str, str]) -> dict[str, Any]:
+    rate = RATE_LIMIT_RE.search(headers.get("ratelimit", ""))
+    policy = RATE_POLICY_RE.search(headers.get("ratelimit-policy", ""))
+    if not rate or not policy:
+        return {"confirmed": False}
+    reported_remaining = int(rate.group(1))
+    return {
+        "confirmed": True,
+        "account_limit": int(policy.group(1)),
+        "window_seconds": int(policy.group(2)),
+        "reported_remaining": reported_remaining,
+        # Observed provider behavior reports the pre-request balance.
+        "conservative_remaining_after_request": max(0, reported_remaining - 1),
+        "reset_seconds": int(rate.group(2)),
+    }
+
+
+def refresh_quota_confirmation(
+    shared_root: Path, confirmation_path: Path, *, now: datetime,
+    protective_reserve: int = 100,
+) -> dict[str, Any]:
+    """Derive today's gate only from a successful provider-authored header."""
+    ledger = shared_root.resolve() / "audit" / "request_ledger.ndjson"
+    observations = []
+    for row in read_ledger(ledger):
+        if row.get("provider") != "bsd_football":
+            continue
+        try:
+            observed_at = parse_time(row["attempted_at"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if observed_at.date() != now.date():
+            continue
+        status = row.get("http_status")
+        if not isinstance(status, int) or not 200 <= status < 300:
+            continue
+        quota = provider_quota(sanitized_headers(row.get("response_headers")))
+        if quota.get("confirmed"):
+            observations.append((observed_at, row, quota))
+    if not observations:
+        raise SafetyError("current_provider_quota_observation_unavailable")
+    observed_at, row, quota = max(observations, key=lambda item: item[0])
+    expires_at = observed_at + timedelta(seconds=quota["reset_seconds"])
+    if expires_at <= now:
+        raise SafetyError("current_provider_quota_observation_expired")
+    confirmation = {
+        "provider": "bsd_football", "utc_date": now.date().isoformat(),
+        "account_limit": quota["account_limit"],
+        "confirmed_remaining": quota["conservative_remaining_after_request"],
+        "observed_at": iso(observed_at), "expires_at": iso(expires_at),
+        "reset_at": iso(expires_at),
+        "protective_reserve": protective_reserve,
+        "cross_process_ledger": str(ledger),
+        "coordinated_producers": [
+            "autonomous_provider_staging_v1", COLLECTOR_VERSION,
+        ],
+        "evidence": {
+            "request_fingerprint": row.get("request_fingerprint"),
+            "ratelimit": sanitized_headers(row.get("response_headers")).get(
+                "ratelimit"
+            ),
+            "ratelimit_policy": sanitized_headers(
+                row.get("response_headers")
+            ).get("ratelimit-policy"),
+        },
+    }
+    atomic_json(confirmation_path, confirmation)
+    return confirmation
 
 
 def contains_secret(value: Any, secrets: list[str]) -> bool:
@@ -240,6 +327,21 @@ def _actual_number(value: Any) -> bool:
     return False
 
 
+def _strict_actual_xg(payload: Any, home: dict[str, Any], away: dict[str, Any]) -> bool:
+    """Require BSD's explicit non-estimated marker and a numeric pair."""
+    if not isinstance(payload, dict) or payload.get("xg_estimated") is not False:
+        return False
+    expected = home.get("expected_goals"), away.get("expected_goals")
+    if all(_actual_number(value) for value in expected):
+        return True
+    structured = home.get("xg"), away.get("xg")
+    if not all(isinstance(value, dict) for value in structured):
+        return False
+    if any(value.get("estimated") not in (False, None) for value in structured):
+        return False
+    return all(_actual_number(value.get("actual")) for value in structured)
+
+
 def evaluate_payload(
     capability: str, payload: Any, http_status: int | None = 200
 ) -> dict[str, Any]:
@@ -264,11 +366,7 @@ def evaluate_payload(
         useful = _concrete(stats) or any(_concrete(item) for item in extras)
         home = stats.get("home", {}) if isinstance(stats, dict) else {}
         away = stats.get("away", {}) if isinstance(stats, dict) else {}
-        xg_keys = ("xg", "expected_goals")
-        xg = (
-            any(_actual_number(home.get(key)) for key in xg_keys)
-            and any(_actual_number(away.get(key)) for key in xg_keys)
-        )
+        xg = _strict_actual_xg(payload, home, away)
         pairs = sum(
             home.get(key) is not None and away.get(key) is not None
             for key in set(home) | set(away)
@@ -397,6 +495,9 @@ def build_plan(
                         else f"fill_{capability}"
                     ),
                 })
+    # Recent settled matches are more likely to retain useful detail payloads.
+    # The stable insertion order keeps capability priority within each match.
+    queued.sort(key=lambda row: row["source_event_time"], reverse=True)
     return {"offline_reuse": reused, "http_queue": queued}
 
 
@@ -423,7 +524,6 @@ class SharedQuotaGuard:
         if (
             confirmation.get("provider") != "bsd_football"
             or confirmation.get("utc_date") != today
-            or confirmation.get("staging_daily_allowance") != 4
         ):
             raise SafetyError("quota_confirmation_scope_mismatch")
         if confirmation.get("cross_process_ledger") != str(
@@ -432,7 +532,10 @@ class SharedQuotaGuard:
             raise SafetyError("quota_confirmation_ledger_mismatch")
         if int(confirmation.get("account_limit") or 0) <= 0:
             raise SafetyError("total_account_quota_unknown")
-        if int(confirmation.get("confirmed_remaining") or 0) < 1:
+        confirmed_remaining = int(
+            confirmation.get("confirmed_remaining") or 0
+        )
+        if confirmed_remaining < 1:
             raise SafetyError("account_quota_exhausted")
         if parse_time(
             confirmation.get("expires_at", "1970-01-01T00:00:00Z")
@@ -442,16 +545,25 @@ class SharedQuotaGuard:
             "autonomous_provider_staging_v1", COLLECTOR_VERSION,
         }:
             raise SafetyError("cross_process_producers_unconfirmed")
-        attempts = sum(
-            row.get("provider") == "bsd_football"
-            and str(row.get("attempted_at", "")).startswith(today)
-            for row in read_ledger(self.shared_ledger)
-        )
-        if attempts >= 4:
-            raise SafetyError("shared_staging_daily_allowance_exhausted")
+        observed_at = parse_time(confirmation["observed_at"])
+        reserve = int(confirmation.get("protective_reserve") or 0)
+        if reserve < 1 or reserve >= confirmed_remaining:
+            raise SafetyError("invalid_protective_reserve")
+        records = read_ledger(self.shared_ledger)
+        attempts = {
+            row.get("request_fingerprint")
+            for row in records
+            if row.get("provider") == "bsd_football"
+            and not row.get("quota_observation_only")
+            and row.get("request_fingerprint")
+            and parse_time(row["attempted_at"]) > observed_at
+        }
+        available = confirmed_remaining - len(attempts) - reserve
+        if available < 1:
+            raise SafetyError("shared_account_budget_exhausted")
         return {
-            "confirmation": confirmation, "attempts": attempts,
-            "remaining_staging": 4 - attempts,
+            "confirmation": confirmation, "attempts": len(attempts),
+            "remaining_authorized": available,
         }
 
     def reserve(
@@ -481,7 +593,9 @@ class SharedQuotaGuard:
                 "account_quota_remaining_before": (
                     state["confirmation"]["confirmed_remaining"]
                 ),
-                "shared_staging_remaining_before": state["remaining_staging"],
+                "shared_account_remaining_before": (
+                    state["remaining_authorized"]
+                ),
             }
             append_json(self.shared_ledger, reservation)
             return handle, reservation
@@ -557,6 +671,7 @@ def execute_one(
             except (UnicodeDecodeError, json.JSONDecodeError):
                 decode_error = "invalid_json"
         evaluation = evaluate_payload(task["capability"], payload, status)
+        quota = provider_quota(headers)
         record = {
             **task, "collector_version": COLLECTOR_VERSION,
             "requested_at": iso(requested_at), "received_at": iso(received_at),
@@ -568,6 +683,7 @@ def execute_one(
             "payload_size_bytes": len(raw), "content_sha256": digest,
             "raw_path": str(raw_rel), "normalization": evaluation,
             "quota_reservation": reservation,
+            "provider_quota": quota,
         }
         if contains_secret(record, [api_key]):
             raise SafetyError("credential_leak_detected")
@@ -667,6 +783,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--http-approved", action="store_true")
     parser.add_argument("--http-timeout", type=float, default=30.0)
+    parser.add_argument("--max-requests", type=int, default=1)
+    parser.add_argument("--env-file", type=Path)
+    parser.add_argument("--refresh-quota-from-shared-ledger", action="store_true")
     parser.add_argument("--now", help=argparse.SUPPRESS)
     return parser.parse_args(argv)
 
@@ -691,6 +810,12 @@ def main(argv: list[str] | None = None) -> int:
     verify_manifest(manifest, now=now)
     plan = build_plan(manifest, recovery_completed(output))
     atomic_json(output / "planning" / "request_plan.json", plan)
+    if args.refresh_quota_from_shared_ledger:
+        if args.quota_confirmation is None:
+            raise SafetyError("quota_confirmation_path_required")
+        refresh_quota_confirmation(
+            args.shared_state_root, args.quota_confirmation, now=now,
+        )
     if args.quota_confirmation is None:
         quota = {
             "status": "BLOCKED",
@@ -704,7 +829,7 @@ def main(argv: list[str] | None = None) -> int:
             quota = {
                 "status": "READY",
                 "shared_attempts_today": state["attempts"],
-                "shared_staging_remaining": state["remaining_staging"],
+                "shared_account_remaining": state["remaining_authorized"],
                 "account_remaining_confirmed": (
                     state["confirmation"]["confirmed_remaining"]
                 ),
@@ -724,22 +849,54 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"status": "COMPLETE", "requests": 0}))
         return 0
     api_key = os.environ.get("BSD_API_KEY", "").strip()
+    if not api_key and args.env_file:
+        api_key = load_env(args.env_file).get("BSD_API_KEY", "").strip()
     if not api_key:
         raise SafetyError("BSD_API_KEY_missing")
-    record = execute_one(
-        plan["http_queue"][0], output=output, api_key=api_key,
-        guard=SharedQuotaGuard(
-            args.shared_state_root, args.quota_confirmation, now=now
-        ),
-        now=now, timeout=args.http_timeout,
-    )
-    atomic_json(output / "state" / "checkpoint.json", {
-        "updated_at": iso(utc_now()),
-        "last_request_id": record["request_id"],
-        "completed_request_ids": sorted(recovery_completed(output)),
-    })
+    if args.max_requests < 1:
+        raise SafetyError("max_requests_must_be_positive")
+    process_lock_path = output / "state" / ".collector.lock"
+    process_lock_path.parent.mkdir(parents=True, exist_ok=True)
+    records = []
+    with process_lock_path.open("a+", encoding="utf-8") as process_lock:
+        try:
+            fcntl.flock(process_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise SafetyError("targeted_collector_already_running") from exc
+        for task in plan["http_queue"][:args.max_requests]:
+            record = execute_one(
+                task, output=output, api_key=api_key,
+                guard=SharedQuotaGuard(
+                    args.shared_state_root, args.quota_confirmation, now=now
+                ),
+                now=now, timeout=args.http_timeout,
+            )
+            records.append(record)
+            atomic_json(output / "state" / "checkpoint.json", {
+                "updated_at": iso(utc_now()),
+                "last_request_id": record["request_id"],
+                "completed_request_ids": sorted(recovery_completed(output)),
+                "last_provider_quota": record["provider_quota"],
+                "halted_reason": (
+                    "rate_limited" if record["http_status"] == 429
+                    else "quota_remaining_unknown"
+                    if not record["provider_quota"].get("confirmed") else ""
+                ),
+            })
+            if record["http_status"] == 429:
+                break
+            if not record["provider_quota"].get("confirmed"):
+                break
     print(json.dumps({
-        "status": "EXECUTED", "requests": 1, "record": record,
+        "status": "EXECUTED", "requests": len(records),
+        "successful_raw": sum(
+            row["http_status"] == 200 and row["payload_size_bytes"] > 0
+            for row in records
+        ),
+        "last_provider_quota": (
+            records[-1]["provider_quota"] if records else None
+        ),
+        "errors": [row["error"] for row in records if row["error"]],
     }, sort_keys=True))
     return 0
 

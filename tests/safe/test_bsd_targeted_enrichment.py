@@ -13,6 +13,8 @@ from scripts.provider_research.bsd_targeted_enrichment import (
     evaluate_payload,
     execute_one,
     freeze_manifest,
+    provider_quota,
+    refresh_quota_confirmation,
     recovery_completed,
     request_id,
     sha256,
@@ -111,8 +113,9 @@ class CandidateSafetyTests(unittest.TestCase):
 class PayloadTests(unittest.TestCase):
     def test_xg_requires_actual_values_from_both_sides(self):
         actual = evaluate_payload("statistics", {
+            "xg_estimated": False,
             "stats": {
-                "home": {"xg": 0.0, "total_shots": 1},
+                "home": {"expected_goals": 0.0, "total_shots": 1},
                 "away": {"expected_goals": 1.2, "total_shots": 3},
             }
         })
@@ -128,6 +131,23 @@ class PayloadTests(unittest.TestCase):
         self.assertTrue(
             capability_would_increment(candidate(), "statistics", actual)
         )
+
+    def test_numeric_xg_without_explicit_actual_marker_is_rejected(self):
+        unresolved = evaluate_payload("statistics", {
+            "stats": {
+                "home": {"expected_goals": 0.7},
+                "away": {"expected_goals": 1.1},
+            },
+        })
+        estimated = evaluate_payload("statistics", {
+            "xg_estimated": True,
+            "stats": {
+                "home": {"expected_goals": 0.7},
+                "away": {"expected_goals": 1.1},
+            },
+        })
+        self.assertFalse(unresolved["xg_present"])
+        self.assertFalse(estimated["xg_present"])
 
     def test_explicit_capability_quality_and_errors(self):
         lineup = evaluate_payload("lineups", {
@@ -170,6 +190,8 @@ class QuotaAndRecoveryTests(unittest.TestCase):
             "staging_daily_allowance": 4,
             "account_limit": 7500,
             "confirmed_remaining": 100,
+            "observed_at": "2026-10-11T07:00:00Z",
+            "protective_reserve": 10,
             "expires_at": "2026-10-12T00:00:00Z",
             "cross_process_ledger": str(
                 self.root / "audit" / "request_ledger.ndjson"
@@ -191,19 +213,49 @@ class QuotaAndRecoveryTests(unittest.TestCase):
             "",
         )
 
-    def test_shared_daily_limit_counts_running_collector(self):
+    def test_shared_account_budget_counts_both_collectors(self):
         self.write_confirmation()
         ledger = self.root / "audit" / "request_ledger.ndjson"
         ledger.write_text("".join(
             json.dumps({
                 "provider": "bsd_football",
-                "attempted_at": f"2026-10-11T0{hour}:00:00Z",
+                "attempted_at": f"2026-10-11T{hour:02d}:00:00Z",
+                "request_fingerprint": f"request-{hour}",
             }) + "\n"
-            for hour in range(4)
+            for hour in range(8, 12)
         ), encoding="utf-8")
         guard = SharedQuotaGuard(self.root, self.confirmation, now=NOW)
-        with self.assertRaisesRegex(SafetyError, "daily_allowance_exhausted"):
-            guard.inspect()
+        self.assertEqual(guard.inspect()["remaining_authorized"], 86)
+
+    def test_provider_quota_headers_are_parsed_conservatively(self):
+        quota = provider_quota({
+            "ratelimit": '"football";r=7499;t=61136',
+            "ratelimit-policy": '"football";q=7500;w=86400',
+        })
+        self.assertTrue(quota["confirmed"])
+        self.assertEqual(quota["conservative_remaining_after_request"], 7498)
+        self.assertFalse(provider_quota({})["confirmed"])
+
+    def test_quota_confirmation_refresh_requires_current_provider_evidence(self):
+        ledger = self.root / "audit" / "request_ledger.ndjson"
+        ledger.write_text(json.dumps({
+            "provider": "bsd_football",
+            "attempted_at": "2026-10-11T11:00:00Z",
+            "request_fingerprint": "fixture-observation",
+            "http_status": 200,
+            "response_headers": {
+                "ratelimit": '"football";r=7499;t=46800',
+                "ratelimit-policy": '"football";q=7500;w=86400',
+            },
+        }) + "\n", encoding="utf-8")
+        value = refresh_quota_confirmation(
+            self.root, self.confirmation, now=NOW,
+        )
+        self.assertEqual(value["confirmed_remaining"], 7498)
+        self.assertEqual(value["protective_reserve"], 100)
+        ledger.write_text("", encoding="utf-8")
+        with self.assertRaisesRegex(SafetyError, "observation_unavailable"):
+            refresh_quota_confirmation(self.root, self.confirmation, now=NOW)
 
     def test_checkpoint_recovery_from_metadata(self):
         output = self.root / "independent"
