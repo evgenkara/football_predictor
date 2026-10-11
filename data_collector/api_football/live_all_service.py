@@ -241,7 +241,7 @@ def run_live_all(*, links, now, options, final_statuses, log):
             matched_ids
             and client.request_count < options["max_requests"]
             and detail_budget
-            and _live_statistics_due(links, now) is None
+            and (int(now.timestamp() // 180) % 3 == 0 or _live_statistics_due(links, now) is None)
             and collector.quota_available()
         ):
             active_live = set(
@@ -278,6 +278,7 @@ def run_live_all(*, links, now, options, final_statuses, log):
         if (
             client.request_count < options["max_requests"]
             and detail_budget
+            and int(now.timestamp() // 180) % 3 != 0
             and collector.quota_available()
         ):
             target_stats = _live_statistics_due(links, now)
