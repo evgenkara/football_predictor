@@ -113,32 +113,35 @@ class OfficialPickV2EvaluationTests(
                 now=now,
             )
 
-    def test_0699_is_rejected(self):
+    def test_0649_is_rejected(self):
         now = timezone.now()
+        snapshot = self.make_snapshot(0.649, now=now)
+        odds = self.make_odds(now - timedelta(minutes=5))
 
-        snapshot = self.make_snapshot(
-            0.699,
-            now=now,
-        )
+        result = self.evaluate(snapshot, odds, now=now)
 
-        odds = self.make_odds(
-            now - timedelta(minutes=5)
-        )
+        self.assertFalse(result["eligible"])
+        self.assertEqual(result["reason"], "confidence_below_min")
 
-        result = self.evaluate(
-            snapshot,
-            odds,
-            now=now,
-        )
+    def test_0650_is_solid_signal(self):
+        now = timezone.now()
+        snapshot = self.make_snapshot(0.650, now=now)
+        odds = self.make_odds(now - timedelta(minutes=5))
 
-        self.assertFalse(
-            result["eligible"]
-        )
+        result = self.evaluate(snapshot, odds, now=now)
 
-        self.assertEqual(
-            result["reason"],
-            "confidence_below_min",
-        )
+        self.assertTrue(result["eligible"])
+        self.assertEqual(result["signal_tier"], service.SIGNAL_SOLID)
+
+    def test_0699_remains_solid_signal(self):
+        now = timezone.now()
+        snapshot = self.make_snapshot(0.699, now=now)
+        odds = self.make_odds(now - timedelta(minutes=5))
+
+        result = self.evaluate(snapshot, odds, now=now)
+
+        self.assertTrue(result["eligible"])
+        self.assertEqual(result["signal_tier"], service.SIGNAL_SOLID)
 
     def test_0700_is_strong_signal(self):
         now = timezone.now()
