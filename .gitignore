@@ -65,3 +65,5 @@ cache/beton_altenar/
 provider_raw/
 cache/provider_data/
 artifacts/provider_raw/
+artifacts/bsd_targeted_enrichment_v1/raw/
+artifacts/bsd_targeted_enrichment_v1/audit/
