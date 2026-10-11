@@ -110,7 +110,8 @@ class Product2HomeContractTests(TestCase):
 
         card = self._match_card(self._home())
         self.assertIn('data-has-prediction="true"', card)
-        self.assertIn('data-has-odds="false"', card)
+        self.assertNotIn('data-has-odds=', card)
+        self.assertIn("Вероятности Magicscore", card)
         self.assertIn("p2-probabilities", card)
         self.assertNotIn("p2-odds", card)
         self.assertNotIn("MAGICSCORE PICK", card)
