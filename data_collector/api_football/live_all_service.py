@@ -38,6 +38,29 @@ def _detail_budget_allows(quota, now):
         return limit - consumed > reserved
 
 
+def _live_statistics_due(links, now, *, interval_minutes=45):
+    """One fair, age-ranked statistics candidate among ALL mapped live fixtures."""
+    live = [link for link in links if (link.match.status or "").lower() == "live"]
+    if not live:
+        return None
+    latest = dict(
+        RawMatchData.objects.filter(
+            provider="api_football",
+            data_type=RawMatchData.DataType.STATISTICS,
+            match_id__in=[link.match_id for link in live],
+        ).values_list("match_id", "fetched_at")
+    )
+    due = []
+    for link in live:
+        timestamp = latest.get(link.match_id)
+        if timestamp is not None and (now - timestamp).total_seconds() < interval_minutes * 60:
+            continue
+        age = (now - timestamp).total_seconds() if timestamp else float("inf")
+        due.append((-age, link.match_id, link))
+    due.sort(key=lambda t: (t[0], t[1]))
+    return due[0][2] if due else None
+
+
 def run_live_all(*, links, now, options, final_statuses, log):
     """Commit-mode bounded bulk sync; existing --match-ids still use legacy path."""
     collector = GlobalApiFootballCollector(
@@ -206,6 +229,7 @@ def run_live_all(*, links, now, options, final_statuses, log):
             matched_ids
             and client.request_count < options["max_requests"]
             and detail_budget
+            and _live_statistics_due(links, now) is None
             and collector.quota_available()
         ):
             active_live = set(
@@ -234,6 +258,44 @@ def run_live_all(*, links, now, options, final_statuses, log):
                 log("LIVE DETAIL: matches=%d saved=%d requests=%d" % (
                     len(detailed), stats["detail_saved"], client.request_count
                 ))
+
+        # Dedicated statistics endpoint is required: /fixtures?live=all
+        # does NOT return its team-statistics payload. Prioritize missing
+        # and stale fixtures across every supported league, one per cycle.
+        # No extra HTTP unless spare request budget remains after heartbeat.
+        if (
+            client.request_count < options["max_requests"]
+            and detail_budget
+            and collector.quota_available()
+        ):
+            target_stats = _live_statistics_due(links, now)
+            if target_stats is not None:
+                external = str(target_stats.external_id)
+                packet = collector._request(
+                    "fixtures/statistics", {"fixture": external}, use_cache=False
+                )
+                response = packet.get("response") if isinstance(packet, dict) else None
+                if isinstance(response, list) and len(response) == 2 and not packet.get("errors"):
+                    present = [
+                        row for row in response
+                        if isinstance(row, dict)
+                        and isinstance(row.get("statistics"), list)
+                        and any(
+                            isinstance(x, dict) and x.get("value") is not None
+                            for x in row["statistics"]
+                        )
+                    ]
+                    if len(present) == 2:
+                        collector._store_raw(
+                            target_stats.match,
+                            RawMatchData.DataType.STATISTICS,
+                            packet,
+                        )
+                        log("LIVE STATS: match=%s saved=2 teams" % target_stats.match_id)
+                    else:
+                        log("LIVE STATS: match=%s no usable statistics" % target_stats.match_id)
+                else:
+                    log("LIVE STATS: match=%s provider returned no valid data" % target_stats.match_id)
 
         if stats["missing_live"]:
             log("LIVE ALL: missing_from_bulk=%d (targeted when quota/due permit)" % stats["missing_live"])
