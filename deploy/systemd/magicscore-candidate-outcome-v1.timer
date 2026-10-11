@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Magicscore Candidate Outcome v1 hourly
+
+[Timer]
+OnCalendar=*-*-* *:25:00
+AccuracySec=1min
+Persistent=true
+Unit=magicscore-candidate-outcome-v1.service
+
+[Install]
+WantedBy=timers.target
