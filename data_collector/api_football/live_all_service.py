@@ -1,5 +1,6 @@
 """Bulk live heartbeat + targeted reconciliation using the existing API-Football collector."""
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as utc_timezone
+from math import ceil
 
 from django.db.models import Max
 
@@ -8,6 +9,33 @@ from data_collector.api_football.global_collector import (
     GlobalApiFootballCollector, HistoricalBackfillPaused,
 )
 from data_collector.api_football.quota import QuotaPaused
+
+
+
+def _live_detail_batch(ids, now, batch_size=20):
+    """Rotate fairly over every mapped live fixture, not selected leagues."""
+    ordered = sorted(set(str(value) for value in ids), key=lambda x: int(x))
+    if not ordered:
+        return []
+    group_count = ceil(len(ordered) / batch_size)
+    slot = int(now.timestamp() // 180) % group_count
+    return ordered[slot * batch_size:(slot + 1) * batch_size]
+
+
+def _detail_budget_allows(quota, now):
+    """Protect one possible LIVE heartbeat per remaining 3-minute slot."""
+    if quota is None:
+        return False
+    utc_now = now.astimezone(utc_timezone.utc)
+    next_day = (utc_now + timedelta(days=1)).date()
+    midnight = datetime.combine(next_day, datetime.min.time(), tzinfo=utc_timezone.utc)
+    reserved = ceil((midnight - utc_now).total_seconds() / 180) + 10
+    with quota.state() as state:
+        if state.get("quota_header_hold"):
+            return False
+        limit = quota.limits[quota.consumer]
+        consumed = state["used"].get(quota.consumer, 0)
+        return limit - consumed > reserved
 
 
 def run_live_all(*, links, now, options, final_statuses, log):
@@ -20,7 +48,7 @@ def run_live_all(*, links, now, options, final_statuses, log):
         logger=log,
     )
     client = collector.client
-    stats = dict(bulk_saved=0, targeted_saved=0, bulk_rows=0, missing_live=0,
+    stats = dict(bulk_saved=0, targeted_saved=0, detail_saved=0, bulk_rows=0, missing_live=0,
                  targeted_pending=0, requests=0)
     try:
         if client.quota is None or client.quota.consumer != "match_center":
@@ -162,6 +190,44 @@ def run_live_all(*, links, now, options, final_statuses, log):
             ))
         elif batch:
             log("TARGETED: quota guard prevented fallback; pending=%d" % len(target))
+
+        # The bulk /fixtures?live=all endpoint has no timeline. A bounded
+        # /fixtures?ids=... request embeds events, lineups and statistics for
+        # up to 20 matches. Use only spare requests after status reconciliation.
+        # Rotate by 3-minute slot so matches without events are not starved.
+        if (
+            matched_ids
+            and client.request_count < options["max_requests"]
+            and _detail_budget_allows(client.quota, now)
+            and collector.quota_available()
+        ):
+            active_live = set(
+                Match.objects.filter(
+                    pk__in=[by_external[eid].match_id for eid in matched_ids],
+                    status__iexact="live",
+                ).values_list("pk", flat=True)
+            )
+            available = [
+                eid for eid in matched_ids
+                if by_external[eid].match_id in active_live
+            ]
+            detailed = _live_detail_batch(available, now, collector.BATCH_SIZE)
+            if detailed:
+                response = collector._request(
+                    "fixtures", {"ids": "-".join(detailed)}, use_cache=False
+                )
+                if not isinstance(response, dict) or not isinstance(response.get("response"), list):
+                    raise RuntimeError("LIVE DETAIL: malformed API response")
+                if response.get("errors"):
+                    raise RuntimeError("LIVE DETAIL: API errors: " + repr(response["errors"]))
+                stats["detail_saved"] = collector._store_detail_batch(
+                    requested_ids=detailed,
+                    data=response,
+                )
+                log("LIVE DETAIL: matches=%d saved=%d requests=%d" % (
+                    len(detailed), stats["detail_saved"], client.request_count
+                ))
+
         if stats["missing_live"]:
             log("LIVE ALL: missing_from_bulk=%d (targeted when quota/due permit)" % stats["missing_live"])
         if stats["targeted_pending"]:
@@ -171,8 +237,8 @@ def run_live_all(*, links, now, options, final_statuses, log):
         log("LIVE ALL: quota pause: %s" % exc)
     finally:
         stats["requests"] = client.request_count
-        log("LIVE ALL RESULT: bulk_saved=%d targeted_saved=%d requests=%d daily_remaining=%s" % (
-            stats["bulk_saved"], stats["targeted_saved"], stats["requests"],
+        log("LIVE ALL RESULT: bulk_saved=%d targeted_saved=%d detail_saved=%d requests=%d daily_remaining=%s" % (
+            stats["bulk_saved"], stats["targeted_saved"], stats["detail_saved"], stats["requests"],
             client.daily_remaining,
         ))
         client.close()

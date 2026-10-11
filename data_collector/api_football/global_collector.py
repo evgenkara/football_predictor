@@ -635,63 +635,25 @@ class GlobalApiFootballCollector:
             },
         )
 
-        self._store_raw(
-            match,
-            RawMatchData.DataType.EVENT,
-            self._subresource_envelope(
-                endpoint="fixtures/events",
-                fixture_id=fixture_id,
-                response=(
-                    row.get("events")
-                    or []
+        # Bulk LIVE snapshots generally omit timeline/detail keys. Never
+        # synthesize empty subresources from absence of those keys.
+        for key, data_type, endpoint in (
+            ("events", RawMatchData.DataType.EVENT, "fixtures/events"),
+            ("statistics", RawMatchData.DataType.STATISTICS, "fixtures/statistics"),
+            ("lineups", RawMatchData.DataType.LINEUPS, "fixtures/lineups"),
+            ("players", RawMatchData.DataType.PLAYERS, "fixtures/players"),
+        ):
+            if key not in row or not isinstance(row[key], list):
+                continue
+            response = row[key]
+            if not response and data_type != RawMatchData.DataType.EVENT:
+                continue
+            self._store_raw(
+                match, data_type,
+                self._subresource_envelope(
+                    endpoint=endpoint, fixture_id=fixture_id, response=response,
                 ),
-            ),
-        )
-
-        self._store_raw(
-            match,
-            RawMatchData.DataType.STATISTICS,
-            self._subresource_envelope(
-                endpoint=(
-                    "fixtures/statistics"
-                ),
-                fixture_id=fixture_id,
-                response=(
-                    row.get("statistics")
-                    or []
-                ),
-            ),
-        )
-
-        self._store_raw(
-            match,
-            RawMatchData.DataType.LINEUPS,
-            self._subresource_envelope(
-                endpoint=(
-                    "fixtures/lineups"
-                ),
-                fixture_id=fixture_id,
-                response=(
-                    row.get("lineups")
-                    or []
-                ),
-            ),
-        )
-
-        self._store_raw(
-            match,
-            RawMatchData.DataType.PLAYERS,
-            self._subresource_envelope(
-                endpoint=(
-                    "fixtures/players"
-                ),
-                fixture_id=fixture_id,
-                response=(
-                    row.get("players")
-                    or []
-                ),
-            ),
-        )
+            )
 
     @staticmethod
     def _subresource_envelope(
@@ -721,6 +683,17 @@ class GlobalApiFootballCollector:
     @staticmethod
     def _store_raw(match, data_type, data):
         from django.db import transaction
+
+        if data_type == RawMatchData.DataType.EVENT:
+            new_rows = data.get("response") if isinstance(data, dict) else None
+            if isinstance(new_rows, list) and not new_rows:
+                existing = RawMatchData.objects.filter(
+                    match=match, provider=PROVIDER, data_type=data_type,
+                ).values_list("data", flat=True).first()
+                old_rows = existing.get("response") if isinstance(existing, dict) else None
+                if isinstance(old_rows, list) and old_rows:
+                    # A transient empty response must not erase real goals/cards.
+                    return
 
         if data_type != RawMatchData.DataType.STATISTICS:
             RawMatchData.objects.update_or_create(
