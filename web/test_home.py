@@ -192,9 +192,11 @@ class HomeExperienceTests(TestCase):
             self.premier_league,
         )
         self.assertContains(response, "Favorite City")
-        self.assertContains(response, "Прогноз MagicScore")
+        self.assertContains(response, "Вероятности Magicscore")
         self.assertContains(response, "П1 · 68%")
-        self.assertContains(response, "MAGICSCORE PICK")
+        self.assertNotContains(response, "MAGICSCORE PICK")
+        self.assertNotContains(response, "Проверено Magicscore")
+        self.assertNotContains(response, "Official Picks")
         self.assertContains(response, "67′")
         self.assertContains(response, "ОТМЕНЁН")
         self.assertContains(response, "team-logo-fallback")

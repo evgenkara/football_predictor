@@ -144,7 +144,7 @@
             <div class="mc2-reference-choice">
 
                 <span class="mc2-reference-choice-label">
-                    {% translate "ВЫБОР MAGICSCORE" %}
+                    {% translate "НАИБОЛЕЕ ВЕРОЯТНЫЙ ИСХОД" %}
                 </span>
 
                 <div class="mc2-reference-choice-main">
@@ -160,13 +160,6 @@
                 <span class="mc2-reference-choice-description">
                     {{ prediction_description }}
                 </span>
-
-                {% if official_pick %}
-                    <span class="sr-only">
-                        MAGICSCORE PICK
-                        {{ official_pick.bookmaker_odds|floatformat:2 }}
-                    </span>
-                {% endif %}
 
             </div>
 
@@ -349,6 +342,7 @@
         {% if analysis_narrative.sections %}
             <div class="mc2-analysis-editorial">
                 {% for section in analysis_narrative.sections %}
+                    {% if section.type != "official_pick" %}
                     <article
                         class="mc2-analysis-editorial-card is-{{ section.type }}"
                         data-analysis-section="{{ section.type }}"
@@ -366,8 +360,6 @@
                                     📈
                                 {% elif section.type == "h2h" %}
                                     🤝
-                                {% elif section.type == "official_pick" %}
-                                    ✅
                                 {% else %}
                                     ✦
                                 {% endif %}
@@ -382,6 +374,7 @@
                             {{ section.text }}
                         </p>
                     </article>
+                    {% endif %}
                 {% endfor %}
             </div>
         {% endif %}

@@ -135,7 +135,7 @@
 
                         <div class="p2-league-matches" id="league-matches-{{ group.tournament.id }}" hidden>
                             {% for match in group.matches %}
-                                <a class="p2-match-card state-{{ match.web_state }}{% if match.web_has_favorite %} has-favorite{% endif %}" href="{% url 'web:match-detail' match.id %}" aria-label="{{ match.home_team.name }} — {{ match.away_team.name }}" data-match-id="{{ match.id }}" data-has-prediction="{% if match.web_prediction %}true{% else %}false{% endif %}" data-has-odds="{% if match.web_official_pick and match.web_official_pick.bookmaker_odds %}true{% else %}false{% endif %}">
+                                <a class="p2-match-card state-{{ match.web_state }}{% if match.web_has_favorite %} has-favorite{% endif %}" href="{% url 'web:match-detail' match.id %}" aria-label="{{ match.home_team.name }} — {{ match.away_team.name }}" data-match-id="{{ match.id }}" data-has-prediction="{% if match.web_prediction %}true{% else %}false{% endif %}">
                                     <div class="p2-match-time">
                                         <time datetime="{{ match.start_timestamp|date:'c' }}">{{ match.start_timestamp|date:"H:i" }}</time>
                                         {% if match.web_state == "live" %}<span class="p2-status p2-status--live">{{ match.web_status_label|default:"LIVE" }}</span>
@@ -168,16 +168,11 @@
                                             </div>
                                             <div class="p2-probability-bar" aria-hidden="true"><i style="width:{{ match.web_prediction.p_home|percentage:2 }}"></i><i style="width:{{ match.web_prediction.p_draw|percentage:2 }}"></i><i style="width:{{ match.web_prediction.p_away|percentage:2 }}"></i></div>
                                             <div class="p2-pick-line">
-                                                {% if match.web_official_pick %}
-                                                    <span class="p2-official-mark" title="MAGICSCORE PICK">M</span><span>MAGICSCORE PICK</span><b class="prediction-chip">{{ match.web_official_pick_label }} · {{ match.web_prediction.confidence|percentage:0 }}</b>
-                                                    {% if match.web_official_pick.bookmaker_odds %}<span class="p2-odds">@ {{ match.web_official_pick.bookmaker_odds|floatformat:2 }}</span>{% endif %}
-                                                {% else %}
-                                                    <span>{% translate "Прогноз MagicScore" %}</span><b class="prediction-chip">{{ match.web_prediction_label }} · {{ match.web_prediction.confidence|percentage:0 }}</b>
-                                                {% endif %}
+                                                <span>{% translate "Вероятности Magicscore" %}</span><b class="prediction-chip">{{ match.web_prediction_label }} · {{ match.web_prediction.confidence|percentage:0 }}</b>
                                                 {% if match.web_prediction.settled %}<span class="p2-result{% if match.web_prediction.correct %} is-correct{% else %} is-wrong{% endif %}">{% if match.web_prediction.correct %}✓{% else %}×{% endif %}</span>{% endif %}
                                             </div>
                                         {% else %}
-                                            <div class="p2-no-pick"><span>NO PICK</span><small>{% translate "Прогноз не опубликован" %}</small></div>
+                                            <div class="p2-no-pick"><small>{% translate "Вероятности пока недоступны" %}</small></div>
                                         {% endif %}
                                     </div>
                                     <span class="p2-match-open" aria-hidden="true">›</span>
@@ -196,19 +191,6 @@
         </section>
 
         <aside class="p2-insights" aria-label="{% translate 'Magicscore insights' %}">
-            {% if official_matches %}
-                <section class="p2-side-card p2-official-list">
-                    <div class="p2-side-heading"><span class="p2-official-mark">M</span><div><p>{% translate "Проверено Magicscore" %}</p><h2>Official Picks</h2></div></div>
-                    {% for match in official_matches|slice:":3" %}
-                        <a href="{% url 'web:match-detail' match.id %}" class="p2-side-pick">
-                            <small>{{ match.start_timestamp|date:"H:i" }} · {{ match.tournament.name }}</small>
-                            <strong>{{ match.home_team.name }} — {{ match.away_team.name }}</strong>
-                            <span>{{ match.web_official_pick_label }} {% if match.web_official_pick.bookmaker_odds %}<b>@ {{ match.web_official_pick.bookmaker_odds|floatformat:2 }}</b>{% endif %}</span>
-                        </a>
-                    {% endfor %}
-                </section>
-            {% endif %}
-
             <section class="p2-side-card p2-premium-card">
                 <p class="p2-section-kicker">MAGICSCORE PREMIUM</p>
                 <h2>{% translate "Больше контекста. Меньше шума." %}</h2>

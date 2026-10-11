@@ -71,13 +71,12 @@ class Product2HomeContractTests(TestCase):
         self.assertIn("Long Home United", card)
         self.assertIn("Away City", card)
         self.assertIn('data-has-prediction="false"', card)
-        self.assertIn('data-has-odds="false"', card)
-        self.assertIn("NO PICK", card)
+        self.assertIn("Вероятности пока недоступны", card)
         self.assertNotIn("p2-probabilities", card)
         self.assertNotIn("p2-odds", card)
         self.assertNotIn("MAGICSCORE PICK", card)
 
-    def test_prediction_without_official_odds_does_not_render_fake_odds(self):
+    def test_prediction_without_qualified_selection_has_model_probabilities(self):
         generated_at = self.match.start_timestamp - timedelta(hours=3)
         MagicscorePredictionSnapshot.objects.create(
             match=self.match,

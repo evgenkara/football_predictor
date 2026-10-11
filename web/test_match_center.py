@@ -289,8 +289,9 @@ class MatchCenterExperienceTests(TestCase):
         self.assertContains(response, "Прогноз матча")
         self.assertContains(response, "П1")
         self.assertContains(response, "68%")
-        self.assertContains(response, "MAGICSCORE PICK")
-        self.assertContains(response, "1.67")
+        self.assertNotContains(response, "MAGICSCORE PICK")
+        self.assertNotContains(response, "1.67")
+        self.assertContains(response, "НАИБОЛЕЕ ВЕРОЯТНЫЙ ИСХОД")
 
         # Design Reference Pass 2 contract.
         self.assertContains(
@@ -450,6 +451,12 @@ class MatchCenterExperienceTests(TestCase):
                     "text",
                 },
             )
+            if section["type"] == "official_pick":
+                self.assertNotContains(
+                    response,
+                    'data-analysis-section="official_pick"',
+                )
+                continue
             self.assertContains(
                 response,
                 section["title"],

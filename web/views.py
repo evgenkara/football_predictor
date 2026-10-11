@@ -407,7 +407,6 @@ def home(request):
     ]
 
     prediction_qs = product_prediction_queryset()
-    official_pick_qs = product_official_pick_queryset()
 
     base_matches = (
         Match.objects
@@ -426,11 +425,6 @@ def home(request):
                 "magicscore_prediction_snapshots",
                 queryset=prediction_qs,
                 to_attr="_web_predictions",
-            ),
-            Prefetch(
-                "official_magicscore_picks",
-                queryset=official_pick_qs,
-                to_attr="_web_official_picks",
             ),
         )
         .order_by(
@@ -522,23 +516,6 @@ def home(request):
         match.web_prediction = (
             predictions[0]
             if predictions
-            else None
-        )
-
-        official_picks = getattr(
-            match,
-            "_web_official_picks",
-            [],
-        )
-
-        match.web_official_pick = canonical_official_pick(official_picks)
-
-        match.web_official_pick_label = (
-            OUTCOME_LABELS.get(
-                match.web_official_pick.selected_outcome,
-                match.web_official_pick.selected_outcome,
-            )
-            if match.web_official_pick is not None
             else None
         )
 
@@ -658,38 +635,11 @@ def home(request):
     top_matches = sorted(
         prediction_matches,
         key=lambda match: (
-            bool(match.web_official_pick),
-            bool(
-                match.web_prediction
-                .high_confidence
-            ),
-            float(
-                (
-                    match.web_official_pick
-                    .model_probability
-                )
-                if match.web_official_pick
-                else (
-                    match.web_prediction
-                    .confidence
-                    or 0
-                )
-            ),
+            float(match.web_prediction.confidence or 0),
+            -match.id,
         ),
         reverse=True,
     )[:6]
-
-    official_matches = sorted(
-        [
-            match
-            for match in matches
-            if match.web_official_pick is not None
-        ],
-        key=lambda match: (
-            match.start_timestamp,
-            match.id,
-        ),
-    )
 
     counts = {
         "all": len(matches),
@@ -707,10 +657,6 @@ def home(request):
         ),
         "predictions": sum(
             match.web_prediction is not None
-            for match in matches
-        ),
-        "official_picks": sum(
-            match.web_official_pick is not None
             for match in matches
         ),
     }
@@ -793,7 +739,6 @@ def home(request):
                 "matches": matches,
                 "match_groups": match_groups,
                 "top_matches": top_matches,
-                "official_matches": official_matches,
                 "default_favorite_league_ids": (
                     default_favorite_league_ids
                 ),
