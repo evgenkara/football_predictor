@@ -43,13 +43,24 @@ def _live_statistics_due(links, now, *, interval_minutes=45):
     live = [link for link in links if (link.match.status or "").lower() == "live"]
     if not live:
         return None
-    latest = dict(
-        RawMatchData.objects.filter(
-            provider="api_football",
-            data_type=RawMatchData.DataType.STATISTICS,
-            match_id__in=[link.match_id for link in live],
-        ).values_list("match_id", "fetched_at")
-    )
+    latest = {}
+    for match_id, fetched, payload in RawMatchData.objects.filter(
+        provider="api_football",
+        data_type=RawMatchData.DataType.STATISTICS,
+        match_id__in=[link.match_id for link in live],
+    ).values_list("match_id", "fetched_at", "data"):
+        rows = payload.get("response") if isinstance(payload, dict) else None
+        usable = isinstance(rows, list) and len(rows) == 2 and all(
+            isinstance(row, dict)
+            and isinstance(row.get("statistics"), list)
+            and any(
+                isinstance(item, dict) and item.get("value") is not None
+                for item in row["statistics"]
+            )
+            for row in rows
+        )
+        if usable:
+            latest[match_id] = fetched
     due = []
     for link in live:
         timestamp = latest.get(link.match_id)
