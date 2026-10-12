@@ -344,5 +344,6 @@ class LiveDetailDeliveryTests(TestCase):
         self.assertEqual(len(snapshots), 4)
         self.assertEqual(snapshots[0].endpoint, "fixtures")
         self.assertTrue(snapshots[0].metadata["batch_embedded"])
-        self.assertEqual(snapshots[1].endpoint, "fixtures/events")
+        self.assertEqual(snapshots[1].endpoint, "fixtures")
+        self.assertEqual(snapshots[1].metadata["source_mode"], "live_detail_batch")
         self.assertEqual(snapshots[1].external_match_id, link.external_id)
