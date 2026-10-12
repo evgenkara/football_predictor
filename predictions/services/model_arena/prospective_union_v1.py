@@ -33,6 +33,7 @@ TIMESTAMP_FIELDS = (
     "t24_source_updated_at", "source_updated_at", "v091_generated_at",
     "v091_data_cutoff", "m16d_scoring_time", "m13_scoring_time",
     "x1_state_asof", "goal_state_asof", "decision_point_at",
+    "portfolio_observed_at", "source_created_at",
 )
 
 
@@ -135,7 +136,7 @@ def candidate_state(row, source, counters):
 
     # A candidate must have a real pre-match issuance/decision timestamp.
     issued = [as_utc(row.get(k)) for k in ("candidate_created_at", "decision_asof",
-               "scoring_time", "source_candidate_created_at")]
+               "scoring_time", "source_candidate_created_at", "portfolio_observed_at")]
     issued = [t for t in issued if t is not None]
     if not issued:
         counters["missing_issuance_time"] += 1
