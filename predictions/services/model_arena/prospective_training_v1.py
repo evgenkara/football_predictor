@@ -227,7 +227,7 @@ def from_match(match, *, horizon):
         "feature_expansion": expansion,
         "context": {
             name: {"effective_at": obs["effective_at"], "candidate": safe_payload(obs["candidate"])}
-            for name, obs in latest.items() if obs["role"] == "ROUTER_CONTEXT"
+            for name, obs in latest.items() if obs["role"] == "ROUTER_CONTEXT" or name == "m17c_btts_model_decisiveness_shadow_v1"
         },
     }
     return row
