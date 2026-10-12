@@ -26,6 +26,13 @@ test -n "${API_FOOTBALL_QUOTA_BUDGETS:-}"
     --overdue-interval-seconds 120 \
     --upcoming-interval-seconds 900
 
+# MAGICSCORE: independent LIVE scoreboard rescue from existing RAW only.
+# Verified provider fixture IDs and fresh, non-regressing scores are required.
+# Zero additional HTTP requests or changes to provider quota allocations.
+if ! "$PROJECT/.venv/bin/python" -B manage.py sync_verified_provider_live_scores --apply; then
+    echo "WARNING: verified independent LIVE score rescue deferred" >&2
+fi
+
 # MAGICSCORE: quota-bounded direct endpoint gap-fill (max 1 HTTP per cycle)
 if ! "$PROJECT/.venv/bin/python" -B "$PROJECT/scripts/magicscore_api_football_gapfill.py" --collect; then
     echo "WARNING: noncritical API-Football gap-fill deferred" >&2
