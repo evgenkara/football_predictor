@@ -73,9 +73,19 @@ class Command(BaseCommand):
             self.stdout.write(f"Meta-Decision v2 report: {output}; samples={report['eligible_samples']}")
             for family, details in report["families"].items():
                 self.stdout.write(f"{family}: {details['decision']}; split={details['counts']}")
+                if "validation" in details:
+                    self.stdout.write(
+                        f"  VALID reference={details['reference_kind']} "
+                        f"LL={details['validation']['reference']['log_loss']:.5f}; "
+                        f"gate LL={details['validation']['gate']['log_loss']:.5f}"
+                    )
                 if "test" in details:
-                    self.stdout.write(f"  TEST market LL={details['test']['market']['log_loss']:.5f}; "
-                                      f"selected LL={details['test']['selected']['log_loss']:.5f}")
+                    self.stdout.write(
+                        f"  HISTORICAL TEST reference LL={details['test']['reference']['log_loss']:.5f}; "
+                        f"selected LL={details['test']['selected']['log_loss']:.5f}"
+                    )
+                elif details["decision"] == "DEVELOPMENT_ONLY_NO_TEST":
+                    self.stdout.write("  No separated TEST cohort; no promotion permitted")
             self.stdout.write("RESEARCH ONLY / NO PRODUCTION PROMOTION")
         except (KeyError, ValueError, FileNotFoundError, RuntimeError) as error:
             raise CommandError(str(error)) from error
