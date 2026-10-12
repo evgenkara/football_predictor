@@ -157,6 +157,12 @@ def main():
             sleep=0.4,
             limit_matches=100,
         )
+        # Same bounded cycle: turn the newly fetched rich RAW into typed
+        # observations, preserving all response keys in immutable snapshots.
+        call_command(
+            "normalize_bsd_football_details",
+            apply=True, limit=150, recent_hours=4,
+        )
         return 0
 
 
