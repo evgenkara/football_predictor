@@ -30,6 +30,7 @@ from predictions.services.product_entitlements import (
     ProductEntitlementService,
 )
 
+from web.services.sponsor_slots import get_sponsor_ads
 from web.services.media import (
     country_flag_url,
     team_logo_url,
@@ -745,6 +746,7 @@ def home(request):
                 "tournaments": list(
                     tournaments.values()
                 ),
+                "home_sponsor_ads": get_sponsor_ads("home"),
                 "selected_tournament": (
                     selected_tournament
                 ),
@@ -984,6 +986,7 @@ def match_detail(request, match_id):
             "match_center": (
                 match_center
             ),
+            "match_sponsor_ad": next(iter(get_sponsor_ads("match")), None),
             "home_is_favorite": (
                 match.home_team_id
                 in favorite_team_ids

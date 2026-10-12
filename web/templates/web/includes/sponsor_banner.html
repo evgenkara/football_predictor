@@ -1,0 +1,18 @@
+{% load i18n %}
+<aside class="sponsor-slot sponsor-slot--{{ sponsor_ad.format }}"
+       data-sponsor-placement="{{ sponsor_ad.placement }}"
+       aria-label="{% translate 'Реклама' %}">
+    <span class="sponsor-slot__disclosure">{% translate "Реклама" %}</span>
+    <a class="sponsor-slot__link"
+       href="{{ sponsor_ad.destination }}"
+       target="_blank"
+       rel="sponsored nofollow noopener noreferrer"
+       referrerpolicy="strict-origin-when-cross-origin"
+       aria-label="{{ sponsor_ad.name }}">
+        <img src="{{ sponsor_ad.image }}"
+             alt="{{ sponsor_ad.name }}"
+             loading="lazy"
+             decoding="async">
+    </a>
+    <span class="sponsor-slot__name">{{ sponsor_ad.name }}</span>
+</aside>
