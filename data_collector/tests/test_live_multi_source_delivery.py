@@ -11,6 +11,8 @@ from data_collector.api_football.global_collector import GlobalApiFootballCollec
 from data_collector.api_football.live_all_service import (
     _live_subresource_due,
     _live_statistics_due,
+    _oldest_live_detail_batch,
+    _batch_detail_supported,
     _next_live_detail,
     run_live_all,
 )
@@ -140,6 +142,54 @@ class LiveDetailDeliveryTests(TestCase):
             interval_minutes=12, empty_minutes=15,
         ))
 
+    def test_batch_probe_switches_to_dedicated_if_no_embedded_data(self):
+        self.assertTrue(_batch_detail_supported(django_timezone.now()))
+        record_live_observation(
+            provider_slug="api_football", provider_name="API-Football",
+            match=self.match, external_match_id="876543",
+            capability=ProviderCapabilityCode.FIXTURES,
+            endpoint="fixtures", parameters={"ids": "876543"},
+            payload={"response": [{"fixture": {"id": 876543}}]},
+            collector_version="match_center_live_batch_v1",
+            metadata={"source_mode": "live_detail_batch", "batch_embedded": False},
+        )
+        self.assertFalse(_batch_detail_supported(django_timezone.now()))
+
+    def test_batch_scheduler_prioritizes_oldest_unfetched_matches(self):
+        league = self.match.tournament
+        season = self.match.season
+        home = self.match.home_team
+        away = self.match.away_team
+        links = [self.link]
+        for n in range(44):
+            fixture = Match.objects.create(
+                tournament=league, season=season,
+                home_team=home, away_team=away,
+                status="live", start_timestamp=self.now,
+            )
+            links.append(SimpleNamespace(
+                match=fixture, match_id=fixture.pk, external_id=str(900000+n),
+            ))
+        first = _oldest_live_detail_batch(links, self.now)
+        self.assertEqual(len(first), 20)
+        for eid in first:
+            target = next(l for l in links if l.external_id == eid)
+            ExternalMatchId.objects.get_or_create(
+                match=target.match, provider="api_football", external_id=eid,
+            )
+            record_live_observation(
+                provider_slug="api_football", provider_name="API-Football",
+                match=target.match, external_match_id=eid,
+                capability=ProviderCapabilityCode.FIXTURES,
+                endpoint="fixtures", parameters={"ids": "-".join(first)},
+                payload={"response": [{"fixture": {"id": int(eid)}}]},
+                collector_version="match_center_live_batch_v1",
+                metadata={"source_mode": "live_detail_batch", "batch_embedded": True},
+            )
+        second = _oldest_live_detail_batch(links, django_timezone.now())
+        self.assertEqual(len(second), 20)
+        self.assertFalse(set(first) & set(second))
+
     def test_one_spare_request_captures_actual_subresource(self):
         match, link, now = self.match, self.link, self.now
 
@@ -174,24 +224,27 @@ class LiveDetailDeliveryTests(TestCase):
             def _request(self, endpoint, params, use_cache=False):
                 self.client.request_count += 1
                 if endpoint == "fixtures":
-                    self.assert_fixture(params)
-                    return {"response": [{
+                    row = {
                         "fixture": {"id": int(link.external_id)},
                         "goals": {"home": 0, "away": 0},
-                    }]}
-                if endpoint == "fixtures/events":
-                    return {"response": [{
-                        "time": {"elapsed": 12},
-                        "type": "Goal",
-                        "team": {"id": 101},
-                    }]}
-                return {"response": []}
-
-            def assert_fixture(self, params):
-                if params != {"live": "all"}:
-                    raise AssertionError("Unexpected redundant fixture detail query")
+                    }
+                    if params == {"live": "all"}:
+                        return {"response": [row]}
+                    if params == {"ids": link.external_id}:
+                        return {"response": [{**row, "events": [{
+                            "time": {"elapsed": 12}, "type": "Goal",
+                            "team": {"id": 101},
+                        }], "lineups": [], "statistics": []}]}
+                    raise AssertionError("Unexpected fixtures request")
+                raise AssertionError("Dedicated endpoint used despite embedded batch")
 
             def _store_detail_batch(self, *, requested_ids, data):
+                for row in data["response"]:
+                    if "events" in row:
+                        self._store_raw(
+                            match, RawMatchData.DataType.EVENT,
+                            {"response": row["events"]},
+                        )
                 return len(requested_ids)
 
             def _store_raw(self, match, kind, packet):
@@ -224,6 +277,9 @@ class LiveDetailDeliveryTests(TestCase):
         self.assertTrue(RawMatchData.objects.filter(
             match=match, data_type="event", provider="api_football",
         ).exists())
-        snap = ProviderRawSnapshot.objects.get()
-        self.assertEqual(snap.endpoint, "fixtures/events")
-        self.assertEqual(snap.external_match_id, link.external_id)
+        snapshots = list(ProviderRawSnapshot.objects.order_by("pk"))
+        self.assertEqual(len(snapshots), 4)
+        self.assertEqual(snapshots[0].endpoint, "fixtures")
+        self.assertTrue(snapshots[0].metadata["batch_embedded"])
+        self.assertEqual(snapshots[1].endpoint, "fixtures/events")
+        self.assertEqual(snapshots[1].external_match_id, link.external_id)
