@@ -18,7 +18,7 @@ from provider_data.adapters.promiedos import iter_games
 from provider_data.models import ProviderMatchLink, ProviderRawSnapshot
 
 
-PROVIDERS = ("promiedos", "pfl_official")
+PROVIDERS = ("promiedos", "pfl_official", "bsd_football")
 PFL_ENDPOINTS = frozenset({
     "/calendar-json/1", "/calendar-json/2a", "/calendar-json/2b",
 })
@@ -78,6 +78,28 @@ def extract_scores(provider, payload):
             if external_id in found:
                 duplicates.add(external_id)
             found[external_id] = score
+    elif provider == "bsd_football":
+        # BSD /events/live/ emits regulation-time scores. Do not add
+        # extra-time or penalties to these fields without an explicit contract.
+        rows = payload if isinstance(payload, list) else (
+            payload.get("results", payload.get("events", []))
+            if isinstance(payload, dict) else []
+        )
+        for row in rows if isinstance(rows, list) else []:
+            if not isinstance(row, dict):
+                continue
+            external_id = str(row.get("id") or "")
+            status = str(row.get("status") or "").lower()
+            if not external_id or status not in (
+                "live", "inprogress", "in_progress", "halftime"
+            ):
+                continue
+            score = _score(row.get("home_score"), row.get("away_score"))
+            if score is None:
+                continue
+            if external_id in found:
+                duplicates.add(external_id)
+            found[external_id] = score
     elif provider == "pfl_official":
         for tour in (payload.get("tours", []) if isinstance(payload, dict) else []):
             if not isinstance(tour, dict):
@@ -129,6 +151,8 @@ def recent_scores(now, *, max_age_minutes=12):
         if slug == "promiedos" and not snapshot.request_key.startswith("games:"):
             continue
         if slug == "pfl_official" and snapshot.endpoint not in PFL_ENDPOINTS:
+            continue
+        if slug == "bsd_football" and snapshot.endpoint != "/events/live/":
             continue
         for external_id, score in extract_scores(slug, snapshot.payload).items():
             result.append(SourceScore(
