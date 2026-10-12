@@ -19,6 +19,7 @@ from provider_data.models import (
     ProviderMatchStatisticsObservation, ProviderRawSnapshot,
     ProviderSnapshotProcessing,
 )
+from provider_data.services.bsd_identity import ensure_bsd_verified
 from provider_data.normalizers.bsd_football import (
     STATS_VERSION, LINEUPS_VERSION, normalize_stats, normalize_lineups,
 )
@@ -30,9 +31,9 @@ def verified_link(provider, snapshot):
     """Find one strictly verified canonical fixture with matching native ID."""
     return ProviderMatchLink.objects.filter(
         provider=provider, external_match_id=snapshot.external_match_id,
-        is_safe=True, is_verified=True,
+        is_safe=True,
         source_kickoff__isnull=False,
-    ).select_related("match").first()
+    ).select_related("match", "match__home_team", "match__away_team").first()
 
 
 def persist_snapshot(snapshot, link, *, dry_run=False):
@@ -136,7 +137,7 @@ class Command(BaseCommand):
         out = Counter()
         remaining = limit
         verified_ids = ProviderMatchLink.objects.filter(
-            provider=provider, is_safe=True, is_verified=True,
+            provider=provider, is_safe=True,
         ).values("external_match_id")
         # Filter not-yet-normalized BEFORE limiting, so newer cached results
         # cannot block the entire historical backlog.
@@ -154,14 +155,16 @@ class Command(BaseCommand):
                 remaining -= 1
                 link = verified_link(provider, snap)
                 if link is None:
-                    out["IDENTITY_BLOCKED"] += 1
-                    continue
-                if link.source_kickoff is None or abs(
+                    outcome = "IDENTITY_BLOCKED"
+                elif (not link.is_verified and
+                      (not opts["apply"] or not ensure_bsd_verified(link))):
+                    outcome = "IDENTITY_BLOCKED"
+                elif link.source_kickoff is None or abs(
                     (link.source_kickoff - link.match.start_timestamp).total_seconds()
                 ) > 300:
-                    out["KICKOFF_BLOCKED"] += 1
-                    continue
-                outcome = persist_snapshot(snap, link, dry_run=not opts["apply"])
+                    outcome = "KICKOFF_BLOCKED"
+                else:
+                    outcome = persist_snapshot(snap, link, dry_run=not opts["apply"])
                 out[outcome] += 1
                 if opts["apply"]:
                     # Unsupported/partial shapes remain in immutable RAW and
@@ -172,7 +175,11 @@ class Command(BaseCommand):
                             "normalization_status": (
                                 "success" if outcome.endswith("_SAVED") else "empty"
                             ),
-                            "resolution_status": "success",
+                            "resolution_status": (
+                                "success" if outcome not in (
+                                    "IDENTITY_BLOCKED", "KICKOFF_BLOCKED"
+                                ) else "empty"
+                            ),
                             "processed_at": timezone.now(),
                             "last_attempt_at": timezone.now(),
                             "metadata": {
