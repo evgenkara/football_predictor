@@ -54,7 +54,7 @@ if [[ "${MAGICSCORE_BSD_LIVE_ENABLED:-1}" == "1" ]]; then
     if ! "$PROJECT/.venv/bin/python" -B "$PROJECT/scripts/magicscore_bsd_enrichment_safe.py" --live; then
         echo "WARNING: BSD verified LIVE collector deferred" >&2
     fi
-    if ! "$PROJECT/.venv/bin/python" -B manage.py normalize_bsd_football_details --apply --limit 80; then
+    if ! "$PROJECT/.venv/bin/python" -B manage.py normalize_bsd_football_details --apply --limit 40 --recent-hours 2; then
         echo "WARNING: BSD typed RAW normalization deferred" >&2
     fi
 fi
