@@ -73,6 +73,22 @@ class ProspectiveUnionTests(unittest.TestCase):
             self.assertEqual(report["integrity"]["post_kickoff_candidate_or_source"], 1)
             self.assertEqual(report["integrity"]["missing_issuance_time"], 1)
 
+    def test_portfolio_observed_at_is_a_real_prospective_timestamp(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root, "cross_market_portfolio_v2", "prospective_candidates.jsonl", [
+                candidate(24, portfolio_observed_at=BEFORE, source_created_at=BEFORE,
+                          market="1X2", outcome="H", probability=.55),
+                {"match_id": 25, "kickoff": KICKOFF.isoformat(),
+                 "portfolio_observed_at": AFTER,
+                 "source_created_at": BEFORE, "probability": .6},
+            ])
+            features, targets, report = build(root)
+            self.assertEqual([row["match_id"] for row in features], [24])
+            self.assertEqual(features[0]["observations"][0]["role"], "ROUTER_CONTEXT")
+            self.assertEqual(report["integrity"]["post_kickoff_candidate_or_source"], 1)
+            self.assertEqual(targets, [])
+
     def test_conflicting_settlements_do_not_become_targets(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
