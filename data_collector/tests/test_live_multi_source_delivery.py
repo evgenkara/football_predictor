@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.utils import timezone as django_timezone
 
 from data_collector.api_football.global_collector import GlobalApiFootballCollector
+from data_collector.api_football.live_capacity import forecast_day, plan_capacity, linked_fixture_rows
 from data_collector.api_football.live_all_service import (
     _live_subresource_due,
     _live_statistics_due,
@@ -19,6 +20,68 @@ from data_collector.api_football.live_all_service import (
 from football.models import ExternalMatchId, Match, RawMatchData, Season, Team, Tournament
 from provider_data.live_observations import record_live_observation
 from provider_data.models import ProviderRawSnapshot, ProviderCapabilityCode
+
+
+class LiveCapacityForecastTests(TestCase):
+    def test_tomorrow_peak_detects_120_simultaneous_fixtures(self):
+        now = django_timezone.now().astimezone(timezone.utc)
+        midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        kickoff = midnight + timedelta(days=1, hours=15)
+        rows = [(kickoff, "scheduled")] * 120
+        plan = plan_capacity(rows, now=now, used=0, daily_cap=650)
+        self.assertEqual(plan.tomorrow.peak_simultaneous, 120)
+        self.assertEqual(plan.tomorrow.fixtures, 120)
+        self.assertEqual(plan.tomorrow.busy_slots, 65)
+        self.assertEqual(plan.today.peak_simultaneous, 0)
+        self.assertEqual(plan.remaining_calls, 650)
+
+    def test_quota_plan_protects_peak_hours_and_adapts_cadence(self):
+        now = django_timezone.now().astimezone(timezone.utc)
+        upcoming = now + timedelta(minutes=5)
+        # 180 minutes with active fixtures via overlapping kickoffs.
+        rows = [
+            (upcoming + timedelta(minutes=40*i), "scheduled")
+            for i in range(5)
+        ]
+        quiet = plan_capacity(rows, now=now, used=590, daily_cap=650, live_now=2)
+        busy = plan_capacity(rows, now=now, used=590, daily_cap=650, live_now=100)
+        self.assertIn(quiet.heartbeat_minutes, (4, 6))
+        self.assertIn(busy.heartbeat_minutes, (2, 4))
+        self.assertLessEqual(busy.heartbeat_minutes, quiet.heartbeat_minutes)
+        self.assertFalse(quiet.details_allowed)
+        self.assertLessEqual(quiet.reserved_heartbeats, quiet.remaining_calls)
+
+    def test_forecast_ignores_terminal_fixtures(self):
+        day = django_timezone.now().astimezone(timezone.utc).date()
+        start = datetime(day.year, day.month, day.day, 15, tzinfo=timezone.utc)
+        load = forecast_day([
+            (start, "scheduled"), (start, "cancelled"), (start, "finished")
+        ], day)
+        self.assertEqual(load.peak_simultaneous, 1)
+        self.assertEqual(load.fixtures, 1)
+
+    def test_calendar_reads_only_mapped_matches(self):
+        league = Tournament.objects.create(name="Tomorrow coverage")
+        season = Season.objects.create(tournament=league, name="2026")
+        home = Team.objects.create(name="Tomorrow home")
+        away = Team.objects.create(name="Tomorrow away")
+        now = django_timezone.now().astimezone(timezone.utc)
+        tomorrow = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1, hours=16)
+        mapped = Match.objects.create(
+            tournament=league, season=season,
+            home_team=home, away_team=away,
+            start_timestamp=tomorrow, status="scheduled",
+        )
+        Match.objects.create(
+            tournament=league, season=season,
+            home_team=home, away_team=away,
+            start_timestamp=tomorrow, status="scheduled",
+        )
+        ExternalMatchId.objects.create(
+            match=mapped, provider="api_football", external_id="98442",
+        )
+        rows = linked_fixture_rows(now)
+        self.assertEqual(rows, [(tomorrow, "scheduled")])
 
 
 class LiveDetailDeliveryTests(TestCase):

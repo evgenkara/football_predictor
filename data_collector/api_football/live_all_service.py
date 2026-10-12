@@ -10,6 +10,10 @@ from data_collector.api_football.global_collector import (
     GlobalApiFootballCollector, HistoricalBackfillPaused,
 )
 from data_collector.api_football.quota import QuotaPaused
+from data_collector.api_football.live_capacity import linked_fixture_rows, plan_capacity
+
+# Keep the real static serializer even when the collector class is mocked.
+_subresource_envelope = GlobalApiFootballCollector._subresource_envelope
 
 
 
@@ -23,14 +27,18 @@ def _live_detail_batch(ids, now, batch_size=20):
     return ordered[slot * batch_size:(slot + 1) * batch_size]
 
 
-def _detail_budget_allows(quota, now):
+def _detail_budget_allows(quota, now, reserved_heartbeats=None):
     """Reserve one heartbeat per remaining 2-minute timer window."""
     if quota is None:
         return False
     utc_now = now.astimezone(utc_timezone.utc)
     next_day = (utc_now + timedelta(days=1)).date()
     midnight = datetime.combine(next_day, datetime.min.time(), tzinfo=utc_timezone.utc)
-    reserved = ceil((midnight - utc_now).total_seconds() / 120) + 10
+    reserved = (
+        ceil((midnight - utc_now).total_seconds() / 120) + 10
+        if reserved_heartbeats is None
+        else reserved_heartbeats + 10
+    )
     with quota.state() as state:
         if state.get("quota_header_hold"):
             return False
@@ -286,7 +294,7 @@ def _save_embedded_live_details(collector, links, requested, packet):
                     match=link.match, external_match_id=eid,
                     capability=capability, endpoint=endpoint,
                     parameters={"fixture": eid},
-                    payload=GlobalApiFootballCollector._subresource_envelope(
+                    payload=_subresource_envelope(
                         endpoint, eid, row[name],
                     ),
                     collector_version="match_center_live_batch_v1",
@@ -329,16 +337,64 @@ def run_live_all(*, links, now, options, final_statuses, log):
             .values_list("match_id", "fetched")
         ) if mids else {}
 
+        # Forecast today/tomorrow from the canonical fixture calendar.
+        # Protect the fixed daily quota instead of increasing global caps.
+        with client.quota.state() as ledger:
+            used = ledger["used"].get(client.quota.consumer, 0)
+        live_now = sum(
+            (link.match.status or "").strip().lower() == "live"
+            for link in links
+        )
+        capacity = plan_capacity(
+            linked_fixture_rows(now),
+            now=now,
+            used=used,
+            daily_cap=client.quota.limits[client.quota.consumer],
+            live_now=live_now,
+        )
+        log(
+            "LIVE CAPACITY: today peak=%d fixtures=%d busy_slots=%d | "
+            "tomorrow UTC=%s peak=%d fixtures=%d busy_slots=%d | "
+            "remaining=%d interval=%dm reserve=%d detail=%s"
+            % (
+                capacity.today.peak_simultaneous,
+                capacity.today.fixtures,
+                capacity.today.busy_slots,
+                capacity.tomorrow.day,
+                capacity.tomorrow.peak_simultaneous,
+                capacity.tomorrow.fixtures,
+                capacity.tomorrow.busy_slots,
+                capacity.remaining_calls,
+                capacity.heartbeat_minutes,
+                capacity.reserved_heartbeats,
+                capacity.details_allowed,
+            )
+        )
         bulk_row_map = {}
         matched_ids = set()
-        has_live = any((link.match.status or "").strip().lower() == "live"
-                       for link in links)
+        has_live = bool(live_now)
         has_due_kickoff = any(
             (link.match.status or "").strip().lower() == "scheduled"
             and link.match.start_timestamp <= now + timedelta(minutes=3)
             for link in links
         )
-        if has_live or has_due_kickoff:
+        # Oldest LIVE fixture fetch is the heartbeat watermark. Skip only
+        # when *all* current LIVE matches were refreshed recently and no
+        # upcoming kickoff needs status reconciliation. A skipped cycle may
+        # still spend one spare request on events/statistics/lineups.
+        live_fetched = [
+            latest.get(link.match_id) for link in links
+            if (link.match.status or "").strip().lower() == "live"
+        ]
+        fresh_all = (
+            bool(live_fetched)
+            and all(
+                fetched is not None
+                and (now - fetched).total_seconds() < capacity.heartbeat_minutes * 60
+                for fetched in live_fetched
+            )
+        )
+        if (has_live or has_due_kickoff) and not (fresh_all and not has_due_kickoff):
             if not collector.quota_available():
                 log("LIVE ALL: quota guard stopped before bulk request")
                 return
@@ -379,7 +435,15 @@ def run_live_all(*, links, now, options, final_statuses, log):
                 client.request_count,
             ))
         else:
-            log("LIVE ALL: no live or imminent kickoff; skipping bulk API request")
+            if fresh_all:
+                # Already verified by the previous recent provider heartbeat.
+                matched_ids = {
+                    str(link.external_id) for link in links
+                    if (link.match.status or "").strip().lower() == "live"
+                }
+                log("LIVE ALL: fresh heartbeat; use spare cycle for details")
+            else:
+                log("LIVE ALL: no live or imminent kickoff; skipping bulk API request")
 
         def age_seconds(match_id):
             fetched = latest.get(match_id)
@@ -416,7 +480,10 @@ def run_live_all(*, links, now, options, final_statuses, log):
         stats["targeted_pending"] = max(0, len(target) - len(batch))
         detail_budget = (
             bool(matched_ids)
-            and _detail_budget_allows(client.quota, now)
+            and capacity.details_allowed
+            and _detail_budget_allows(
+                client.quota, now, capacity.reserved_heartbeats
+            )
         )
         # Share a contested second request: one cycle prioritizes missing
         # fixtures, the next refreshes timelines for mapped LIVE matches.
