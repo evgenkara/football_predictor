@@ -1,0 +1,53 @@
+{% extends 'content_engine/review_base.html' %}
+
+{% block title %}Review queue{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">Staff only</p>
+        <h1>Plans awaiting review</h1>
+        <p>Inspect each editorial selection once, then approve or reject its full destination fanout.</p>
+    </div>
+</section>
+
+{% if queue.rows %}
+    <div class="queue-grid">
+        {% for row in queue.rows %}
+            <article class="queue-card">
+                <div class="queue-card__heading">
+                    <div>
+                        <p class="eyebrow">Planning date</p>
+                        <h2>{{ row.planning_date|date:'D, d M Y' }}</h2>
+                        <p>{{ row.timezone }}</p>
+                    </div>
+                    <span class="status status--pending">{{ row.pending_count }} pending</span>
+                </div>
+                <dl class="summary-grid">
+                    <div><dt>Selections</dt><dd>{{ row.selection_count }}</dd></div>
+                    <div><dt>Destination jobs</dt><dd>{{ row.job_count }}</dd></div>
+                    <div><dt>Reviewed</dt><dd>{{ row.reviewed_count }} / {{ row.selection_count }}</dd></div>
+                </dl>
+                <div class="slot-list" aria-label="Planned slots">
+                    {% for slot in row.slots %}<span>{{ slot }}</span>{% empty %}<span>No planned slots</span>{% endfor %}
+                </div>
+                <a class="button button--primary button--wide" href="{% url 'content_review:plan-detail' row.id %}">Open review</a>
+            </article>
+        {% endfor %}
+    </div>
+
+    {% if queue.num_pages > 1 %}
+        <nav class="pagination" aria-label="Review queue pages">
+            {% if queue.has_previous %}<a href="?page={{ queue.previous_page_number }}">Previous</a>{% endif %}
+            <span>Page {{ queue.number }} of {{ queue.num_pages }}</span>
+            {% if queue.has_next %}<a href="?page={{ queue.next_page_number }}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+{% else %}
+    <section class="empty-state">
+        <p class="eyebrow">Queue clear</p>
+        <h2>No daily plans need review</h2>
+        <p>Finalized plans will appear here when they reach Ready for review.</p>
+    </section>
+{% endif %}
+{% endblock %}

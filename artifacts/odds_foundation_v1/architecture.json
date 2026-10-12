@@ -1,0 +1,35 @@
+{
+  "schema_version": "magicscore_odds_foundation_architecture_v1",
+  "flow": [
+    "provider_receipt",
+    "provider_normalization",
+    "safe_fixture_identity",
+    "canonical_quote",
+    "cutoff_resolution",
+    "no_vig_normalization",
+    "source_routing",
+    "OddsContext",
+    "future_model_consumer"
+  ],
+  "markets": {
+    "MATCH_WINNER_1X2": ["HOME", "DRAW", "AWAY"],
+    "TOTAL_GOALS_15": ["OVER", "UNDER"],
+    "TOTAL_GOALS_25": ["OVER", "UNDER"],
+    "TOTAL_GOALS_35": ["OVER", "UNDER"],
+    "BTTS": ["YES", "NO"],
+    "DOUBLE_CHANCE": ["HOME_DRAW", "DRAW_AWAY", "HOME_AWAY"],
+    "ASIAN_HANDICAP": ["HOME", "AWAY"]
+  },
+  "cutoffs": ["T24", "T12", "T6", "T3", "T1", "CLOSE"],
+  "resolution_statuses": [
+    "EXACT_OR_GOOD", "STALE", "PARTIAL", "MISSING",
+    "AMBIGUOUS_IDENTITY", "INVALID"
+  ],
+  "identity_classes": ["SAFE", "REVIEW", "AMBIGUOUS", "UNMATCHED"],
+  "persistence": {
+    "schema_change": false,
+    "orm_boundary": "predictions/services/odds_foundation/repository.py",
+    "pure_core": true
+  },
+  "production_behavior_changed": false
+}

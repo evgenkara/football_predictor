@@ -1,0 +1,43 @@
+{
+  "arena_version": "v1",
+  "artifact": {
+    "manifest": "/data/projects/football_predictor/artifacts/model_arena/v1/models/m0_league_prior/manifest.json",
+    "model": "/data/projects/football_predictor/artifacts/model_arena/v1/models/m0_league_prior/model.json",
+    "predictions": "/data/projects/football_predictor/artifacts/model_arena/v1/development_m0_league_prior_predictions.jsonl.gz"
+  },
+  "coverage": 1.0,
+  "evaluation_target_count": 166995,
+  "kickoff_groups": 18884,
+  "metrics": {
+    "accuracy": 0.4467019970657804,
+    "calibration_gap": -0.0015250175279560851,
+    "draw": {
+      "average_precision": 0.27882992134209256,
+      "mean_p_draw_actual_draw": 0.2419001577017649,
+      "mean_p_draw_non_draw": 0.23130992595550415,
+      "prevalence": 0.23319859876044194,
+      "roc_auc": 0.5721914662699953
+    },
+    "home_away": {
+      "accuracy": 0.58253678193234,
+      "brier": 0.24175915022691752,
+      "logloss": 0.6764214695357903,
+      "n": 128052,
+      "roc_auc": 0.5461182365437475
+    },
+    "mean_confidence": 0.4482270145937365,
+    "multiclass_brier": 0.6388342273560476,
+    "multiclass_logloss": 1.055714628831296,
+    "n": 166995,
+    "predicted_counts": {
+      "A": 4000,
+      "D": 245,
+      "H": 162750
+    }
+  },
+  "model_key": "m0_league_prior",
+  "model_name": "M0 League Prior",
+  "stage": "development",
+  "training_target_count": 334488,
+  "valid_prediction_count": 166995
+}

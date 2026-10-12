@@ -1,0 +1,121 @@
+{
+  "eligible_1x2_matches": 1,
+  "eligible_btts_matches": 44,
+  "experiment": "cross_market_daily_portfolio_v1",
+  "local_date": "2026-09-20",
+  "one_pick_decisions": 44,
+  "overlap_matches": 1,
+  "policies": {
+    "XM_EV00": {
+      "btts": 0,
+      "n": 1,
+      "one_x_two": 1,
+      "weakest_probability": 0.6467870341895404
+    },
+    "XM_EV02": {
+      "btts": 0,
+      "n": 1,
+      "one_x_two": 1,
+      "weakest_probability": 0.6467870341895404
+    },
+    "XM_EV05": {
+      "btts": 0,
+      "n": 1,
+      "one_x_two": 1,
+      "weakest_probability": 0.6467870341895404
+    },
+    "XM_EV10": {
+      "btts": 0,
+      "n": 1,
+      "one_x_two": 1,
+      "weakest_probability": 0.6467870341895404
+    },
+    "XM_P50": {
+      "btts": 41,
+      "n": 42,
+      "one_x_two": 1,
+      "weakest_probability": 0.5020147650171367
+    },
+    "XM_P55": {
+      "btts": 13,
+      "n": 14,
+      "one_x_two": 1,
+      "weakest_probability": 0.5512342741947363
+    },
+    "XM_P60": {
+      "btts": 4,
+      "n": 5,
+      "one_x_two": 1,
+      "weakest_probability": 0.6038895417276996
+    },
+    "XM_P65": {
+      "btts": 0,
+      "n": 0,
+      "one_x_two": 0,
+      "weakest_probability": null
+    },
+    "XM_P70": {
+      "btts": 0,
+      "n": 0,
+      "one_x_two": 0,
+      "weakest_probability": null
+    },
+    "XM_P75": {
+      "btts": 0,
+      "n": 0,
+      "one_x_two": 0,
+      "weakest_probability": null
+    },
+    "XM_TOP1": {
+      "btts": 0,
+      "n": 1,
+      "one_x_two": 1,
+      "weakest_probability": 0.6467870341895404
+    },
+    "XM_TOP10": {
+      "btts": 9,
+      "n": 10,
+      "one_x_two": 1,
+      "weakest_probability": 0.5764871059059749
+    },
+    "XM_TOP20": {
+      "btts": 19,
+      "n": 20,
+      "one_x_two": 1,
+      "weakest_probability": 0.5374112221687806
+    },
+    "XM_TOP3": {
+      "btts": 2,
+      "n": 3,
+      "one_x_two": 1,
+      "weakest_probability": 0.6191444022670958
+    },
+    "XM_TOP5": {
+      "btts": 4,
+      "n": 5,
+      "one_x_two": 1,
+      "weakest_probability": 0.6038895417276996
+    }
+  },
+  "policy_counts": {
+    "XM_EV00": 1,
+    "XM_EV02": 1,
+    "XM_EV05": 1,
+    "XM_EV10": 1,
+    "XM_P50": 42,
+    "XM_P55": 14,
+    "XM_P60": 5,
+    "XM_P65": 0,
+    "XM_P70": 0,
+    "XM_P75": 0,
+    "XM_TOP1": 1,
+    "XM_TOP10": 10,
+    "XM_TOP20": 20,
+    "XM_TOP3": 3,
+    "XM_TOP5": 5
+  },
+  "portfolio_freeze_sha256": "1cc169244ed7cab355e0001c81d51a0b226d33e4944d3ac7038e1a9cff985915",
+  "schema_version": 1,
+  "status": "LIVE_NOT_FINALIZED",
+  "union_matches": 44
+}

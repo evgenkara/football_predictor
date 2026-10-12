@@ -1,0 +1,83 @@
+{
+  "policy_version": "bv002b-exp1-v1",
+  "evidence_date": "2026-09-13",
+  "status": "BV-002B-EXP1 BASELINE READY",
+  "target": {"type": "multiclass_1X2", "class_order": ["HOME", "DRAW", "AWAY"]},
+  "splits": {
+    "TRAIN": {"rows": 45861, "period_end_exclusive": "2021-07-01T00:00:00+00:00", "outcomes": {"HOME": 20163, "DRAW": 12213, "AWAY": 13485}},
+    "VALIDATION": {"rows": 12118, "period_start": "2021-07-01T00:00:00+00:00", "period_end_exclusive": "2023-07-01T00:00:00+00:00"},
+    "HISTORICAL_TEST": {"sealed": true, "labels_loaded": 0, "metrics_computed": false},
+    "PROSPECTIVE_MAGICSCORE": {"accessed": false}
+  },
+  "metrics": {
+    "HISTORICAL_CLOSING_MARKET_BASELINE": {
+      "n": 12118, "coverage": 1.0, "log_loss": 1.0033785919840268, "brier_summed_class": 0.6004139424130546, "accuracy": 0.4999174781317049, "macro_ece": 0.010747464961474254,
+      "precision": {"HOME": 0.5128388868983638, "DRAW": 0.40384615384615385, "AWAY": 0.4719740048740861},
+      "recall": {"HOME": 0.8155745489078823, "DRAW": 0.006386861313868613, "AWAY": 0.48892005610098177},
+      "confusion_matrix_actual_rows_predicted_columns_HOME_DRAW_AWAY": [[4294, 16, 955], [2272, 21, 995], [1807, 15, 1743]],
+      "average_probability_HOME_DRAW_AWAY": [0.4296262659472661, 0.2684006588437662, 0.30197307520896766],
+      "predicted_class_counts_HOME_DRAW_AWAY": [8373, 52, 3693]
+    },
+    "FOOTBALL_GB_V1": {
+      "n": 12118, "log_loss": 1.0317291611837112, "brier_summed_class": 0.6195767552658321, "accuracy": 0.4766463112724872, "macro_ece": 0.010315889779672965,
+      "precision": {"HOME": 0.48283308140790326, "DRAW": 0.35555555555555557, "AWAY": 0.45819992885094274},
+      "recall": {"HOME": 0.8493827160493828, "DRAW": 0.004866180048661801, "AWAY": 0.36129032258064514},
+      "confusion_matrix_actual_rows_predicted_columns_HOME_DRAW_AWAY": [[4472, 20, 773], [2522, 16, 750], [2268, 9, 1288]],
+      "average_probability_HOME_DRAW_AWAY": [0.43988428611417607, 0.2645578582563814, 0.29555785562944253],
+      "predicted_class_counts_HOME_DRAW_AWAY": [9262, 45, 2811]
+    },
+    "FOOTBALL_LOGISTIC_V1": {
+      "n": 12118, "log_loss": 1.0356776172857884, "brier_summed_class": 0.6224840294563616, "accuracy": 0.4734279584089784, "macro_ece": 0.009453790422871462,
+      "precision": {"HOME": 0.48411214953271026, "DRAW": 0.2857142857142857, "AWAY": 0.4416445623342175},
+      "recall": {"HOME": 0.8362773029439696, "DRAW": 0.0006082725060827251, "AWAY": 0.37363253856942497},
+      "confusion_matrix_actual_rows_predicted_columns_HOME_DRAW_AWAY": [[4403, 2, 860], [2462, 2, 824], [2230, 3, 1332]],
+      "average_probability_HOME_DRAW_AWAY": [0.4387943475489313, 0.2662047643096734, 0.2950008881413953],
+      "predicted_class_counts_HOME_DRAW_AWAY": [9095, 7, 3016]
+    },
+    "GLOBAL_CLASS_FREQUENCY": {
+      "n": 12118, "log_loss": 1.0761419994147523, "brier_summed_class": 0.6511122509297137, "accuracy": 0.43447763657369204, "macro_ece": 0.0034513146114550364,
+      "precision": {"HOME": 0.43447763657369204, "DRAW": 0.0, "AWAY": 0.0},
+      "recall": {"HOME": 1.0, "DRAW": 0.0, "AWAY": 0.0},
+      "confusion_matrix_actual_rows_predicted_columns_HOME_DRAW_AWAY": [[5265, 0, 0], [3288, 0, 0], [3565, 0, 0]],
+      "average_probability_HOME_DRAW_AWAY": [0.4396546084908747, 0.26630470334270945, 0.29404068816641604],
+      "predicted_class_counts_HOME_DRAW_AWAY": [12118, 0, 0]
+    }
+  },
+  "rankings_best_to_worst": {
+    "log_loss": ["HISTORICAL_CLOSING_MARKET_BASELINE", "FOOTBALL_GB_V1", "FOOTBALL_LOGISTIC_V1", "GLOBAL_CLASS_FREQUENCY"],
+    "brier": ["HISTORICAL_CLOSING_MARKET_BASELINE", "FOOTBALL_GB_V1", "FOOTBALL_LOGISTIC_V1", "GLOBAL_CLASS_FREQUENCY"],
+    "accuracy": ["HISTORICAL_CLOSING_MARKET_BASELINE", "FOOTBALL_GB_V1", "FOOTBALL_LOGISTIC_V1", "GLOBAL_CLASS_FREQUENCY"]
+  },
+  "features": {
+    "count": 50,
+    "families": ["last_3", "last_5", "last_10", "season_to_date", "target_relevant_same_venue"],
+    "values": ["matches", "points_avg", "goals_for_avg", "goals_against_avg", "goal_difference_avg"],
+    "football_only": true, "market_features": false, "optional_statistics": false, "separate_wdl_proportions_available_in_hist2_matrix": false
+  },
+  "missingness": {
+    "policy": "TRAIN median imputation with missingness indicators; no row deletion",
+    "TRAIN": {"rows_with_any_missing": 1128, "missing_cells": 8812},
+    "VALIDATION": {"rows_with_any_missing": 300, "missing_cells": 2360},
+    "location": "season_to_date values plus 3 TRAIN home-same-venue rows"
+  },
+  "training": {"fit_split": "TRAIN", "validation_fit_rows": 0, "tuning_performed": false, "attempted_configurations": [], "random_shuffle": false, "random_seed": 20260913, "calibration_method": "none"},
+  "brier_convention": "mean summed squared error across HOME/DRAW/AWAY",
+  "log_loss_epsilon": 1e-15,
+  "selected_football_baseline": "FOOTBALL_GB_V1",
+  "deferred": ["Poisson", "CLOSING_MARKET_AUGMENTED historical diagnostic", "rich-stat subset"],
+  "hashes": {
+    "input_hist2_matrix_sha256": "e1f5e0195c33a349e0c1240edae7781bd3f82db1cd96076b9c9fc74a1bbe9ff4",
+    "train_ids_sha256": "4387afdc5c837687c5fc620ccd1cb568beb2422efab78767e738b3a8ac724f6e",
+    "validation_ids_sha256": "d63c511d07313d3cdda6e7c8253585561635539c7c15d994bd0ae4e0402c4871",
+    "feature_schema_sha256": "4681dd504f2e07da3035b1f263478f40413d3c2b5a2e3d2eb00ef77e3b08d678",
+    "validation_predictions_sha256": "1ad6265cc8cfbadfa8b4299a80f1e05dd5039304bc0a3f15cc505d3e828f0522",
+    "football_logistic_prediction_array_sha256": "ce2b913b8ab166e9af86cf3e60bcfb221a84385e6cf544f74b54db08ddc55c97",
+    "football_gb_prediction_array_sha256": "eb84e48afb2b89cb14f3e162a3826dcea6c3ed22bae645792aa26c956c0b399f"
+  },
+  "replay": {"full_run_prediction_hashes_identical": true},
+  "versions": {"python": "3.12.3", "numpy": "2.5.2", "scikit_learn": "1.9.0", "joblib": "1.5.3"},
+  "leakage_detected": false,
+  "verification": {"targeted_exp1_tests": {"tests": 20, "result": "PASS"}, "broader_safe_tests": {"tests": 273, "result": "PASS", "database": "isolated in-memory SQLite", "external_http": "requests and urllib blocked"}, "migration_drift": "No changes detected", "git_diff_check": "PASS"},
+  "artifacts": {"directory": "research/output/exp1/", "manifest": "research/output/exp1/manifest.json", "predictions": "research/output/exp1/validation_predictions.csv.gz"},
+  "next_task": "BV-002B-EXP2 — freeze next-stage diagnostics and the one-time historical-test evaluation protocol for FOOTBALL_GB_V1"
+}

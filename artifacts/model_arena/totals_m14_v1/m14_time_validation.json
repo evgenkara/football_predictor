@@ -1,0 +1,673 @@
+{
+  "arenas": {
+    "1.5": {
+      "coefficients": [
+        [
+          "median_odds",
+          0.846303602678733
+        ],
+        [
+          "outcome_over",
+          0.2739003339137148
+        ],
+        [
+          "outcome_under",
+          -0.2739003339137148
+        ],
+        [
+          "m2b_total_probability",
+          0.2712467010274186
+        ],
+        [
+          "m2b_market_edge",
+          0.1499338340701249
+        ],
+        [
+          "m2b_lambda_abs_gap",
+          -0.08095525925974248
+        ],
+        [
+          "m2b_lambda_home",
+          0.03833896538928126
+        ],
+        [
+          "bookmaker_count",
+          0.029799470830502963
+        ],
+        [
+          "m2b_lambda_sum",
+          0.025199261043057187
+        ],
+        [
+          "m2b_lambda_away",
+          -0.013536815500631683
+        ]
+      ],
+      "counts": {
+        "all_shadow_rows": 1665,
+        "primary_rows": 828,
+        "train_matches": 381,
+        "train_rows": 601,
+        "validation_matches": 141,
+        "validation_rows": 227
+      },
+      "delta_vs_market": {
+        "brier": 0.003930596598674563,
+        "logloss": 0.008863394997878138,
+        "roc_auc": -0.024556027031274574
+      },
+      "optimizer": {
+        "iterations": 18,
+        "objective": 390.25023278541295,
+        "success": true
+      },
+      "outcome_calibration": {
+        "OVER": {
+          "hit_rate": 0.6453900709219859,
+          "m14_mean": 0.6464059090974711,
+          "m2b_mean": 0.6600286529091759,
+          "market_mean": 0.6231167044067626,
+          "n": 141
+        },
+        "UNDER": {
+          "hit_rate": 0.4069767441860465,
+          "m14_mean": 0.39114073328421334,
+          "m2b_mean": 0.36220118698345904,
+          "market_mean": 0.39294645851466803,
+          "n": 86
+        }
+      },
+      "policies": {
+        "floors": {
+          "0.50": {
+            "accuracy": 0.6428571428571429,
+            "average_odds": 1.4782857142857144,
+            "mean_probability": 0.6475924121948556,
+            "n": 140,
+            "profit_units": -7.880000000000003,
+            "roi": -0.05628571428571431
+          },
+          "0.55": {
+            "accuracy": 0.6691729323308271,
+            "average_odds": 1.4797368421052632,
+            "mean_probability": 0.6541846496277354,
+            "n": 133,
+            "profit_units": -2.2900000000000023,
+            "roi": -0.017218045112781973
+          },
+          "0.60": {
+            "accuracy": 0.6754385964912281,
+            "average_odds": 1.471798245614035,
+            "mean_probability": 0.666889473376285,
+            "n": 114,
+            "profit_units": -1.3950000000000025,
+            "roi": -0.01223684210526318
+          },
+          "0.65": {
+            "accuracy": 0.6865671641791045,
+            "average_odds": 1.4645522388059702,
+            "mean_probability": 0.6936816628953493,
+            "n": 67,
+            "profit_units": -0.14500000000000157,
+            "roi": -0.0021641791044776353
+          },
+          "0.70": {
+            "accuracy": 0.7391304347826086,
+            "average_odds": 1.46,
+            "mean_probability": 0.727724303346472,
+            "n": 23,
+            "profit_units": 1.6599999999999993,
+            "roi": 0.07217391304347823
+          },
+          "0.75": {
+            "accuracy": 0.3333333333333333,
+            "average_odds": 1.4566666666666663,
+            "mean_probability": 0.7615739984184681,
+            "n": 3,
+            "profit_units": -1.6,
+            "roi": -0.5333333333333333
+          }
+        },
+        "top_k": {
+          "1": {
+            "accuracy": 0.6666666666666666,
+            "average_odds": 1.4566666666666668,
+            "days": 6,
+            "mean_probability": 0.7395159760225019,
+            "mean_weakest_probability": 0.7395159760225019,
+            "median_weakest_probability": 0.738355008789793,
+            "n": 6,
+            "profit_units": -0.2300000000000002,
+            "roi": -0.038333333333333365
+          },
+          "10": {
+            "accuracy": 0.7,
+            "average_odds": 1.479916666666667,
+            "days": 6,
+            "mean_probability": 0.6880725048542303,
+            "mean_weakest_probability": 0.6525265872862481,
+            "median_weakest_probability": 0.6382611511678081,
+            "n": 60,
+            "profit_units": 1.4299999999999986,
+            "roi": 0.02383333333333331
+          },
+          "20": {
+            "accuracy": 0.6767676767676768,
+            "average_odds": 1.4735353535353535,
+            "days": 6,
+            "mean_probability": 0.6654111088920561,
+            "mean_weakest_probability": 0.5883205776079244,
+            "median_weakest_probability": 0.5862129810705453,
+            "n": 99,
+            "profit_units": -0.9800000000000022,
+            "roi": -0.009898989898989921
+          },
+          "3": {
+            "accuracy": 0.6666666666666666,
+            "average_odds": 1.4633333333333332,
+            "days": 6,
+            "mean_probability": 0.7213026227023467,
+            "mean_weakest_probability": 0.7039172726559286,
+            "median_weakest_probability": 0.7012712094141942,
+            "n": 18,
+            "profit_units": -0.6700000000000006,
+            "roi": -0.037222222222222254
+          },
+          "5": {
+            "accuracy": 0.7333333333333333,
+            "average_odds": 1.4741666666666662,
+            "days": 6,
+            "mean_probability": 0.7097198428152942,
+            "mean_weakest_probability": 0.6899576306622385,
+            "median_weakest_probability": 0.6826676823090623,
+            "n": 30,
+            "profit_units": 2.1449999999999996,
+            "roi": 0.07149999999999998
+          }
+        }
+      },
+      "primary_pass": false,
+      "quality": {
+        "M14": {
+          "actual_hit_rate": 0.5550660792951542,
+          "brier": 0.2342480562962818,
+          "calibration_gap": 0.005368562796538412,
+          "logloss": 0.6619369761507947,
+          "mean_predicted_probability": 0.5496975164986158,
+          "n": 227,
+          "roc_auc": 0.6316988841741317
+        },
+        "M2B_TOTAL": {
+          "actual_hit_rate": 0.5550660792951542,
+          "brier": 0.2308982349983756,
+          "calibration_gap": 0.007870739467967902,
+          "logloss": 0.6544974774762018,
+          "mean_predicted_probability": 0.5471953398271863,
+          "n": 227,
+          "roc_auc": 0.6506364922206507
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.5550660792951542,
+          "brier": 0.23031745969760722,
+          "calibration_gap": 0.019150437208744542,
+          "logloss": 0.6530735811529166,
+          "mean_predicted_probability": 0.5359156420864096,
+          "n": 227,
+          "roc_auc": 0.6562549112054062
+        }
+      }
+    },
+    "2.5": {
+      "coefficients": [
+        [
+          "m2b_market_edge",
+          0.09365938945933144
+        ],
+        [
+          "outcome_over",
+          0.023510697478967058
+        ],
+        [
+          "outcome_under",
+          -0.023510697478967058
+        ],
+        [
+          "median_odds",
+          0.008439103517101962
+        ],
+        [
+          "m2b_lambda_away",
+          -0.005539447124556944
+        ],
+        [
+          "m2b_lambda_sum",
+          -0.004847219900372396
+        ],
+        [
+          "m2b_lambda_abs_gap",
+          -0.004544491851682238
+        ],
+        [
+          "bookmaker_count",
+          0.001769241660353027
+        ],
+        [
+          "m2b_lambda_home",
+          0.0004175342109569728
+        ],
+        [
+          "m2b_total_probability",
+          5.943467054626543e-05
+        ]
+      ],
+      "counts": {
+        "all_shadow_rows": 9758,
+        "primary_rows": 8928,
+        "train_matches": 3107,
+        "train_rows": 5943,
+        "validation_matches": 1576,
+        "validation_rows": 2985
+      },
+      "delta_vs_market": {
+        "brier": 0.0006668165942193549,
+        "logloss": 0.0013058860651612436,
+        "roc_auc": -0.006155176285649988
+      },
+      "optimizer": {
+        "iterations": 13,
+        "objective": 4049.7263265172664,
+        "success": true
+      },
+      "outcome_calibration": {
+        "OVER": {
+          "hit_rate": 0.5508474576271186,
+          "m14_mean": 0.5383215816293675,
+          "m2b_mean": 0.5263790377725446,
+          "market_mean": 0.5280490188714715,
+          "n": 1534
+        },
+        "UNDER": {
+          "hit_rate": 0.4686423156443832,
+          "m14_mean": 0.47581216295090356,
+          "m2b_mean": 0.48590343892820587,
+          "market_mean": 0.4867740529489909,
+          "n": 1451
+        }
+      },
+      "policies": {
+        "floors": {
+          "0.50": {
+            "accuracy": 0.5638906547997458,
+            "average_odds": 1.6546662428480612,
+            "mean_probability": 0.5677195571220927,
+            "n": 1573,
+            "profit_units": -120.17000000000002,
+            "roi": -0.07639542275905914
+          },
+          "0.55": {
+            "accuracy": 0.6030042918454935,
+            "average_odds": 1.5700429184549356,
+            "mean_probability": 0.5961506453271984,
+            "n": 932,
+            "profit_units": -53.39000000000001,
+            "roi": -0.057285407725321896
+          },
+          "0.60": {
+            "accuracy": 0.638961038961039,
+            "average_odds": 1.4865454545454544,
+            "mean_probability": 0.6291087044902659,
+            "n": 385,
+            "profit_units": -21.260000000000005,
+            "roi": -0.05522077922077923
+          },
+          "0.65": {
+            "accuracy": 0.7246376811594203,
+            "average_odds": 1.431159420289855,
+            "mean_probability": 0.6626795574017657,
+            "n": 69,
+            "profit_units": 2.454999999999997,
+            "roi": 0.035579710144927494
+          },
+          "0.70": {
+            "accuracy": 1.0,
+            "average_odds": 1.4,
+            "mean_probability": 0.7070399039951345,
+            "n": 1,
+            "profit_units": 0.3999999999999999,
+            "roi": 0.3999999999999999
+          },
+          "0.75": {
+            "accuracy": null,
+            "average_odds": null,
+            "mean_probability": null,
+            "n": 0,
+            "profit_units": 0.0,
+            "roi": null
+          }
+        },
+        "top_k": {
+          "1": {
+            "accuracy": 0.6666666666666666,
+            "average_odds": 1.4166666666666667,
+            "days": 6,
+            "mean_probability": 0.6868873354509661,
+            "mean_weakest_probability": 0.6868873354509661,
+            "median_weakest_probability": 0.6827131813411245,
+            "n": 6,
+            "profit_units": -0.3500000000000003,
+            "roi": -0.05833333333333338
+          },
+          "10": {
+            "accuracy": 0.75,
+            "average_odds": 1.4351666666666671,
+            "days": 6,
+            "mean_probability": 0.6611566962096256,
+            "mean_weakest_probability": 0.6495209533566578,
+            "median_weakest_probability": 0.6520469786404196,
+            "n": 60,
+            "profit_units": 4.514999999999998,
+            "roi": 0.07524999999999997
+          },
+          "20": {
+            "accuracy": 0.75,
+            "average_odds": 1.449,
+            "days": 6,
+            "mean_probability": 0.6506026503326794,
+            "mean_weakest_probability": 0.6328594750094879,
+            "median_weakest_probability": 0.6340056911020133,
+            "n": 120,
+            "profit_units": 10.799999999999997,
+            "roi": 0.08999999999999998
+          },
+          "3": {
+            "accuracy": 0.6666666666666666,
+            "average_odds": 1.4208333333333332,
+            "days": 6,
+            "mean_probability": 0.673914933205218,
+            "mean_weakest_probability": 0.6647215663004752,
+            "median_weakest_probability": 0.6672596815400296,
+            "n": 18,
+            "profit_units": -0.9200000000000008,
+            "roi": -0.051111111111111156
+          },
+          "5": {
+            "accuracy": 0.6666666666666666,
+            "average_odds": 1.4249999999999996,
+            "days": 6,
+            "mean_probability": 0.6692446118698085,
+            "mean_weakest_probability": 0.6614974731015908,
+            "median_weakest_probability": 0.6638383130160772,
+            "n": 30,
+            "profit_units": -1.5450000000000013,
+            "roi": -0.05150000000000004
+          }
+        }
+      },
+      "primary_pass": false,
+      "quality": {
+        "M14": {
+          "actual_hit_rate": 0.5108877721943048,
+          "brier": 0.2443417188014668,
+          "calibration_gap": 0.0029518409845189497,
+          "logloss": 0.6816829806999456,
+          "mean_predicted_probability": 0.5079359312097859,
+          "n": 2985,
+          "roc_auc": 0.5842016618010331
+        },
+        "M2B_TOTAL": {
+          "actual_hit_rate": 0.5108877721943048,
+          "brier": 0.24808355850042135,
+          "calibration_gap": 0.004183807762844216,
+          "logloss": 0.6893507876915094,
+          "mean_predicted_probability": 0.5067039644314606,
+          "n": 2985,
+          "roc_auc": 0.559540534471143
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.5108877721943048,
+          "brier": 0.24367490220724744,
+          "calibration_gap": 0.0029023967243473336,
+          "logloss": 0.6803770946347844,
+          "mean_predicted_probability": 0.5079853754699575,
+          "n": 2985,
+          "roc_auc": 0.590356838086683
+        }
+      }
+    },
+    "3.5": {
+      "coefficients": [
+        [
+          "m2b_market_edge",
+          0.19794147683284105
+        ],
+        [
+          "m2b_total_probability",
+          -0.0538008720210172
+        ],
+        [
+          "median_odds",
+          -0.042640329422202895
+        ],
+        [
+          "m2b_lambda_sum",
+          0.015545507714788766
+        ],
+        [
+          "outcome_under",
+          0.009737534330266553
+        ],
+        [
+          "outcome_over",
+          -0.00973753433026601
+        ],
+        [
+          "m2b_lambda_abs_gap",
+          -0.007916015328627735
+        ],
+        [
+          "m2b_lambda_home",
+          0.0073393940928236385
+        ],
+        [
+          "bookmaker_count",
+          0.006184466146309265
+        ],
+        [
+          "m2b_lambda_away",
+          0.0037864296765689493
+        ]
+      ],
+      "counts": {
+        "all_shadow_rows": 5893,
+        "primary_rows": 4449,
+        "train_matches": 1698,
+        "train_rows": 2994,
+        "validation_matches": 832,
+        "validation_rows": 1455
+      },
+      "delta_vs_market": {
+        "brier": 0.0007592322860018597,
+        "logloss": 0.0015550994388662254,
+        "roc_auc": -0.004139743046517985
+      },
+      "optimizer": {
+        "iterations": 15,
+        "objective": 1998.5133952182664,
+        "success": true
+      },
+      "outcome_calibration": {
+        "OVER": {
+          "hit_rate": 0.4194577352472089,
+          "m14_mean": 0.41687436088613816,
+          "m2b_mean": 0.4026852198466813,
+          "market_mean": 0.4444523511777881,
+          "n": 627
+        },
+        "UNDER": {
+          "hit_rate": 0.5905797101449275,
+          "m14_mean": 0.6015703378374057,
+          "m2b_mean": 0.6146268240694135,
+          "market_mean": 0.578847355827586,
+          "n": 828
+        }
+      },
+      "policies": {
+        "floors": {
+          "0.50": {
+            "accuracy": 0.6036144578313253,
+            "average_odds": 1.5875240963855421,
+            "mean_probability": 0.6081972111811148,
+            "n": 830,
+            "profit_units": -40.32000000000001,
+            "roi": -0.048578313253012054
+          },
+          "0.55": {
+            "accuracy": 0.6165730337078652,
+            "average_odds": 1.5508497191011235,
+            "mean_probability": 0.6212564180387701,
+            "n": 712,
+            "profit_units": -31.955000000000005,
+            "roi": -0.0448806179775281
+          },
+          "0.60": {
+            "accuracy": 0.6242038216560509,
+            "average_odds": 1.4968895966029723,
+            "mean_probability": 0.6439901857276927,
+            "n": 471,
+            "profit_units": -30.460000000000008,
+            "roi": -0.06467091295116774
+          },
+          "0.65": {
+            "accuracy": 0.5828877005347594,
+            "average_odds": 1.4452406417112298,
+            "mean_probability": 0.6699885186616241,
+            "n": 187,
+            "profit_units": -29.540000000000006,
+            "roi": -0.1579679144385027
+          },
+          "0.70": {
+            "accuracy": 0.5714285714285714,
+            "average_odds": 1.4107142857142858,
+            "mean_probability": 0.7065672867784993,
+            "n": 7,
+            "profit_units": -1.3350000000000004,
+            "roi": -0.19071428571428578
+          },
+          "0.75": {
+            "accuracy": null,
+            "average_odds": null,
+            "mean_probability": null,
+            "n": 0,
+            "profit_units": 0.0,
+            "roi": null
+          }
+        },
+        "top_k": {
+          "1": {
+            "accuracy": 0.8333333333333334,
+            "average_odds": 1.4158333333333333,
+            "days": 6,
+            "mean_probability": 0.704186408178033,
+            "mean_weakest_probability": 0.704186408178033,
+            "median_weakest_probability": 0.7029203082802546,
+            "n": 6,
+            "profit_units": 1.0849999999999995,
+            "roi": 0.18083333333333326
+          },
+          "10": {
+            "accuracy": 0.5833333333333334,
+            "average_odds": 1.4335833333333334,
+            "days": 6,
+            "mean_probability": 0.6830894251128198,
+            "mean_weakest_probability": 0.670665444662602,
+            "median_weakest_probability": 0.6677849488892458,
+            "n": 60,
+            "profit_units": -9.705000000000002,
+            "roi": -0.16175000000000003
+          },
+          "20": {
+            "accuracy": 0.6416666666666667,
+            "average_odds": 1.4432083333333332,
+            "days": 6,
+            "mean_probability": 0.6719721034461668,
+            "mean_weakest_probability": 0.6524674848343902,
+            "median_weakest_probability": 0.6509890611935254,
+            "n": 120,
+            "profit_units": -8.650000000000004,
+            "roi": -0.07208333333333336
+          },
+          "3": {
+            "accuracy": 0.5,
+            "average_odds": 1.423611111111111,
+            "days": 6,
+            "mean_probability": 0.6974592455595943,
+            "mean_weakest_probability": 0.6897331449311411,
+            "median_weakest_probability": 0.692036954211691,
+            "n": 18,
+            "profit_units": -5.24,
+            "roi": -0.2911111111111111
+          },
+          "5": {
+            "accuracy": 0.5333333333333333,
+            "average_odds": 1.4261666666666666,
+            "days": 6,
+            "mean_probability": 0.69158550005845,
+            "mean_weakest_probability": 0.6810171338698644,
+            "median_weakest_probability": 0.6794276808358491,
+            "n": 30,
+            "profit_units": -7.155000000000001,
+            "roi": -0.23850000000000005
+          }
+        }
+      },
+      "primary_pass": false,
+      "quality": {
+        "M14": {
+          "actual_hit_rate": 0.5168384879725086,
+          "brier": 0.23941928252869357,
+          "calibration_gap": -0.005141212374557003,
+          "logloss": 0.6718828134492327,
+          "mean_predicted_probability": 0.5219797003470656,
+          "n": 1455,
+          "roc_auc": 0.6142425320056899
+        },
+        "M2B_TOTAL": {
+          "actual_hit_rate": 0.5168384879725086,
+          "brier": 0.24292457489440927,
+          "calibration_gap": -0.00645679943185129,
+          "logloss": 0.6792640555464292,
+          "mean_predicted_probability": 0.5232952874043599,
+          "n": 1455,
+          "roc_auc": 0.6026527647468297
+        },
+        "MARKET": {
+          "actual_hit_rate": 0.5168384879725086,
+          "brier": 0.2386600502426917,
+          "calibration_gap": -0.004094319459597373,
+          "logloss": 0.6703277140103665,
+          "mean_predicted_probability": 0.520932807432106,
+          "n": 1455,
+          "roc_auc": 0.6183822750522079
+        }
+      }
+    }
+  },
+  "cutoff": "2026-09-15T00:00:00+00:00",
+  "data_quality": {
+    "1.5_kickoff_mapping_mismatch": 80,
+    "1.5_missing_final_score": 250,
+    "2.5_kickoff_mapping_mismatch": 85,
+    "2.5_missing_final_score": 256,
+    "3.5_kickoff_mapping_mismatch": 80,
+    "3.5_missing_final_score": 250,
+    "missing_replay_features": 0
+  },
+  "experiment": "totals_m14_v1",
+  "source": {
+    "path": "/data/projects/football_predictor/artifacts/model_arena/market_universe_audit_v1/normalized_market_inventory.jsonl.gz",
+    "replay_matches": 5471,
+    "selected_matches": 5471,
+    "sha256": "1166f29948dd79c282c3b8a557bbe6fab3223f16cb8d8544ae5b4f8ac4c9f486"
+  },
+  "warning": "RETROSPECTIVE DEVELOPMENT / NOT FRESH VALIDATION"
+}

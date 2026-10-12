@@ -1,0 +1,15 @@
+[Unit]
+Description=Magicscore Selection V2 prospective cycle
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=/data/projects/football_predictor/.env
+ExecStart=/data/projects/football_predictor/scripts/magicscore_selection_v2_cycle.sh
+
+Nice=10
+NoNewPrivileges=true
+UMask=0077

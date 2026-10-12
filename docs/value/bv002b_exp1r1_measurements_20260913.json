@@ -1,0 +1,73 @@
+{
+  "policy_version": "bv002b-exp1r1-v1",
+  "evidence_date": "2026-09-13",
+  "status": "BV-002B-EXP1R1 CORRECTED BASELINE READY",
+  "gb_v1_historical": {
+    "status": "CONTRACT_INVALIDATED",
+    "reason": "implicit randomized early-stopping validation split",
+    "metrics": {"log_loss": 1.0317291611837112, "brier_summed_class": 0.6195767552658321, "accuracy": 0.4766463112724872, "macro_ece": 0.010315889779672965}
+  },
+  "splits": {
+    "TRAIN": {"rows": 45861, "fit_rows": 45861},
+    "VALIDATION": {"rows": 12118, "fit_rows": 0},
+    "HISTORICAL_TEST": {"rows": 16896, "sealed": true, "labels_loaded": 0, "metrics_computed": false, "ids_sha256": "245282aac61e2331a04b51b59b304a3b7b841664a23fa72b5c5dffeaa9f8e9eb"},
+    "PROSPECTIVE_MAGICSCORE": {"accessed": false}
+  },
+  "gb_v2": {
+    "estimator": "sklearn.ensemble.HistGradientBoostingClassifier",
+    "parameters": {"learning_rate": 0.05, "max_iter": 100, "max_leaf_nodes": 15, "min_samples_leaf": 30, "l2_regularization": 1.0, "early_stopping": false, "validation_fraction": null, "random_state": 20260913},
+    "effective_fit": {"early_stopping": false, "validation_fraction": null, "do_early_stopping": false, "iterations": 100, "maximum_iterations": 100, "validation_score_entries": 0, "imputer_fit_rows": 45861},
+    "estimator_parameters_sha256": "bf44d0dc694769a86bb22c6112669fcf73bf5f8b6ba7e22b82286fa2a51495c4",
+    "model_config_sha256": "a057a37704cf87bd1ed957bce941ec39a6e62ff9744fe93e0a9a2d35d51284c0"
+  },
+  "metrics": {
+    "HISTORICAL_CLOSING_MARKET_BASELINE": {
+      "n": 12118, "log_loss": 1.0033785919840268, "brier_summed_class": 0.6004139424130546, "accuracy": 0.4999174781317049, "macro_ece": 0.010747464961474254,
+      "precision": {"HOME": 0.5128388868983638, "DRAW": 0.40384615384615385, "AWAY": 0.4719740048740861},
+      "recall": {"HOME": 0.8155745489078823, "DRAW": 0.006386861313868613, "AWAY": 0.48892005610098177},
+      "confusion_matrix_actual_rows_predicted_columns_HOME_DRAW_AWAY": [[4294, 16, 955], [2272, 21, 995], [1807, 15, 1743]]
+    },
+    "FOOTBALL_GB_V2": {
+      "n": 12118, "log_loss": 1.0329406115986706, "brier_summed_class": 0.6203900615461085, "accuracy": 0.4733454365406833, "macro_ece": 0.010325943870155297,
+      "class_ece": {"HOME": 0.008236748862893543, "DRAW": 0.01328466813937582, "AWAY": 0.009456414608196531},
+      "precision": {"HOME": 0.4815015731799935, "DRAW": 0.31343283582089554, "AWAY": 0.4505998588567396},
+      "recall": {"HOME": 0.8429249762583096, "DRAW": 0.006386861313868613, "AWAY": 0.3582047685834502},
+      "confusion_matrix_actual_rows_predicted_columns_HOME_DRAW_AWAY": [[4438, 30, 797], [2507, 21, 760], [2272, 16, 1277]]
+    },
+    "FOOTBALL_LOGISTIC_V1": {
+      "n": 12118, "log_loss": 1.0356776172857884, "brier_summed_class": 0.6224840294563616, "accuracy": 0.4734279584089784, "macro_ece": 0.009453790422871462,
+      "precision": {"HOME": 0.48411214953271026, "DRAW": 0.2857142857142857, "AWAY": 0.4416445623342175},
+      "recall": {"HOME": 0.8362773029439696, "DRAW": 0.0006082725060827251, "AWAY": 0.37363253856942497},
+      "confusion_matrix_actual_rows_predicted_columns_HOME_DRAW_AWAY": [[4403, 2, 860], [2462, 2, 824], [2230, 3, 1332]]
+    },
+    "GLOBAL_CLASS_FREQUENCY": {
+      "n": 12118, "log_loss": 1.0761419994147523, "brier_summed_class": 0.6511122509297137, "accuracy": 0.43447763657369204, "macro_ece": 0.0034513146114550364,
+      "precision": {"HOME": 0.43447763657369204, "DRAW": 0.0, "AWAY": 0.0},
+      "recall": {"HOME": 1.0, "DRAW": 0.0, "AWAY": 0.0},
+      "confusion_matrix_actual_rows_predicted_columns_HOME_DRAW_AWAY": [[5265, 0, 0], [3288, 0, 0], [3565, 0, 0]]
+    }
+  },
+  "deltas": {
+    "gb_v2_minus_logistic": {"log_loss": -0.002737005687117877, "brier_summed_class": -0.0020939679102530695, "accuracy": -0.0000825218682951},
+    "gb_v2_minus_gb_v1_historical": {"log_loss": 0.001211450414959403, "brier_summed_class": 0.0008133062802764268, "accuracy": -0.0033008747318039044}
+  },
+  "rankings_best_to_worst": {
+    "log_loss": ["HISTORICAL_CLOSING_MARKET_BASELINE", "FOOTBALL_GB_V2", "FOOTBALL_LOGISTIC_V1", "GLOBAL_CLASS_FREQUENCY"],
+    "brier": ["HISTORICAL_CLOSING_MARKET_BASELINE", "FOOTBALL_GB_V2", "FOOTBALL_LOGISTIC_V1", "GLOBAL_CLASS_FREQUENCY"],
+    "accuracy": ["HISTORICAL_CLOSING_MARKET_BASELINE", "FOOTBALL_LOGISTIC_V1", "FOOTBALL_GB_V2", "GLOBAL_CLASS_FREQUENCY"]
+  },
+  "feature_schema": {"count": 50, "sha256": "4681dd504f2e07da3035b1f263478f40413d3c2b5a2e3d2eb00ef77e3b08d678", "unchanged_from_exp1": true},
+  "hashes": {
+    "input_hist2_matrix_sha256": "e1f5e0195c33a349e0c1240edae7781bd3f82db1cd96076b9c9fc74a1bbe9ff4",
+    "train_ids_sha256": "4387afdc5c837687c5fc620ccd1cb568beb2422efab78767e738b3a8ac724f6e",
+    "validation_ids_sha256": "d63c511d07313d3cdda6e7c8253585561635539c7c15d994bd0ae4e0402c4871",
+    "gb_v2_prediction_array_sha256": "0af0553f1769939eb4fd8ee2d1e67a2401d91cd4c7312096d9bd7a0b50622473",
+    "validation_predictions_sha256": "a420fd3291a19cd216331b5cc530487321e9557b170d1a02d24071a83b12c4b0"
+  },
+  "replay": {"in_run_independent_fits": 2, "predictions_identical": true, "metrics_identical": true, "model_config_hash_identical": true, "separate_full_command_replay_hashes_identical": true},
+  "leakage_detected": false,
+  "selected_football_candidate": "FOOTBALL_GB_V2",
+  "verification": {"targeted_exp1r1_tests": {"tests": 17, "result": "PASS"}, "broader_safe_tests": {"tests": 304, "result": "PASS", "database": "isolated in-memory SQLite", "external_http": "requests and urllib blocked"}, "migration_drift": "No changes detected", "git_diff_check": "PASS"},
+  "artifacts": {"directory": "research/output/exp1r1/", "manifest": "research/output/exp1r1/manifest.json", "predictions": "research/output/exp1r1/validation_predictions.csv.gz", "estimator_spec": "research/output/exp1r1/gb_v2_estimator_spec.json"},
+  "next_task": "BV-002B-EXP2R1 — run frozen validation diagnostics for FOOTBALL_GB_V2 and freeze the one-time historical-test evaluation protocol"
+}

@@ -1,0 +1,156 @@
+from django.urls import path, re_path
+
+from .legal_views import (
+    cookie_policy,
+    legacy_content_gone,
+    policy_page,
+    privacy_policy,
+    terms_page,
+)
+
+from .seo_views import (
+    robots_txt,
+    sitemap_index,
+    sitemap_matches,
+    sitemap_static,
+    sitemap_teams,
+)
+
+from .views import home, match_detail, match_live_state
+from .team_views import team_detail
+from .search_views import search_api
+from .tiktok_views import (
+    tiktok_account_callback,
+    tiktok_account_connect,
+    tiktok_oauth_callback,
+)
+from .account_views import (
+    account_center,
+    account_favorite_delete,
+    account_login,
+    account_register,
+    account_logout,
+)
+
+
+app_name = "web"
+
+
+urlpatterns = [
+    path(
+        "tiktok/oauth/callback/",
+        tiktok_oauth_callback,
+        name="tiktok-oauth-callback",
+    ),
+    path(
+        "tiktok/account/connect/",
+        tiktok_account_connect,
+        name="tiktok-account-connect",
+    ),
+    path(
+        "tiktok/account/callback/",
+        tiktok_account_callback,
+        name="tiktok-account-callback",
+    ),
+    path(
+        "privacy/",
+        privacy_policy,
+        name="privacy-policy",
+    ),
+    path(
+        "cookies/",
+        cookie_policy,
+        name="cookie-policy",
+    ),
+    path(
+        "policy/",
+        policy_page,
+        name="policy",
+    ),
+    path(
+        "terms/",
+        terms_page,
+        name="terms",
+    ),
+    re_path(
+        r"^(?:article|category|tag|author)(?:/.*)?$",
+        legacy_content_gone,
+        name="legacy-content-gone",
+    ),
+    path(
+        "robots.txt",
+        robots_txt,
+        name="robots",
+    ),
+    path(
+        "sitemap.xml",
+        sitemap_index,
+        name="sitemap-index",
+    ),
+    path(
+        "sitemap-static.xml",
+        sitemap_static,
+        name="sitemap-static",
+    ),
+    path(
+        "sitemap-teams-<int:page>.xml",
+        sitemap_teams,
+        name="sitemap-teams",
+    ),
+    path(
+        "sitemap-matches-<int:page>.xml",
+        sitemap_matches,
+        name="sitemap-matches",
+    ),
+    path(
+        "account/login/",
+        account_login,
+        name="account-login",
+    ),
+    path(
+        "account/register/",
+        account_register,
+        name="account-register",
+    ),
+    path(
+        "account/logout/",
+        account_logout,
+        name="account-logout",
+    ),
+    path(
+        "account/favorites/<int:favorite_id>/delete/",
+        account_favorite_delete,
+        name="account-favorite-delete",
+    ),
+    path(
+        "account/",
+        account_center,
+        name="account",
+    ),
+    path(
+        "search/api/",
+        search_api,
+        name="search-api",
+    ),
+    path(
+        "team/<int:team_id>/<slug:slug>/",
+        team_detail,
+        name="team-detail",
+    ),
+    path(
+        "",
+        home,
+        name="home",
+    ),
+    path(
+        "match/<int:match_id>/live-state/",
+        match_live_state,
+        name="match-live-state",
+    ),
+
+    path(
+        "match/<int:match_id>/",
+        match_detail,
+        name="match-detail",
+    ),
+]

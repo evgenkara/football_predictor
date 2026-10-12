@@ -1,0 +1,1200 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Magicscore\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-22 00:31+0300\n"
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: web/account_views.py:45
+msgid "Футбол каждый день"
+msgstr "Football every day"
+
+#: web/account_views.py:47
+msgid "Расписание и результаты"
+msgstr "Fixtures and results"
+
+#: web/account_views.py:48
+msgid "Базовые прогнозы"
+msgstr "Basic predictions"
+
+#: web/account_views.py:50
+msgid "Страницы матчей"
+msgstr "Match pages"
+
+#: web/account_views.py:55
+msgid "Больше сильных сигналов"
+msgstr "More high-confidence signals"
+
+#: web/account_views.py:57
+msgid "Всё из FREE"
+msgstr "Everything in FREE"
+
+#: web/account_views.py:58
+msgid "High-confidence прогнозы"
+msgstr "High-confidence predictions"
+
+#: web/account_views.py:59
+msgid "Мгновенные уведомления"
+msgstr "Instant notifications"
+
+#: web/account_views.py:60
+msgid "Расширенная страница матча"
+msgstr "Enhanced match page"
+
+#: web/account_views.py:65
+msgid "Полный Magicscore Intelligence"
+msgstr "Full Magicscore Intelligence"
+
+#: web/account_views.py:67
+msgid "Всё из PLUS"
+msgstr "Everything in PLUS"
+
+#: web/account_views.py:68
+msgid "Totals и BTTS"
+msgstr "Totals and BTTS"
+
+#: web/account_views.py:69
+msgid "Market odds и Market edge"
+msgstr "Market odds and Market edge"
+
+#: web/account_views.py:71
+msgid "Полный PRO Match Center"
+msgstr "Full PRO Match Center"
+
+#: web/account_views.py:79
+msgid "Полный доступ"
+msgstr "Full access"
+
+#: web/account_views.py:80
+msgid "Пробный период"
+msgstr "Trial period"
+
+#: web/account_views.py:81 web/templates/web/account.html:178
+msgid "Активен"
+msgstr "Active"
+
+#: web/account_views.py:82
+msgid "Бесплатный план"
+msgstr "Free plan"
+
+#: web/account_views.py:83
+msgid "Срок действия истёк"
+msgstr "Expired"
+
+#: web/account_views.py:84 web/account_views.py:85
+msgid "Отменён"
+msgstr "Cancelled"
+
+#: web/services/match_center.py:36 web/services/match_center.py:456
+msgid "Владение"
+msgstr "Possession"
+
+#: web/services/match_center.py:37 web/services/match_center.py:462
+msgid "Удары"
+msgstr "Shots"
+
+#: web/services/match_center.py:38 web/services/match_center.py:468
+msgid "Удары в створ"
+msgstr "Shots on target"
+
+#: web/services/match_center.py:39 web/services/match_center.py:474
+msgid "Удары мимо"
+msgstr "Shots off target"
+
+#: web/services/match_center.py:40 web/services/match_center.py:480
+msgid "Заблокированные удары"
+msgstr "Blocked shots"
+
+#: web/services/match_center.py:41 web/services/match_center.py:498
+msgid "Угловые"
+msgstr "Corners"
+
+#: web/services/match_center.py:42 web/services/match_center.py:504
+msgid "Офсайды"
+msgstr "Offsides"
+
+#: web/services/match_center.py:43 web/services/match_center.py:510
+msgid "Фолы"
+msgstr "Fouls"
+
+#: web/services/match_center.py:44 web/services/match_center.py:516
+msgid "Жёлтые карточки"
+msgstr "Yellow cards"
+
+#: web/services/match_center.py:45 web/services/match_center.py:522
+msgid "Красные карточки"
+msgstr "Red cards"
+
+#: web/services/match_center.py:46 web/services/match_center.py:528
+msgid "Сейвы"
+msgstr "Saves"
+
+#: web/services/match_center.py:47 web/services/match_center.py:534
+msgid "Передачи"
+msgstr "Passes"
+
+#: web/services/match_center.py:48 web/services/match_center.py:540
+msgid "Точные передачи"
+msgstr "Accurate passes"
+
+#: web/services/match_center.py:49 web/services/match_center.py:546
+msgid "Точность передач"
+msgstr "Pass accuracy"
+
+#: web/services/match_center.py:486
+msgid "Удары из штрафной"
+msgstr "Shots inside the box"
+
+#: web/services/match_center.py:492
+msgid "Удары из-за штрафной"
+msgstr "Shots outside the box"
+
+#: web/services/match_center.py:1123 web/views.py:117
+msgid "ПЕРЕРЫВ"
+msgstr "HALF-TIME"
+
+#: web/services/match_center.py:1134 web/views.py:137
+msgid "ЗАВЕРШЁН"
+msgstr "FINISHED"
+
+#: web/services/match_center.py:1137 web/views.py:128
+msgid "ПЕРЕНЕСЁН"
+msgstr "POSTPONED"
+
+#: web/services/match_center.py:1140 web/views.py:131
+msgid "ОТМЕНЁН"
+msgstr "CANCELLED"
+
+#: web/services/match_center.py:1143 web/views.py:134
+msgid "ПРИОСТАНОВЛЕН"
+msgstr "SUSPENDED"
+
+#: web/services/match_center.py:1147 web/services/match_center.py:1149
+msgid "ДО НАЧАЛА"
+msgstr "NOT STARTED"
+
+#: web/templates/web/account.html:4
+msgid "Профиль — Magicscore"
+msgstr "Profile — Magicscore"
+
+#: web/templates/web/account.html:36
+msgid "Ваш персональный Football Intelligence центр"
+msgstr "Your personal Football Intelligence center"
+
+#: web/templates/web/account.html:58
+msgid "ТЕКУЩИЙ СТАТУС"
+msgstr "CURRENT STATUS"
+
+#: web/templates/web/account.html:64
+msgid "PLUS TRIAL ДО"
+msgstr "PLUS TRIAL UNTIL"
+
+#: web/templates/web/account.html:73
+msgid "СЛЕДУЮЩИЙ ПЕРИОД"
+msgstr "NEXT PERIOD"
+
+#: web/templates/web/account.html:84
+msgid "Подключён"
+msgstr "Connected"
+
+#: web/templates/web/account.html:86
+msgid "Не подключён"
+msgstr "Not connected"
+
+#: web/templates/web/account.html:100
+msgid "Смотреть PREMIUM"
+msgstr "View PREMIUM"
+
+#: web/templates/web/account.html:104
+msgid "Максимальный доступ активен"
+msgstr "Maximum access active"
+
+#: web/templates/web/account.html:118
+msgid "Выйти"
+msgstr "Sign out"
+
+#: web/templates/web/account.html:138
+msgid "Выберите уровень Magicscore"
+msgstr "Choose your Magicscore level"
+
+#: web/templates/web/account.html:142
+msgid ""
+"Один тариф действует для продуктового аккаунта Magicscore во всех клиентах."
+msgstr ""
+"One plan applies to your Magicscore product account across all clients."
+
+#: web/templates/web/account.html:158
+msgid "ТЕКУЩИЙ ПЛАН"
+msgstr "CURRENT PLAN"
+
+#: web/templates/web/account.html:204
+msgid "Один аккаунт Magicscore"
+msgstr "One Magicscore account"
+
+#: web/templates/web/account.html:207
+msgid ""
+"Ваш тариф и доступ будут синхронизированы между Web, Telegram и мобильным "
+"приложением."
+msgstr ""
+"Your plan and access will be synchronized across Web, Telegram and the "
+"mobile app."
+
+#: web/templates/web/account.html:226
+msgid "Избранные команды"
+msgstr "Favorite teams"
+
+#: web/templates/web/account.html:230
+msgid "Избранные команды получают приоритет на главной странице."
+msgstr "Favorite teams are prioritized on the home page."
+
+#: web/templates/web/account.html:256 web/templates/web/home.html:102
+#: web/templates/web/home.html:103 web/templates/web/home.html:187
+#: web/templates/web/home.html:188
+msgid "Избранная команда"
+msgstr "Favorite team"
+
+#: web/templates/web/account.html:270
+#, python-format
+msgid "Удалить %(team)s из избранного"
+msgstr "Remove %(team)s from favorites"
+
+#: web/templates/web/account.html:272
+msgid "Удалить"
+msgstr "Remove"
+
+#: web/templates/web/account.html:290
+msgid "Пока нет избранных команд"
+msgstr "No favorite teams yet"
+
+#: web/templates/web/account.html:294
+msgid ""
+"Добавленные команды будут появляться здесь и получать приоритет в списке "
+"матчей."
+msgstr "Teams you add will appear here and receive priority in the match list."
+
+#: web/templates/web/account_login.html:4
+msgid "Вход — Magicscore"
+msgstr "Sign in — Magicscore"
+
+#: web/templates/web/account_login.html:23
+msgid "Войдите в свой аккаунт Magicscore."
+msgstr "Sign in to your Magicscore account."
+
+#: web/templates/web/account_login.html:42
+msgid "Неверный логин или пароль."
+msgstr "Invalid username or password."
+
+#: web/templates/web/account_login.html:47
+#: web/templates/web/account_register.html:39
+msgid "Логин"
+msgstr "Username"
+
+#: web/templates/web/account_login.html:60
+#: web/templates/web/account_register.html:69
+msgid "Пароль"
+msgstr "Password"
+
+#: web/templates/web/account_login.html:74
+#: web/templates/web/account_register.html:115
+msgid "Войти"
+msgstr "Sign in"
+
+#: web/templates/web/account_login.html:80
+msgid "Нет аккаунта?"
+msgstr "No account?"
+
+#: web/templates/web/account_login.html:83
+#: web/templates/web/account_register.html:106
+msgid "Создать аккаунт"
+msgstr "Create account"
+
+#: web/templates/web/account_register.html:4
+msgid "Регистрация — Magicscore"
+msgstr "Registration — Magicscore"
+
+#: web/templates/web/account_register.html:23
+msgid "Создайте единый аккаунт для Web и будущего приложения Magicscore."
+msgstr "Create one account for Web and the future Magicscore app."
+
+#: web/templates/web/account_register.html:34
+msgid "Проверьте введённые данные."
+msgstr "Check the entered data."
+
+#: web/templates/web/account_register.html:86
+msgid "Повторите пароль"
+msgstr "Repeat password"
+
+#: web/templates/web/account_register.html:112
+msgid "Уже есть аккаунт?"
+msgstr "Already have an account?"
+
+#: web/templates/web/base.html:4 web/templates/web/base.html:350
+msgid "Профиль"
+msgstr "Profile"
+
+#: web/templates/web/base.html:151 web/templates/web/base.html:252
+#: web/templates/web/base.html:316 web/templates/web/home.html:226
+#: web/templates/web/match_detail.html:28
+msgid "Матчи"
+msgstr "Matches"
+
+#: web/templates/web/base.html:155 web/templates/web/home.html:228
+msgid "Прогнозы"
+msgstr "Predictions"
+
+#: web/templates/web/base.html:159 web/templates/web/base.html:330
+msgid "Аналитика"
+msgstr "Analytics"
+
+#: web/templates/web/base.html:175
+msgid "Язык сайта"
+msgstr "Site language"
+
+#: web/templates/web/base.html:218
+msgid "Профиль Magicscore"
+msgstr "Magicscore profile"
+
+#: web/templates/web/base.html:224
+msgid "Гость"
+msgstr "Guest"
+
+#: web/templates/web/base.html:233 web/templates/web/base.html:239
+msgid "Поиск"
+msgstr "Search"
+
+#: web/templates/web/base.html:251
+msgid "Команды"
+msgstr "Teams"
+
+#: web/templates/web/base.html:253
+msgid "Ничего не найдено"
+msgstr "Nothing found"
+
+#: web/templates/web/base.html:254
+msgid "Ошибка поиска"
+msgstr "Search error"
+
+#: web/templates/web/base.html:255
+msgid "Введите минимум 2 символа"
+msgstr "Enter at least 2 characters"
+
+#: web/templates/web/base.html:256 web/templates/web/match_detail.html:152
+msgid "Команда"
+msgstr "Team"
+
+#: web/templates/web/base.html:268
+msgid "Команда или матч…"
+msgstr "Team or match…"
+
+#: web/templates/web/base.html:277
+msgid "Закрыть"
+msgstr "Close"
+
+#: web/templates/web/base.html:289
+msgid "Начните вводить название команды"
+msgstr "Start typing a team name"
+
+#: web/templates/web/base.html:323
+msgid "Лайв"
+msgstr "Live"
+
+#: web/templates/web/base.html:340
+msgid "Подписка"
+msgstr "Subscription"
+
+#: web/templates/web/base.html:373
+msgid "Аналитика Magicscore"
+msgstr "Magicscore Analytics"
+
+#: web/templates/web/base.html:377
+msgid ""
+"Аналитика помогает нам понимать, как используется Magicscore. Google "
+"Analytics загружается только с вашего согласия."
+msgstr ""
+"Analytics helps us understand how Magicscore is used. Google Analytics loads "
+"only with your consent."
+
+#: web/templates/web/base.html:382
+msgid "Конфиденциальность"
+msgstr "Privacy"
+
+#: web/templates/web/base.html:398
+msgid "Разрешить аналитику"
+msgstr "Allow analytics"
+
+#: web/templates/web/base.html:406
+msgid "Только необходимые"
+msgstr "Necessary only"
+
+#: web/templates/web/cookies.html:20
+msgid "Политика Cookies"
+msgstr "Cookie Policy"
+
+#: web/templates/web/cookies.html:24 web/templates/web/privacy.html:24
+msgid "Последнее обновление:"
+msgstr "Last updated:"
+
+#: web/templates/web/cookies.html:25 web/templates/web/privacy.html:25
+msgid "21 сентября 2026 года"
+msgstr "September 21, 2026"
+
+#: web/templates/web/cookies.html:30
+msgid "1. Необходимые Cookies"
+msgstr "1. Necessary Cookies"
+
+#: web/templates/web/cookies.html:33
+msgid ""
+"Magicscore использует технические Cookies, необходимые для работы аккаунтов, "
+"безопасности и защиты форм."
+msgstr ""
+"Magicscore uses technical Cookies necessary for accounts, security and form "
+"protection."
+
+#: web/templates/web/cookies.html:37
+msgid ""
+"В зависимости от конфигурации это могут быть, например, Django session и "
+"CSRF Cookies."
+msgstr ""
+"Depending on the configuration, these may include Django session and CSRF "
+"Cookies."
+
+#: web/templates/web/cookies.html:41
+msgid "2. Аналитика"
+msgstr "2. Analytics"
+
+#: web/templates/web/cookies.html:44
+msgid "Google Analytics используется через Google Consent Mode."
+msgstr "Google Analytics is used through Google Consent Mode."
+
+#: web/templates/web/cookies.html:48
+msgid ""
+"До получения разрешения аналитическое хранилище находится в состоянии denied."
+msgstr ""
+"Until permission is granted, analytics storage remains in the denied state."
+
+#: web/templates/web/cookies.html:52
+msgid "После согласия оно переключается в состояние granted."
+msgstr "After consent, it switches to the granted state."
+
+#: web/templates/web/cookies.html:56
+msgid "3. Сохранение выбора"
+msgstr "3. Saving your choice"
+
+#: web/templates/web/cookies.html:59
+msgid ""
+"Решение пользователя о разрешении аналитики сохраняется локально в браузере "
+"под ключом:"
+msgstr ""
+"The user's decision about analytics permission is stored locally in the "
+"browser under the key:"
+
+#: web/templates/web/cookies.html:67
+msgid "4. Изменение решения"
+msgstr "4. Changing your choice"
+
+#: web/templates/web/cookies.html:70
+msgid ""
+"После выбора на сайте появляется кнопка Cookies. Через неё можно снова "
+"открыть настройки и изменить решение."
+msgstr ""
+"After a choice is made, a Cookies button appears on the website. It can be "
+"used to reopen settings and change the choice."
+
+#: web/templates/web/cookies.html:74
+msgid ""
+"Также пользователь может удалить Cookies и данные сайта средствами браузера."
+msgstr "The user can also delete Cookies and site data using browser controls."
+
+#: web/templates/web/cookies.html:78
+msgid "5. Рекламное отслеживание"
+msgstr "5. Advertising tracking"
+
+#: web/templates/web/cookies.html:81
+msgid ""
+"Magicscore не включает персонализированные рекламные сигналы Google через "
+"текущую конфигурацию аналитики."
+msgstr ""
+"Magicscore does not enable personalized Google advertising signals in the "
+"current analytics configuration."
+
+#: web/templates/web/cookies.html:85
+msgid "6. Дополнительная информация"
+msgstr "6. Additional information"
+
+#: web/templates/web/cookies.html:88
+msgid "Дополнительные сведения об обработке данных доступны в"
+msgstr "Additional information about data processing is available in"
+
+#: web/templates/web/cookies.html:90
+msgid "Политике конфиденциальности"
+msgstr "Privacy Policy"
+
+#: web/templates/web/home.html:4
+msgid "MagicScore — Матчи и прогнозы"
+msgstr "MagicScore — Matches and predictions"
+
+#: web/templates/web/home.html:12
+msgid "Выбор даты"
+msgstr "Select date"
+
+#: web/templates/web/home.html:25 web/templates/web/home.html:31
+msgid "Все лиги"
+msgstr "All leagues"
+
+#: web/templates/web/home.html:41
+msgid "Статусы матчей"
+msgstr "Match statuses"
+
+#: web/templates/web/home.html:42
+msgid "предстоящий"
+msgid_plural "предстоящих"
+msgstr[0] "upcoming"
+msgstr[1] "upcoming"
+
+#: web/templates/web/home.html:43
+msgid "завершённый"
+msgid_plural "завершённых"
+msgstr[0] "finished"
+msgstr[1] "finished"
+
+#: web/templates/web/home.html:64
+msgid "матч"
+msgid_plural "матчей"
+msgstr[0] "match"
+msgstr[1] "matches"
+
+#: web/templates/web/home.html:68
+msgid "Избранное"
+msgstr "Favorite"
+
+#: web/templates/web/home.html:136
+#, python-format
+msgid "Прогноз MagicScore: %(label)s · %(confidence)s"
+msgstr "MagicScore prediction: %(label)s · %(confidence)s"
+
+#: web/templates/web/home.html:157
+msgid "Прогноз сыграл"
+msgstr "Prediction correct"
+
+#: web/templates/web/home.html:157 web/templates/web/match_detail.html:94
+msgid "Прогноз не сыграл"
+msgstr "Prediction incorrect"
+
+#: web/templates/web/home.html:203
+msgid "Матчей на эту дату пока нет"
+msgstr "No matches for this date yet"
+
+#: web/templates/web/home.html:204
+msgid "Выберите соседний день — расписание и прогнозы появятся здесь."
+msgstr "Choose a nearby day — fixtures and predictions will appear here."
+
+#: web/templates/web/home.html:205
+msgid "Вернуться к сегодняшним матчам"
+msgstr "Back to today's matches"
+
+#: web/templates/web/home.html:220
+msgid ""
+"Футбольная аналитическая платформа. Матчи, вероятности и аналитика в одном "
+"продукте."
+msgstr ""
+"A football analytics platform. Matches, probabilities and analytics in one "
+"product."
+
+#: web/templates/web/home.html:225
+msgid "ПЛАТФОРМА"
+msgstr "PLATFORM"
+
+#: web/templates/web/home.html:227
+msgid "Live данные"
+msgstr "Live data"
+
+#: web/templates/web/home.html:244
+msgid ""
+"Вероятности являются аналитическими оценками и не гарантируют результат."
+msgstr ""
+"Probabilities are analytical estimates and do not guarantee an outcome."
+
+#: web/templates/web/includes/match_lineup.html:8
+msgid "Тренер"
+msgstr "Coach"
+
+#: web/templates/web/includes/match_lineup.html:9
+msgid "Стартовый состав"
+msgstr "Starting lineup"
+
+#: web/templates/web/includes/match_lineup.html:13
+msgid "Не опубликован"
+msgstr "Not published"
+
+#: web/templates/web/includes/match_lineup.html:16
+msgid "Запасные"
+msgstr "Substitutes"
+
+#: web/templates/web/includes/match_lineup.html:20
+msgid "Состав не опубликован"
+msgstr "Lineup not published"
+
+#: web/templates/web/match_detail.html:12
+msgid "Событие"
+msgstr "Event"
+
+#: web/templates/web/match_detail.html:13
+msgid "ТУРНИР"
+msgstr "TOURNAMENT"
+
+#: web/templates/web/match_detail.html:14
+msgid "Счёт"
+msgstr "Score"
+
+#: web/templates/web/match_detail.html:15
+msgid "ассист"
+msgstr "assist"
+
+#: web/templates/web/match_detail.html:16
+msgid "Обновлено"
+msgstr "Updated"
+
+#: web/templates/web/match_detail.html:55
+#: web/templates/web/match_detail.html:72
+msgid "Любимая команда"
+msgstr "Favorite team"
+
+#: web/templates/web/match_detail.html:62
+msgid "начало"
+msgstr "kick-off"
+
+#: web/templates/web/match_detail.html:80
+msgid "Прогноз матча"
+msgstr "Match prediction"
+
+#: web/templates/web/match_detail.html:81
+msgid "Высокая уверенность"
+msgstr "High confidence"
+
+#: web/templates/web/match_detail.html:85
+msgid "Выбор Magicscore"
+msgstr "Magicscore pick"
+
+#: web/templates/web/match_detail.html:86
+msgid "уверенность"
+msgstr "confidence"
+
+#: web/templates/web/match_detail.html:88
+msgid "Вероятности исходов"
+msgstr "Outcome probabilities"
+
+#: web/templates/web/match_detail.html:89 web/views.py:43
+msgid "П1"
+msgstr "1"
+
+#: web/templates/web/match_detail.html:90 web/views.py:50
+msgid "Ничья"
+msgstr "Draw"
+
+#: web/templates/web/match_detail.html:91 web/views.py:45
+msgid "П2"
+msgstr "2"
+
+#: web/templates/web/match_detail.html:94
+msgid "Прогноз верный"
+msgstr "Prediction correct"
+
+#: web/templates/web/match_detail.html:97
+msgid "Официальный выбор Magicscore"
+msgstr "Official Magicscore pick"
+
+#: web/templates/web/match_detail.html:98
+msgid "Отобранный продуктовый прогноз"
+msgstr "Selected product prediction"
+
+#: web/templates/web/match_detail.html:99
+msgid "Выбор"
+msgstr "Pick"
+
+#: web/templates/web/match_detail.html:99
+msgid "Вероятность"
+msgstr "Probability"
+
+#: web/templates/web/match_detail.html:99
+msgid "Зафиксированный кэф."
+msgstr "Recorded odds"
+
+#: web/templates/web/match_detail.html:100
+msgid "Верно"
+msgstr "Correct"
+
+#: web/templates/web/match_detail.html:100
+msgid "Не сыграл"
+msgstr "Incorrect"
+
+#: web/templates/web/match_detail.html:104
+msgid "Прогноз пока недоступен"
+msgstr "Prediction unavailable for now"
+
+#: web/templates/web/match_detail.html:104
+msgid "Матч остаётся доступен со всей опубликованной футбольной информацией."
+msgstr "The match remains available with all published football information."
+
+#: web/templates/web/match_detail.html:108
+msgid "Разделы матча"
+msgstr "Match sections"
+
+#: web/templates/web/match_detail.html:109
+msgid "Обзор"
+msgstr "Overview"
+
+#: web/templates/web/match_detail.html:109
+#: web/templates/web/match_detail.html:126
+msgid "Статистика"
+msgstr "Statistics"
+
+#: web/templates/web/match_detail.html:109
+#: web/templates/web/match_detail.html:134
+msgid "Составы"
+msgstr "Lineups"
+
+#: web/templates/web/match_detail.html:109
+#: web/templates/web/match_detail.html:150
+msgid "Таблица"
+msgstr "Standings"
+
+#: web/templates/web/match_detail.html:114
+msgid "ХОД МАТЧА"
+msgstr "MATCH TIMELINE"
+
+#: web/templates/web/match_detail.html:114
+msgid "Обзор и события"
+msgstr "Overview and events"
+
+#: web/templates/web/match_detail.html:114
+msgid "Судья"
+msgstr "Referee"
+
+#: web/templates/web/match_detail.html:115
+msgid "Минута"
+msgstr "Minute"
+
+#: web/templates/web/match_detail.html:122
+msgid "Событий пока нет"
+msgstr "No events yet"
+
+#: web/templates/web/match_detail.html:122
+msgid "Хронология появится после начала матча."
+msgstr "The timeline will appear after kick-off."
+
+#: web/templates/web/match_detail.html:122
+msgid "Данные о событиях не опубликованы."
+msgstr "Event data has not been published."
+
+#: web/templates/web/match_detail.html:126
+msgid "МАТЧ В ЦИФРАХ"
+msgstr "MATCH STATS"
+
+#: web/templates/web/match_detail.html:130
+msgid "Статистика недоступна"
+msgstr "Statistics unavailable"
+
+#: web/templates/web/match_detail.html:130
+msgid "Показатели появятся, когда источник опубликует данные."
+msgstr "Statistics will appear when the source publishes the data."
+
+#: web/templates/web/match_detail.html:134
+msgid "КОМАНДЫ"
+msgstr "TEAMS"
+
+#: web/templates/web/match_detail.html:140
+msgid "Составы пока недоступны"
+msgstr "Lineups unavailable"
+
+#: web/templates/web/match_detail.html:140
+msgid "Команды ещё не опубликовали заявки на матч."
+msgstr "The teams have not published their match squads yet."
+
+#: web/templates/web/match_detail.html:144
+msgid "ИСТОРИЯ ВСТРЕЧ"
+msgstr "HEAD-TO-HEAD"
+
+#: web/templates/web/match_detail.html:144
+msgid "Последние H2H"
+msgstr "Recent H2H"
+
+#: web/templates/web/match_detail.html:146
+msgid "Предыдущих встреч нет"
+msgstr "No previous meetings"
+
+#: web/templates/web/match_detail.html:146
+msgid "В базе пока нет завершённых очных матчей этих команд."
+msgstr ""
+"There are no completed head-to-head matches between these teams in the "
+"database yet."
+
+#: web/templates/web/match_detail.html:152
+msgid "И"
+msgstr "P"
+
+#: web/templates/web/match_detail.html:152
+msgid "В"
+msgstr "W"
+
+#: web/templates/web/match_detail.html:152
+msgid "Н"
+msgstr "D"
+
+#: web/templates/web/match_detail.html:152
+msgid "П"
+msgstr "L"
+
+#: web/templates/web/match_detail.html:152
+msgid "РГ"
+msgstr "GD"
+
+#: web/templates/web/match_detail.html:152
+msgid "О"
+msgstr "Pts"
+
+#: web/templates/web/match_detail.html:155
+msgid "Таблица недоступна"
+msgstr "Standings unavailable"
+
+#: web/templates/web/match_detail.html:155
+msgid "Для этого турнира ещё нет актуальной таблицы."
+msgstr "There are no current standings for this tournament yet."
+
+#: web/templates/web/privacy.html:20
+msgid "Политика конфиденциальности"
+msgstr "Privacy Policy"
+
+#: web/templates/web/privacy.html:30
+msgid "1. О Magicscore"
+msgstr "1. About Magicscore"
+
+#: web/templates/web/privacy.html:33
+msgid ""
+"Magicscore — футбольная аналитическая платформа, предоставляющая информацию "
+"о матчах, статистику, вероятности и аналитические оценки."
+msgstr ""
+"Magicscore is a football analytics platform providing information about "
+"matches, statistics, probabilities and analytical assessments."
+
+#: web/templates/web/privacy.html:37
+msgid "Magicscore не является букмекерской компанией и не принимает ставки."
+msgstr "Magicscore is not a bookmaker and does not accept bets."
+
+#: web/templates/web/privacy.html:41
+msgid "2. Какие данные мы можем обрабатывать"
+msgstr "2. Data we may process"
+
+#: web/templates/web/privacy.html:44
+msgid "При использовании сайта могут обрабатываться:"
+msgstr "When you use the website, we may process:"
+
+#: web/templates/web/privacy.html:49
+msgid ""
+"данные аккаунта, включая имя пользователя и адрес электронной почты, если он "
+"предоставлен;"
+msgstr "account data, including username and email address, if provided;"
+
+#: web/templates/web/privacy.html:53
+msgid "избранные команды и настройки пользователя;"
+msgstr "favorite teams and user settings;"
+
+#: web/templates/web/privacy.html:57
+msgid "информация о тарифе и правах доступа;"
+msgstr "subscription plan and access rights information;"
+
+#: web/templates/web/privacy.html:61
+msgid "техническая информация, необходимая для безопасности и работы сервиса;"
+msgstr "technical information necessary for service operation and security;"
+
+#: web/templates/web/privacy.html:65
+msgid ""
+"обезличенные данные использования сайта через Google Analytics, если "
+"пользователь разрешил аналитику."
+msgstr ""
+"anonymized website usage data through Google Analytics, if the user has "
+"allowed analytics."
+
+#: web/templates/web/privacy.html:70
+msgid "3. Для чего используются данные"
+msgstr "3. How we use data"
+
+#: web/templates/web/privacy.html:73
+msgid ""
+"Мы используем данные для работы аккаунтов, предоставления функций "
+"Magicscore, обеспечения безопасности, улучшения продукта и анализа того, как "
+"используется сайт."
+msgstr ""
+"We use data to operate accounts, provide Magicscore features, ensure "
+"security, improve the product and analyze how the website is used."
+
+#: web/templates/web/privacy.html:80
+msgid ""
+"Magicscore использует Google Analytics 4 с механизмом управления согласием."
+msgstr "Magicscore uses Google Analytics 4 with consent management."
+
+#: web/templates/web/privacy.html:84
+msgid ""
+"Пользователь может разрешить или запретить аналитическое хранение через "
+"настройки Cookies на сайте. Рекламное персонализированное отслеживание "
+"Magicscore не включает."
+msgstr ""
+"The user can allow or deny analytics storage through the website's Cookie "
+"settings. Magicscore does not enable personalized advertising tracking."
+
+#: web/templates/web/privacy.html:88
+msgid "5. Передача данных"
+msgstr "5. Data sharing"
+
+#: web/templates/web/privacy.html:91
+msgid ""
+"Для работы сервиса могут использоваться технические поставщики "
+"инфраструктуры, хостинга и аналитики. Такие поставщики получают только "
+"данные, необходимые для выполнения соответствующей функции."
+msgstr ""
+"To operate the service, we may use technical providers of infrastructure, "
+"hosting and analytics. Such providers receive only the data necessary to "
+"perform the relevant function."
+
+#: web/templates/web/privacy.html:95
+msgid "6. Хранение данных"
+msgstr "6. Data retention"
+
+#: web/templates/web/privacy.html:98
+msgid ""
+"Данные хранятся только столько, сколько это необходимо для работы сервиса, "
+"выполнения договорных обязательств, безопасности и соблюдения применимых "
+"требований законодательства."
+msgstr ""
+"Data is retained only for as long as necessary to operate the service, "
+"fulfill contractual obligations, ensure security and comply with applicable "
+"legal requirements."
+
+#: web/templates/web/privacy.html:102
+msgid "7. Ваши права"
+msgstr "7. Your rights"
+
+#: web/templates/web/privacy.html:105
+msgid ""
+"В зависимости от применимого законодательства пользователь может иметь право "
+"запросить доступ, исправление или удаление своих данных, ограничение "
+"обработки, а также отозвать согласие на аналитику."
+msgstr ""
+"Depending on applicable law, the user may have the right to request access "
+"to, correction or deletion of their data, restriction of processing, and to "
+"withdraw consent to analytics."
+
+#: web/templates/web/privacy.html:109
+msgid "8. Безопасность"
+msgstr "8. Security"
+
+#: web/templates/web/privacy.html:112
+msgid ""
+"Magicscore применяет разумные технические и организационные меры для защиты "
+"пользовательской информации и ограничения несанкционированного доступа."
+msgstr ""
+"Magicscore applies reasonable technical and organizational measures to "
+"protect user information and limit unauthorized access."
+
+#: web/templates/web/privacy.html:116
+msgid "9. Контакт"
+msgstr "9. Contact"
+
+#: web/templates/web/privacy.html:120
+msgid "По вопросам конфиденциальности:"
+msgstr "For privacy questions:"
+
+#: web/templates/web/privacy.html:127
+msgid ""
+"По вопросам конфиденциальности используйте официальный канал связи "
+"Magicscore."
+msgstr "For privacy questions, use Magicscore's official contact channel."
+
+#: web/templates/web/team_detail.html:87
+msgid "Последние"
+msgstr "Recent"
+
+#: web/templates/web/team_detail.html:99
+msgid "Предстоящие"
+msgstr "Upcoming"
+
+#: web/templates/web/team_detail.html:107
+msgid "После нормализации данных игроков"
+msgstr "Available after player data normalization"
+
+#: web/templates/web/team_detail.html:109
+msgid "Состав"
+msgstr "Squad"
+
+#: web/templates/web/team_detail.html:120
+msgid "Последние матчи"
+msgstr "Recent matches"
+
+#: web/templates/web/team_detail.html:251
+msgid "Нет завершённых матчей."
+msgstr "No completed matches."
+
+#: web/templates/web/team_detail.html:261
+msgid "Предстоящие матчи"
+msgstr "Upcoming matches"
+
+#: web/templates/web/team_detail.html:377
+msgid "Пока нет предстоящих матчей."
+msgstr "No upcoming matches yet."
+
+#: web/templatetags/seo.py:24
+msgid ""
+"Футбольные матчи, прогнозы, вероятности исходов, статистика и аналитика "
+"Magicscore."
+msgstr ""
+"Football matches, predictions, outcome probabilities, statistics and "
+"Magicscore analytics."
+
+#: web/templatetags/seo.py:131
+msgid "Футбол сегодня: матчи, прогнозы и вероятности | Magicscore"
+msgstr "Football today: matches, predictions and probabilities | Magicscore"
+
+#: web/templatetags/seo.py:135
+msgid ""
+"Матчи на сегодня, результаты, вероятности 1X2 и футбольная аналитика "
+"Magicscore."
+msgstr ""
+"Today's matches, results, 1X2 probabilities and Magicscore football "
+"analytics."
+
+#: web/templatetags/seo.py:148
+#, python-format
+msgid "%(home)s — %(away)s: прогноз, вероятности и статистика | Magicscore"
+msgstr ""
+"%(home)s — %(away)s: prediction, probabilities and statistics | Magicscore"
+
+#: web/templatetags/seo.py:156
+#, python-format
+msgid ""
+"%(home)s — %(away)s. Вероятности исходов, статистика, форма команд и "
+"аналитика матча Magicscore."
+msgstr ""
+"%(home)s — %(away)s. Outcome probabilities, statistics, team form and "
+"Magicscore match analytics."
+
+#: web/templatetags/seo.py:172
+#, python-format
+msgid "%(team)s: матчи, результаты и статистика | Magicscore"
+msgstr "%(team)s: matches, results and statistics | Magicscore"
+
+#: web/templatetags/seo.py:179
+#, python-format
+msgid ""
+"%(team)s: ближайшие матчи, результаты и футбольная аналитика Magicscore."
+msgstr "%(team)s: upcoming matches, results and Magicscore football analytics."
+
+#: web/templatetags/seo.py:188
+msgid "Политика конфиденциальности | Magicscore"
+msgstr "Privacy Policy | Magicscore"
+
+#: web/templatetags/seo.py:192
+msgid "Политика конфиденциальности футбольной платформы Magicscore."
+msgstr "Privacy Policy for the Magicscore football platform."
+
+#: web/templatetags/seo.py:198
+msgid "Политика Cookies | Magicscore"
+msgstr "Cookie Policy | Magicscore"
+
+#: web/templatetags/seo.py:201
+msgid "Информация об использовании Cookies и Google Analytics на Magicscore."
+msgstr ""
+"Information about the use of Cookies and Google Analytics on Magicscore."
+
+#: web/templatetags/seo.py:207
+msgid "Вход | Magicscore"
+msgstr "Sign in | Magicscore"
+
+#: web/templatetags/seo.py:209
+msgid "Вход в аккаунт Magicscore."
+msgstr "Sign in to your Magicscore account."
+
+#: web/templatetags/seo.py:214
+msgid "Регистрация | Magicscore"
+msgstr "Registration | Magicscore"
+
+#: web/templatetags/seo.py:216
+msgid "Создание аккаунта Magicscore."
+msgstr "Create a Magicscore account."
+
+#: web/templatetags/seo.py:221
+msgid "Профиль | Magicscore"
+msgstr "Profile | Magicscore"
+
+#: web/templatetags/seo.py:223
+msgid "Управление аккаунтом Magicscore."
+msgstr "Manage your Magicscore account."
+
+#: web/views.py:49
+msgid "Победа хозяев"
+msgstr "Home win"
+
+#: web/views.py:51
+msgid "Победа гостей"
+msgstr "Away win"
+
+#: web/views.py:684
+msgid "Вчера"
+msgstr "Yesterday"
+
+#: web/views.py:686
+msgid "Сегодня"
+msgstr "Today"
+
+#: web/views.py:688
+msgid "Завтра"
+msgstr "Tomorrow"
+
+#: web/templates/web/home.html
+msgid "Футбольная аналитика"
+msgstr "FOOTBALL INTELLIGENCE"
+
+#: web/templates/web/home.html
+msgid "Футбол в цифрах."
+msgstr "Football in numbers."
+
+#: web/templates/web/home.html
+msgid "Решения в деталях."
+msgstr "Decisions in detail."
+
+#: web/templates/web/home.html
+msgid "Матчи, вероятности исходов и аналитика Magicscore — в одном спокойном рабочем пространстве."
+msgstr "Matches, outcome probabilities and Magicscore analytics — in one focused workspace."
+
+#: web/templates/web/home.html
+msgid "Смотреть матчи"
+msgstr "View matches"
+
+#: web/templates/web/home.html
+msgid "Возможности Premium"
+msgstr "Premium features"
+
+#: web/templates/web/home.html
+msgid "Данные выбранного дня"
+msgstr "Selected day data"
+
+#: web/templates/web/home.html
+msgid "матчи"
+msgstr "matches"
+
+#: web/templates/web/home.html
+msgid "с прогнозом"
+msgstr "with predictions"
+
+#: web/templates/web/home.html
+msgid "в эфире"
+msgstr "live"
+
+#: web/templates/web/home.html
+msgid "Добавить турнир в избранное"
+msgstr "Add league to favorites"
+
+#: web/templates/web/home.html
+msgid "Удалить турнир из избранного"
+msgstr "Remove league from favorites"

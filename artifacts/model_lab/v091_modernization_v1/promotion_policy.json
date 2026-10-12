@@ -1,0 +1,18 @@
+{
+  "core": "non-inferior LL/Brier, lower ECE, stable validation dates, no major class regression",
+  "decision_if_insufficient": "NO PROMOTION",
+  "draw": "material draw recall with no catastrophic LL/Brier degradation",
+  "frozen_before_holdout": true,
+  "holdout_rule": "open once only after configurations frozen",
+  "market": "paired improvement over CORE and evidence beyond market; sufficient coverage",
+  "minimum_meaningful_delta": {
+    "brier": -0.002,
+    "log_loss": -0.002
+  },
+  "primary_metrics": [
+    "log_loss",
+    "brier",
+    "rps",
+    "ece_10"
+  ]
+}

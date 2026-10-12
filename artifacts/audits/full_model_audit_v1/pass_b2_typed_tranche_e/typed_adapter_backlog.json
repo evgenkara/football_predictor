@@ -1,0 +1,16 @@
+{
+  "needs_typed_adapter": [
+    "CANDIDATE_SCORER_M7_V1",
+    "DAILY_SELECTOR_M12_V1",
+    "ERROR_GATE_M9",
+    "FP4A_V2",
+    "GOAL_DISTRIBUTION_M16F",
+    "GOAL_SPLIT_M16E",
+    "M16_GOAL_MARKET_ROUTER_V1",
+    "MARKET_RESIDUAL_M10_V1",
+    "META_CONTROLLER_M17_V1",
+    "META_CONTROLLER_M17_V2",
+    "PREDICTABILITY_SHADOW_ROUTER_V0"
+  ],
+  "zero_settled": []
+}

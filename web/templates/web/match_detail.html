@@ -1,0 +1,479 @@
+{% extends "web/base.html" %}
+{% load static magicscore tz i18n l10n %}
+
+{% block title %}{{ match.home_team.name }} — {{ match.away_team.name }} | Magicscore{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}">
+{% endblock %}
+
+{% block content %}
+{% get_current_language as MATCH_LANGUAGE_CODE %}
+{% translate "Событие" as event_label %}
+{% translate "ТУРНИР" as tournament_label %}
+{% translate "Счёт" as score_label %}
+{% translate "ассист" as assist_label %}
+{% translate "Обновлено" as updated_label %}
+<div
+    class="mc2-page mc-page"
+    data-mc-live-endpoint="{% url 'web:match-live-state' match.id %}"
+    data-match-state="{{ match_state }}"
+    data-kickoff-at="{{ match.start_timestamp|localtime|date:'c' }}"
+    data-entitlement-plan="{{ entitlement.plan|lower }}"
+    data-language="{{ MATCH_LANGUAGE_CODE }}"
+    data-i18n-score="{{ score_label }}"
+    data-i18n-event="{{ event_label }}"
+    data-i18n-assist="{{ assist_label }}"
+    data-i18n-updated="{{ updated_label }}"
+>
+    <a class="mc2-back" href="{% url 'web:home' %}?date={{ back_date|date:'Y-m-d' }}"><span aria-hidden="true">←</span> {% translate "Матчи" %} {{ back_date|date:"d.m" }}</a>
+
+    <section class="mc2-hero is-{{ match_state }}" aria-labelledby="match-title">
+        <div class="mc2-competition">
+            <div class="mc2-competition-name">
+                <span class="mc2-competition-mark" aria-hidden="true">
+                    {% if match.tournament_logo_url %}
+                        <img src="{{ match.tournament_logo_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.tournament.name|slice:":1" }}</span>
+                    {% elif match.tournament_display_flag_url %}
+                        <img src="{{ match.tournament_display_flag_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.tournament.name|slice:":1" }}</span>
+                    {% else %}<span>{{ match.tournament.name|slice:":1" }}</span>{% endif %}
+                </span>
+                <div>
+                    <strong>{{ match.tournament_display_title }}</strong>
+                    <small>{{ match.start_timestamp|localtime|date:"d E Y · H:i" }}{% if match.season %} · {{ match.season.name }}{% endif %}</small>
+                </div>
+            </div>
+            {% if match_center.venue %}<span class="mc2-venue">{{ match_center.venue }}</span>{% endif %}
+        </div>
+
+        <h1 id="match-title" class="sr-only">{{ match.home_team.name }} — {{ match.away_team.name }}</h1>
+        <div class="mc2-scoreboard">
+            {% if match.home_team_url %}<a class="mc2-team" href="{{ match.home_team_url }}">{% else %}<div class="mc2-team">{% endif %}
+                <span class="mc2-team-logo" aria-hidden="true">
+                    {% if match.home_logo_url %}<img src="{{ match.home_logo_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.home_team.name|slice:":1" }}</span>{% else %}<span>{{ match.home_team.name|slice:":1" }}</span>{% endif %}
+                </span>
+                <span class="mc2-team-name">{{ match.home_team.name }}</span>
+                {% if home_is_favorite %}<span class="mc2-favorite" aria-label="{% translate 'Любимая команда' %}" title="{% translate 'Любимая команда' %}">★</span>{% endif %}
+            {% if match.home_team_url %}</a>{% else %}</div>{% endif %}
+
+            <div class="mc2-score-zone">
+                {% if match.home_score != None and match.away_score != None %}
+                    <div class="mc2-score mc-score{% if match_center.is_live %} is-live{% endif %}" aria-label="{{ score_label }} {{ match.home_score }} : {{ match.away_score }}"><span>{{ match.home_score }}</span><small>:</small><span>{{ match.away_score }}</span></div>
+                {% else %}
+                    <div
+                        class="mc2-kickoff mc-vs"
+                        data-kickoff-ui
+                    >
+                        <strong>
+                            {{ match.start_timestamp|localtime|date:"H:i" }}
+                        </strong>
+
+                        {% if match_state == "upcoming" %}
+                            <div class="mc2-kickoff-pills">
+                                <small
+                                    class="mc2-kickoff-pill is-countdown"
+                                    data-kickoff-countdown
+                                >—</small>
+
+                                <small
+                                    class="mc2-kickoff-pill is-date"
+                                >
+                                    {{ match.start_timestamp|localtime|date:"j E" }}
+                                    •
+                                    {{ match.start_timestamp|localtime|date:"D"|lower }}
+                                </small>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <div
+                    class="mc2-status mc-status{% if match_center.is_live %} is-live{% endif %}"
+                    {% if match_state == "upcoming" %}
+                        hidden
+                        data-prekickoff-status-hidden
+                    {% endif %}
+                >
+                    {% if match_state != "upcoming" %}
+                        {% if match_center.is_live %}
+                            <span
+                                class="mc2-live-dot"
+                                aria-hidden="true"
+                            ></span>
+                        {% endif %}
+                        {{ match_center.status_text }}
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if match.away_team_url %}<a class="mc2-team" href="{{ match.away_team_url }}">{% else %}<div class="mc2-team">{% endif %}
+                <span class="mc2-team-logo" aria-hidden="true">
+                    {% if match.away_logo_url %}<img src="{{ match.away_logo_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.away_team.name|slice:":1" }}</span>{% else %}<span>{{ match.away_team.name|slice:":1" }}</span>{% endif %}
+                </span>
+                <span class="mc2-team-name">{{ match.away_team.name }}</span>
+                {% if away_is_favorite %}<span class="mc2-favorite" aria-label="{% translate 'Любимая команда' %}" title="{% translate 'Любимая команда' %}">★</span>{% endif %}
+            {% if match.away_team_url %}</a>{% else %}</div>{% endif %}
+        </div>
+        {% if match_center.last_updated %}<p class="mc2-updated mc-updated">{{ updated_label }} {{ match_center.last_updated|localtime|date:"H:i:s" }}</p>{% endif %}
+    </section>
+
+    <section
+    class="mc2-intelligence mc2-intelligence-v2 mc2-intelligence-reference"
+    aria-labelledby="intelligence-title"
+>
+    {% if prediction %}
+
+        <div class="mc2-intelligence-reference-grid">
+
+            <header class="mc2-intelligence-reference-head">
+                <p class="mc2-reference-kicker">
+                    MAGICSCORE INTELLIGENCE
+                </p>
+
+                <h2 id="intelligence-title">
+                    {% translate "Прогноз матча" %}
+                </h2>
+
+                <p class="mc2-reference-subtitle">
+                    {% translate "Вероятности исходов" %}
+                    · Magicscore
+                </p>
+            </header>
+
+
+            <div class="mc2-reference-choice">
+
+                <span class="mc2-reference-choice-label">
+                    {% translate "НАИБОЛЕЕ ВЕРОЯТНЫЙ ИСХОД" %}
+                </span>
+
+                <div class="mc2-reference-choice-main">
+                    <strong>
+                        {{ prediction_label }}
+                    </strong>
+
+                    <span class="mc2-reference-choice-probability">
+                        {{ prediction.confidence|percentage:0 }}
+                    </span>
+                </div>
+
+                <span class="mc2-reference-choice-description">
+                    {{ prediction_description }}
+                </span>
+
+            </div>
+
+
+            <div
+                class="mc2-outcome-bar mc2-reference-alternatives"
+                aria-label="{% translate 'Вероятности исходов' %}"
+            >
+
+                {% if prediction.predicted_outcome != "H" %}
+                    <article
+                        class="mc2-reference-outcome"
+                        style="--outcome-p: {{ prediction.p_home|percentage:0 }};"
+                    >
+                        <div class="mc2-reference-outcome-top">
+                            <strong>П1</strong>
+
+                            <b>
+                                {{ prediction.p_home|percentage:0 }}
+                            </b>
+                        </div>
+
+                        <div class="mc2-reference-mini-track">
+                            <span></span>
+                        </div>
+
+                        <small>
+                            {{ match.home_team.name }}
+                        </small>
+                    </article>
+                {% endif %}
+
+
+                {% if prediction.predicted_outcome != "D" %}
+                    <article
+                        class="mc2-reference-outcome"
+                        style="--outcome-p: {{ prediction.p_draw|percentage:0 }};"
+                    >
+                        <div class="mc2-reference-outcome-top">
+                            <strong>X</strong>
+
+                            <b>
+                                {{ prediction.p_draw|percentage:0 }}
+                            </b>
+                        </div>
+
+                        <div class="mc2-reference-mini-track">
+                            <span></span>
+                        </div>
+
+                        <small>
+                            {% translate "Ничья" %}
+                        </small>
+                    </article>
+                {% endif %}
+
+
+                {% if prediction.predicted_outcome != "A" %}
+                    <article
+                        class="mc2-reference-outcome"
+                        style="--outcome-p: {{ prediction.p_away|percentage:0 }};"
+                    >
+                        <div class="mc2-reference-outcome-top">
+                            <strong>П2</strong>
+
+                            <b>
+                                {{ prediction.p_away|percentage:0 }}
+                            </b>
+                        </div>
+
+                        <div class="mc2-reference-mini-track">
+                            <span></span>
+                        </div>
+
+                        <small>
+                            {{ match.away_team.name }}
+                        </small>
+                    </article>
+                {% endif %}
+
+            </div>
+
+
+            <div
+                class="mc2-prediction-donut mc2-reference-donut"
+                style="--prediction-p: {{ prediction.confidence|percentage:0 }};"
+                aria-label="{% blocktranslate with confidence=prediction.confidence|percentage:0 %}Вероятность {{ confidence }}{% endblocktranslate %}"
+            >
+                <div>
+                    <strong>
+                        {{ prediction.confidence|percentage:0 }}
+                    </strong>
+
+                    <span>
+                        MODEL
+                    </span>
+                </div>
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <header class="mc2-intelligence-reference-head">
+            <p class="mc2-reference-kicker">
+                MAGICSCORE INTELLIGENCE
+            </p>
+
+            <h2 id="intelligence-title">
+                {% translate "Прогноз матча" %}
+            </h2>
+        </header>
+
+        <p class="mc2-reference-empty">
+            {% translate "Прогноз пока недоступен" %}
+        </p>
+
+    {% endif %}
+</section>
+
+
+    {% if match_state == "upcoming" %}
+    <details
+        class="mc2-market-profile"
+        data-probability-profile
+        data-endpoint="{% url 'api_v1:probability-profile' match.id %}"
+        data-model-label="{% translate 'Модель Magicscore' %}"
+        data-market-label="{% translate 'Букмекерский рынок' %}"
+        data-outcome-label="{% translate 'Исход' %}"
+        data-loading-label="{% translate 'Загрузка вероятностей…' %}"
+        data-unavailable-label="{% translate 'Достоверные вероятности для сравнения недоступны' %}"
+        data-error-label="{% translate 'Не удалось загрузить данные' %}"
+        data-bookmakers-label="{% translate 'Букмекеров' %}"
+    >
+        <summary>
+            <span>{% translate "Сравнить вероятности с рынком" %}</span>
+            <small>1 · X · 2</small>
+        </summary>
+        <p class="mc2-market-profile-note">
+            {% translate "Оценка букмекеров не является прогнозом Magicscore и не означает рекомендацию для ставки." %}
+        </p>
+        <div class="mc2-market-profile-content" data-probability-body aria-live="polite"></div>
+        <noscript>{% translate "Для сравнения вероятностей требуется JavaScript." %}</noscript>
+    </details>
+    {% endif %}
+
+    {% if analysis_narrative %}
+    <section
+        id="analysis"
+        class="mc2-analysis mc2-analysis-v3"
+        aria-labelledby="analysis-title"
+    >
+        <header class="mc2-analysis-head">
+            <div>
+                <p class="mc2-kicker">
+                    MAGICSCORE ANALYSIS
+                </p>
+
+                <h2 id="analysis-title">
+                    {{ analysis_narrative.title }}
+                </h2>
+            </div>
+        </header>
+
+        {% if analysis_narrative.summary %}
+            <div class="mc2-analysis-summary">
+                <span
+                    class="mc2-analysis-summary-mark"
+                    aria-hidden="true"
+                >
+                    ✦
+                </span>
+
+                <p>
+                    {{ analysis_narrative.summary }}
+                </p>
+            </div>
+        {% endif %}
+
+        {% if analysis_narrative.sections %}
+            <div class="mc2-analysis-editorial">
+                {% for section in analysis_narrative.sections %}
+                    {% if section.type != "official_pick" %}
+                    <article
+                        class="mc2-analysis-editorial-card is-{{ section.type }}"
+                        data-analysis-section="{{ section.type }}"
+                    >
+                        <header>
+                            <span
+                                class="mc2-analysis-emoji"
+                                aria-hidden="true"
+                            >
+                                {% if section.type == "model_view" %}
+                                    🔮
+                                {% elif section.type == "standings" %}
+                                    📊
+                                {% elif section.type == "form" %}
+                                    📈
+                                {% elif section.type == "h2h" %}
+                                    🤝
+                                {% else %}
+                                    ✦
+                                {% endif %}
+                            </span>
+
+                            <h3>
+                                {{ section.title }}
+                            </h3>
+                        </header>
+
+                        <p>
+                            {{ section.text }}
+                        </p>
+                    </article>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    <nav class="mc2-nav" aria-label="{% translate 'Разделы матча' %}">
+        <a href="#overview">{% translate "Обзор" %}{% if match_center.events %}<span data-event-count>{{ match_center.events|length }}</span>{% endif %}</a><a href="#statistics">{% translate "Статистика" %}</a><a href="#lineups">{% translate "Составы" %}</a><a href="#h2h">H2H</a>{% if match_center.bracket.available or match_center.standings.available %}<a href="#standings">{% if match_center.bracket.available %}{% translate "Сетка" %}{% else %}{% translate "Таблица" %}{% endif %}</a>{% endif %}
+    </nav>
+
+    <div class="mc2-content">
+        <section id="overview" class="mc2-section" data-mc-panel="events" aria-labelledby="overview-title">
+            <header class="mc2-section-head"><div><p>{% translate "ХОД МАТЧА" %}</p><h2 id="overview-title">{% translate "Обзор и события" %}</h2></div>{% if match_center.referee %}<span>{% translate "Судья" %}: {{ match_center.referee }}</span>{% endif %}</header>
+            <div class="mc2-event-sides" aria-hidden="true"><span>{{ match.home_team.name }}</span><span>{% translate "Минута" %}</span><span>{{ match.away_team.name }}</span></div>
+            {% if match_center.has_events %}
+                <div class="mc2-timeline mc-timeline">
+                    {% for event in match_center.events %}
+                        <article class="mc2-event mc-event-row {{ event.side }} is-{{ event.kind }}"><time class="mc2-event-minute mc-event-minute">{{ event.minute|default:"—" }}</time><span class="mc2-event-icon mc-event-icon" aria-hidden="true">{{ event.icon|default:"•" }}</span><div class="mc2-event-copy mc-event-copy"><strong>{{ event.player|default:event.team|default:event_label }}</strong><span>{{ event.detail }}{% if event.assist %}{% if event.detail %} · {% endif %}{{ assist_label }}: {{ event.assist }}{% endif %}{% if event.comments %} · {{ event.comments }}{% endif %}</span></div><small class="mc2-event-team mc-event-team">{{ event.team }}</small></article>
+                    {% endfor %}
+                </div>
+            {% else %}<div class="mc2-empty mc-empty"><strong>{% translate "Событий пока нет" %}</strong><span>{% if match_state == 'upcoming' %}{% translate "Хронология появится после начала матча." %}{% else %}{% translate "Данные о событиях не опубликованы." %}{% endif %}</span></div>{% endif %}
+        </section>
+
+        <section id="statistics" class="mc2-section" aria-labelledby="statistics-title">
+            <header class="mc2-section-head"><div><p>{% translate "МАТЧ В ЦИФРАХ" %}</p><h2 id="statistics-title">{% translate "Статистика" %}</h2></div></header>
+            {% if match_center.has_statistics %}
+                <div class="mc2-stats-head"><span>{{ match.home_team.name }}</span><span>{{ match.away_team.name }}</span></div>
+                <div class="mc2-stats">{% for stat in match_center.statistics %}<div class="mc2-stat"><div><strong>{{ stat.home }}</strong><span>{{ stat.label }}</span><strong>{{ stat.away }}</strong></div>{% if stat.home_share != None %}<div class="mc2-stat-track" aria-hidden="true"><i style="width: {{ stat.home_share|unlocalize }}%"></i><b style="width: {{ stat.away_share|unlocalize }}%"></b></div>{% endif %}</div>{% endfor %}</div>
+            {% else %}<div class="mc2-empty"><strong>{% translate "Статистика недоступна" %}</strong><span>{% translate "Показатели появятся, когда источник опубликует данные." %}</span></div>{% endif %}
+        </section>
+
+        <section id="lineups" class="mc2-section" aria-labelledby="lineups-title">
+            <header class="mc2-section-head"><div><p>{% translate "КОМАНДЫ" %}</p><h2 id="lineups-title">{% translate "Составы" %}</h2></div></header>
+            {% if match_center.has_lineups %}
+                {% if match_center.shared_pitch_players %}
+                    <div class="mc2-shared-pitch-wrap">
+                        <div class="mc2-pitch-teams">
+                            <span><strong>{{ match.home_team.name }}</strong>{% if match_center.home_lineup.formation %}<b>{{ match_center.home_lineup.formation }}</b>{% endif %}</span>
+                            <span><strong>{{ match.away_team.name }}</strong>{% if match_center.away_lineup.formation %}<b>{{ match_center.away_lineup.formation }}</b>{% endif %}</span>
+                        </div>
+                        <div class="mc2-shared-pitch" role="img" aria-label="{% translate 'Тактическая схема обеих команд' %}">
+                            <span class="mc2-pitch-half" aria-hidden="true"></span><span class="mc2-pitch-circle" aria-hidden="true"></span><span class="mc2-pitch-box mc2-pitch-box--left" aria-hidden="true"></span><span class="mc2-pitch-box mc2-pitch-box--right" aria-hidden="true"></span>
+                            {% for player in match_center.shared_pitch_players %}
+                                <span class="mc2-pitch-player is-{{ player.side }}" style="--pitch-x: {{ player.pitch_x|unlocalize }}%; --pitch-y: {{ player.pitch_y|unlocalize }}%;" title="{{ player.number|default_if_none:'—' }} · {{ player.name }} · {{ player.pos }}">
+                                    {% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>{{ player.number|default_if_none:"—" }}</b>{% else %}<b>{{ player.number|default_if_none:"—" }}</b>{% endif %}<small>{{ player.name }}</small>
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+                <div class="mc2-lineups">
+                    {% with lineup=match_center.home_lineup team_name=match.home_team.name %}{% include "web/includes/match_lineup.html" %}{% endwith %}
+                    {% with lineup=match_center.away_lineup team_name=match.away_team.name %}{% include "web/includes/match_lineup.html" %}{% endwith %}
+                </div>
+            {% else %}<div class="mc2-empty"><strong>{% translate "Составы пока недоступны" %}</strong><span>{% translate "Команды ещё не опубликовали заявки на матч." %}</span></div>{% endif %}
+        </section>
+
+        <section id="h2h" class="mc2-section" aria-labelledby="h2h-title">
+            <header class="mc2-section-head"><div><p>{% translate "ИСТОРИЯ ВСТРЕЧ" %}</p><h2 id="h2h-title">{% translate "Последние H2H" %}</h2></div></header>
+            {% if match_center.h2h %}<div class="mc2-h2h-list">{% for h2h in match_center.h2h %}<a class="mc2-h2h" href="{% url 'web:match-detail' h2h.id %}"><div><time>{{ h2h.start_timestamp|localtime|date:"d.m.Y" }}</time><small>{{ h2h.tournament.name }}</small></div><span>{{ h2h.home_team.name }}</span><strong>{{ h2h.home_score|default_if_none:"—" }} : {{ h2h.away_score|default_if_none:"—" }}</strong><span>{{ h2h.away_team.name }}</span></a>{% endfor %}</div>
+            {% else %}<div class="mc2-empty"><strong>{% translate "Предыдущих встреч нет" %}</strong><span>{% translate "В базе пока нет завершённых очных матчей этих команд." %}</span></div>{% endif %}
+        </section>
+
+        {% if match_center.bracket.available or match_center.standings.available %}
+        <section id="standings" class="mc2-section" aria-labelledby="standings-title">
+            {% if match_center.bracket.available %}
+                <header class="mc2-section-head"><div><p>{{ match.tournament.name }}</p><h2 id="standings-title">{% translate "Турнирная сетка" %}</h2></div></header>
+                <div class="mc2-bracket" aria-label="{% translate 'Сетка плей-офф' %}">
+                    {% for round in match_center.bracket.rounds %}
+                        <section class="mc2-bracket-round">
+                            <h3>{{ round.name }}</h3>
+                            <div>
+                                {% for pairing in round.pairings %}
+                                    <article class="mc2-bracket-pairing{% if pairing.is_current %} is-current{% endif %}">
+                                        <span>{% if pairing.home_logo %}<img src="{{ pairing.home_logo }}" alt="" loading="lazy" onerror="this.hidden=true">{% endif %}<strong>{{ pairing.home_team.name }}</strong><b>{{ pairing.home_score|default_if_none:"—" }}{% if pairing.home_penalties != None %}<small>({{ pairing.home_penalties }})</small>{% endif %}</b></span>
+                                        <span>{% if pairing.away_logo %}<img src="{{ pairing.away_logo }}" alt="" loading="lazy" onerror="this.hidden=true">{% endif %}<strong>{{ pairing.away_team.name }}</strong><b>{{ pairing.away_score|default_if_none:"—" }}{% if pairing.away_penalties != None %}<small>({{ pairing.away_penalties }})</small>{% endif %}</b></span>
+                                        <footer>{% for leg in pairing.legs %}<a href="{{ leg.url }}">{% if pairing.legs|length > 1 %}{% blocktranslate with number=forloop.counter %}Матч {{ number }}{% endblocktranslate %}{% else %}{{ leg.match.start_timestamp|localtime|date:"d.m · H:i" }}{% endif %}</a>{% endfor %}</footer>
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        </section>
+                    {% endfor %}
+                </div>
+            {% else %}
+            <header class="mc2-section-head"><div><p>{{ match_center.standings.group|default:tournament_label }}</p><h2 id="standings-title">{% translate "Таблица" %}</h2></div>{% if match_center.standings.updated_at %}<span>{{ updated_label }} {{ match_center.standings.updated_at|localtime|date:"d.m · H:i" }}</span>{% elif match_center.standings.source == "canonical_results" %}<span>{% translate "По сыгранным матчам" %}</span>{% endif %}</header>
+                <div class="mc2-table-wrap"><table class="mc2-table"><thead><tr><th>#</th><th class="team">{% translate "Команда" %}</th><th>{% translate "И" %}</th><th class="secondary">{% translate "В" %}</th><th class="secondary">{% translate "Н" %}</th><th class="secondary">{% translate "П" %}</th><th class="secondary">{% translate "РГ" %}</th><th>{% translate "О" %}</th></tr></thead><tbody>
+                    {% for row in match_center.standings.rows %}<tr{% if row.is_match_team %} class="is-match-team"{% endif %}><td>{{ row.rank|default_if_none:"—" }}</td><td class="team"><span class="mc2-table-logo" aria-hidden="true">{% if row.team_logo %}<img src="{{ row.team_logo }}" alt="" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><i hidden>{{ row.team_name|slice:":1" }}</i>{% else %}<i>{{ row.team_name|slice:":1" }}</i>{% endif %}</span><strong>{{ row.team_name }}</strong></td><td>{{ row.played|default_if_none:"—" }}</td><td class="secondary">{{ row.win|default_if_none:"—" }}</td><td class="secondary">{{ row.draw|default_if_none:"—" }}</td><td class="secondary">{{ row.lose|default_if_none:"—" }}</td><td class="secondary">{% if row.goal_diff > 0 %}+{% endif %}{{ row.goal_diff|default_if_none:"—" }}</td><td class="points">{{ row.points|default_if_none:"—" }}</td></tr>{% endfor %}
+                </tbody></table></div>
+            {% endif %}
+        </section>
+        {% endif %}
+    </div>
+</div>
+
+{% include "web/includes/site_footer.html" %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'web/match-center.js' %}?v={{ static_v }}" defer></script>
+<script src="{% static 'web/probability-profile.js' %}?v={{ static_v }}" defer></script>
+{% endblock %}

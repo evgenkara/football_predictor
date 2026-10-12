@@ -1,0 +1,12 @@
+[Unit]
+Description=Wake Magicscore targeted odds capture every 15 minutes
+
+[Timer]
+OnCalendar=*-*-* *:02,17,32,47:00
+Persistent=true
+AccuracySec=30s
+RandomizedDelaySec=20s
+Unit=magicscore-targeted-odds.service
+
+[Install]
+WantedBy=timers.target

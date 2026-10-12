@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT=/data/projects/football_predictor
+cd "$PROJECT"
+
+source "$PROJECT/scripts/api_football_quota_policy.sh"
+export API_FOOTBALL_QUOTA_CONSUMER=match_center
+# MAGICSCORE: permanent append-only API-Football HTTP capture
+export MAGICSCORE_P36_MAIN_HTTP_ARCHIVE=1
+export MAGICSCORE_P36_HTTP_OBSERVER=1
+
+test -n "${API_FOOTBALL_QUOTA_LEDGER:-}"
+test -n "${API_FOOTBALL_QUOTA_BUDGETS:-}"
+
+"$PROJECT/.venv/bin/python" manage.py sync_magicscore_match_center \
+    --live-all \
+    --commit \
+    --past-minutes 240 \
+    --future-minutes 90 \
+    --max-fixtures 20 \
+    --max-requests 2 \
+    --request-interval 0.25 \
+    --daily-reserve 500 \
+    --live-interval-seconds 90 \
+    --overdue-interval-seconds 120 \
+    --upcoming-interval-seconds 900
+
+# MAGICSCORE: quota-bounded direct endpoint gap-fill (max 1 HTTP per cycle)
+if ! "$PROJECT/.venv/bin/python" -B "$PROJECT/scripts/magicscore_api_football_gapfill.py" --collect; then
+    echo "WARNING: noncritical API-Football gap-fill deferred" >&2
+fi
+
+# MAGICSCORE: link original HTTP receipts to canonical match IDs
+if ! "$PROJECT/.venv/bin/python" -B "$PROJECT/scripts/magicscore_link_api_football_receipts.py" --days 2 --apply; then
+    echo "WARNING: receipt linking deferred; live match collection succeeded" >&2
+fi

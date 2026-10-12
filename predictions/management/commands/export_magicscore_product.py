@@ -1,0 +1,47 @@
+from django.core.management.base import BaseCommand
+
+from predictions.services.product_sync import (
+    build_product_payload,
+    write_product_payload,
+)
+
+
+class Command(BaseCommand):
+    help = "Export public Magicscore product data."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--output",
+            required=True,
+        )
+        parser.add_argument(
+            "--past-days",
+            type=int,
+            default=3,
+        )
+        parser.add_argument(
+            "--future-days",
+            type=int,
+            default=14,
+        )
+    def handle(self, *args, **options):
+        payload = build_product_payload(
+            past_days=options["past_days"],
+            future_days=options["future_days"],
+        )
+
+        write_product_payload(
+            payload,
+            options["output"],
+        )
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Product export: {options['output']}"
+            )
+        )
+
+        for label, section in payload["sections"].items():
+            self.stdout.write(
+                f"{label}: {len(section['rows'])}"
+            )

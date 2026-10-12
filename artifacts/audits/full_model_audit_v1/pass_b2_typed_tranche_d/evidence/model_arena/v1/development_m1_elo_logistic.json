@@ -1,0 +1,42 @@
+{
+  "arena_version": "v1",
+  "artifact": {
+    "manifest": "/data/projects/football_predictor/artifacts/model_arena/v1/models/m1_elo_logistic/manifest.json",
+    "model": "/data/projects/football_predictor/artifacts/model_arena/v1/models/m1_elo_logistic/model.joblib",
+    "predictions": "/data/projects/football_predictor/artifacts/model_arena/v1/development_m1_elo_logistic_predictions.jsonl.gz"
+  },
+  "coverage": 1.0,
+  "evaluation_target_count": 166995,
+  "metrics": {
+    "accuracy": 0.5138117907721788,
+    "calibration_gap": -0.0158215788321443,
+    "draw": {
+      "average_precision": 0.28774616375869355,
+      "mean_p_draw_actual_draw": 0.2494057348063278,
+      "mean_p_draw_non_draw": 0.2302315243072332,
+      "prevalence": 0.23319859876044194,
+      "roc_auc": 0.588427663668229
+    },
+    "home_away": {
+      "accuracy": 0.6696342111017399,
+      "brier": 0.20999795077060338,
+      "logloss": 0.6082573707976173,
+      "n": 128052,
+      "roc_auc": 0.7177889459997241
+    },
+    "mean_confidence": 0.5296333696043231,
+    "multiclass_brier": 0.5969741799142675,
+    "multiclass_logloss": 1.0002185559614443,
+    "n": 166995,
+    "predicted_counts": {
+      "A": 57315,
+      "D": 2025,
+      "H": 107655
+    }
+  },
+  "model_key": "m1_elo_logistic",
+  "model_name": "M1 Elo Logistic",
+  "stage": "development",
+  "training_target_count": 334488,
+  "valid_prediction_count": 166995
+}

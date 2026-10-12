@@ -1,0 +1,752 @@
+{
+  "all_post_a5_finished": 0,
+  "all_post_a5_included_before_maturation": 0,
+  "all_post_a5_trustworthy_outcomes": 0,
+  "blocking_criteria": [
+    "clean_labelled_sample",
+    "outcome_support",
+    "league_diversity",
+    "bookmaker_diversity",
+    "capture_diversity",
+    "primary_market_completeness",
+    "outcome_completeness",
+    "calendar_span_days",
+    "completed_weeks",
+    "weekly_stability",
+    "chronological_partitions"
+  ],
+  "boundary_provenance": {
+    "event": "First actual A5 collection start (bounded production run)",
+    "first_attempts": 9,
+    "journal": "logs/api_football_odds_runs.jsonl",
+    "record_sha256": "bb908ae8995dd38de2fd0ee9ef645aa2f88222ded7ed5ca2bef4243c0b00e3b0",
+    "requests": 13,
+    "retained_evidence": "docs/value/bv002a5_measurements_20260912.json",
+    "retry_attempts": 3,
+    "signoff": "docs/value/bv002a_final_closure.md"
+  },
+  "capture_coverage": {
+    "clean_available": 520,
+    "horizons": {
+      "12-18": 36,
+      "18-24": 248,
+      "24-30": 0,
+      "6-8": 6,
+      "8-12": 230
+    },
+    "markets": {
+      "1X2": {
+        "bookmaker_markets": 3607,
+        "matches": 520
+      },
+      "BTTS": {
+        "bookmaker_markets": 2511,
+        "matches": 515
+      },
+      "OU25": {
+        "bookmaker_markets": 2849,
+        "matches": 520
+      }
+    },
+    "quality_exclusions": {
+      "EXCLUDE_INCOMPLETE_1X2": 837,
+      "EXCLUDE_NO_AVAILABLE_ODDS": 837,
+      "EXCLUDE_UNSUPPORTED_COVERAGE": 240
+    }
+  },
+  "cohort_policy_version": "bv002b1-v1",
+  "cohort_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "consensus_version": "proportional-devig-component-median-renormalized-v1",
+  "criteria": {
+    "DESCRIPTIVE_READY": [
+      {
+        "actual": 0,
+        "name": "clean_labelled_sample",
+        "passed": false,
+        "required": 400
+      },
+      {
+        "actual": {
+          "AWAY": 0,
+          "DRAW": 0,
+          "HOME": 0
+        },
+        "name": "outcome_support",
+        "passed": false,
+        "required": "each >=50"
+      },
+      {
+        "actual": 0,
+        "name": "league_diversity",
+        "passed": false,
+        "required": ">=10; top5 <=80%"
+      },
+      {
+        "actual": null,
+        "name": "bookmaker_diversity",
+        "passed": false,
+        "required": ">=80% with >=3 complete 1X2 books"
+      },
+      {
+        "actual": {
+          "12-18": 0,
+          "18-24": 0,
+          "24-30": 0,
+          "6-8": 0,
+          "8-12": 0
+        },
+        "name": "capture_diversity",
+        "passed": false,
+        "required": ">=3 buckets with >=25"
+      },
+      {
+        "actual": null,
+        "name": "primary_market_completeness",
+        "passed": false,
+        "required": "100% primary rows have complete 1X2"
+      },
+      {
+        "actual": null,
+        "name": "outcome_completeness",
+        "passed": false,
+        "required": ">=90% matured candidates"
+      },
+      {
+        "actual": 0,
+        "name": "calendar_span_days",
+        "passed": false,
+        "required": 14
+      },
+      {
+        "actual": 0,
+        "name": "completed_weeks",
+        "passed": false,
+        "required": 2
+      }
+    ],
+    "MODEL_EXPERIMENT_READY": [
+      {
+        "actual": 0,
+        "name": "clean_labelled_sample",
+        "passed": false,
+        "required": 400
+      },
+      {
+        "actual": {
+          "AWAY": 0,
+          "DRAW": 0,
+          "HOME": 0
+        },
+        "name": "outcome_support",
+        "passed": false,
+        "required": "each >=50"
+      },
+      {
+        "actual": 0,
+        "name": "league_diversity",
+        "passed": false,
+        "required": ">=10; top5 <=80%"
+      },
+      {
+        "actual": null,
+        "name": "bookmaker_diversity",
+        "passed": false,
+        "required": ">=80% with >=3 complete 1X2 books"
+      },
+      {
+        "actual": {
+          "12-18": 0,
+          "18-24": 0,
+          "24-30": 0,
+          "6-8": 0,
+          "8-12": 0
+        },
+        "name": "capture_diversity",
+        "passed": false,
+        "required": ">=3 buckets with >=25"
+      },
+      {
+        "actual": null,
+        "name": "primary_market_completeness",
+        "passed": false,
+        "required": "100% primary rows have complete 1X2"
+      },
+      {
+        "actual": null,
+        "name": "outcome_completeness",
+        "passed": false,
+        "required": ">=90% matured candidates"
+      },
+      {
+        "actual": 0,
+        "name": "calendar_span_days",
+        "passed": false,
+        "required": 77
+      },
+      {
+        "actual": 0,
+        "name": "completed_weeks",
+        "passed": false,
+        "required": 12
+      },
+      {
+        "actual": [],
+        "name": "weekly_stability",
+        "passed": false,
+        "required": "last 4 weeks: >=100 each; no large adjacent shifts"
+      },
+      {
+        "actual": [
+          "Partition calendar periods have not matured",
+          "TRAIN:sample",
+          "TRAIN:outcomes",
+          "TRAIN:leagues",
+          "TRAIN:bookmakers",
+          "VALIDATION:sample",
+          "VALIDATION:outcomes",
+          "VALIDATION:leagues",
+          "VALIDATION:bookmakers",
+          "TEST:sample",
+          "TEST:outcomes",
+          "TEST:leagues",
+          "TEST:bookmakers"
+        ],
+        "name": "chronological_partitions",
+        "passed": false,
+        "required": "8/2/2 full weeks with partition support"
+      }
+    ]
+  },
+  "daily": {},
+  "decision_captured": 785,
+  "evidence_cutoff": "2026-09-12T19:21:33.108704+00:00",
+  "full_descriptive_counts": {
+    "complete_markets": {
+      "1X2": {
+        "clean_matches": 3293,
+        "included_matches": 2207
+      },
+      "BTTS": {
+        "clean_matches": 3226,
+        "included_matches": 2169
+      },
+      "OU25": {
+        "clean_matches": 3280,
+        "included_matches": 2200
+      }
+    },
+    "included": 2207,
+    "labels": {
+      "AWAY": 722,
+      "DRAW": 506,
+      "HOME": 979
+    },
+    "total_candidates": 7704
+  },
+  "git_commit": "76316447e844253e560a1fecf1933f32ecf30cc3",
+  "implementation_sha256": "9bfcf3c0e5a3b0648657a8bb86cfff5933039385bc2b51963593ecb8a1694d37",
+  "integrity": {
+    "no_database_writes": true,
+    "no_model_fitting": true,
+    "no_provider_calls": true
+  },
+  "label_lag_hours": 48,
+  "market_readiness": {
+    "1X2": {
+      "bookmaker_descriptive_ready": {},
+      "complete_bookmaker_markets": 0,
+      "consensus_descriptive_ready": false,
+      "consensus_matches_at_least3": 0,
+      "global_calibration_experiment_ready": false,
+      "matches": 0,
+      "partition_coverage": {
+        "TEST": null,
+        "TRAIN": null,
+        "VALIDATION": null
+      },
+      "per_bookmaker_matches": {}
+    },
+    "BTTS": {
+      "bookmaker_descriptive_ready": {},
+      "complete_bookmaker_markets": 0,
+      "consensus_descriptive_ready": false,
+      "consensus_matches_at_least3": 0,
+      "global_calibration_experiment_ready": false,
+      "matches": 0,
+      "partition_coverage": {
+        "TEST": null,
+        "TRAIN": null,
+        "VALIDATION": null
+      },
+      "per_bookmaker_matches": {}
+    },
+    "OU25": {
+      "bookmaker_descriptive_ready": {},
+      "complete_bookmaker_markets": 0,
+      "consensus_descriptive_ready": false,
+      "consensus_matches_at_least3": 0,
+      "global_calibration_experiment_ready": false,
+      "matches": 0,
+      "partition_coverage": {
+        "TEST": null,
+        "TRAIN": null,
+        "VALIDATION": null
+      },
+      "per_bookmaker_matches": {}
+    }
+  },
+  "matured_kickoff_through": "2026-09-10T19:21:33.108704+00:00",
+  "model_experiments": "NO-GO",
+  "next_review": "Review at >=4 completed, label-mature post-A5 UTC weeks; model gate requires >=12 and all support/stability/partition criteria",
+  "overall": {
+    "all_exclusions": {},
+    "bookmakers": {
+      "at_least3_rate": null,
+      "at_least5_rate": null,
+      "exposure_hhi": null,
+      "exposures": {},
+      "largest_exposure_share": null,
+      "per_match": {
+        "count": 0
+      },
+      "represented": 0
+    },
+    "complete_markets": {
+      "1X2": {
+        "bookmaker_markets": 0,
+        "matches": 0
+      },
+      "BTTS": {
+        "bookmaker_markets": 0,
+        "matches": 0
+      },
+      "OU25": {
+        "bookmaker_markets": 0,
+        "matches": 0
+      }
+    },
+    "considered": 0,
+    "exclusions": {},
+    "finished": 0,
+    "horizons": {
+      "12-18": 0,
+      "18-24": 0,
+      "24-30": 0,
+      "6-8": 0,
+      "8-12": 0
+    },
+    "included": 0,
+    "inclusion_rate": null,
+    "leagues": {
+      "at_least_100": 0,
+      "at_least_25": 0,
+      "at_least_5": 0,
+      "at_least_50": 0,
+      "hhi": null,
+      "largest": 0,
+      "represented": 0,
+      "top10_share": null,
+      "top5_share": null
+    },
+    "outcome_completeness": null,
+    "outcomes": {
+      "AWAY": {
+        "count": 0,
+        "rate": null
+      },
+      "DRAW": {
+        "count": 0,
+        "rate": null
+      },
+      "HOME": {
+        "count": 0,
+        "rate": null
+      }
+    },
+    "overround": {
+      "count": 0
+    },
+    "rejected_markets": {},
+    "trustworthy_outcomes": 0
+  },
+  "pending_maturity": 1357,
+  "policy_version": "bv002b2-v1",
+  "post_a5_boundary": "2026-09-12T05:52:52.742979+00:00",
+  "post_a5_candidates": 1357,
+  "readiness_state": "ACCUMULATING",
+  "source_sha256": "8c3d830104c66ec3c5fe92992cb98b15d5c5493a5ca470fa3854b4a722ce43f6",
+  "temporal_split": {
+    "blockers": [
+      "Partition calendar periods have not matured",
+      "TRAIN:sample",
+      "TRAIN:outcomes",
+      "TRAIN:leagues",
+      "TRAIN:bookmakers",
+      "VALIDATION:sample",
+      "VALIDATION:outcomes",
+      "VALIDATION:leagues",
+      "VALIDATION:bookmakers",
+      "TEST:sample",
+      "TEST:outcomes",
+      "TEST:leagues",
+      "TEST:bookmakers"
+    ],
+    "bounds": [
+      "2026-09-14T00:00:00+00:00",
+      "2026-11-09T00:00:00+00:00",
+      "2026-11-23T00:00:00+00:00",
+      "2026-12-07T00:00:00+00:00"
+    ],
+    "partitions": {
+      "TEST": {
+        "all_exclusions": {},
+        "bookmakers": {
+          "at_least3_rate": null,
+          "at_least5_rate": null,
+          "exposure_hhi": null,
+          "exposures": {},
+          "largest_exposure_share": null,
+          "per_match": {
+            "count": 0
+          },
+          "represented": 0
+        },
+        "complete_markets": {
+          "1X2": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          },
+          "BTTS": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          },
+          "OU25": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          }
+        },
+        "considered": 0,
+        "exclusions": {},
+        "finished": 0,
+        "horizons": {
+          "12-18": 0,
+          "18-24": 0,
+          "24-30": 0,
+          "6-8": 0,
+          "8-12": 0
+        },
+        "included": 0,
+        "inclusion_rate": null,
+        "leagues": {
+          "at_least_100": 0,
+          "at_least_25": 0,
+          "at_least_5": 0,
+          "at_least_50": 0,
+          "hhi": null,
+          "largest": 0,
+          "represented": 0,
+          "top10_share": null,
+          "top5_share": null
+        },
+        "outcome_completeness": null,
+        "outcomes": {
+          "AWAY": {
+            "count": 0,
+            "rate": null
+          },
+          "DRAW": {
+            "count": 0,
+            "rate": null
+          },
+          "HOME": {
+            "count": 0,
+            "rate": null
+          }
+        },
+        "overround": {
+          "count": 0
+        },
+        "partition_market_support": {
+          "at_least3_bookmakers_rate": null,
+          "market": "1X2",
+          "outcomes": {
+            "AWAY": 0,
+            "DRAW": 0,
+            "HOME": 0
+          }
+        },
+        "rejected_markets": {},
+        "trustworthy_outcomes": 0
+      },
+      "TRAIN": {
+        "all_exclusions": {},
+        "bookmakers": {
+          "at_least3_rate": null,
+          "at_least5_rate": null,
+          "exposure_hhi": null,
+          "exposures": {},
+          "largest_exposure_share": null,
+          "per_match": {
+            "count": 0
+          },
+          "represented": 0
+        },
+        "complete_markets": {
+          "1X2": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          },
+          "BTTS": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          },
+          "OU25": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          }
+        },
+        "considered": 0,
+        "exclusions": {},
+        "finished": 0,
+        "horizons": {
+          "12-18": 0,
+          "18-24": 0,
+          "24-30": 0,
+          "6-8": 0,
+          "8-12": 0
+        },
+        "included": 0,
+        "inclusion_rate": null,
+        "leagues": {
+          "at_least_100": 0,
+          "at_least_25": 0,
+          "at_least_5": 0,
+          "at_least_50": 0,
+          "hhi": null,
+          "largest": 0,
+          "represented": 0,
+          "top10_share": null,
+          "top5_share": null
+        },
+        "outcome_completeness": null,
+        "outcomes": {
+          "AWAY": {
+            "count": 0,
+            "rate": null
+          },
+          "DRAW": {
+            "count": 0,
+            "rate": null
+          },
+          "HOME": {
+            "count": 0,
+            "rate": null
+          }
+        },
+        "overround": {
+          "count": 0
+        },
+        "partition_market_support": {
+          "at_least3_bookmakers_rate": null,
+          "market": "1X2",
+          "outcomes": {
+            "AWAY": 0,
+            "DRAW": 0,
+            "HOME": 0
+          }
+        },
+        "rejected_markets": {},
+        "trustworthy_outcomes": 0
+      },
+      "VALIDATION": {
+        "all_exclusions": {},
+        "bookmakers": {
+          "at_least3_rate": null,
+          "at_least5_rate": null,
+          "exposure_hhi": null,
+          "exposures": {},
+          "largest_exposure_share": null,
+          "per_match": {
+            "count": 0
+          },
+          "represented": 0
+        },
+        "complete_markets": {
+          "1X2": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          },
+          "BTTS": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          },
+          "OU25": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          }
+        },
+        "considered": 0,
+        "exclusions": {},
+        "finished": 0,
+        "horizons": {
+          "12-18": 0,
+          "18-24": 0,
+          "24-30": 0,
+          "6-8": 0,
+          "8-12": 0
+        },
+        "included": 0,
+        "inclusion_rate": null,
+        "leagues": {
+          "at_least_100": 0,
+          "at_least_25": 0,
+          "at_least_5": 0,
+          "at_least_50": 0,
+          "hhi": null,
+          "largest": 0,
+          "represented": 0,
+          "top10_share": null,
+          "top5_share": null
+        },
+        "outcome_completeness": null,
+        "outcomes": {
+          "AWAY": {
+            "count": 0,
+            "rate": null
+          },
+          "DRAW": {
+            "count": 0,
+            "rate": null
+          },
+          "HOME": {
+            "count": 0,
+            "rate": null
+          }
+        },
+        "overround": {
+          "count": 0
+        },
+        "partition_market_support": {
+          "at_least3_bookmakers_rate": null,
+          "market": "1X2",
+          "outcomes": {
+            "AWAY": 0,
+            "DRAW": 0,
+            "HOME": 0
+          }
+        },
+        "rejected_markets": {},
+        "trustworthy_outcomes": 0
+      }
+    },
+    "purged": 0,
+    "ready": false,
+    "split_ids": null
+  },
+  "time": {
+    "calendar_span_days": 0,
+    "captured_decision_range": [
+      "2026-09-12T05:52:55.250933+00:00",
+      "2026-09-12T17:41:12.310232+00:00"
+    ],
+    "captured_kickoff_range": [
+      "2026-09-12T14:00:00+00:00",
+      "2026-09-13T15:00:00+00:00"
+    ],
+    "completed_weeks": 0,
+    "distinct_days": 0,
+    "earliest_decision": null,
+    "earliest_kickoff": null,
+    "latest_decision": null,
+    "latest_kickoff": null
+  },
+  "unclassifiable_decisions": 0,
+  "unobserved_post_a5_selections": 572,
+  "volume": {
+    "completed_week_clean_rows_per_day": null,
+    "completed_week_clean_rows_per_week": null,
+    "mature_full_week_calendar_days": 0
+  },
+  "weekly_stability": [],
+  "weeks": [
+    {
+      "captured_or_selected": 1357,
+      "end": "2026-09-14T00:00:00+00:00",
+      "metrics": {
+        "all_exclusions": {},
+        "bookmakers": {
+          "at_least3_rate": null,
+          "at_least5_rate": null,
+          "exposure_hhi": null,
+          "exposures": {},
+          "largest_exposure_share": null,
+          "per_match": {
+            "count": 0
+          },
+          "represented": 0
+        },
+        "complete_markets": {
+          "1X2": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          },
+          "BTTS": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          },
+          "OU25": {
+            "bookmaker_markets": 0,
+            "matches": 0
+          }
+        },
+        "considered": 0,
+        "exclusions": {},
+        "finished": 0,
+        "horizons": {
+          "12-18": 0,
+          "18-24": 0,
+          "24-30": 0,
+          "6-8": 0,
+          "8-12": 0
+        },
+        "included": 0,
+        "inclusion_rate": null,
+        "leagues": {
+          "at_least_100": 0,
+          "at_least_25": 0,
+          "at_least_5": 0,
+          "at_least_50": 0,
+          "hhi": null,
+          "largest": 0,
+          "represented": 0,
+          "top10_share": null,
+          "top5_share": null
+        },
+        "outcome_completeness": null,
+        "outcomes": {
+          "AWAY": {
+            "count": 0,
+            "rate": null
+          },
+          "DRAW": {
+            "count": 0,
+            "rate": null
+          },
+          "HOME": {
+            "count": 0,
+            "rate": null
+          }
+        },
+        "overround": {
+          "count": 0
+        },
+        "rejected_markets": {},
+        "trustworthy_outcomes": 0
+      },
+      "pending_maturity": 1357,
+      "start": "2026-09-07T00:00:00+00:00",
+      "state": "PARTIAL_ACTIVATION"
+    }
+  ],
+  "working_tree_dirty": true
+}

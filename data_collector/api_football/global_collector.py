@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from data_collector.api_football.quota import QuotaPaused
+from data_collector.api_football.archive_policy import completion_blockers
 
 from django.db import transaction
 from django.utils import timezone
@@ -40,7 +41,10 @@ FINISHED_STATUSES = {
 
 
 STATUS_MAP = {
-    "TBD": "scheduled",
+    # A provider TBD fixture can carry a provisional timestamp, but it is not
+    # a confirmed scheduled kickoff.  Keep that distinction all the way to
+    # public product surfaces.
+    "TBD": "tbd",
     "NS": "scheduled",
 
     "1H": "live",
@@ -144,6 +148,14 @@ class GlobalApiFootballCollector:
             raise RuntimeError(
                 "Historical run requires a cursor"
             )
+
+        if self.cursor.phase == ApiFootballHistoricalCursor.Phase.COMPLETE:
+            blockers = completion_blockers(self.cursor)
+            self.client.close()
+            if blockers:
+                raise RuntimeError('Invalid complete archive: ' + ', '.join(blockers))
+            self.stop_reason = 'completed'
+            return self.summary()
         self.cursor.last_run_at = (
             timezone.now()
         )
@@ -623,63 +635,25 @@ class GlobalApiFootballCollector:
             },
         )
 
-        self._store_raw(
-            match,
-            RawMatchData.DataType.EVENT,
-            self._subresource_envelope(
-                endpoint="fixtures/events",
-                fixture_id=fixture_id,
-                response=(
-                    row.get("events")
-                    or []
+        # Bulk LIVE snapshots generally omit timeline/detail keys. Never
+        # synthesize empty subresources from absence of those keys.
+        for key, data_type, endpoint in (
+            ("events", RawMatchData.DataType.EVENT, "fixtures/events"),
+            ("statistics", RawMatchData.DataType.STATISTICS, "fixtures/statistics"),
+            ("lineups", RawMatchData.DataType.LINEUPS, "fixtures/lineups"),
+            ("players", RawMatchData.DataType.PLAYERS, "fixtures/players"),
+        ):
+            if key not in row or not isinstance(row[key], list):
+                continue
+            response = row[key]
+            if not response and data_type != RawMatchData.DataType.EVENT:
+                continue
+            self._store_raw(
+                match, data_type,
+                self._subresource_envelope(
+                    endpoint=endpoint, fixture_id=fixture_id, response=response,
                 ),
-            ),
-        )
-
-        self._store_raw(
-            match,
-            RawMatchData.DataType.STATISTICS,
-            self._subresource_envelope(
-                endpoint=(
-                    "fixtures/statistics"
-                ),
-                fixture_id=fixture_id,
-                response=(
-                    row.get("statistics")
-                    or []
-                ),
-            ),
-        )
-
-        self._store_raw(
-            match,
-            RawMatchData.DataType.LINEUPS,
-            self._subresource_envelope(
-                endpoint=(
-                    "fixtures/lineups"
-                ),
-                fixture_id=fixture_id,
-                response=(
-                    row.get("lineups")
-                    or []
-                ),
-            ),
-        )
-
-        self._store_raw(
-            match,
-            RawMatchData.DataType.PLAYERS,
-            self._subresource_envelope(
-                endpoint=(
-                    "fixtures/players"
-                ),
-                fixture_id=fixture_id,
-                response=(
-                    row.get("players")
-                    or []
-                ),
-            ),
-        )
+            )
 
     @staticmethod
     def _subresource_envelope(
@@ -707,21 +681,119 @@ class GlobalApiFootballCollector:
         }
 
     @staticmethod
-    def _store_raw(
-        match,
-        data_type,
-        data,
-    ):
+    def _store_raw(match, data_type, data):
+        from django.db import transaction
 
-        RawMatchData.objects.update_or_create(
-            match=match,
-            provider=PROVIDER,
-            data_type=data_type,
-            defaults={
-                "data":
-                    data,
-            },
-        )
+        if data_type == RawMatchData.DataType.EVENT:
+            new_rows = data.get("response") if isinstance(data, dict) else None
+            if isinstance(new_rows, list) and not new_rows:
+                existing = RawMatchData.objects.filter(
+                    match=match, provider=PROVIDER, data_type=data_type,
+                ).values_list("data", flat=True).first()
+                old_rows = existing.get("response") if isinstance(existing, dict) else None
+                if isinstance(old_rows, list) and old_rows:
+                    # A transient empty response must not erase real goals/cards.
+                    return
+
+        if data_type != RawMatchData.DataType.STATISTICS:
+            RawMatchData.objects.update_or_create(
+                match=match,
+                provider=PROVIDER,
+                data_type=data_type,
+                defaults={"data": data},
+            )
+            return
+
+        def usable_fields(payload):
+            if not isinstance(payload, dict):
+                return None
+            blocks = payload.get("response")
+            if not isinstance(blocks, list) or len(blocks) != 2:
+                return None
+
+            result = {}
+            for block in blocks:
+                if not isinstance(block, dict):
+                    return None
+                team = block.get("team") or {}
+                team_id = team.get("id")
+                if team_id is None or str(team_id) in result:
+                    return None
+
+                stats = block.get("statistics") or []
+                fields = {
+                    str(item["type"])
+                    for item in stats
+                    if isinstance(item, dict)
+                    and item.get("type")
+                    and item.get("value") is not None
+                    and item.get("value") != ""
+                }
+                if not fields:
+                    return None
+
+                result[str(team_id)] = fields
+
+            return result
+
+        with transaction.atomic():
+            raw, created = (
+                RawMatchData.objects.select_for_update()
+                .get_or_create(
+                    match=match,
+                    provider=PROVIDER,
+                    data_type=data_type,
+                    defaults={"data": data},
+                )
+            )
+
+            if created or raw.data == data:
+                return
+
+            old_fields = usable_fields(raw.data)
+            new_fields = usable_fields(data)
+
+            if not new_fields:
+                return
+
+            old_blocks = (raw.data or {}).get("response") or []
+            old_ids = {
+                str(b["team"]["id"])
+                for b in old_blocks
+                if isinstance(b, dict)
+                and isinstance(b.get("team"), dict)
+                and b["team"].get("id") is not None
+            }
+
+            if len(old_ids) == 2 and old_ids != set(new_fields):
+                return
+
+            if old_fields:
+                if set(old_fields) != set(new_fields):
+                    return
+                if any(
+                    not fields.issubset(new_fields[team_id])
+                    for team_id, fields in old_fields.items()
+                ):
+                    return
+
+            raw.data = data
+            raw.normalization_status = (
+                RawMatchData.NormalizationStatus.PENDING
+            )
+            raw.normalization_attempts = 0
+            raw.normalization_error = ""
+            raw.normalized_at = None
+
+            raw.save(update_fields=[
+                "data",
+                "normalization_status",
+                "normalization_attempts",
+                "normalization_error",
+                "normalized_at",
+                "fetched_at",
+                "updated_at",
+            ])
 
     # =====================================================
     # PENDING DETAILS
@@ -924,7 +996,6 @@ class GlobalApiFootballCollector:
         )
 
         match = Match.objects.create(
-            sofascore_id=None,
 
             home_team=home_team,
             away_team=away_team,
@@ -998,26 +1069,21 @@ class GlobalApiFootballCollector:
             goals.get("away")
         )
 
-        # Preserve canonical SofaScore timestamps.
-        # We already discovered a real 1-hour
-        # API-Football DST discrepancy in LaLiga.
+        # API-Football is the authoritative runtime fixture
+        # source. Historical replay stability is provided by
+        # immutable capture context, not by retired provider IDs.
 
-        if (
-            match.sofascore_id
-            is None
-        ):
-
-            kickoff = (
-                parse_datetime(
-                    fixture.get("date")
-                )
+        kickoff = (
+            parse_datetime(
+                fixture.get("date")
             )
+        )
 
-            if kickoff is not None:
+        if kickoff is not None:
 
-                match.start_timestamp = (
-                    kickoff
-                )
+            match.start_timestamp = (
+                kickoff
+            )
 
         raw_data = dict(
             match.raw_data
@@ -1101,7 +1167,6 @@ class GlobalApiFootballCollector:
         # creating a duplicate canonical team.
 
         team = Team.objects.create(
-            sofascore_id=None,
 
             name=(
                 data.get("name")
@@ -1179,7 +1244,6 @@ class GlobalApiFootballCollector:
 
         tournament = (
             Tournament.objects.create(
-                sofascore_id=None,
 
                 name=(
                     data.get("name")
@@ -1261,7 +1325,6 @@ class GlobalApiFootballCollector:
 
         season = (
             Season.objects.create(
-                sofascore_id=None,
 
                 tournament=tournament,
 
@@ -1347,6 +1410,11 @@ class GlobalApiFootballCollector:
             self._mark_complete()
 
     def _mark_complete(self):
+
+        if (self.cursor.next_date != self.cursor.start_date - timedelta(days=1)
+                or self.cursor.dates_completed != (self.cursor.end_date - self.cursor.start_date).days + 1
+                or self.cursor.current_fixture_ids):
+            raise RuntimeError('Cannot complete archive with an invalid boundary or unfinished block')
 
         self.cursor.phase = (
             ApiFootballHistoricalCursor

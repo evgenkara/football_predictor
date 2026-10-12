@@ -1,0 +1,428 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+
+{% block title %}
+{{ team.name }} — MagicScore
+{% endblock %}
+
+{% block content %}
+
+<div class="team-center shell">
+
+    <section class="team-center-hero">
+
+        <div class="team-center-logo-shell">
+
+            {% if team_logo %}
+
+                <img
+                    src="{{ team_logo }}"
+                    alt="{{ team.name }}"
+                    class="team-center-logo"
+                    onerror="
+                        this.style.display='none';
+                        this.nextElementSibling.style.display='grid';
+                    "
+                >
+
+                <span
+                    class="team-center-logo-fallback"
+                    style="display:none"
+                >
+                    {{ team.name|slice:":1" }}
+                </span>
+
+            {% else %}
+
+                <span class="team-center-logo-fallback">
+                    {{ team.name|slice:":1" }}
+                </span>
+
+            {% endif %}
+
+        </div>
+
+        <div class="team-center-identity">
+
+            <div class="team-center-kicker">
+                TEAM CENTER
+            </div>
+
+            <h1>
+                {{ team.name }}
+            </h1>
+
+            <div class="team-center-meta">
+
+                {% if team.country_code %}
+                    <span>
+                        {{ team.country_code|upper }}
+                    </span>
+                {% endif %}
+
+                {% if current_tournament %}
+                    <span>
+                        {{ current_tournament }}
+                    </span>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <nav class="team-center-tabs">
+
+        <a
+            href="?tab=recent"
+            class="
+                team-center-tab
+                {% if active_tab == 'recent' %}
+                    is-active
+                {% endif %}
+            "
+        >
+            {% translate "Последние" %}
+        </a>
+
+        <a
+            href="?tab=upcoming"
+            class="
+                team-center-tab
+                {% if active_tab == 'upcoming' %}
+                    is-active
+                {% endif %}
+            "
+        >
+            {% translate "Предстоящие" %}
+        </a>
+
+        <a
+            href="?tab=lineups"
+            class="team-center-tab{% if active_tab == 'lineups' %} is-active{% endif %}"
+        >
+            {% translate "Состав" %}
+        </a>
+
+    </nav>
+
+
+    <section class="team-center-panel">
+
+        {% if active_tab == "recent" %}
+
+            <div class="team-center-panel-head">
+                {% translate "Последние матчи" %}
+            </div>
+
+            <div class="team-match-list">
+
+                                {% for row in recent_matches %}
+
+                    <a
+                        href="{{ row.match_url }}"
+                        class="team-match-row team-match-row-v2"
+                        data-match-id="{{ row.match.id }}"
+                    >
+
+                        <div class="team-match-meta-v2">
+
+                            <span class="team-match-date-v2">
+                                {{ row.match.start_timestamp|date:"d.m.y" }}
+                            </span>
+
+                            <span class="team-match-tournament-v2">
+                                {{ row.tournament_name }}
+                            </span>
+
+                        </div>
+
+
+                        <div class="team-match-fixture-v2">
+
+                            <div
+                                class="
+                                    team-match-side-v2
+                                    team-match-home-v2
+                                    {% if row.home_is_current %}
+                                        is-current-team
+                                    {% endif %}
+                                "
+                            >
+
+                                <strong>
+                                    {{ row.home_team.name }}
+                                </strong>
+
+                                <span class="team-match-logo-v2">
+
+                                    {% if row.home_logo %}
+                                        <img
+                                            src="{{ row.home_logo }}"
+                                            alt="{{ row.home_team.name }}"
+                                        >
+                                    {% else %}
+                                        <span>
+                                            {{ row.home_team.name|slice:":1" }}
+                                        </span>
+                                    {% endif %}
+
+                                </span>
+
+                                <span class="team-match-mobile-score">
+                                    {{ row.home_score }}
+                                </span>
+
+                            </div>
+
+
+                            <div class="team-match-score-v2">
+
+                                <span>
+                                    {{ row.home_score }}
+                                </span>
+
+                                <span class="team-match-score-separator">
+                                    :
+                                </span>
+
+                                <span>
+                                    {{ row.away_score }}
+                                </span>
+
+                            </div>
+
+
+                            <div
+                                class="
+                                    team-match-side-v2
+                                    team-match-away-v2
+                                    {% if row.away_is_current %}
+                                        is-current-team
+                                    {% endif %}
+                                "
+                            >
+
+                                <span class="team-match-logo-v2">
+
+                                    {% if row.away_logo %}
+                                        <img
+                                            src="{{ row.away_logo }}"
+                                            alt="{{ row.away_team.name }}"
+                                        >
+                                    {% else %}
+                                        <span>
+                                            {{ row.away_team.name|slice:":1" }}
+                                        </span>
+                                    {% endif %}
+
+                                </span>
+
+                                <strong>
+                                    {{ row.away_team.name }}
+                                </strong>
+
+                                <span class="team-match-mobile-score">
+                                    {{ row.away_score }}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <div
+                            class="
+                                team-match-result
+                                team-match-result-v2
+                                is-{{ row.result|lower }}
+                            "
+                        >
+                            {{ row.result }}
+                        </div>
+
+                    </a>{% empty %}
+
+                    <div class="team-center-empty">
+                        {% translate "Нет завершённых матчей." %}
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% elif active_tab == "upcoming" %}
+
+            <div class="team-center-panel-head">
+                {% translate "Предстоящие матчи" %}
+            </div>
+
+            <div class="team-match-list">
+
+                                {% for row in upcoming_matches %}
+
+                    <a
+                        href="{{ row.match_url }}"
+                        data-match-id="{{ row.match.id }}"
+                        class="
+                            team-match-row
+                            team-match-row-v2
+                            is-upcoming
+                        "
+                    >
+
+                        <div class="team-match-meta-v2">
+
+                            <span class="team-match-date-v2">
+                                {{ row.match.start_timestamp|date:"d.m.y" }}
+                            </span>
+
+                            <span class="team-match-tournament-v2">
+                                {{ row.tournament_name }}
+                            </span>
+
+                            <span class="team-match-time-v2">
+                                {{ row.match.start_timestamp|date:"H:i" }}
+                            </span>
+
+                            {% if not row.is_confirmed_schedule %}
+                                <span class="team-match-status-v2 is-{{ row.fixture_state }}">
+                                    {{ row.status_label }}
+                                </span>
+                            {% endif %}
+
+                        </div>
+
+
+                        <div class="team-match-fixture-v2">
+
+                            <div
+                                class="
+                                    team-match-side-v2
+                                    team-match-home-v2
+                                    {% if row.home_is_current %}
+                                        is-current-team
+                                    {% endif %}
+                                "
+                            >
+
+                                <strong>
+                                    {{ row.home_team.name }}
+                                </strong>
+
+                                <span class="team-match-logo-v2">
+
+                                    {% if row.home_logo %}
+                                        <img
+                                            src="{{ row.home_logo }}"
+                                            alt="{{ row.home_team.name }}"
+                                            loading="lazy"
+                                            decoding="async"
+                                            onerror="this.hidden=true;this.nextElementSibling.hidden=false"
+                                        >
+                                        <span hidden>{{ row.home_team.name|slice:":1" }}</span>
+                                    {% else %}
+                                        <span>
+                                            {{ row.home_team.name|slice:":1" }}
+                                        </span>
+                                    {% endif %}
+
+                                </span>
+
+                                <span class="team-match-mobile-score">
+                                    —
+                                </span>
+
+                            </div>
+
+
+                            <div class="team-match-score-v2 team-match-score-pending">
+                                —
+                            </div>
+
+
+                            <div
+                                class="
+                                    team-match-side-v2
+                                    team-match-away-v2
+                                    {% if row.away_is_current %}
+                                        is-current-team
+                                    {% endif %}
+                                "
+                            >
+
+                                <span class="team-match-logo-v2">
+
+                                    {% if row.away_logo %}
+                                        <img
+                                            src="{{ row.away_logo }}"
+                                            alt="{{ row.away_team.name }}"
+                                            loading="lazy"
+                                            decoding="async"
+                                            onerror="this.hidden=true;this.nextElementSibling.hidden=false"
+                                        >
+                                        <span hidden>{{ row.away_team.name|slice:":1" }}</span>
+                                    {% else %}
+                                        <span>
+                                            {{ row.away_team.name|slice:":1" }}
+                                        </span>
+                                    {% endif %}
+
+                                </span>
+
+                                <strong>
+                                    {{ row.away_team.name }}
+                                </strong>
+
+                                <span class="team-match-mobile-score">
+                                    —
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </a>{% empty %}
+
+                    <div class="team-center-empty">
+                        {% translate "Пока нет предстоящих матчей." %}
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="team-center-panel-head">
+                {% translate "Состав команды" %}
+            </div>
+
+            {% if squad_available %}
+                <div class="team-squad-note">{% translate "Игроки из последних доступных заявок и протоколов матчей. Состав обновляется по мере публикации данных источником." %}</div>
+                <div class="team-squad-grid">
+                    {% for player in squad %}
+                        <article class="team-squad-player">
+                            <span class="team-squad-photo">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden>{{ player.name|slice:":1" }}</i>{% else %}<i>{{ player.name|slice:":1" }}</i>{% endif %}</span>
+                            <span class="team-squad-number">{{ player.number|default_if_none:"—" }}</span>
+                            <strong>{{ player.name }}</strong>
+                            <small>{{ player.position|default:"—" }}</small>
+                            {% if player.last_role %}<em>{% if player.last_role == "starter" %}{% translate "Последний матч: старт" %}{% else %}{% translate "Последний матч: запас" %}{% endif %}</em>{% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="team-center-empty">
+                    {% translate "Источник пока не опубликовал состав команды." %}
+                </div>
+            {% endif %}
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends "web/base.html" %}
+{% load static i18n %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{% static 'web/legal.css' %}?v={{ static_v }}"
+>
+{% endblock %}
+
+{% block content %}
+{% get_current_language as LEGAL_LANGUAGE %}
+
+<section class="legal-page">
+
+    <div class="legal-kicker">
+        MAGICSCORE · LEGAL
+    </div>
+
+    {% if LEGAL_LANGUAGE == "en" %}
+
+        <h1>Terms of Use</h1>
+
+        <p class="legal-updated">
+            Updated: 24 September 2026
+        </p>
+
+        <div class="legal-card">
+            <h2>1. Use of Magicscore</h2>
+            <p>
+                By using Magicscore you agree to use the service
+                lawfully and without interfering with its operation.
+            </p>
+
+            <h2>2. Accounts</h2>
+            <p>
+                You are responsible for maintaining the security
+                of your account and access credentials.
+            </p>
+
+            <h2>3. Predictions and analytics</h2>
+            <p>
+                Football probabilities, predictions and analytical
+                material are informational estimates and are not
+                guarantees of future results.
+            </p>
+
+            <h2>4. Availability</h2>
+            <p>
+                Match data and functionality may depend on external
+                data providers and may occasionally be delayed or
+                unavailable.
+            </p>
+
+            <h2>5. Changes</h2>
+            <p>
+                These terms may be updated as Magicscore and its
+                products develop.
+            </p>
+        </div>
+
+    {% elif LEGAL_LANGUAGE == "uk" %}
+
+        <h1>Умови використання</h1>
+
+        <p class="legal-updated">
+            Оновлено: 24 вересня 2026 року
+        </p>
+
+        <div class="legal-card">
+            <h2>1. Використання Magicscore</h2>
+            <p>
+                Використовуючи Magicscore, ви погоджуєтеся
+                користуватися сервісом законно та не перешкоджати
+                його роботі.
+            </p>
+
+            <h2>2. Облікові записи</h2>
+            <p>
+                Користувач відповідає за безпеку свого облікового
+                запису та даних доступу.
+            </p>
+
+            <h2>3. Прогнози та аналітика</h2>
+            <p>
+                Футбольні ймовірності, прогнози та аналітичні
+                матеріали є інформаційними оцінками й не гарантують
+                майбутній результат.
+            </p>
+
+            <h2>4. Доступність</h2>
+            <p>
+                Дані матчів і частина функцій залежать від зовнішніх
+                постачальників даних та іноді можуть надходити
+                із затримкою.
+            </p>
+
+            <h2>5. Зміни</h2>
+            <p>
+                Умови можуть оновлюватися в міру розвитку
+                Magicscore та його продуктів.
+            </p>
+        </div>
+
+    {% else %}
+
+        <h1>Условия использования</h1>
+
+        <p class="legal-updated">
+            Обновлено: 24 сентября 2026 года
+        </p>
+
+        <div class="legal-card">
+            <h2>1. Использование Magicscore</h2>
+            <p>
+                Используя Magicscore, вы соглашаетесь пользоваться
+                сервисом законно и не препятствовать его работе.
+            </p>
+
+            <h2>2. Аккаунты</h2>
+            <p>
+                Пользователь отвечает за безопасность своего
+                аккаунта и данных доступа.
+            </p>
+
+            <h2>3. Прогнозы и аналитика</h2>
+            <p>
+                Футбольные вероятности, прогнозы и аналитические
+                материалы являются информационными оценками
+                и не гарантируют будущий результат.
+            </p>
+
+            <h2>4. Доступность</h2>
+            <p>
+                Данные матчей и часть функций зависят от внешних
+                поставщиков данных и иногда могут поступать
+                с задержкой.
+            </p>
+
+            <h2>5. Изменения</h2>
+            <p>
+                Условия могут обновляться по мере развития
+                Magicscore и его продуктов.
+            </p>
+        </div>
+
+    {% endif %}
+
+</section>
+{% endblock %}

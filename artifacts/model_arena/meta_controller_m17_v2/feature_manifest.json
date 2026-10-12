@@ -1,0 +1,36 @@
+{
+  "categorical": [
+    "market_family",
+    "outcome",
+    "league_identity",
+    "source_model_identity",
+    "source_timing_class"
+  ],
+  "forbidden": [
+    "actual_outcome",
+    "away_goals",
+    "candidate_id",
+    "hit",
+    "home_goals",
+    "kickoff",
+    "match_id",
+    "profit",
+    "result",
+    "split"
+  ],
+  "numeric": [
+    "source_model_probability",
+    "probability_minus_market",
+    "abs_probability_minus_market",
+    "bookmaker_odds",
+    "implied_probability",
+    "estimated_ev",
+    "bookmaker_count",
+    "source_rank",
+    "market_rank",
+    "rank_gap",
+    "top_outcome_agreement"
+  ],
+  "offset": "logit(market_probability)",
+  "target": "hit"
+}

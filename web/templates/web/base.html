@@ -1,0 +1,526 @@
+{% load static magicscore seo %}
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+{% translate "Профиль" as profile_label %}
+{% magicscore_static_version as static_v %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'ru' }}">
+<head>
+    {% seo_meta as seo %}
+    {% ga_measurement_id as ga_measurement_id %}
+    {% analytics_page_event as analytics_page_event %}
+    {% organization_json_ld as organization_json_ld %}
+    {% breadcrumb_json_ld as breadcrumb_json_ld %}
+
+    <meta charset="utf-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1"
+    >
+
+    <meta
+        name="theme-color"
+        content="#080A0B"
+    >
+
+    <link
+        rel="icon"
+        type="image/webp"
+        href="{% static 'web/branding/magicscore-icon-192.webp' %}?v={{ static_v }}"
+    >
+
+    <link
+        rel="apple-touch-icon"
+        sizes="192x192"
+        href="{% static 'web/branding/magicscore-icon-192.png' %}?v={{ static_v }}"
+    >
+
+    <title>{{ seo.title }}</title>
+    <meta
+        name="description"
+        content="{{ seo.description }}"
+    >
+
+    <meta
+        name="robots"
+        content="{{ seo.robots }}"
+    >
+
+    <link
+        rel="canonical"
+        href="{{ seo.canonical }}"
+    >
+
+    <meta
+        property="og:site_name"
+        content="Magicscore"
+    >
+
+    <meta
+        property="og:type"
+        content="{{ seo.og_type }}"
+    >
+
+    <meta
+        property="og:title"
+        content="{{ seo.title }}"
+    >
+
+    <meta
+        property="og:description"
+        content="{{ seo.description }}"
+    >
+
+    <meta
+        property="og:url"
+        content="{{ seo.canonical }}"
+    >
+
+    <meta
+        name="twitter:card"
+        content="summary"
+    >
+
+    <meta
+        name="twitter:title"
+        content="{{ seo.title }}"
+    >
+
+    <meta
+        name="twitter:description"
+        content="{{ seo.description }}"
+    >
+
+    <script type="application/ld+json">{{ organization_json_ld }}</script>
+
+    {% if breadcrumb_json_ld %}
+        <script type="application/ld+json">{{ breadcrumb_json_ld }}</script>
+    {% endif %}
+
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{% static 'web/magicscore.css' %}?v={{ static_v }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{% static 'web/magicscore-premium.css' %}?v={{ static_v }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{% static 'web/product2.css' %}?v={{ static_v }}"
+    >
+
+    <link
+        rel="stylesheet"
+        href="{% static 'web/analytics-consent.css' %}?v={{ static_v }}"
+    >
+
+{% block extra_css %}{% endblock %}
+</head>
+
+<body class="product2-shell {% block body_class %}{% endblock %}">
+
+<a class="skip-link" href="#main-content">
+    {% translate "Перейти к основному содержанию" %}
+</a>
+
+<header class="site-header">
+    <div class="shell site-header-inner">
+
+        <a
+            href="{% url 'web:home' %}"
+            class="brand brand-logo-link"
+            aria-label="MagicScore"
+        >
+            <img
+                src="{% static 'web/branding/magicscore-wordmark-420.webp' %}?v={{ static_v }}"
+                alt=""
+                class="brand-logo brand-logo--desktop"
+                width="420"
+                height="140"
+                decoding="async"
+            >
+            <img
+                src="{% static 'web/branding/magicscore-icon-192.webp' %}?v={{ static_v }}"
+                alt=""
+                class="brand-logo brand-logo--mobile"
+                width="192"
+                height="192"
+                decoding="async"
+            >
+        </a>
+
+        <nav class="desktop-nav">
+
+            <a
+                href="{% url 'web:home' %}"
+                data-nav-item="matches"
+                {% if request.resolver_match.url_name == "home" or request.resolver_match.url_name == "match-detail" %}
+                    class="active"
+                    aria-current="page"
+                {% endif %}
+            >
+                {% translate "Матчи" %}
+            </a>
+
+            <a
+                href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}"
+                class="premium-link"
+            >
+                ♕ PREMIUM
+            </a>
+
+        </nav>
+
+        <div
+            class="language-switcher language-switcher-v2"
+            data-language-switcher
+        >
+            <button
+                type="button"
+                class="language-switcher-summary"
+                data-language-switcher-toggle
+                aria-label="{% translate 'Язык сайта' %}"
+                title="{% translate 'Язык сайта' %}"
+                aria-expanded="false"
+                aria-controls="language-switcher-menu"
+            >
+                <span
+                    class="language-current-flag"
+                    aria-hidden="true"
+                >
+                    {% if LANGUAGE_CODE == "ru" %}
+                        🇷🇺
+                    {% elif LANGUAGE_CODE == "en" %}
+                        🇬🇧
+                    {% elif LANGUAGE_CODE == "uk" %}
+                        🇺🇦
+                    {% else %}
+                        🌐
+                    {% endif %}
+                </span>
+            </button>
+
+            <form
+                id="language-switcher-menu"
+                class="language-switcher-menu"
+                action="{% url 'set_language' %}"
+                method="post"
+                data-language-switcher-menu
+                aria-hidden="true"
+            >
+                {% csrf_token %}
+
+                <input
+                    type="hidden"
+                    name="next"
+                    value="{{ request.get_full_path }}"
+                >
+
+                {% if LANGUAGE_CODE != "ru" %}
+                    <button
+                        type="submit"
+                        name="language"
+                        value="ru"
+                        class="language-flag-option"
+                        aria-label="Русский"
+                        title="Русский"
+                    >
+                        <span aria-hidden="true">🇷🇺</span>
+                    </button>
+                {% endif %}
+
+                {% if LANGUAGE_CODE != "uk" %}
+                    <button
+                        type="submit"
+                        name="language"
+                        value="uk"
+                        class="language-flag-option"
+                        aria-label="Українська"
+                        title="Українська"
+                    >
+                        <span aria-hidden="true">🇺🇦</span>
+                    </button>
+                {% endif %}
+
+                {% if LANGUAGE_CODE != "en" %}
+                    <button
+                        type="submit"
+                        name="language"
+                        value="en"
+                        class="language-flag-option"
+                        aria-label="English"
+                        title="English"
+                    >
+                        <span aria-hidden="true">🇬🇧</span>
+                    </button>
+                {% endif %}
+            </form>
+        </div>
+
+        <a
+            class="account-state"
+            href="{% if request.user.is_authenticated %}{% url 'web:account' %}{% else %}{% url 'web:account-login' %}{% endif %}"
+            aria-label="{% translate 'Профиль Magicscore' %}"
+        >
+            {% if request.user.is_authenticated %}
+                <span class="account-state-dot" aria-hidden="true"></span>
+                <span>{{ request.user.get_username|default:profile_label }}</span>
+            {% else %}
+                <span class="account-state-label">Log in</span>
+            {% endif %}
+        </a>
+
+
+        <button
+            type="button"
+            class="global-search-trigger"
+            data-global-search-trigger
+            aria-label="{% translate 'Поиск' %}"
+            aria-haspopup="dialog"
+            aria-controls="global-search-dialog"
+            aria-expanded="false"
+        >
+            <span class="global-search-trigger-icon">
+                ⌕
+            </span>
+            <span class="global-search-trigger-text">
+                {% translate "Поиск" %}
+            </span>
+        </button>
+
+</div>
+</header>
+
+<div
+    class="global-search-overlay"
+    data-global-search
+    data-endpoint="{% url 'web:search-api' %}"
+    data-language="{{ LANGUAGE_CODE }}"
+    data-i18n-teams="{% translate 'Команды' %}"
+    data-i18n-matches="{% translate 'Матчи' %}"
+    data-i18n-empty="{% translate 'Ничего не найдено' %}"
+    data-i18n-error="{% translate 'Ошибка поиска' %}"
+    data-i18n-min-chars="{% translate 'Введите минимум 2 символа' %}"
+    data-i18n-team="{% translate 'Команда' %}"
+    hidden
+>
+
+    <div
+        id="global-search-dialog"
+        class="global-search-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="global-search-title"
+    >
+
+        <h2 id="global-search-title" class="sr-only">
+            {% translate "Поиск команд и матчей" %}
+        </h2>
+
+        <div class="global-search-head">
+
+            <input
+                type="search"
+                class="global-search-input"
+                data-global-search-input
+                placeholder="{% translate 'Команда или матч…' %}"
+                autocomplete="off"
+                spellcheck="false"
+            >
+
+            <button
+                type="button"
+                class="global-search-close"
+                data-global-search-close
+                aria-label="{% translate 'Закрыть' %}"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div
+            class="global-search-results"
+            data-global-search-results
+        >
+            <div class="global-search-empty">
+                {% translate "Начните вводить название команды" %}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<main class="page" id="main-content" tabindex="-1">
+    <div class="shell">
+        {% block content %}
+        {% endblock %}
+    </div>
+</main>
+
+
+<nav class="mobile-nav">
+
+    <a
+        href="{% url 'web:home' %}"
+        data-nav-item="matches"
+        class="mobile-nav-item{% if request.resolver_match.url_name == "home" or request.resolver_match.url_name == "match-detail" %} active{% endif %}"
+        {% if request.resolver_match.url_name == "home" or request.resolver_match.url_name == "match-detail" %}aria-current="page"{% endif %}
+    >
+        <span class="mobile-nav-icon">
+            ⚽
+        </span>
+        {% translate "Матчи" %}
+    </a>
+
+    <span class="mobile-nav-item is-disabled" aria-disabled="true">
+        <span class="mobile-nav-icon">
+            ◉
+        </span>
+        {% translate "Лайв" %}
+    </span>
+
+    <span class="mobile-nav-item is-disabled" aria-disabled="true">
+        <span class="mobile-nav-icon">
+            ▥
+        </span>
+        {% translate "Аналитика" %}
+    </span>
+
+    <a
+        href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}"
+        class="mobile-nav-item"
+    >
+        <span class="mobile-nav-icon">
+            ♕
+        </span>
+        {% translate "Подписка" %}
+    </a>
+
+    <a
+        href="{% if request.user.is_authenticated %}{% url 'web:account' %}{% else %}{% url 'web:account-login' %}{% endif %}"
+        data-nav-item="profile"
+        class="mobile-nav-item{% if request.resolver_match.url_name == "account" or request.resolver_match.url_name == "account-login" or request.resolver_match.url_name == "account-register" %} active{% endif %}"
+        {% if request.resolver_match.url_name == "account" or request.resolver_match.url_name == "account-login" or request.resolver_match.url_name == "account-register" %}aria-current="page"{% endif %}
+    >
+        <span class="mobile-nav-icon">
+            ○
+        </span>
+        {% translate "Профиль" %}
+    </a>
+
+</nav>
+
+
+<script
+    src="{% static 'web/language-switcher.js' %}?v={{ static_v }}"
+    defer
+></script>
+
+<script
+    src="{% static 'web/global-search.js' %}?v={{ static_v }}"
+    defer
+></script>
+
+{% block extra_js %}{% endblock %}
+
+
+{% if ga_measurement_id %}
+
+<div
+    class="analytics-consent"
+    data-analytics-consent
+    hidden
+>
+    <div class="analytics-consent-copy">
+        <strong>
+            {% translate "Аналитика Magicscore" %}
+        </strong>
+
+        <p>
+            {% blocktranslate trimmed %}Аналитика помогает нам понимать, как используется Magicscore. Google Analytics загружается только с вашего согласия.{% endblocktranslate %}
+        </p>
+
+        <p class="analytics-consent-legal">
+            <a href="{% url 'web:privacy-policy' %}">
+                {% translate "Конфиденциальность" %}
+            </a>
+            ·
+            <a href="{% url 'web:cookie-policy' %}">
+                Cookies
+            </a>
+        </p>
+    </div>
+
+    <div class="analytics-consent-actions">
+
+        <button
+            type="button"
+            class="analytics-consent-button primary"
+            data-analytics-accept
+        >
+            {% translate "Разрешить аналитику" %}
+        </button>
+
+        <button
+            type="button"
+            class="analytics-consent-button secondary"
+            data-analytics-deny
+        >
+            {% translate "Только необходимые" %}
+        </button>
+
+    </div>
+</div>
+
+<button
+    type="button"
+    class="analytics-settings"
+    data-analytics-settings
+    hidden
+>
+    Cookies
+</button>
+
+<script>
+    window.MAGICSCORE_GA_ID =
+        "{{ ga_measurement_id|escapejs }}";
+
+    window.MAGICSCORE_ANALYTICS_PAGE_EVENT =
+        {% if analytics_page_event %}
+            {{ analytics_page_event }}
+        {% else %}
+            null
+        {% endif %};
+</script>
+
+<script
+    src="{% static 'web/analytics-consent.js' %}?v={{ static_v }}"
+    defer
+></script>
+
+<script
+    src="{% static 'web/product-analytics.js' %}?v={{ static_v }}"
+    defer
+></script>
+
+{% endif %}
+
+</body>
+</html>

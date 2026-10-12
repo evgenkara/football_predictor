@@ -1,0 +1,31 @@
+V091 MODERNIZATION LAB v1
+
+FROZEN V091
+Weighted AD/SOS/direct ensemble; no explicit calibration.
+Development validation N=1369 LL=0.995229 Brier=0.595837 RPS=0.217074 accuracy=0.516435 draw_recall=0.0035587188612099642 ECE=0.040981
+
+R1
+Existing sample-aligned recency candidate incorporated by immutable evidence hash; no refit.
+
+R2
+Two-stage draw/non-draw and conditional H/A correction.
+Development validation N=1369 LL=0.994552 Brier=0.595335 RPS=0.216714 accuracy=0.519357 draw_recall=0.0035587188612099642 ECE=0.032844
+
+R3
+Primary cutoff T24. All 108 canonical paired rows fall outside development; R3 was not fit or scored.
+
+FINAL TABLE
+V091-FROZEN: N=1369 LL=0.9952286025620477 Brier=0.5958371258025057 RPS=0.21707372088567753 accuracy=0.5164353542731921 draw_recall=0.0035587188612099642 calibration=0.0409809639725787
+V091-R1-RECENCY-ALIGNED: N=723 LL=0.9813159190747278 Brier=0.583359530468119 RPS=None accuracy=0.5117565698478561 draw_recall=None calibration=-0.0017489215880701625
+V091-R2-TWO-STAGE: N=1369 LL=0.9945519307637772 Brier=0.5953346112055593 RPS=0.21671358972979365 accuracy=0.5193571950328707 draw_recall=0.0035587188612099642 calibration=0.03284382555684966
+V091-R3-MARKET-RESIDUAL: N=None LL=None Brier=None RPS=None accuracy=None draw_recall=None calibration=None
+
+PAIRED DELTAS
+R2 vs V091 validation deltas and fixture-bootstrap intervals are recorded in r2/metrics.json. R3 has no valid development pair.
+
+TEMPORAL STABILITY
+Per-date validation metrics are recorded in temporal_stability.json.
+
+PROMOTION DECISION
+NO PROMOTION
+Historical development evidence only. Locked holdout was not opened. No production or publication behavior changed.

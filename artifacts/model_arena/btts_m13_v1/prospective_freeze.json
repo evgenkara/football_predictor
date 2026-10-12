@@ -1,0 +1,77 @@
+{
+  "best_odds": "descriptive only",
+  "candidate_odds": {
+    "PRIMARY": {
+      "max_exclusive": 2.5,
+      "min_inclusive": 1.4
+    },
+    "SHADOW": {
+      "max_inclusive": 3.0,
+      "min_inclusive": 2.5
+    }
+  },
+  "daily_top_k": [
+    1,
+    3,
+    5,
+    10,
+    20
+  ],
+  "ev_floors": [
+    0.0,
+    0.02,
+    0.05,
+    0.1
+  ],
+  "experiment": "m13u_btts_shadow_v1",
+  "frozen_at": "2026-09-20T17:39:58.405258+00:00",
+  "m13_manifest": {
+    "path": "artifacts/model_arena/btts_m13_v1/manifest.json",
+    "sha256": "48f74bec1b6d3c5616f9c65457ee7f03ef4be83b665d9bf53dde155e323a6e00"
+  },
+  "m13u_model": {
+    "path": "artifacts/model_arena/btts_m13_v1/m13u_model.joblib",
+    "sha256": "0de8b82a79c5941290eb30127c118562492061b6532303c4b1e26179f0772a41"
+  },
+  "m2b_model": {
+    "path": "artifacts/model_arena/v1/models/m2b_poisson_context/models.joblib",
+    "sha256": "a0875a817e96b81addc922ebb05543ffc2561ca365b1012518255b2d7f5e4ea8"
+  },
+  "market": "BTTS",
+  "market_audit": {
+    "inventory_path": "/data/projects/football_predictor/artifacts/model_arena/market_universe_audit_v1/normalized_market_inventory.jsonl.gz",
+    "inventory_sha256": "1166f29948dd79c282c3b8a557bbe6fab3223f16cb8d8544ae5b4f8ac4c9f486",
+    "normalizer_path": "predictions/services/model_arena/market_universe_audit.py",
+    "normalizer_sha256": "6fede90a63f936502d50c30081458e56c9d52806d3e9d3eee5cb9579bf8cb956"
+  },
+  "market_probability": "two-way no-vig from YES and NO median odds",
+  "model_scope": "M13U only; M13R excluded",
+  "no_historical_backfill": true,
+  "no_model_changes": true,
+  "no_threshold_changes": true,
+  "policy_checkpoints": [
+    50,
+    100,
+    250,
+    500,
+    1000
+  ],
+  "probability_floors": [
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75
+  ],
+  "representative_product_price": "median bookmaker odds",
+  "scorer_checkpoints": [
+    50,
+    100,
+    250,
+    500,
+    1000,
+    2000
+  ],
+  "timezone": "Europe/Kyiv"
+}

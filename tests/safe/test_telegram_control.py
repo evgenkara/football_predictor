@@ -14,7 +14,18 @@ from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 
 from data_collector.notifications.telegram import TelegramError, TelegramNotifier
-from data_collector.services.telegram_control import TelegramControlBot, send_screen
+from data_collector.services.telegram_control import (
+    CONTROL_COMMANDS,
+    HELP,
+    TelegramControlBot,
+    build_model_arena_report,
+    build_m17_v3_report,
+    build_markets_report,
+    build_express_v11_report,
+    send_screen,
+    send_text_chunks,
+    split_telegram_text,
+)
 from data_collector.services import telegram_reports as reports
 
 CONTROL = "data_collector.services.telegram_control."
@@ -32,6 +43,7 @@ class TelegramTests(SimpleTestCase):
         self.notifier = TelegramNotifier(token="test-token", chat_id="202", allowed_user_ids="101")
         self.notifier.send = Mock(return_value=True)
         self.notifier.send_photo = Mock(return_value=True)
+        self.notifier.send_buttons = Mock(return_value=True)
         self.bot = TelegramControlBot(self.notifier)
 
     def test_authorization_fails_closed(self):
@@ -41,21 +53,211 @@ class TelegramTests(SimpleTestCase):
         with patch.dict(os.environ, {"TELEGRAM_ALLOWED_USER_IDS": ""}):
             self.assertFalse(TelegramNotifier().is_authorized(101, 202))
 
+    def test_control_command_menu(self):
+        expected = (
+            "help", "status", "screen", "report", "arena", "m17", "markets", "express", "stats", "growth", "plans",
+            "activity", "funnel", "sources", "audit", "audit_v091",
+            "audit_express", "audit_goal_market", "audit_telegram", "audit_all",
+        )
+        names = tuple(command for command, _ in CONTROL_COMMANDS)
+        self.assertEqual(names, expected)
+        self.assertEqual(len(names), len(set(names)))
+        for command, description in CONTROL_COMMANDS:
+            self.assertIn(f"/{command} — {description}", HELP)
+            self.assertLessEqual(len(description), 256)
+
     def test_authorized_commands(self):
-        with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status", return_value="status") as status, patch(CONTROL + "build_api_football_report", return_value="report") as report:
+        with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status", return_value="status") as status, patch(CONTROL + "build_api_football_report", return_value="report") as report, patch(CONTROL + "build_prediction_performance_report", return_value="predictions"), patch(CONTROL + "telegram_analytics.stats", return_value="stats"):
             for command in ("/help", "/screen", "/status", "/report"):
                 self.bot.handle_update(update(command))
             screen.assert_called_once_with(self.notifier)
             status.assert_called_once_with()
             report.assert_called_once_with()
-            self.assertEqual(self.notifier.send.call_count, 3)
+            self.assertEqual(self.notifier.send.call_count, 4)
+
+    def test_arena_command_uses_fixed_report_builder(self):
+        with patch(
+            CONTROL + "build_model_arena_report",
+            return_value="MAGICSCORE MODEL ARENA",
+        ) as builder, patch(
+            CONTROL + "send_text_chunks",
+            return_value=True,
+        ) as sender:
+            self.bot.handle_update(update("/arena"))
+
+        builder.assert_called_once_with()
+        sender.assert_called_once_with(
+            self.notifier,
+            "MAGICSCORE MODEL ARENA",
+        )
+
+    def test_arena_builder_calls_management_command_in_process(self):
+        def fake_call(command, **kwargs):
+            self.assertEqual(command, "report_magicscore_arena")
+            kwargs["stdout"].write("ARENA REPORT\n")
+
+        with patch(
+            CONTROL + "call_command",
+            side_effect=fake_call,
+        ) as command:
+            result = build_model_arena_report()
+
+        command.assert_called_once()
+        self.assertEqual(result, "ARENA REPORT")
+
+    def test_m17_command_uses_fixed_report_builder(self):
+        with patch(
+            CONTROL + "build_m17_v3_report",
+            return_value="MAGICSCORE M17-v3 REPORT",
+        ) as builder, patch(
+            CONTROL + "send_text_chunks",
+            return_value=True,
+        ) as sender:
+            self.bot.handle_update(update("/m17"))
+
+        builder.assert_called_once_with()
+        sender.assert_called_once_with(
+            self.notifier,
+            "MAGICSCORE M17-v3 REPORT",
+        )
+
+    def test_m17_builder_calls_management_command_in_process(self):
+        def fake_call(command, **kwargs):
+            self.assertEqual(
+                command,
+                "report_magicscore_m17_v3_shadow",
+            )
+            kwargs["stdout"].write("M17 REPORT\n")
+
+        with patch(
+            CONTROL + "call_command",
+            side_effect=fake_call,
+        ) as command:
+            result = build_m17_v3_report()
+
+        command.assert_called_once()
+        self.assertEqual(result, "M17 REPORT")
+
+    def test_markets_command_uses_fixed_report_builder(self):
+        with patch(
+            CONTROL + "build_markets_report",
+            return_value="MARKETS REPORT",
+        ) as builder, patch(
+            CONTROL + "send_text_chunks",
+            return_value=True,
+        ) as sender:
+            self.bot.handle_update(update("/markets"))
+
+        builder.assert_called_once_with()
+        sender.assert_called_once_with(
+            self.notifier,
+            "MARKETS REPORT",
+        )
+
+
+    def test_markets_builder_calls_management_command_in_process(self):
+        calls = []
+
+        def fake_call(command, **kwargs):
+            calls.append(command)
+
+            kwargs["stdout"].write(
+                f"{command} REPORT\n"
+            )
+
+        with patch(
+            CONTROL + "call_command",
+            side_effect=fake_call,
+        ):
+            result = build_markets_report()
+
+        self.assertEqual(
+            calls,
+            [
+                "report_magicscore_candidate_matrix_predictability",
+                "report_magicscore_unified_market_pairwise_v2",
+                "report_magicscore_value_router_v1",
+                "report_magicscore_express_router_v1",
+                "report_magicscore_express_router_v11",
+            ],
+        )
+
+        self.assertIn(
+            "candidate_matrix",
+            result,
+        )
+
+        self.assertIn(
+            "pairwise_v2",
+            result,
+        )
+
+        self.assertIn(
+            "value_router_v1",
+            result,
+        )
+
+    def test_express_command_uses_fixed_builder(self):
+        with patch(CONTROL + "build_express_v11_report", return_value="SHADOW") as builder, \
+             patch(CONTROL + "send_text_chunks", return_value=True) as sender:
+            self.bot.handle_update(update("/express"))
+        builder.assert_called_once_with()
+        sender.assert_called_once_with(self.notifier, "SHADOW")
+
+    def test_express_builder_refreshes_official_report(self):
+        report = {"experiment": "express_router_v1_1", "performance": {},
+                  "strategies": {}}
+        with patch(CONTROL + "call_command") as command, \
+             patch(CONTROL + "json.loads", return_value=report), \
+             patch(CONTROL + "format_report", return_value="STATUS") as render, \
+             patch(CONTROL + "EXPRESS_V11_REPORT_JSON") as path:
+            path.read_text.return_value = "{}"
+            self.assertEqual(build_express_v11_report(), "STATUS")
+        self.assertEqual(command.call_args.args[0],
+                         "report_magicscore_express_router_v11")
+        render.assert_called_once_with(report)
+
+    def test_arena_long_report_is_split_safely(self):
+        text = "\n".join(
+            f"MODEL {index:03d} " + ("x" * 90)
+            for index in range(120)
+        )
+
+        chunks = split_telegram_text(
+            text,
+            limit=3500,
+        )
+
+        self.assertGreater(
+            len(chunks),
+            1,
+        )
+
+        for chunk in chunks:
+            self.assertLessEqual(
+                len(chunk.encode("utf-16-le")) // 2,
+                3500,
+            )
+
+        self.notifier.send.reset_mock()
+        self.assertTrue(
+            send_text_chunks(
+                self.notifier,
+                text,
+            )
+        )
+        self.assertEqual(
+            self.notifier.send.call_count,
+            len(split_telegram_text(text)),
+        )
 
     def test_unauthorized_has_no_side_effects(self):
         with patch(CONTROL + "send_screen") as screen, patch(CONTROL + "build_status") as status, patch(CONTROL + "build_api_football_report") as report:
             for user, chat in ((102, 202), (101, 999)):
-                for command in ("/help", "/screen", "/status", "/report"):
-                    self.bot.handle_update(update(command, user, chat))
-            for mock in (screen, status, report, self.notifier.send, self.notifier.send_photo):
+                for command, _ in CONTROL_COMMANDS:
+                    self.bot.handle_update(update(f"/{command}", user, chat))
+            for mock in (screen, status, report, self.notifier.send, self.notifier.send_photo,
+                         self.notifier.send_buttons):
                 mock.assert_not_called()
 
     def test_malformed_and_unknown(self):
@@ -143,7 +345,151 @@ class TelegramTests(SimpleTestCase):
         self.assertIn("install scrot", self.notifier.send.call_args.args[0])
 
 
+    def test_telegram_split_is_lossless_and_non_overlapping(self):
+        from data_collector.services.telegram_control import (
+            split_telegram_text,
+        )
+
+        sentinel = (
+            "INTERPRETATION GUARD"
+        )
+
+        text = (
+            "".join(
+                (
+                    f"ROW {index:04d} "
+                    + ("x" * 73)
+                    + "\n"
+                )
+                for index in range(180)
+            )
+            + sentinel
+            + "\n"
+            + "FINAL LINE\n"
+        )
+
+        chunks = split_telegram_text(
+            text,
+            limit=350,
+        )
+
+        self.assertGreater(
+            len(chunks),
+            1,
+        )
+
+        self.assertEqual(
+            "".join(chunks),
+            text,
+        )
+
+        self.assertEqual(
+            sum(
+                chunk.count(sentinel)
+                for chunk in chunks
+            ),
+            1,
+        )
+
+
+    def test_telegram_split_respects_utf16_units(self):
+        from data_collector.services.telegram_control import (
+            _telegram_utf16_units,
+            split_telegram_text,
+        )
+
+        text = (
+            ("🧠" * 80)
+            + "\n"
+            + ("⚽ Magicscore\n" * 50)
+        )
+
+        chunks = split_telegram_text(
+            text,
+            limit=37,
+        )
+
+        self.assertEqual(
+            "".join(chunks),
+            text,
+        )
+
+        self.assertTrue(
+            all(
+                _telegram_utf16_units(
+                    chunk
+                )
+                <= 37
+                for chunk in chunks
+            )
+        )
+
+
+    def test_send_text_chunks_sends_source_exactly_once(self):
+        from data_collector.services.telegram_control import (
+            send_text_chunks,
+        )
+
+        notifier = Mock()
+        notifier.send.return_value = True
+
+        text = (
+            "".join(
+                f"LINE-{index:04d}\n"
+                for index in range(500)
+            )
+            + "UNIQUE-END-MARKER"
+        )
+
+        result = send_text_chunks(
+            notifier,
+            text,
+            limit=250,
+        )
+
+        self.assertTrue(result)
+
+        delivered = "".join(
+            call.args[0]
+            for call
+            in notifier.send.call_args_list
+        )
+
+        self.assertEqual(
+            delivered,
+            text,
+        )
+
+        self.assertEqual(
+            delivered.count(
+                "UNIQUE-END-MARKER"
+            ),
+            1,
+        )
+
+
 class TransportTests(SimpleTestCase):
+    def test_set_commands_uses_telegram_api(self):
+        notifier = TelegramNotifier(token="test", chat_id="202")
+        with patch(TRANSPORT + "httpx.post") as post:
+            post.return_value.json.return_value = {"ok": True, "result": True}
+            notifier.set_commands(CONTROL_COMMANDS)
+            notifier.set_commands(CONTROL_COMMANDS, scope={"type": "chat", "chat_id": notifier.chat_id})
+            notifier.set_commands(CONTROL_COMMANDS, scope={"type": "chat", "chat_id": notifier.chat_id}, language_code="ru")
+            self.assertEqual(post.call_count, 3)
+            payloads = [call.kwargs["json"] for call in post.call_args_list]
+            for call in post.call_args_list:
+                self.assertTrue(call.args[0].endswith("/setMyCommands"))
+            self.assertEqual(payloads[0], {"commands": [
+                {"command": name, "description": description}
+                for name, description in CONTROL_COMMANDS
+            ]})
+            self.assertEqual([payload["commands"] for payload in payloads], [payloads[0]["commands"]] * 3)
+            self.assertEqual(payloads[1]["scope"], {"type": "chat", "chat_id": notifier.chat_id})
+            self.assertNotIn("language_code", payloads[1])
+            self.assertEqual(payloads[2]["scope"], payloads[1]["scope"])
+            self.assertEqual(payloads[2]["language_code"], "ru")
+
     def test_send_compatible_and_errors_sanitized(self):
         notifier = TelegramNotifier(token="sensitive-token", chat_id="202")
         with patch(TRANSPORT + "httpx.post") as post:
@@ -181,8 +527,57 @@ class TransportTests(SimpleTestCase):
             post.return_value.json.return_value = {"ok": False}
             self.assertFalse(notifier.send("hello"))
 
+    def test_audit_transport_buttons_callback_and_complete_document(self):
+        notifier = TelegramNotifier(token="test", chat_id="202")
+        with patch(TRANSPORT + "httpx.post") as post:
+            post.return_value.json.return_value = {"ok": True, "result": {}}
+            self.assertTrue(notifier.send_buttons("menu", [[{"text": "V091", "callback_data": "audit:v091"}]]))
+            self.assertEqual(post.call_args.kwargs["json"]["reply_markup"]["inline_keyboard"][0][0]["callback_data"], "audit:v091")
+            self.assertTrue(notifier.answer_callback("callback-1"))
+            self.assertEqual(post.call_args.kwargs["json"]["callback_query_id"], "callback-1")
+            report = "audit\n" * 1000
+            self.assertTrue(notifier.send_document("audit.txt", report))
+            filename, content, mime_type = post.call_args.kwargs["files"]["document"]
+            self.assertEqual(filename, "audit.txt")
+            self.assertEqual(content.getvalue(), report.encode("utf-8"))
+            self.assertEqual(mime_type, "text/plain; charset=utf-8")
+
 
 class ReportAndStartupTests(SimpleTestCase):
+    def test_menu_registration_precedes_listener_startup(self):
+        module = "data_collector.management.commands.telegram_bot."
+        for configured_chat_id in ("987654321", "123456789"):
+            events = []
+            with self.subTest(chat_id=configured_chat_id), patch(module + "TelegramNotifier") as notifier, patch(module + "TelegramControlBot") as bot, patch(module + "signal.signal"):
+                notifier.return_value.chat_id = configured_chat_id
+                notifier.return_value.set_commands.side_effect = lambda commands, **kwargs: events.append(("menu", commands, kwargs))
+                bot.return_value.run.side_effect = lambda: events.append(("run",))
+                with self.assertLogs(module.rstrip("."), level="INFO") as logs:
+                    call_command("telegram_bot", stdout=io.StringIO())
+            scope = {"type": "chat", "chat_id": configured_chat_id}
+            self.assertEqual(events, [
+                ("menu", CONTROL_COMMANDS, {}),
+                ("menu", CONTROL_COMMANDS, {"scope": scope}),
+                ("menu", CONTROL_COMMANDS, {"scope": scope, "language_code": "ru"}),
+                ("run",),
+            ])
+            for label in ("default", "admin chat", "admin chat ru"):
+                self.assertIn(f"{label} command menu registered", str(logs.output))
+
+    def test_menu_registration_failure_does_not_prevent_polling(self):
+        module = "data_collector.management.commands.telegram_bot."
+        for failing_call in range(3):
+            with self.subTest(failing_call=failing_call), patch(module + "TelegramNotifier") as notifier, patch(module + "TelegramControlBot") as bot, patch(module + "signal.signal"):
+                outcomes = [None, None, None]
+                outcomes[failing_call] = TelegramError("sensitive-token")
+                notifier.return_value.set_commands.side_effect = outcomes
+                with self.assertLogs(module.rstrip("."), level="INFO") as logs:
+                    call_command("telegram_bot", stdout=io.StringIO())
+                bot.return_value.run.assert_called_once_with()
+                self.assertEqual(notifier.return_value.set_commands.call_count, 3)
+                self.assertIn("command menu registration failed", str(logs.output))
+                self.assertNotIn("sensitive-token", str(logs.output))
+
     def test_daily_command_uses_shared_builder(self):
         module = "data_collector.management.commands.send_api_football_report."
         for state in ("success", "failure"):

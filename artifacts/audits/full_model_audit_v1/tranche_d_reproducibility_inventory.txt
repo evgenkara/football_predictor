@@ -1,0 +1,148 @@
+MAGICSCORE FULL MODEL AUDIT
+TRANCHE D — REPRODUCIBILITY CLOSURE v1
+EXACT DEPENDENCY INVENTORY + MINIMAL CANONICAL INPUT SET
+
+Branch: web-foundation-v1
+Required base: c3b41e88a94db525739e189401ccdacd257e3043
+Target: COMPUTATIONAL REBUILD REPRODUCIBILITY
+
+SCOPE
+-----
+This inventory records every evidence input opened, parsed, or hashed by
+build_tranche_d_audit() on the observed present-file execution path. Python
+source/import machinery and generated output files are not counted as evidence
+inputs. Paths are sorted lexicographically.
+
+TOTALS
+------
+Total required files: 26
+Tracked files: 1
+Untracked files: 25
+Total bytes: 57,268,569
+Tracked bytes: 352,825
+Untracked bytes: 56,915,744
+
+Reports / metadata: 15 files, 542,766 bytes
+Prediction row artifacts: 11 files, 56,725,803 bytes
+Other evidence: 0 files, 0 bytes
+
+EXACT FILE MANIFEST
+-------------------
+T 352825 e5132dd6b437c4188f6943fdf08e36fc099d93ec3be3e78bab077d3cc694853f artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_c/typed_performance.json [M0,M1,M2,M2B,M3,M3B,M4,M5,M6,M8] — Frozen signed Tranche C predecessor payload; 42 rows are carried forward.
+U 134786 30551faf0a09627f2563999608469a0fc6ac92807f96b59dac486f410fcbdfe6 artifacts/audits/full_model_audit_v1_4/pass_a_roles/unit_roles.json [M0,M1,M2,M2B,M3,M3B,M4,M5,M6,M8] — Official v1.4 role contract; supplies and validates all 52 units.
+U 5906 95ccd608967fab54ac04de9790d56bd3ed3b9f2890fca766bd4fdb9ed63430c9 artifacts/model_arena/fp4a_v2/development_m5_rich_stats.json [M5] — Primary report.
+U 1651870 75e96930dc13ebd284f2221e7d553adc27dc255f39dff48d7a73ffbc97f7c5c2 artifacts/model_arena/fp4a_v2/development_m5_rich_stats_predictions.jsonl.gz [M5] — Prediction-universe fingerprint and file digest.
+U 5538 d9fbfaf034c40cd11f048b85ca879a2ce8d473783e59d063c4bcfe5946a04589 artifacts/model_arena/fp4a_v2/development_m6_poisson_rich_stats.json [M6] — Primary report.
+U 2786619 d02529f1efc352484b8702ee2c93cf56897f41821d235a2fd2d9bb5dc1ca55b7 artifacts/model_arena/fp4a_v2/development_m6_poisson_rich_stats_predictions.jsonl.gz [M6] — Prediction-universe fingerprint and file digest.
+U 11758 c1c38436bdf426805584297009e19e32d6c8639fffc8af64e34ae6e047f9a5a1 artifacts/model_arena/fp4a_v2/m8_stacker_time_validation.json [M8] — Primary report.
+U 310305 598e03dc6a0f4956da7555227f5aee0334634665dda40df3319cf68bdc3dee19 artifacts/model_arena/fp4a_v2/m8_stacker_time_validation_predictions.jsonl.gz [M8] — Prediction-universe fingerprint and file digest.
+U 10479 3544951d415291542cc8e5fa22d8eb7efd1bc235795d377ec5901368cfdd1afa artifacts/model_arena/fp4a_v2/specialist_arena_development.json [M0,M1,M2,M2B,M3,M3B,M4,M5,M6,M8] — Eager read by all; semantically used by M2B/M3B/M4/M5/M6.
+U 4444804 26a503c03d47677cf5cbf6ac1d779caf1cfb34955ebd10bbfe2769cda6999fc3 artifacts/model_arena/fp4a_v2/specialist_arena_development_predictions.jsonl.gz [M2B,M3B,M4,M5,M6] — Only the compressed-file SHA-256 is read into the build-level comparison contract.
+U 3847 9b8bb0d03613a6fe5b739aa5cdfe20fd363e1b8fc4bd42257f666feb2b87bf00 artifacts/model_arena/v1/archive_holdout_summary.json [M0,M1,M2,M2B,M3,M3B,M4,M5,M6,M8] — Eager read by all; semantically used by M2B/M3B/M4.
+U 1426 f36b95d1d930b7fb5d7332b259c72de142cf0457f393e005649fee2ef5623dcc artifacts/model_arena/v1/development_m0_league_prior.json [M0] — Primary report.
+U 2907071 96485dd23463fe4ae10c2fc882f1bcab1efc575acb3f902e6bffc10a9e7118b3 artifacts/model_arena/v1/development_m0_league_prior_predictions.jsonl.gz [M0] — Prediction-universe fingerprint and file digest.
+U 1401 d32e38f60a5648d6f08e7b0e58c2d1b9e9d5b1d5ce14d43e9ff307bdc8b2dd56 artifacts/model_arena/v1/development_m1_elo_logistic.json [M1] — Primary report.
+U 6251155 354906d406263f448e8cef6bb0855fb2ca65b34e56de3bed6512eea0ebb7d122 artifacts/model_arena/v1/development_m1_elo_logistic_predictions.jsonl.gz [M1] — Prediction-universe fingerprint and file digest.
+U 1563 4db0fc6b2ac1e07909065e7d1aaa05e102a2255ea2a0571d8d9437258245f449 artifacts/model_arena/v1/development_m2_poisson.json [M2] — Primary report.
+U 9818339 f41a69b8e08dc5f49b5382637736cee2fda9de92d7e392ddbb27740afaea3494 artifacts/model_arena/v1/development_m2_poisson_predictions.jsonl.gz [M2] — Prediction-universe fingerprint and file digest.
+U 1591 e77b20fcdd55a55d573e0b6ffc757e605bea3ca2979fc802ab4b26d7615e89a9 artifacts/model_arena/v1/development_m2b_poisson_context.json [M2B] — Primary report.
+U 9817034 10596da01f69765796a9061bd27141a80cb4228d083b2c54c10994210d4ca34a artifacts/model_arena/v1/development_m2b_poisson_context_predictions.jsonl.gz [M2B] — Prediction-universe fingerprint and file digest.
+U 1441 a36167fbcd2736e41dd0986b44a992b387efeb427bed24254125b354239e03f1 artifacts/model_arena/v1/development_m3_direct_hgb.json [M3] — Primary report.
+U 6249161 e8b6698fc2e04719661b127582c7a7c8277b648b6575b62789efe736d31e9fe6 artifacts/model_arena/v1/development_m3_direct_hgb_predictions.jsonl.gz [M3] — Prediction-universe fingerprint and file digest.
+U 1473 267195c40c5ac8ca1a171d7e7ee5f875c42b1a4fb344154949cdfee98aa4efbc artifacts/model_arena/v1/development_m3b_direct_hgb_context.json [M3B] — Primary report.
+U 6248203 5b275d86b4ebe63c25845c59a2c532b77a1b1771273896492a1ff4db89e94c76 artifacts/model_arena/v1/development_m3b_direct_hgb_context_predictions.jsonl.gz [M3B] — Prediction-universe fingerprint and file digest.
+U 1029 6de11753cc346ab24798ed2c6fc9fc5dfc4240a7147a3a8c8bfe974c5a2feec9 artifacts/model_arena/v1/development_m4_two_stage.json [M4] — Primary report.
+U 6241242 672bcb74628052cb09f4c1c2580ae87b8b35286630bc23f81bba343664967fdc artifacts/model_arena/v1/development_m4_two_stage_predictions.jsonl.gz [M4] — Prediction-universe fingerprint and file digest.
+U 7703 27f7caf81a9eeaa719f2d1620cb219a994ea8b2cfeacc5bfa509afe5a8904891 artifacts/model_arena/v1/post_holdout_validation_first.json [M0,M1,M2,M2B,M3,M3B,M4,M5,M6,M8] — Eager read by all when present; semantically used by M2B/M3B/M4.
+
+Legend: T = currently tracked; U = currently untracked. Every listed item is
+classified immutable_evidence=true.
+
+EXECUTION-PATH NOTES
+--------------------
+Each adapter parses its primary JSON report and streams its entire primary
+JSONL.GZ prediction file. The stream produces row_count, id_field,
+identified_rows, a sorted-identifier SHA-256, and a compressed-file SHA-256.
+It does not recompute accuracy, log loss, Brier, calibration, or other metrics
+from prediction rows; metrics come from the primary report.
+
+Every adapter also calls optional_json() for specialist_arena_development.json,
+archive_holdout_summary.json, and post_holdout_validation_first.json before
+model-specific gating. Therefore those present files are actual read
+dependencies of all ten adapters even though only the model subsets noted
+above consume their blocks. The full build parses specialist and archive a
+second time for build-level matrices. The specialist prediction artifact is
+not decompressed; only its compressed-file hash is embedded.
+
+RAW-EVIDENCE CLASSIFICATION
+---------------------------
+REQUIRED_RAW_EVIDENCE under the current implementation:
+- All ten primary prediction JSONL.GZ files. Reports contain metrics and row
+  counts, but not the exact sorted match-ID fingerprints and compressed-file
+  digests emitted by Tranche D. The seven arena-v1 files also establish the
+  claimed identical development universe.
+
+REDUNDANT_FOR_REPRODUCIBLE_AUDIT after a small contract refactor:
+- specialist_arena_development_predictions.jsonl.gz (4,444,804 bytes). Tranche
+  D does not inspect its rows and uses it only to compute file_sha256. A frozen
+  canonical report/manifest containing that digest would preserve the audit
+  assertion without carrying the raw rows.
+
+No primary prediction file is read to derive metrics already present in its
+canonical report. It is read for universe identity and file integrity instead.
+
+REPRODUCIBILITY DEFINITIONS
+---------------------------
+A. SNAPSHOT REPRODUCIBILITY means a clean checkout can inspect and verify a
+frozen Tranche D result. Committing only generated Tranche D reports could meet
+this weaker target.
+
+B. COMPUTATIONAL REBUILD REPRODUCIBILITY means a clean checkout can call
+build_tranche_d_audit() and recreate the result without untracked local files,
+network, database, training, backtests, settlement, or mutable external state.
+This is the target. The current checkout does not meet B because 25 of 26
+evidence inputs are untracked.
+
+There is also a byte-for-byte caveat: build_tranche_d_audit() sets generated_at
+from the live UTC clock. Even after dependency closure, two executions cannot
+produce byte-identical JSON unless generated_at is injected/frozen or excluded
+from equality. Dependency closure can reproduce all substantive content.
+
+ROLE CONTRACT RECOMMENDATION
+----------------------------
+unit_roles.json is canonical immutable Pass A audit evidence by content (it
+contains role_contract_sha256 and Tranche D records its file SHA-256), but its
+current cross-version, currently-untracked location is an unsafe runtime
+dependency. Freeze an exact byte copy under the Tranche D evidence bundle and
+make Tranche D load that copy. Preserve both the original provenance path and
+SHA-256 in the input contract. This gives the audit a self-contained immutable
+closure and prevents later Pass A regeneration from changing a historical
+Tranche D rebuild.
+
+MANAGEMENT COMMAND
+------------------
+The untracked command is the canonical thin CLI wrapper. It imports only
+build_tranche_d_audit, text_report, and write_tranche_d_report from the
+committed Tranche D service (plus json and Django BaseCommand). It performs no
+DB, network, model fitting, backtest, or settlement work. Its side effects are:
+building the in-memory payload; unless --no-write, writing typed_performance.json,
+typed_performance.txt, and typed_adapter_backlog.json under
+artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d; writing JSON or
+text to stdout; and optionally exiting 2 when the Tranche D backlog is nonempty.
+It should be included in the closure commit.
+
+RECOMMENDED CLOSURE ARCHITECTURE
+--------------------------------
+Use preference A: a dedicated immutable bundle at
+artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/. Copy
+only the 25 currently-untracked evidence inputs in this manifest; do not add
+either model_arena directory wholesale. Keep the already-tracked frozen
+Tranche C payload at its current path. Update the service to distinguish
+physical bundle paths from provenance labels embedded in output, validate all
+expected hashes before adapting, and avoid eager reads of comparison reports
+for models that do not use them.
+
+The closure implementation should consider replacing the 4,444,804-byte
+specialist raw prediction copy with a tiny frozen digest manifest. If strict
+no-code-change reconstruction of the present algorithm is required, retain the
+raw file; that is the 26-file/57,268,569-byte inventory reported here.

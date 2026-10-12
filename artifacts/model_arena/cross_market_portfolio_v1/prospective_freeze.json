@@ -1,0 +1,67 @@
+{
+  "checkpoints": [
+    50,
+    100,
+    250,
+    500,
+    1000,
+    2000
+  ],
+  "created_at": "2026-09-20T18:01:19.974280+00:00",
+  "cross_market_match_limit": 1,
+  "ev_floors": [
+    0,
+    0.02,
+    0.05,
+    0.1
+  ],
+  "experiment": "cross_market_daily_portfolio_v1",
+  "markets": [
+    "1X2",
+    "BTTS"
+  ],
+  "no_backfill": true,
+  "no_model_training": true,
+  "no_product_publication": true,
+  "no_threshold_optimization": true,
+  "odds": {
+    "max_exclusive": 2.5,
+    "min_inclusive": 1.4
+  },
+  "probability_floors": [
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75
+  ],
+  "ranking": "highest_probability",
+  "source_freezes": {
+    "m10r": {
+      "path": "artifacts/model_arena/market_residual_m10_v1/prospective_freeze.json",
+      "sha256": "8509fdf67e1b3728195b4b996a64580d26452dd01543da2503ee03dd3cbb4db9"
+    },
+    "m12": {
+      "path": "artifacts/model_arena/daily_selector_m12_v1/prospective_policy_freeze.json",
+      "sha256": "6b2d510c4b63d04360c6bbadc4d22d98f1e66496d18859bca121676fbeaf107e"
+    },
+    "m13u": {
+      "path": "artifacts/model_arena/btts_m13_v1/prospective_freeze.json",
+      "sha256": "4d659c7507d83ffec1c285f08a4179aeb75a01c031a6db3091fd2d2249bdec9b"
+    }
+  },
+  "tie_break": [
+    "predicted_ev",
+    "market_order_1X2_BTTS",
+    "outcome_order_H_D_A_YES_NO"
+  ],
+  "timezone": "Europe/Kyiv",
+  "top_k": [
+    1,
+    3,
+    5,
+    10,
+    20
+  ]
+}

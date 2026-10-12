@@ -1,0 +1,160 @@
+MAGICSCORE M13 BTTS ARENA v1
+RETROSPECTIVE DEVELOPMENT / NOT FRESH VALIDATION
+SOURCE
+Inventory: /data/projects/football_predictor/artifacts/model_arena/market_universe_audit_v1/normalized_market_inventory.jsonl.gz (1166f29948dd79c282c3b8a557bbe6fab3223f16cb8d8544ae5b4f8ac4c9f486)
+Kickoff range: 2026-09-02T22:30:00+00:00 .. 2026-09-20T16:45:00+00:00
+BTTS complete matches: 5529; PRIMARY candidate rows: 9425
+TRAIN / VALIDATION
+U: 6369 / 3056 rows; R: 2121 / 922 rows
+Matches U: 3322 / 1604; R: 1110 / 492
+OPTIMIZER
+M13U: {'method': 'L-BFGS-B', 'maxiter': 5000, 'ftol': 1e-12, 'gtol': 1e-08, 'success': True, 'iterations': 17, 'objective': 4375.583055784715, 'message': 'CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH', 'objective_definition': 'sum binary NLL + 0.5*lambda*sum(beta^2); intercept unpenalized'}
+M13R: {'method': 'L-BFGS-B', 'maxiter': 5000, 'ftol': 1e-12, 'gtol': 1e-08, 'success': True, 'iterations': 25, 'objective': 1460.0497737912806, 'message': 'CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH', 'objective_definition': 'sum binary NLL + 0.5*lambda*sum(beta^2); intercept unpenalized'}
+UNIVERSAL PROBABILITY QUALITY
+MODEL          N    HIT  MEAN_P     CAL      LL   BRIER     AUC
+MARKET       3056 0.5085  0.5071 +0.0015  0.6840  0.2455  0.5784
+M2B_BTTS     3056 0.5085  0.5054 +0.0031  0.6874  0.2471  0.5674
+M13U         3056 0.5085  0.5066 +0.0019  0.6837  0.2453  0.5800
+RICH PROBABILITY QUALITY
+MODEL          N    HIT  MEAN_P     CAL      LL   BRIER     AUC
+MARKET        922 0.5108  0.5096 +0.0012  0.6793  0.2432  0.5958
+M2B_BTTS      922 0.5108  0.5072 +0.0036  0.6851  0.2460  0.5768
+M6_BTTS       922 0.5108  0.5085 +0.0023  0.6827  0.2448  0.5883
+POISSON_AVG   922 0.5108  0.5079 +0.0030  0.6828  0.2448  0.5861
+M13U          922 0.5108  0.5089 +0.0019  0.6804  0.2437  0.5958
+M13R          922 0.5108  0.5098 +0.0011  0.6822  0.2445  0.5856
+DELTA (negative LogLoss/Brier is improvement)
+M13U_vs_MARKET: LL -0.00028 Brier -0.00013 AUC +0.00157
+M13R_vs_MARKET: LL +0.00284 Brier +0.00137 AUC -0.01018
+M13R_vs_M13U: LL +0.00171 Brier +0.00082 AUC -0.01013
+YES/NO CALIBRATION — exact validation rows
+UNIVERSAL
+YES
+MODEL          N    HIT  MEAN_P     CAL      LL   BRIER     AUC
+MARKET       1589 0.5677  0.5402 +0.0274  0.6827  0.2448  0.5529
+M2B_BTTS     1589 0.5677  0.5362 +0.0314  0.6857  0.2463  0.5373
+M13U         1589 0.5677  0.5358 +0.0319  0.6822  0.2446  0.5516
+NO
+MODEL          N    HIT  MEAN_P     CAL      LL   BRIER     AUC
+MARKET       1467 0.4444  0.4712 -0.0267  0.6854  0.2461  0.5496
+M2B_BTTS     1467 0.4444  0.4721 -0.0276  0.6892  0.2480  0.5333
+M13U         1467 0.4444  0.4751 -0.0306  0.6854  0.2461  0.5463
+RICH
+YES
+MODEL          N    HIT  MEAN_P     CAL      LL   BRIER     AUC
+MARKET        490 0.5816  0.5492 +0.0324  0.6767  0.2419  0.5599
+M2B_BTTS      490 0.5816  0.5454 +0.0362  0.6812  0.2441  0.5290
+M6_BTTS       490 0.5816  0.5524 +0.0292  0.6795  0.2432  0.5458
+POISSON_AVG   490 0.5816  0.5489 +0.0327  0.6793  0.2431  0.5408
+M13U          490 0.5816  0.5432 +0.0384  0.6776  0.2423  0.5559
+M13R          490 0.5816  0.5541 +0.0275  0.6791  0.2430  0.5465
+NO
+MODEL          N    HIT  MEAN_P     CAL      LL   BRIER     AUC
+MARKET        432 0.4306  0.4647 -0.0342  0.6823  0.2446  0.5500
+M2B_BTTS      432 0.4306  0.4638 -0.0333  0.6894  0.2481  0.5098
+M6_BTTS       432 0.4306  0.4587 -0.0281  0.6863  0.2465  0.5335
+POISSON_AVG   432 0.4306  0.4613 -0.0307  0.6868  0.2468  0.5245
+M13U          432 0.4306  0.4700 -0.0394  0.6837  0.2453  0.5428
+M13R          432 0.4306  0.4595 -0.0290  0.6856  0.2462  0.4888
+ODDS BREAKDOWN — descriptive only
+PRIMARY_U
+1.40-1.59: N=566 hit=0.6095406360424028 market_LL=0.6695403195505782 M13_LL=0.6690234161726122
+1.60-1.79: N=825 hit=0.5406060606060606 market_LL=0.6873455219915791 M13_LL=0.6869660978006543
+1.80-1.99: N=749 hit=0.4993324432576769 market_LL=0.6929572753873918 M13_LL=0.6936736885788984
+2.00-2.24: N=619 hit=0.41195476575121165 market_LL=0.6759388475323597 M13_LL=0.6781683622952321
+2.25-2.49: N=297 hit=0.4511784511784512 market_LL=0.696640879700678 M13_LL=0.6893322613361491
+2.50-2.74: N=0 hit=None market_LL=None M13_LL=None
+2.75-3.00: N=0 hit=None market_LL=None M13_LL=None
+PRIMARY_R
+1.40-1.59: N=173 hit=0.6358381502890174 market_LL=0.6557695923706327 M13_LL=0.6668282867238773
+1.60-1.79: N=253 hit=0.5454545454545454 market_LL=0.6868164932759384 M13_LL=0.6803423593111789
+1.80-1.99: N=190 hit=0.5 market_LL=0.6944786890310449 M13_LL=0.6977424334077617
+2.00-2.24: N=202 hit=0.43564356435643564 market_LL=0.6827595442462586 M13_LL=0.6794818995609208
+2.25-2.49: N=104 hit=0.38461538461538464 market_LL=0.6658885004067152 M13_LL=0.6887910262696119
+2.50-2.74: N=0 hit=None market_LL=None M13_LL=None
+2.75-3.00: N=0 hit=None market_LL=None M13_LL=None
+SHADOW_250_300
+1.40-1.59: N=0 hit=None market_LL=None M13_LL=None
+1.60-1.79: N=0 hit=None market_LL=None M13_LL=None
+1.80-1.99: N=0 hit=None market_LL=None M13_LL=None
+2.00-2.24: N=0 hit=None market_LL=None M13_LL=None
+2.25-2.49: N=0 hit=None market_LL=None M13_LL=None
+2.50-2.74: N=165 hit=0.3333333333333333 market_LL=0.6394522746057404 M13_LL=0.6479900791899068
+2.75-3.00: N=62 hit=0.25806451612903225 market_LL=0.5815933635421934 M13_LL=0.6124618995005465
+EV SELECTION — median odds; ROI descriptive only
+MARKET
+EV>=0.00 N=0 ACC=None ODDS=None P=None EV=None PROFIT=0.00 ROI=None
+EV>=0.02 N=0 ACC=None ODDS=None P=None EV=None PROFIT=0.00 ROI=None
+EV>=0.05 N=0 ACC=None ODDS=None P=None EV=None PROFIT=0.00 ROI=None
+EV>=0.10 N=0 ACC=None ODDS=None P=None EV=None PROFIT=0.00 ROI=None
+M13U
+EV>=0.00 N=142 ACC=0.4788732394366197 ODDS=2.3485211267605632 P=0.43463823242055305 EV=0.01895406121958396 PROFIT=17.91 ROI=0.1261267605633803
+EV>=0.02 N=44 ACC=0.5 ODDS=2.3943181818181816 P=0.43497710374997306 EV=0.0403041586508451 PROFIT=9.02 ROI=0.205
+EV>=0.05 N=10 ACC=0.9 ODDS=2.417 P=0.4413155788153609 EV=0.06607557033386287 PROFIT=11.77 ROI=1.177
+EV>=0.10 N=0 ACC=None ODDS=None P=None EV=None PROFIT=0.00 ROI=None
+M13R
+EV>=0.00 N=227 ACC=0.44933920704845814 ODDS=2.174229074889868 P=0.5012664709909027 EV=0.0853672304644487 PROFIT=-7.84 ROI=-0.034515418502202654
+EV>=0.02 N=194 ACC=0.4690721649484536 ODDS=2.1961597938144326 P=0.502169811420769 EV=0.09851656675995046 PROFIT=2.93 ROI=0.015128865979381421
+EV>=0.05 N=139 ACC=0.460431654676259 ODDS=2.2342805755395685 P=0.5046493041815998 EV=0.12352965509759209 PROFIT=1.37 ROI=0.009856115107913663
+EV>=0.10 N=81 ACC=0.4074074074074074 ODDS=2.2674691358024694 P=0.5127039228006559 EV=0.15880128321325748 PROFIT=-7.62 ROI=-0.09401234567901234
+PROBABILITY FLOORS — reliability top-one per match
+M13U
+P>=0.50 N=1553 ACC=0.5627817128139085 MEAN_P=0.5515944583085037 CAL=0.011187254505404809 ODDS=1.6401255634256278
+P>=0.55 N=733 ACC=0.6180081855388813 MEAN_P=0.5834290637813275 CAL=0.03457912175755373 ODDS=1.5345634379263302
+P>=0.60 N=184 ACC=0.6358695652173914 MEAN_P=0.6177342658599301 CAL=0.018135299357461276 ODDS=1.4424456521739129
+P>=0.65 N=0 ACC=None MEAN_P=None CAL=None ODDS=None
+P>=0.70 N=0 ACC=None MEAN_P=None CAL=None ODDS=None
+P>=0.75 N=0 ACC=None MEAN_P=None CAL=None ODDS=None
+M13R
+P>=0.50 N=490 ACC=0.5816326530612245 MEAN_P=0.5541050663826337 CAL=0.027527586678590787 ODDS=1.7085816326530612
+P>=0.55 N=248 ACC=0.6129032258064516 MEAN_P=0.5658046026099989 CAL=0.04709862319645275 ODDS=1.564233870967742
+P>=0.60 N=1 ACC=0.0 MEAN_P=0.600453091304044 CAL=-0.600453091304044 ODDS=1.4
+P>=0.65 N=0 ACC=None MEAN_P=None CAL=None ODDS=None
+P>=0.70 N=0 ACC=None MEAN_P=None CAL=None ODDS=None
+P>=0.75 N=0 ACC=None MEAN_P=None CAL=None ODDS=None
+DAILY AVAILABILITY — Europe/Kyiv, descriptive only
+M13U
+P>=0.55: {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 6, 'days_at_least_10': 6, 'days_full_k': None, 'median_per_day': 92.0, 'min_per_day': 47, 'max_per_day': 260}
+P>=0.60: {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 6, 'days_at_least_10': 5, 'days_full_k': None, 'median_per_day': 20.5, 'min_per_day': 9, 'max_per_day': 64}
+P>=0.65: {'calendar_days': 6, 'days_at_least_1': 0, 'days_at_least_3': 0, 'days_at_least_5': 0, 'days_at_least_10': 0, 'days_full_k': None, 'median_per_day': 0.0, 'min_per_day': 0, 'max_per_day': 0}
+P>=0.70: {'calendar_days': 6, 'days_at_least_1': 0, 'days_at_least_3': 0, 'days_at_least_5': 0, 'days_at_least_10': 0, 'days_full_k': None, 'median_per_day': 0.0, 'min_per_day': 0, 'max_per_day': 0}
+TOP1: N=6 ACC=0.6666666666666666 weakest_mean=0.640111639492008 {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 0, 'days_at_least_5': 0, 'days_at_least_10': 0, 'days_full_k': 6, 'median_per_day': 1.0, 'min_per_day': 1, 'max_per_day': 1}
+TOP3: N=18 ACC=0.8333333333333334 weakest_mean=0.6333118722313942 {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 0, 'days_at_least_10': 0, 'days_full_k': 6, 'median_per_day': 3.0, 'min_per_day': 3, 'max_per_day': 3}
+TOP5: N=30 ACC=0.8333333333333334 weakest_mean=0.6285597814873914 {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 6, 'days_at_least_10': 0, 'days_full_k': 6, 'median_per_day': 5.0, 'min_per_day': 5, 'max_per_day': 5}
+TOP10: N=60 ACC=0.7 weakest_mean=0.619787046424949 {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 6, 'days_at_least_10': 6, 'days_full_k': 6, 'median_per_day': 10.0, 'min_per_day': 10, 'max_per_day': 10}
+TOP20: N=120 ACC=0.625 weakest_mean=0.6033497495577663 {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 6, 'days_at_least_10': 6, 'days_full_k': 6, 'median_per_day': 20.0, 'min_per_day': 20, 'max_per_day': 20}
+M13R
+P>=0.55: {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 6, 'days_at_least_10': 6, 'days_full_k': None, 'median_per_day': 27.0, 'min_per_day': 14, 'max_per_day': 97}
+P>=0.60: {'calendar_days': 6, 'days_at_least_1': 1, 'days_at_least_3': 0, 'days_at_least_5': 0, 'days_at_least_10': 0, 'days_full_k': None, 'median_per_day': 0.0, 'min_per_day': 0, 'max_per_day': 1}
+P>=0.65: {'calendar_days': 6, 'days_at_least_1': 0, 'days_at_least_3': 0, 'days_at_least_5': 0, 'days_at_least_10': 0, 'days_full_k': None, 'median_per_day': 0.0, 'min_per_day': 0, 'max_per_day': 0}
+P>=0.70: {'calendar_days': 6, 'days_at_least_1': 0, 'days_at_least_3': 0, 'days_at_least_5': 0, 'days_at_least_10': 0, 'days_full_k': None, 'median_per_day': 0.0, 'min_per_day': 0, 'max_per_day': 0}
+TOP1: N=6 ACC=0.6666666666666666 weakest_mean=0.5921656472335989 {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 0, 'days_at_least_5': 0, 'days_at_least_10': 0, 'days_full_k': 6, 'median_per_day': 1.0, 'min_per_day': 1, 'max_per_day': 1}
+TOP3: N=18 ACC=0.7222222222222222 weakest_mean=0.5838918945512086 {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 0, 'days_at_least_10': 0, 'days_full_k': 6, 'median_per_day': 3.0, 'min_per_day': 3, 'max_per_day': 3}
+TOP5: N=30 ACC=0.7666666666666667 weakest_mean=0.5797191642368957 {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 6, 'days_at_least_10': 0, 'days_full_k': 6, 'median_per_day': 5.0, 'min_per_day': 5, 'max_per_day': 5}
+TOP10: N=60 ACC=0.7 weakest_mean=0.5709041272519793 {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 6, 'days_at_least_10': 6, 'days_full_k': 6, 'median_per_day': 10.0, 'min_per_day': 10, 'max_per_day': 10}
+TOP20: N=120 ACC=0.6666666666666666 weakest_mean=0.5601005600811763 {'calendar_days': 6, 'days_at_least_1': 6, 'days_at_least_3': 6, 'days_at_least_5': 6, 'days_at_least_10': 6, 'days_full_k': 6, 'median_per_day': 20.0, 'min_per_day': 20, 'max_per_day': 20}
+INCREMENTAL VALUE VS 1X2 — inventory only; no combined strategy
+2026-09-15: {'m12_primary_rich_matches': 34, 'btts_universal_matches': 136, 'btts_rich_matches': 41, 'universal_not_in_m12': 103, 'rich_not_in_m12': 8, 'u_p65_not_in_m12': 0, 'r_p65_not_in_m12': 0}
+2026-09-16: {'m12_primary_rich_matches': 42, 'btts_universal_matches': 192, 'btts_rich_matches': 47, 'universal_not_in_m12': 152, 'rich_not_in_m12': 7, 'u_p65_not_in_m12': 0, 'r_p65_not_in_m12': 0}
+2026-09-17: {'m12_primary_rich_matches': 32, 'btts_universal_matches': 114, 'btts_rich_matches': 40, 'universal_not_in_m12': 83, 'rich_not_in_m12': 9, 'u_p65_not_in_m12': 0, 'r_p65_not_in_m12': 0}
+2026-09-18: {'m12_primary_rich_matches': 55, 'btts_universal_matches': 226, 'btts_rich_matches': 57, 'universal_not_in_m12': 177, 'rich_not_in_m12': 8, 'u_p65_not_in_m12': 0, 'r_p65_not_in_m12': 0}
+2026-09-19: {'m12_primary_rich_matches': 171, 'btts_universal_matches': 559, 'btts_rich_matches': 183, 'universal_not_in_m12': 399, 'rich_not_in_m12': 23, 'u_p65_not_in_m12': 0, 'r_p65_not_in_m12': 0}
+2026-09-20: {'m12_primary_rich_matches': 35, 'btts_universal_matches': 377, 'btts_rich_matches': 124, 'universal_not_in_m12': 346, 'rich_not_in_m12': 93, 'u_p65_not_in_m12': 0, 'r_p65_not_in_m12': 0}
+PRIMARY vs SHADOW — fixed Top-K, descriptive only
+M13U
+TOP3: {'delta_n': 0, 'delta_days_full_k': 0, 'delta_accuracy': 0.0, 'delta_weakest_probability': 0.0}
+TOP5: {'delta_n': 0, 'delta_days_full_k': 0, 'delta_accuracy': 0.0, 'delta_weakest_probability': 0.0}
+TOP10: {'delta_n': 0, 'delta_days_full_k': 0, 'delta_accuracy': 0.0, 'delta_weakest_probability': 0.0}
+M13R
+TOP3: {'delta_n': 0, 'delta_days_full_k': 0, 'delta_accuracy': 0.0, 'delta_weakest_probability': 0.0}
+TOP5: {'delta_n': 0, 'delta_days_full_k': 0, 'delta_accuracy': 0.0, 'delta_weakest_probability': 0.0}
+TOP10: {'delta_n': 0, 'delta_days_full_k': 0, 'delta_accuracy': 0.01666666666666672, 'delta_weakest_probability': 0.0005130932079637773}
+CORRECTION DISTRIBUTION
+M13U: {'mean': -0.0019248582731768232, 'median': -0.010114096773131758, 'std': 0.07770099239807221, 'p05': -0.11618462132919566, 'p25': -0.05785102648752706, 'p75': 0.04988881947837799, 'p95': 0.13696177496935963}
+M13R: {'mean': -0.00012068104681020772, 'median': -0.00700975074324281, 'std': 0.2224970341012017, 'p05': -0.35014376508635636, 'p25': -0.15798530604587854, 'p75': 0.14518588690651907, 'p95': 0.38578027275685006}
+TOP STANDARDIZED RESIDUAL COEFFICIENTS
+M13U: median_odds=+0.0993, m2b_btts_probability=+0.0338, m2b_market_edge=+0.0104, outcome_NO=-0.0078, outcome_YES=+0.0078, m2b_lambda_home=-0.0044, bookmaker_count=-0.0043, m2b_lambda_abs_gap=-0.0035, m2b_lambda_away=+0.0035, m2b_lambda_sum=-0.0016
+M13R: median_odds=+0.2134, outcome_NO=-0.0895, outcome_YES=+0.0895, m6_lambda_abs_gap=-0.0247, m6_btts_probability=-0.0206, poisson_btts_avg=-0.0179, m2b_lambda_abs_gap=+0.0176, m2b_market_edge=+0.0136, m2b_btts_probability=-0.0129, m2b_m6_btts_abs_gap=+0.0086
+DATA QUALITY
+{"complete_with_final_score": 5351, "market": {"btts_matches_with_any_side": 5529, "complete_two_way_matches": 5529}, "primary_matches": 4926, "replay_matches": 5168, "shadow_matches": 5168, "source": {"kickoff_mapping_mismatch": 79, "missing_final_score": 99, "missing_replay_features": 0}}
+PRIMARY decision: proper scoring first; no winner by ROI; no prospective freeze or collector.

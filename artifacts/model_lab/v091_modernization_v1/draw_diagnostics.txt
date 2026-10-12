@@ -1,0 +1,4 @@
+V091 DRAW DIAGNOSTICS
+N=5322 actual prevalence=0.225479
+predicted frequency=0.001127 mean=0.230953 median=0.236692 max=0.379272
+recall=0.0025 precision=0.5 draw_brier=0.172629 draw_logloss=0.527447

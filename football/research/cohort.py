@@ -7,6 +7,7 @@ import math
 from statistics import mean, median
 
 from football.research.odds import normalize_markets
+from football.research.eras import POST_A5_AT, research_era, filter_decisions
 
 POLICY_VERSION = 'bv002b1-v1'
 REASONS = (
@@ -28,8 +29,17 @@ def dt(value):
 
 
 def digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'),
-                                     allow_nan=False).encode()).hexdigest()
+    # Same canonical JSON bytes as json.dumps(...).encode(), but streamed
+    # directly into SHA256 instead of materializing one huge string + bytes.
+    sha = hashlib.sha256()
+    encoder = json.JSONEncoder(
+        sort_keys=True,
+        separators=(',', ':'),
+        allow_nan=False,
+    )
+    for chunk in encoder.iterencode(value):
+        sha.update(chunk.encode())
+    return sha.hexdigest()
 
 
 def horizon(hours):
@@ -125,15 +135,16 @@ def provenance(snapshot, match, fixture_id, state):
 def classify(candidate, as_of, duplicate=False):
     match, snapshots, state = candidate['match'], candidate['snapshots'], candidate['state']
     mappings = candidate['fixture_ids']
+    snapshot_count = candidate.get('snapshot_count', len(snapshots))
     fixture_id = mappings[0] if len(mappings) == 1 else ''
     reasons = []
-    if duplicate or len(snapshots) > 1:
+    if duplicate or snapshot_count > 1:
         reasons.append('EXCLUDE_DUPLICATE_IDENTITY')
     if not fixture_id:
         reasons.append('EXCLUDE_FIXTURE_IDENTITY_CONFLICT')
     if state and state['quarantined_at']:
         reasons.append('EXCLUDE_PROVENANCE_QUARANTINE')
-    snapshot = snapshots[0] if len(snapshots) == 1 else None
+    snapshot = snapshots[0] if snapshot_count == 1 and len(snapshots) == 1 else None
     markets, rejects, hours = [], [], None
     if snapshot:
         try:
@@ -157,7 +168,7 @@ def classify(candidate, as_of, duplicate=False):
                 reasons.append('EXCLUDE_UNKNOWN_ATTEMPT_STATUS')
             elif state['first_attempted_at']:
                 reasons.append('EXCLUDE_FAILED_ATTEMPT')
-            elif dt(state['first_seen_at']) < dt('2026-09-12T05:52:52.742979+00:00'):
+            elif dt(state['first_seen_at']) < POST_A5_AT:
                 reasons.append('EXCLUDE_LEGACY_NO_FIRST_OBSERVATION')
         reasons.append('EXCLUDE_NO_AVAILABLE_ODDS')
     try:
@@ -187,6 +198,8 @@ def classify(candidate, as_of, duplicate=False):
                 canonical_kickoff=match['start_timestamp'], kickoff=snapshot['kickoff'] if snapshot else match['start_timestamp'],
                 snapshot_id=snapshot['id'] if snapshot else None,
                 decision_at=snapshot['captured_at'] if snapshot else None,
+                research_era=research_era(snapshot['captured_at'] if snapshot else None),
+                first_selected_at=state['first_seen_at'] if state else None,
                 captured_at=snapshot['captured_at'] if snapshot else None, hours_to_kickoff=hours,
                 horizon=horizon(hours) if hours is not None else 'OUTSIDE_OR_MISSING',
                 status=match['status'], outcome=label, outcome_available=label is not None,
@@ -305,11 +318,16 @@ def summarize(rows):
                 temporal_invalid=sum('EXCLUDE_TEMPORAL_INVALID' in r['exclusion_reasons'] for r in rows))
 
 
-def build(source):
+def build(source, decision_after=None, decision_before=None, era=None):
     as_of = dt(source['as_of'])
     candidates = source['candidates']
     mids = Counter(c['match']['id'] for c in candidates)
     fids = Counter(fid for c in candidates for fid in c['fixture_ids'])
+    # Compute integrity hash while the immutable source is still complete.
+    # digest() is streaming, so this no longer allocates another source-sized
+    # JSON string in memory.
+    source_sha256 = digest(source)
+
     rows = {}
     for c in sorted(candidates,key=lambda c:c['match']['id']):
         mid = c['match']['id']
@@ -318,9 +336,18 @@ def build(source):
         if mid in rows and rows[mid] != row:
             raise ValueError('conflicting duplicate source candidate')
         rows[mid] = row
-    rows = list(rows.values())
+
+        # classify() has already consumed and hashed the complete candidate.
+        # Release the two dominant JSON payloads before building subsequent
+        # research structures.
+        c['snapshots'].clear()
+        c['match']['raw_data'] = None
+
+    rows = filter_decisions(list(rows.values()), decision_after, decision_before, era)
     manifest = dict(cohort_version=POLICY_VERSION, as_of=source['as_of'], start=source['start'],
-                    provider='api_football', capture_window_hours=[6,30], source_sha256=digest(source),
+                    provider='api_football', capture_window_hours=[6,30], source_sha256=source_sha256,
+                    decision_filters=dict(after=str(decision_after) if decision_after else None,
+                                          before=str(decision_before) if decision_before else None, era=era),
                     rows_sha256=digest(rows), source_candidate_records=len(candidates), **summarize(rows))
     assert manifest['included']+manifest['excluded']==len(rows)
     assert sum(manifest['exclusion_reason_counts'].values())==manifest['excluded']

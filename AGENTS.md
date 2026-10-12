@@ -16,6 +16,6 @@ Operational rules:
 9. Default language for communication: concise Russian; provide direct commands and verified results rather than narration.
 10. The goal is accurate probabilistic football prediction compared with a de-vigged market baseline, broad coverage, user-centric LIVE product, and strong desktop/mobile UX. No guaranteed win rate; NO PICK is valid.
 
-**Branch policy:** `release/alpha-0.1` holds the current collector line; `hotfix/web-live-sync-20261011` holds a separately deployed web line. Do not indiscriminately merge them. Integrate only reviewed compatible changes, then converge toward `main` as the single source-of-truth branch.
+**Branch policy (from 2026-10-12):** `main` is the **single canonical development/integration branch**. Develop on short-lived `feat/*` or `fix/*` branches and merge reviewed changes back into `main`; no separate continuously developed Alpha line. `release/alpha-0.1` is retained temporarily as a historical/reference ref for existing worktrees, **not** a destination for new development. The deployed VPS web commit `41b28a3` is still a distinct runtime line; review and integrate compatible web changes separately. Do not delete branches referenced by worktrees or assume a GitHub merge changed local services or VPS.
 
 When implementation facts conflict with this document, inspect actual service definitions, deployment SHA, database connections and recent logs, then update the documentation.

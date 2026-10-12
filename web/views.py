@@ -1,0 +1,1026 @@
+import os
+from collections import OrderedDict
+from datetime import date, datetime, time, timedelta
+from types import SimpleNamespace
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from django.db.models import Prefetch
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
+from django.utils.translation import get_language, gettext_lazy as _
+
+from api.models import UserFavoriteTeam
+from football.models import (
+    ExternalTeamId,
+    ExternalTournamentId,
+    Match,
+)
+from predictions.services.match_analysis import (
+    build_match_analysis_payload,
+)
+from predictions.services.match_analysis_narrative import (
+    render_match_analysis_narrative,
+)
+from predictions.services.product_records import (
+    canonical_official_pick,
+    product_official_pick_queryset,
+    product_prediction_queryset,
+)
+from predictions.services.product_entitlements import (
+    ProductEntitlementService,
+)
+
+from web.services.media import (
+    country_flag_url,
+    team_logo_url,
+    tournament_logo_url,
+)
+
+from web.services.tournaments import (
+    DEFAULT_FAVORITE_API_FOOTBALL_IDS,
+    LEAGUE_PRIORITIES,
+    league_priority,
+    tournament_presentation,
+)
+
+
+API_FOOTBALL = "api_football"
+
+
+OUTCOME_LABELS = {
+    "H": _("П1"),
+    "D": "X",
+    "A": _("П2"),
+}
+
+OUTCOME_DESCRIPTIONS = {
+    "H": _("Победа хозяев"),
+    "D": _("Ничья"),
+    "A": _("Победа гостей"),
+}
+
+
+LIVE_STATUSES = {
+    "1H",
+    "HT",
+    "2H",
+    "ET",
+    "BT",
+    "P",
+    "LIVE",
+    "IN PROGRESS",
+}
+
+
+FINISHED_STATUSES = {
+    "FT",
+    "AET",
+    "PEN",
+    "FINISHED",
+}
+
+
+POSTPONED_STATUSES = {
+    "PST",
+    "POSTPONED",
+}
+
+CANCELLED_STATUSES = {
+    "CANC",
+    "CANCELLED",
+    "ABD",
+    "ABANDONED",
+    "AWD",
+    "WO",
+}
+
+SUSPENDED_STATUSES = {
+    "SUSP",
+    "INT",
+}
+
+
+def _api_football_elapsed(match):
+    raw = match.raw_data or {}
+    api = raw.get("api_football") or {}
+
+    fixture = api.get("fixture") or {}
+    status = fixture.get("status") or {}
+
+    if not status:
+        status = api.get("status") or {}
+
+    elapsed = status.get("elapsed")
+
+    try:
+        return int(elapsed) if elapsed is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _match_status_label(match):
+    status = (match.status or "").strip().upper()
+
+    if status == "HT":
+        return _("ПЕРЕРЫВ")
+
+    if status in LIVE_STATUSES:
+        elapsed = _api_football_elapsed(match)
+
+        if elapsed is not None:
+            return f"{elapsed}′"
+
+        return "LIVE"
+
+    if status in POSTPONED_STATUSES:
+        return _("ПЕРЕНЕСЁН")
+
+    if status in CANCELLED_STATUSES:
+        return _("ОТМЕНЁН")
+
+    if status in SUSPENDED_STATUSES:
+        return _("ПРИОСТАНОВЛЕН")
+
+    if status in FINISHED_STATUSES:
+        return _("ЗАВЕРШЁН")
+
+    return None
+
+
+def _official_pick_preview_enabled(request):
+    """
+    Explicit local-only visual preview.
+
+    Requires BOTH:
+      MAGICSCORE_OFFICIAL_PICK_PREVIEW=1
+      ?preview_official_pick=1
+
+    Does not create database records.
+    """
+    return (
+        os.getenv(
+            "MAGICSCORE_OFFICIAL_PICK_PREVIEW"
+        ) == "1"
+        and request.GET.get(
+            "preview_official_pick"
+        ) == "1"
+    )
+
+
+def _make_official_pick_preview(snapshot):
+    probability = float(
+        snapshot.confidence or 0.78
+    )
+
+    return SimpleNamespace(
+        id=-1,
+        selected_outcome=(
+            snapshot.predicted_outcome
+        ),
+        model_probability=probability,
+        bookmaker_odds=1.52,
+        market_fair_probability=max(
+            0.0,
+            probability - 0.08,
+        ),
+        edge=0.08,
+        bookmaker_count=8,
+        prediction_snapshot=snapshot,
+        selected_at=timezone.now(),
+    )
+
+
+def _day_bounds(day, tz=None):
+    tz = tz or timezone.get_current_timezone()
+    start = timezone.make_aware(
+        datetime.combine(day, time.min),
+        tz,
+    )
+
+    end = timezone.make_aware(
+        datetime.combine(
+            day + timedelta(days=1),
+            time.min,
+        ),
+        tz,
+    )
+
+    return start, end
+
+
+def _requested_timezone(request):
+    value = (
+        request.GET.get("timezone")
+        or request.COOKIES.get("magicscore_timezone")
+    )
+
+    if not value:
+        tz = timezone.get_current_timezone()
+        return tz, str(tz)
+
+    try:
+        return ZoneInfo(value), value
+    except (TypeError, ValueError, ZoneInfoNotFoundError):
+        tz = timezone.get_current_timezone()
+        return tz, str(tz)
+
+
+def _requested_date(request, tz=None):
+    value = request.GET.get("date")
+
+    if not value:
+        return timezone.localdate(timezone=tz)
+
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return timezone.localdate(timezone=tz)
+
+
+def _match_state(match):
+    status = (match.status or "").strip().upper()
+
+    if status in LIVE_STATUSES:
+        return "live"
+
+    if status in POSTPONED_STATUSES:
+        return "postponed"
+
+    if status in CANCELLED_STATUSES:
+        return "cancelled"
+
+    if status in SUSPENDED_STATUSES:
+        return "suspended"
+
+    if (
+        status in FINISHED_STATUSES
+        or (
+            match.home_score is not None
+            and match.away_score is not None
+            and match.start_timestamp < timezone.now()
+        )
+    ):
+        return "finished"
+
+    return "upcoming"
+
+
+def _attach_media(matches, tournaments):
+    team_ids = set()
+
+    for match in matches:
+        tournament_raw_id = (
+            (match.tournament.raw_data or {})
+            .get("api_football", {})
+            .get("id")
+        )
+        team_ids.add(match.home_team_id)
+        team_ids.add(match.away_team_id)
+
+    tournament_ids = set(tournaments)
+
+    team_provider_ids = dict(
+        ExternalTeamId.objects
+        .filter(
+            provider=API_FOOTBALL,
+            team_id__in=team_ids,
+        )
+        .values_list(
+            "team_id",
+            "external_id",
+        )
+    )
+
+    tournament_provider_ids = dict(
+        ExternalTournamentId.objects
+        .filter(
+            provider=API_FOOTBALL,
+            tournament_id__in=tournament_ids,
+        )
+        .values_list(
+            "tournament_id",
+            "external_id",
+        )
+    )
+
+    for match in matches:
+        match.home_logo_url = team_logo_url(
+            team_provider_ids.get(match.home_team_id)
+            or (match.home_team.raw_data or {}).get("api_football", {}).get("id"),
+            team_id=match.home_team_id,
+            raw_logo_url=(
+                (match.home_team.raw_data or {})
+                .get("api_football", {})
+                .get("logo")
+            ),
+            country_code=match.home_team.country_code,
+            is_national=(match.home_team.raw_data or {}).get("api_football", {}).get("national") is True,
+        )
+
+        match.away_logo_url = team_logo_url(
+            team_provider_ids.get(match.away_team_id)
+            or (match.away_team.raw_data or {}).get("api_football", {}).get("id"),
+            team_id=match.away_team_id,
+            raw_logo_url=(
+                (match.away_team.raw_data or {})
+                .get("api_football", {})
+                .get("logo")
+            ),
+            country_code=match.away_team.country_code,
+            is_national=(match.away_team.raw_data or {}).get("api_football", {}).get("national") is True,
+        )
+
+        match.tournament_logo_url = tournament_logo_url(
+            tournament_provider_ids.get(match.tournament_id)
+            or tournament_raw_id
+        )
+
+        match.tournament_flag_url = country_flag_url(
+            match.tournament.country_code
+        )
+
+    for tournament_id, tournament in tournaments.items():
+        api_football_id = tournament_provider_ids.get(
+            tournament_id
+        ) or (tournament.raw_data or {}).get("api_football", {}).get("id")
+
+        tournament.web_logo_url = tournament_logo_url(
+            api_football_id
+        )
+
+        presentation = tournament_presentation(
+            tournament,
+            api_football_id=api_football_id,
+        )
+
+        tournament.web_api_football_id = (
+            presentation.api_football_id
+        )
+        tournament.web_region_name = (
+            presentation.region_name
+        )
+        tournament.web_display_name = (
+            presentation.tournament_name
+        )
+        tournament.web_display_title = (
+            presentation.title
+        )
+        tournament.web_is_favorite = (
+            presentation.is_favorite
+        )
+
+        tournament.web_flag_url = (
+            presentation.flag_url
+            or country_flag_url(
+                tournament.country_code
+            )
+        )
+
+
+def home(request):
+    requested_timezone, timezone_name = _requested_timezone(request)
+    selected_date = _requested_date(request, requested_timezone)
+    start, end = _day_bounds(selected_date, requested_timezone)
+
+    selected_tournament = request.GET.get(
+        "tournament",
+        "",
+    )
+
+    default_favorite_by_provider = dict(
+        ExternalTournamentId.objects
+        .filter(
+            provider=API_FOOTBALL,
+            external_id__in=(
+                DEFAULT_FAVORITE_API_FOOTBALL_IDS
+            ),
+        )
+        .values_list(
+            "external_id",
+            "tournament_id",
+        )
+    )
+    default_favorite_league_ids = [
+        default_favorite_by_provider[provider_id]
+        for provider_id in DEFAULT_FAVORITE_API_FOOTBALL_IDS
+        if provider_id in default_favorite_by_provider
+    ]
+
+    prediction_qs = product_prediction_queryset()
+
+    base_matches = (
+        Match.objects
+        .filter(
+            start_timestamp__gte=start,
+            start_timestamp__lt=end,
+        )
+        .select_related(
+            "home_team",
+            "away_team",
+            "tournament",
+            "season",
+        )
+        .prefetch_related(
+            Prefetch(
+                "magicscore_prediction_snapshots",
+                queryset=prediction_qs,
+                to_attr="_web_predictions",
+            ),
+        )
+        .order_by(
+            "start_timestamp",
+            "tournament__name",
+        )
+    )
+
+    all_matches = list(base_matches)
+
+    tournaments = OrderedDict()
+
+    for match in all_matches:
+        tournaments[match.tournament_id] = (
+            match.tournament
+        )
+
+    tournament_match_counts = {}
+
+    for match in all_matches:
+        tournament_match_counts[
+            match.tournament_id
+        ] = (
+            tournament_match_counts.get(
+                match.tournament_id,
+                0,
+            )
+            + 1
+        )
+
+    _attach_media(
+        all_matches,
+        tournaments,
+    )
+
+    for tournament_id, tournament in tournaments.items():
+        tournament.web_match_count = (
+            tournament_match_counts.get(
+                tournament_id,
+                0,
+            )
+        )
+
+    selected_tournament_obj = None
+
+    if selected_tournament:
+        try:
+            tournament_id = int(
+                selected_tournament
+            )
+        except ValueError:
+            tournament_id = None
+
+        if tournament_id:
+            selected_tournament_obj = (
+                tournaments.get(
+                    tournament_id
+                )
+            )
+
+            matches = [
+                match
+                for match in all_matches
+                if match.tournament_id
+                == tournament_id
+            ]
+
+        else:
+            matches = all_matches
+
+    else:
+        matches = all_matches
+
+    favorite_team_ids = set()
+    if request.user.is_authenticated:
+        favorite_team_ids = set(
+            UserFavoriteTeam.objects
+            .filter(user=request.user)
+            .values_list("team_id", flat=True)
+        )
+
+    for match in matches:
+        predictions = getattr(
+            match,
+            "_web_predictions",
+            [],
+        )
+
+        match.web_prediction = (
+            predictions[0]
+            if predictions
+            else None
+        )
+
+        match.web_prediction_label = (
+            OUTCOME_LABELS.get(
+                match.web_prediction.predicted_outcome,
+                match.web_prediction.predicted_outcome,
+            )
+            if match.web_prediction is not None
+            else None
+        )
+
+        match.web_state = _match_state(
+            match
+        )
+
+        match.web_status_label = (
+            _match_status_label(match)
+        )
+
+        match.web_live_minute = (
+            _api_football_elapsed(match)
+            if (match.status or "").strip().lower() == "live"
+            else None
+        )
+
+        match.web_home_is_favorite = (
+            match.home_team_id in favorite_team_ids
+        )
+        match.web_away_is_favorite = (
+            match.away_team_id in favorite_team_ids
+        )
+        match.web_has_favorite = (
+            match.web_home_is_favorite
+            or match.web_away_is_favorite
+        )
+
+    grouped = OrderedDict()
+
+    for match in matches:
+        key = match.tournament_id
+
+        if key not in grouped:
+            tournament = tournaments[key]
+            priority = league_priority(
+                tournament.name,
+                tournament.country_code,
+            )
+
+            grouped[key] = {
+                "tournament": tournament,
+                "logo_url": (
+                    tournament.web_logo_url
+                ),
+                "flag_url": (
+                    tournament.web_flag_url
+                ),
+                "region_name": (
+                    tournament.web_region_name
+                ),
+                "display_name": (
+                    tournament.web_display_name
+                ),
+                "display_title": (
+                    tournament.web_display_title
+                ),
+                "is_favorite": (
+                    tournament.web_is_favorite
+                ),
+                "priority": priority,
+                "is_priority": priority < len(LEAGUE_PRIORITIES),
+                "has_user_favorite": False,
+                "api_football_id": (
+                    tournament.web_api_football_id
+                ),
+                "matches": [],
+                "live_count": 0,
+            }
+
+        grouped[key]["matches"].append(
+            match
+        )
+        grouped[key]["has_user_favorite"] = (
+            grouped[key]["has_user_favorite"]
+            or match.web_has_favorite
+        )
+
+        if match.web_state == "live":
+            grouped[key]["live_count"] += 1
+
+    for group in grouped.values():
+        group["matches"].sort(
+            key=lambda match: (
+                not match.web_has_favorite,
+                match.start_timestamp,
+                match.pk,
+            )
+        )
+
+    match_groups = sorted(
+        grouped.values(),
+        key=lambda group: (
+            0 if group["is_priority"] else 1,
+            group["priority"],
+            group["region_name"].casefold(),
+            group["display_name"].casefold(),
+            group["tournament"].pk,
+        ),
+    )
+
+    prediction_matches = [
+        match
+        for match in matches
+        if match.web_prediction is not None
+    ]
+
+    top_matches = sorted(
+        prediction_matches,
+        key=lambda match: (
+            float(match.web_prediction.confidence or 0),
+            -match.id,
+        ),
+        reverse=True,
+    )[:6]
+
+    counts = {
+        "all": len(matches),
+        "live": sum(
+            match.web_state == "live"
+            for match in matches
+        ),
+        "upcoming": sum(
+            match.web_state == "upcoming"
+            for match in matches
+        ),
+        "finished": sum(
+            match.web_state == "finished"
+            for match in matches
+        ),
+        "predictions": sum(
+            match.web_prediction is not None
+            for match in matches
+        ),
+    }
+
+    today = timezone.localdate(timezone=requested_timezone)
+
+    language = (
+        get_language()
+        or "ru"
+    ).split("-", 1)[0].lower()
+
+    weekday_labels = {
+        "ru": (
+            "Пн",
+            "Вт",
+            "Ср",
+            "Чт",
+            "Пт",
+            "Сб",
+            "Вс",
+        ),
+        "uk": (
+            "Пн",
+            "Вт",
+            "Ср",
+            "Чт",
+            "Пт",
+            "Сб",
+            "Нд",
+        ),
+        "en": (
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri",
+            "Sat",
+            "Sun",
+        ),
+    }
+
+    weekdays = weekday_labels.get(
+        language,
+        weekday_labels["en"],
+    )
+
+    navigation_dates = []
+
+    for offset in range(-3, 4):
+        navigation_date = today + timedelta(days=offset)
+        label = weekdays[
+            navigation_date.weekday()
+        ]
+
+        navigation_dates.append(
+            {
+                "date": navigation_date,
+                "label": label,
+                "is_selected": (
+                    navigation_date
+                    == selected_date
+                ),
+                "is_today": (
+                    navigation_date
+                    == today
+                ),
+                "today_label": (
+                    _("Сегодня")
+                    if navigation_date == today
+                    else ""
+                ),
+            }
+        )
+
+    with timezone.override(requested_timezone):
+        return render(
+            request,
+            "web/home.html",
+            {
+                "matches": matches,
+                "match_groups": match_groups,
+                "top_matches": top_matches,
+                "default_favorite_league_ids": (
+                    default_favorite_league_ids
+                ),
+                "tournaments": list(
+                    tournaments.values()
+                ),
+                "selected_tournament": (
+                    selected_tournament
+                ),
+                "selected_tournament_obj": (
+                    selected_tournament_obj
+                ),
+                "selected_date": selected_date,
+                "today": today,
+                "selected_timezone": timezone_name,
+                "previous_date": (
+                    selected_date
+                    - timedelta(days=1)
+                ),
+                "next_date": (
+                    selected_date
+                    + timedelta(days=1)
+                ),
+                "is_today": (
+                    selected_date == today
+                ),
+                "navigation_dates": navigation_dates,
+                "favorite_team_ids": favorite_team_ids,
+                "counts": counts,
+            },
+        )
+
+
+def match_detail(request, match_id):
+    from web.services.team_center import team_url
+    from web.services.match_center import build_match_center
+    from web.services.tournaments import tournament_presentation
+
+    match = get_object_or_404(
+        Match.objects.select_related(
+            "home_team",
+            "away_team",
+            "tournament",
+            "season",
+        ),
+        pk=match_id,
+    )
+
+    team_provider_ids = dict(
+        ExternalTeamId.objects
+        .filter(
+            provider=API_FOOTBALL,
+            team_id__in=[
+                match.home_team_id,
+                match.away_team_id,
+            ],
+        )
+        .values_list(
+            "team_id",
+            "external_id",
+        )
+    )
+
+    tournament_provider_id = (
+        ExternalTournamentId.objects
+        .filter(
+            provider=API_FOOTBALL,
+            tournament_id=(
+                match.tournament_id
+            ),
+        )
+        .values_list(
+            "external_id",
+            flat=True,
+        )
+        .first()
+    ) or (match.tournament.raw_data or {}).get("api_football", {}).get("id")
+
+    match.home_logo_url = team_logo_url(
+        team_provider_ids.get(match.home_team_id)
+        or (match.home_team.raw_data or {}).get("api_football", {}).get("id"),
+        team_id=match.home_team_id,
+        raw_logo_url=(
+            (match.home_team.raw_data or {})
+            .get("api_football", {})
+            .get("logo")
+        ),
+        country_code=match.home_team.country_code,
+        is_national=(match.home_team.raw_data or {}).get("api_football", {}).get("national") is True,
+    )
+
+    match.away_logo_url = team_logo_url(
+        team_provider_ids.get(match.away_team_id)
+        or (match.away_team.raw_data or {}).get("api_football", {}).get("id"),
+        team_id=match.away_team_id,
+        raw_logo_url=(
+            (match.away_team.raw_data or {})
+            .get("api_football", {})
+            .get("logo")
+        ),
+        country_code=match.away_team.country_code,
+        is_national=(match.away_team.raw_data or {}).get("api_football", {}).get("national") is True,
+    )
+
+    match.home_team_url = team_url(
+        match.home_team
+    )
+
+    match.away_team_url = team_url(
+        match.away_team
+    )
+
+    match.tournament_logo_url = (
+        tournament_logo_url(
+            tournament_provider_id
+        )
+    )
+
+    match.tournament_flag_url = (
+        country_flag_url(
+            match.tournament.country_code
+        )
+    )
+
+    tournament_ui = tournament_presentation(
+        match.tournament,
+        tournament_provider_id,
+    )
+
+    match.tournament_display_title = (
+        tournament_ui.title
+    )
+
+    match.tournament_display_flag_url = (
+        tournament_ui.flag_url
+        or match.tournament_flag_url
+    )
+
+    prediction = (
+        product_prediction_queryset()
+        .filter(match=match)
+        .first()
+    )
+
+    official_pick = canonical_official_pick(
+        list(
+            product_official_pick_queryset()
+            .filter(match=match)
+        )
+    )
+
+    if (
+        official_pick is None
+        and prediction is not None
+        and _official_pick_preview_enabled(request)
+    ):
+        official_pick = (
+            _make_official_pick_preview(
+                prediction
+            )
+        )
+
+    official_pick_label = None
+
+    if official_pick is not None:
+        official_pick_label = (
+            OUTCOME_LABELS.get(
+                official_pick.selected_outcome,
+                official_pick.selected_outcome,
+            )
+        )
+
+    prediction_label = None
+
+    if prediction is not None:
+        prediction_label = (
+            OUTCOME_LABELS.get(
+                prediction.predicted_outcome,
+                prediction.predicted_outcome,
+            )
+        )
+
+    analysis_language = get_language() or "ru"
+
+    analysis_as_of = min(
+        timezone.now(),
+        match.start_timestamp - timedelta(seconds=1),
+    )
+
+    analysis_payload = build_match_analysis_payload(
+        match,
+        analysis_as_of=analysis_as_of,
+        language=analysis_language,
+    )
+
+    analysis_narrative = render_match_analysis_narrative(
+        analysis_payload,
+        language=analysis_language,
+    )
+
+    match_center = build_match_center(
+        match
+    )
+
+    favorite_team_ids = set()
+    if request.user.is_authenticated:
+        favorite_team_ids = set(
+            UserFavoriteTeam.objects
+            .filter(user=request.user)
+            .values_list("team_id", flat=True)
+        )
+
+    entitlement = (
+        ProductEntitlementService
+        .for_user(request.user)
+        .as_dict()
+    )
+
+    return render(
+        request,
+        "web/match_detail.html",
+        {
+            "match": match,
+            "prediction": prediction,
+            "official_pick": official_pick,
+            "official_pick_label": official_pick_label,
+            "prediction_label": (
+                prediction_label
+            ),
+            "prediction_description": (
+                OUTCOME_DESCRIPTIONS.get(
+                    prediction.predicted_outcome
+                )
+                if prediction is not None
+                else None
+            ),
+            "analysis_narrative": (
+                analysis_narrative
+            ),
+            "match_state": (
+                _match_state(match)
+            ),
+            "match_center": (
+                match_center
+            ),
+            "home_is_favorite": (
+                match.home_team_id
+                in favorite_team_ids
+            ),
+            "away_is_favorite": (
+                match.away_team_id
+                in favorite_team_ids
+            ),
+            "entitlement": entitlement,
+            "back_date": timezone.localtime(
+                match.start_timestamp
+            ).date(),
+        },
+    )
+
+
+def match_live_state(request, match_id):
+    """
+    Browser polling endpoint.
+
+    Important:
+    reads only local Match/RawMatchData.
+    It never calls API-Football.
+    """
+    from django.http import JsonResponse
+
+    from web.services.match_center import (
+        build_match_live_state,
+    )
+
+    match = get_object_or_404(
+        Match,
+        pk=match_id,
+    )
+
+    return JsonResponse(
+        build_match_live_state(
+            match
+        )
+    )

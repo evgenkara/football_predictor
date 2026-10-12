@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Magicscore predictions Telegram notifier every 5 minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/5:00
+Persistent=true
+AccuracySec=1s
+Unit=magicscore-predictions-telegram.service
+
+[Install]
+WantedBy=timers.target

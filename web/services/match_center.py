@@ -1,0 +1,2004 @@
+from __future__ import annotations
+
+import re
+
+from django.db.models import Q
+from django.urls import reverse
+from django.utils.translation import gettext_lazy as _
+
+from football.models import (
+    ExternalTeamId,
+    Match,
+    MatchStatistics,
+    RawMatchData,
+    TournamentStandings,
+)
+from web.services.media import player_photo_url, team_logo_url
+
+
+API_FOOTBALL = "api_football"
+
+LIVE_API_STATUSES = {
+    "1H",
+    "HT",
+    "2H",
+    "ET",
+    "BT",
+    "P",
+    "LIVE",
+    "INT",
+}
+
+FINISHED_API_STATUSES = {
+    "FT",
+    "AET",
+    "PEN",
+}
+
+STAT_METRICS = (
+    ("Expected Goals", "xG"),
+    ("Ball Possession", _("Владение")),
+    ("Total Shots", _("Удары")),
+    ("Shots on Goal", _("Удары в створ")),
+    ("Shots off Goal", _("Удары мимо")),
+    ("Blocked Shots", _("Заблокированные удары")),
+    ("Corner Kicks", _("Угловые")),
+    ("Offsides", _("Офсайды")),
+    ("Fouls", _("Фолы")),
+    ("Yellow Cards", _("Жёлтые карточки")),
+    ("Red Cards", _("Красные карточки")),
+    ("Goalkeeper Saves", _("Сейвы")),
+    ("Total passes", _("Передачи")),
+    ("Passes accurate", _("Точные передачи")),
+    ("Passes %", _("Точность передач")),
+)
+
+
+def _latest_raw(match, data_type):
+    return (
+        RawMatchData.objects
+        .filter(
+            match=match,
+            provider=API_FOOTBALL,
+            data_type=data_type,
+        )
+        .order_by(
+            "-fetched_at",
+            "-id",
+        )
+        .first()
+    )
+
+
+def _response(raw):
+    if raw is None:
+        return []
+
+    data = raw.data
+
+    if not isinstance(data, dict):
+        return []
+
+    response = data.get("response")
+
+    if not isinstance(response, list):
+        return []
+
+    return response
+
+
+def _team_external_ids(match):
+    rows = (
+        ExternalTeamId.objects
+        .filter(
+            provider=API_FOOTBALL,
+            team_id__in=[
+                match.home_team_id,
+                match.away_team_id,
+            ],
+        )
+        .values_list(
+            "team_id",
+            "external_id",
+        )
+    )
+
+    return {
+        team_id: str(external_id)
+        for team_id, external_id in rows
+    }
+
+
+def _event_side(
+    event,
+    match,
+    team_ids,
+):
+    team = event.get("team") or {}
+
+    external_id = team.get("id")
+
+    if external_id is not None:
+        external_id = str(external_id)
+
+        if external_id == team_ids.get(
+            match.home_team_id
+        ):
+            return "home"
+
+        if external_id == team_ids.get(
+            match.away_team_id
+        ):
+            return "away"
+
+    name = (
+        team.get("name")
+        or ""
+    ).strip().casefold()
+
+    if name == match.home_team.name.strip().casefold():
+        return "home"
+
+    if name == match.away_team.name.strip().casefold():
+        return "away"
+
+    return "neutral"
+
+
+def _event_icon(event):
+    event_type = (
+        event.get("type")
+        or ""
+    ).casefold()
+
+    detail = (
+        event.get("detail")
+        or ""
+    ).casefold()
+
+    if event_type == "goal":
+        if "missed penalty" in detail:
+            return "✕"
+
+        return "⚽"
+
+    if event_type == "card":
+        if "red" in detail:
+            return "🟥"
+
+        return "🟨"
+
+    if event_type in {
+        "subst",
+        "substitution",
+    }:
+        return "↔"
+
+    if event_type == "var":
+        return "VAR"
+
+    return "•"
+
+
+def _event_kind(event):
+    event_type = str(event.get("type") or "").strip().casefold()
+    detail = str(event.get("detail") or "").strip().casefold()
+
+    if event_type == "goal":
+        return "goal"
+    if event_type == "card":
+        return "red-card" if "red" in detail else "yellow-card"
+    if event_type in {"subst", "substitution"}:
+        return "substitution"
+    if event_type == "var":
+        return "var"
+    return "other"
+
+
+def _event_minute(event):
+    time = event.get("time") or {}
+
+    elapsed = time.get("elapsed")
+    extra = time.get("extra")
+
+    if elapsed is None:
+        return "—"
+
+    if extra:
+        return f"{elapsed}+{extra}′"
+
+    return f"{elapsed}′"
+
+
+def _event_sort_key(event):
+    time = event.get("time") or {}
+
+    return (
+        time.get("elapsed") or 0,
+        time.get("extra") or 0,
+    )
+
+
+def _build_events(
+    rows,
+    match,
+    team_ids,
+):
+    result = []
+
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+
+        player = row.get("player") or {}
+        assist = row.get("assist") or {}
+        team = row.get("team") or {}
+
+        result.append(
+            {
+                "minute": _event_minute(row),
+                "side": _event_side(
+                    row,
+                    match,
+                    team_ids,
+                ),
+                "icon": _event_icon(row),
+                "kind": _event_kind(row),
+                "type": row.get("type") or "",
+                "detail": row.get("detail") or "",
+                "comments": row.get("comments") or "",
+                "player": player.get("name") or "",
+                "assist": assist.get("name") or "",
+                "team": team.get("name") or "",
+                "_sort": _event_sort_key(row),
+            }
+        )
+
+    result.sort(
+        key=lambda item: item["_sort"],
+        reverse=True,
+    )
+
+    return result
+
+
+def _stats_dict(row):
+    result = {}
+
+    for item in (
+        row.get("statistics")
+        or []
+    ):
+        if not isinstance(item, dict):
+            continue
+
+        name = item.get("type")
+
+        if name:
+            result[name] = item.get("value")
+
+    return result
+
+
+def _team_row(
+    rows,
+    side,
+    match,
+    team_ids,
+):
+    expected_id = team_ids.get(
+        match.home_team_id
+        if side == "home"
+        else match.away_team_id
+    )
+
+    expected_name = (
+        match.home_team.name
+        if side == "home"
+        else match.away_team.name
+    )
+
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+
+        team = row.get("team") or {}
+
+        row_id = team.get("id")
+
+        if (
+            row_id is not None
+            and expected_id is not None
+            and str(row_id) == expected_id
+        ):
+            return row
+
+        if (
+            (team.get("name") or "")
+            .strip()
+            .casefold()
+            == expected_name.strip().casefold()
+        ):
+            return row
+
+    return None
+
+
+def _numeric(value):
+    if value is None:
+        return None
+
+    if isinstance(
+        value,
+        (int, float),
+    ):
+        return float(value)
+
+    text = (
+        str(value)
+        .strip()
+        .replace("%", "")
+        .replace(",", ".")
+    )
+
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _build_statistics(
+    rows,
+    match,
+    team_ids,
+):
+    home_row = _team_row(
+        rows,
+        "home",
+        match,
+        team_ids,
+    )
+
+    away_row = _team_row(
+        rows,
+        "away",
+        match,
+        team_ids,
+    )
+
+    home_stats = (
+        _stats_dict(home_row)
+        if home_row
+        else {}
+    )
+
+    away_stats = (
+        _stats_dict(away_row)
+        if away_row
+        else {}
+    )
+
+    result = []
+
+    for api_name, label in STAT_METRICS:
+        home = home_stats.get(api_name)
+        away = away_stats.get(api_name)
+
+        if home is None and away is None:
+            continue
+
+        home_num = _numeric(home)
+        away_num = _numeric(away)
+
+        home_share = None
+        away_share = None
+
+        if (
+            home_num is not None
+            and away_num is not None
+            and home_num + away_num > 0
+        ):
+            total = home_num + away_num
+
+            home_share = round(
+                home_num / total * 100,
+                1,
+            )
+
+            away_share = round(
+                away_num / total * 100,
+                1,
+            )
+
+        result.append(
+            {
+                "key": api_name,
+                "label": label,
+                "home": (
+                    home
+                    if home is not None
+                    else "—"
+                ),
+                "away": (
+                    away
+                    if away is not None
+                    else "—"
+                ),
+                "home_share": home_share,
+                "away_share": away_share,
+            }
+        )
+
+    return result
+
+
+def _player_photo_map(rows):
+    result = {}
+
+    for team_row in rows:
+        if not isinstance(team_row, dict):
+            continue
+
+        for item in team_row.get("players") or []:
+            if not isinstance(item, dict):
+                continue
+
+            player = item.get("player") or {}
+            photo = player_photo_url(
+                player.get("id"),
+                player.get("photo"),
+            )
+
+            if not photo:
+                continue
+
+            if player.get("id") is not None:
+                result[("id", str(player["id"]))] = photo
+
+            name = str(player.get("name") or "").strip().casefold()
+            if name:
+                result[("name", name)] = photo
+
+    return result
+
+
+def _player_list(row, key, photos=None):
+    if not row:
+        return []
+
+    result = []
+
+    for item in (
+        row.get(key)
+        or []
+    ):
+        if not isinstance(item, dict):
+            continue
+
+        player = item.get("player") or {}
+        player_id = player.get("id")
+        player_name = player.get("name") or "—"
+        photo = None
+
+        if photos:
+            if player_id is not None:
+                photo = photos.get(("id", str(player_id)))
+            if not photo:
+                photo = photos.get(
+                    ("name", str(player_name).strip().casefold())
+                )
+
+        result.append(
+            {
+                "id": player_id,
+                "name": player_name,
+                "number": player.get("number"),
+                "pos": player.get("pos") or "",
+                "grid": player.get("grid") or "",
+                "photo": photo,
+            }
+        )
+
+    return result
+
+
+def _shared_pitch_players(home_lineup, away_lineup):
+    result = []
+
+    for side, lineup in (("home", home_lineup), ("away", away_lineup)):
+        if not lineup:
+            continue
+
+        for player in lineup.get("pitch_players") or []:
+            formation_progress = float(player["pitch_y"]) / 100
+            pitch_x = (
+                5 + formation_progress * 42
+                if side == "home"
+                else 95 - formation_progress * 42
+            )
+            result.append(
+                {
+                    **player,
+                    "side": side,
+                    "pitch_x": round(pitch_x, 2),
+                    "pitch_y": player["pitch_x"],
+                }
+            )
+
+    return result
+
+
+def _pitch_players(players):
+    """Return only provider-positioned players, without guessing coordinates."""
+    parsed = []
+
+    for player in players:
+        grid = str(player.get("grid") or "").strip()
+
+        try:
+            row_text, column_text = grid.split(":", 1)
+            row = int(row_text)
+            column = int(column_text)
+        except (TypeError, ValueError):
+            continue
+
+        if row < 1 or column < 1:
+            continue
+
+        parsed.append((player, row, column))
+
+    if not parsed:
+        return []
+
+    max_row = max(row for _player, row, _column in parsed)
+    row_widths = {}
+
+    for _player, row, column in parsed:
+        row_widths[row] = max(row_widths.get(row, 0), column)
+
+    result = []
+
+    for player, row, column in parsed:
+        width = row_widths[row]
+        x = round(column / (width + 1) * 100, 2)
+        y = (
+            50.0
+            if max_row == 1
+            else round(8 + (row - 1) / (max_row - 1) * 84, 2)
+        )
+        result.append({**player, "pitch_x": x, "pitch_y": y})
+
+    return result
+
+
+def _lineup_substitutions(event_rows, side, match, team_ids):
+    result = []
+
+    for event in event_rows:
+        if not isinstance(event, dict):
+            continue
+
+        event_type = str(event.get("type") or "").strip().casefold()
+        if event_type not in {"subst", "substitution"}:
+            continue
+
+        if _event_side(event, match, team_ids) != side:
+            continue
+
+        player = event.get("player") or {}
+        assist = event.get("assist") or {}
+        player_out = player.get("name") or ""
+        player_in = assist.get("name") or ""
+
+        if not player_out and not player_in:
+            continue
+
+        result.append(
+            {
+                "minute": _event_minute(event),
+                "player_out": player_out,
+                "player_in": player_in,
+            }
+        )
+
+    result.sort(key=lambda item: item["minute"])
+    return result
+
+
+
+
+NORMALIZED_STAT_METRICS = (
+    (
+        "xG",
+        "home_xg",
+        "away_xg",
+        "number",
+    ),
+    (
+        _("Владение"),
+        "home_possession",
+        "away_possession",
+        "percent",
+    ),
+    (
+        _("Удары"),
+        "home_shots",
+        "away_shots",
+        "number",
+    ),
+    (
+        _("Удары в створ"),
+        "home_shots_on_goal",
+        "away_shots_on_goal",
+        "number",
+    ),
+    (
+        _("Удары мимо"),
+        "home_shots_off_goal",
+        "away_shots_off_goal",
+        "number",
+    ),
+    (
+        _("Заблокированные удары"),
+        "home_blocked_shots",
+        "away_blocked_shots",
+        "number",
+    ),
+    (
+        _("Удары из штрафной"),
+        "home_shots_inside_box",
+        "away_shots_inside_box",
+        "number",
+    ),
+    (
+        _("Удары из-за штрафной"),
+        "home_shots_outside_box",
+        "away_shots_outside_box",
+        "number",
+    ),
+    (
+        _("Угловые"),
+        "home_corners",
+        "away_corners",
+        "number",
+    ),
+    (
+        _("Офсайды"),
+        "home_offsides",
+        "away_offsides",
+        "number",
+    ),
+    (
+        _("Фолы"),
+        "home_fouls",
+        "away_fouls",
+        "number",
+    ),
+    (
+        _("Жёлтые карточки"),
+        "home_yellow_cards",
+        "away_yellow_cards",
+        "number",
+    ),
+    (
+        _("Красные карточки"),
+        "home_red_cards",
+        "away_red_cards",
+        "number",
+    ),
+    (
+        _("Сейвы"),
+        "home_goalkeeper_saves",
+        "away_goalkeeper_saves",
+        "number",
+    ),
+    (
+        _("Передачи"),
+        "home_passes",
+        "away_passes",
+        "number",
+    ),
+    (
+        _("Точные передачи"),
+        "home_passes_accurate",
+        "away_passes_accurate",
+        "number",
+    ),
+    (
+        _("Точность передач"),
+        "home_passes_pct",
+        "away_passes_pct",
+        "percent",
+    ),
+)
+
+
+def _format_normalized_stat(
+    value,
+    value_type,
+):
+    if value is None:
+        return "—"
+
+    if value_type == "percent":
+        number = float(value)
+
+        if number.is_integer():
+            return f"{int(number)}%"
+
+        return f"{number:.1f}%"
+
+    if isinstance(value, float):
+        if value.is_integer():
+            return str(int(value))
+
+        return f"{value:.2f}".rstrip("0").rstrip(".")
+
+    return str(value)
+
+
+def _build_normalized_statistics(match):
+    """
+    Full-time statistics fallback for completed matches.
+
+    MatchStatistics is the normalized historical/product-ready
+    representation. RawMatchData remains the source of truth.
+    """
+
+    candidates = (
+        MatchStatistics.objects
+        .filter(
+            match=match,
+        )
+        .order_by(
+            "-id"
+        )
+    )
+
+    stats = None
+
+    metric_fields = [
+        home_field
+        for (
+            _label,
+            home_field,
+            _away_field,
+            _value_type,
+        )
+        in NORMALIZED_STAT_METRICS
+    ] + [
+        away_field
+        for (
+            _label,
+            _home_field,
+            away_field,
+            _value_type,
+        )
+        in NORMALIZED_STAT_METRICS
+    ]
+
+    # Prefer API-Football, but never choose a normalized
+    # row which exists only structurally and contains no
+    # actual football statistics.
+    ordered = list(candidates)
+
+    ordered.sort(
+        key=lambda row: (
+            row.provider != API_FOOTBALL,
+            -row.id,
+        )
+    )
+
+    for candidate in ordered:
+        if any(
+            getattr(
+                candidate,
+                field,
+                None,
+            )
+            is not None
+            for field in metric_fields
+        ):
+            stats = candidate
+            break
+
+    if stats is None:
+        return []
+
+    result = []
+
+    for (
+        label,
+        home_field,
+        away_field,
+        value_type,
+    ) in NORMALIZED_STAT_METRICS:
+
+        home = getattr(
+            stats,
+            home_field,
+            None,
+        )
+
+        away = getattr(
+            stats,
+            away_field,
+            None,
+        )
+
+        if (
+            home is None
+            and away is None
+        ):
+            continue
+
+        home_num = _numeric(home)
+        away_num = _numeric(away)
+
+        home_share = None
+        away_share = None
+
+        if (
+            home_num is not None
+            and away_num is not None
+            and home_num + away_num > 0
+        ):
+            total = (
+                home_num
+                + away_num
+            )
+
+            home_share = round(
+                home_num
+                / total
+                * 100,
+                1,
+            )
+
+            away_share = round(
+                away_num
+                / total
+                * 100,
+                1,
+            )
+
+        result.append(
+            {
+                "key": home_field,
+                "label": label,
+                "home": (
+                    _format_normalized_stat(
+                        home,
+                        value_type,
+                    )
+                ),
+                "away": (
+                    _format_normalized_stat(
+                        away,
+                        value_type,
+                    )
+                ),
+                "home_share": home_share,
+                "away_share": away_share,
+            }
+        )
+
+    return result
+
+
+def _build_lineup(
+    rows,
+    side,
+    match,
+    team_ids,
+    event_rows,
+    photos,
+):
+    row = _team_row(
+        rows,
+        side,
+        match,
+        team_ids,
+    )
+
+    if not row:
+        return None
+
+    coach = row.get("coach") or {}
+    team = row.get("team") or {}
+
+    starters = _player_list(
+        row,
+        "startXI",
+        photos,
+    )
+
+    return {
+        "team": team.get("name") or "",
+        "formation": row.get("formation") or "",
+        "coach": coach.get("name") or "",
+        "start": starters,
+        "pitch_players": _pitch_players(starters),
+        "subs": _player_list(
+            row,
+            "substitutes",
+            photos,
+        ),
+        "substitutions": _lineup_substitutions(
+            event_rows,
+            side,
+            match,
+            team_ids,
+        ),
+    }
+
+
+def _build_canonical_standings(match, team_ids, empty):
+    tournament_meta = (match.tournament.raw_data or {}).get("api_football") or {}
+    target_round = _fixture_round(match)
+    group_match = re.match(r"^(group\s+[^-]+)", target_round, flags=re.IGNORECASE)
+    group_name = group_match.group(1).strip() if group_match else ""
+
+    if (
+        _is_knockout_round(target_round)
+        or (tournament_meta.get("standings") is not True and not group_name)
+    ):
+        return empty
+    fixtures = (
+        Match.objects
+        .filter(
+            tournament=match.tournament,
+            season=match.season,
+            status__iexact="finished",
+            home_score__isnull=False,
+            away_score__isnull=False,
+        )
+        .select_related("home_team", "away_team")
+        .order_by("start_timestamp", "pk")
+    )
+
+    if group_name:
+        fixtures = [
+            fixture
+            for fixture in fixtures
+            if _fixture_round(fixture).casefold().startswith(group_name.casefold())
+        ]
+    else:
+        fixtures = [fixture for fixture in fixtures if not _is_knockout_round(_fixture_round(fixture))]
+
+    if not fixtures:
+        return empty
+
+    totals = {}
+
+    def row(team):
+        return totals.setdefault(
+            team.pk,
+            {
+                "team": team,
+                "played": 0,
+                "win": 0,
+                "draw": 0,
+                "lose": 0,
+                "goals_for": 0,
+                "goals_against": 0,
+                "points": 0,
+            },
+        )
+
+    for fixture in fixtures:
+        home = row(fixture.home_team)
+        away = row(fixture.away_team)
+        home["played"] += 1
+        away["played"] += 1
+        home["goals_for"] += fixture.home_score
+        home["goals_against"] += fixture.away_score
+        away["goals_for"] += fixture.away_score
+        away["goals_against"] += fixture.home_score
+        if fixture.home_score > fixture.away_score:
+            home["win"] += 1
+            home["points"] += 3
+            away["lose"] += 1
+        elif fixture.home_score < fixture.away_score:
+            away["win"] += 1
+            away["points"] += 3
+            home["lose"] += 1
+        else:
+            home["draw"] += 1
+            away["draw"] += 1
+            home["points"] += 1
+            away["points"] += 1
+
+    identities = {
+        row.team_id: row
+        for row in ExternalTeamId.objects.filter(
+            provider=API_FOOTBALL,
+            team_id__in=totals,
+        ).select_related("team")
+    }
+    ordered = sorted(
+        totals.values(),
+        key=lambda item: (
+            -item["points"],
+            -(item["goals_for"] - item["goals_against"]),
+            -item["goals_for"],
+            item["team"].name.casefold(),
+        ),
+    )
+    rows = []
+
+    for rank, item in enumerate(ordered, start=1):
+        team = item.pop("team")
+        identity = identities.get(team.pk)
+        api_data = (team.raw_data or {}).get("api_football", {})
+        external_id = identity.external_id if identity else api_data.get("id")
+        rows.append(
+            {
+                "rank": rank,
+                "team_id": external_id,
+                "team_name": team.name,
+                "team_logo": team_logo_url(
+                    external_id,
+                    team_id=team.pk,
+                    raw_logo_url=api_data.get("logo"),
+                    country_code=team.country_code,
+                    is_national=api_data.get("national") is True,
+                ) or "",
+                **item,
+                "goal_diff": item["goals_for"] - item["goals_against"],
+                "form": [],
+                "description": "",
+                "group": group_name,
+                "is_match_team": team.pk in {match.home_team_id, match.away_team_id},
+            }
+        )
+
+    return {
+        "available": True,
+        "rows": rows,
+        "group": group_name,
+        "league_name": match.tournament.name,
+        "updated_at": None,
+        "source": "canonical_results",
+    }
+
+
+
+
+def _build_standings(
+    match,
+    team_ids,
+):
+    stored = (
+        TournamentStandings.objects
+        .filter(
+            tournament=match.tournament,
+            season=match.season,
+            provider=API_FOOTBALL,
+        )
+        .order_by(
+            "-fetched_at",
+            "-id",
+        )
+        .first()
+    )
+
+    empty = {
+        "available": False,
+        "rows": [],
+        "group": "",
+        "league_name": (
+            match.tournament.name
+        ),
+        "updated_at": None,
+        "source": None,
+    }
+
+    if stored is None:
+        return _build_canonical_standings(match, team_ids, empty)
+
+    data = stored.data
+
+    if not isinstance(data, dict):
+        empty["updated_at"] = (
+            stored.fetched_at
+        )
+        return _build_canonical_standings(match, team_ids, empty)
+
+    response = data.get("response")
+
+    if (
+        not isinstance(response, list)
+        or not response
+    ):
+        empty["updated_at"] = (
+            stored.fetched_at
+        )
+        return _build_canonical_standings(match, team_ids, empty)
+
+    league = (
+        response[0].get("league")
+        or {}
+    )
+
+    groups = (
+        league.get("standings")
+        or []
+    )
+
+    if not isinstance(groups, list):
+        groups = []
+
+    home_external = team_ids.get(
+        match.home_team_id
+    )
+
+    away_external = team_ids.get(
+        match.away_team_id
+    )
+
+    target_ids = {
+        str(value)
+        for value in (
+            home_external,
+            away_external,
+        )
+        if value is not None
+    }
+
+    selected = None
+
+    # Prefer the group containing both match teams.
+    for group in groups:
+        if not isinstance(group, list):
+            continue
+
+        group_ids = {
+            str(
+                (
+                    row.get("team")
+                    or {}
+                ).get("id")
+            )
+            for row in group
+            if (
+                isinstance(row, dict)
+                and (
+                    row.get("team")
+                    or {}
+                ).get("id") is not None
+            )
+        }
+
+        if (
+            target_ids
+            and target_ids.issubset(
+                group_ids
+            )
+        ):
+            selected = group
+            break
+
+    # For group competitions, at least choose
+    # the group containing one current team.
+    if selected is None:
+        for group in groups:
+            if not isinstance(group, list):
+                continue
+
+            group_ids = {
+                str(
+                    (
+                        row.get("team")
+                        or {}
+                    ).get("id")
+                )
+                for row in group
+                if (
+                    isinstance(row, dict)
+                    and (
+                        row.get("team")
+                        or {}
+                    ).get("id") is not None
+                )
+            }
+
+            if (
+                target_ids
+                and target_ids.intersection(
+                    group_ids
+                )
+            ):
+                selected = group
+                break
+
+    # Regular league: first/only table.
+    if selected is None:
+        for group in groups:
+            if (
+                isinstance(group, list)
+                and group
+            ):
+                selected = group
+                break
+
+    if not selected:
+        empty["updated_at"] = (
+            stored.fetched_at
+        )
+        return _build_canonical_standings(match, team_ids, empty)
+
+    selected_provider_ids = {
+        str((row.get("team") or {}).get("id"))
+        for row in selected
+        if (
+            isinstance(row, dict)
+            and (row.get("team") or {}).get("id") is not None
+        )
+    }
+    canonical_logo_identities = {
+        str(identity.external_id): identity
+        for identity in (
+            ExternalTeamId.objects
+            .filter(
+                provider=API_FOOTBALL,
+                external_id__in=selected_provider_ids,
+            )
+            .select_related("team")
+        )
+    }
+
+    rows = []
+
+    for row in selected:
+        if not isinstance(row, dict):
+            continue
+
+        team = row.get("team") or {}
+
+        # MAGICSCORE_STANDINGS_PROVIDER_CORRECTION
+        # API-Football league 336 / season 2026 currently
+        # returns one Group B row with a completely null
+        # team identity. Keep raw provider data untouched;
+        # apply only this narrowly verified presentation fix.
+        if (
+            not team.get("id")
+            and not team.get("name")
+        ):
+            all_stats = row.get("all") or {}
+            goals = all_stats.get("goals") or {}
+
+            is_known_avanhard_gap = (
+                str(stored.league_external_id) == "336"
+                and str(
+                    stored.season_external_id
+                ).rsplit(":", 1)[-1] == "2026"
+                and row.get("rank") == 7
+                and row.get("points") == 4
+                and row.get("goalsDiff") == -3
+                and all_stats.get("played") == 5
+                and all_stats.get("win") == 1
+                and all_stats.get("draw") == 1
+                and all_stats.get("lose") == 3
+                and goals.get("for") == 4
+                and goals.get("against") == 7
+            )
+
+            if is_known_avanhard_gap:
+                candidate_ids = list(
+                    ExternalTeamId.objects
+                    .filter(
+                        provider=API_FOOTBALL,
+                        team__name__icontains="Lozova",
+                    )
+                    .values_list(
+                        "external_id",
+                        flat=True,
+                    )[:2]
+                )
+
+                external_id = (
+                    candidate_ids[0]
+                    if len(candidate_ids) == 1
+                    else None
+                )
+
+                team = {
+                    "id": external_id,
+                    "name": "Avanhard Lozova",
+                    "logo": None,
+                }
+
+        all_stats = row.get("all") or {}
+        goals = (
+            all_stats.get("goals")
+            or {}
+        )
+
+        team_id = team.get("id")
+        logo_identity = canonical_logo_identities.get(
+            str(team_id)
+        )
+
+        form = str(
+            row.get("form")
+            or ""
+        )
+
+        rows.append(
+            {
+                "rank": row.get("rank"),
+                "team_id": team_id,
+                "team_name": (
+                    team.get("name")
+                    or "—"
+                ),
+                "team_logo": (
+                    team_logo_url(
+                        team_id,
+                        team_id=(
+                            logo_identity.team_id
+                            if logo_identity
+                            else None
+                        ),
+                        raw_logo_url=(
+                            (
+                                logo_identity.team.raw_data
+                                or {}
+                            )
+                            .get("api_football", {})
+                            .get("logo")
+                            if logo_identity
+                            else None
+                        ),
+                        country_code=(
+                            logo_identity.team.country_code
+                            if logo_identity else ""
+                        ),
+                        is_national=(
+                            (logo_identity.team.raw_data or {})
+                            .get("api_football", {})
+                            .get("national") is True
+                            if logo_identity else False
+                        ),
+                    )
+                    or ""
+                ),
+                "played": (
+                    all_stats.get("played")
+                ),
+                "win": (
+                    all_stats.get("win")
+                ),
+                "draw": (
+                    all_stats.get("draw")
+                ),
+                "lose": (
+                    all_stats.get("lose")
+                ),
+                "goals_for": (
+                    goals.get("for")
+                ),
+                "goals_against": (
+                    goals.get("against")
+                ),
+                "goal_diff": (
+                    row.get("goalsDiff")
+                ),
+                "points": (
+                    row.get("points")
+                ),
+                "form": list(
+                    form[-5:]
+                ),
+                "description": (
+                    row.get("description")
+                    or ""
+                ),
+                "group": (
+                    row.get("group")
+                    or ""
+                ),
+                "is_match_team": (
+                    str(team_id)
+                    in target_ids
+                ),
+            }
+        )
+
+    group_name = ""
+
+    if rows:
+        group_name = (
+            rows[0].get("group")
+            or ""
+        )
+
+    return {
+        "available": bool(rows),
+        "rows": rows,
+        "group": group_name,
+        "league_name": (
+            league.get("name")
+            or match.tournament.name
+        ),
+        "updated_at": (
+            stored.fetched_at
+        ),
+        "source": "provider",
+    }
+
+
+def _build_h2h(match):
+    return list(
+        Match.objects
+        .filter(
+            Q(
+                home_team_id=match.home_team_id,
+                away_team_id=match.away_team_id,
+            )
+            |
+            Q(
+                home_team_id=match.away_team_id,
+                away_team_id=match.home_team_id,
+            )
+        )
+        .exclude(pk=match.pk)
+        .filter(
+            status="finished",
+        )
+        .select_related(
+            "home_team",
+            "away_team",
+            "tournament",
+        )
+        .order_by(
+            "-start_timestamp"
+        )[:5]
+    )
+
+
+def _fixture_round(match):
+    api_data = (match.raw_data or {}).get("api_football") or {}
+    return str((api_data.get("league") or {}).get("round") or "").strip()
+
+
+def _is_knockout_round(round_name):
+    value = str(round_name or "").strip().casefold()
+    if not value or any(token in value for token in ("regular season", "group", "league phase")):
+        return False
+    return bool(
+        re.search(
+            r"(?:final|semi|quarter|round of|knockout|play[- ]?off|preliminary|qualif|\bround\b)",
+            value,
+        )
+    )
+
+
+def _build_knockout_bracket(match):
+    tournament_meta = (match.tournament.raw_data or {}).get("api_football") or {}
+    if tournament_meta.get("standings") is not False and not _is_knockout_round(_fixture_round(match)):
+        return {"available": False, "rounds": []}
+
+    fixtures = list(
+        Match.objects
+        .filter(tournament=match.tournament, season=match.season)
+        .select_related("home_team", "away_team")
+        .order_by("start_timestamp", "pk")
+    )
+    round_fixtures = {}
+
+    for fixture in fixtures:
+        round_name = _fixture_round(fixture)
+        if not _is_knockout_round(round_name):
+            continue
+        round_fixtures.setdefault(round_name, []).append(fixture)
+
+    if not round_fixtures:
+        return {"available": False, "rounds": []}
+
+    team_ids = {
+        team_id
+        for fixture in fixtures
+        for team_id in (fixture.home_team_id, fixture.away_team_id)
+    }
+    identities = {
+        row.team_id: row
+        for row in ExternalTeamId.objects.filter(
+            provider=API_FOOTBALL,
+            team_id__in=team_ids,
+        ).select_related("team")
+    }
+
+    def logo(team):
+        identity = identities.get(team.pk)
+        api_data = (team.raw_data or {}).get("api_football", {})
+        external_id = identity.external_id if identity else api_data.get("id")
+        return team_logo_url(
+            external_id,
+            team_id=team.pk,
+            raw_logo_url=api_data.get("logo"),
+            country_code=team.country_code,
+            is_national=api_data.get("national") is True,
+        )
+
+    rounds = []
+
+    for round_name, rows in round_fixtures.items():
+        grouped = {}
+        for fixture in rows:
+            key = tuple(sorted((fixture.home_team_id, fixture.away_team_id)))
+            grouped.setdefault(key, []).append(fixture)
+
+        pairings = []
+        for legs in grouped.values():
+            legs.sort(key=lambda fixture: (fixture.start_timestamp, fixture.pk))
+            first = legs[0]
+            home_score = away_score = None
+
+            if all(leg.home_score is not None and leg.away_score is not None for leg in legs):
+                home_score = 0
+                away_score = 0
+                for leg in legs:
+                    if leg.home_team_id == first.home_team_id:
+                        home_score += leg.home_score
+                        away_score += leg.away_score
+                    else:
+                        home_score += leg.away_score
+                        away_score += leg.home_score
+
+            last_api_score = ((legs[-1].raw_data or {}).get("api_football") or {}).get("score") or {}
+            penalties = last_api_score.get("penalty") or {}
+            pairings.append(
+                {
+                    "home_team": first.home_team,
+                    "away_team": first.away_team,
+                    "home_logo": logo(first.home_team),
+                    "away_logo": logo(first.away_team),
+                    "home_score": home_score,
+                    "away_score": away_score,
+                    "home_penalties": penalties.get("home"),
+                    "away_penalties": penalties.get("away"),
+                    "legs": [
+                        {
+                            "match": leg,
+                            "url": reverse("web:match-detail", kwargs={"match_id": leg.pk}),
+                        }
+                        for leg in legs
+                    ],
+                    "is_current": any(leg.pk == match.pk for leg in legs),
+                }
+            )
+
+        rounds.append(
+            {
+                "name": round_name,
+                "start": min(row.start_timestamp for row in rows),
+                "pairings": pairings,
+            }
+        )
+
+    rounds.sort(key=lambda item: (item["start"], item["name"]))
+    return {"available": bool(rounds), "rounds": rounds}
+
+
+def _display_fixture_status(match, short, elapsed):
+    status = (match.status or "").strip().lower()
+
+    canonical = {
+        "finished": "FT",
+        "interrupted": "INT",
+        "suspended": "SUSP",
+        "postponed": "PST",
+        "cancelled": "CANC",
+        "abandoned": "ABD",
+        "awarded": "AWD",
+        "walkover": "WO",
+        "scheduled": "NS",
+    }
+
+    if status in canonical:
+        return canonical[status], None
+
+    return short, elapsed
+
+
+def _status_text(match, short, long_status, elapsed):
+    status = (match.status or "").strip().lower()
+
+    if status in {"finished", "awarded", "walkover"}:
+        return _("ЗАВЕРШЁН")
+
+    if status == "postponed":
+        return _("ПЕРЕНЕСЁН")
+
+    if status == "cancelled":
+        return _("ОТМЕНЁН")
+
+    if status in {"interrupted", "suspended", "abandoned"}:
+        return _("ПРИОСТАНОВЛЕН")
+
+    if status == "scheduled":
+        return _("ДО НАЧАЛА")
+
+    if short in FINISHED_API_STATUSES:
+        return _("ЗАВЕРШЁН")
+
+    if status == "live" or short in LIVE_API_STATUSES:
+        if short == "HT":
+            return _("ПЕРЕРЫВ")
+
+        if elapsed is not None:
+            return f"LIVE · {elapsed}′"
+
+        return "LIVE"
+
+    return _("ДО НАЧАЛА")
+
+
+
+def build_match_center(match):
+    raws = {
+        data_type: _latest_raw(
+            match,
+            data_type,
+        )
+        for data_type in (
+            "fixture",
+            "event",
+            "statistics",
+            "lineups",
+            "players",
+        )
+    }
+
+    fixture_rows = _response(
+        raws["fixture"]
+    )
+
+    fixture_row = (
+        fixture_rows[0]
+        if fixture_rows
+        else {}
+    )
+
+    fixture = (
+        fixture_row.get("fixture")
+        or {}
+    )
+
+    api_status = (
+        fixture.get("status")
+        or {}
+    )
+
+    short = (
+        api_status.get("short")
+        or ""
+    )
+
+    long_status = (
+        api_status.get("long")
+        or ""
+    )
+
+    elapsed = api_status.get("elapsed")
+
+    short, elapsed = _display_fixture_status(
+        match, short, elapsed
+    )
+
+    team_ids = _team_external_ids(
+        match
+    )
+
+    event_rows = _response(raws["event"])
+
+    events = _build_events(
+        event_rows,
+        match,
+        team_ids,
+    )
+
+    statistics = _build_statistics(
+        _response(
+            raws["statistics"]
+        ),
+        match,
+        team_ids,
+    )
+
+    statistics_source = (
+        "raw"
+        if statistics
+        else None
+    )
+
+    if not statistics:
+        statistics = (
+            _build_normalized_statistics(
+                match
+            )
+        )
+
+        if statistics:
+            statistics_source = (
+                "normalized"
+            )
+
+    lineup_rows = _response(
+        raws["lineups"]
+    )
+    player_photos = _player_photo_map(
+        _response(raws["players"])
+    )
+
+    home_lineup = _build_lineup(
+        lineup_rows,
+        "home",
+        match,
+        team_ids,
+        event_rows,
+        player_photos,
+    )
+
+    away_lineup = _build_lineup(
+        lineup_rows,
+        "away",
+        match,
+        team_ids,
+        event_rows,
+        player_photos,
+    )
+
+    fetched = [
+        raw.fetched_at
+        for raw in raws.values()
+        if raw is not None
+    ]
+
+    status = (
+        match.status
+        or ""
+    ).strip().lower()
+
+    is_live = (
+        status == "live"
+        or short in LIVE_API_STATUSES
+    )
+    # CANONICAL LIVE GUARD V2
+    is_live = bool(is_live) and (
+        (match.status or "").strip().lower()
+        not in {
+            "finished",
+            "interrupted",
+            "suspended",
+            "postponed",
+            "cancelled",
+            "canc",
+            "abandoned",
+            "awarded",
+            "walkover",
+            "scheduled",
+        }
+        and short not in FINISHED_API_STATUSES
+    )
+
+    standings = _build_standings(
+        match,
+        team_ids,
+    )
+    bracket = _build_knockout_bracket(match)
+
+    return {
+        "fixture_status_short": short,
+        "fixture_status_long": long_status,
+        "elapsed": elapsed,
+        "is_live": is_live,
+        "status_text": _status_text(
+            match,
+            short,
+            long_status,
+            elapsed,
+        ),
+        "venue": (
+            (fixture.get("venue") or {})
+            .get("name")
+            or ""
+        ),
+        "referee": (
+            fixture.get("referee")
+            or ""
+        ),
+        "events": events,
+        "statistics": statistics,
+        "statistics_source": (
+            statistics_source
+        ),
+        "home_lineup": home_lineup,
+        "away_lineup": away_lineup,
+        "shared_pitch_players": _shared_pitch_players(
+            home_lineup,
+            away_lineup,
+        ),
+        "h2h": _build_h2h(match),
+        "standings": standings,
+        "bracket": bracket,
+        "has_events": bool(events),
+        "has_statistics": bool(
+            statistics
+        ),
+        "has_lineups": bool(
+            home_lineup
+            or away_lineup
+        ),
+        "last_updated": (
+            max(fetched)
+            if fetched
+            else None
+        ),
+    }
+
+
+TERMINAL_MATCH_STATUSES = {
+    "finished",
+    "postponed",
+    "cancelled",
+    "canceled",
+    "awarded",
+    "abandoned",
+}
+
+
+def build_match_live_state(match):
+    """
+    Lightweight state for browser polling.
+
+    Reads only our local database.
+    No provider/API calls.
+    """
+
+    fixture_raw = _latest_raw(
+        match,
+        "fixture",
+    )
+
+    event_raw = _latest_raw(
+        match,
+        "event",
+    )
+
+    fixture_rows = _response(
+        fixture_raw
+    )
+
+    fixture_row = (
+        fixture_rows[0]
+        if fixture_rows
+        else {}
+    )
+
+    fixture = (
+        fixture_row.get("fixture")
+        or {}
+    )
+
+    api_status = (
+        fixture.get("status")
+        or {}
+    )
+
+    short = (
+        api_status.get("short")
+        or ""
+    )
+
+    long_status = (
+        api_status.get("long")
+        or ""
+    )
+
+    elapsed = api_status.get(
+        "elapsed"
+    )
+
+    short, elapsed = _display_fixture_status(
+        match, short, elapsed
+    )
+
+    team_ids = _team_external_ids(
+        match
+    )
+
+    events = _build_events(
+        _response(event_raw),
+        match,
+        team_ids,
+    )
+
+    status = (
+        match.status
+        or ""
+    ).strip().lower()
+
+    terminal = (
+        status
+        in TERMINAL_MATCH_STATUSES
+        or short
+        in FINISHED_API_STATUSES
+    )
+
+    is_live = (
+        not terminal
+        and status not in {
+            "interrupted", "suspended",
+            "postponed", "cancelled",
+            "abandoned", "awarded", "walkover",
+        }
+        and (
+            status == "live"
+            or short in LIVE_API_STATUSES
+        )
+    )
+    # CANONICAL LIVE GUARD V2
+    is_live = bool(is_live) and (
+        (match.status or "").strip().lower()
+        not in {
+            "finished",
+            "interrupted",
+            "suspended",
+            "postponed",
+            "cancelled",
+            "canc",
+            "abandoned",
+            "awarded",
+            "walkover",
+            "scheduled",
+        }
+        and short not in FINISHED_API_STATUSES
+    )
+
+    fetched = [
+        raw.fetched_at
+        for raw in (
+            fixture_raw,
+            event_raw,
+        )
+        if raw is not None
+    ]
+
+    return {
+        "match_id": match.id,
+        "status": status,
+        "status_short": short,
+        "elapsed": elapsed,
+        "is_live": is_live,
+        "terminal": terminal,
+        "status_text": _status_text(
+            match,
+            short,
+            long_status,
+            elapsed,
+        ),
+        "home_score": (
+            match.home_score
+        ),
+        "away_score": (
+            match.away_score
+        ),
+        "events": [
+            {
+                key: value
+                for key, value
+                in event.items()
+                if key != "_sort"
+            }
+            for event in events
+        ],
+        "event_count": len(events),
+        "last_updated": (
+            max(fetched).isoformat()
+            if fetched
+            else None
+        ),
+    }

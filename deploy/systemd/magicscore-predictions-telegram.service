@@ -1,0 +1,13 @@
+[Unit]
+Description=Magicscore predictions Telegram notifier
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=/data/projects/football_predictor/.env
+ExecStart=/data/projects/football_predictor/.venv/bin/python manage.py notify_magicscore_telegram
+UMask=0077
+NoNewPrivileges=true

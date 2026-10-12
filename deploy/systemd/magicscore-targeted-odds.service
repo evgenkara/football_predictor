@@ -1,0 +1,16 @@
+[Unit]
+Description=Magicscore quota-aware targeted odds capture
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=/data/projects/football_predictor/.env
+Environment=MAGICSCORE_ODDS_TARGET_MODE=execute
+Environment=MAGICSCORE_ODDS_TARGET_MAX_REQUESTS=20
+ExecStart=/data/projects/football_predictor/scripts/api_football_odds_targeted.sh
+Nice=5
+UMask=0077
+NoNewPrivileges=true

@@ -1,0 +1,37 @@
+{
+  "arena_version": "v1",
+  "coverage": 1.0,
+  "evaluation_target_count": 166995,
+  "feature_pack": "FP3_CONTEXT",
+  "metrics": {
+    "accuracy": 0.5199616754992664,
+    "calibration_gap": -0.0014629108639776511,
+    "draw": {
+      "average_precision": 0.29195115154592255,
+      "mean_p_draw_actual_draw": 0.24619096524221573,
+      "mean_p_draw_non_draw": 0.2267997558265798,
+      "prevalence": 0.23319859876044194,
+      "roc_auc": 0.5937096031539822
+    },
+    "home_away": {
+      "accuracy": 0.6780370474494737,
+      "brier": 0.20459931303081513,
+      "logloss": 0.5940240006589997,
+      "n": 128052,
+      "roc_auc": 0.7311879684477804
+    },
+    "mean_confidence": 0.5214245863632441,
+    "multiclass_brier": 0.5889710493681901,
+    "multiclass_logloss": 0.9879125306995972,
+    "n": 166995,
+    "predicted_counts": {
+      "A": 54888,
+      "D": 385,
+      "H": 111722
+    }
+  },
+  "model_key": "m4_two_stage",
+  "model_name": "M4 Two-Stage Draw/H-A",
+  "stage": "development",
+  "training_target_count": 334488
+}

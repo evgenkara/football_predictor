@@ -1,0 +1,55 @@
+{
+  "anonymous": true,
+  "common_request_params": {
+    "countryCode": "UA",
+    "culture": "en-GB",
+    "deviceType": 1,
+    "eventCount": 0,
+    "integration": "beton",
+    "numFormat": "en-GB",
+    "sportId": 66
+  },
+  "coupon_semantics": {
+    "date": {
+      "couponType": 3,
+      "startDate": "target local midnight as UTC"
+    },
+    "today": {
+      "couponType": 1
+    },
+    "tomorrow": {
+      "couponType": 2
+    }
+  },
+  "cutoff_rule": "captured_at <= kickoff - cutoff; CLOSE requires captured_at < kickoff",
+  "daily_request_ceiling": 7,
+  "endpoint": "https://sb2frontend-altenar2.biahosted.com/api/widget/GetCouponEvents",
+  "master_is_scientific_t24": false,
+  "master_next_day_slot": "tomorrow@23:30",
+  "request_per_invocation": 1,
+  "retries": 0,
+  "schema_version": "odds_beton_primary_v1",
+  "scientific_cutoffs": [
+    "T24",
+    "T12",
+    "T6",
+    "T3",
+    "T1",
+    "CLOSE"
+  ],
+  "slots": {
+    "today": [
+      "08:00",
+      "14:00",
+      "20:00"
+    ],
+    "tomorrow": [
+      "08:00",
+      "12:00",
+      "18:00",
+      "23:30"
+    ]
+  },
+  "timeout_seconds": 12,
+  "timezone": "Europe/Kyiv"
+}

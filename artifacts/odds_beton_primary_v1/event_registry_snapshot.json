@@ -1,0 +1,2042 @@
+{
+  "kind": "event",
+  "policy": {
+    "maximum_conflicts": 0,
+    "minimum_distinct_fixtures": 1,
+    "minimum_distinct_opponents": 0,
+    "minimum_support": 2,
+    "require_competition_compatibility": true
+  },
+  "relations": [
+    {
+      "canonical_id": "1350182",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "15038769",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1350182"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1350187",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "15038863",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1350187"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1350184",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "15038951",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1350184"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1350180",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "15038958",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1350180"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1350175",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "15039015",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1350175"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1350188",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "15039019",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1350188"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1350181",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T18:44:56.646722+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "15039032",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1350181"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1350185",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "15039061",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1350185"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1350186",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "15039069",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1350186"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1350178",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "15039152",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1350178"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1350179",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "15039166",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1350179"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1350177",
+      "competitions": [
+        "850"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "15039174",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1350177"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1585267",
+      "competitions": [
+        "43"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17185354",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1585267"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1610878",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17334509",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1610878"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1629002",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17371204",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1629002"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1629001",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17371206",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1629001"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1632353",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17448026",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1632353"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1528916",
+      "competitions": [
+        "5"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17626456",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1528916"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1545607",
+      "competitions": [
+        "5"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17626457",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1545607"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1640070",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17646935",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1640070"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1528919",
+      "competitions": [
+        "5"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17646976",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1528919"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1528917",
+      "competitions": [
+        "5"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17646977",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1528917"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1639968",
+      "competitions": [
+        "536"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17647527",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1639968"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1639967",
+      "competitions": [
+        "536"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17647528",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1639967"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1528920",
+      "competitions": [
+        "5"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17657677",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1528920"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1528918",
+      "competitions": [
+        "5"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17657679",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1528918"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1549703",
+      "competitions": [
+        "239"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17664152",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1549703"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1528922",
+      "competitions": [
+        "5"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17671773",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1528922"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1520891",
+      "competitions": [
+        "72"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17726905",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1520891"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1640511",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17740125",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1640511"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1619696",
+      "competitions": [
+        "964"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17749393",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1619696"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1638414",
+      "competitions": [
+        "1191"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17749398",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638414"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638422",
+      "competitions": [
+        "1191"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17749399",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638422"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638420",
+      "competitions": [
+        "1191"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17749401",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638420"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638130",
+      "competitions": [
+        "105"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17759064",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1638130"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1640512",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17771145",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1640512"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1549719",
+      "competitions": [
+        "239"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17774371",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1549719"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1641712",
+      "competitions": [
+        "1247"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17787610",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1641712"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638321",
+      "competitions": [
+        "525"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17788588",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1638321"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1642983",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17788590",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1642983"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1640072",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17788593",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1640072"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1640419",
+      "competitions": [
+        "764"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-30T18:44:56.646722+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17788597",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1640419"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638418",
+      "competitions": [
+        "1191"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:SAFE_RULE:COMPETITION_GATE_ASSISTED;side_rules=('EXACT_NAME', 'ABBREVIATION_WITH_CONTEXT')"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17788602",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638418"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638425",
+      "competitions": [
+        "1191"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:SAFE_RULE:WOMEN_LABEL_EQUIVALENCE;side_rules=('EXACT_NAME', 'WOMEN_LABEL_EQUIVALENCE')"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17788603",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638425"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1640417",
+      "competitions": [
+        "764"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17788604",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1640417"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638257",
+      "competitions": [
+        "930"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17788714",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638257"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1641861",
+      "competitions": [
+        "300"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T18:44:56.646722+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17792194",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1641861"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1641151",
+      "competitions": [
+        "735"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T18:44:56.646722+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17793749",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1641151"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1641152",
+      "competitions": [
+        "735"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17793750",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1641152"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1619693",
+      "competitions": [
+        "964"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:SAFE_RULE:DIACRITIC_ONLY;side_rules=('DIACRITIC_ONLY', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17793920",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1619693"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1619697",
+      "competitions": [
+        "964"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17793921",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1619697"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1595988",
+      "competitions": [
+        "58"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17803147",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1595988"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638337",
+      "competitions": [
+        "525"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17818171",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638337"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638326",
+      "competitions": [
+        "525"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:SAFE_RULE:WOMEN_LABEL_EQUIVALENCE;side_rules=('WOMEN_LABEL_EQUIVALENCE', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17818172",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638326"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638413",
+      "competitions": [
+        "1191"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17818191",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638413"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638423",
+      "competitions": [
+        "1191"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17818192",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638423"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638412",
+      "competitions": [
+        "1191"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17818193",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638412"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1493716",
+      "competitions": [
+        "255"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823212",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1493716"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1493717",
+      "competitions": [
+        "255"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823215",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1493717"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1493720",
+      "competitions": [
+        "255"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823216",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1493720"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1639146",
+      "competitions": [
+        "677"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823219",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1639146"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1493719",
+      "competitions": [
+        "255"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823221",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1493719"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1594853",
+      "competitions": [
+        "887"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823222",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1594853"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1594851",
+      "competitions": [
+        "887"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T11:00:05.251686+00:00",
+      "opponents": [],
+      "provider_id": "17823223",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1594851"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1639147",
+      "competitions": [
+        "677"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823224",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1639147"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1639145",
+      "competitions": [
+        "677"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823226",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1639145"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1639310",
+      "competitions": [
+        "501"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823227",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1639310"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1568189",
+      "competitions": [
+        "783"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES"
+      ],
+      "first_seen": "2026-09-30T18:44:56.646722+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823229",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1568189"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1555170",
+      "competitions": [
+        "382"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823230",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1555170"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1555168",
+      "competitions": [
+        "382"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823233",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1555168"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1636369",
+      "competitions": [
+        "302"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823235",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1636369"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1636371",
+      "competitions": [
+        "302"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823236",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1636371"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1517357",
+      "competitions": [
+        "479"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823237",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1517357"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1493718",
+      "competitions": [
+        "255"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823238",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1493718"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1555164",
+      "competitions": [
+        "382"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17823239",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1555164"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1549650",
+      "competitions": [
+        "240"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17824221",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1549650"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1597363",
+      "competitions": [
+        "60"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17828171",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1597363"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1621629",
+      "competitions": [
+        "496"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17828748",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1621629"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638289",
+      "competitions": [
+        "525"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17831173",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638289"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1637939",
+      "competitions": [
+        "25"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17831299",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1637939"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1637938",
+      "competitions": [
+        "25"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17831300",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1637938"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1612067",
+      "competitions": [
+        "906"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17832092",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1612067"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1638256",
+      "competitions": [
+        "930"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17832746",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1638256"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1493923",
+      "competitions": [
+        "489"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17833462",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1493923"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1642899",
+      "competitions": [
+        "667"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('EXACT_NAME', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17838661",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1642899"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1594850",
+      "competitions": [
+        "887"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_HIGH_SIMILARITY_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17839189",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1594850"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1636200",
+      "competitions": [
+        "1197"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17839914",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1636200"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1545851",
+      "competitions": [
+        "36"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17841246",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1545851"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1636701",
+      "competitions": [
+        "243"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:DIACRITIC_ONLY;side_rules=('DIACRITIC_ONLY', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T18:44:56.646722+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17842248",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1636701"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1612059",
+      "competitions": [
+        "906"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:DIACRITIC_ONLY;side_rules=('DIACRITIC_ONLY', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-30T18:44:56.646722+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17842278",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1612059"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1549614",
+      "competitions": [
+        "240"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17843886",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1549614"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1574751",
+      "competitions": [
+        "63"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17844278",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1574751"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1642330",
+      "competitions": [
+        "276"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17845425",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1642330"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    },
+    {
+      "canonical_id": "1642011",
+      "competitions": [
+        "803"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17849422",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1642011"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1640510",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17853584",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1640510"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1634899",
+      "competitions": [
+        "759"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'EXACT_NAME')"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17862868",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1634899"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1642259",
+      "competitions": [
+        "1015"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-29T11:00:05.961584+00:00",
+      "last_seen": "2026-09-29T11:00:05.961584+00:00",
+      "opponents": [],
+      "provider_id": "17866361",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1642259"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1642012",
+      "competitions": [
+        "1203"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:SAFE_RULE:CLUB_DESIGNATOR_VARIANT;side_rules=('CLUB_DESIGNATOR_VARIANT', 'CLUB_DESIGNATOR_VARIANT')"
+      ],
+      "first_seen": "2026-09-30T18:44:56.646722+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17879895",
+      "state": "PROPOSED",
+      "support_count": 1,
+      "supporting_fixture_ids": [
+        "1642012"
+      ],
+      "verification_reason": "INSUFFICIENT_LONGITUDINAL_SUPPORT"
+    },
+    {
+      "canonical_id": "1642985",
+      "competitions": [
+        "10"
+      ],
+      "conflict_count": 0,
+      "evidence_summary": [
+        "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e:BASELINE:UNIQUE_EXACT_NAMES",
+        "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d:BASELINE:UNIQUE_EXACT_NAMES"
+      ],
+      "first_seen": "2026-09-30T11:00:05.251686+00:00",
+      "last_seen": "2026-09-30T18:44:56.646722+00:00",
+      "opponents": [],
+      "provider_id": "17883260",
+      "state": "VERIFIED",
+      "support_count": 2,
+      "supporting_fixture_ids": [
+        "1642985"
+      ],
+      "verification_reason": "STRICT_LONGITUDINAL_POLICY:REPEATED_FIXTURES_DIFFERENT_OPPONENTS_ZERO_CONFLICTS"
+    }
+  ],
+  "schema_version": "beton_identity_registry_v1"
+}

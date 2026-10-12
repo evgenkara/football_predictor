@@ -1,0 +1,3570 @@
+{
+  "artifacts": {
+    "cohort.jsonl.gz": {
+      "bytes": 113415532,
+      "path": "research/output/hist1/full_20260913_final/cohort.jsonl.gz",
+      "sha256": "1b01d30a83bd58a6256a2eb4d9c1e6da7bfbacca65066ea754500b86ed481424"
+    },
+    "inventory.json": {
+      "bytes": 1580263,
+      "path": "research/output/hist1/full_20260913_final/inventory.json",
+      "sha256": "6bdf3a3efc479ea574f384cf08b4db04050739992010ee29946989bf96395dc7"
+    },
+    "manifest.json": {
+      "bytes": 150098,
+      "path": "research/output/hist1/full_20260913_final/manifest.json",
+      "sha256": "19e09fc2692653856152baef141c094d6d8780eafcd921c3576e7049712b4013"
+    },
+    "market_inventory_by_file.json": {
+      "bytes": 1425921,
+      "path": "research/output/hist1/full_20260913_final/market_inventory_by_file.json",
+      "sha256": "6457811b41da274d1963463059d1eb42bb064e9f1dada4f2dac95c4c6c02a51d"
+    },
+    "matching_audit.jsonl.gz": {
+      "bytes": 22301622,
+      "path": "research/output/hist1/full_20260913_final/matching_audit.jsonl.gz",
+      "sha256": "4dde65a7023267a7c222dd6503f5f5d4b2d738f82dbef8cd15adcbbbc2767800"
+    },
+    "matching_by_team.json": {
+      "bytes": 355970,
+      "path": "research/output/hist1/full_20260913_final/matching_by_team.json",
+      "sha256": "cd1ae7386a654737d53663b94a1bfa64641b5aa13cb3454037b80ef1561fe804"
+    },
+    "review.json": {
+      "bytes": 23766,
+      "path": "research/output/hist1/full_20260913_final/review.json",
+      "sha256": "18bc2611e65ed08eb51ba7da1f09d49bf6e41c69c01db8d2a5411bdc9be6ba99"
+    },
+    "review_samples.json": {
+      "bytes": 512219,
+      "path": "research/output/hist1/full_20260913_final/review_samples.json",
+      "sha256": "cacbf9eb797dec2da25fbbdb37d64b2ea33efcf532995f1e3ce71f5f388bea1b"
+    },
+    "season_mapping_audit.json": {
+      "bytes": 19520,
+      "path": "research/output/hist1/full_20260913_final/season_mapping_audit.json",
+      "sha256": "d3d1c17020f0eea6d0edbcae1424466d3d80892956dab6cb7340a5c82755d583"
+    },
+    "supplemental_checks.json": {
+      "bytes": 771,
+      "path": "research/output/hist1/full_20260913_final/supplemental_checks.json",
+      "sha256": "305ee6853dba68c5e79d61cf5e2eabd38a42d01209e3f28d4ebf57f117789d9e"
+    }
+  },
+  "bookmaker_coverage": {
+    "1XBet|BOOKMAKER": {
+      "matches": 4092,
+      "observations": 8088
+    },
+    "Bet&Win|BOOKMAKER": {
+      "matches": 58101,
+      "observations": 85552
+    },
+    "Bet365|BOOKMAKER": {
+      "matches": 61538,
+      "observations": 208241
+    },
+    "BetMGM|BOOKMAKER": {
+      "matches": 4045,
+      "observations": 7999
+    },
+    "Betbrain average|MARKET_AGGREGATE": {
+      "matches": 30519,
+      "observations": 91410
+    },
+    "Betbrain maximum|MARKET_AGGREGATE": {
+      "matches": 30374,
+      "observations": 79775
+    },
+    "Betfair Exchange|EXCHANGE": {
+      "matches": 11760,
+      "observations": 19802
+    },
+    "Betfair|BOOKMAKER": {
+      "matches": 4092,
+      "observations": 8179
+    },
+    "Betfred|BOOKMAKER": {
+      "matches": 4556,
+      "observations": 9034
+    },
+    "Betvictor|BOOKMAKER": {
+      "matches": 4551,
+      "observations": 8913
+    },
+    "Blue Square|BOOKMAKER": {
+      "matches": 7221,
+      "observations": 7221
+    },
+    "Coral|BOOKMAKER": {
+      "matches": 3201,
+      "observations": 5728
+    },
+    "Gamebookers|BOOKMAKER": {
+      "matches": 7226,
+      "observations": 7226
+    },
+    "Interwetten|BOOKMAKER": {
+      "matches": 49048,
+      "observations": 67648
+    },
+    "Ladbrokes|BOOKMAKER": {
+      "matches": 29537,
+      "observations": 32261
+    },
+    "Market average|MARKET_AGGREGATE": {
+      "matches": 50328,
+      "observations": 197255
+    },
+    "Market maximum|MARKET_AGGREGATE": {
+      "matches": 42547,
+      "observations": 159130
+    },
+    "Paddy Power|BOOKMAKER": {
+      "matches": 438,
+      "observations": 876
+    },
+    "Pinnacle|BOOKMAKER": {
+      "matches": 70569,
+      "observations": 220711
+    },
+    "Sportingbet|BOOKMAKER": {
+      "matches": 3817,
+      "observations": 3817
+    },
+    "Stan James|BOOKMAKER": {
+      "matches": 11250,
+      "observations": 11250
+    },
+    "VC Bet|BOOKMAKER": {
+      "matches": 51229,
+      "observations": 71863
+    },
+    "William Hill|BOOKMAKER": {
+      "matches": 53642,
+      "observations": 76693
+    }
+  },
+  "bookmaker_identity_note": "18 source bookmaker labels; VC Bet and Betvictor are retained historical labels of the same renamed brand, not independent books; exchange and four aggregates separate.",
+  "candidate_pairs": 885426,
+  "clean_1x2_bookmaker_matches": 80705,
+  "clean_market_coverage": {
+    "1X2|CLOSING|BOOKMAKER": {
+      "matches": 76684,
+      "observations": 219094
+    },
+    "1X2|CLOSING|EXCHANGE": {
+      "matches": 11744,
+      "observations": 11744
+    },
+    "1X2|CLOSING|MARKET_AGGREGATE": {
+      "matches": 50324,
+      "observations": 83175
+    },
+    "1X2|EARLY_COLLECTED|BOOKMAKER": {
+      "matches": 29400,
+      "observations": 171332
+    },
+    "1X2|EARLY_COLLECTED|EXCHANGE": {
+      "matches": 8058,
+      "observations": 8058
+    },
+    "1X2|EARLY_COLLECTED|MARKET_AGGREGATE": {
+      "matches": 29399,
+      "observations": 55170
+    },
+    "1X2|PRE_CLOSING|BOOKMAKER": {
+      "matches": 30527,
+      "observations": 234367
+    },
+    "1X2|PRE_CLOSING|MARKET_AGGREGATE": {
+      "matches": 30519,
+      "observations": 53328
+    },
+    "ASIAN_HANDICAP|CLOSING|BOOKMAKER": {
+      "matches": 29397,
+      "observations": 54214
+    },
+    "ASIAN_HANDICAP|CLOSING|MARKET_AGGREGATE": {
+      "matches": 29413,
+      "observations": 50781
+    },
+    "ASIAN_HANDICAP|EARLY_COLLECTED|BOOKMAKER": {
+      "matches": 29328,
+      "observations": 54000
+    },
+    "ASIAN_HANDICAP|EARLY_COLLECTED|MARKET_AGGREGATE": {
+      "matches": 29313,
+      "observations": 57005
+    },
+    "ASIAN_HANDICAP|PRE_CLOSING|MARKET_AGGREGATE": {
+      "matches": 30396,
+      "observations": 58637
+    },
+    "OU25|CLOSING|BOOKMAKER": {
+      "matches": 29405,
+      "observations": 54215
+    },
+    "OU25|CLOSING|MARKET_AGGREGATE": {
+      "matches": 29415,
+      "observations": 52455
+    },
+    "OU25|EARLY_COLLECTED|BOOKMAKER": {
+      "matches": 29384,
+      "observations": 54078
+    },
+    "OU25|EARLY_COLLECTED|MARKET_AGGREGATE": {
+      "matches": 29400,
+      "observations": 57799
+    },
+    "OU25|PRE_CLOSING|MARKET_AGGREGATE": {
+      "matches": 30500,
+      "observations": 59220
+    }
+  },
+  "clean_temporal_coverage": {
+    "CLOSING": {
+      "matches": 76837,
+      "observations": 525678
+    },
+    "EARLY_COLLECTED": {
+      "matches": 29400,
+      "observations": 457442
+    },
+    "PRE_CLOSING": {
+      "matches": 30528,
+      "observations": 405552
+    }
+  },
+  "cohort_type": "HISTORICAL_EXTERNAL_MARKET",
+  "complete_matched_market_matches": {
+    "1X2": 80866,
+    "ASIAN_HANDICAP": 59823,
+    "OU25": 59923
+  },
+  "countries": [
+    "Argentina",
+    "Austria",
+    "Belgium",
+    "Brazil",
+    "China",
+    "Denmark",
+    "England",
+    "Finland",
+    "France",
+    "Germany",
+    "Greece",
+    "Ireland",
+    "Italy",
+    "Japan",
+    "Mexico",
+    "Netherlands",
+    "Norway",
+    "Poland",
+    "Portugal",
+    "Romania",
+    "Russia",
+    "Scotland",
+    "Spain",
+    "Sweden",
+    "Switzerland",
+    "Turkey",
+    "USA"
+  ],
+  "distinct_accepted_matches": 80905,
+  "divisions": [
+    "ARG",
+    "AUT",
+    "B1",
+    "BRA",
+    "CHN",
+    "D1",
+    "D2",
+    "DNK",
+    "E0",
+    "E1",
+    "E2",
+    "E3",
+    "EC",
+    "F1",
+    "F2",
+    "FIN",
+    "G1",
+    "I1",
+    "I2",
+    "IRL",
+    "JPN",
+    "MEX",
+    "N1",
+    "NOR",
+    "P1",
+    "POL",
+    "ROU",
+    "RUS",
+    "SC0",
+    "SC1",
+    "SC2",
+    "SC3",
+    "SP1",
+    "SP2",
+    "SWE",
+    "SWZ",
+    "T1",
+    "USA"
+  ],
+  "european_seasons": [
+    "0001",
+    "0102",
+    "0203",
+    "0304",
+    "0405",
+    "0506",
+    "0607",
+    "0708",
+    "0809",
+    "0910",
+    "1011",
+    "1112",
+    "1213",
+    "1314",
+    "1415",
+    "1516",
+    "1617",
+    "1718",
+    "1819",
+    "1920",
+    "2021",
+    "2122",
+    "2223",
+    "2324",
+    "2425",
+    "2526",
+    "2627",
+    "9394",
+    "9495",
+    "9596",
+    "9697",
+    "9798",
+    "9899",
+    "9900"
+  ],
+  "evidence_date": "2026-09-13",
+  "git_commit": "8b85c7020148ed2751db8e3f3eb30c106c6a9d0d",
+  "header_schemas": 110,
+  "identity_source": {
+    "path": "research/output/hist1/identities.jsonl",
+    "retrieved_at": "2026-09-12T19:38:20.996542+00:00",
+    "rows": 166646,
+    "sha256": "4b917b68a8aab14745dcdb797804109c651d81bfdc9e0f0e6771f216c23953cc"
+  },
+  "implementation_sha256": "a97613093cbaf1d2f6b0a17895718f581e6627a7c1ba3b08c91afecaa8d8d4a9",
+  "importer_state": "PENDING_MANUAL_SAMPLE_REVIEW",
+  "invariants": {
+    "no_database_writes": true,
+    "no_fabricated_capture_timestamps": true,
+    "no_models": true,
+    "no_prospective_writes": true,
+    "no_splits": true
+  },
+  "manual_review": {
+    "accepted_divisions_reviewed": 38,
+    "class_samples": {
+      "MATCH_AMBIGUOUS": 0,
+      "MATCH_CONFLICT": 20,
+      "MATCH_EXACT": 20,
+      "MATCH_NOT_FOUND": 20,
+      "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+      "MATCH_VERIFIED_ALIAS": 20
+    },
+    "cohort_sha256": "1b01d30a83bd58a6256a2eb4d9c1e6da7bfbacca65066ea754500b86ed481424",
+    "decision": "READY_FOR_HISTORICAL_RESEARCH_COHORT",
+    "findings": [
+      "No incorrect accepted identity found in reviewed samples; this is not a statistical false-positive-rate guarantee.",
+      "Exact includes agreement with stored raw API-Football team name when canonical display name differs.",
+      "Only four previously verified England aliases accepted; fuzzy and adjacent-date suggestions remain unresolved.",
+      "Pilot Blackburn-Manchester United 2011-05-14 raw fulltime versus canonical score conflict remains rejected.",
+      "Bordeaux-Rodez cancelled result, Getafe-Valencia raw kickoff mismatch, J1 season disagreement, cup/tier mismatches, and structural source conflicts remain rejected.",
+      "All 80,905 accepted rows independently checked for unique internal IDs, agreeing canonical dates/results, cohort type, and null historical capture timestamps."
+    ],
+    "identity_sha256": "4b917b68a8aab14745dcdb797804109c651d81bfdc9e0f0e6771f216c23953cc",
+    "implementation_sha256": "a97613093cbaf1d2f6b0a17895718f581e6627a7c1ba3b08c91afecaa8d8d4a9",
+    "importer_manifest": {
+      "bytes": 150098,
+      "path": "research/output/hist1/full_20260913_final/manifest.json",
+      "sha256": "19e09fc2692653856152baef141c094d6d8780eafcd921c3576e7049712b4013"
+    },
+    "limitations": [
+      "Sparse or unmatched teams/leagues/eras are not representative; later research needs explicit support and selection-bias assessment.",
+      "New source bytes, identity export, mapping, alias, or policy changes require a new build and review.",
+      "No ambiguous or high-confidence auto-accepted class exists in this freeze; ambiguity rejection is exercised by synthetic tests."
+    ],
+    "rejection_reasons_reviewed": [
+      "NON_FT_OUTCOME",
+      "RAW_KICKOFF_CONFLICT",
+      "RESULT_CONFLICT",
+      "SEASON_CONFLICT",
+      "SOURCE_COMPETITION_CONFLICT",
+      "SOURCE_QUALITY_CONFLICT"
+    ],
+    "reviewed_at": "2026-09-13T01:55:57.156569+00:00",
+    "reviewer": "Codex repository audit; no independent second reviewer",
+    "samples": [
+      {
+        "groups": [
+          "reason:SOURCE_QUALITY_CONFLICT",
+          "flag:MISSING_TEAM_NAME",
+          "flag:UNSUPPORTED_IDENTITY_SCHEMA",
+          "flag:CONFLICTING_SOURCE_IDENTITY_ROWS"
+        ],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0001/G1.csv:2"
+      },
+      {
+        "groups": [
+          "flag:ROW_WIDTH_MISMATCH"
+        ],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0001/I2.csv:353"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/0102/E0.csv:142"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/0102/E2.csv:44"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0102/G1.csv:146"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0203/B1.csv:117"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0304/B1.csv:215"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0304/E3.csv:155"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0304/F1.csv:218"
+      },
+      {
+        "groups": [
+          "flag:DUPLICATE_COLUMNS"
+        ],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0405/D2.csv:2"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0405/E2.csv:534"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0405/E3.csv:203"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/0405/F1.csv:221"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/0405/SP2.csv:369"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/0506/D2.csv:139"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/0708/E1.csv:190"
+      },
+      {
+        "groups": [
+          "division:E0"
+        ],
+        "internal_match_id": 1492107,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1011/E0.csv:300"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1491704,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1011/E0.csv:333"
+      },
+      {
+        "groups": [
+          "reason:RESULT_CONFLICT"
+        ],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/1011/E0.csv:362"
+      },
+      {
+        "groups": [
+          "division:F1"
+        ],
+        "internal_match_id": 1492111,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1011/F1.csv:282"
+      },
+      {
+        "groups": [
+          "division:F2"
+        ],
+        "internal_match_id": 1492139,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1011/F2.csv:282"
+      },
+      {
+        "groups": [
+          "division:I1"
+        ],
+        "internal_match_id": 1492105,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1011/I1.csv:302"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/1011/N1.csv:156"
+      },
+      {
+        "groups": [
+          "division:N1"
+        ],
+        "internal_match_id": 1492127,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1011/N1.csv:254"
+      },
+      {
+        "groups": [
+          "division:P1"
+        ],
+        "internal_match_id": 1492117,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1011/P1.csv:195"
+      },
+      {
+        "groups": [
+          "division:SC0"
+        ],
+        "internal_match_id": 1492092,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1011/SC0.csv:177"
+      },
+      {
+        "groups": [
+          "division:SC1"
+        ],
+        "internal_match_id": 1492145,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1011/SC1.csv:145"
+      },
+      {
+        "groups": [
+          "division:SP1"
+        ],
+        "internal_match_id": 1492125,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1011/SP1.csv:292"
+      },
+      {
+        "groups": [
+          "division:B1"
+        ],
+        "internal_match_id": 1490320,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1112/B1.csv:5"
+      },
+      {
+        "groups": [
+          "division:D1"
+        ],
+        "internal_match_id": 1479342,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1112/D1.csv:128"
+      },
+      {
+        "groups": [
+          "division:D2"
+        ],
+        "internal_match_id": 1487047,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1112/D2.csv:66"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1476750,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1112/E0.csv:211"
+      },
+      {
+        "groups": [
+          "division:E1"
+        ],
+        "internal_match_id": 1489961,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1112/E1.csv:3"
+      },
+      {
+        "groups": [
+          "division:E2"
+        ],
+        "internal_match_id": 1489971,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1112/E2.csv:3"
+      },
+      {
+        "groups": [
+          "division:E3"
+        ],
+        "internal_match_id": 1489977,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1112/E3.csv:4"
+      },
+      {
+        "groups": [
+          "division:EC"
+        ],
+        "internal_match_id": 1489567,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1112/EC.csv:3"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1468644,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1112/EC.csv:511"
+      },
+      {
+        "groups": [
+          "division:G1"
+        ],
+        "internal_match_id": 1488574,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1112/G1.csv:3"
+      },
+      {
+        "groups": [
+          "division:T1"
+        ],
+        "internal_match_id": 1487614,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1112/T1.csv:3"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1428839,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1213/E0.csv:365"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1453404,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1213/E1.csv:79"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/1213/EC.csv:164"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/1314/D2.csv:239"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1395859,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1314/E0.csv:345"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1404142,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1314/EC.csv:359"
+      },
+      {
+        "groups": [
+          "flag:DIVISION_CONFLICT",
+          "flag:MISSING_OR_INVALID_DATE",
+          "flag:MISSING_OR_INVALID_RESULT"
+        ],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/1314/T1.csv:308"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1365952,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1415/E0.csv:263"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1376493,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1415/E0.csv:89"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/1415/I2.csv:81"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1336904,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1516/E0.csv:105"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1336330,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1516/E1.csv:179"
+      },
+      {
+        "groups": [
+          "division:SC2"
+        ],
+        "internal_match_id": 1349172,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1516/SC2.csv:4"
+      },
+      {
+        "groups": [
+          "division:SC3"
+        ],
+        "internal_match_id": 1348056,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1516/SC3.csv:11"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1302026,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1617/E2.csv:26"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1273782,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1617/E3.csv:319"
+      },
+      {
+        "groups": [
+          "division:I2"
+        ],
+        "internal_match_id": 1300309,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1617/I2.csv:2"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/1617/SC3.csv:28"
+      },
+      {
+        "groups": [
+          "division:SP2"
+        ],
+        "internal_match_id": 1301793,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1617/SP2.csv:2"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1208080,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1718/E0.csv:253"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1232666,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1718/E0.csv:51"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1231254,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1718/E0.csv:57"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/1718/T1.csv:76"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1172384,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1819/E0.csv:18"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1156611,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1819/E0.csv:86"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1147698,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/1819/E1.csv:214"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/1819/G1.csv:201"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1114074,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/1819/SC0.csv:215"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 918277,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/2021/E0.csv:246"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 971107,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2021/E1.csv:37"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 888840,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2021/E1.csv:502"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 959107,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/2021/E1.csv:74"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 963350,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2021/EC.csv:35"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 840957,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/2122/E0.csv:11"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 828260,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/2122/E0.csv:36"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 766664,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2122/E2.csv:350"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 633181,
+        "method": "MATCH_VERIFIED_ALIAS",
+        "source_match_id": "mmz4281/2223/E0.csv:134"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 638514,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2223/E1.csv:213"
+      },
+      {
+        "groups": [
+          "reason:NON_FT_OUTCOME"
+        ],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/2223/F2.csv:373"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 512424,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2324/E0.csv:21"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 430519,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2324/E0.csv:251"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 494437,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2324/E0.csv:57"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 453211,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2324/EC.csv:269"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 3175,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2425/E0.csv:314"
+      },
+      {
+        "groups": [
+          "reason:RAW_KICKOFF_CONFLICT"
+        ],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/2425/SP1.csv:108"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 84918,
+        "method": "MATCH_EXACT",
+        "source_match_id": "mmz4281/2526/SC0.csv:168"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9495/SP1.csv:169"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9495/T1.csv:291"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9495/T1.csv:66"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9697/B1.csv:127"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9697/B1.csv:209"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/9697/E3.csv:339"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9697/SP1.csv:276"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9798/F2.csv:358"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9798/G1.csv:162"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/9899/E1.csv:323"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9899/E1.csv:56"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/9899/SC2.csv:52"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9899/SP2.csv:395"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "mmz4281/9900/D2.csv:291"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "mmz4281/9900/G1.csv:44"
+      },
+      {
+        "groups": [
+          "reason:SOURCE_COMPETITION_CONFLICT"
+        ],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "new/ARG.csv:3094"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "new/ARG.csv:3787"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 643970,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/ARG.csv:4302"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 597634,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/ARG.csv:4356"
+      },
+      {
+        "groups": [
+          "flag:SEASON_DATE_CONFLICT"
+        ],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "new/ARG.csv:765"
+      },
+      {
+        "groups": [
+          "division:ARG"
+        ],
+        "internal_match_id": 1367491,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/ARG.csv:956"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "new/AUT.csv:2667"
+      },
+      {
+        "groups": [
+          "division:AUT"
+        ],
+        "internal_match_id": 1460237,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/AUT.csv:6"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "new/BRA.csv:1865"
+      },
+      {
+        "groups": [
+          "division:BRA"
+        ],
+        "internal_match_id": 1463764,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/BRA.csv:2"
+      },
+      {
+        "groups": [
+          "division:CHN"
+        ],
+        "internal_match_id": 1323882,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/CHN.csv:484"
+      },
+      {
+        "groups": [
+          "division:DNK"
+        ],
+        "internal_match_id": 1460876,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/DNK.csv:2"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 1350800,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/DNK.csv:598"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "new/FIN.csv:1318"
+      },
+      {
+        "groups": [
+          "division:FIN"
+        ],
+        "internal_match_id": 1467990,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/FIN.csv:3"
+      },
+      {
+        "groups": [
+          "division:IRL"
+        ],
+        "internal_match_id": 1135380,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/IRL.csv:1376"
+      },
+      {
+        "groups": [
+          "division:JPN"
+        ],
+        "internal_match_id": 1472526,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/JPN.csv:2"
+      },
+      {
+        "groups": [
+          "reason:SEASON_CONFLICT"
+        ],
+        "internal_match_id": null,
+        "method": "MATCH_CONFLICT",
+        "source_match_id": "new/JPN.csv:4527"
+      },
+      {
+        "groups": [
+          "division:MEX"
+        ],
+        "internal_match_id": 1306570,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/MEX.csv:1338"
+      },
+      {
+        "groups": [],
+        "internal_match_id": 665888,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/MEX.csv:3429"
+      },
+      {
+        "groups": [
+          "division:NOR"
+        ],
+        "internal_match_id": 1323213,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/NOR.csv:970"
+      },
+      {
+        "groups": [
+          "division:POL"
+        ],
+        "internal_match_id": 1178227,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/POL.csv:1723"
+      },
+      {
+        "groups": [
+          "division:ROU"
+        ],
+        "internal_match_id": 1306066,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/ROU.csv:1193"
+      },
+      {
+        "groups": [],
+        "internal_match_id": null,
+        "method": "MATCH_NOT_FOUND",
+        "source_match_id": "new/ROU.csv:917"
+      },
+      {
+        "groups": [
+          "division:RUS"
+        ],
+        "internal_match_id": 1305114,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/RUS.csv:978"
+      },
+      {
+        "groups": [
+          "division:SWE"
+        ],
+        "internal_match_id": 1313723,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/SWE.csv:1028"
+      },
+      {
+        "groups": [
+          "division:SWZ"
+        ],
+        "internal_match_id": 1305600,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/SWZ.csv:724"
+      },
+      {
+        "groups": [
+          "division:USA"
+        ],
+        "internal_match_id": 1472804,
+        "method": "MATCH_EXACT",
+        "source_match_id": "new/USA.csv:2"
+      }
+    ],
+    "scope": "Internal descriptive historical research only; no modeling or prospective gate approval",
+    "selection": "20 smallest SHA-256(source_match_id) in each populated match class, plus first accepted per division and first example of each rejection reason/source flag; deduplicated",
+    "source_inventory_sha256": "90cf7987d9fb187dc64df8a2a2922db7475b2c5b0cb4540b3456a1c000f8f6cb",
+    "unique_rows_reviewed": 128
+  },
+  "market_quality_all_source": {
+    "EXTREME_OVERROUND": 637,
+    "INCOMPLETE_MARKET": 53,
+    "MALFORMED_ODDS": 65,
+    "MISSING_OR_INVALID_HANDICAP": 197,
+    "PINNACLE_WARNING_DATE_UNKNOWN": 1,
+    "SOURCE_QUALITY_WARNING_PINNACLE_STALE_PERIOD": 19359,
+    "UNDERROUND": 111066
+  },
+  "market_quality_matched": {
+    "EXTREME_OVERROUND": 287,
+    "INCOMPLETE_MARKET": 7,
+    "MALFORMED_ODDS": 14,
+    "MISSING_OR_INVALID_HANDICAP": 58,
+    "SOURCE_QUALITY_WARNING_PINNACLE_STALE_PERIOD": 10344,
+    "UNDERROUND": 50032
+  },
+  "matched_date_range": [
+    "2011-03-29",
+    "2026-09-10"
+  ],
+  "matched_divisions": [
+    "ARG",
+    "AUT",
+    "B1",
+    "BRA",
+    "CHN",
+    "D1",
+    "D2",
+    "DNK",
+    "E0",
+    "E1",
+    "E2",
+    "E3",
+    "EC",
+    "F1",
+    "F2",
+    "FIN",
+    "G1",
+    "I1",
+    "I2",
+    "IRL",
+    "JPN",
+    "MEX",
+    "N1",
+    "NOR",
+    "P1",
+    "POL",
+    "ROU",
+    "RUS",
+    "SC0",
+    "SC1",
+    "SC2",
+    "SC3",
+    "SP1",
+    "SP2",
+    "SWE",
+    "SWZ",
+    "T1",
+    "USA"
+  ],
+  "matched_seasons": [
+    "1011",
+    "1112",
+    "1213",
+    "1314",
+    "1415",
+    "1516",
+    "1617",
+    "1718",
+    "1819",
+    "1920",
+    "2012",
+    "2012/2013",
+    "2013",
+    "2013/2014",
+    "2014",
+    "2014/2015",
+    "2015",
+    "2015/2016",
+    "2016",
+    "2016/2017",
+    "2017",
+    "2017/2018",
+    "2018",
+    "2018/2019",
+    "2019",
+    "2019/2020",
+    "2020",
+    "2020/2021",
+    "2021",
+    "2021/2022",
+    "2022",
+    "2022/2023",
+    "2023",
+    "2023/2024",
+    "2024",
+    "2024/2025",
+    "2025",
+    "2025/2026",
+    "2026",
+    "2026/2027",
+    "2122",
+    "2223",
+    "2324",
+    "2425",
+    "2526",
+    "2627"
+  ],
+  "matching": {
+    "MATCH_AMBIGUOUS": 0,
+    "MATCH_CONFLICT": 33742,
+    "MATCH_EXACT": 78643,
+    "MATCH_NOT_FOUND": 190435,
+    "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+    "MATCH_VERIFIED_ALIAS": 2262,
+    "match_rate": 0.2651909978300916,
+    "matched": 80905,
+    "total": 305082
+  },
+  "matching_by": {
+    "competition": {
+      "ARG:Liga Profesional Argentina": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 930,
+        "MATCH_EXACT": 2667,
+        "MATCH_NOT_FOUND": 2758,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.419669551534225,
+        "matched": 2667,
+        "total": 6355
+      },
+      "AUT:Bundesliga": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 351,
+        "MATCH_NOT_FOUND": 2317,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1315592203898051,
+        "matched": 351,
+        "total": 2668
+      },
+      "B1:Jupiler Pro League": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2039,
+        "MATCH_EXACT": 1139,
+        "MATCH_NOT_FOUND": 5572,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.13017142857142858,
+        "matched": 1139,
+        "total": 8750
+      },
+      "BRA:Serie A": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 2757,
+        "MATCH_NOT_FOUND": 2818,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.49444045911047346,
+        "matched": 2757,
+        "total": 5576
+      },
+      "CHN:Super League": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 333,
+        "MATCH_NOT_FOUND": 2678,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1105210753401925,
+        "matched": 333,
+        "total": 3013
+      },
+      "D1:Bundesliga": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 387,
+        "MATCH_EXACT": 119,
+        "MATCH_NOT_FOUND": 9610,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.011763542902332938,
+        "matched": 119,
+        "total": 10116
+      },
+      "D2:2. Bundesliga": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 821,
+        "MATCH_EXACT": 122,
+        "MATCH_NOT_FOUND": 9265,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.01195141065830721,
+        "matched": 122,
+        "total": 10208
+      },
+      "DNK:Superliga": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 1692,
+        "MATCH_NOT_FOUND": 1298,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.5651302605210421,
+        "matched": 1692,
+        "total": 2994
+      },
+      "E0:Premier League": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 249,
+        "MATCH_EXACT": 4098,
+        "MATCH_NOT_FOUND": 6905,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 1482,
+        "match_rate": 0.4381969530391079,
+        "matched": 5580,
+        "total": 12734
+      },
+      "E1:Championship": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 553,
+        "MATCH_EXACT": 5929,
+        "MATCH_NOT_FOUND": 11023,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 780,
+        "match_rate": 0.3669127700300793,
+        "matched": 6709,
+        "total": 18285
+      },
+      "E2:League One": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 730,
+        "MATCH_EXACT": 5127,
+        "MATCH_NOT_FOUND": 12267,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2828845729419554,
+        "matched": 5127,
+        "total": 18124
+      },
+      "E3:League Two": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 697,
+        "MATCH_EXACT": 4470,
+        "MATCH_NOT_FOUND": 12817,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.24855427046263345,
+        "matched": 4470,
+        "total": 17984
+      },
+      "EC:National League": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 3333,
+        "MATCH_NOT_FOUND": 7972,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.29479922165222006,
+        "matched": 3333,
+        "total": 11306
+      },
+      "F1:Ligue 1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3254,
+        "MATCH_EXACT": 3788,
+        "MATCH_NOT_FOUND": 4832,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.3190163382179552,
+        "matched": 3788,
+        "total": 11874
+      },
+      "F2:Ligue 2": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2686,
+        "MATCH_EXACT": 3621,
+        "MATCH_NOT_FOUND": 5053,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.31875,
+        "matched": 3621,
+        "total": 11360
+      },
+      "FIN:Veikkausliiga": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 5,
+        "MATCH_EXACT": 1272,
+        "MATCH_NOT_FOUND": 1405,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.4742729306487696,
+        "matched": 1272,
+        "total": 2682
+      },
+      "G1:Super League 1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2891,
+        "MATCH_EXACT": 1276,
+        "MATCH_NOT_FOUND": 3993,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.15637254901960784,
+        "matched": 1276,
+        "total": 8160
+      },
+      "I1:Serie A": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2178,
+        "MATCH_EXACT": 4237,
+        "MATCH_NOT_FOUND": 5341,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.36041170466144945,
+        "matched": 4237,
+        "total": 11756
+      },
+      "I2:Serie B": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2390,
+        "MATCH_EXACT": 3753,
+        "MATCH_NOT_FOUND": 6189,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.30433019785922805,
+        "matched": 3753,
+        "total": 12332
+      },
+      "IRL:Premier Division": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 672,
+        "MATCH_NOT_FOUND": 2034,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.24824528998891762,
+        "matched": 672,
+        "total": 2707
+      },
+      "JPN:J1 League": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 21,
+        "MATCH_EXACT": 2531,
+        "MATCH_NOT_FOUND": 2031,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.5522583460615318,
+        "matched": 2531,
+        "total": 4583
+      },
+      "MEX:Liga MX": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 10,
+        "MATCH_EXACT": 1409,
+        "MATCH_NOT_FOUND": 3295,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2988969028425965,
+        "matched": 1409,
+        "total": 4714
+      },
+      "N1:Eredivisie": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2667,
+        "MATCH_EXACT": 2947,
+        "MATCH_NOT_FOUND": 4454,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.29270957489074295,
+        "matched": 2947,
+        "total": 10068
+      },
+      "NOR:Eliteserien": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 1683,
+        "MATCH_NOT_FOUND": 1850,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.4762308998302207,
+        "matched": 1683,
+        "total": 3534
+      },
+      "P1:Primeira Liga": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2569,
+        "MATCH_EXACT": 2355,
+        "MATCH_NOT_FOUND": 4384,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2530081650193382,
+        "matched": 2355,
+        "total": 9308
+      },
+      "POL:Ekstraklasa": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 889,
+        "MATCH_NOT_FOUND": 3250,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2147342995169082,
+        "matched": 889,
+        "total": 4140
+      },
+      "ROU:Liga I": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 506,
+        "MATCH_NOT_FOUND": 3735,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.11919905771495877,
+        "matched": 506,
+        "total": 4245
+      },
+      "RUS:Premier League": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 825,
+        "MATCH_NOT_FOUND": 2589,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.24151053864168617,
+        "matched": 825,
+        "total": 3416
+      },
+      "SC0:Premiership": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 271,
+        "MATCH_EXACT": 2151,
+        "MATCH_NOT_FOUND": 4570,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.30763729977116705,
+        "matched": 2151,
+        "total": 6992
+      },
+      "SC1:Championship": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 431,
+        "MATCH_EXACT": 805,
+        "MATCH_NOT_FOUND": 4461,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.14130243988063892,
+        "matched": 805,
+        "total": 5697
+      },
+      "SC2:League One": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 415,
+        "MATCH_EXACT": 706,
+        "MATCH_NOT_FOUND": 4017,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1374075515764889,
+        "matched": 706,
+        "total": 5138
+      },
+      "SC3:League Two": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 335,
+        "MATCH_EXACT": 650,
+        "MATCH_NOT_FOUND": 4152,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1265329959120109,
+        "matched": 650,
+        "total": 5137
+      },
+      "SP1:LaLiga": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2973,
+        "MATCH_EXACT": 2139,
+        "MATCH_NOT_FOUND": 7633,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.16783052177324442,
+        "matched": 2139,
+        "total": 12745
+      },
+      "SP2:Segunda Divisi\u00f3n": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1947,
+        "MATCH_EXACT": 2632,
+        "MATCH_NOT_FOUND": 9243,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.19042106786282736,
+        "matched": 2632,
+        "total": 13822
+      },
+      "SWE:Allsvenskan": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 87,
+        "MATCH_NOT_FOUND": 3456,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.024555461473327687,
+        "matched": 87,
+        "total": 3543
+      },
+      "SWZ:Super League": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 24,
+        "MATCH_NOT_FOUND": 2688,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.008843036109064112,
+        "matched": 24,
+        "total": 2714
+      },
+      "T1:S\u00fcper Lig": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2234,
+        "MATCH_EXACT": 2324,
+        "MATCH_NOT_FOUND": 5571,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2294402211472011,
+        "matched": 2324,
+        "total": 10129
+      },
+      "USA:Major League Soccer": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 40,
+        "MATCH_EXACT": 3224,
+        "MATCH_NOT_FOUND": 2909,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.5222744208650575,
+        "matched": 3224,
+        "total": 6173
+      }
+    },
+    "country": {
+      "Argentina": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 930,
+        "MATCH_EXACT": 2667,
+        "MATCH_NOT_FOUND": 2758,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.419669551534225,
+        "matched": 2667,
+        "total": 6355
+      },
+      "Austria": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 351,
+        "MATCH_NOT_FOUND": 2317,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1315592203898051,
+        "matched": 351,
+        "total": 2668
+      },
+      "Belgium": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2039,
+        "MATCH_EXACT": 1139,
+        "MATCH_NOT_FOUND": 5572,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.13017142857142858,
+        "matched": 1139,
+        "total": 8750
+      },
+      "Brazil": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 2757,
+        "MATCH_NOT_FOUND": 2818,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.49444045911047346,
+        "matched": 2757,
+        "total": 5576
+      },
+      "China": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 333,
+        "MATCH_NOT_FOUND": 2678,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1105210753401925,
+        "matched": 333,
+        "total": 3013
+      },
+      "Denmark": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 1692,
+        "MATCH_NOT_FOUND": 1298,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.5651302605210421,
+        "matched": 1692,
+        "total": 2994
+      },
+      "England": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2230,
+        "MATCH_EXACT": 22957,
+        "MATCH_NOT_FOUND": 50984,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 2262,
+        "match_rate": 0.32153557813675365,
+        "matched": 25219,
+        "total": 78433
+      },
+      "Finland": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 5,
+        "MATCH_EXACT": 1272,
+        "MATCH_NOT_FOUND": 1405,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.4742729306487696,
+        "matched": 1272,
+        "total": 2682
+      },
+      "France": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 5940,
+        "MATCH_EXACT": 7409,
+        "MATCH_NOT_FOUND": 9885,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.3188861151760351,
+        "matched": 7409,
+        "total": 23234
+      },
+      "Germany": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1208,
+        "MATCH_EXACT": 241,
+        "MATCH_NOT_FOUND": 18875,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.011857901987797678,
+        "matched": 241,
+        "total": 20324
+      },
+      "Greece": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2891,
+        "MATCH_EXACT": 1276,
+        "MATCH_NOT_FOUND": 3993,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.15637254901960784,
+        "matched": 1276,
+        "total": 8160
+      },
+      "Ireland": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 672,
+        "MATCH_NOT_FOUND": 2034,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.24824528998891762,
+        "matched": 672,
+        "total": 2707
+      },
+      "Italy": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4568,
+        "MATCH_EXACT": 7990,
+        "MATCH_NOT_FOUND": 11530,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.3317004317502491,
+        "matched": 7990,
+        "total": 24088
+      },
+      "Japan": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 21,
+        "MATCH_EXACT": 2531,
+        "MATCH_NOT_FOUND": 2031,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.5522583460615318,
+        "matched": 2531,
+        "total": 4583
+      },
+      "Mexico": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 10,
+        "MATCH_EXACT": 1409,
+        "MATCH_NOT_FOUND": 3295,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2988969028425965,
+        "matched": 1409,
+        "total": 4714
+      },
+      "Netherlands": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2667,
+        "MATCH_EXACT": 2947,
+        "MATCH_NOT_FOUND": 4454,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.29270957489074295,
+        "matched": 2947,
+        "total": 10068
+      },
+      "Norway": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 1683,
+        "MATCH_NOT_FOUND": 1850,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.4762308998302207,
+        "matched": 1683,
+        "total": 3534
+      },
+      "Poland": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 889,
+        "MATCH_NOT_FOUND": 3250,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2147342995169082,
+        "matched": 889,
+        "total": 4140
+      },
+      "Portugal": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2569,
+        "MATCH_EXACT": 2355,
+        "MATCH_NOT_FOUND": 4384,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2530081650193382,
+        "matched": 2355,
+        "total": 9308
+      },
+      "Romania": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 506,
+        "MATCH_NOT_FOUND": 3735,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.11919905771495877,
+        "matched": 506,
+        "total": 4245
+      },
+      "Russia": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 825,
+        "MATCH_NOT_FOUND": 2589,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.24151053864168617,
+        "matched": 825,
+        "total": 3416
+      },
+      "Scotland": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1452,
+        "MATCH_EXACT": 4312,
+        "MATCH_NOT_FOUND": 17200,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.18777216512802647,
+        "matched": 4312,
+        "total": 22964
+      },
+      "Spain": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4920,
+        "MATCH_EXACT": 4771,
+        "MATCH_NOT_FOUND": 16876,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1795836940565363,
+        "matched": 4771,
+        "total": 26567
+      },
+      "Sweden": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 87,
+        "MATCH_NOT_FOUND": 3456,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.024555461473327687,
+        "matched": 87,
+        "total": 3543
+      },
+      "Switzerland": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 24,
+        "MATCH_NOT_FOUND": 2688,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.008843036109064112,
+        "matched": 24,
+        "total": 2714
+      },
+      "Turkey": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2234,
+        "MATCH_EXACT": 2324,
+        "MATCH_NOT_FOUND": 5571,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2294402211472011,
+        "matched": 2324,
+        "total": 10129
+      },
+      "USA": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 40,
+        "MATCH_EXACT": 3224,
+        "MATCH_NOT_FOUND": 2909,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.5222744208650575,
+        "matched": 3224,
+        "total": 6173
+      }
+    },
+    "division": {
+      "ARG": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 930,
+        "MATCH_EXACT": 2667,
+        "MATCH_NOT_FOUND": 2758,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.419669551534225,
+        "matched": 2667,
+        "total": 6355
+      },
+      "AUT": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 351,
+        "MATCH_NOT_FOUND": 2317,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1315592203898051,
+        "matched": 351,
+        "total": 2668
+      },
+      "B1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2039,
+        "MATCH_EXACT": 1139,
+        "MATCH_NOT_FOUND": 5572,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.13017142857142858,
+        "matched": 1139,
+        "total": 8750
+      },
+      "BRA": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 2757,
+        "MATCH_NOT_FOUND": 2818,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.49444045911047346,
+        "matched": 2757,
+        "total": 5576
+      },
+      "CHN": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 333,
+        "MATCH_NOT_FOUND": 2678,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1105210753401925,
+        "matched": 333,
+        "total": 3013
+      },
+      "D1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 387,
+        "MATCH_EXACT": 119,
+        "MATCH_NOT_FOUND": 9610,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.011763542902332938,
+        "matched": 119,
+        "total": 10116
+      },
+      "D2": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 821,
+        "MATCH_EXACT": 122,
+        "MATCH_NOT_FOUND": 9265,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.01195141065830721,
+        "matched": 122,
+        "total": 10208
+      },
+      "DNK": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 1692,
+        "MATCH_NOT_FOUND": 1298,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.5651302605210421,
+        "matched": 1692,
+        "total": 2994
+      },
+      "E0": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 249,
+        "MATCH_EXACT": 4098,
+        "MATCH_NOT_FOUND": 6905,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 1482,
+        "match_rate": 0.4381969530391079,
+        "matched": 5580,
+        "total": 12734
+      },
+      "E1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 553,
+        "MATCH_EXACT": 5929,
+        "MATCH_NOT_FOUND": 11023,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 780,
+        "match_rate": 0.3669127700300793,
+        "matched": 6709,
+        "total": 18285
+      },
+      "E2": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 730,
+        "MATCH_EXACT": 5127,
+        "MATCH_NOT_FOUND": 12267,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2828845729419554,
+        "matched": 5127,
+        "total": 18124
+      },
+      "E3": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 697,
+        "MATCH_EXACT": 4470,
+        "MATCH_NOT_FOUND": 12817,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.24855427046263345,
+        "matched": 4470,
+        "total": 17984
+      },
+      "EC": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 3333,
+        "MATCH_NOT_FOUND": 7972,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.29479922165222006,
+        "matched": 3333,
+        "total": 11306
+      },
+      "F1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3254,
+        "MATCH_EXACT": 3788,
+        "MATCH_NOT_FOUND": 4832,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.3190163382179552,
+        "matched": 3788,
+        "total": 11874
+      },
+      "F2": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2686,
+        "MATCH_EXACT": 3621,
+        "MATCH_NOT_FOUND": 5053,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.31875,
+        "matched": 3621,
+        "total": 11360
+      },
+      "FIN": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 5,
+        "MATCH_EXACT": 1272,
+        "MATCH_NOT_FOUND": 1405,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.4742729306487696,
+        "matched": 1272,
+        "total": 2682
+      },
+      "G1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2891,
+        "MATCH_EXACT": 1276,
+        "MATCH_NOT_FOUND": 3993,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.15637254901960784,
+        "matched": 1276,
+        "total": 8160
+      },
+      "I1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2178,
+        "MATCH_EXACT": 4237,
+        "MATCH_NOT_FOUND": 5341,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.36041170466144945,
+        "matched": 4237,
+        "total": 11756
+      },
+      "I2": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2390,
+        "MATCH_EXACT": 3753,
+        "MATCH_NOT_FOUND": 6189,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.30433019785922805,
+        "matched": 3753,
+        "total": 12332
+      },
+      "IRL": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 672,
+        "MATCH_NOT_FOUND": 2034,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.24824528998891762,
+        "matched": 672,
+        "total": 2707
+      },
+      "JPN": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 21,
+        "MATCH_EXACT": 2531,
+        "MATCH_NOT_FOUND": 2031,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.5522583460615318,
+        "matched": 2531,
+        "total": 4583
+      },
+      "MEX": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 10,
+        "MATCH_EXACT": 1409,
+        "MATCH_NOT_FOUND": 3295,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2988969028425965,
+        "matched": 1409,
+        "total": 4714
+      },
+      "N1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2667,
+        "MATCH_EXACT": 2947,
+        "MATCH_NOT_FOUND": 4454,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.29270957489074295,
+        "matched": 2947,
+        "total": 10068
+      },
+      "NOR": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 1683,
+        "MATCH_NOT_FOUND": 1850,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.4762308998302207,
+        "matched": 1683,
+        "total": 3534
+      },
+      "P1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2569,
+        "MATCH_EXACT": 2355,
+        "MATCH_NOT_FOUND": 4384,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2530081650193382,
+        "matched": 2355,
+        "total": 9308
+      },
+      "POL": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 889,
+        "MATCH_NOT_FOUND": 3250,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2147342995169082,
+        "matched": 889,
+        "total": 4140
+      },
+      "ROU": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 506,
+        "MATCH_NOT_FOUND": 3735,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.11919905771495877,
+        "matched": 506,
+        "total": 4245
+      },
+      "RUS": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 825,
+        "MATCH_NOT_FOUND": 2589,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.24151053864168617,
+        "matched": 825,
+        "total": 3416
+      },
+      "SC0": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 271,
+        "MATCH_EXACT": 2151,
+        "MATCH_NOT_FOUND": 4570,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.30763729977116705,
+        "matched": 2151,
+        "total": 6992
+      },
+      "SC1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 431,
+        "MATCH_EXACT": 805,
+        "MATCH_NOT_FOUND": 4461,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.14130243988063892,
+        "matched": 805,
+        "total": 5697
+      },
+      "SC2": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 415,
+        "MATCH_EXACT": 706,
+        "MATCH_NOT_FOUND": 4017,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1374075515764889,
+        "matched": 706,
+        "total": 5138
+      },
+      "SC3": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 335,
+        "MATCH_EXACT": 650,
+        "MATCH_NOT_FOUND": 4152,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.1265329959120109,
+        "matched": 650,
+        "total": 5137
+      },
+      "SP1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2973,
+        "MATCH_EXACT": 2139,
+        "MATCH_NOT_FOUND": 7633,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.16783052177324442,
+        "matched": 2139,
+        "total": 12745
+      },
+      "SP2": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1947,
+        "MATCH_EXACT": 2632,
+        "MATCH_NOT_FOUND": 9243,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.19042106786282736,
+        "matched": 2632,
+        "total": 13822
+      },
+      "SWE": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 87,
+        "MATCH_NOT_FOUND": 3456,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.024555461473327687,
+        "matched": 87,
+        "total": 3543
+      },
+      "SWZ": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 24,
+        "MATCH_NOT_FOUND": 2688,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.008843036109064112,
+        "matched": 24,
+        "total": 2714
+      },
+      "T1": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2234,
+        "MATCH_EXACT": 2324,
+        "MATCH_NOT_FOUND": 5571,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2294402211472011,
+        "matched": 2324,
+        "total": 10129
+      },
+      "USA": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 40,
+        "MATCH_EXACT": 3224,
+        "MATCH_NOT_FOUND": 2909,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.5222744208650575,
+        "matched": 3224,
+        "total": 6173
+      }
+    },
+    "season": {
+      "0001": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 269,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 6825,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7094
+      },
+      "0102": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 403,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 6633,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7036
+      },
+      "0203": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3148,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 3986,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7134
+      },
+      "0304": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4738,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 2602,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7340
+      },
+      "0405": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3986,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 3338,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7324
+      },
+      "0506": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 7786,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7786
+      },
+      "0607": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 16,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 7794,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7810
+      },
+      "0708": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 112,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 7698,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7810
+      },
+      "0809": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 7810,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7810
+      },
+      "0910": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 7634,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7634
+      },
+      "1011": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 380,
+        "MATCH_NOT_FOUND": 7341,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 22,
+        "match_rate": 0.05191115702479339,
+        "matched": 402,
+        "total": 7744
+      },
+      "1112": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 3320,
+        "MATCH_NOT_FOUND": 4274,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 150,
+        "match_rate": 0.4480888429752066,
+        "matched": 3470,
+        "total": 7744
+      },
+      "1213": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 3252,
+        "MATCH_NOT_FOUND": 4343,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 148,
+        "match_rate": 0.4390495867768595,
+        "matched": 3400,
+        "total": 7744
+      },
+      "1314": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 3397,
+        "MATCH_NOT_FOUND": 4269,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 144,
+        "match_rate": 0.4533350403277429,
+        "matched": 3541,
+        "total": 7811
+      },
+      "1415": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 3425,
+        "MATCH_NOT_FOUND": 4303,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 146,
+        "match_rate": 0.45340274250888773,
+        "matched": 3571,
+        "total": 7876
+      },
+      "1516": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 3335,
+        "MATCH_NOT_FOUND": 4325,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 150,
+        "match_rate": 0.44622279129321385,
+        "matched": 3485,
+        "total": 7810
+      },
+      "1617": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 4167,
+        "MATCH_NOT_FOUND": 3498,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 144,
+        "match_rate": 0.5519846350832266,
+        "matched": 4311,
+        "total": 7810
+      },
+      "1718": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 4128,
+        "MATCH_NOT_FOUND": 3536,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 146,
+        "match_rate": 0.547247119078105,
+        "matched": 4274,
+        "total": 7810
+      },
+      "1819": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 3946,
+        "MATCH_NOT_FOUND": 3591,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 152,
+        "match_rate": 0.5328998699609883,
+        "matched": 4098,
+        "total": 7690
+      },
+      "1920": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 3667,
+        "MATCH_NOT_FOUND": 3085,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 152,
+        "match_rate": 0.5531575898030128,
+        "matched": 3819,
+        "total": 6904
+      },
+      "2012": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 687,
+        "MATCH_NOT_FOUND": 1202,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.3636844891476972,
+        "matched": 687,
+        "total": 1889
+      },
+      "2012/2013": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 147,
+        "MATCH_NOT_FOUND": 1917,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.07122093023255814,
+        "matched": 147,
+        "total": 2064
+      },
+      "2013": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 5,
+        "MATCH_EXACT": 669,
+        "MATCH_NOT_FOUND": 1234,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.35062893081761004,
+        "matched": 669,
+        "total": 1908
+      },
+      "2013/2014": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3,
+        "MATCH_EXACT": 166,
+        "MATCH_NOT_FOUND": 1952,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.07826496935407827,
+        "matched": 166,
+        "total": 2121
+      },
+      "2014": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 764,
+        "MATCH_NOT_FOUND": 1573,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.32677502138579984,
+        "matched": 764,
+        "total": 2338
+      },
+      "2014/2015": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 148,
+        "MATCH_NOT_FOUND": 1590,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.08515535097813579,
+        "matched": 148,
+        "total": 1738
+      },
+      "2015": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3,
+        "MATCH_EXACT": 1046,
+        "MATCH_NOT_FOUND": 1591,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.39621212121212124,
+        "matched": 1046,
+        "total": 2640
+      },
+      "2015/2016": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 174,
+        "MATCH_NOT_FOUND": 1529,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.10211267605633803,
+        "matched": 174,
+        "total": 1704
+      },
+      "2016": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 946,
+        "MATCH_NOT_FOUND": 1464,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.39188069594034797,
+        "matched": 946,
+        "total": 2414
+      },
+      "2016/2017": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 790,
+        "MATCH_NOT_FOUND": 1418,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.35762788592123135,
+        "matched": 790,
+        "total": 2209
+      },
+      "2017": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 828,
+        "MATCH_NOT_FOUND": 1370,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.3765347885402456,
+        "matched": 828,
+        "total": 2199
+      },
+      "2017/2018": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 742,
+        "MATCH_NOT_FOUND": 1397,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.3468910705937354,
+        "matched": 742,
+        "total": 2139
+      },
+      "2018": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 913,
+        "MATCH_NOT_FOUND": 1290,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.4140589569160998,
+        "matched": 913,
+        "total": 2205
+      },
+      "2018/2019": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 782,
+        "MATCH_NOT_FOUND": 1314,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.37309160305343514,
+        "matched": 782,
+        "total": 2096
+      },
+      "2019": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3,
+        "MATCH_EXACT": 981,
+        "MATCH_NOT_FOUND": 1206,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.44794520547945205,
+        "matched": 981,
+        "total": 2190
+      },
+      "2019/2020": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3,
+        "MATCH_EXACT": 711,
+        "MATCH_NOT_FOUND": 1255,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.3610970035551041,
+        "matched": 711,
+        "total": 1969
+      },
+      "2020": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 142,
+        "MATCH_EXACT": 846,
+        "MATCH_NOT_FOUND": 1028,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.41964285714285715,
+        "matched": 846,
+        "total": 2016
+      },
+      "2020/2021": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 478,
+        "MATCH_NOT_FOUND": 1233,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.27871720116618076,
+        "matched": 478,
+        "total": 1715
+      },
+      "2021": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 180,
+        "MATCH_EXACT": 5278,
+        "MATCH_NOT_FOUND": 4780,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 156,
+        "match_rate": 0.522801616317106,
+        "matched": 5434,
+        "total": 10394
+      },
+      "2021/2022": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 525,
+        "MATCH_NOT_FOUND": 1254,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2947782144862437,
+        "matched": 525,
+        "total": 1781
+      },
+      "2022": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 205,
+        "MATCH_EXACT": 1160,
+        "MATCH_NOT_FOUND": 1536,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.39986211651154774,
+        "matched": 1160,
+        "total": 2901
+      },
+      "2022/2023": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 527,
+        "MATCH_NOT_FOUND": 1252,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2955692652832305,
+        "matched": 527,
+        "total": 1783
+      },
+      "2023": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 212,
+        "MATCH_EXACT": 1175,
+        "MATCH_NOT_FOUND": 1472,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.41098286114025884,
+        "matched": 1175,
+        "total": 2859
+      },
+      "2023/2024": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 510,
+        "MATCH_NOT_FOUND": 1318,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2788408966648442,
+        "matched": 510,
+        "total": 1829
+      },
+      "2024": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 209,
+        "MATCH_EXACT": 1064,
+        "MATCH_NOT_FOUND": 1664,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.36227442969016005,
+        "matched": 1064,
+        "total": 2937
+      },
+      "2024/2025": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 462,
+        "MATCH_NOT_FOUND": 1350,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2548262548262548,
+        "matched": 462,
+        "total": 1813
+      },
+      "2025": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 8,
+        "MATCH_EXACT": 1249,
+        "MATCH_NOT_FOUND": 1630,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.43262902667128506,
+        "matched": 1249,
+        "total": 2887
+      },
+      "2025/2026": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 445,
+        "MATCH_NOT_FOUND": 1366,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.24517906336088155,
+        "matched": 445,
+        "total": 1815
+      },
+      "2026": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 4,
+        "MATCH_EXACT": 709,
+        "MATCH_NOT_FOUND": 1072,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.3971988795518207,
+        "matched": 709,
+        "total": 1785
+      },
+      "2026/2027": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 21,
+        "MATCH_EXACT": 77,
+        "MATCH_NOT_FOUND": 269,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.2098092643051771,
+        "matched": 77,
+        "total": 367
+      },
+      "2122": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 4179,
+        "MATCH_NOT_FOUND": 3491,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 152,
+        "match_rate": 0.553694707236001,
+        "matched": 4331,
+        "total": 7822
+      },
+      "2223": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1,
+        "MATCH_EXACT": 4071,
+        "MATCH_NOT_FOUND": 3608,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 150,
+        "match_rate": 0.539080459770115,
+        "matched": 4221,
+        "total": 7830
+      },
+      "2324": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 4034,
+        "MATCH_NOT_FOUND": 3619,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 144,
+        "match_rate": 0.5357097063726118,
+        "matched": 4178,
+        "total": 7799
+      },
+      "2425": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2,
+        "MATCH_EXACT": 3946,
+        "MATCH_NOT_FOUND": 3587,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 146,
+        "match_rate": 0.5327431324046348,
+        "matched": 4092,
+        "total": 7681
+      },
+      "2526": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3,
+        "MATCH_EXACT": 3973,
+        "MATCH_NOT_FOUND": 3525,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 146,
+        "match_rate": 0.538642604943115,
+        "matched": 4119,
+        "total": 7647
+      },
+      "2627": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 0,
+        "MATCH_EXACT": 424,
+        "MATCH_NOT_FOUND": 431,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 14,
+        "match_rate": 0.5040276179516686,
+        "matched": 438,
+        "total": 869
+      },
+      "9394": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1484,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 2602,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 4086
+      },
+      "9495": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2005,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 3285,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 5290
+      },
+      "9596": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 2590,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 3096,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 5686
+      },
+      "9697": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3037,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 3491,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 6528
+      },
+      "9798": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3693,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 3501,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7194
+      },
+      "9899": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3611,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 3501,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7112
+      },
+      "9900": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 3611,
+        "MATCH_EXACT": 0,
+        "MATCH_NOT_FOUND": 3501,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 0,
+        "match_rate": 0.0,
+        "matched": 0,
+        "total": 7112
+      }
+    },
+    "temporal_class": {
+      "CLOSING": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 1036,
+        "MATCH_EXACT": 74754,
+        "MATCH_NOT_FOUND": 92214,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 2090,
+        "match_rate": 0.45177372511670016,
+        "matched": 76844,
+        "total": 170094
+      },
+      "EARLY_COLLECTED": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 8,
+        "MATCH_EXACT": 28340,
+        "MATCH_NOT_FOUND": 24732,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 1060,
+        "match_rate": 0.5430365718507573,
+        "matched": 29400,
+        "total": 54140
+      },
+      "PRE_CLOSING": {
+        "MATCH_AMBIGUOUS": 0,
+        "MATCH_CONFLICT": 12293,
+        "MATCH_EXACT": 29326,
+        "MATCH_NOT_FOUND": 101364,
+        "MATCH_UNIQUE_HIGH_CONFIDENCE": 0,
+        "MATCH_VERIFIED_ALIAS": 1202,
+        "match_rate": 0.21172798834830253,
+        "matched": 30528,
+        "total": 144185
+      }
+    }
+  },
+  "matching_conflict_reasons": {
+    "NON_FT_OUTCOME": 75,
+    "RAW_KICKOFF_CONFLICT": 1,
+    "RESULT_CONFLICT": 55,
+    "SEASON_CONFLICT": 21,
+    "SOURCE_COMPETITION_CONFLICT": 922,
+    "SOURCE_QUALITY_CONFLICT": 32709
+  },
+  "next_task": "HIST2: freeze a timing-stratified historical research and feature-availability/leakage protocol, select adequately supported league/season/bookmaker strata, and justify chronological evaluation periods before any controlled experiments.",
+  "not_present": {
+    "BTTS": 0,
+    "literal_opening_quotes": 0,
+    "unknown_timing_observations": 0
+  },
+  "notes_sha256": "6ecd41a98ad2751372817e7e6f1709bfeb433c53dd9aeda330fd926a5471452d",
+  "overround_1x2": {
+    "CLOSING|BOOKMAKER": {
+      "count": 219094,
+      "max": 0.34394496880499115,
+      "mean": 0.05598708956081139,
+      "median": 0.055984555984555984,
+      "min": 0.0003048780487806546
+    },
+    "CLOSING|EXCHANGE": {
+      "count": 11744,
+      "max": 0.4389799635701275,
+      "mean": 0.00877577719563046,
+      "median": 0.007667503316237445,
+      "min": 2.0787983357806183e-05
+    },
+    "CLOSING|MARKET_AGGREGATE": {
+      "count": 83175,
+      "max": 0.47142891907206996,
+      "mean": 0.04560108096950126,
+      "median": 0.0539734815558468,
+      "min": 0.0
+    },
+    "EARLY_COLLECTED|BOOKMAKER": {
+      "count": 171332,
+      "max": 0.24242424242424243,
+      "mean": 0.06421454245719363,
+      "median": 0.061797752808988804,
+      "min": 0.00014568764568756443
+    },
+    "EARLY_COLLECTED|EXCHANGE": {
+      "count": 8058,
+      "max": 0.495481509748144,
+      "mean": 0.031674267490482036,
+      "median": 0.017296596351828453,
+      "min": 1.4054023667053883e-05
+    },
+    "EARLY_COLLECTED|MARKET_AGGREGATE": {
+      "count": 55170,
+      "max": 0.16299136541770198,
+      "mean": 0.042745442215174685,
+      "median": 0.04506702635080295,
+      "min": 0.0
+    },
+    "PRE_CLOSING|BOOKMAKER": {
+      "count": 234367,
+      "max": 0.2928571428571429,
+      "mean": 0.0656214852130675,
+      "median": 0.06483516483516483,
+      "min": 0.0020769866805279147
+    },
+    "PRE_CLOSING|MARKET_AGGREGATE": {
+      "count": 53328,
+      "max": 0.16200416135983153,
+      "mean": 0.04376779788788052,
+      "median": 0.052983831455241215,
+      "min": 0.0
+    }
+  },
+  "paired_movement": {
+    "1XB|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.01975671973041577,
+      "paired_matches": 3996
+    },
+    "Avg|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.01681318760252928,
+      "paired_matches": 29393
+    },
+    "B365|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.01888017891446481,
+      "paired_matches": 29347
+    },
+    "BFD|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.01619491244107385,
+      "paired_matches": 4478
+    },
+    "BFE|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.019946138523996754,
+      "paired_matches": 8042
+    },
+    "BF|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.018412866026395244,
+      "paired_matches": 4087
+    },
+    "BMGM|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.014534091713429698,
+      "paired_matches": 3954
+    },
+    "BV|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.017563446423554716,
+      "paired_matches": 4362
+    },
+    "BW|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.01719951501354071,
+      "paired_matches": 27451
+    },
+    "CL|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.01633811887432733,
+      "paired_matches": 2527
+    },
+    "IW|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.017285661575837268,
+      "paired_matches": 18600
+    },
+    "LB|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.016786829489568274,
+      "paired_matches": 2724
+    },
+    "Max|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.016504086447045232,
+      "paired_matches": 18423
+    },
+    "PP|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.02076608244145977,
+      "paired_matches": 438
+    },
+    "PS|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.019403056584329295,
+      "paired_matches": 24754
+    },
+    "PS|PRE_CLOSING->CLOSING": {
+      "mean_absolute_component_probability_change": 0.016683503092940918,
+      "paired_matches": 26238
+    },
+    "VC|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.01816294110257882,
+      "paired_matches": 20634
+    },
+    "WH|EARLY_COLLECTED->CLOSING": {
+      "mean_absolute_component_probability_change": 0.014651000684127159,
+      "paired_matches": 23051
+    }
+  },
+  "pilot": {
+    "accepted": 1221,
+    "ambiguous": 0,
+    "exact": 909,
+    "fuzzy_auto_accepted": 0,
+    "match_rate": 0.8032894736842106,
+    "not_found_outside_date_coverage": 298,
+    "result_conflicts": 1,
+    "source_rows": 1520,
+    "verified_alias": 312
+  },
+  "policy_version": "bv002b-hist1-v1",
+  "prospective_status": "BV-002B2 ACCUMULATING; MODEL EXPERIMENTS NO-GO; implementation and scheduling unchanged",
+  "readiness": "READY_FOR_HISTORICAL_RESEARCH_COHORT",
+  "readiness_gates": {
+    "documented_bookmaker_market_schemas": "PASS",
+    "explicit_historical_timing": "PASS",
+    "meaningful_clean_matched_sample": "PASS",
+    "no_fabricated_capture_timestamps": "PASS",
+    "official_source_provenance": "PASS",
+    "reproducible_full_import": "PASS",
+    "reviewed_fail_closed_identity_precision": "PASS",
+    "strict_prospective_separation": "PASS"
+  },
+  "readiness_statement": "BV-002B-HIST1 READY FOR HISTORICAL RESEARCH COHORT",
+  "schema_families": {
+    "EUROPEAN_EARLY_AND_CLOSING": 176,
+    "EUROPEAN_LEGACY": 535,
+    "EXTRA_LEAGUE_CSV": 16
+  },
+  "schemas": 110,
+  "source": "Football-Data.co.uk",
+  "source_date_range": [
+    "1993-07-23",
+    "2026-09-10"
+  ],
+  "source_download_completeness": {
+    "csv_bytes": 68839702,
+    "discovered": 727,
+    "missing_or_corrupt": 0,
+    "verified": 727
+  },
+  "source_errors": [],
+  "source_files_discovered": 727,
+  "source_files_processed": 727,
+  "source_inventory_sha256": "90cf7987d9fb187dc64df8a2a2922db7475b2c5b0cb4540b3456a1c000f8f6cb",
+  "source_manifest": {
+    "bytes": 399369,
+    "path": "docs/value/bv002b_hist1_source_manifest_20260913.json",
+    "sha256": "2d8579f7837a960f50330a0eb2e0eb34a56e79f26cac5473cff70dab7ed4e493"
+  },
+  "source_quality": {
+    "CONFLICTING_SOURCE_IDENTITY_ROWS": 1061,
+    "DIVISION_CONFLICT": 1,
+    "DUPLICATE_COLUMNS": 306,
+    "MISSING_OR_INVALID_DATE": 1,
+    "MISSING_OR_INVALID_RESULT": 5,
+    "MISSING_TEAM_NAME": 1143,
+    "ROW_WIDTH_MISMATCH": 31836,
+    "SEASON_DATE_CONFLICT": 1,
+    "UNSUPPORTED_IDENTITY_SCHEMA": 1142
+  },
+  "source_rows": 305082,
+  "source_rows_with_canonical_date_candidates": 161688,
+  "supplemental_checks": {
+    "accepted_outcome_distribution": {
+      "AWAY": 23807,
+      "DRAW": 21617,
+      "HOME": 35481
+    },
+    "checked_unique_accepted_rows": 80905,
+    "clean_1x2_outcome_distribution": {
+      "AWAY": 23746,
+      "DRAW": 21573,
+      "HOME": 35386
+    },
+    "clean_bookmaker_market_union": {
+      "1X2": 80705,
+      "ASIAN_HANDICAP": 29411,
+      "OU25": 29412
+    },
+    "clean_market_union": {
+      "1X2": 80859,
+      "ASIAN_HANDICAP": 59812,
+      "OU25": 59916
+    },
+    "observations": {
+      "all": 1449403,
+      "clean": 1388672,
+      "complete": 1449326
+    },
+    "review_samples": 128,
+    "source_date_canonical_date_conflicts": 0,
+    "timestamp_invariant_failures": 0,
+    "unmatched_detail": {
+      "has_same_date_competition_candidates": 80672,
+      "no_same_date_competition_candidates": 109763
+    }
+  },
+  "unmapped_columns_file_counts": {
+    "AT": 5,
+    "AxG": 18,
+    "BFE<2.5": 66,
+    "BFE>2.5": 66,
+    "BFEAHA": 66,
+    "BFEAHH": 66,
+    "BFEC<2.5": 66,
+    "BFEC>2.5": 66,
+    "BFECAHA": 66,
+    "BFECAHH": 66,
+    "HT": 5,
+    "HxG": 18,
+    "LB": 1,
+    "SKBA": 22,
+    "SKBCA": 22,
+    "SKBCD": 22,
+    "SKBCH": 22,
+    "SKBD": 22,
+    "SKBH": 22
+  },
+  "validation": {
+    "external_http_blocked": true,
+    "full_archive_replay": {
+      "byte_identical_artifacts": [
+        "cohort.jsonl.gz",
+        "inventory.json",
+        "market_inventory_by_file.json",
+        "matching_audit.jsonl.gz",
+        "matching_by_team.json",
+        "season_mapping_audit.json"
+      ],
+      "final_output": "research/output/hist1/full_20260913_final",
+      "previous_output": "research/output/hist1/full_20260913",
+      "result": "All six artifacts SHA-256 identical after download-cache repair fix; no source redownload or identity re-export"
+    },
+    "limitations": "No destructive live database tests; retained read-only identity freeze reused unchanged.",
+    "migration_drift": "No changes detected",
+    "safe_suite_passed": 202,
+    "safe_suite_tests": 202,
+    "targeted_passed": 32,
+    "targeted_tests": 32,
+    "test_database": "Isolated in-memory SQLite",
+    "tests": "data_collector.tests.test_historical_markets; broader BV-002A3/A4/A5, prospective, collector, cohort/readiness, and Telegram safe tests"
+  },
+  "working_tree_dirty": true
+}

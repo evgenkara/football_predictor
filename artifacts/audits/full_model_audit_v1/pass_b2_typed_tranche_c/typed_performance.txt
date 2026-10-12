@@ -1,0 +1,36 @@
+======================================================================================================================================================
+MAGICSCORE FULL MODEL AUDIT
+PASS B.2 — TYPED PERFORMANCE ADAPTERS / TRANCHE C
+======================================================================================================================================================
+EXPRESS PARLAY SEMANTICS / IMMUTABLE V092 BENCHMARK / HISTORICAL EPOCH PRESERVATION
+
+Pass B.2 SHA256: 142c879fe13a1731adb71c9b03b6826ee0726ceeb2289c28c3a994b6a861a5d9
+Analysis units: 52
+Typed ready: 23
+Non-predictive ready: 4
+Zero settled: 0
+Needs typed adapter: 25
+Tranche C resolved: 8/8
+
+TRANCHE C BOARD
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ASIAN_HANDICAP_M18                              TYPED_READY             M18_CANONICAL_AUDIT                   CANONICAL_HISTORICAL_MODEL_AUDIT
+MSX060                                          TYPED_READY             EXPRESS_SHADOW_CANONICAL_REPORT       EXPRESS_PARLAY_PERFORMANCE
+MSX065                                          TYPED_READY             EXPRESS_SHADOW_CANONICAL_REPORT       EXPRESS_PARLAY_PERFORMANCE
+MSX6570                                         TYPED_READY             EXPRESS_SHADOW_CANONICAL_REPORT       EXPRESS_PARLAY_PERFORMANCE
+MSX6570D                                        TYPED_READY             EXPRESS_SHADOW_CANONICAL_REPORT       EXPRESS_PARLAY_PERFORMANCE
+REGIME_ROUTER_M11                               TYPED_READY             M11_TIME_VALIDATION_REPORT            REGIME_ROUTER_TIME_VALIDATION
+TEAM_TOTALS_M19                                 TYPED_READY             M19_CANONICAL_AUDIT                   CANONICAL_HISTORICAL_MODEL_AUDIT
+V092                                            TYPED_READY             V092_IMMUTABLE_BENCHMARK_ARTIFACT     BENCHMARK_MODEL_COMPARISON
+
+SCIENTIFIC GUARD
+------------------------------------------------------------------------------------------------------------------------------------------------------
+Express observation unit = whole express bet.
+Single-leg accuracy is not substituted.
+Leg dependence is not inferred.
+V092 benchmark is NOT rerun.
+Historical evidence epochs are preserved.
+No thresholds fitted.
+No scientific status changed.
+No product policy changed.
+No automatic promotion.

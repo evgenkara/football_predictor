@@ -1,0 +1,37 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% block title %}Content review{% endblock %} · Magicscore Internal</title>
+    <link rel="stylesheet" href="{% static 'content_engine/review.css' %}">
+</head>
+<body>
+    <a class="skip-link" href="#review-main">Skip to review content</a>
+    <header class="internal-header">
+        <div>
+            <a class="internal-brand" href="{% url 'content_review:queue' %}">Magicscore <span>Internal</span></a>
+            <p>Content review queue</p>
+        </div>
+        <div class="staff-identity">
+            <span>{{ request.user.get_username }}</span>
+            <form method="post" action="{% url 'admin:logout' %}">
+                {% csrf_token %}
+                <button type="submit">Sign out</button>
+            </form>
+        </div>
+    </header>
+    <main id="review-main" class="review-shell">
+        {% if messages %}
+            <div class="message-stack" aria-live="polite">
+                {% for message in messages %}
+                    <p class="message message--{{ message.tags|default:'info' }}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

@@ -1,0 +1,98 @@
+{% extends "web/base.html" %}
+{% load static i18n %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{% static 'web/legal.css' %}?v={{ static_v }}"
+>
+{% endblock %}
+
+{% block content %}
+
+<section class="legal-page">
+
+    <div class="legal-kicker">
+        MAGICSCORE · LEGAL
+    </div>
+
+    <h1>
+        {% blocktranslate trimmed %}Политика Cookies{% endblocktranslate %}
+    </h1>
+
+    <p class="legal-updated">
+        {% blocktranslate trimmed %}Последнее обновление:{% endblocktranslate %}
+        {% blocktranslate trimmed %}21 сентября 2026 года{% endblocktranslate %}
+    </p>
+
+    <div class="legal-card">
+
+        <h2>{% blocktranslate trimmed %}1. Необходимые Cookies{% endblocktranslate %}</h2>
+
+        <p>
+            {% blocktranslate trimmed %}Magicscore использует технические Cookies, необходимые для работы аккаунтов, безопасности и защиты форм.{% endblocktranslate %}
+        </p>
+
+        <p>
+            {% blocktranslate trimmed %}В зависимости от конфигурации это могут быть, например, Django session и CSRF Cookies.{% endblocktranslate %}
+        </p>
+
+
+        <h2>{% blocktranslate trimmed %}2. Аналитика{% endblocktranslate %}</h2>
+
+        <p>
+            {% blocktranslate trimmed %}Google Analytics используется через Google Consent Mode.{% endblocktranslate %}
+        </p>
+
+        <p>
+            {% blocktranslate trimmed %}До получения разрешения аналитическое хранилище находится в состоянии denied.{% endblocktranslate %}
+        </p>
+
+        <p>
+            {% blocktranslate trimmed %}После согласия оно переключается в состояние granted.{% endblocktranslate %}
+        </p>
+
+
+        <h2>{% blocktranslate trimmed %}3. Сохранение выбора{% endblocktranslate %}</h2>
+
+        <p>
+            {% blocktranslate trimmed %}Решение пользователя о разрешении аналитики сохраняется локально в браузере под ключом:{% endblocktranslate %}
+        </p>
+
+        <code>
+            magicscore.analytics_consent.v1
+        </code>
+
+
+        <h2>{% blocktranslate trimmed %}4. Изменение решения{% endblocktranslate %}</h2>
+
+        <p>
+            {% blocktranslate trimmed %}После выбора на сайте появляется кнопка Cookies. Через неё можно снова открыть настройки и изменить решение.{% endblocktranslate %}
+        </p>
+
+        <p>
+            {% blocktranslate trimmed %}Также пользователь может удалить Cookies и данные сайта средствами браузера.{% endblocktranslate %}
+        </p>
+
+
+        <h2>{% blocktranslate trimmed %}5. Рекламное отслеживание{% endblocktranslate %}</h2>
+
+        <p>
+            {% blocktranslate trimmed %}Magicscore не включает персонализированные рекламные сигналы Google через текущую конфигурацию аналитики.{% endblocktranslate %}
+        </p>
+
+
+        <h2>{% blocktranslate trimmed %}6. Дополнительная информация{% endblocktranslate %}</h2>
+
+        <p>
+            {% blocktranslate trimmed %}Дополнительные сведения об обработке данных доступны в{% endblocktranslate %}
+            <a href="{% url 'web:privacy-policy' %}">
+                {% blocktranslate trimmed %}Политике конфиденциальности{% endblocktranslate %}
+            </a>.
+        </p>
+
+    </div>
+
+</section>
+
+{% endblock %}

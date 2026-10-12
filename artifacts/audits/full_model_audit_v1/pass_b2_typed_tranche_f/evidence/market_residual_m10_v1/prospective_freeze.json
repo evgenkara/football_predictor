@@ -1,0 +1,51 @@
+{
+  "candidate_frozen_after_m10_freeze_only": true,
+  "candidate_outcome_v2": {
+    "freeze_path": "artifacts/model_arena/candidate_outcome_v2/freeze.json",
+    "freeze_sha256": "a19c5a834610f27bd01ea2ea6d5d153cbf22eecaf3f5a9d9cf191de6f2f48638"
+  },
+  "checkpoints": [
+    50,
+    100,
+    250,
+    500,
+    1000
+  ],
+  "experiment": "m10r_market_residual_shadow_v1",
+  "frozen_at": "2026-09-20T12:13:35.411442+00:00",
+  "m10r_model": {
+    "path": "artifacts/model_arena/market_residual_m10_v1/m10r_model.joblib",
+    "sha256": "9c375f592d6e8a40e08b6585bc0d1b6327d057a01d1847323fb9e792f8f0e735"
+  },
+  "m7r_comparison_thresholds": {
+    "M7R_EV02": 0.02,
+    "M7R_EV05": 0.05,
+    "M7R_EV10": 0.1
+  },
+  "m7r_model": {
+    "path": "/data/projects/football_predictor/artifacts/model_arena/candidate_scorer_m7_v1/m7r_model.joblib",
+    "sha256": "d9c3276c6ce1b0ae77c26af38f8c87f4e19b0b65323caa402b47191740dfd83a"
+  },
+  "manifest": {
+    "path": "artifacts/model_arena/market_residual_m10_v1/manifest.json",
+    "sha256": "87be680ce1d0784f4a331b356c73d6ac4f47c7df4958d57036ccc9f3b97716e6"
+  },
+  "no_backfill": true,
+  "no_model_changes": true,
+  "no_threshold_changes": true,
+  "policy": "Prospective shadow only; all four M10 thresholds run in parallel; no retrospective winner selected.",
+  "rules": {
+    "M10R_EV00": {
+      "predicted_ev_min": 0.0
+    },
+    "M10R_EV02": {
+      "predicted_ev_min": 0.02
+    },
+    "M10R_EV05": {
+      "predicted_ev_min": 0.05
+    },
+    "M10R_EV10": {
+      "predicted_ev_min": 0.1
+    }
+  }
+}

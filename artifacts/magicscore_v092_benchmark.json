@@ -1,0 +1,1818 @@
+{
+  "candidate_id": "V092-B",
+  "candidate_parameters": {
+    "ad_half_life_days": 180.0,
+    "elo_half_life_days": 180.0,
+    "form_half_life_days": 60.0
+  },
+  "development": {
+    "v091": {
+      "accuracy": 0.5006915629322268,
+      "actual_draw_rate": 0.22268326417704012,
+      "calibration_gap": -0.01640048032989816,
+      "confidence_bands": {
+        "0.5-0.6": {
+          "accuracy": 0.524390243902439,
+          "actual_draw_rate": 0.21341463414634146,
+          "calibration_gap": -0.019770969447234,
+          "draw_auc": 0.49678848283499444,
+          "draw_average_precision": 0.26288729631514907,
+          "ha": {
+            "accuracy": 0.6666666666666666,
+            "auc": 0.6761670761670762,
+            "brier": 0.22035518031492551,
+            "logloss": 0.6319923320216577,
+            "n": 129
+          },
+          "mean_confidence": 0.544161213349673,
+          "multiclass_brier": 0.608522247411912,
+          "multiclass_logloss": 1.0159194087636025,
+          "n": 164,
+          "p_draw_actual_draw": 0.2293220441907748,
+          "p_draw_actual_non_draw": 0.22714278465304202,
+          "predicted_draw_count": 0
+        },
+        "0.6-0.65": {
+          "accuracy": 0.6956521739130435,
+          "actual_draw_rate": 0.17391304347826086,
+          "calibration_gap": 0.07549544811223907,
+          "draw_auc": 0.5888157894736842,
+          "draw_average_precision": 0.25173987411056375,
+          "ha": {
+            "accuracy": 0.8421052631578947,
+            "auc": 0.8583333333333334,
+            "brier": 0.1366220513347288,
+            "logloss": 0.44744366731162677,
+            "n": 38
+          },
+          "mean_confidence": 0.6201567258008044,
+          "multiclass_brier": 0.47556206450942584,
+          "multiclass_logloss": 0.8303081319673226,
+          "n": 46,
+          "p_draw_actual_draw": 0.206813865973252,
+          "p_draw_actual_non_draw": 0.20144461510079195,
+          "predicted_draw_count": 0
+        },
+        "0.65-0.7": {
+          "accuracy": 0.7631578947368421,
+          "actual_draw_rate": 0.18421052631578946,
+          "calibration_gap": 0.08983732969559644,
+          "draw_auc": 0.5299539170506912,
+          "draw_average_precision": 0.32288581850145603,
+          "ha": {
+            "accuracy": 0.9354838709677419,
+            "auc": 0.9181818181818181,
+            "brier": 0.07245558472551568,
+            "logloss": 0.2909435233179722,
+            "n": 31
+          },
+          "mean_confidence": 0.6733205650412457,
+          "multiclass_brier": 0.3962570624485188,
+          "multiclass_logloss": 0.7126875656089376,
+          "n": 38,
+          "p_draw_actual_draw": 0.18719462470981216,
+          "p_draw_actual_non_draw": 0.18385505939088403,
+          "predicted_draw_count": 0
+        },
+        "0.7-0.75": {
+          "accuracy": 0.68,
+          "actual_draw_rate": 0.16,
+          "calibration_gap": -0.04347442582269301,
+          "draw_auc": 0.5476190476190477,
+          "draw_average_precision": 0.45614035087719296,
+          "ha": {
+            "accuracy": 0.8095238095238095,
+            "auc": 0.7314814814814815,
+            "brier": 0.15877270304795274,
+            "logloss": 0.5051394337306332,
+            "n": 21
+          },
+          "mean_confidence": 0.7234744258226931,
+          "multiclass_brier": 0.49527880436052046,
+          "multiclass_logloss": 0.8630096148497615,
+          "n": 25,
+          "p_draw_actual_draw": 0.15896827340225517,
+          "p_draw_actual_non_draw": 0.15642712425418875,
+          "predicted_draw_count": 0
+        },
+        "0.75-0.8": {
+          "accuracy": 0.9473684210526315,
+          "actual_draw_rate": 0.0,
+          "calibration_gap": 0.1710826557350088,
+          "draw_auc": null,
+          "draw_average_precision": null,
+          "ha": {
+            "accuracy": 0.9473684210526315,
+            "auc": 0.8846153846153847,
+            "brier": 0.05352838906881392,
+            "logloss": 0.2279292361719553,
+            "n": 19
+          },
+          "mean_confidence": 0.7762857653176227,
+          "multiclass_brier": 0.14983218622903519,
+          "multiclass_logloss": 0.3721678112159914,
+          "n": 19,
+          "p_draw_actual_draw": null,
+          "p_draw_actual_non_draw": 0.13424158033271327,
+          "predicted_draw_count": 0
+        },
+        ">=0.8": {
+          "accuracy": 0.8620689655172413,
+          "actual_draw_rate": 0.034482758620689655,
+          "calibration_gap": 0.003068574797717827,
+          "draw_auc": 0.9642857142857143,
+          "draw_average_precision": 0.5,
+          "ha": {
+            "accuracy": 0.8928571428571429,
+            "auc": 0.8877005347593583,
+            "brier": 0.09954001220171681,
+            "logloss": 0.3766787253016311,
+            "n": 28
+          },
+          "mean_confidence": 0.8590003907195235,
+          "multiclass_brier": 0.24941732343895787,
+          "multiclass_logloss": 0.5252064200488131,
+          "n": 29,
+          "p_draw_actual_draw": 0.1210526927410051,
+          "p_draw_actual_non_draw": 0.08754277055733448,
+          "predicted_draw_count": 0
+        }
+      },
+      "draw_auc": 0.6014013837006255,
+      "draw_average_precision": 0.29550803327838016,
+      "ha": {
+        "accuracy": 0.6423487544483986,
+        "auc": 0.7325709929483515,
+        "brier": 0.20849358904589374,
+        "logloss": 0.6025286689522725,
+        "n": 562
+      },
+      "mean_confidence": 0.517092043262125,
+      "multiclass_brier": 0.5857707774683512,
+      "multiclass_logloss": 0.9844871568016801,
+      "n": 723,
+      "p_draw_actual_draw": 0.24615241769107882,
+      "p_draw_actual_non_draw": 0.22617164789482588,
+      "predicted_draw_count": 1,
+      "raw_coverage_bands": {
+        "0%": {
+          "accuracy": 0.46247464503042596,
+          "actual_draw_rate": 0.2535496957403651,
+          "calibration_gap": -0.04219929665729499,
+          "draw_auc": 0.5751086956521739,
+          "draw_average_precision": 0.3242228615245673,
+          "ha": {
+            "accuracy": 0.6168478260869565,
+            "auc": 0.6968116984298214,
+            "brier": 0.21768566747082274,
+            "logloss": 0.6196501514394135,
+            "n": 368
+          },
+          "mean_confidence": 0.504673941687721,
+          "multiclass_brier": 0.612903016426714,
+          "multiclass_logloss": 1.0196682625633848,
+          "n": 493,
+          "p_draw_actual_draw": 0.24674722767544832,
+          "p_draw_actual_non_draw": 0.23182018580451608,
+          "predicted_draw_count": 1
+        },
+        "0-25%": {
+          "accuracy": 0.6136363636363636,
+          "actual_draw_rate": 0.18181818181818182,
+          "calibration_gap": 0.07906524427209183,
+          "draw_auc": 0.6770833333333334,
+          "draw_average_precision": 0.31914991076175286,
+          "ha": {
+            "accuracy": 0.75,
+            "auc": 0.7687499999999999,
+            "brier": 0.19328411616611746,
+            "logloss": 0.597781116023748,
+            "n": 36
+          },
+          "mean_confidence": 0.5345711193642718,
+          "multiclass_brier": 0.5419818132819727,
+          "multiclass_logloss": 0.9436641348216687,
+          "n": 44,
+          "p_draw_actual_draw": 0.23911696023968487,
+          "p_draw_actual_non_draw": 0.20907701775037638,
+          "predicted_draw_count": 0
+        },
+        "25-75%": {
+          "accuracy": 0.6145833333333334,
+          "actual_draw_rate": 0.14583333333333334,
+          "calibration_gap": 0.05410510663330648,
+          "draw_auc": 0.7325783972125436,
+          "draw_average_precision": 0.2948135058092356,
+          "ha": {
+            "accuracy": 0.7195121951219512,
+            "auc": 0.825,
+            "brier": 0.17000015755210526,
+            "logloss": 0.5212872829091181,
+            "n": 82
+          },
+          "mean_confidence": 0.5604782267000269,
+          "multiclass_brier": 0.48710760373517675,
+          "multiclass_logloss": 0.8484692153594299,
+          "n": 96,
+          "p_draw_actual_draw": 0.24651115224981357,
+          "p_draw_actual_non_draw": 0.2046235110470294,
+          "predicted_draw_count": 0
+        },
+        ">=75%": {
+          "accuracy": 0.5333333333333333,
+          "actual_draw_rate": 0.15555555555555556,
+          "calibration_gap": 0.0030416109862294594,
+          "draw_auc": 0.5573308270676691,
+          "draw_average_precision": 0.17910992235853768,
+          "ha": {
+            "accuracy": 0.631578947368421,
+            "auc": 0.7366597366597366,
+            "brier": 0.21272145149048202,
+            "logloss": 0.6095286690272419,
+            "n": 76
+          },
+          "mean_confidence": 0.5302917223471039,
+          "multiclass_brier": 0.5637950585362683,
+          "multiclass_logloss": 0.956816603524526,
+          "n": 90,
+          "p_draw_actual_draw": 0.2445031411012701,
+          "p_draw_actual_non_draw": 0.23016759468368791,
+          "predicted_draw_count": 0
+        }
+      },
+      "recency_bands": {
+        "0-7": {
+          "accuracy": 0.515970515970516,
+          "actual_draw_rate": 0.22113022113022113,
+          "calibration_gap": -0.008504733079547688,
+          "draw_auc": 0.625236593059937,
+          "draw_average_precision": 0.31915818997879264,
+          "ha": {
+            "accuracy": 0.6624605678233438,
+            "auc": 0.7522540493098221,
+            "brier": 0.20316048416090995,
+            "logloss": 0.5895194255372215,
+            "n": 317
+          },
+          "mean_confidence": 0.5244752490500637,
+          "multiclass_brier": 0.5760331134361691,
+          "multiclass_logloss": 0.9707171770739255,
+          "n": 407,
+          "p_draw_actual_draw": 0.24339786429908758,
+          "p_draw_actual_non_draw": 0.2215466737574658,
+          "predicted_draw_count": 0
+        },
+        "14-30": {
+          "accuracy": 0.4444444444444444,
+          "actual_draw_rate": 0.19047619047619047,
+          "calibration_gap": -0.10584843193856064,
+          "draw_auc": 0.7565359477124183,
+          "draw_average_precision": 0.38269875547182014,
+          "ha": {
+            "accuracy": 0.5490196078431373,
+            "auc": 0.6753846153846154,
+            "brier": 0.23023821697803137,
+            "logloss": 0.6646555436432423,
+            "n": 51
+          },
+          "mean_confidence": 0.5502928763830051,
+          "multiclass_brier": 0.579673127593737,
+          "multiclass_logloss": 0.9849252379336906,
+          "n": 63,
+          "p_draw_actual_draw": 0.25871534018953385,
+          "p_draw_actual_non_draw": 0.20445390907062974,
+          "predicted_draw_count": 0
+        },
+        "30-60": {
+          "accuracy": 0.6896551724137931,
+          "actual_draw_rate": 0.2413793103448276,
+          "calibration_gap": 0.14583134177870882,
+          "draw_auc": 0.6168831168831168,
+          "draw_average_precision": 0.3434937215993117,
+          "ha": {
+            "accuracy": 0.9090909090909091,
+            "auc": 0.9722222222222222,
+            "brier": 0.11566351372553894,
+            "logloss": 0.39324665764659644,
+            "n": 22
+          },
+          "mean_confidence": 0.5438238306350843,
+          "multiclass_brier": 0.47598731688958495,
+          "multiclass_logloss": 0.8291942212388734,
+          "n": 29,
+          "p_draw_actual_draw": 0.23104550638639484,
+          "p_draw_actual_non_draw": 0.20547977420834868,
+          "predicted_draw_count": 0
+        },
+        "60-90": {
+          "accuracy": 0.4,
+          "actual_draw_rate": 0.4,
+          "calibration_gap": -0.08694947323938301,
+          "draw_auc": 0.6666666666666667,
+          "draw_average_precision": 0.5833333333333333,
+          "ha": {
+            "accuracy": 0.6666666666666666,
+            "auc": null,
+            "brier": 0.19611561122771035,
+            "logloss": 0.5731275074563253,
+            "n": 3
+          },
+          "mean_confidence": 0.48694947323938303,
+          "multiclass_brier": 0.630005688416795,
+          "multiclass_logloss": 1.0088738459969222,
+          "n": 5,
+          "p_draw_actual_draw": 0.29520265701768456,
+          "p_draw_actual_non_draw": 0.25449303902639425,
+          "predicted_draw_count": 0
+        },
+        "7-14": {
+          "accuracy": 0.44755244755244755,
+          "actual_draw_rate": 0.22377622377622378,
+          "calibration_gap": -0.047366890866044065,
+          "draw_auc": 0.4338400900900901,
+          "draw_average_precision": 0.19376664881744998,
+          "ha": {
+            "accuracy": 0.5765765765765766,
+            "auc": 0.6741830065359478,
+            "brier": 0.22796951253433137,
+            "logloss": 0.6422909017065157,
+            "n": 111
+          },
+          "mean_confidence": 0.4949193384184916,
+          "multiclass_brier": 0.6291919027063637,
+          "multiclass_logloss": 1.0454124131162088,
+          "n": 143,
+          "p_draw_actual_draw": 0.23529442614747598,
+          "p_draw_actual_non_draw": 0.24471417186724703,
+          "predicted_draw_count": 0
+        },
+        "90-180": {
+          "accuracy": 0.5,
+          "actual_draw_rate": 0.15789473684210525,
+          "calibration_gap": 0.040275029095789505,
+          "draw_auc": 0.6979166666666666,
+          "draw_average_precision": 0.5459776334776334,
+          "ha": {
+            "accuracy": 0.5625,
+            "auc": 0.6078431372549019,
+            "brier": 0.24488820435564615,
+            "logloss": 0.6913818500844444,
+            "n": 32
+          },
+          "mean_confidence": 0.4597249709042105,
+          "multiclass_brier": 0.6147452798580928,
+          "multiclass_logloss": 1.0246358076404776,
+          "n": 38,
+          "p_draw_actual_draw": 0.28628941066385744,
+          "p_draw_actual_non_draw": 0.24937810542666913,
+          "predicted_draw_count": 1
+        },
+        ">=180": {
+          "accuracy": 0.5,
+          "actual_draw_rate": 0.3157894736842105,
+          "calibration_gap": -0.007342551584009871,
+          "draw_auc": 0.641025641025641,
+          "draw_average_precision": 0.5438315316548076,
+          "ha": {
+            "accuracy": 0.7307692307692307,
+            "auc": 0.7712418300653595,
+            "brier": 0.18289968971414522,
+            "logloss": 0.5406424248981936,
+            "n": 26
+          },
+          "mean_confidence": 0.5073425515840099,
+          "multiclass_brier": 0.5857622249787401,
+          "multiclass_logloss": 0.9771288393904366,
+          "n": 38,
+          "p_draw_actual_draw": 0.2637721183024077,
+          "p_draw_actual_non_draw": 0.23167748356125747,
+          "predicted_draw_count": 0
+        }
+      },
+      "recency_broad": {
+        "30-90d": {
+          "accuracy": 0.6470588235294118,
+          "actual_draw_rate": 0.2647058823529412,
+          "calibration_gap": 0.1115988689819305,
+          "draw_auc": 0.6622222222222223,
+          "draw_average_precision": 0.4373804882576813,
+          "ha": {
+            "accuracy": 0.88,
+            "auc": 0.9642857142857143,
+            "brier": 0.1253177654257995,
+            "logloss": 0.41483235962376397,
+            "n": 25
+          },
+          "mean_confidence": 0.5354599545474813,
+          "multiclass_brier": 0.4986370774082925,
+          "multiclass_logloss": 0.8556176954679982,
+          "n": 34,
+          "p_draw_actual_draw": 0.2453026509711259,
+          "p_draw_actual_non_draw": 0.2113613659865142,
+          "predicted_draw_count": 0
+        },
+        "<=30d": {
+          "accuracy": 0.4926590538336052,
+          "actual_draw_rate": 0.21859706362153344,
+          "calibration_gap": -0.027574784615578496,
+          "draw_auc": 0.5945533293864707,
+          "draw_average_precision": 0.26459617120781553,
+          "ha": {
+            "accuracy": 0.6304801670146137,
+            "auc": 0.7282316839278865,
+            "brier": 0.21179256458496626,
+            "logloss": 0.6097481851994316,
+            "n": 479
+          },
+          "mean_confidence": 0.5202338384491837,
+          "multiclass_brier": 0.5888080363685747,
+          "multiclass_logloss": 0.9896022122912368,
+          "n": 613,
+          "p_draw_actual_draw": 0.24283442914859346,
+          "p_draw_actual_non_draw": 0.22509544472021548,
+          "predicted_draw_count": 0
+        },
+        ">90d": {
+          "accuracy": 0.5,
+          "actual_draw_rate": 0.23684210526315788,
+          "calibration_gap": 0.016466238755889595,
+          "draw_auc": 0.6369731800766283,
+          "draw_average_precision": 0.4939237940923651,
+          "ha": {
+            "accuracy": 0.6379310344827587,
+            "auc": 0.6887254901960784,
+            "brier": 0.2171002495163526,
+            "logloss": 0.6238090043112976,
+            "n": 58
+          },
+          "mean_confidence": 0.4835337612441104,
+          "multiclass_brier": 0.6002537524184165,
+          "multiclass_logloss": 1.0008823235154571,
+          "n": 76,
+          "p_draw_actual_draw": 0.27127788242289097,
+          "p_draw_actual_non_draw": 0.24144334390079494,
+          "predicted_draw_count": 1
+        }
+      }
+    },
+    "v092": {
+      "accuracy": 0.49100968188105115,
+      "actual_draw_rate": 0.22268326417704012,
+      "calibration_gap": 0.0005455135930370614,
+      "confidence_bands": {
+        "0.5-0.6": {
+          "accuracy": 0.6419753086419753,
+          "actual_draw_rate": 0.16666666666666666,
+          "calibration_gap": 0.09893584728202265,
+          "draw_auc": 0.4987654320987654,
+          "draw_average_precision": 0.20952221620301534,
+          "ha": {
+            "accuracy": 0.7703703703703704,
+            "auc": 0.7548656163113995,
+            "brier": 0.17902441769834954,
+            "logloss": 0.5442240921073899,
+            "n": 135
+          },
+          "mean_confidence": 0.5430394613599526,
+          "multiclass_brier": 0.5354197161954137,
+          "multiclass_logloss": 0.9142218680716745,
+          "n": 162,
+          "p_draw_actual_draw": 0.22478681650629065,
+          "p_draw_actual_non_draw": 0.22356040109647296,
+          "predicted_draw_count": 0
+        },
+        "0.6-0.65": {
+          "accuracy": 0.8048780487804879,
+          "actual_draw_rate": 0.0975609756097561,
+          "calibration_gap": 0.1831544474808674,
+          "draw_auc": 0.43918918918918914,
+          "draw_average_precision": 0.32229064039408867,
+          "ha": {
+            "accuracy": 0.8918918918918919,
+            "auc": 0.953416149068323,
+            "brier": 0.1075209088468113,
+            "logloss": 0.38061449854711193,
+            "n": 37
+          },
+          "mean_confidence": 0.6217236012996205,
+          "multiclass_brier": 0.37916100230245486,
+          "multiclass_logloss": 0.6998247469740028,
+          "n": 41,
+          "p_draw_actual_draw": 0.19619523232294941,
+          "p_draw_actual_non_draw": 0.1957879155404683,
+          "predicted_draw_count": 0
+        },
+        "0.65-0.7": {
+          "accuracy": 0.7857142857142857,
+          "actual_draw_rate": 0.14285714285714285,
+          "calibration_gap": 0.10977060779162295,
+          "draw_auc": 0.8958333333333334,
+          "draw_average_precision": 0.6,
+          "ha": {
+            "accuracy": 0.9166666666666666,
+            "auc": 0.9375,
+            "brier": 0.0844576632094128,
+            "logloss": 0.3197967919177205,
+            "n": 24
+          },
+          "mean_confidence": 0.6759436779226627,
+          "multiclass_brier": 0.3667066968793705,
+          "multiclass_logloss": 0.6734865311138382,
+          "n": 28,
+          "p_draw_actual_draw": 0.19174645750054728,
+          "p_draw_actual_non_draw": 0.17331872505028442,
+          "predicted_draw_count": 0
+        },
+        "0.7-0.75": {
+          "accuracy": 0.8571428571428571,
+          "actual_draw_rate": 0.0,
+          "calibration_gap": 0.1283446372709266,
+          "draw_auc": null,
+          "draw_average_precision": null,
+          "ha": {
+            "accuracy": 0.8571428571428571,
+            "auc": 0.7777777777777777,
+            "brier": 0.12382778392132654,
+            "logloss": 0.4163617154335527,
+            "n": 14
+          },
+          "mean_confidence": 0.7287982198719305,
+          "multiclass_brier": 0.2866981619521204,
+          "multiclass_logloss": 0.5847057705430319,
+          "n": 14,
+          "p_draw_actual_draw": null,
+          "p_draw_actual_non_draw": 0.15488962237361328,
+          "predicted_draw_count": 0
+        },
+        "0.75-0.8": {
+          "accuracy": 0.6923076923076923,
+          "actual_draw_rate": 0.15384615384615385,
+          "calibration_gap": -0.07883451512082784,
+          "draw_auc": 0.4545454545454546,
+          "draw_average_precision": 0.19444444444444442,
+          "ha": {
+            "accuracy": 0.8181818181818182,
+            "auc": 0.8333333333333334,
+            "brier": 0.151715574598924,
+            "logloss": 0.48558104460062257,
+            "n": 11
+          },
+          "mean_confidence": 0.7711422074285201,
+          "multiclass_brier": 0.4782385484245127,
+          "multiclass_logloss": 0.842303557898629,
+          "n": 13,
+          "p_draw_actual_draw": 0.13087886306994956,
+          "p_draw_actual_non_draw": 0.13060871263236418,
+          "predicted_draw_count": 0
+        },
+        ">=0.8": {
+          "accuracy": 0.8333333333333334,
+          "actual_draw_rate": 0.0,
+          "calibration_gap": -0.008084859080917717,
+          "draw_auc": null,
+          "draw_average_precision": null,
+          "ha": {
+            "accuracy": 0.8333333333333334,
+            "auc": 0.888888888888889,
+            "brier": 0.14520653643422715,
+            "logloss": 0.4795957992425836,
+            "n": 6
+          },
+          "mean_confidence": 0.8414181924142511,
+          "multiclass_brier": 0.29356074779475766,
+          "multiclass_logloss": 0.5822866081821179,
+          "n": 6,
+          "p_draw_actual_draw": null,
+          "p_draw_actual_non_draw": 0.09742750112271241,
+          "predicted_draw_count": 0
+        }
+      },
+      "draw_auc": 0.6116465153290157,
+      "draw_average_precision": 0.29607954784674617,
+      "ha": {
+        "accuracy": 0.6316725978647687,
+        "auc": 0.7308684327552252,
+        "brier": 0.21238802970588977,
+        "logloss": 0.6119066444756824,
+        "n": 562
+      },
+      "mean_confidence": 0.4904641682880141,
+      "multiclass_brier": 0.5933701196683326,
+      "multiclass_logloss": 0.9952589940876558,
+      "n": 723,
+      "p_draw_actual_draw": 0.24804620122938895,
+      "p_draw_actual_non_draw": 0.2328739600603368,
+      "predicted_draw_count": 0,
+      "raw_coverage_bands": {
+        "0%": {
+          "accuracy": 0.4482758620689655,
+          "actual_draw_rate": 0.2535496957403651,
+          "calibration_gap": -0.0308855899734089,
+          "draw_auc": 0.5878043478260869,
+          "draw_average_precision": 0.319525676978038,
+          "ha": {
+            "accuracy": 0.6005434782608695,
+            "auc": 0.6858743857125734,
+            "brier": 0.22178802912758283,
+            "logloss": 0.6310451983906146,
+            "n": 368
+          },
+          "mean_confidence": 0.4791614520423744,
+          "multiclass_brier": 0.6192175941240802,
+          "multiclass_logloss": 1.0299864426471268,
+          "n": 493,
+          "p_draw_actual_draw": 0.24876269452973201,
+          "p_draw_actual_non_draw": 0.2377833119600387,
+          "predicted_draw_count": 0
+        },
+        "0-25%": {
+          "accuracy": 0.5909090909090909,
+          "actual_draw_rate": 0.18181818181818182,
+          "calibration_gap": 0.07756535575879409,
+          "draw_auc": 0.5625,
+          "draw_average_precision": 0.3350889979505107,
+          "ha": {
+            "accuracy": 0.7222222222222222,
+            "auc": 0.7625,
+            "brier": 0.20117127488424927,
+            "logloss": 0.6030171080781414,
+            "n": 36
+          },
+          "mean_confidence": 0.5133437351502969,
+          "multiclass_brier": 0.5599244982810251,
+          "multiclass_logloss": 0.9621305466141343,
+          "n": 44,
+          "p_draw_actual_draw": 0.23130216710244098,
+          "p_draw_actual_non_draw": 0.21738043838691787,
+          "predicted_draw_count": 0
+        },
+        "25-75%": {
+          "accuracy": 0.65625,
+          "actual_draw_rate": 0.14583333333333334,
+          "calibration_gap": 0.1246630613405495,
+          "draw_auc": 0.7578397212543554,
+          "draw_average_precision": 0.33463180964726,
+          "ha": {
+            "accuracy": 0.7682926829268293,
+            "auc": 0.8424999999999999,
+            "brier": 0.17092002184930338,
+            "logloss": 0.5211349078296381,
+            "n": 82
+          },
+          "mean_confidence": 0.5315869386594505,
+          "multiclass_brier": 0.49317976654816525,
+          "multiclass_logloss": 0.8541605088722953,
+          "n": 96,
+          "p_draw_actual_draw": 0.24891098428123068,
+          "p_draw_actual_non_draw": 0.21246166737223834,
+          "predicted_draw_count": 0
+        },
+        ">=75%": {
+          "accuracy": 0.5,
+          "actual_draw_rate": 0.15555555555555556,
+          "calibration_gap": 0.0026719182508520567,
+          "draw_auc": 0.5836466165413534,
+          "draw_average_precision": 0.20417076303598877,
+          "ha": {
+            "accuracy": 0.5921052631578947,
+            "auc": 0.742896742896743,
+            "brier": 0.2169272406353121,
+            "logloss": 0.6213845112466314,
+            "n": 76
+          },
+          "mean_confidence": 0.49732808174914794,
+          "multiclass_brier": 0.5750043011560447,
+          "multiclass_logloss": 0.9717309288619929,
+          "n": 90,
+          "p_draw_actual_draw": 0.25035217606845456,
+          "p_draw_actual_non_draw": 0.238465187449506,
+          "predicted_draw_count": 0
+        }
+      },
+      "recency_bands": {
+        "0-7": {
+          "accuracy": 0.5012285012285013,
+          "actual_draw_rate": 0.22113022113022113,
+          "calibration_gap": 0.004159904071984688,
+          "draw_auc": 0.6346302138100246,
+          "draw_average_precision": 0.30989457725313,
+          "ha": {
+            "accuracy": 0.6435331230283912,
+            "auc": 0.7478257400462778,
+            "brier": 0.20700343381580144,
+            "logloss": 0.5996980112641422,
+            "n": 317
+          },
+          "mean_confidence": 0.4970685971565166,
+          "multiclass_brier": 0.5838068096735841,
+          "multiclass_logloss": 0.9823442614590177,
+          "n": 407,
+          "p_draw_actual_draw": 0.24717894624426096,
+          "p_draw_actual_non_draw": 0.22970580585849315,
+          "predicted_draw_count": 0
+        },
+        "14-30": {
+          "accuracy": 0.49206349206349204,
+          "actual_draw_rate": 0.19047619047619047,
+          "calibration_gap": -0.029619384550086558,
+          "draw_auc": 0.7026143790849674,
+          "draw_average_precision": 0.34643586448860286,
+          "ha": {
+            "accuracy": 0.6078431372549019,
+            "auc": 0.7107692307692307,
+            "brier": 0.2203321124125243,
+            "logloss": 0.6314097976706394,
+            "n": 51
+          },
+          "mean_confidence": 0.5216828766135786,
+          "multiclass_brier": 0.5769819753555129,
+          "multiclass_logloss": 0.974263893034795,
+          "n": 63,
+          "p_draw_actual_draw": 0.24950717039148984,
+          "p_draw_actual_non_draw": 0.2146878681703239,
+          "predicted_draw_count": 0
+        },
+        "30-60": {
+          "accuracy": 0.5862068965517241,
+          "actual_draw_rate": 0.2413793103448276,
+          "calibration_gap": 0.07366219514795835,
+          "draw_auc": 0.5389610389610389,
+          "draw_average_precision": 0.3790538437597261,
+          "ha": {
+            "accuracy": 0.7727272727272727,
+            "auc": 0.9166666666666666,
+            "brier": 0.1443187063114931,
+            "logloss": 0.46736636491624906,
+            "n": 22
+          },
+          "mean_confidence": 0.5125447014037657,
+          "multiclass_brier": 0.5272019058884441,
+          "multiclass_logloss": 0.9075109891085565,
+          "n": 29,
+          "p_draw_actual_draw": 0.21948374275474497,
+          "p_draw_actual_non_draw": 0.21637509057865853,
+          "predicted_draw_count": 0
+        },
+        "60-90": {
+          "accuracy": 0.6,
+          "actual_draw_rate": 0.4,
+          "calibration_gap": 0.1454091418117192,
+          "draw_auc": 0.6666666666666667,
+          "draw_average_precision": 0.5833333333333333,
+          "ha": {
+            "accuracy": 1.0,
+            "auc": null,
+            "brier": 0.18360496882493363,
+            "logloss": 0.5551805601153451,
+            "n": 3
+          },
+          "mean_confidence": 0.45459085818828077,
+          "multiclass_brier": 0.6203486608832838,
+          "multiclass_logloss": 1.0045035309838304,
+          "n": 5,
+          "p_draw_actual_draw": 0.292054068589908,
+          "p_draw_actual_non_draw": 0.2561964841320684,
+          "predicted_draw_count": 0
+        },
+        "7-14": {
+          "accuracy": 0.46853146853146854,
+          "actual_draw_rate": 0.22377622377622378,
+          "calibration_gap": -0.0026995273607381964,
+          "draw_auc": 0.46509009009009006,
+          "draw_average_precision": 0.2067690084180865,
+          "ha": {
+            "accuracy": 0.6036036036036037,
+            "auc": 0.7107843137254902,
+            "brier": 0.2257746103285338,
+            "logloss": 0.6411906168261331,
+            "n": 111
+          },
+          "mean_confidence": 0.47123099589220674,
+          "multiclass_brier": 0.6244537228546209,
+          "multiclass_logloss": 1.0383255980369739,
+          "n": 143,
+          "p_draw_actual_draw": 0.24262668954998487,
+          "p_draw_actual_non_draw": 0.24732134255547483,
+          "predicted_draw_count": 0
+        },
+        "90-180": {
+          "accuracy": 0.42105263157894735,
+          "actual_draw_rate": 0.15789473684210525,
+          "calibration_gap": -0.02685548939555432,
+          "draw_auc": 0.7239583333333333,
+          "draw_average_precision": 0.5202991452991452,
+          "ha": {
+            "accuracy": 0.5,
+            "auc": 0.5529411764705883,
+            "brier": 0.25354498431590466,
+            "logloss": 0.7015676712913078,
+            "n": 32
+          },
+          "mean_confidence": 0.44790812097450167,
+          "multiclass_brier": 0.6255955425310793,
+          "multiclass_logloss": 1.037542178954167,
+          "n": 38,
+          "p_draw_actual_draw": 0.2764706401286357,
+          "p_draw_actual_non_draw": 0.2501130769965258,
+          "predicted_draw_count": 0
+        },
+        ">=180": {
+          "accuracy": 0.4473684210526316,
+          "actual_draw_rate": 0.3157894736842105,
+          "calibration_gap": -0.023404256884454355,
+          "draw_auc": 0.7115384615384616,
+          "draw_average_precision": 0.5202171285504619,
+          "ha": {
+            "accuracy": 0.6538461538461539,
+            "auc": 0.6274509803921569,
+            "brier": 0.21556918277532347,
+            "logloss": 0.6159784340719884,
+            "n": 26
+          },
+          "mean_confidence": 0.47077267793708594,
+          "multiclass_brier": 0.6207170783180382,
+          "multiclass_logloss": 1.0297898260986833,
+          "n": 38,
+          "p_draw_actual_draw": 0.26265624570132495,
+          "p_draw_actual_non_draw": 0.2355467264387394,
+          "predicted_draw_count": 0
+        }
+      },
+      "recency_broad": {
+        "30-90d": {
+          "accuracy": 0.5882352941176471,
+          "actual_draw_rate": 0.2647058823529412,
+          "calibration_gap": 0.08421321671615845,
+          "draw_auc": 0.6,
+          "draw_average_precision": 0.42523138517131653,
+          "ha": {
+            "accuracy": 0.8,
+            "auc": 0.8690476190476191,
+            "brier": 0.14903305781310597,
+            "logloss": 0.47790406834014065,
+            "n": 25
+          },
+          "mean_confidence": 0.5040220774014886,
+          "multiclass_brier": 0.5408999580935676,
+          "multiclass_logloss": 0.9217745982078616,
+          "n": 34,
+          "p_draw_actual_draw": 0.23561048182922562,
+          "p_draw_actual_non_draw": 0.22115365780506774,
+          "predicted_draw_count": 0
+        },
+        "<=30d": {
+          "accuracy": 0.4926590538336052,
+          "actual_draw_rate": 0.21859706362153344,
+          "calibration_gap": -0.0009118640814735346,
+          "draw_auc": 0.6043685538902565,
+          "draw_average_precision": 0.2730665051089476,
+          "ha": {
+            "accuracy": 0.6304801670146137,
+            "auc": 0.7363043554067721,
+            "brier": 0.21277245928834043,
+            "logloss": 0.6126896194564435,
+            "n": 479
+          },
+          "mean_confidence": 0.49357091791507873,
+          "multiclass_brier": 0.592587468764693,
+          "multiclass_logloss": 0.9945730835143548,
+          "n": 613,
+          "p_draw_actual_draw": 0.24630033785284236,
+          "p_draw_actual_non_draw": 0.23218891598640198,
+          "predicted_draw_count": 0
+        },
+        ">90d": {
+          "accuracy": 0.4342105263157895,
+          "actual_draw_rate": 0.23684210526315788,
+          "calibration_gap": -0.025129873140004366,
+          "draw_auc": 0.6791187739463602,
+          "draw_average_precision": 0.45643728168890907,
+          "ha": {
+            "accuracy": 0.5689655172413793,
+            "auc": 0.5955882352941176,
+            "brier": 0.2365213491425407,
+            "logloss": 0.6632000821929922,
+            "n": 58
+          },
+          "mean_confidence": 0.45934039945579386,
+          "multiclass_brier": 0.6231563104245587,
+          "multiclass_logloss": 1.0336660025264253,
+          "n": 76,
+          "p_draw_actual_draw": 0.2672610438437618,
+          "p_draw_actual_non_draw": 0.24358333364303533,
+          "predicted_draw_count": 0
+        }
+      }
+    }
+  },
+  "development_end": "2026-09-18T00:00:00+00:00",
+  "fit_cutoff": "2026-09-14T21:42:55.782329+00:00",
+  "holdout": {
+    "v091": {
+      "accuracy": 0.5,
+      "actual_draw_rate": 0.24361820199778025,
+      "calibration_gap": -0.012265949581577784,
+      "confidence_bands": {
+        "0.5-0.6": {
+          "accuracy": 0.5417558886509636,
+          "actual_draw_rate": 0.21199143468950749,
+          "calibration_gap": -0.0020834192080937397,
+          "draw_auc": 0.5573671497584541,
+          "draw_average_precision": 0.25218679237833685,
+          "ha": {
+            "accuracy": 0.6875,
+            "auc": 0.669695414616476,
+            "brier": 0.2144597611153396,
+            "logloss": 0.6203123017751038,
+            "n": 368
+          },
+          "mean_confidence": 0.5438393078590573,
+          "multiclass_brier": 0.5995274076252337,
+          "multiclass_logloss": 1.0035655331898792,
+          "n": 467,
+          "p_draw_actual_draw": 0.22887114101201314,
+          "p_draw_actual_non_draw": 0.22510536730917305,
+          "predicted_draw_count": 0
+        },
+        "0.6-0.65": {
+          "accuracy": 0.6076923076923076,
+          "actual_draw_rate": 0.2923076923076923,
+          "calibration_gap": -0.013066639218087261,
+          "draw_auc": 0.5011441647597255,
+          "draw_average_precision": 0.30438727413850386,
+          "ha": {
+            "accuracy": 0.8586956521739131,
+            "auc": 0.7904477611940298,
+            "brier": 0.1267321883956609,
+            "logloss": 0.42473518462270954,
+            "n": 92
+          },
+          "mean_confidence": 0.6207589469103949,
+          "multiclass_brier": 0.5488110979521572,
+          "multiclass_logloss": 0.9301800624918144,
+          "n": 130,
+          "p_draw_actual_draw": 0.20120543610730354,
+          "p_draw_actual_non_draw": 0.20195909570044507,
+          "predicted_draw_count": 0
+        },
+        "0.65-0.7": {
+          "accuracy": 0.6835443037974683,
+          "actual_draw_rate": 0.16455696202531644,
+          "calibration_gap": 0.00951735614100424,
+          "draw_auc": 0.4137529137529138,
+          "draw_average_precision": 0.16650877240843398,
+          "ha": {
+            "accuracy": 0.8181818181818182,
+            "auc": 0.8074074074074074,
+            "brier": 0.14695547491507038,
+            "logloss": 0.4681451113173776,
+            "n": 66
+          },
+          "mean_confidence": 0.6740269476564641,
+          "multiclass_brier": 0.4837481207349734,
+          "multiclass_logloss": 0.8424958537948404,
+          "n": 79,
+          "p_draw_actual_draw": 0.17745199843916157,
+          "p_draw_actual_non_draw": 0.1804660064644926,
+          "predicted_draw_count": 0
+        },
+        "0.7-0.75": {
+          "accuracy": 0.5294117647058824,
+          "actual_draw_rate": 0.21568627450980393,
+          "calibration_gap": -0.19276198723569093,
+          "draw_auc": 0.6022727272727273,
+          "draw_average_precision": 0.32794053762953285,
+          "ha": {
+            "accuracy": 0.675,
+            "auc": 0.6716791979949874,
+            "brier": 0.2515416160949657,
+            "logloss": 0.7332531399740182,
+            "n": 40
+          },
+          "mean_confidence": 0.7221737519415733,
+          "multiclass_brier": 0.6647355217907822,
+          "multiclass_logloss": 1.1023021163875593,
+          "n": 51,
+          "p_draw_actual_draw": 0.16158005154834174,
+          "p_draw_actual_non_draw": 0.15597756650079225,
+          "predicted_draw_count": 0
+        },
+        "0.75-0.8": {
+          "accuracy": 0.7837837837837838,
+          "actual_draw_rate": 0.1891891891891892,
+          "calibration_gap": 0.012466183975919476,
+          "draw_auc": 0.5047619047619047,
+          "draw_average_precision": 0.20529561516403622,
+          "ha": {
+            "accuracy": 0.9666666666666667,
+            "auc": 0.904,
+            "brier": 0.03785407640794706,
+            "logloss": 0.18357703534074407,
+            "n": 30
+          },
+          "mean_confidence": 0.7713175998078643,
+          "multiclass_brier": 0.3579588186905131,
+          "multiclass_logloss": 0.6484400451548874,
+          "n": 37,
+          "p_draw_actual_draw": 0.13450384647945554,
+          "p_draw_actual_non_draw": 0.13673438107025734,
+          "predicted_draw_count": 0
+        },
+        ">=0.8": {
+          "accuracy": 0.8653846153846154,
+          "actual_draw_rate": 0.09615384615384616,
+          "calibration_gap": -0.002800757009992605,
+          "draw_auc": 0.6468085106382979,
+          "draw_average_precision": 0.22304139433551198,
+          "ha": {
+            "accuracy": 0.9574468085106383,
+            "auc": 0.8918918918918919,
+            "brier": 0.041829408312522715,
+            "logloss": 0.18095776588208887,
+            "n": 47
+          },
+          "mean_confidence": 0.868185372394608,
+          "multiclass_brier": 0.2391624352598782,
+          "multiclass_logloss": 0.465501013049204,
+          "n": 52,
+          "p_draw_actual_draw": 0.09764416239167617,
+          "p_draw_actual_non_draw": 0.08078797491849274,
+          "predicted_draw_count": 0
+        }
+      },
+      "draw_auc": 0.5509720785417401,
+      "draw_average_precision": 0.2737996972783026,
+      "ha": {
+        "accuracy": 0.661041819515774,
+        "auc": 0.7082643314211523,
+        "brier": 0.21053963453936836,
+        "logloss": 0.6071642101662762,
+        "n": 1363
+      },
+      "mean_confidence": 0.5122659495815778,
+      "multiclass_brier": 0.605879110733111,
+      "multiclass_logloss": 1.011232620525168,
+      "n": 1802,
+      "p_draw_actual_draw": 0.23586924663692907,
+      "p_draw_actual_non_draw": 0.22714673473451755,
+      "predicted_draw_count": 0,
+      "raw_coverage_bands": {
+        "0%": {
+          "accuracy": 0.5010752688172043,
+          "actual_draw_rate": 0.24157706093189965,
+          "calibration_gap": -0.011770166208150745,
+          "draw_auc": 0.5594172981887331,
+          "draw_average_precision": 0.2818112963835623,
+          "ha": {
+            "accuracy": 0.6606805293005671,
+            "auc": 0.6989173663278834,
+            "brier": 0.21165011339704143,
+            "logloss": 0.6087980564689753,
+            "n": 1058
+          },
+          "mean_confidence": 0.5128454350253551,
+          "multiclass_brier": 0.6050733589421361,
+          "multiclass_logloss": 1.0099455645574114,
+          "n": 1395,
+          "p_draw_actual_draw": 0.23521924654779736,
+          "p_draw_actual_non_draw": 0.22503073764969994,
+          "predicted_draw_count": 0
+        },
+        "0-25%": {
+          "accuracy": 0.6046511627906976,
+          "actual_draw_rate": 0.1511627906976744,
+          "calibration_gap": 0.06529954946808081,
+          "draw_auc": 0.4552160168598525,
+          "draw_average_precision": 0.14359302220762832,
+          "ha": {
+            "accuracy": 0.7123287671232876,
+            "auc": 0.846969696969697,
+            "brier": 0.18638437313355877,
+            "logloss": 0.5523772844156578,
+            "n": 73
+          },
+          "mean_confidence": 0.5393516133226168,
+          "multiclass_brier": 0.5372875087182825,
+          "multiclass_logloss": 0.9115216023050812,
+          "n": 86,
+          "p_draw_actual_draw": 0.22665386561984224,
+          "p_draw_actual_non_draw": 0.22360014397532693,
+          "predicted_draw_count": 0
+        },
+        "25-75%": {
+          "accuracy": 0.4659090909090909,
+          "actual_draw_rate": 0.25,
+          "calibration_gap": -0.06847319342918118,
+          "draw_auc": 0.5392561983471075,
+          "draw_average_precision": 0.3076073409630907,
+          "ha": {
+            "accuracy": 0.6212121212121212,
+            "auc": 0.7050691244239632,
+            "brier": 0.22354036736783475,
+            "logloss": 0.6466313331374078,
+            "n": 66
+          },
+          "mean_confidence": 0.5343822843382721,
+          "multiclass_brier": 0.628262621906268,
+          "multiclass_logloss": 1.0504654095940016,
+          "n": 88,
+          "p_draw_actual_draw": 0.23460481141076803,
+          "p_draw_actual_non_draw": 0.22834523605067206,
+          "predicted_draw_count": 0
+        },
+        ">=75%": {
+          "accuracy": 0.4678111587982833,
+          "actual_draw_rate": 0.2875536480686695,
+          "calibration_gap": -0.022635105227982566,
+          "draw_auc": 0.5204099982017623,
+          "draw_average_precision": 0.3006892819783421,
+          "ha": {
+            "accuracy": 0.6566265060240963,
+            "auc": 0.7086062452399086,
+            "brier": 0.2089155326389296,
+            "logloss": 0.6051521985725696,
+            "n": 166
+          },
+          "mean_confidence": 0.49044626402626584,
+          "multiclass_brier": 0.6275664606835283,
+          "multiclass_logloss": 1.0409240591684776,
+          "n": 233,
+          "p_draw_actual_draw": 0.24134189675984047,
+          "p_draw_actual_non_draw": 0.2417161621700103,
+          "predicted_draw_count": 0
+        }
+      },
+      "recency_bands": {
+        "0-7": {
+          "accuracy": 0.49902912621359224,
+          "actual_draw_rate": 0.25145631067961166,
+          "calibration_gap": -0.0090001380743015,
+          "draw_auc": 0.5323127463205284,
+          "draw_average_precision": 0.2746323870262455,
+          "ha": {
+            "accuracy": 0.6666666666666666,
+            "auc": 0.7252694047503769,
+            "brier": 0.20632728045953802,
+            "logloss": 0.5989424484835907,
+            "n": 771
+          },
+          "mean_confidence": 0.5080292642878937,
+          "multiclass_brier": 0.6065656650546175,
+          "multiclass_logloss": 1.0128750255312098,
+          "n": 1030,
+          "p_draw_actual_draw": 0.2362496311567326,
+          "p_draw_actual_non_draw": 0.23102464630927264,
+          "predicted_draw_count": 0
+        },
+        "14-30": {
+          "accuracy": 0.5660377358490566,
+          "actual_draw_rate": 0.1949685534591195,
+          "calibration_gap": 0.035885636166068324,
+          "draw_auc": 0.6209677419354839,
+          "draw_average_precision": 0.30184097741659,
+          "ha": {
+            "accuracy": 0.703125,
+            "auc": 0.7692895339954163,
+            "brier": 0.18849759694066748,
+            "logloss": 0.5503694043220171,
+            "n": 128
+          },
+          "mean_confidence": 0.5301520996829883,
+          "multiclass_brier": 0.5444457007228362,
+          "multiclass_logloss": 0.9205648541826134,
+          "n": 159,
+          "p_draw_actual_draw": 0.24041274972668938,
+          "p_draw_actual_non_draw": 0.2150239159370878,
+          "predicted_draw_count": 0
+        },
+        "30-60": {
+          "accuracy": 0.5135135135135135,
+          "actual_draw_rate": 0.12162162162162163,
+          "calibration_gap": 0.0031954193705576728,
+          "draw_auc": 0.6068376068376069,
+          "draw_average_precision": 0.2023751627077428,
+          "ha": {
+            "accuracy": 0.5846153846153846,
+            "auc": 0.5623781676413255,
+            "brier": 0.24901588292034216,
+            "logloss": 0.6965975207255608,
+            "n": 65
+          },
+          "mean_confidence": 0.5103180941429558,
+          "multiclass_brier": 0.6086985496304501,
+          "multiclass_logloss": 1.014854816031872,
+          "n": 74,
+          "p_draw_actual_draw": 0.24138449999785191,
+          "p_draw_actual_non_draw": 0.22669750289211588,
+          "predicted_draw_count": 0
+        },
+        "60-90": {
+          "accuracy": 0.42857142857142855,
+          "actual_draw_rate": 0.14285714285714285,
+          "calibration_gap": -0.040409614404852856,
+          "draw_auc": 0.16666666666666663,
+          "draw_average_precision": 0.16666666666666666,
+          "ha": {
+            "accuracy": 0.5,
+            "auc": 0.5555555555555556,
+            "brier": 0.23607209657597336,
+            "logloss": 0.6558328371919321,
+            "n": 6
+          },
+          "mean_confidence": 0.4689810429762814,
+          "multiclass_brier": 0.6168813328115353,
+          "multiclass_logloss": 1.0218723386136,
+          "n": 7,
+          "p_draw_actual_draw": 0.21685811747544423,
+          "p_draw_actual_non_draw": 0.24423436726979064,
+          "predicted_draw_count": 0
+        },
+        "7-14": {
+          "accuracy": 0.49586776859504134,
+          "actual_draw_rate": 0.23415977961432508,
+          "calibration_gap": -0.02025571680834992,
+          "draw_auc": 0.5636055861193399,
+          "draw_average_precision": 0.28114731977623897,
+          "ha": {
+            "accuracy": 0.6474820143884892,
+            "auc": 0.6947055137844612,
+            "brier": 0.2153027717019504,
+            "logloss": 0.6136078843927124,
+            "n": 278
+          },
+          "mean_confidence": 0.5161234854033913,
+          "multiclass_brier": 0.6039959696511749,
+          "multiclass_logloss": 1.0068826709840732,
+          "n": 363,
+          "p_draw_actual_draw": 0.23405226336221516,
+          "p_draw_actual_non_draw": 0.22197457738096676,
+          "predicted_draw_count": 0
+        },
+        "90-180": {
+          "accuracy": 0.4393939393939394,
+          "actual_draw_rate": 0.3409090909090909,
+          "calibration_gap": -0.08068770351378435,
+          "draw_auc": 0.605874840357599,
+          "draw_average_precision": 0.4233769412605769,
+          "ha": {
+            "accuracy": 0.6666666666666666,
+            "auc": 0.6073863636363637,
+            "brier": 0.23045534988199776,
+            "logloss": 0.6647731663997163,
+            "n": 87
+          },
+          "mean_confidence": 0.5200816429077237,
+          "multiclass_brier": 0.6658464422552806,
+          "multiclass_logloss": 1.1008586332691248,
+          "n": 132,
+          "p_draw_actual_draw": 0.23780535919129742,
+          "p_draw_actual_non_draw": 0.22408780411646698,
+          "predicted_draw_count": 0
+        },
+        ">=180": {
+          "accuracy": 0.4864864864864865,
+          "actual_draw_rate": 0.24324324324324326,
+          "calibration_gap": -0.01321369587065635,
+          "draw_auc": 0.4523809523809524,
+          "draw_average_precision": 0.27944429022860395,
+          "ha": {
+            "accuracy": 0.6428571428571429,
+            "auc": 0.6564102564102564,
+            "brier": 0.22333018901056031,
+            "logloss": 0.6321719183680561,
+            "n": 28
+          },
+          "mean_confidence": 0.49970018235714286,
+          "multiclass_brier": 0.6475818042289511,
+          "multiclass_logloss": 1.0688103286155362,
+          "n": 37,
+          "p_draw_actual_draw": 0.2133497106264405,
+          "p_draw_actual_non_draw": 0.2340221620394048,
+          "predicted_draw_count": 0
+        }
+      },
+      "recency_broad": {
+        "30-90d": {
+          "accuracy": 0.5061728395061729,
+          "actual_draw_rate": 0.12345679012345678,
+          "calibration_gap": -0.0005729168816381858,
+          "draw_auc": 0.5605633802816902,
+          "draw_average_precision": 0.17825563846228146,
+          "ha": {
+            "accuracy": 0.5774647887323944,
+            "auc": 0.5788617886178862,
+            "brier": 0.24792204182081803,
+            "logloss": 0.6931526178917329,
+            "n": 71
+          },
+          "mean_confidence": 0.506745756387811,
+          "multiclass_brier": 0.6094057037325191,
+          "multiclass_logloss": 1.0154612686006634,
+          "n": 81,
+          "p_draw_actual_draw": 0.23893186174561115,
+          "p_draw_actual_non_draw": 0.2281794914310743,
+          "predicted_draw_count": 0
+        },
+        "<=30d": {
+          "accuracy": 0.5051546391752577,
+          "actual_draw_rate": 0.2416237113402062,
+          "calibration_gap": -0.007034246950745282,
+          "draw_auc": 0.5484497309544037,
+          "draw_average_precision": 0.27235484740316696,
+          "ha": {
+            "accuracy": 0.6661002548853017,
+            "auc": 0.7230596886989318,
+            "brier": 0.20650823804235466,
+            "logloss": 0.5971239621030081,
+            "n": 1177
+          },
+          "mean_confidence": 0.512188886126003,
+          "multiclass_brier": 0.599600540209126,
+          "multiclass_logloss": 1.0020164289171394,
+          "n": 1552,
+          "p_draw_actual_draw": 0.23609571225842507,
+          "p_draw_actual_non_draw": 0.22714698050663146,
+          "predicted_draw_count": 0
+        },
+        ">90d": {
+          "accuracy": 0.44970414201183434,
+          "actual_draw_rate": 0.31952662721893493,
+          "calibration_gap": -0.0659152876392533,
+          "draw_auc": 0.5764895330112721,
+          "draw_average_precision": 0.3858130290872096,
+          "ha": {
+            "accuracy": 0.6608695652173913,
+            "auc": 0.6298412698412699,
+            "brier": 0.22872052810460433,
+            "logloss": 0.6568354712267905,
+            "n": 115
+          },
+          "mean_confidence": 0.5156194296510876,
+          "multiclass_brier": 0.6618476753501078,
+          "multiclass_logloss": 1.0938421405343155,
+          "n": 169,
+          "p_draw_actual_draw": 0.2337294177638213,
+          "p_draw_actual_non_draw": 0.22650660430639968,
+          "predicted_draw_count": 0
+        }
+      }
+    },
+    "v092": {
+      "accuracy": 0.5005549389567148,
+      "actual_draw_rate": 0.24361820199778025,
+      "calibration_gap": 0.014469721937042157,
+      "confidence_bands": {
+        "0.5-0.6": {
+          "accuracy": 0.5521064301552107,
+          "actual_draw_rate": 0.2394678492239468,
+          "calibration_gap": 0.012268768901218197,
+          "draw_auc": 0.532285930245114,
+          "draw_average_precision": 0.2814180547067353,
+          "ha": {
+            "accuracy": 0.7259475218658892,
+            "auc": 0.7054421768707484,
+            "brier": 0.19820864923620474,
+            "logloss": 0.5852272823187172,
+            "n": 343
+          },
+          "mean_confidence": 0.5398376612539925,
+          "multiclass_brier": 0.5934288900553042,
+          "multiclass_logloss": 0.995576550353477,
+          "n": 451,
+          "p_draw_actual_draw": 0.22696451196173062,
+          "p_draw_actual_non_draw": 0.22518440948607138,
+          "predicted_draw_count": 0
+        },
+        "0.6-0.65": {
+          "accuracy": 0.6881720430107527,
+          "actual_draw_rate": 0.15053763440860216,
+          "calibration_gap": 0.06381364353760133,
+          "draw_auc": 0.72875226039783,
+          "draw_average_precision": 0.32245341758704676,
+          "ha": {
+            "accuracy": 0.810126582278481,
+            "auc": 0.7133333333333334,
+            "brier": 0.15596024348744,
+            "logloss": 0.49196315660691137,
+            "n": 79
+          },
+          "mean_confidence": 0.6243583994731514,
+          "multiclass_brier": 0.48282184798183664,
+          "multiclass_logloss": 0.8391341373706477,
+          "n": 93,
+          "p_draw_actual_draw": 0.20363492062324287,
+          "p_draw_actual_non_draw": 0.19204647275486253,
+          "predicted_draw_count": 0
+        },
+        "0.65-0.7": {
+          "accuracy": 0.7083333333333334,
+          "actual_draw_rate": 0.16666666666666666,
+          "calibration_gap": 0.038951052860399016,
+          "draw_auc": 0.384375,
+          "draw_average_precision": 0.1447178147234309,
+          "ha": {
+            "accuracy": 0.85,
+            "auc": 0.8602150537634409,
+            "brier": 0.12447180388193864,
+            "logloss": 0.41282139563681586,
+            "n": 40
+          },
+          "mean_confidence": 0.6693822804729344,
+          "multiclass_brier": 0.45476757047369915,
+          "multiclass_logloss": 0.8004916258180703,
+          "n": 48,
+          "p_draw_actual_draw": 0.1752062567301113,
+          "p_draw_actual_non_draw": 0.18044677294659492,
+          "predicted_draw_count": 0
+        },
+        "0.7-0.75": {
+          "accuracy": 0.7741935483870968,
+          "actual_draw_rate": 0.16129032258064516,
+          "calibration_gap": 0.05178916886180662,
+          "draw_auc": 0.7153846153846154,
+          "draw_average_precision": 0.31166666666666665,
+          "ha": {
+            "accuracy": 0.9230769230769231,
+            "auc": 0.9523809523809523,
+            "brier": 0.07343936041759169,
+            "logloss": 0.2842976635916696,
+            "n": 26
+          },
+          "mean_confidence": 0.7224043795252901,
+          "multiclass_brier": 0.3674724415562094,
+          "multiclass_logloss": 0.6712162422654119,
+          "n": 31,
+          "p_draw_actual_draw": 0.15876313780568913,
+          "p_draw_actual_non_draw": 0.14937958471892873,
+          "predicted_draw_count": 0
+        },
+        "0.75-0.8": {
+          "accuracy": 0.8181818181818182,
+          "actual_draw_rate": 0.18181818181818182,
+          "calibration_gap": 0.051866635304854025,
+          "draw_auc": 0.6666666666666667,
+          "draw_average_precision": 0.625,
+          "ha": {
+            "accuracy": 1.0,
+            "auc": 1.0,
+            "brier": 0.014105298584433656,
+            "logloss": 0.12580587962360978,
+            "n": 9
+          },
+          "mean_confidence": 0.7663151828769642,
+          "multiclass_brier": 0.30673448244100815,
+          "multiclass_logloss": 0.5779601731857386,
+          "n": 11,
+          "p_draw_actual_draw": 0.1359696373565317,
+          "p_draw_actual_non_draw": 0.12745157342488914,
+          "predicted_draw_count": 0
+        },
+        ">=0.8": {
+          "accuracy": 0.9444444444444444,
+          "actual_draw_rate": 0.0,
+          "calibration_gap": 0.09355816592543154,
+          "draw_auc": null,
+          "draw_average_precision": null,
+          "ha": {
+            "accuracy": 0.9444444444444444,
+            "auc": 0.75,
+            "brier": 0.053449493973603886,
+            "logloss": 0.2181006446264824,
+            "n": 18
+          },
+          "mean_confidence": 0.8508862785190129,
+          "multiclass_brier": 0.12329785344699494,
+          "multiclass_logloss": 0.31140507503119574,
+          "n": 18,
+          "p_draw_actual_draw": null,
+          "p_draw_actual_non_draw": 0.08880460130279055,
+          "predicted_draw_count": 0
+        }
+      },
+      "draw_auc": 0.558130012684735,
+      "draw_average_precision": 0.271911523423902,
+      "ha": {
+        "accuracy": 0.6617754952311079,
+        "auc": 0.7055197113622412,
+        "brier": 0.21271345200843886,
+        "logloss": 0.6128691002430648,
+        "n": 1363
+      },
+      "mean_confidence": 0.4860852170196726,
+      "multiclass_brier": 0.6072969916420407,
+      "multiclass_logloss": 1.013935163292916,
+      "n": 1802,
+      "p_draw_actual_draw": 0.24126125737592488,
+      "p_draw_actual_non_draw": 0.23359093740720743,
+      "predicted_draw_count": 0,
+      "raw_coverage_bands": {
+        "0%": {
+          "accuracy": 0.4996415770609319,
+          "actual_draw_rate": 0.24157706093189965,
+          "calibration_gap": 0.013034432440624855,
+          "draw_auc": 0.5638571180156277,
+          "draw_average_precision": 0.2787127283475407,
+          "ha": {
+            "accuracy": 0.6587901701323251,
+            "auc": 0.6948261894240684,
+            "brier": 0.212789218726882,
+            "logloss": 0.6121061223901834,
+            "n": 1058
+          },
+          "mean_confidence": 0.486607144620307,
+          "multiclass_brier": 0.6055454675313774,
+          "multiclass_logloss": 1.011374635875385,
+          "n": 1395,
+          "p_draw_actual_draw": 0.24062060784143308,
+          "p_draw_actual_non_draw": 0.2319287619049827,
+          "predicted_draw_count": 0
+        },
+        "0-25%": {
+          "accuracy": 0.627906976744186,
+          "actual_draw_rate": 0.1511627906976744,
+          "calibration_gap": 0.13643344997428686,
+          "draw_auc": 0.4942044257112751,
+          "draw_average_precision": 0.15143251566470967,
+          "ha": {
+            "accuracy": 0.7397260273972602,
+            "auc": 0.8356060606060606,
+            "brier": 0.20220514333861003,
+            "logloss": 0.5907094948032229,
+            "n": 73
+          },
+          "mean_confidence": 0.4914735267698992,
+          "multiclass_brier": 0.5597683612114067,
+          "multiclass_logloss": 0.9453088844828464,
+          "n": 86,
+          "p_draw_actual_draw": 0.23444508827373392,
+          "p_draw_actual_non_draw": 0.2308403841410062,
+          "predicted_draw_count": 0
+        },
+        "25-75%": {
+          "accuracy": 0.45454545454545453,
+          "actual_draw_rate": 0.25,
+          "calibration_gap": -0.04589078691940124,
+          "draw_auc": 0.5323691460055097,
+          "draw_average_precision": 0.295171093029728,
+          "ha": {
+            "accuracy": 0.6060606060606061,
+            "auc": 0.7271889400921658,
+            "brier": 0.2200544021852548,
+            "logloss": 0.6374298929857126,
+            "n": 66
+          },
+          "mean_confidence": 0.5004362414648558,
+          "multiclass_brier": 0.6213139604742554,
+          "multiclass_logloss": 1.0379200320190827,
+          "n": 88,
+          "p_draw_actual_draw": 0.24270095050294582,
+          "p_draw_actual_non_draw": 0.23738043316638366,
+          "predicted_draw_count": 0
+        },
+        ">=75%": {
+          "accuracy": 0.47639484978540775,
+          "actual_draw_rate": 0.2875536480686695,
+          "calibration_gap": 0.0008434258669391959,
+          "draw_auc": 0.5327279266319007,
+          "draw_average_precision": 0.29668348723596416,
+          "ha": {
+            "accuracy": 0.6686746987951807,
+            "auc": 0.6929169840060929,
+            "brier": 0.21393298594286556,
+            "logloss": 0.617711687257778,
+            "n": 166
+          },
+          "mean_confidence": 0.47555142391846855,
+          "multiclass_brier": 0.6300323783123198,
+          "multiclass_logloss": 1.0455365679161739,
+          "n": 233,
+          "p_draw_actual_draw": 0.24533343413201092,
+          "p_draw_actual_non_draw": 0.24388771662215186,
+          "predicted_draw_count": 0
+        }
+      },
+      "recency_bands": {
+        "0-7": {
+          "accuracy": 0.5,
+          "actual_draw_rate": 0.25145631067961166,
+          "calibration_gap": 0.016424153176735345,
+          "draw_auc": 0.5349218034042937,
+          "draw_average_precision": 0.27136959092534174,
+          "ha": {
+            "accuracy": 0.6679636835278858,
+            "auc": 0.7122176264715241,
+            "brier": 0.21237322204543724,
+            "logloss": 0.6133021334795014,
+            "n": 771
+          },
+          "mean_confidence": 0.48357584682326465,
+          "multiclass_brier": 0.6121597897924184,
+          "multiclass_logloss": 1.0213285950160937,
+          "n": 1030,
+          "p_draw_actual_draw": 0.24207850822646357,
+          "p_draw_actual_non_draw": 0.23720631892968275,
+          "predicted_draw_count": 0
+        },
+        "14-30": {
+          "accuracy": 0.5723270440251572,
+          "actual_draw_rate": 0.1949685534591195,
+          "calibration_gap": 0.07226596320109036,
+          "draw_auc": 0.6350806451612903,
+          "draw_average_precision": 0.28726371073460133,
+          "ha": {
+            "accuracy": 0.7109375,
+            "auc": 0.7876241405653172,
+            "brier": 0.18658686509679373,
+            "logloss": 0.55197594613708,
+            "n": 128
+          },
+          "mean_confidence": 0.5000610808240669,
+          "multiclass_brier": 0.5453799781039427,
+          "multiclass_logloss": 0.9266357406130062,
+          "n": 159,
+          "p_draw_actual_draw": 0.24296917565143544,
+          "p_draw_actual_non_draw": 0.22418315736026037,
+          "predicted_draw_count": 0
+        },
+        "30-60": {
+          "accuracy": 0.5540540540540541,
+          "actual_draw_rate": 0.12162162162162163,
+          "calibration_gap": 0.0653468001350303,
+          "draw_auc": 0.5555555555555555,
+          "draw_average_precision": 0.19741792448303216,
+          "ha": {
+            "accuracy": 0.6307692307692307,
+            "auc": 0.6140350877192983,
+            "brier": 0.23236241262914956,
+            "logloss": 0.6547688813483904,
+            "n": 65
+          },
+          "mean_confidence": 0.48870725391902375,
+          "multiclass_brier": 0.5889324380165245,
+          "multiclass_logloss": 0.9840926300506225,
+          "n": 74,
+          "p_draw_actual_draw": 0.23662985547161217,
+          "p_draw_actual_non_draw": 0.23104230422252117,
+          "predicted_draw_count": 0
+        },
+        "60-90": {
+          "accuracy": 0.2857142857142857,
+          "actual_draw_rate": 0.14285714285714285,
+          "calibration_gap": -0.1449154955791031,
+          "draw_auc": 0.33333333333333337,
+          "draw_average_precision": 0.2,
+          "ha": {
+            "accuracy": 0.3333333333333333,
+            "auc": 0.4444444444444444,
+            "brier": 0.2560297748303339,
+            "logloss": 0.7040654682410264,
+            "n": 6
+          },
+          "mean_confidence": 0.4306297812933888,
+          "multiclass_brier": 0.6383246961632553,
+          "multiclass_logloss": 1.0534003339795581,
+          "n": 7,
+          "p_draw_actual_draw": 0.22895539768703685,
+          "p_draw_actual_non_draw": 0.24330554458148146,
+          "predicted_draw_count": 0
+        },
+        "7-14": {
+          "accuracy": 0.4903581267217631,
+          "actual_draw_rate": 0.23415977961432508,
+          "calibration_gap": -0.0032871653990917404,
+          "draw_auc": 0.566060093101989,
+          "draw_average_precision": 0.2689711164468199,
+          "ha": {
+            "accuracy": 0.6402877697841727,
+            "auc": 0.7004490392648288,
+            "brier": 0.21508048511153027,
+            "logloss": 0.6160157974526943,
+            "n": 278
+          },
+          "mean_confidence": 0.49364529212085484,
+          "multiclass_brier": 0.6045274591477696,
+          "multiclass_logloss": 1.0090798428292123,
+          "n": 363,
+          "p_draw_actual_draw": 0.23714962401194659,
+          "p_draw_actual_non_draw": 0.22742492970936257,
+          "predicted_draw_count": 0
+        },
+        "90-180": {
+          "accuracy": 0.45454545454545453,
+          "actual_draw_rate": 0.3409090909090909,
+          "calibration_gap": -0.021438442432533344,
+          "draw_auc": 0.6278416347381864,
+          "draw_average_precision": 0.44356217641646095,
+          "ha": {
+            "accuracy": 0.6896551724137931,
+            "auc": 0.6039772727272728,
+            "brier": 0.21985960691861292,
+            "logloss": 0.6307495607322381,
+            "n": 87
+          },
+          "mean_confidence": 0.4759838969779879,
+          "multiclass_brier": 0.6468324918587915,
+          "multiclass_logloss": 1.070733497410281,
+          "n": 132,
+          "p_draw_actual_draw": 0.24763041260054905,
+          "p_draw_actual_non_draw": 0.2354761817315611,
+          "predicted_draw_count": 0
+        },
+        ">=180": {
+          "accuracy": 0.40540540540540543,
+          "actual_draw_rate": 0.24324324324324326,
+          "calibration_gap": -0.057590980822556814,
+          "draw_auc": 0.38888888888888884,
+          "draw_average_precision": 0.22030003488336822,
+          "ha": {
+            "accuracy": 0.5357142857142857,
+            "auc": 0.5692307692307692,
+            "brier": 0.24091664375996488,
+            "logloss": 0.6757051443003729,
+            "n": 28
+          },
+          "mean_confidence": 0.46299638622796224,
+          "multiclass_brier": 0.654987812212788,
+          "multiclass_logloss": 1.0804910017034124,
+          "n": 37,
+          "p_draw_actual_draw": 0.22484480080119468,
+          "p_draw_actual_non_draw": 0.2362425120472729,
+          "predicted_draw_count": 0
+        }
+      },
+      "recency_broad": {
+        "30-90d": {
+          "accuracy": 0.5308641975308642,
+          "actual_draw_rate": 0.12345679012345678,
+          "calibration_gap": 0.047175984456030995,
+          "draw_auc": 0.5380281690140846,
+          "draw_average_precision": 0.1873493762526781,
+          "ha": {
+            "accuracy": 0.6056338028169014,
+            "auc": 0.6121951219512195,
+            "brier": 0.23436247140671446,
+            "logloss": 0.6589347900998808,
+            "n": 71
+          },
+          "mean_confidence": 0.48368821307483323,
+          "multiclass_brier": 0.5932009047699457,
+          "multiclass_logloss": 0.990082184711148,
+          "n": 81,
+          "p_draw_actual_draw": 0.2358624096931546,
+          "p_draw_actual_non_draw": 0.23207863439370097,
+          "predicted_draw_count": 0
+        },
+        "<=30d": {
+          "accuracy": 0.5051546391752577,
+          "actual_draw_rate": 0.2416237113402062,
+          "calibration_gap": 0.0175347454131059,
+          "draw_auc": 0.5529606343811951,
+          "draw_average_precision": 0.2685896321442156,
+          "ha": {
+            "accuracy": 0.6661002548853017,
+            "auc": 0.7177688710754844,
+            "brier": 0.21020836685677746,
+            "logloss": 0.6072737958454466,
+            "n": 1177
+          },
+          "mean_confidence": 0.4876198937621518,
+          "multiclass_brier": 0.6035331621619576,
+          "multiclass_logloss": 1.0087625763988715,
+          "n": 1552,
+          "p_draw_actual_draw": 0.24103492297830406,
+          "p_draw_actual_non_draw": 0.23347973364154762,
+          "predicted_draw_count": 0
+        },
+        ">90d": {
+          "accuracy": 0.4437869822485207,
+          "actual_draw_rate": 0.31952662721893493,
+          "calibration_gap": -0.02935349521614794,
+          "draw_auc": 0.5925925925925926,
+          "draw_average_precision": 0.3974624838643959,
+          "ha": {
+            "accuracy": 0.6521739130434783,
+            "auc": 0.6057142857142856,
+            "brier": 0.22498653762781165,
+            "logloss": 0.6416952680357839,
+            "n": 115
+          },
+          "mean_confidence": 0.47314047746466864,
+          "multiclass_brier": 0.6486179761966487,
+          "multiclass_logloss": 1.072869755746647,
+          "n": 169,
+          "p_draw_actual_draw": 0.24383281063399004,
+          "p_draw_actual_non_draw": 0.23566276650408222,
+          "predicted_draw_count": 0
+        }
+      }
+    }
+  },
+  "holdout_gain_outside_tiny_confidence_bands": false,
+  "late_out_of_order_team_rows_skipped": 0,
+  "method": "Paired settled prospective snapshots; v0.9.2 state replayed at each recorded data_cutoff. Fixed 60/180/180 day half-lives; no holdout tuning.",
+  "omitted": {
+    "invalid_cutoff": 4
+  },
+  "snapshots_available": 2529,
+  "verdict": "REJECT"
+}

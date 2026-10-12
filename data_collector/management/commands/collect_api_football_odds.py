@@ -53,3 +53,13 @@ class Command(ProspectiveContextCommand):
         if self.run_log:
             with Path(self.run_log).open('a') as journal:
                 journal.write(json.dumps(record, sort_keys=True) + '\n')
+        # Archive the already persisted T24 payload. No provider request is
+        # made here, and an archive failure must never retry the odds fetch.
+        archive_dir = Path('artifacts/model_arena/odds_microstructure_v1')
+        if (archive_dir / 'freeze.json').exists():
+            try:
+                from predictions.services.model_arena.odds_microstructure import archive_new_snapshots
+                archive_result = archive_new_snapshots(archive_dir)
+                self.stdout.write('ODDS_MICROSTRUCTURE_ARCHIVE ' + json.dumps(archive_result, sort_keys=True))
+            except Exception as exc:
+                self.stderr.write('ODDS_MICROSTRUCTURE_ARCHIVE_FAILED ' + str(exc))

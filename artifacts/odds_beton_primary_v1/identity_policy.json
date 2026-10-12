@@ -1,0 +1,39 @@
+{
+  "ranking_score_can_grant_safe": false,
+  "registry_states": [
+    "PROPOSED",
+    "VERIFIED",
+    "REJECTED",
+    "CONFLICT"
+  ],
+  "safe_gates": [
+    "kickoff",
+    "both_team_identity",
+    "competition_compatibility"
+  ],
+  "schema_version": "odds_beton_primary_v1",
+  "states": [
+    "SAFE",
+    "REVIEW",
+    "AMBIGUOUS",
+    "UNMATCHED",
+    "STRUCTURAL_MISMATCH"
+  ],
+  "structural_labels_never_dropped": [
+    "WOMEN",
+    "RESERVE",
+    "B_TEAM",
+    "U19",
+    "U20",
+    "U21",
+    "U23"
+  ],
+  "team_auto_verification_policy": {
+    "maximum_conflicts": 0,
+    "minimum_distinct_fixtures": 3,
+    "minimum_distinct_opponents": 2,
+    "minimum_support": 3,
+    "require_competition_compatibility": true
+  },
+  "time_tolerance_seconds": 1200
+}

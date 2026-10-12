@@ -1,0 +1,120 @@
+MAGICSCORE ODDS COVERAGE FOUNDATION v1 — CURRENT STATE INVENTORY
+================================================================
+
+Inventory basis
+---------------
+Branch: web-foundation-v1
+Pre-flight HEAD: abadc488a994e1491f00cf4e6c41a4b8fe64b545
+HEAD subject: audit: add reproducible tranche H meta controllers
+Tranche H is committed. The workspace was already heavily dirty; all prior
+modified and untracked paths were treated as user-owned.
+
+1. Existing database models and schemas
+---------------------------------------
+- predictions.models.ApiFootballOddsSnapshot (migration 0004): canonical Match
+  FK, provider fixture_id, snapshot_label, kickoff, captured_at,
+  hours_to_kickoff, available, source_updated_at, bookmaker_count, bet_count,
+  and complete paginated raw_data. Unique(match, snapshot_label); database check
+  captured_at < kickoff.
+- predictions.models.ApiFootballOddsCollectionState (migration 0005): operational
+  attempt/retry/quarantine state; not an odds quote store.
+- predictions.models.ProspectiveBet: strategy-specific over/under decision fields
+  and raw_odds; not a general market store.
+- Existing dirty workspace adds OddsPapiOddsSnapshot and CanonicalOddsQuote plus
+  untracked migration 0023. CanonicalOddsQuote is rebuildable but currently
+  requires oddspapi_snapshot and uses source-specific market-family semantics.
+  It is useful shadow evidence, not a safe universal persistence contract.
+
+2. Raw provider representations
+-------------------------------
+- API-Football: ApiFootballOddsSnapshot.raw_data stores all response pages with
+  bookmakers -> bets -> values.
+- BETON/Altenar: data_collector.beton_altenar.types defines immutable normalized
+  event/market/selection objects; cache/beton_altenar/history stores immutable
+  payload, metadata, hash and optional API-context sidecar files.
+- OddsPapi: OddsPapiOddsSnapshot.raw_data is the immutable receipt in the current
+  dirty workspace; predictions.services.oddspapi_odds normalizes supported rows.
+
+3. API-Football ingestion
+-------------------------
+- data_collector.api_football.prospective.ProspectiveContextCollector fetches the
+  complete paginated /odds payload and persists ApiFootballOddsSnapshot.
+- collect_api_football_odds is the legacy operational T24 command.
+- data_collector.api_football.m20_odds adds immutable research captures at
+  M20_T24 (22-26h), M20_T6 (5-7h), and M20_T1 (0.5-1.5h) without changing the
+  legacy collector.
+
+4. BETON/Altenar storage and semantics
+--------------------------------------
+- BetonAltenarOddsProvider fetches prematch coupon payloads; BetonAltenarParser
+  creates NormalizedEvent/Market/Selection values.
+- BetonSnapshotStore writes immutable, hash-verified filesystem receipts under
+  cache/beton_altenar/history; there is no canonical Django quote table.
+- Longitudinal, target-coverage and entity audit commands already inspect these
+  receipts. Capture remains research/offline oriented.
+
+5. OddsPapi status
+------------------
+- collect_oddspapi_fallback_shadow is explicitly manual and shadow-only, limited
+  to 1xbet coverage gaps. Dry-run avoids detail requests and writes.
+- T24 is implemented; T6/T1/CLOSE are declared planned labels. No unattended
+  schedule is enabled. Pinnacle is not in the fallback chain.
+- report_oddspapi_shadow_coverage and validation commands are offline/shadow
+  diagnostics. Production polling must remain disabled.
+
+6. Fixture identity
+-------------------
+- football.ExternalMatchId supplies persisted provider-to-Match links.
+- data_collector.beton_altenar.matcher classifies MATCHED_HIGH_CONFIDENCE,
+  AMBIGUOUS, and UNMATCHED.
+- data_collector.beton_altenar.safe_resolution consolidates baseline, entity,
+  competition and safe team rules; aliases remain shadow-only.
+- data_collector.identity.cross_source_shadow supplies supporting/conflicting
+  evidence but is explicitly shadow-only.
+
+7. Direct odds consumers
+------------------------
+- predictions.services.official_picks and official_picks_v2 parse API-Football
+  snapshots and compute consensus directly.
+- model_arena odds_microstructure(_v2), btts_m13, totals_m14,
+  m15_double_chance_shadow, m14_25_shadow and prospective_v2 parse/normalize
+  market data independently.
+- multiple collect/run/report management commands query ApiFootballOddsSnapshot
+  directly, including M7, M10, M13, M14, M15, M16 and M17-related research.
+- No existing production path has been switched by this foundation.
+
+8. Duplicated probability logic
+-------------------------------
+- Explicit no-vig implementations exist in official_picks.py,
+  audit_cross_source_odds.py, model_arena/btts_m13.py,
+  model_arena/totals_m14.py, model_arena/double_chance_m15.py,
+  model_arena/odds_microstructure(_v2).py, prospective_v2.py,
+  predictability_universe.py, and predictability shadow routers.
+- Existing models remain frozen. New consumers should use the central foundation;
+  replacement of old model logic is a later modernization tranche.
+
+9. Existing cutoff semantics
+----------------------------
+- Legacy ApiFootballOddsSnapshot initially exposed only T24.
+- M20 provides separately named T24/T6/T1 windows.
+- OddsPapi shadow declares T24/T6/T1/CLOSE, with CLOSE semantics not yet enabled.
+- Historical/Arena paths also contain closing-odds concepts. There was no one
+  deterministic cross-provider as-of resolver before this foundation.
+
+10. Existing coverage/audit surfaces
+------------------------------------
+- API-Football: report_api_football_odds, audit_odds_bv002a3/a4/a5,
+  odds_diagnostics, arena holdout odds and market-universe audits.
+- BETON: target, longitudinal, competition, entity, team and unresolved audits.
+- Cross-source: audit_cross_source_odds, cross_source_identity_shadow,
+  audit_identity_rule_safety and audit_unresolved_odds_coverage.
+- OddsPapi: shadow coverage, missing-target and fallback validation reports.
+- These surfaces are specialized; none previously supplied the full canonical
+  market/cutoff/model-readiness board.
+
+Foundation decision
+-------------------
+No new database schema is required. The new pure contract reads existing raw
+API-Football snapshots and optionally the already-present OddsPapi canonical
+shadow table. BETON can enter through its existing safe resolver and the generic
+canonical quote/repository boundary. Historical provider data remains untouched.

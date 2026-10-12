@@ -1,0 +1,16 @@
+{
+  "bootstrap_iterations": 1000,
+  "bootstrap_seed": 20260922,
+  "command": "python manage.py run_magicscore_meta_controller_m17_v2",
+  "holdout_tuning": false,
+  "hyperparameter_search": false,
+  "joblib": "1.5.3",
+  "numpy": "2.5.2",
+  "phase1_commit": "23264e2e3f32491c8b00993184b649ca4971d006",
+  "prospective_sources": [],
+  "python": "3.12.3",
+  "random_seed": 20260922,
+  "scikit_learn": "1.9.0",
+  "scipy": "1.18.1",
+  "version": "meta_controller_m17_v2"
+}

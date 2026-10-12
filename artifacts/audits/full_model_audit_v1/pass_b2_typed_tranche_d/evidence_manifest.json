@@ -1,0 +1,305 @@
+{
+  "canonical_generated_at": "2026-09-29T11:20:30+00:00",
+  "evidence_count": 25,
+  "files": [
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/fp4a_v2/development_m5_rich_stats.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/fp4a_v2/development_m5_rich_stats.json",
+      "purpose": "M5 primary metrics and report contract.",
+      "sha256": "95ccd608967fab54ac04de9790d56bd3ed3b9f2890fca766bd4fdb9ed63430c9",
+      "size_bytes": 5906,
+      "used_by": [
+        "M5"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/fp4a_v2/development_m5_rich_stats_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/fp4a_v2/development_m5_rich_stats_predictions.jsonl.gz",
+      "purpose": "M5 primary prediction-universe row count, identifier fingerprint, and file digest.",
+      "sha256": "75e96930dc13ebd284f2221e7d553adc27dc255f39dff48d7a73ffbc97f7c5c2",
+      "size_bytes": 1651870,
+      "used_by": [
+        "M5"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/fp4a_v2/development_m6_poisson_rich_stats.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/fp4a_v2/development_m6_poisson_rich_stats.json",
+      "purpose": "M6 primary metrics and report contract.",
+      "sha256": "d9fbfaf034c40cd11f048b85ca879a2ce8d473783e59d063c4bcfe5946a04589",
+      "size_bytes": 5538,
+      "used_by": [
+        "M6"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/fp4a_v2/development_m6_poisson_rich_stats_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/fp4a_v2/development_m6_poisson_rich_stats_predictions.jsonl.gz",
+      "purpose": "M6 primary prediction-universe row count, identifier fingerprint, and file digest.",
+      "sha256": "d02529f1efc352484b8702ee2c93cf56897f41821d235a2fd2d9bb5dc1ca55b7",
+      "size_bytes": 2786619,
+      "used_by": [
+        "M6"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/fp4a_v2/m8_stacker_time_validation.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/fp4a_v2/m8_stacker_time_validation.json",
+      "purpose": "M8 primary metrics and report contract.",
+      "sha256": "c1c38436bdf426805584297009e19e32d6c8639fffc8af64e34ae6e047f9a5a1",
+      "size_bytes": 11758,
+      "used_by": [
+        "M8"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/fp4a_v2/m8_stacker_time_validation_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/fp4a_v2/m8_stacker_time_validation_predictions.jsonl.gz",
+      "purpose": "M8 primary prediction-universe row count, identifier fingerprint, and file digest.",
+      "sha256": "598e03dc6a0f4956da7555227f5aee0334634665dda40df3319cf68bdc3dee19",
+      "size_bytes": 310305,
+      "used_by": [
+        "M8"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/fp4a_v2/specialist_arena_development.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/fp4a_v2/specialist_arena_development.json",
+      "purpose": "Specialist comparison blocks for M2B, M3B, M4, M5, and M6 plus the build-level specialist comparison matrix.",
+      "sha256": "3544951d415291542cc8e5fa22d8eb7efd1bc235795d377ec5901368cfdd1afa",
+      "size_bytes": 10479,
+      "used_by": [
+        "M2B",
+        "M3B",
+        "M4",
+        "M5",
+        "M6"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/fp4a_v2/specialist_arena_development_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/fp4a_v2/specialist_arena_development_predictions.jsonl.gz",
+      "purpose": "Specialist comparison prediction artifact; build_tranche_d_audit() embeds its file SHA-256 but does not parse its rows.",
+      "sha256": "26a503c03d47677cf5cbf6ac1d779caf1cfb34955ebd10bbfe2769cda6999fc3",
+      "size_bytes": 4444804,
+      "used_by": [
+        "M2B",
+        "M3B",
+        "M4",
+        "M5",
+        "M6"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/archive_holdout_summary.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/v1/archive_holdout_summary.json",
+      "purpose": "Archive holdout comparison blocks for M2B, M3B, and M4 plus the build-level archive comparison matrix.",
+      "sha256": "9b8bb0d03613a6fe5b739aa5cdfe20fd363e1b8fc4bd42257f666feb2b87bf00",
+      "size_bytes": 3847,
+      "used_by": [
+        "M2B",
+        "M3B",
+        "M4"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m0_league_prior.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m0_league_prior.json",
+      "purpose": "M0 primary metrics and report contract.",
+      "sha256": "f36b95d1d930b7fb5d7332b259c72de142cf0457f393e005649fee2ef5623dcc",
+      "size_bytes": 1426,
+      "used_by": [
+        "M0"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m0_league_prior_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m0_league_prior_predictions.jsonl.gz",
+      "purpose": "M0 primary prediction-universe row count, identifier fingerprint, and file digest.",
+      "sha256": "96485dd23463fe4ae10c2fc882f1bcab1efc575acb3f902e6bffc10a9e7118b3",
+      "size_bytes": 2907071,
+      "used_by": [
+        "M0"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m1_elo_logistic.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m1_elo_logistic.json",
+      "purpose": "M1 primary metrics and report contract.",
+      "sha256": "d32e38f60a5648d6f08e7b0e58c2d1b9e9d5b1d5ce14d43e9ff307bdc8b2dd56",
+      "size_bytes": 1401,
+      "used_by": [
+        "M1"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m1_elo_logistic_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m1_elo_logistic_predictions.jsonl.gz",
+      "purpose": "M1 primary prediction-universe row count, identifier fingerprint, and file digest.",
+      "sha256": "354906d406263f448e8cef6bb0855fb2ca65b34e56de3bed6512eea0ebb7d122",
+      "size_bytes": 6251155,
+      "used_by": [
+        "M1"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m2_poisson.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m2_poisson.json",
+      "purpose": "M2 primary metrics and report contract.",
+      "sha256": "4db0fc6b2ac1e07909065e7d1aaa05e102a2255ea2a0571d8d9437258245f449",
+      "size_bytes": 1563,
+      "used_by": [
+        "M2"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m2_poisson_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m2_poisson_predictions.jsonl.gz",
+      "purpose": "M2 primary prediction-universe row count, identifier fingerprint, and file digest.",
+      "sha256": "f41a69b8e08dc5f49b5382637736cee2fda9de92d7e392ddbb27740afaea3494",
+      "size_bytes": 9818339,
+      "used_by": [
+        "M2"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m2b_poisson_context.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m2b_poisson_context.json",
+      "purpose": "M2B primary metrics and report contract.",
+      "sha256": "e77b20fcdd55a55d573e0b6ffc757e605bea3ca2979fc802ab4b26d7615e89a9",
+      "size_bytes": 1591,
+      "used_by": [
+        "M2B"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m2b_poisson_context_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m2b_poisson_context_predictions.jsonl.gz",
+      "purpose": "M2B primary prediction-universe row count, identifier fingerprint, and file digest.",
+      "sha256": "10596da01f69765796a9061bd27141a80cb4228d083b2c54c10994210d4ca34a",
+      "size_bytes": 9817034,
+      "used_by": [
+        "M2B"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m3_direct_hgb.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m3_direct_hgb.json",
+      "purpose": "M3 primary metrics and report contract.",
+      "sha256": "a36167fbcd2736e41dd0986b44a992b387efeb427bed24254125b354239e03f1",
+      "size_bytes": 1441,
+      "used_by": [
+        "M3"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m3_direct_hgb_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m3_direct_hgb_predictions.jsonl.gz",
+      "purpose": "M3 primary prediction-universe row count, identifier fingerprint, and file digest.",
+      "sha256": "e8b6698fc2e04719661b127582c7a7c8277b648b6575b62789efe736d31e9fe6",
+      "size_bytes": 6249161,
+      "used_by": [
+        "M3"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m3b_direct_hgb_context.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m3b_direct_hgb_context.json",
+      "purpose": "M3B primary metrics and report contract.",
+      "sha256": "267195c40c5ac8ca1a171d7e7ee5f875c42b1a4fb344154949cdfee98aa4efbc",
+      "size_bytes": 1473,
+      "used_by": [
+        "M3B"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m3b_direct_hgb_context_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m3b_direct_hgb_context_predictions.jsonl.gz",
+      "purpose": "M3B primary prediction-universe row count, identifier fingerprint, and file digest.",
+      "sha256": "5b275d86b4ebe63c25845c59a2c532b77a1b1771273896492a1ff4db89e94c76",
+      "size_bytes": 6248203,
+      "used_by": [
+        "M3B"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m4_two_stage.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m4_two_stage.json",
+      "purpose": "M4 primary metrics and report contract.",
+      "sha256": "6de11753cc346ab24798ed2c6fc9fc5dfc4240a7147a3a8c8bfe974c5a2feec9",
+      "size_bytes": 1029,
+      "used_by": [
+        "M4"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/development_m4_two_stage_predictions.jsonl.gz",
+      "evidence_class": "RAW_PREDICTION_ROWS",
+      "original_provenance_path": "artifacts/model_arena/v1/development_m4_two_stage_predictions.jsonl.gz",
+      "purpose": "M4 primary prediction-universe row count, identifier fingerprint, and file digest.",
+      "sha256": "672bcb74628052cb09f4c1c2580ae87b8b35286630bc23f81bba343664967fdc",
+      "size_bytes": 6241242,
+      "used_by": [
+        "M4"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/model_arena/v1/post_holdout_validation_first.json",
+      "evidence_class": "FROZEN_REPORT_METADATA",
+      "original_provenance_path": "artifacts/model_arena/v1/post_holdout_validation_first.json",
+      "purpose": "First frozen post-holdout comparison blocks for M2B, M3B, and M4.",
+      "sha256": "27f7caf81a9eeaa719f2d1620cb219a994ea8b2cfeacc5bfa509afe5a8904891",
+      "size_bytes": 7703,
+      "used_by": [
+        "M2B",
+        "M3B",
+        "M4"
+      ]
+    },
+    {
+      "canonical_bundle_path": "artifacts/audits/full_model_audit_v1/pass_b2_typed_tranche_d/evidence/pass_a_roles/unit_roles.json",
+      "evidence_class": "ROLE_CONTRACT",
+      "original_provenance_path": "artifacts/audits/full_model_audit_v1_4/pass_a_roles/unit_roles.json",
+      "purpose": "Official v1.4 role contract loaded by build_tranche_d_audit(); supplies and validates all 52 hardened analysis units.",
+      "sha256": "30551faf0a09627f2563999608469a0fc6ac92807f96b59dac486f410fcbdfe6",
+      "size_bytes": 134786,
+      "used_by": [
+        "M0",
+        "M1",
+        "M2",
+        "M2B",
+        "M3",
+        "M3B",
+        "M4",
+        "M5",
+        "M6",
+        "M8"
+      ]
+    }
+  ],
+  "pass_name": "TYPED_PERFORMANCE_ADAPTERS_TRANCHE_D",
+  "schema_version": "magicscore_tranche_d_evidence_manifest_v1",
+  "total_bytes": 56915744
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Magicscore BETON TOMORROW conservative capture cadence
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 Europe/Kyiv
+OnCalendar=*-*-* 12:00:00 Europe/Kyiv
+OnCalendar=*-*-* 18:00:00 Europe/Kyiv
+OnCalendar=*-*-* 23:30:00 Europe/Kyiv
+AccuracySec=1s
+Persistent=false
+Unit=magicscore-beton-capture@tomorrow.service
+
+[Install]
+WantedBy=timers.target

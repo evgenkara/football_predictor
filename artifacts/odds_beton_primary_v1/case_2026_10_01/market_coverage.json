@@ -1,0 +1,40 @@
+{
+  "among_safe": {
+    "1X2": {
+      "complete": 56,
+      "percentage": 98.25,
+      "safe_matches": 57
+    },
+    "ASIAN_HANDICAP": {
+      "complete": 0,
+      "percentage": 0.0,
+      "safe_matches": 57
+    },
+    "BTTS": {
+      "complete": 46,
+      "percentage": 80.7,
+      "safe_matches": 57
+    },
+    "DOUBLE_CHANCE": {
+      "complete": 54,
+      "percentage": 94.74,
+      "safe_matches": 57
+    },
+    "OU1.5": {
+      "complete": 4,
+      "percentage": 7.02,
+      "safe_matches": 57
+    },
+    "OU2.5": {
+      "complete": 35,
+      "percentage": 61.4,
+      "safe_matches": 57
+    },
+    "OU3.5": {
+      "complete": 15,
+      "percentage": 26.32,
+      "safe_matches": 57
+    }
+  },
+  "schema_version": "odds_beton_primary_v1"
+}

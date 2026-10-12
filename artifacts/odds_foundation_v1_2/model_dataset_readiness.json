@@ -1,0 +1,53 @@
+{
+  "beton_diagnostics": [
+    {
+      "date": "2026-09-29",
+      "events": 0,
+      "quotes": 0,
+      "reason": "LEGACY_CONTEXT_MISSING",
+      "safe_matches": 0,
+      "status": "MISSING_LEGACY"
+    }
+  ],
+  "beton_forward_diagnostics": [
+    {
+      "date": "2026-09-30",
+      "events": 114,
+      "quotes": 349,
+      "safe_matches": 41,
+      "snapshot": "cache/beton_altenar/history/2026/09/20260929T110005961584Z_tomorrow.meta.json",
+      "status": "AVAILABLE_VALID"
+    }
+  ],
+  "date": "2026-09-29",
+  "deterministic_sort": [
+    "fixture_id",
+    "cutoff",
+    "market",
+    "selection",
+    "provider",
+    "captured_at",
+    "decimal_odds"
+  ],
+  "fixture_count": 183,
+  "network_required": false,
+  "provider_state_mutable_dependency": false,
+  "reconstructible_offline": true,
+  "required_fields": [
+    "fixture_id",
+    "cutoff",
+    "captured_at",
+    "market",
+    "selection",
+    "decimal_odds",
+    "implied_probability",
+    "no_vig_probability",
+    "overround",
+    "provider",
+    "source_count",
+    "quote_quality"
+  ],
+  "row_count": 6528,
+  "schema_version": "magicscore_model_odds_dataset_readiness_v1_2",
+  "sha256": "bd05dcac8dc5b7daca2c99f25d6d9d4c97d705e18fe519b3210599f283c18f62"
+}

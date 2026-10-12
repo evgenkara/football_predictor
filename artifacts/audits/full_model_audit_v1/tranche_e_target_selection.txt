@@ -1,0 +1,207 @@
+MAGICSCORE FULL MODEL AUDIT — PASS B.2 TRANCHE E TARGET SELECTION
+================================================================
+
+Immutable base: 2470b34508ab620b377581d8990ff2f6f1d08b69
+Frozen Tranche D SHA-256: 84b5d3f1123ad1cb6e7a6aeb1bb48bcb8c760b093460177ae44a9a314eab15af
+Backlog cross-check: PASS — typed_performance.json and typed_adapter_backlog.json have exact ordered equality.
+
+1. EXACT REMAINING BACKLOG
+--------------------------
+
+Count: 15
+
+  CANDIDATE_SCORER_M7_V1
+  COHERENT_TOTALS_M16
+  COHERENT_TOTALS_M16_COMPACT
+  COHERENT_TOTALS_M16_RICH
+  COHERENT_TOTALS_M16_XG
+  DAILY_SELECTOR_M12_V1
+  ERROR_GATE_M9
+  FP4A_V2
+  GOAL_DISTRIBUTION_M16F
+  GOAL_SPLIT_M16E
+  M16_GOAL_MARKET_ROUTER_V1
+  MARKET_RESIDUAL_M10_V1
+  META_CONTROLLER_M17_V1
+  META_CONTROLLER_M17_V2
+  PREDICTABILITY_SHADOW_ROUTER_V0
+
+All 15 are predictive-performance-applicable in the frozen role contract. Their roles differ: nine direct/meta predictors or probability transformers, one selector, one risk signal, one suite/portfolio report, and three routers/policies. Raw accuracy is not interchangeable across those roles.
+
+2. EVIDENCE CLASSIFICATION
+--------------------------
+
+UNIT                                  CLASS                DECISIVE EVIDENCE
+CANDIDATE_SCORER_M7_V1                STRONG_HISTORICAL    candidate_scorer_m7_v1/m7_time_validation.json + predictions JSONL.gz
+COHERENT_TOTALS_M16                   STRONG_HISTORICAL    coherent_totals_m16_v1/m16g_time_validation.json + validation JSONL.gz
+COHERENT_TOTALS_M16_COMPACT           STRONG_HISTORICAL    coherent_totals_m16_compact_dev_v1/m16g_compact_walk_forward.json + OOF JSONL.gz
+COHERENT_TOTALS_M16_RICH              STRONG_HISTORICAL    coherent_totals_m16_rich_v2/m16g_rich_validation.json + validation JSONL.gz
+COHERENT_TOTALS_M16_XG                STRONG_HISTORICAL    coherent_totals_m16_xg_dev_v1/m16x_walk_forward.json + OOF JSONL.gz
+DAILY_SELECTOR_M12_V1                 PROSPECTIVE_ONLY     prospective_policy_freeze.json + prospective ledgers; retrospective report says descriptive only
+ERROR_GATE_M9                         NO_USABLE_EVIDENCE   error_gate_m9.py only; no evaluated report/rows
+FP4A_V2                               STRONG_HISTORICAL    specialist/development reports + M8 time-validation report/rows
+GOAL_DISTRIBUTION_M16F                STRONG_HISTORICAL    m16f_market_reconstruction_v0.json + rows JSONL.gz
+GOAL_SPLIT_M16E                       STRONG_HISTORICAL    m16e_goal_split_baseline_v0.json + rows JSONL.gz
+M16_GOAL_MARKET_ROUTER_V1             PROSPECTIVE_ONLY     goal_market_router_m16.py contract only; no settled policy evidence
+MARKET_RESIDUAL_M10_V1                STRONG_HISTORICAL    m10_time_validation.json + predictions JSONL.gz
+META_CONTROLLER_M17_V1                STRONG_HISTORICAL    report.json + meta_dataset JSONL.gz + reproducibility/splits
+META_CONTROLLER_M17_V2                STRONG_HISTORICAL    report.json + scored dataset JSONL.gz + reproducibility/manifest
+PREDICTABILITY_SHADOW_ROUTER_V0       PROSPECTIVE_ONLY     freeze.json/report.json/ledgers; report has zero settled snapshots
+
+No unresolved unit currently qualifies as CANONICAL_FROZEN evidence sufficient for a new adapter. “Strong historical” means usable evidence exists in the worktree; it does not mean that evidence is already immutable or canonical.
+
+3. SCIENTIFIC SAFETY
+--------------------
+
+UNIT                                  SAFE NOW  PRIMARY GUARD / BLOCK
+CANDIDATE_SCORER_M7_V1                yes       Historical-only; no observed-ROI threshold selection; no prospective mixing.
+COHERENT_TOTALS_M16                   yes       Freeze rows; preserve cutoff; one OVER event; verify complement/coherence.
+COHERENT_TOTALS_M16_COMPACT           yes       OOF rows only; preserve folds/cutoff; no refit.
+COHERENT_TOTALS_M16_RICH              yes       Fixed 514-row rich population; no full-population extrapolation.
+COHERENT_TOTALS_M16_XG                yes       OOF rows only; preserve xG eligibility/folds; no refit.
+DAILY_SELECTOR_M12_V1                 no        Explored six-day retrospective grid; await prospective checkpoint.
+ERROR_GATE_M9                         no        No evaluated evidence; require risk calibration/coverage evidence.
+FP4A_V2                               yes       Suite semantics only; segregate epochs; never recount component units.
+GOAL_DISTRIBUTION_M16F                yes       Structural retrospective only; preserve feasibility and same-snapshot denominators.
+GOAL_SPLIT_M16E                       yes       Separate pre-cutoff and seen-post-cutoff populations; preserve overlaps.
+M16_GOAL_MARKET_ROUTER_V1             no        No settlements; retrospective routing is post-outcome policy selection.
+MARKET_RESIDUAL_M10_V1                yes       Historical-only; no winner among observed threshold ROIs.
+META_CONTROLLER_M17_V1                yes       Preserve splits and closing-odds limitation; replacement/abstention semantics.
+META_CONTROLLER_M17_V2                yes       Preserve phase-1 and paired identities; retain negative conclusion.
+PREDICTABILITY_SHADOW_ROUTER_V0       no        Zero settlements; never backfill or borrow v0.1 outcomes.
+
+4. NATURAL CLUSTERS
+-------------------
+
+COHERENT_TOTALS_MODELS
+  Units: COHERENT_TOTALS_M16, _COMPACT, _RICH, _XG
+  Evidence: summary JSON + row-level validation/OOF gzip; binary O/U 2.5; common market/M14/M2B comparators.
+  Adapter: probability quality, same-population deltas, coverage/coherence, historical-development state.
+  Complexity/risk: MEDIUM / MEDIUM.
+
+CANDIDATE_PROBABILITY_MODELS
+  Units: CANDIDATE_SCORER_M7_V1, MARKET_RESIDUAL_M10_V1
+  Evidence: manifests, time-held reports/raw rows, young prospective shadows.
+  Adapter: candidate probability quality; fixed-threshold selection only as descriptive evidence.
+  Complexity/risk: MEDIUM / MEDIUM (threshold cherry-picking and epoch mixing).
+
+GOAL_DISTRIBUTION_TRANSFORMERS
+  Units: GOAL_SPLIT_M16E, GOAL_DISTRIBUTION_M16F
+  Evidence: parameter-free reports/raw rows over correlated market families.
+  Adapter: per-market probability quality and explicit overlap/feasibility populations.
+  Complexity/risk: HIGH / MEDIUM-HIGH.
+
+META_AND_SUITE_COMPARISONS
+  Units: FP4A_V2, META_CONTROLLER_M17_V1, META_CONTROLLER_M17_V2
+  Evidence: large comparison/replacement reports and scored datasets.
+  Adapter: paired comparison, complementarity, replacement/abstention; no duplicate unit counting.
+  Complexity/risk: HIGH / HIGH.
+
+PROSPECTIVE_POLICIES_AND_ROUTERS
+  Units: DAILY_SELECTOR_M12_V1, M16_GOAL_MARKET_ROUTER_V1, PREDICTABILITY_SHADOW_ROUTER_V0
+  Evidence: prospective freezes/contracts and immature/absent settlements.
+  Adapter: coverage/no-pick plus paired advantage; ROI only with complete odds.
+  Complexity/risk: HIGH / VERY HIGH if reconstructed retrospectively.
+
+RISK_SIGNAL
+  Unit: ERROR_GATE_M9
+  Evidence: source helpers only.
+  Adapter: error calibration/discrimination and coverage lift, never raw accuracy.
+  Complexity/risk: unknown until evidence / HIGH.
+
+5. RANKING
+----------
+
+1 PRIORITY_1  COHERENT_TOTALS_M16, _COMPACT, _RICH, _XG
+  Best shared evidence and adapter shape. Produces useful positive/negative market-family evidence without favorable-result selection.
+
+2 PRIORITY_2  CANDIDATE_SCORER_M7_V1, MARKET_RESIDUAL_M10_V1
+  Product relevant, clean time-held evidence; dedicate a later tranche to threshold-safe candidate semantics.
+
+3 PRIORITY_2  GOAL_SPLIT_M16E, GOAL_DISTRIBUTION_M16F
+  Valuable cross-market evidence; needs special correlated-market/structural semantics.
+
+4 PRIORITY_2  META_CONTROLLER_M17_V1, META_CONTROLLER_M17_V2
+  Strong leakage-audited evidence, including a valuable negative result; deserves a dedicated meta-model tranche.
+
+5 DEFER  FP4A_V2
+  Strong but mixed/overlapping suite evidence; first define non-duplicating suite semantics.
+
+6 DO_NOT_TYPE_RETROSPECTIVELY  DAILY_SELECTOR_M12_V1, M16_GOAL_MARKET_ROUTER_V1, PREDICTABILITY_SHADOW_ROUTER_V0
+  Valid contract is prospective; current settled evidence is absent or insufficient.
+
+7 DEFER  ERROR_GATE_M9
+  No performance artifact exists.
+
+6. RECOMMENDED TRANCHE E
+------------------------
+
+Exact scope (4 units):
+
+  COHERENT_TOTALS_M16
+  COHERENT_TOTALS_M16_COMPACT
+  COHERENT_TOTALS_M16_RICH
+  COHERENT_TOTALS_M16_XG
+
+Why: all four represent O/U 2.5 coherent-totals model variants, share binary probability metrics and core comparators, and can use one adapter schema with an explicit validation-mode field. The group includes negative findings because evidence quality—not favorable outcome—drives selection.
+
+Evidence and sizes:
+
+  Base:    m16g_time_validation.json + m16g_25_validation_over.jsonl.gz                    184,102 bytes
+  Compact: m16g_compact_walk_forward.json + m16g_compact_oof.jsonl.gz                       43,654 bytes
+  Rich:    m16g_rich_validation.json + m16g_rich_25_validation.jsonl.gz                    172,857 bytes
+  xG:      m16x_walk_forward.json + m16x_oof.jsonl.gz                                       39,226 bytes
+  Total:                                                                                   439,839 bytes
+
+Expected metrics: Brier, log loss, ROC AUC, calibration gap, n/coverage, identical-population deltas to market/M14/M2B/base, validation-mode/fold metadata, and coherence assertions.
+
+Expected post-adapter state: TYPED_READY_HISTORICAL_DEVELOPMENT_ONLY. Compact, rich and xG should explicitly retain negative-evidence status. No unit becomes prospective or product-valid through typing.
+
+New canonical evidence bundle: REQUIRED. All eight current evidence files are untracked worktree artifacts. A future implementation must copy their exact bytes into a Tranche E evidence directory and manifest path/size/SHA-256 before parsing; it must not regenerate them.
+
+Implementation complexity: MEDIUM. One common schema, with three ingestion modes: time-cut validation, fixed-subset validation, and walk-forward OOF.
+
+Required tests/guards:
+  - exact evidence allowlist, bytes and SHA-256
+  - parse JSON and gzip JSONL without DB/network
+  - recompute n/Brier/log loss/calibration/AUC and reconcile summaries
+  - unique row/fold identity and chronological fold boundaries
+  - identical comparator populations
+  - exact OVER/UNDER complement where represented; no double count
+  - no ROI, no refit, no threshold selection, no fresh/prospective label
+  - all four remain historical-development evidence
+  - frozen D hash and backlog equality
+  - byte-equivalent D-row carry-forward and proof no D adapter executed
+
+7. DEFERRED UNITS
+-----------------
+
+CANDIDATE_SCORER_M7_V1              NEXT_TRANCHE — pair with M10 under time-held candidate-probability semantics.
+DAILY_SELECTOR_M12_V1               WAIT_FOR_MORE_PROSPECTIVE_DATA — six-day grid is descriptive; frozen policies are young.
+ERROR_GATE_M9                       INSUFFICIENT_EVIDENCE — no persisted evaluation.
+FP4A_V2                             ROLE_REQUIRES_SPECIAL_SEMANTICS — suite overlaps already typed components and epochs.
+GOAL_DISTRIBUTION_M16F              NEXT_TRANCHE — pair with M16E under structural multi-market semantics.
+GOAL_SPLIT_M16E                     NEXT_TRANCHE — pair with M16F under structural multi-market semantics.
+M16_GOAL_MARKET_ROUTER_V1           WAIT_FOR_MORE_PROSPECTIVE_DATA — no settled router ledger.
+MARKET_RESIDUAL_M10_V1              NEXT_TRANCHE — pair with M7; forbid observed-ROI threshold choice.
+META_CONTROLLER_M17_V1              NEXT_TRANCHE — dedicated replacement/abstention adapter.
+META_CONTROLLER_M17_V2              NEXT_TRANCHE — pair with v1; preserve negative evidence and phase-1 contract.
+PREDICTABILITY_SHADOW_ROUTER_V0     WAIT_FOR_MORE_PROSPECTIVE_DATA — zero settled snapshots; rejected pre-outcome.
+
+NO_TYPED_ADAPTER is the correct current result for all deferred units. Nothing is forced into Tranche E.
+
+8. REPRODUCIBILITY DESIGN
+-------------------------
+
+A future Tranche E implementation must:
+
+  1. Verify the frozen Tranche D SHA-256 above and exact backlog equality.
+  2. Read D as immutable predecessor data and carry every D row forward exactly.
+  3. Never import, dispatch to, or execute any Tranche D adapter.
+  4. Read only a Tranche E-local evidence bundle containing the eight allowlisted files.
+  5. Verify a sorted manifest of relative path, byte count and SHA-256; fail on missing or extra evidence.
+  6. Recompute metrics deterministically from frozen rows and cross-check reports.
+  7. Use zero DB, zero network, no current time, no mutable external path and no model execution.
+  8. Fail closed on predecessor, evidence, schema, identity, population, chronology or metric mismatch.
+
+This audit performed no training, backtest, settlement, production query, network access, staging or commit.

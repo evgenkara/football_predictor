@@ -7,7 +7,7 @@ from difflib import SequenceMatcher
 from datetime import timedelta
 
 from django.core.management import call_command
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.dateparse import parse_datetime
 
@@ -20,6 +20,7 @@ from data_collector.api_football.targets import (
     TARGET_LEAGUES,
     TARGET_SEASON,
 )
+from data_collector.api_football import archive_policy
 
 from football.models import (
     Team,
@@ -160,7 +161,6 @@ def get_or_create_team(
     else:
 
         team = Team.objects.create(
-            sofascore_id=None,
             name=api_name,
             raw_data={
                 "api_football":
@@ -248,7 +248,6 @@ def get_or_create_tournament(
 
         tournament = (
             Tournament.objects.create(
-                sofascore_id=None,
                 name=api_name,
                 raw_data={
                     "api_football":
@@ -301,7 +300,7 @@ def get_or_create_season(
         f"{(season_year + 1) % 100:02d}"
     )
 
-    # Try to reuse a SofaScore season when safe.
+    # Reuse an existing canonical season only when the year match is unambiguous.
     candidates = []
 
     for season in (
@@ -336,7 +335,6 @@ def get_or_create_season(
 
         season = (
             Season.objects.create(
-                sofascore_id=None,
                 tournament=tournament,
                 name=str(
                     season_year
@@ -528,7 +526,6 @@ def link_fixture(
 
         match = (
             Match.objects.create(
-                sofascore_id=None,
 
                 home_team=home_team,
                 away_team=away_team,
@@ -756,18 +753,15 @@ def store_fixture_detail(
             statistics,
     }
 
-    RawMatchData.objects.update_or_create(
-        match=match,
-        provider=PROVIDER,
-        data_type=(
-            RawMatchData
-            .DataType
-            .STATISTICS
-        ),
-        defaults={
-            "data":
-                stats_data,
-        },
+    # Use the shared guarded statistics refresh policy.
+    from data_collector.api_football.global_collector import (
+        GlobalApiFootballCollector,
+    )
+
+    GlobalApiFootballCollector._store_raw(
+        match,
+        RawMatchData.DataType.STATISTICS,
+        stats_data,
     )
 
     return True
@@ -808,6 +802,12 @@ class Command(BaseCommand):
         *args,
         **options,
     ):
+
+        if archive_policy.BUDGET_MODE == 'LIVE_RESEARCH':
+            raise CommandError(
+                'Legacy mass backfill disabled in LIVE/RESEARCH; '
+                'use repair_api_football_archive for explicit known gaps'
+            )
 
         budget = (
             options["budget"]

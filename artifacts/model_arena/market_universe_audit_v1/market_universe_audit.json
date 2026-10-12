@@ -1,0 +1,3776 @@
+{
+  "data_quality": {
+    "1X2": {
+      "impossible_odds": 11,
+      "matches_with_one_sided_market_line": 1,
+      "one_sided_match_lines": 1
+    },
+    "ASIAN_HANDICAP": {
+      "impossible_odds": 4373,
+      "matches_with_one_sided_market_line": 603,
+      "one_sided_match_lines": 625
+    },
+    "BTTS": {},
+    "DNB": {},
+    "DOUBLE_CHANCE": {
+      "impossible_odds": 145,
+      "matches_with_one_sided_market_line": 21,
+      "one_sided_match_lines": 21
+    },
+    "MALFORMED_PAYLOAD": {},
+    "TEAM_TOTALS": {
+      "impossible_odds": 6244,
+      "matches_with_one_sided_market_line": 2818,
+      "one_sided_match_lines": 4752
+    },
+    "TOTAL_GOALS": {
+      "impossible_odds": 9064,
+      "matches_with_one_sided_market_line": 3264,
+      "one_sided_match_lines": 4043
+    }
+  },
+  "experiment": "market_universe_audit_v1",
+  "future": {
+    "coverage": {
+      "1X2": {
+        "bookmaker_count": {
+          "max": 9,
+          "min": 1,
+          "p10": 3.0,
+          "p25": 5.0,
+          "p50": 7.0,
+          "p75": 8.0,
+          "p90": 9.0
+        },
+        "coverage_pct": 100.0,
+        "matches_with_market": 208,
+        "median_primary_opportunities_per_eligible_match": 1.0,
+        "normalized_outcome_opportunities": 624,
+        "primary_best_odds_opportunities": 168,
+        "primary_eligible_matches": 168,
+        "primary_opportunities": 169,
+        "shadow_opportunities": 272
+      },
+      "ASIAN_HANDICAP": {
+        "bookmaker_count": {
+          "max": 8,
+          "min": 1,
+          "p10": 1.0,
+          "p25": 2.0,
+          "p50": 3.0,
+          "p75": 4.0,
+          "p90": 5.0
+        },
+        "coverage_pct": 99.51923076923077,
+        "matches_with_market": 207,
+        "median_primary_opportunities_per_eligible_match": 8,
+        "normalized_outcome_opportunities": 6393,
+        "primary_best_odds_opportunities": 1684,
+        "primary_eligible_matches": 205,
+        "primary_opportunities": 1635,
+        "shadow_opportunities": 2039
+      },
+      "BTTS": {
+        "bookmaker_count": {
+          "max": 7,
+          "min": 1,
+          "p10": 2.0,
+          "p25": 3.0,
+          "p50": 5.0,
+          "p75": 7.0,
+          "p90": 7.0
+        },
+        "coverage_pct": 97.11538461538461,
+        "matches_with_market": 202,
+        "median_primary_opportunities_per_eligible_match": 2.0,
+        "normalized_outcome_opportunities": 404,
+        "primary_best_odds_opportunities": 350,
+        "primary_eligible_matches": 190,
+        "primary_opportunities": 369,
+        "shadow_opportunities": 386
+      },
+      "DNB": {
+        "bookmaker_count": {
+          "max": null,
+          "min": null,
+          "p10": null,
+          "p25": null,
+          "p50": null,
+          "p75": null,
+          "p90": null
+        },
+        "coverage_pct": 0.0,
+        "matches_with_market": 0,
+        "median_primary_opportunities_per_eligible_match": null,
+        "normalized_outcome_opportunities": 0,
+        "primary_best_odds_opportunities": 0,
+        "primary_eligible_matches": 0,
+        "primary_opportunities": 0,
+        "shadow_opportunities": 0
+      },
+      "DOUBLE_CHANCE": {
+        "bookmaker_count": {
+          "max": 8,
+          "min": 1,
+          "p10": 3.700000000000003,
+          "p25": 5.0,
+          "p50": 6.0,
+          "p75": 7.0,
+          "p90": 8.0
+        },
+        "coverage_pct": 97.59615384615384,
+        "matches_with_market": 203,
+        "median_primary_opportunities_per_eligible_match": 1.0,
+        "normalized_outcome_opportunities": 608,
+        "primary_best_odds_opportunities": 216,
+        "primary_eligible_matches": 172,
+        "primary_opportunities": 186,
+        "shadow_opportunities": 200
+      },
+      "TEAM_TOTALS": {
+        "bookmaker_count": {
+          "max": 7,
+          "min": 1,
+          "p10": 1.0,
+          "p25": 2.0,
+          "p50": 2.0,
+          "p75": 4.0,
+          "p90": 6.0
+        },
+        "coverage_pct": 97.11538461538461,
+        "matches_with_market": 202,
+        "median_primary_opportunities_per_eligible_match": 6.0,
+        "normalized_outcome_opportunities": 4694,
+        "primary_best_odds_opportunities": 1249,
+        "primary_eligible_matches": 202,
+        "primary_opportunities": 1262,
+        "shadow_opportunities": 1599
+      },
+      "TOTAL_GOALS": {
+        "bookmaker_count": {
+          "max": 8,
+          "min": 1,
+          "p10": 1.0,
+          "p25": 2.0,
+          "p50": 2.0,
+          "p75": 4.0,
+          "p90": 6.0
+        },
+        "coverage_pct": 98.5576923076923,
+        "matches_with_market": 205,
+        "median_primary_opportunities_per_eligible_match": 9,
+        "normalized_outcome_opportunities": 7096,
+        "primary_best_odds_opportunities": 1906,
+        "primary_eligible_matches": 205,
+        "primary_opportunities": 1909,
+        "shadow_opportunities": 2354
+      }
+    },
+    "daily_inventory": [
+      {
+        "1X2": 92,
+        "ASIAN_HANDICAP": 926,
+        "BTTS": 209,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 114,
+        "TEAM_TOTALS": 723,
+        "TOTAL_GOALS": 1072,
+        "local_date": "2026-09-20",
+        "unique_matches_with_any_market": 116,
+        "weekday": "Sunday"
+      },
+      {
+        "1X2": 73,
+        "ASIAN_HANDICAP": 681,
+        "BTTS": 152,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 68,
+        "TEAM_TOTALS": 516,
+        "TOTAL_GOALS": 801,
+        "local_date": "2026-09-21",
+        "unique_matches_with_any_market": 88,
+        "weekday": "Monday"
+      },
+      {
+        "1X2": 4,
+        "ASIAN_HANDICAP": 28,
+        "BTTS": 8,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 4,
+        "TEAM_TOTALS": 23,
+        "TOTAL_GOALS": 36,
+        "local_date": "2026-09-22",
+        "unique_matches_with_any_market": 4,
+        "weekday": "Tuesday"
+      }
+    ],
+    "daily_primary_availability": {
+      "1X2": {
+        "by_date": {
+          "2026-09-20": 92,
+          "2026-09-21": 73,
+          "2026-09-22": 4
+        },
+        "calendar_days": 3,
+        "max": 92,
+        "min": 4,
+        "p10": 17.8,
+        "p25": 38.5,
+        "p50": 73.0,
+        "p75": 82.5,
+        "p90": 88.2,
+        "total": 169
+      },
+      "ASIAN_HANDICAP": {
+        "by_date": {
+          "2026-09-20": 926,
+          "2026-09-21": 681,
+          "2026-09-22": 28
+        },
+        "calendar_days": 3,
+        "max": 926,
+        "min": 28,
+        "p10": 158.6,
+        "p25": 354.5,
+        "p50": 681.0,
+        "p75": 803.5,
+        "p90": 877.0,
+        "total": 1635
+      },
+      "BTTS": {
+        "by_date": {
+          "2026-09-20": 209,
+          "2026-09-21": 152,
+          "2026-09-22": 8
+        },
+        "calendar_days": 3,
+        "max": 209,
+        "min": 8,
+        "p10": 36.8,
+        "p25": 80.0,
+        "p50": 152.0,
+        "p75": 180.5,
+        "p90": 197.6,
+        "total": 369
+      },
+      "DNB": {
+        "by_date": {
+          "2026-09-20": 0,
+          "2026-09-21": 0,
+          "2026-09-22": 0
+        },
+        "calendar_days": 3,
+        "max": 0,
+        "min": 0,
+        "p10": 0.0,
+        "p25": 0.0,
+        "p50": 0.0,
+        "p75": 0.0,
+        "p90": 0.0,
+        "total": 0
+      },
+      "DOUBLE_CHANCE": {
+        "by_date": {
+          "2026-09-20": 114,
+          "2026-09-21": 68,
+          "2026-09-22": 4
+        },
+        "calendar_days": 3,
+        "max": 114,
+        "min": 4,
+        "p10": 16.8,
+        "p25": 36.0,
+        "p50": 68.0,
+        "p75": 91.0,
+        "p90": 104.80000000000001,
+        "total": 186
+      },
+      "TEAM_TOTALS": {
+        "by_date": {
+          "2026-09-20": 723,
+          "2026-09-21": 516,
+          "2026-09-22": 23
+        },
+        "calendar_days": 3,
+        "max": 723,
+        "min": 23,
+        "p10": 121.60000000000001,
+        "p25": 269.5,
+        "p50": 516.0,
+        "p75": 619.5,
+        "p90": 681.6,
+        "total": 1262
+      },
+      "TOTAL_GOALS": {
+        "by_date": {
+          "2026-09-20": 1072,
+          "2026-09-21": 801,
+          "2026-09-22": 36
+        },
+        "calendar_days": 3,
+        "max": 1072,
+        "min": 36,
+        "p10": 189.0,
+        "p25": 418.5,
+        "p50": 801.0,
+        "p75": 936.5,
+        "p90": 1017.8,
+        "total": 1909
+      }
+    },
+    "earliest_kickoff": "2026-09-20T17:00:00+00:00",
+    "incremental_vs_1x2": {
+      "ASIAN_HANDICAP": {
+        "combined_market_opportunities": 1804,
+        "combined_unique_matches": 208,
+        "delta_median_opportunities_per_day": 681,
+        "delta_monday_thursday_opportunities": 709,
+        "delta_primary_opportunities": 1635,
+        "unique_matches_without_primary_1x2": 40
+      },
+      "BTTS": {
+        "combined_market_opportunities": 538,
+        "combined_unique_matches": 206,
+        "delta_median_opportunities_per_day": 152,
+        "delta_monday_thursday_opportunities": 160,
+        "delta_primary_opportunities": 369,
+        "unique_matches_without_primary_1x2": 38
+      },
+      "DNB": {
+        "combined_market_opportunities": 169,
+        "combined_unique_matches": 168,
+        "delta_median_opportunities_per_day": 0,
+        "delta_monday_thursday_opportunities": 0,
+        "delta_primary_opportunities": 0,
+        "unique_matches_without_primary_1x2": 0
+      },
+      "DOUBLE_CHANCE": {
+        "combined_market_opportunities": 355,
+        "combined_unique_matches": 181,
+        "delta_median_opportunities_per_day": 68,
+        "delta_monday_thursday_opportunities": 72,
+        "delta_primary_opportunities": 186,
+        "unique_matches_without_primary_1x2": 13
+      },
+      "TEAM_TOTALS": {
+        "combined_market_opportunities": 1431,
+        "combined_unique_matches": 208,
+        "delta_median_opportunities_per_day": 516,
+        "delta_monday_thursday_opportunities": 539,
+        "delta_primary_opportunities": 1262,
+        "unique_matches_without_primary_1x2": 40
+      },
+      "TOTAL_GOALS": {
+        "combined_market_opportunities": 2078,
+        "combined_unique_matches": 208,
+        "delta_median_opportunities_per_day": 801,
+        "delta_monday_thursday_opportunities": 837,
+        "delta_primary_opportunities": 1909,
+        "unique_matches_without_primary_1x2": 40
+      }
+    },
+    "latest_kickoff": "2026-09-21T22:30:00+00:00",
+    "line_coverage": {
+      "ASIAN_HANDICAP": [
+        {
+          "line": -6.5,
+          "matches": 1,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 1,
+            "HOME": 1
+          }
+        },
+        {
+          "line": -6.0,
+          "matches": 1,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 1,
+            "HOME": 1
+          }
+        },
+        {
+          "line": -5.75,
+          "matches": 1,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 1,
+            "HOME": 1
+          }
+        },
+        {
+          "line": -5.5,
+          "matches": 2,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 2,
+            "HOME": 2
+          }
+        },
+        {
+          "line": -5.25,
+          "matches": 2,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 2,
+            "HOME": 2
+          }
+        },
+        {
+          "line": -5.0,
+          "matches": 2,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 2,
+            "HOME": 2
+          }
+        },
+        {
+          "line": -4.75,
+          "matches": 2,
+          "primary_opportunities": 1,
+          "sides": {
+            "AWAY": 2,
+            "HOME": 2
+          }
+        },
+        {
+          "line": -4.5,
+          "matches": 11,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY": 11,
+            "HOME": 11
+          }
+        },
+        {
+          "line": -4.25,
+          "matches": 3,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 3,
+            "HOME": 3
+          }
+        },
+        {
+          "line": -4.0,
+          "matches": 12,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 11,
+            "HOME": 12
+          }
+        },
+        {
+          "line": -3.75,
+          "matches": 9,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY": 9,
+            "HOME": 9
+          }
+        },
+        {
+          "line": -3.5,
+          "matches": 37,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY": 37,
+            "HOME": 37
+          }
+        },
+        {
+          "line": -3.25,
+          "matches": 14,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY": 14,
+            "HOME": 14
+          }
+        },
+        {
+          "line": -3.0,
+          "matches": 37,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 33,
+            "HOME": 37
+          }
+        },
+        {
+          "line": -2.75,
+          "matches": 46,
+          "primary_opportunities": 5,
+          "sides": {
+            "AWAY": 46,
+            "HOME": 46
+          }
+        },
+        {
+          "line": -2.5,
+          "matches": 147,
+          "primary_opportunities": 11,
+          "sides": {
+            "AWAY": 139,
+            "HOME": 147
+          }
+        },
+        {
+          "line": -2.25,
+          "matches": 76,
+          "primary_opportunities": 16,
+          "sides": {
+            "AWAY": 76,
+            "HOME": 76
+          }
+        },
+        {
+          "line": -2.0,
+          "matches": 144,
+          "primary_opportunities": 27,
+          "sides": {
+            "AWAY": 138,
+            "HOME": 144
+          }
+        },
+        {
+          "line": -1.75,
+          "matches": 141,
+          "primary_opportunities": 34,
+          "sides": {
+            "AWAY": 141,
+            "HOME": 141
+          }
+        },
+        {
+          "line": -1.5,
+          "matches": 192,
+          "primary_opportunities": 51,
+          "sides": {
+            "AWAY": 192,
+            "HOME": 192
+          }
+        },
+        {
+          "line": -1.25,
+          "matches": 176,
+          "primary_opportunities": 78,
+          "sides": {
+            "AWAY": 176,
+            "HOME": 176
+          }
+        },
+        {
+          "line": -1.0,
+          "matches": 188,
+          "primary_opportunities": 101,
+          "sides": {
+            "AWAY": 188,
+            "HOME": 188
+          }
+        },
+        {
+          "line": -0.75,
+          "matches": 190,
+          "primary_opportunities": 196,
+          "sides": {
+            "AWAY": 190,
+            "HOME": 190
+          }
+        },
+        {
+          "line": -0.5,
+          "matches": 162,
+          "primary_opportunities": 230,
+          "sides": {
+            "AWAY": 162,
+            "HOME": 162
+          }
+        },
+        {
+          "line": -0.25,
+          "matches": 193,
+          "primary_opportunities": 250,
+          "sides": {
+            "AWAY": 193,
+            "HOME": 193
+          }
+        },
+        {
+          "line": 0.0,
+          "matches": 204,
+          "primary_opportunities": 186,
+          "sides": {
+            "AWAY": 204,
+            "HOME": 203
+          }
+        },
+        {
+          "line": 0.25,
+          "matches": 185,
+          "primary_opportunities": 141,
+          "sides": {
+            "AWAY": 185,
+            "HOME": 185
+          }
+        },
+        {
+          "line": 0.5,
+          "matches": 137,
+          "primary_opportunities": 102,
+          "sides": {
+            "AWAY": 137,
+            "HOME": 136
+          }
+        },
+        {
+          "line": 0.75,
+          "matches": 169,
+          "primary_opportunities": 68,
+          "sides": {
+            "AWAY": 169,
+            "HOME": 167
+          }
+        },
+        {
+          "line": 1.0,
+          "matches": 169,
+          "primary_opportunities": 43,
+          "sides": {
+            "AWAY": 169,
+            "HOME": 162
+          }
+        },
+        {
+          "line": 1.25,
+          "matches": 127,
+          "primary_opportunities": 32,
+          "sides": {
+            "AWAY": 127,
+            "HOME": 127
+          }
+        },
+        {
+          "line": 1.5,
+          "matches": 166,
+          "primary_opportunities": 23,
+          "sides": {
+            "AWAY": 166,
+            "HOME": 161
+          }
+        },
+        {
+          "line": 1.75,
+          "matches": 75,
+          "primary_opportunities": 14,
+          "sides": {
+            "AWAY": 75,
+            "HOME": 70
+          }
+        },
+        {
+          "line": 2.0,
+          "matches": 59,
+          "primary_opportunities": 3,
+          "sides": {
+            "AWAY": 59,
+            "HOME": 55
+          }
+        },
+        {
+          "line": 2.25,
+          "matches": 28,
+          "primary_opportunities": 1,
+          "sides": {
+            "AWAY": 28,
+            "HOME": 28
+          }
+        },
+        {
+          "line": 2.5,
+          "matches": 59,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 59,
+            "HOME": 58
+          }
+        },
+        {
+          "line": 2.75,
+          "matches": 18,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 18,
+            "HOME": 18
+          }
+        },
+        {
+          "line": 3.0,
+          "matches": 16,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 16,
+            "HOME": 13
+          }
+        },
+        {
+          "line": 3.25,
+          "matches": 4,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 4,
+            "HOME": 4
+          }
+        },
+        {
+          "line": 3.5,
+          "matches": 14,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 14,
+            "HOME": 13
+          }
+        },
+        {
+          "line": 4.0,
+          "matches": 1,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 1,
+            "HOME": 1
+          }
+        },
+        {
+          "line": 4.5,
+          "matches": 1,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 1,
+            "HOME": 1
+          }
+        }
+      ],
+      "TEAM_TOTALS": [
+        {
+          "line": 0.5,
+          "matches": 183,
+          "primary_opportunities": 235,
+          "sides": {
+            "AWAY_OVER": 181,
+            "AWAY_UNDER": 181,
+            "HOME_OVER": 175,
+            "HOME_UNDER": 176
+          }
+        },
+        {
+          "line": 1.0,
+          "matches": 196,
+          "primary_opportunities": 411,
+          "sides": {
+            "AWAY_OVER": 188,
+            "AWAY_UNDER": 188,
+            "HOME_OVER": 182,
+            "HOME_UNDER": 182
+          }
+        },
+        {
+          "line": 1.5,
+          "matches": 202,
+          "primary_opportunities": 400,
+          "sides": {
+            "AWAY_OVER": 202,
+            "AWAY_UNDER": 202,
+            "HOME_OVER": 199,
+            "HOME_UNDER": 199
+          }
+        },
+        {
+          "line": 2.0,
+          "matches": 194,
+          "primary_opportunities": 118,
+          "sides": {
+            "AWAY_OVER": 162,
+            "AWAY_UNDER": 159,
+            "HOME_OVER": 188,
+            "HOME_UNDER": 187
+          }
+        },
+        {
+          "line": 2.5,
+          "matches": 195,
+          "primary_opportunities": 65,
+          "sides": {
+            "AWAY_OVER": 185,
+            "AWAY_UNDER": 184,
+            "HOME_OVER": 191,
+            "HOME_UNDER": 191
+          }
+        },
+        {
+          "line": 3.0,
+          "matches": 74,
+          "primary_opportunities": 19,
+          "sides": {
+            "AWAY_OVER": 23,
+            "AWAY_UNDER": 20,
+            "HOME_OVER": 54,
+            "HOME_UNDER": 53
+          }
+        },
+        {
+          "line": 3.5,
+          "matches": 157,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY_OVER": 117,
+            "AWAY_UNDER": 86,
+            "HOME_OVER": 145,
+            "HOME_UNDER": 135
+          }
+        },
+        {
+          "line": 4.0,
+          "matches": 11,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY_OVER": 2,
+            "AWAY_UNDER": 2,
+            "HOME_OVER": 9,
+            "HOME_UNDER": 9
+          }
+        },
+        {
+          "line": 4.5,
+          "matches": 116,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY_OVER": 49,
+            "AWAY_UNDER": 20,
+            "HOME_OVER": 99,
+            "HOME_UNDER": 56
+          }
+        },
+        {
+          "line": 5.0,
+          "matches": 1,
+          "primary_opportunities": 2,
+          "sides": {
+            "HOME_OVER": 1,
+            "HOME_UNDER": 1
+          }
+        },
+        {
+          "line": 5.5,
+          "matches": 51,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY_OVER": 14,
+            "AWAY_UNDER": 8,
+            "HOME_OVER": 38,
+            "HOME_UNDER": 15
+          }
+        },
+        {
+          "line": 6.5,
+          "matches": 15,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY_OVER": 5,
+            "AWAY_UNDER": 2,
+            "HOME_OVER": 10,
+            "HOME_UNDER": 7
+          }
+        },
+        {
+          "line": 7.5,
+          "matches": 6,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY_OVER": 1,
+            "HOME_OVER": 5,
+            "HOME_UNDER": 1
+          }
+        },
+        {
+          "line": 8.5,
+          "matches": 1,
+          "primary_opportunities": 0,
+          "sides": {
+            "HOME_OVER": 1,
+            "HOME_UNDER": 1
+          }
+        },
+        {
+          "line": 9.5,
+          "matches": 1,
+          "primary_opportunities": 0,
+          "sides": {
+            "HOME_OVER": 1,
+            "HOME_UNDER": 1
+          }
+        },
+        {
+          "line": 10.5,
+          "matches": 1,
+          "primary_opportunities": 0,
+          "sides": {
+            "HOME_OVER": 1
+          }
+        }
+      ],
+      "TOTAL_GOALS": [
+        {
+          "line": 0.5,
+          "matches": 182,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 176,
+            "UNDER": 182
+          }
+        },
+        {
+          "line": 0.75,
+          "matches": 95,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 94,
+            "UNDER": 95
+          }
+        },
+        {
+          "line": 1.0,
+          "matches": 165,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 161,
+            "UNDER": 165
+          }
+        },
+        {
+          "line": 1.25,
+          "matches": 144,
+          "primary_opportunities": 6,
+          "sides": {
+            "OVER": 144,
+            "UNDER": 144
+          }
+        },
+        {
+          "line": 1.5,
+          "matches": 201,
+          "primary_opportunities": 81,
+          "sides": {
+            "OVER": 201,
+            "UNDER": 201
+          }
+        },
+        {
+          "line": 1.75,
+          "matches": 191,
+          "primary_opportunities": 153,
+          "sides": {
+            "OVER": 191,
+            "UNDER": 191
+          }
+        },
+        {
+          "line": 2.0,
+          "matches": 195,
+          "primary_opportunities": 212,
+          "sides": {
+            "OVER": 195,
+            "UNDER": 195
+          }
+        },
+        {
+          "line": 2.25,
+          "matches": 194,
+          "primary_opportunities": 301,
+          "sides": {
+            "OVER": 194,
+            "UNDER": 194
+          }
+        },
+        {
+          "line": 2.5,
+          "matches": 205,
+          "primary_opportunities": 311,
+          "sides": {
+            "OVER": 205,
+            "UNDER": 205
+          }
+        },
+        {
+          "line": 2.75,
+          "matches": 199,
+          "primary_opportunities": 257,
+          "sides": {
+            "OVER": 199,
+            "UNDER": 199
+          }
+        },
+        {
+          "line": 3.0,
+          "matches": 199,
+          "primary_opportunities": 189,
+          "sides": {
+            "OVER": 199,
+            "UNDER": 199
+          }
+        },
+        {
+          "line": 3.25,
+          "matches": 190,
+          "primary_opportunities": 147,
+          "sides": {
+            "OVER": 190,
+            "UNDER": 190
+          }
+        },
+        {
+          "line": 3.5,
+          "matches": 202,
+          "primary_opportunities": 104,
+          "sides": {
+            "OVER": 202,
+            "UNDER": 202
+          }
+        },
+        {
+          "line": 3.75,
+          "matches": 176,
+          "primary_opportunities": 56,
+          "sides": {
+            "OVER": 176,
+            "UNDER": 176
+          }
+        },
+        {
+          "line": 4.0,
+          "matches": 187,
+          "primary_opportunities": 39,
+          "sides": {
+            "OVER": 187,
+            "UNDER": 183
+          }
+        },
+        {
+          "line": 4.25,
+          "matches": 127,
+          "primary_opportunities": 22,
+          "sides": {
+            "OVER": 127,
+            "UNDER": 127
+          }
+        },
+        {
+          "line": 4.5,
+          "matches": 202,
+          "primary_opportunities": 12,
+          "sides": {
+            "OVER": 202,
+            "UNDER": 202
+          }
+        },
+        {
+          "line": 4.75,
+          "matches": 59,
+          "primary_opportunities": 6,
+          "sides": {
+            "OVER": 59,
+            "UNDER": 59
+          }
+        },
+        {
+          "line": 5.0,
+          "matches": 82,
+          "primary_opportunities": 4,
+          "sides": {
+            "OVER": 82,
+            "UNDER": 76
+          }
+        },
+        {
+          "line": 5.25,
+          "matches": 30,
+          "primary_opportunities": 4,
+          "sides": {
+            "OVER": 30,
+            "UNDER": 30
+          }
+        },
+        {
+          "line": 5.5,
+          "matches": 190,
+          "primary_opportunities": 4,
+          "sides": {
+            "OVER": 190,
+            "UNDER": 180
+          }
+        },
+        {
+          "line": 5.75,
+          "matches": 3,
+          "primary_opportunities": 1,
+          "sides": {
+            "OVER": 3,
+            "UNDER": 3
+          }
+        },
+        {
+          "line": 6.0,
+          "matches": 20,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 20,
+            "UNDER": 18
+          }
+        },
+        {
+          "line": 6.25,
+          "matches": 2,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 2,
+            "UNDER": 2
+          }
+        },
+        {
+          "line": 6.5,
+          "matches": 95,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 95,
+            "UNDER": 57
+          }
+        },
+        {
+          "line": 7.0,
+          "matches": 2,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 2,
+            "UNDER": 2
+          }
+        },
+        {
+          "line": 7.5,
+          "matches": 51,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 51,
+            "UNDER": 15
+          }
+        },
+        {
+          "line": 8.5,
+          "matches": 16,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 16,
+            "UNDER": 4
+          }
+        },
+        {
+          "line": 9.5,
+          "matches": 3,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 3,
+            "UNDER": 1
+          }
+        },
+        {
+          "line": 10.5,
+          "matches": 2,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 2
+          }
+        },
+        {
+          "line": 11.5,
+          "matches": 1,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 1
+          }
+        }
+      ]
+    },
+    "odds_distribution": {
+      "1X2": {
+        "1.20-1.39": 20,
+        "1.40-1.59": 15,
+        "1.60-1.79": 39,
+        "1.80-1.99": 40,
+        "2.00-2.24": 48,
+        "2.25-2.49": 27,
+        "2.50-2.74": 36,
+        "2.75-3.00": 67,
+        "<1.20": 6,
+        ">3.00": 326
+      },
+      "ASIAN_HANDICAP": {
+        "1.20-1.39": 730,
+        "1.40-1.59": 459,
+        "1.60-1.79": 342,
+        "1.80-1.99": 310,
+        "2.00-2.24": 302,
+        "2.25-2.49": 222,
+        "2.50-2.74": 233,
+        "2.75-3.00": 171,
+        "<1.20": 1541,
+        ">3.00": 2083
+      },
+      "BTTS": {
+        "1.20-1.39": 12,
+        "1.40-1.59": 58,
+        "1.60-1.79": 107,
+        "1.80-1.99": 94,
+        "2.00-2.24": 76,
+        "2.25-2.49": 34,
+        "2.50-2.74": 11,
+        "2.75-3.00": 6,
+        "<1.20": 0,
+        ">3.00": 6
+      },
+      "DNB": {
+        "1.20-1.39": 0,
+        "1.40-1.59": 0,
+        "1.60-1.79": 0,
+        "1.80-1.99": 0,
+        "2.00-2.24": 0,
+        "2.25-2.49": 0,
+        "2.50-2.74": 0,
+        "2.75-3.00": 0,
+        "<1.20": 0,
+        ">3.00": 0
+      },
+      "DOUBLE_CHANCE": {
+        "1.20-1.39": 274,
+        "1.40-1.59": 70,
+        "1.60-1.79": 53,
+        "1.80-1.99": 26,
+        "2.00-2.24": 30,
+        "2.25-2.49": 7,
+        "2.50-2.74": 9,
+        "2.75-3.00": 5,
+        "<1.20": 118,
+        ">3.00": 16
+      },
+      "TEAM_TOTALS": {
+        "1.20-1.39": 539,
+        "1.40-1.59": 379,
+        "1.60-1.79": 277,
+        "1.80-1.99": 191,
+        "2.00-2.24": 228,
+        "2.25-2.49": 187,
+        "2.50-2.74": 175,
+        "2.75-3.00": 162,
+        "<1.20": 1021,
+        ">3.00": 1535
+      },
+      "TOTAL_GOALS": {
+        "1.20-1.39": 782,
+        "1.40-1.59": 537,
+        "1.60-1.79": 407,
+        "1.80-1.99": 335,
+        "2.00-2.24": 332,
+        "2.25-2.49": 298,
+        "2.50-2.74": 244,
+        "2.75-3.00": 201,
+        "<1.20": 1681,
+        ">3.00": 2279
+      }
+    },
+    "valid_matches_with_any_market_data": 208,
+    "weekday_primary_availability": {
+      "1X2": {
+        "Friday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Monday": {
+          "avg_matches_per_day": 72.0,
+          "median_opportunities_per_day": 73,
+          "observed_days": 1,
+          "primary_opportunities_total": 73
+        },
+        "Saturday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Sunday": {
+          "avg_matches_per_day": 92.0,
+          "median_opportunities_per_day": 92,
+          "observed_days": 1,
+          "primary_opportunities_total": 92
+        },
+        "Thursday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 4.0,
+          "median_opportunities_per_day": 4,
+          "observed_days": 1,
+          "primary_opportunities_total": 4
+        },
+        "Wednesday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        }
+      },
+      "ASIAN_HANDICAP": {
+        "Friday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Monday": {
+          "avg_matches_per_day": 85.0,
+          "median_opportunities_per_day": 681,
+          "observed_days": 1,
+          "primary_opportunities_total": 681
+        },
+        "Saturday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Sunday": {
+          "avg_matches_per_day": 116.0,
+          "median_opportunities_per_day": 926,
+          "observed_days": 1,
+          "primary_opportunities_total": 926
+        },
+        "Thursday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 4.0,
+          "median_opportunities_per_day": 28,
+          "observed_days": 1,
+          "primary_opportunities_total": 28
+        },
+        "Wednesday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        }
+      },
+      "BTTS": {
+        "Friday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Monday": {
+          "avg_matches_per_day": 78.0,
+          "median_opportunities_per_day": 152,
+          "observed_days": 1,
+          "primary_opportunities_total": 152
+        },
+        "Saturday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Sunday": {
+          "avg_matches_per_day": 108.0,
+          "median_opportunities_per_day": 209,
+          "observed_days": 1,
+          "primary_opportunities_total": 209
+        },
+        "Thursday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 4.0,
+          "median_opportunities_per_day": 8,
+          "observed_days": 1,
+          "primary_opportunities_total": 8
+        },
+        "Wednesday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        }
+      },
+      "DNB": {
+        "Friday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Monday": {
+          "avg_matches_per_day": 0.0,
+          "median_opportunities_per_day": 0,
+          "observed_days": 1,
+          "primary_opportunities_total": 0
+        },
+        "Saturday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Sunday": {
+          "avg_matches_per_day": 0.0,
+          "median_opportunities_per_day": 0,
+          "observed_days": 1,
+          "primary_opportunities_total": 0
+        },
+        "Thursday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 0.0,
+          "median_opportunities_per_day": 0,
+          "observed_days": 1,
+          "primary_opportunities_total": 0
+        },
+        "Wednesday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        }
+      },
+      "DOUBLE_CHANCE": {
+        "Friday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Monday": {
+          "avg_matches_per_day": 65.0,
+          "median_opportunities_per_day": 68,
+          "observed_days": 1,
+          "primary_opportunities_total": 68
+        },
+        "Saturday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Sunday": {
+          "avg_matches_per_day": 103.0,
+          "median_opportunities_per_day": 114,
+          "observed_days": 1,
+          "primary_opportunities_total": 114
+        },
+        "Thursday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 4.0,
+          "median_opportunities_per_day": 4,
+          "observed_days": 1,
+          "primary_opportunities_total": 4
+        },
+        "Wednesday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        }
+      },
+      "TEAM_TOTALS": {
+        "Friday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Monday": {
+          "avg_matches_per_day": 84.0,
+          "median_opportunities_per_day": 516,
+          "observed_days": 1,
+          "primary_opportunities_total": 516
+        },
+        "Saturday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Sunday": {
+          "avg_matches_per_day": 114.0,
+          "median_opportunities_per_day": 723,
+          "observed_days": 1,
+          "primary_opportunities_total": 723
+        },
+        "Thursday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 4.0,
+          "median_opportunities_per_day": 23,
+          "observed_days": 1,
+          "primary_opportunities_total": 23
+        },
+        "Wednesday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        }
+      },
+      "TOTAL_GOALS": {
+        "Friday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Monday": {
+          "avg_matches_per_day": 85.0,
+          "median_opportunities_per_day": 801,
+          "observed_days": 1,
+          "primary_opportunities_total": 801
+        },
+        "Saturday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Sunday": {
+          "avg_matches_per_day": 116.0,
+          "median_opportunities_per_day": 1072,
+          "observed_days": 1,
+          "primary_opportunities_total": 1072
+        },
+        "Thursday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 4.0,
+          "median_opportunities_per_day": 36,
+          "observed_days": 1,
+          "primary_opportunities_total": 36
+        },
+        "Wednesday": {
+          "avg_matches_per_day": null,
+          "median_opportunities_per_day": null,
+          "observed_days": 0,
+          "primary_opportunities_total": 0
+        }
+      }
+    }
+  },
+  "generated_at": "2026-09-20T16:49:27.938805+00:00",
+  "historical": {
+    "coverage": {
+      "1X2": {
+        "bookmaker_count": {
+          "max": 14,
+          "min": 1,
+          "p10": 3.0,
+          "p25": 5.0,
+          "p50": 6.0,
+          "p75": 8.0,
+          "p90": 9.0
+        },
+        "coverage_pct": 100.0,
+        "matches_with_market": 5665,
+        "median_primary_opportunities_per_eligible_match": 1.0,
+        "normalized_outcome_opportunities": 16994,
+        "primary_best_odds_opportunities": 4639,
+        "primary_eligible_matches": 4770,
+        "primary_opportunities": 4880,
+        "shadow_opportunities": 7179
+      },
+      "ASIAN_HANDICAP": {
+        "bookmaker_count": {
+          "max": 11,
+          "min": 1,
+          "p10": 1.0,
+          "p25": 2.0,
+          "p50": 3.0,
+          "p75": 4.0,
+          "p90": 5.0
+        },
+        "coverage_pct": 99.47043248014121,
+        "matches_with_market": 5635,
+        "median_primary_opportunities_per_eligible_match": 8.0,
+        "normalized_outcome_opportunities": 179391,
+        "primary_best_odds_opportunities": 47584,
+        "primary_eligible_matches": 5612,
+        "primary_opportunities": 46634,
+        "shadow_opportunities": 57514
+      },
+      "BTTS": {
+        "bookmaker_count": {
+          "max": 11,
+          "min": 1,
+          "p10": 2.0,
+          "p25": 3.0,
+          "p50": 5.0,
+          "p75": 6.0,
+          "p90": 7.0
+        },
+        "coverage_pct": 97.59929390997353,
+        "matches_with_market": 5529,
+        "median_primary_opportunities_per_eligible_match": 2,
+        "normalized_outcome_opportunities": 11058,
+        "primary_best_odds_opportunities": 9588,
+        "primary_eligible_matches": 5085,
+        "primary_opportunities": 9733,
+        "shadow_opportunities": 10416
+      },
+      "DNB": {
+        "bookmaker_count": {
+          "max": null,
+          "min": null,
+          "p10": null,
+          "p25": null,
+          "p50": null,
+          "p75": null,
+          "p90": null
+        },
+        "coverage_pct": 0.0,
+        "matches_with_market": 0,
+        "median_primary_opportunities_per_eligible_match": null,
+        "normalized_outcome_opportunities": 0,
+        "primary_best_odds_opportunities": 0,
+        "primary_eligible_matches": 0,
+        "primary_opportunities": 0,
+        "shadow_opportunities": 0
+      },
+      "DOUBLE_CHANCE": {
+        "bookmaker_count": {
+          "max": 12,
+          "min": 1,
+          "p10": 3.0,
+          "p25": 4.0,
+          "p50": 5.0,
+          "p75": 7.0,
+          "p90": 8.0
+        },
+        "coverage_pct": 98.90556045895852,
+        "matches_with_market": 5603,
+        "median_primary_opportunities_per_eligible_match": 1,
+        "normalized_outcome_opportunities": 16785,
+        "primary_best_odds_opportunities": 6021,
+        "primary_eligible_matches": 4761,
+        "primary_opportunities": 5397,
+        "shadow_opportunities": 5747
+      },
+      "TEAM_TOTALS": {
+        "bookmaker_count": {
+          "max": 11,
+          "min": 1,
+          "p10": 1.0,
+          "p25": 2.0,
+          "p50": 2.0,
+          "p75": 4.0,
+          "p90": 6.0
+        },
+        "coverage_pct": 96.57546337157987,
+        "matches_with_market": 5471,
+        "median_primary_opportunities_per_eligible_match": 6,
+        "normalized_outcome_opportunities": 134658,
+        "primary_best_odds_opportunities": 34908,
+        "primary_eligible_matches": 5471,
+        "primary_opportunities": 35047,
+        "shadow_opportunities": 43922
+      },
+      "TOTAL_GOALS": {
+        "bookmaker_count": {
+          "max": 12,
+          "min": 1,
+          "p10": 1.0,
+          "p25": 2.0,
+          "p50": 2.0,
+          "p75": 4.0,
+          "p90": 5.0
+        },
+        "coverage_pct": 99.41747572815534,
+        "matches_with_market": 5632,
+        "median_primary_opportunities_per_eligible_match": 10.0,
+        "normalized_outcome_opportunities": 198199,
+        "primary_best_odds_opportunities": 52972,
+        "primary_eligible_matches": 5618,
+        "primary_opportunities": 53228,
+        "shadow_opportunities": 65452
+      }
+    },
+    "daily_inventory": [
+      {
+        "1X2": 66,
+        "ASIAN_HANDICAP": 729,
+        "BTTS": 162,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 76,
+        "TEAM_TOTALS": 522,
+        "TOTAL_GOALS": 822,
+        "local_date": "2026-09-03",
+        "unique_matches_with_any_market": 86,
+        "weekday": "Thursday"
+      },
+      {
+        "1X2": 200,
+        "ASIAN_HANDICAP": 2110,
+        "BTTS": 407,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 225,
+        "TEAM_TOTALS": 1523,
+        "TOTAL_GOALS": 2347,
+        "local_date": "2026-09-04",
+        "unique_matches_with_any_market": 239,
+        "weekday": "Friday"
+      },
+      {
+        "1X2": 563,
+        "ASIAN_HANDICAP": 5433,
+        "BTTS": 1119,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 639,
+        "TEAM_TOTALS": 4109,
+        "TOTAL_GOALS": 6230,
+        "local_date": "2026-09-05",
+        "unique_matches_with_any_market": 650,
+        "weekday": "Saturday"
+      },
+      {
+        "1X2": 460,
+        "ASIAN_HANDICAP": 4536,
+        "BTTS": 937,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 507,
+        "TEAM_TOTALS": 3369,
+        "TOTAL_GOALS": 5184,
+        "local_date": "2026-09-06",
+        "unique_matches_with_any_market": 536,
+        "weekday": "Sunday"
+      },
+      {
+        "1X2": 112,
+        "ASIAN_HANDICAP": 1146,
+        "BTTS": 253,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 129,
+        "TEAM_TOTALS": 872,
+        "TOTAL_GOALS": 1290,
+        "local_date": "2026-09-07",
+        "unique_matches_with_any_market": 137,
+        "weekday": "Monday"
+      },
+      {
+        "1X2": 117,
+        "ASIAN_HANDICAP": 1169,
+        "BTTS": 228,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 122,
+        "TEAM_TOTALS": 846,
+        "TOTAL_GOALS": 1281,
+        "local_date": "2026-09-08",
+        "unique_matches_with_any_market": 133,
+        "weekday": "Tuesday"
+      },
+      {
+        "1X2": 100,
+        "ASIAN_HANDICAP": 1086,
+        "BTTS": 237,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 104,
+        "TEAM_TOTALS": 827,
+        "TOTAL_GOALS": 1212,
+        "local_date": "2026-09-09",
+        "unique_matches_with_any_market": 131,
+        "weekday": "Wednesday"
+      },
+      {
+        "1X2": 98,
+        "ASIAN_HANDICAP": 1023,
+        "BTTS": 180,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 104,
+        "TEAM_TOTALS": 689,
+        "TOTAL_GOALS": 1113,
+        "local_date": "2026-09-10",
+        "unique_matches_with_any_market": 123,
+        "weekday": "Thursday"
+      },
+      {
+        "1X2": 221,
+        "ASIAN_HANDICAP": 2200,
+        "BTTS": 424,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 237,
+        "TEAM_TOTALS": 1616,
+        "TOTAL_GOALS": 2478,
+        "local_date": "2026-09-11",
+        "unique_matches_with_any_market": 267,
+        "weekday": "Friday"
+      },
+      {
+        "1X2": 620,
+        "ASIAN_HANDICAP": 5835,
+        "BTTS": 1235,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 704,
+        "TEAM_TOTALS": 4350,
+        "TOTAL_GOALS": 6583,
+        "local_date": "2026-09-12",
+        "unique_matches_with_any_market": 709,
+        "weekday": "Saturday"
+      },
+      {
+        "1X2": 536,
+        "ASIAN_HANDICAP": 4852,
+        "BTTS": 1049,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 589,
+        "TEAM_TOTALS": 3768,
+        "TOTAL_GOALS": 5628,
+        "local_date": "2026-09-13",
+        "unique_matches_with_any_market": 609,
+        "weekday": "Sunday"
+      },
+      {
+        "1X2": 132,
+        "ASIAN_HANDICAP": 1231,
+        "BTTS": 255,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 147,
+        "TEAM_TOTALS": 935,
+        "TOTAL_GOALS": 1386,
+        "local_date": "2026-09-14",
+        "unique_matches_with_any_market": 153,
+        "weekday": "Monday"
+      },
+      {
+        "1X2": 137,
+        "ASIAN_HANDICAP": 1347,
+        "BTTS": 286,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 148,
+        "TEAM_TOTALS": 1016,
+        "TOTAL_GOALS": 1543,
+        "local_date": "2026-09-15",
+        "unique_matches_with_any_market": 159,
+        "weekday": "Tuesday"
+      },
+      {
+        "1X2": 186,
+        "ASIAN_HANDICAP": 1701,
+        "BTTS": 381,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 203,
+        "TEAM_TOTALS": 1297,
+        "TOTAL_GOALS": 1956,
+        "local_date": "2026-09-16",
+        "unique_matches_with_any_market": 222,
+        "weekday": "Wednesday"
+      },
+      {
+        "1X2": 110,
+        "ASIAN_HANDICAP": 1060,
+        "BTTS": 233,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 121,
+        "TEAM_TOTALS": 785,
+        "TOTAL_GOALS": 1182,
+        "local_date": "2026-09-17",
+        "unique_matches_with_any_market": 131,
+        "weekday": "Thursday"
+      },
+      {
+        "1X2": 224,
+        "ASIAN_HANDICAP": 2092,
+        "BTTS": 439,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 241,
+        "TEAM_TOTALS": 1603,
+        "TOTAL_GOALS": 2453,
+        "local_date": "2026-09-18",
+        "unique_matches_with_any_market": 259,
+        "weekday": "Friday"
+      },
+      {
+        "1X2": 558,
+        "ASIAN_HANDICAP": 5123,
+        "BTTS": 1086,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 624,
+        "TEAM_TOTALS": 3864,
+        "TOTAL_GOALS": 5946,
+        "local_date": "2026-09-19",
+        "unique_matches_with_any_market": 628,
+        "weekday": "Saturday"
+      },
+      {
+        "1X2": 440,
+        "ASIAN_HANDICAP": 3961,
+        "BTTS": 822,
+        "DNB": 0,
+        "DOUBLE_CHANCE": 477,
+        "TEAM_TOTALS": 3056,
+        "TOTAL_GOALS": 4594,
+        "local_date": "2026-09-20",
+        "unique_matches_with_any_market": 493,
+        "weekday": "Sunday"
+      }
+    ],
+    "daily_primary_availability": {
+      "1X2": {
+        "by_date": {
+          "2026-09-03": 66,
+          "2026-09-04": 200,
+          "2026-09-05": 563,
+          "2026-09-06": 460,
+          "2026-09-07": 112,
+          "2026-09-08": 117,
+          "2026-09-09": 100,
+          "2026-09-10": 98,
+          "2026-09-11": 221,
+          "2026-09-12": 620,
+          "2026-09-13": 536,
+          "2026-09-14": 132,
+          "2026-09-15": 137,
+          "2026-09-16": 186,
+          "2026-09-17": 110,
+          "2026-09-18": 224,
+          "2026-09-19": 558,
+          "2026-09-20": 440
+        },
+        "calendar_days": 18,
+        "max": 620,
+        "min": 66,
+        "p10": 99.4,
+        "p25": 113.25,
+        "p50": 193.0,
+        "p75": 455.0,
+        "p90": 559.5,
+        "total": 4880
+      },
+      "ASIAN_HANDICAP": {
+        "by_date": {
+          "2026-09-03": 729,
+          "2026-09-04": 2110,
+          "2026-09-05": 5433,
+          "2026-09-06": 4536,
+          "2026-09-07": 1146,
+          "2026-09-08": 1169,
+          "2026-09-09": 1086,
+          "2026-09-10": 1023,
+          "2026-09-11": 2200,
+          "2026-09-12": 5835,
+          "2026-09-13": 4852,
+          "2026-09-14": 1231,
+          "2026-09-15": 1347,
+          "2026-09-16": 1701,
+          "2026-09-17": 1060,
+          "2026-09-18": 2092,
+          "2026-09-19": 5123,
+          "2026-09-20": 3961
+        },
+        "calendar_days": 18,
+        "max": 5835,
+        "min": 729,
+        "p10": 1048.9,
+        "p25": 1151.75,
+        "p50": 1896.5,
+        "p75": 4392.25,
+        "p90": 5216.0,
+        "total": 46634
+      },
+      "BTTS": {
+        "by_date": {
+          "2026-09-03": 162,
+          "2026-09-04": 407,
+          "2026-09-05": 1119,
+          "2026-09-06": 937,
+          "2026-09-07": 253,
+          "2026-09-08": 228,
+          "2026-09-09": 237,
+          "2026-09-10": 180,
+          "2026-09-11": 424,
+          "2026-09-12": 1235,
+          "2026-09-13": 1049,
+          "2026-09-14": 255,
+          "2026-09-15": 286,
+          "2026-09-16": 381,
+          "2026-09-17": 233,
+          "2026-09-18": 439,
+          "2026-09-19": 1086,
+          "2026-09-20": 822
+        },
+        "calendar_days": 18,
+        "max": 1235,
+        "min": 162,
+        "p10": 213.60000000000002,
+        "p25": 241.0,
+        "p50": 394.0,
+        "p75": 908.25,
+        "p90": 1095.9,
+        "total": 9733
+      },
+      "DNB": {
+        "by_date": {
+          "2026-09-03": 0,
+          "2026-09-04": 0,
+          "2026-09-05": 0,
+          "2026-09-06": 0,
+          "2026-09-07": 0,
+          "2026-09-08": 0,
+          "2026-09-09": 0,
+          "2026-09-10": 0,
+          "2026-09-11": 0,
+          "2026-09-12": 0,
+          "2026-09-13": 0,
+          "2026-09-14": 0,
+          "2026-09-15": 0,
+          "2026-09-16": 0,
+          "2026-09-17": 0,
+          "2026-09-18": 0,
+          "2026-09-19": 0,
+          "2026-09-20": 0
+        },
+        "calendar_days": 18,
+        "max": 0,
+        "min": 0,
+        "p10": 0.0,
+        "p25": 0.0,
+        "p50": 0.0,
+        "p75": 0.0,
+        "p90": 0.0,
+        "total": 0
+      },
+      "DOUBLE_CHANCE": {
+        "by_date": {
+          "2026-09-03": 76,
+          "2026-09-04": 225,
+          "2026-09-05": 639,
+          "2026-09-06": 507,
+          "2026-09-07": 129,
+          "2026-09-08": 122,
+          "2026-09-09": 104,
+          "2026-09-10": 104,
+          "2026-09-11": 237,
+          "2026-09-12": 704,
+          "2026-09-13": 589,
+          "2026-09-14": 147,
+          "2026-09-15": 148,
+          "2026-09-16": 203,
+          "2026-09-17": 121,
+          "2026-09-18": 241,
+          "2026-09-19": 624,
+          "2026-09-20": 477
+        },
+        "calendar_days": 18,
+        "max": 704,
+        "min": 76,
+        "p10": 104.0,
+        "p25": 123.75,
+        "p50": 214.0,
+        "p75": 499.5,
+        "p90": 628.5,
+        "total": 5397
+      },
+      "TEAM_TOTALS": {
+        "by_date": {
+          "2026-09-03": 522,
+          "2026-09-04": 1523,
+          "2026-09-05": 4109,
+          "2026-09-06": 3369,
+          "2026-09-07": 872,
+          "2026-09-08": 846,
+          "2026-09-09": 827,
+          "2026-09-10": 689,
+          "2026-09-11": 1616,
+          "2026-09-12": 4350,
+          "2026-09-13": 3768,
+          "2026-09-14": 935,
+          "2026-09-15": 1016,
+          "2026-09-16": 1297,
+          "2026-09-17": 785,
+          "2026-09-18": 1603,
+          "2026-09-19": 3864,
+          "2026-09-20": 3056
+        },
+        "calendar_days": 18,
+        "max": 4350,
+        "min": 522,
+        "p10": 756.2,
+        "p25": 852.5,
+        "p50": 1410.0,
+        "p75": 3290.75,
+        "p90": 3937.5,
+        "total": 35047
+      },
+      "TOTAL_GOALS": {
+        "by_date": {
+          "2026-09-03": 822,
+          "2026-09-04": 2347,
+          "2026-09-05": 6230,
+          "2026-09-06": 5184,
+          "2026-09-07": 1290,
+          "2026-09-08": 1281,
+          "2026-09-09": 1212,
+          "2026-09-10": 1113,
+          "2026-09-11": 2478,
+          "2026-09-12": 6583,
+          "2026-09-13": 5628,
+          "2026-09-14": 1386,
+          "2026-09-15": 1543,
+          "2026-09-16": 1956,
+          "2026-09-17": 1182,
+          "2026-09-18": 2453,
+          "2026-09-19": 5946,
+          "2026-09-20": 4594
+        },
+        "calendar_days": 18,
+        "max": 6583,
+        "min": 822,
+        "p10": 1161.3,
+        "p25": 1283.25,
+        "p50": 2151.5,
+        "p75": 5036.5,
+        "p90": 6031.2,
+        "total": 53228
+      }
+    },
+    "earliest_kickoff": "2026-09-02T22:30:00+00:00",
+    "incremental_vs_1x2": {
+      "ASIAN_HANDICAP": {
+        "combined_market_opportunities": 51514,
+        "combined_unique_matches": 5654,
+        "delta_median_opportunities_per_day": 1905.5,
+        "delta_monday_thursday_opportunities": 10492,
+        "delta_primary_opportunities": 46634,
+        "unique_matches_without_primary_1x2": 884
+      },
+      "BTTS": {
+        "combined_market_opportunities": 14613,
+        "combined_unique_matches": 5598,
+        "delta_median_opportunities_per_day": 394.0,
+        "delta_monday_thursday_opportunities": 2215,
+        "delta_primary_opportunities": 9733,
+        "unique_matches_without_primary_1x2": 828
+      },
+      "DNB": {
+        "combined_market_opportunities": 4880,
+        "combined_unique_matches": 4770,
+        "delta_median_opportunities_per_day": 0.0,
+        "delta_monday_thursday_opportunities": 0,
+        "delta_primary_opportunities": 0,
+        "unique_matches_without_primary_1x2": 0
+      },
+      "DOUBLE_CHANCE": {
+        "combined_market_opportunities": 10277,
+        "combined_unique_matches": 4993,
+        "delta_median_opportunities_per_day": 214.0,
+        "delta_monday_thursday_opportunities": 1154,
+        "delta_primary_opportunities": 5397,
+        "unique_matches_without_primary_1x2": 223
+      },
+      "TEAM_TOTALS": {
+        "combined_market_opportunities": 39927,
+        "combined_unique_matches": 5631,
+        "delta_median_opportunities_per_day": 1410.0,
+        "delta_monday_thursday_opportunities": 7789,
+        "delta_primary_opportunities": 35047,
+        "unique_matches_without_primary_1x2": 861
+      },
+      "TOTAL_GOALS": {
+        "combined_market_opportunities": 58108,
+        "combined_unique_matches": 5655,
+        "delta_median_opportunities_per_day": 2151.5,
+        "delta_monday_thursday_opportunities": 11785,
+        "delta_primary_opportunities": 53228,
+        "unique_matches_without_primary_1x2": 885
+      }
+    },
+    "latest_kickoff": "2026-09-20T16:45:00+00:00",
+    "line_coverage": {
+      "ASIAN_HANDICAP": [
+        {
+          "line": -7.5,
+          "matches": 1,
+          "primary_opportunities": 1,
+          "sides": {
+            "AWAY": 1,
+            "HOME": 1
+          }
+        },
+        {
+          "line": -7.25,
+          "matches": 1,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 1,
+            "HOME": 1
+          }
+        },
+        {
+          "line": -7.0,
+          "matches": 3,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 3,
+            "HOME": 3
+          }
+        },
+        {
+          "line": -6.75,
+          "matches": 1,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 1,
+            "HOME": 1
+          }
+        },
+        {
+          "line": -6.5,
+          "matches": 8,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 8,
+            "HOME": 8
+          }
+        },
+        {
+          "line": -6.25,
+          "matches": 3,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 3,
+            "HOME": 3
+          }
+        },
+        {
+          "line": -6.0,
+          "matches": 11,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 11,
+            "HOME": 11
+          }
+        },
+        {
+          "line": -5.75,
+          "matches": 4,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 4,
+            "HOME": 4
+          }
+        },
+        {
+          "line": -5.5,
+          "matches": 50,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY": 48,
+            "HOME": 50
+          }
+        },
+        {
+          "line": -5.25,
+          "matches": 15,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY": 15,
+            "HOME": 15
+          }
+        },
+        {
+          "line": -5.0,
+          "matches": 67,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY": 53,
+            "HOME": 67
+          }
+        },
+        {
+          "line": -4.75,
+          "matches": 25,
+          "primary_opportunities": 6,
+          "sides": {
+            "AWAY": 25,
+            "HOME": 25
+          }
+        },
+        {
+          "line": -4.5,
+          "matches": 256,
+          "primary_opportunities": 10,
+          "sides": {
+            "AWAY": 232,
+            "HOME": 256
+          }
+        },
+        {
+          "line": -4.25,
+          "matches": 75,
+          "primary_opportunities": 11,
+          "sides": {
+            "AWAY": 75,
+            "HOME": 75
+          }
+        },
+        {
+          "line": -4.0,
+          "matches": 293,
+          "primary_opportunities": 18,
+          "sides": {
+            "AWAY": 271,
+            "HOME": 293
+          }
+        },
+        {
+          "line": -3.75,
+          "matches": 268,
+          "primary_opportunities": 37,
+          "sides": {
+            "AWAY": 268,
+            "HOME": 268
+          }
+        },
+        {
+          "line": -3.5,
+          "matches": 1390,
+          "primary_opportunities": 54,
+          "sides": {
+            "AWAY": 1341,
+            "HOME": 1390
+          }
+        },
+        {
+          "line": -3.25,
+          "matches": 447,
+          "primary_opportunities": 64,
+          "sides": {
+            "AWAY": 446,
+            "HOME": 447
+          }
+        },
+        {
+          "line": -3.0,
+          "matches": 1329,
+          "primary_opportunities": 93,
+          "sides": {
+            "AWAY": 1221,
+            "HOME": 1329
+          }
+        },
+        {
+          "line": -2.75,
+          "matches": 1348,
+          "primary_opportunities": 180,
+          "sides": {
+            "AWAY": 1341,
+            "HOME": 1348
+          }
+        },
+        {
+          "line": -2.5,
+          "matches": 3807,
+          "primary_opportunities": 309,
+          "sides": {
+            "AWAY": 3660,
+            "HOME": 3807
+          }
+        },
+        {
+          "line": -2.25,
+          "matches": 2080,
+          "primary_opportunities": 426,
+          "sides": {
+            "AWAY": 2077,
+            "HOME": 2080
+          }
+        },
+        {
+          "line": -2.0,
+          "matches": 3839,
+          "primary_opportunities": 585,
+          "sides": {
+            "AWAY": 3665,
+            "HOME": 3839
+          }
+        },
+        {
+          "line": -1.75,
+          "matches": 3883,
+          "primary_opportunities": 997,
+          "sides": {
+            "AWAY": 3870,
+            "HOME": 3883
+          }
+        },
+        {
+          "line": -1.5,
+          "matches": 5168,
+          "primary_opportunities": 1789,
+          "sides": {
+            "AWAY": 5143,
+            "HOME": 5168
+          }
+        },
+        {
+          "line": -1.25,
+          "matches": 4543,
+          "primary_opportunities": 2342,
+          "sides": {
+            "AWAY": 4542,
+            "HOME": 4543
+          }
+        },
+        {
+          "line": -1.0,
+          "matches": 5126,
+          "primary_opportunities": 3029,
+          "sides": {
+            "AWAY": 5085,
+            "HOME": 5125
+          }
+        },
+        {
+          "line": -0.75,
+          "matches": 4992,
+          "primary_opportunities": 4901,
+          "sides": {
+            "AWAY": 4973,
+            "HOME": 4992
+          }
+        },
+        {
+          "line": -0.5,
+          "matches": 4207,
+          "primary_opportunities": 5757,
+          "sides": {
+            "AWAY": 4207,
+            "HOME": 4206
+          }
+        },
+        {
+          "line": -0.25,
+          "matches": 5129,
+          "primary_opportunities": 6533,
+          "sides": {
+            "AWAY": 5129,
+            "HOME": 5129
+          }
+        },
+        {
+          "line": 0.0,
+          "matches": 5508,
+          "primary_opportunities": 5439,
+          "sides": {
+            "AWAY": 5505,
+            "HOME": 5499
+          }
+        },
+        {
+          "line": 0.25,
+          "matches": 4997,
+          "primary_opportunities": 4614,
+          "sides": {
+            "AWAY": 4997,
+            "HOME": 4997
+          }
+        },
+        {
+          "line": 0.5,
+          "matches": 3745,
+          "primary_opportunities": 3194,
+          "sides": {
+            "AWAY": 3745,
+            "HOME": 3745
+          }
+        },
+        {
+          "line": 0.75,
+          "matches": 4603,
+          "primary_opportunities": 2160,
+          "sides": {
+            "AWAY": 4603,
+            "HOME": 4568
+          }
+        },
+        {
+          "line": 1.0,
+          "matches": 4718,
+          "primary_opportunities": 1159,
+          "sides": {
+            "AWAY": 4718,
+            "HOME": 4611
+          }
+        },
+        {
+          "line": 1.25,
+          "matches": 3528,
+          "primary_opportunities": 919,
+          "sides": {
+            "AWAY": 3528,
+            "HOME": 3522
+          }
+        },
+        {
+          "line": 1.5,
+          "matches": 4748,
+          "primary_opportunities": 708,
+          "sides": {
+            "AWAY": 4746,
+            "HOME": 4638
+          }
+        },
+        {
+          "line": 1.75,
+          "matches": 2616,
+          "primary_opportunities": 398,
+          "sides": {
+            "AWAY": 2616,
+            "HOME": 2436
+          }
+        },
+        {
+          "line": 2.0,
+          "matches": 2197,
+          "primary_opportunities": 245,
+          "sides": {
+            "AWAY": 2197,
+            "HOME": 2037
+          }
+        },
+        {
+          "line": 2.25,
+          "matches": 853,
+          "primary_opportunities": 201,
+          "sides": {
+            "AWAY": 853,
+            "HOME": 849
+          }
+        },
+        {
+          "line": 2.5,
+          "matches": 2238,
+          "primary_opportunities": 155,
+          "sides": {
+            "AWAY": 2238,
+            "HOME": 2147
+          }
+        },
+        {
+          "line": 2.75,
+          "matches": 491,
+          "primary_opportunities": 85,
+          "sides": {
+            "AWAY": 491,
+            "HOME": 487
+          }
+        },
+        {
+          "line": 3.0,
+          "matches": 548,
+          "primary_opportunities": 56,
+          "sides": {
+            "AWAY": 548,
+            "HOME": 508
+          }
+        },
+        {
+          "line": 3.25,
+          "matches": 189,
+          "primary_opportunities": 42,
+          "sides": {
+            "AWAY": 189,
+            "HOME": 189
+          }
+        },
+        {
+          "line": 3.5,
+          "matches": 601,
+          "primary_opportunities": 32,
+          "sides": {
+            "AWAY": 601,
+            "HOME": 571
+          }
+        },
+        {
+          "line": 3.75,
+          "matches": 110,
+          "primary_opportunities": 13,
+          "sides": {
+            "AWAY": 110,
+            "HOME": 109
+          }
+        },
+        {
+          "line": 4.0,
+          "matches": 147,
+          "primary_opportunities": 9,
+          "sides": {
+            "AWAY": 147,
+            "HOME": 140
+          }
+        },
+        {
+          "line": 4.25,
+          "matches": 29,
+          "primary_opportunities": 6,
+          "sides": {
+            "AWAY": 29,
+            "HOME": 29
+          }
+        },
+        {
+          "line": 4.5,
+          "matches": 113,
+          "primary_opportunities": 9,
+          "sides": {
+            "AWAY": 113,
+            "HOME": 108
+          }
+        },
+        {
+          "line": 4.75,
+          "matches": 10,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY": 10,
+            "HOME": 10
+          }
+        },
+        {
+          "line": 5.0,
+          "matches": 25,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY": 25,
+            "HOME": 24
+          }
+        },
+        {
+          "line": 5.25,
+          "matches": 4,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 4,
+            "HOME": 4
+          }
+        },
+        {
+          "line": 5.5,
+          "matches": 19,
+          "primary_opportunities": 3,
+          "sides": {
+            "AWAY": 19,
+            "HOME": 19
+          }
+        },
+        {
+          "line": 5.75,
+          "matches": 2,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY": 2,
+            "HOME": 2
+          }
+        },
+        {
+          "line": 6.0,
+          "matches": 4,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 4,
+            "HOME": 4
+          }
+        },
+        {
+          "line": 6.25,
+          "matches": 1,
+          "primary_opportunities": 1,
+          "sides": {
+            "AWAY": 1,
+            "HOME": 1
+          }
+        },
+        {
+          "line": 6.5,
+          "matches": 5,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY": 5,
+            "HOME": 5
+          }
+        },
+        {
+          "line": 7.0,
+          "matches": 1,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY": 1,
+            "HOME": 1
+          }
+        }
+      ],
+      "TEAM_TOTALS": [
+        {
+          "line": 0.5,
+          "matches": 5386,
+          "primary_opportunities": 4682,
+          "sides": {
+            "AWAY_OVER": 5326,
+            "AWAY_UNDER": 5328,
+            "HOME_OVER": 5255,
+            "HOME_UNDER": 5264
+          }
+        },
+        {
+          "line": 1.0,
+          "matches": 5229,
+          "primary_opportunities": 10331,
+          "sides": {
+            "AWAY_OVER": 5067,
+            "AWAY_UNDER": 5066,
+            "HOME_OVER": 4881,
+            "HOME_UNDER": 4883
+          }
+        },
+        {
+          "line": 1.5,
+          "matches": 5465,
+          "primary_opportunities": 12615,
+          "sides": {
+            "AWAY_OVER": 5425,
+            "AWAY_UNDER": 5425,
+            "HOME_OVER": 5422,
+            "HOME_UNDER": 5421
+          }
+        },
+        {
+          "line": 2.0,
+          "matches": 5146,
+          "primary_opportunities": 4311,
+          "sides": {
+            "AWAY_OVER": 4757,
+            "AWAY_UNDER": 4628,
+            "HOME_OVER": 5010,
+            "HOME_UNDER": 4964
+          }
+        },
+        {
+          "line": 2.5,
+          "matches": 5171,
+          "primary_opportunities": 2168,
+          "sides": {
+            "AWAY_OVER": 4865,
+            "AWAY_UNDER": 4831,
+            "HOME_OVER": 5047,
+            "HOME_UNDER": 5027
+          }
+        },
+        {
+          "line": 3.0,
+          "matches": 2924,
+          "primary_opportunities": 529,
+          "sides": {
+            "AWAY_OVER": 1216,
+            "AWAY_UNDER": 1064,
+            "HOME_OVER": 2191,
+            "HOME_UNDER": 2028
+          }
+        },
+        {
+          "line": 3.5,
+          "matches": 4230,
+          "primary_opportunities": 279,
+          "sides": {
+            "AWAY_OVER": 3392,
+            "AWAY_UNDER": 2992,
+            "HOME_OVER": 3833,
+            "HOME_UNDER": 3706
+          }
+        },
+        {
+          "line": 4.0,
+          "matches": 359,
+          "primary_opportunities": 68,
+          "sides": {
+            "AWAY_OVER": 100,
+            "AWAY_UNDER": 100,
+            "HOME_OVER": 259,
+            "HOME_UNDER": 259
+          }
+        },
+        {
+          "line": 4.5,
+          "matches": 3153,
+          "primary_opportunities": 40,
+          "sides": {
+            "AWAY_OVER": 2052,
+            "AWAY_UNDER": 1052,
+            "HOME_OVER": 2735,
+            "HOME_UNDER": 1922
+          }
+        },
+        {
+          "line": 5.0,
+          "matches": 48,
+          "primary_opportunities": 12,
+          "sides": {
+            "AWAY_OVER": 11,
+            "AWAY_UNDER": 11,
+            "HOME_OVER": 37,
+            "HOME_UNDER": 37
+          }
+        },
+        {
+          "line": 5.5,
+          "matches": 1851,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY_OVER": 644,
+            "AWAY_UNDER": 246,
+            "HOME_OVER": 1350,
+            "HOME_UNDER": 589
+          }
+        },
+        {
+          "line": 6.0,
+          "matches": 3,
+          "primary_opportunities": 4,
+          "sides": {
+            "AWAY_OVER": 1,
+            "AWAY_UNDER": 1,
+            "HOME_OVER": 2,
+            "HOME_UNDER": 2
+          }
+        },
+        {
+          "line": 6.5,
+          "matches": 554,
+          "primary_opportunities": 2,
+          "sides": {
+            "AWAY_OVER": 165,
+            "AWAY_UNDER": 48,
+            "HOME_OVER": 401,
+            "HOME_UNDER": 119
+          }
+        },
+        {
+          "line": 7.0,
+          "matches": 1,
+          "primary_opportunities": 2,
+          "sides": {
+            "HOME_OVER": 1,
+            "HOME_UNDER": 1
+          }
+        },
+        {
+          "line": 7.5,
+          "matches": 134,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY_OVER": 38,
+            "AWAY_UNDER": 6,
+            "HOME_OVER": 96,
+            "HOME_UNDER": 22
+          }
+        },
+        {
+          "line": 8.5,
+          "matches": 24,
+          "primary_opportunities": 0,
+          "sides": {
+            "AWAY_OVER": 5,
+            "HOME_OVER": 19,
+            "HOME_UNDER": 7
+          }
+        },
+        {
+          "line": 9.5,
+          "matches": 6,
+          "primary_opportunities": 0,
+          "sides": {
+            "HOME_OVER": 6
+          }
+        }
+      ],
+      "TOTAL_GOALS": [
+        {
+          "line": 0.25,
+          "matches": 21,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 21,
+            "UNDER": 21
+          }
+        },
+        {
+          "line": 0.5,
+          "matches": 5042,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 4667,
+            "UNDER": 5042
+          }
+        },
+        {
+          "line": 0.75,
+          "matches": 1920,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 1836,
+            "UNDER": 1920
+          }
+        },
+        {
+          "line": 1.0,
+          "matches": 4379,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 4152,
+            "UNDER": 4379
+          }
+        },
+        {
+          "line": 1.25,
+          "matches": 3425,
+          "primary_opportunities": 67,
+          "sides": {
+            "OVER": 3425,
+            "UNDER": 3425
+          }
+        },
+        {
+          "line": 1.5,
+          "matches": 5490,
+          "primary_opportunities": 866,
+          "sides": {
+            "OVER": 5486,
+            "UNDER": 5490
+          }
+        },
+        {
+          "line": 1.75,
+          "matches": 4933,
+          "primary_opportunities": 2033,
+          "sides": {
+            "OVER": 4933,
+            "UNDER": 4933
+          }
+        },
+        {
+          "line": 2.0,
+          "matches": 5315,
+          "primary_opportunities": 3685,
+          "sides": {
+            "OVER": 5313,
+            "UNDER": 5315
+          }
+        },
+        {
+          "line": 2.25,
+          "matches": 5144,
+          "primary_opportunities": 6872,
+          "sides": {
+            "OVER": 5144,
+            "UNDER": 5144
+          }
+        },
+        {
+          "line": 2.5,
+          "matches": 5630,
+          "primary_opportunities": 9149,
+          "sides": {
+            "OVER": 5630,
+            "UNDER": 5630
+          }
+        },
+        {
+          "line": 2.75,
+          "matches": 5253,
+          "primary_opportunities": 8444,
+          "sides": {
+            "OVER": 5253,
+            "UNDER": 5253
+          }
+        },
+        {
+          "line": 3.0,
+          "matches": 5397,
+          "primary_opportunities": 6973,
+          "sides": {
+            "OVER": 5397,
+            "UNDER": 5397
+          }
+        },
+        {
+          "line": 3.25,
+          "matches": 5198,
+          "primary_opportunities": 5771,
+          "sides": {
+            "OVER": 5198,
+            "UNDER": 5198
+          }
+        },
+        {
+          "line": 3.5,
+          "matches": 5537,
+          "primary_opportunities": 4527,
+          "sides": {
+            "OVER": 5537,
+            "UNDER": 5537
+          }
+        },
+        {
+          "line": 3.75,
+          "matches": 4949,
+          "primary_opportunities": 2323,
+          "sides": {
+            "OVER": 4949,
+            "UNDER": 4948
+          }
+        },
+        {
+          "line": 4.0,
+          "matches": 5276,
+          "primary_opportunities": 1102,
+          "sides": {
+            "OVER": 5276,
+            "UNDER": 5225
+          }
+        },
+        {
+          "line": 4.25,
+          "matches": 4063,
+          "primary_opportunities": 649,
+          "sides": {
+            "OVER": 4063,
+            "UNDER": 4063
+          }
+        },
+        {
+          "line": 4.5,
+          "matches": 5448,
+          "primary_opportunities": 452,
+          "sides": {
+            "OVER": 5448,
+            "UNDER": 5447
+          }
+        },
+        {
+          "line": 4.75,
+          "matches": 2589,
+          "primary_opportunities": 150,
+          "sides": {
+            "OVER": 2589,
+            "UNDER": 2589
+          }
+        },
+        {
+          "line": 5.0,
+          "matches": 3083,
+          "primary_opportunities": 73,
+          "sides": {
+            "OVER": 3083,
+            "UNDER": 2899
+          }
+        },
+        {
+          "line": 5.25,
+          "matches": 1141,
+          "primary_opportunities": 35,
+          "sides": {
+            "OVER": 1141,
+            "UNDER": 1140
+          }
+        },
+        {
+          "line": 5.5,
+          "matches": 4932,
+          "primary_opportunities": 28,
+          "sides": {
+            "OVER": 4932,
+            "UNDER": 4866
+          }
+        },
+        {
+          "line": 5.75,
+          "matches": 86,
+          "primary_opportunities": 6,
+          "sides": {
+            "OVER": 86,
+            "UNDER": 67
+          }
+        },
+        {
+          "line": 6.0,
+          "matches": 544,
+          "primary_opportunities": 4,
+          "sides": {
+            "OVER": 544,
+            "UNDER": 429
+          }
+        },
+        {
+          "line": 6.25,
+          "matches": 43,
+          "primary_opportunities": 4,
+          "sides": {
+            "OVER": 43,
+            "UNDER": 43
+          }
+        },
+        {
+          "line": 6.5,
+          "matches": 3041,
+          "primary_opportunities": 4,
+          "sides": {
+            "OVER": 3041,
+            "UNDER": 2438
+          }
+        },
+        {
+          "line": 6.75,
+          "matches": 4,
+          "primary_opportunities": 3,
+          "sides": {
+            "OVER": 4,
+            "UNDER": 4
+          }
+        },
+        {
+          "line": 7.0,
+          "matches": 30,
+          "primary_opportunities": 2,
+          "sides": {
+            "OVER": 30,
+            "UNDER": 28
+          }
+        },
+        {
+          "line": 7.25,
+          "matches": 3,
+          "primary_opportunities": 2,
+          "sides": {
+            "OVER": 3,
+            "UNDER": 3
+          }
+        },
+        {
+          "line": 7.5,
+          "matches": 2185,
+          "primary_opportunities": 2,
+          "sides": {
+            "OVER": 2185,
+            "UNDER": 809
+          }
+        },
+        {
+          "line": 7.75,
+          "matches": 1,
+          "primary_opportunities": 2,
+          "sides": {
+            "OVER": 1,
+            "UNDER": 1
+          }
+        },
+        {
+          "line": 8.0,
+          "matches": 2,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 2,
+            "UNDER": 2
+          }
+        },
+        {
+          "line": 8.5,
+          "matches": 784,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 784,
+            "UNDER": 131
+          }
+        },
+        {
+          "line": 9.5,
+          "matches": 147,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 147,
+            "UNDER": 16
+          }
+        },
+        {
+          "line": 10.5,
+          "matches": 24,
+          "primary_opportunities": 0,
+          "sides": {
+            "OVER": 24
+          }
+        }
+      ]
+    },
+    "odds_distribution": {
+      "1X2": {
+        "1.20-1.39": 445,
+        "1.40-1.59": 708,
+        "1.60-1.79": 886,
+        "1.80-1.99": 917,
+        "2.00-2.24": 1248,
+        "2.25-2.49": 1121,
+        "2.50-2.74": 991,
+        "2.75-3.00": 1308,
+        "<1.20": 207,
+        ">3.00": 9163
+      },
+      "ASIAN_HANDICAP": {
+        "1.20-1.39": 19840,
+        "1.40-1.59": 13107,
+        "1.60-1.79": 9468,
+        "1.80-1.99": 9046,
+        "2.00-2.24": 8189,
+        "2.25-2.49": 6824,
+        "2.50-2.74": 5858,
+        "2.75-3.00": 5022,
+        "<1.20": 43528,
+        ">3.00": 58509
+      },
+      "BTTS": {
+        "1.20-1.39": 430,
+        "1.40-1.59": 1802,
+        "1.60-1.79": 2581,
+        "1.80-1.99": 2441,
+        "2.00-2.24": 1969,
+        "2.25-2.49": 940,
+        "2.50-2.74": 473,
+        "2.75-3.00": 210,
+        "<1.20": 17,
+        ">3.00": 195
+      },
+      "DNB": {
+        "1.20-1.39": 0,
+        "1.40-1.59": 0,
+        "1.60-1.79": 0,
+        "1.80-1.99": 0,
+        "2.00-2.24": 0,
+        "2.25-2.49": 0,
+        "2.50-2.74": 0,
+        "2.75-3.00": 0,
+        "<1.20": 0,
+        ">3.00": 0
+      },
+      "DOUBLE_CHANCE": {
+        "1.20-1.39": 6821,
+        "1.40-1.59": 2268,
+        "1.60-1.79": 1283,
+        "1.80-1.99": 829,
+        "2.00-2.24": 636,
+        "2.25-2.49": 381,
+        "2.50-2.74": 203,
+        "2.75-3.00": 147,
+        "<1.20": 3742,
+        ">3.00": 475
+      },
+      "TEAM_TOTALS": {
+        "1.20-1.39": 15412,
+        "1.40-1.59": 10417,
+        "1.60-1.79": 7334,
+        "1.80-1.99": 6045,
+        "2.00-2.24": 6169,
+        "2.25-2.49": 5082,
+        "2.50-2.74": 4359,
+        "2.75-3.00": 4516,
+        "<1.20": 29961,
+        ">3.00": 45363
+      },
+      "TOTAL_GOALS": {
+        "1.20-1.39": 22153,
+        "1.40-1.59": 14771,
+        "1.60-1.79": 11173,
+        "1.80-1.99": 9575,
+        "2.00-2.24": 9538,
+        "2.25-2.49": 8171,
+        "2.50-2.74": 6513,
+        "2.75-3.00": 5711,
+        "<1.20": 46365,
+        ">3.00": 64229
+      }
+    },
+    "valid_matches_with_any_market_data": 5665,
+    "weekday_primary_availability": {
+      "1X2": {
+        "Friday": {
+          "avg_matches_per_day": 209.0,
+          "median_opportunities_per_day": 221,
+          "observed_days": 3,
+          "primary_opportunities_total": 645
+        },
+        "Monday": {
+          "avg_matches_per_day": 121.0,
+          "median_opportunities_per_day": 122.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 244
+        },
+        "Saturday": {
+          "avg_matches_per_day": 568.3333333333334,
+          "median_opportunities_per_day": 563,
+          "observed_days": 3,
+          "primary_opportunities_total": 1741
+        },
+        "Sunday": {
+          "avg_matches_per_day": 467.3333333333333,
+          "median_opportunities_per_day": 460,
+          "observed_days": 3,
+          "primary_opportunities_total": 1436
+        },
+        "Thursday": {
+          "avg_matches_per_day": 89.0,
+          "median_opportunities_per_day": 98,
+          "observed_days": 3,
+          "primary_opportunities_total": 274
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 123.0,
+          "median_opportunities_per_day": 127.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 254
+        },
+        "Wednesday": {
+          "avg_matches_per_day": 140.5,
+          "median_opportunities_per_day": 143.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 286
+        }
+      },
+      "ASIAN_HANDICAP": {
+        "Friday": {
+          "avg_matches_per_day": 253.33333333333334,
+          "median_opportunities_per_day": 2110,
+          "observed_days": 3,
+          "primary_opportunities_total": 6402
+        },
+        "Monday": {
+          "avg_matches_per_day": 143.0,
+          "median_opportunities_per_day": 1188.5,
+          "observed_days": 2,
+          "primary_opportunities_total": 2377
+        },
+        "Saturday": {
+          "avg_matches_per_day": 656.3333333333334,
+          "median_opportunities_per_day": 5433,
+          "observed_days": 3,
+          "primary_opportunities_total": 16391
+        },
+        "Sunday": {
+          "avg_matches_per_day": 542.6666666666666,
+          "median_opportunities_per_day": 4536,
+          "observed_days": 3,
+          "primary_opportunities_total": 13349
+        },
+        "Thursday": {
+          "avg_matches_per_day": 112.0,
+          "median_opportunities_per_day": 1023,
+          "observed_days": 3,
+          "primary_opportunities_total": 2812
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 145.5,
+          "median_opportunities_per_day": 1258.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 2516
+        },
+        "Wednesday": {
+          "avg_matches_per_day": 171.0,
+          "median_opportunities_per_day": 1393.5,
+          "observed_days": 2,
+          "primary_opportunities_total": 2787
+        }
+      },
+      "BTTS": {
+        "Friday": {
+          "avg_matches_per_day": 222.0,
+          "median_opportunities_per_day": 424,
+          "observed_days": 3,
+          "primary_opportunities_total": 1270
+        },
+        "Monday": {
+          "avg_matches_per_day": 131.0,
+          "median_opportunities_per_day": 254.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 508
+        },
+        "Saturday": {
+          "avg_matches_per_day": 598.3333333333334,
+          "median_opportunities_per_day": 1119,
+          "observed_days": 3,
+          "primary_opportunities_total": 3440
+        },
+        "Sunday": {
+          "avg_matches_per_day": 490.3333333333333,
+          "median_opportunities_per_day": 937,
+          "observed_days": 3,
+          "primary_opportunities_total": 2808
+        },
+        "Thursday": {
+          "avg_matches_per_day": 100.66666666666667,
+          "median_opportunities_per_day": 180,
+          "observed_days": 3,
+          "primary_opportunities_total": 575
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 134.5,
+          "median_opportunities_per_day": 257.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 514
+        },
+        "Wednesday": {
+          "avg_matches_per_day": 160.0,
+          "median_opportunities_per_day": 309.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 618
+        }
+      },
+      "DNB": {
+        "Friday": {
+          "avg_matches_per_day": 0.0,
+          "median_opportunities_per_day": 0,
+          "observed_days": 3,
+          "primary_opportunities_total": 0
+        },
+        "Monday": {
+          "avg_matches_per_day": 0.0,
+          "median_opportunities_per_day": 0.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 0
+        },
+        "Saturday": {
+          "avg_matches_per_day": 0.0,
+          "median_opportunities_per_day": 0,
+          "observed_days": 3,
+          "primary_opportunities_total": 0
+        },
+        "Sunday": {
+          "avg_matches_per_day": 0.0,
+          "median_opportunities_per_day": 0,
+          "observed_days": 3,
+          "primary_opportunities_total": 0
+        },
+        "Thursday": {
+          "avg_matches_per_day": 0.0,
+          "median_opportunities_per_day": 0,
+          "observed_days": 3,
+          "primary_opportunities_total": 0
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 0.0,
+          "median_opportunities_per_day": 0.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 0
+        },
+        "Wednesday": {
+          "avg_matches_per_day": 0.0,
+          "median_opportunities_per_day": 0.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 0
+        }
+      },
+      "DOUBLE_CHANCE": {
+        "Friday": {
+          "avg_matches_per_day": 208.0,
+          "median_opportunities_per_day": 237,
+          "observed_days": 3,
+          "primary_opportunities_total": 703
+        },
+        "Monday": {
+          "avg_matches_per_day": 120.5,
+          "median_opportunities_per_day": 138.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 276
+        },
+        "Saturday": {
+          "avg_matches_per_day": 572.6666666666666,
+          "median_opportunities_per_day": 639,
+          "observed_days": 3,
+          "primary_opportunities_total": 1967
+        },
+        "Sunday": {
+          "avg_matches_per_day": 465.0,
+          "median_opportunities_per_day": 507,
+          "observed_days": 3,
+          "primary_opportunities_total": 1573
+        },
+        "Thursday": {
+          "avg_matches_per_day": 87.0,
+          "median_opportunities_per_day": 104,
+          "observed_days": 3,
+          "primary_opportunities_total": 301
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 122.0,
+          "median_opportunities_per_day": 135.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 270
+        },
+        "Wednesday": {
+          "avg_matches_per_day": 139.0,
+          "median_opportunities_per_day": 153.5,
+          "observed_days": 2,
+          "primary_opportunities_total": 307
+        }
+      },
+      "TEAM_TOTALS": {
+        "Friday": {
+          "avg_matches_per_day": 247.66666666666666,
+          "median_opportunities_per_day": 1603,
+          "observed_days": 3,
+          "primary_opportunities_total": 4742
+        },
+        "Monday": {
+          "avg_matches_per_day": 139.0,
+          "median_opportunities_per_day": 903.5,
+          "observed_days": 2,
+          "primary_opportunities_total": 1807
+        },
+        "Saturday": {
+          "avg_matches_per_day": 639.3333333333334,
+          "median_opportunities_per_day": 4109,
+          "observed_days": 3,
+          "primary_opportunities_total": 12323
+        },
+        "Sunday": {
+          "avg_matches_per_day": 529.6666666666666,
+          "median_opportunities_per_day": 3369,
+          "observed_days": 3,
+          "primary_opportunities_total": 10193
+        },
+        "Thursday": {
+          "avg_matches_per_day": 109.0,
+          "median_opportunities_per_day": 689,
+          "observed_days": 3,
+          "primary_opportunities_total": 1996
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 141.5,
+          "median_opportunities_per_day": 931.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 1862
+        },
+        "Wednesday": {
+          "avg_matches_per_day": 166.5,
+          "median_opportunities_per_day": 1062.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 2124
+        }
+      },
+      "TOTAL_GOALS": {
+        "Friday": {
+          "avg_matches_per_day": 254.0,
+          "median_opportunities_per_day": 2453,
+          "observed_days": 3,
+          "primary_opportunities_total": 7278
+        },
+        "Monday": {
+          "avg_matches_per_day": 142.0,
+          "median_opportunities_per_day": 1338.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 2676
+        },
+        "Saturday": {
+          "avg_matches_per_day": 656.6666666666666,
+          "median_opportunities_per_day": 6230,
+          "observed_days": 3,
+          "primary_opportunities_total": 18759
+        },
+        "Sunday": {
+          "avg_matches_per_day": 543.0,
+          "median_opportunities_per_day": 5184,
+          "observed_days": 3,
+          "primary_opportunities_total": 15406
+        },
+        "Thursday": {
+          "avg_matches_per_day": 112.33333333333333,
+          "median_opportunities_per_day": 1113,
+          "observed_days": 3,
+          "primary_opportunities_total": 3117
+        },
+        "Tuesday": {
+          "avg_matches_per_day": 146.0,
+          "median_opportunities_per_day": 1412.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 2824
+        },
+        "Wednesday": {
+          "avg_matches_per_day": 172.0,
+          "median_opportunities_per_day": 1584.0,
+          "observed_days": 2,
+          "primary_opportunities_total": 3168
+        }
+      }
+    }
+  },
+  "model_feasibility": {
+    "1X2": "Existing M2b/M3b/M4/M5/M6 and M10R; no new model needed",
+    "ASIAN_HANDICAP": "M2b/M6 Poisson score distribution can approximate handicap outcomes",
+    "BTTS": "M2b/M6 Poisson lambdas can approximate P(both score)",
+    "DNB": "Derive conditional H/A given no draw from a coherent 1X2 triplet; account for void stake",
+    "DOUBLE_CHANCE": "Sum a coherent 1X2 probability triplet; M10R candidate probabilities are not jointly normalized",
+    "TEAM_TOTALS": "M2b/M6 Poisson lambdas can approximate each team's goal distribution",
+    "TOTAL_GOALS": "M2b/M6 Poisson lambdas can approximate goal-total distribution"
+  },
+  "no_model_training": true,
+  "no_product_changes": true,
+  "no_selection_optimization": true,
+  "odds_bands": {
+    "PRIMARY": "1.40 <= median odds < 2.50",
+    "SHADOW": "1.40 <= median odds <= 3.00"
+  },
+  "recommended_next_experiment": {
+    "family": "BTTS",
+    "reason": "more new PRIMARY matches and Monday\u2013Thursday opportunities than Double Chance; simple settlement and observed bookmaker depth",
+    "scope": "offline probability feasibility from existing goal-distribution components; separate fresh validation required"
+  },
+  "representative_odds": "median across bookmakers; best separately; within-book aliases deduped by median",
+  "scorecard": {
+    "1X2": {
+      "bookmaker_data_quality": "HIGH",
+      "current_future_coverage": "HIGH",
+      "historical_coverage": "HIGH",
+      "probability_derivability": "HIGH",
+      "settlement_simplicity": "HIGH",
+      "weekday_availability_gain": "LOW"
+    },
+    "ASIAN_HANDICAP": {
+      "bookmaker_data_quality": "MEDIUM",
+      "current_future_coverage": "HIGH",
+      "historical_coverage": "HIGH",
+      "probability_derivability": "MEDIUM",
+      "settlement_simplicity": "LOW",
+      "weekday_availability_gain": "HIGH"
+    },
+    "BTTS": {
+      "bookmaker_data_quality": "HIGH",
+      "current_future_coverage": "HIGH",
+      "historical_coverage": "HIGH",
+      "probability_derivability": "MEDIUM",
+      "settlement_simplicity": "HIGH",
+      "weekday_availability_gain": "HIGH"
+    },
+    "DNB": {
+      "bookmaker_data_quality": "LOW",
+      "current_future_coverage": "LOW",
+      "historical_coverage": "LOW",
+      "probability_derivability": "MEDIUM",
+      "settlement_simplicity": "MEDIUM",
+      "weekday_availability_gain": "LOW"
+    },
+    "DOUBLE_CHANCE": {
+      "bookmaker_data_quality": "HIGH",
+      "current_future_coverage": "HIGH",
+      "historical_coverage": "HIGH",
+      "probability_derivability": "HIGH",
+      "settlement_simplicity": "HIGH",
+      "weekday_availability_gain": "HIGH"
+    },
+    "TEAM_TOTALS": {
+      "bookmaker_data_quality": "MEDIUM",
+      "current_future_coverage": "HIGH",
+      "historical_coverage": "HIGH",
+      "probability_derivability": "MEDIUM",
+      "settlement_simplicity": "LOW",
+      "weekday_availability_gain": "HIGH"
+    },
+    "TOTAL_GOALS": {
+      "bookmaker_data_quality": "MEDIUM",
+      "current_future_coverage": "HIGH",
+      "historical_coverage": "HIGH",
+      "probability_derivability": "MEDIUM",
+      "settlement_simplicity": "LOW",
+      "weekday_availability_gain": "HIGH"
+    }
+  },
+  "settlement_feasibility": {
+    "1X2": {
+      "complexity": "SIMPLE",
+      "notes": "H/D/A from final score"
+    },
+    "ASIAN_HANDICAP": {
+      "complexity": "COMPLEX",
+      "notes": "Quarter lines need split stakes, half win/loss, integer push"
+    },
+    "BTTS": {
+      "complexity": "SIMPLE",
+      "notes": "Both final scores positive for YES"
+    },
+    "DNB": {
+      "complexity": "MEDIUM",
+      "notes": "Draw void/push, home or away win/loss; explicit full-match market absent"
+    },
+    "DOUBLE_CHANCE": {
+      "complexity": "SIMPLE",
+      "notes": "Union of two final H/D/A results"
+    },
+    "TEAM_TOTALS": {
+      "complexity": "COMPLEX",
+      "notes": "Team score known; integer/quarter lines need push/split stakes"
+    },
+    "TOTAL_GOALS": {
+      "complexity": "COMPLEX",
+      "notes": "Integer/quarter lines need push and split-stake settlement"
+    }
+  },
+  "snapshot_policy": "latest valid pre-match T24 snapshot per match; one exists in current DB",
+  "source_discovery": {
+    "excluded_other_sources": "OddsPapi cache lacks audited Match/time join; historical CSV lacks exact row capture timestamp",
+    "oddspapi_historical_cache_files": 209,
+    "oddspapi_market_catalog_sha256": "ed2c2000ff170753e6802eb60735de471ebc8b714aef4df8acd6c48ebbfbf10c",
+    "oddspapi_prospective_bet_rows": 0,
+    "primary": "PostgreSQL predictions.ApiFootballOddsSnapshot.raw_data; full paginated API-Football odds",
+    "snapshot_model": "unique(match,snapshot_label); all observed rows T24; retained raw bookmaker/bet/value arrays"
+  },
+  "source_sha256": "d344a18b7821283d9d92d75f6936233f4c6bdb731ac070793454fa16b81ff74d",
+  "source_stats": {
+    "deduplicated_valid_snapshots": 0,
+    "snapshot_rows": 8573,
+    "unavailable_snapshot": 2700,
+    "valid_latest_snapshots": 5873
+  },
+  "timezone": "Europe/Kyiv"
+}

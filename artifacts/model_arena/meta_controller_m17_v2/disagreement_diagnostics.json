@@ -1,0 +1,1194 @@
+{
+  "ARCHIVE_HOLDOUT": {
+    "SOURCE_GT_MARKET": {
+      "0-2pp": {
+        "actual_hit_rate": 0.3653072946582424,
+        "market_mean_probability": 0.3513656264846674,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6657093624353819,
+            "brier": 0.2117520794657755,
+            "calibration_gap": 0.015060514597438734,
+            "hit_rate": 0.3653072946582424,
+            "log_loss": 0.6112264505118943,
+            "mean_probability": 0.3502467800608037,
+            "n": 1741,
+            "roc_auc": 0.6740701215174023
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6605399195864445,
+            "brier": 0.2126359930597373,
+            "calibration_gap": 0.010364336463351997,
+            "hit_rate": 0.3653072946582424,
+            "log_loss": 0.6132100203119424,
+            "mean_probability": 0.3549429581948904,
+            "n": 1741,
+            "roc_auc": 0.6700311619568001
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6662837449741528,
+            "brier": 0.2116982412087427,
+            "calibration_gap": 0.016088784380120846,
+            "hit_rate": 0.3653072946582424,
+            "log_loss": 0.6110860475919295,
+            "mean_probability": 0.34921851027812156,
+            "n": 1741,
+            "roc_auc": 0.6745382623296052
+          },
+          "MARKET": {
+            "accuracy": 0.6657093624353819,
+            "brier": 0.212087628041291,
+            "calibration_gap": 0.013941668173575006,
+            "hit_rate": 0.3653072946582424,
+            "log_loss": 0.6122076984607911,
+            "mean_probability": 0.3513656264846674,
+            "n": 1741,
+            "roc_auc": 0.6728243547055978
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6582423894313613,
+            "brier": 0.21215991797201988,
+            "calibration_gap": 0.004331986597984061,
+            "hit_rate": 0.3653072946582424,
+            "log_loss": 0.6125823195247044,
+            "mean_probability": 0.36097530806025835,
+            "n": 1741,
+            "roc_auc": 0.6707803295483651
+          }
+        },
+        "n": 1741,
+        "source_mean_probability": 0.36097530806025835,
+        "source_minus_market_correct_predictions": -13
+      },
+      "10-15pp": {
+        "actual_hit_rate": 0.27514792899408286,
+        "market_mean_probability": 0.31602253533851166,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.727810650887574,
+            "brier": 0.1874301278004614,
+            "calibration_gap": -0.021466482928298725,
+            "hit_rate": 0.27514792899408286,
+            "log_loss": 0.5575302759544417,
+            "mean_probability": 0.2966144119223816,
+            "n": 676,
+            "roc_auc": 0.6611257406188282
+          },
+          "M17C_HGB": {
+            "accuracy": 0.7263313609467456,
+            "brier": 0.1878565884911691,
+            "calibration_gap": -0.025991560877116848,
+            "hit_rate": 0.27514792899408286,
+            "log_loss": 0.5592833792572042,
+            "mean_probability": 0.3011394898711997,
+            "n": 676,
+            "roc_auc": 0.6580754882598201
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.727810650887574,
+            "brier": 0.18742716262781897,
+            "calibration_gap": -0.02093963031995294,
+            "hit_rate": 0.27514792899408286,
+            "log_loss": 0.5576095810593853,
+            "mean_probability": 0.2960875593140358,
+            "n": 676,
+            "roc_auc": 0.6613122668422208
+          },
+          "MARKET": {
+            "accuracy": 0.7248520710059172,
+            "brier": 0.18887561742321368,
+            "calibration_gap": -0.0408746063444288,
+            "hit_rate": 0.27514792899408286,
+            "log_loss": 0.5614718015655804,
+            "mean_probability": 0.31602253533851166,
+            "n": 676,
+            "roc_auc": 0.6610050471801624
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6464497041420119,
+            "brier": 0.2133437877037854,
+            "calibration_gap": -0.1613910856023782,
+            "hit_rate": 0.27514792899408286,
+            "log_loss": 0.6164371065530939,
+            "mean_probability": 0.43653901459646105,
+            "n": 676,
+            "roc_auc": 0.6613890717577354
+          }
+        },
+        "n": 676,
+        "source_mean_probability": 0.43653901459646105,
+        "source_minus_market_correct_predictions": -53
+      },
+      "15pp+": {
+        "actual_hit_rate": 0.24519230769230768,
+        "market_mean_probability": 0.2696498103589739,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.7644230769230769,
+            "brier": 0.17160590195476738,
+            "calibration_gap": 0.0029479601063195915,
+            "hit_rate": 0.24519230769230768,
+            "log_loss": 0.5236900931038693,
+            "mean_probability": 0.2422443475859881,
+            "n": 208,
+            "roc_auc": 0.6712876233295866
+          },
+          "M17C_HGB": {
+            "accuracy": 0.7692307692307693,
+            "brier": 0.17153246668264913,
+            "calibration_gap": -0.007400564867310916,
+            "hit_rate": 0.24519230769230768,
+            "log_loss": 0.5232938582302313,
+            "mean_probability": 0.2525928725596186,
+            "n": 208,
+            "roc_auc": 0.6686024728362683
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.7692307692307693,
+            "brier": 0.17156930433582035,
+            "calibration_gap": 0.004281759565963522,
+            "hit_rate": 0.24519230769230768,
+            "log_loss": 0.5237195088088243,
+            "mean_probability": 0.24091054812634416,
+            "n": 208,
+            "roc_auc": 0.6687898089171974
+          },
+          "MARKET": {
+            "accuracy": 0.7692307692307693,
+            "brier": 0.17173779742316816,
+            "calibration_gap": -0.024457502666666214,
+            "hit_rate": 0.24519230769230768,
+            "log_loss": 0.5233174023315497,
+            "mean_probability": 0.2696498103589739,
+            "n": 208,
+            "roc_auc": 0.674659672786312
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6875,
+            "brier": 0.21450907348089762,
+            "calibration_gap": -0.21037732654031785,
+            "hit_rate": 0.24519230769230768,
+            "log_loss": 0.6197267124902708,
+            "mean_probability": 0.45556963423262553,
+            "n": 208,
+            "roc_auc": 0.6812788809791432
+          }
+        },
+        "n": 208,
+        "source_mean_probability": 0.45556963423262553,
+        "source_minus_market_correct_predictions": -17
+      },
+      "2-5pp": {
+        "actual_hit_rate": 0.3419823559937727,
+        "market_mean_probability": 0.3433343432676105,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6642449403217436,
+            "brier": 0.20686967571559084,
+            "calibration_gap": 0.003797836140324695,
+            "hit_rate": 0.3419823559937727,
+            "log_loss": 0.599052918173002,
+            "mean_probability": 0.338184519853448,
+            "n": 1927,
+            "roc_auc": 0.6699161811941428
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6606123508043591,
+            "brier": 0.20731852132469525,
+            "calibration_gap": -0.0012287447787907024,
+            "hit_rate": 0.3419823559937727,
+            "log_loss": 0.6001380088641272,
+            "mean_probability": 0.3432111007725634,
+            "n": 1927,
+            "roc_auc": 0.6680600565812841
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6632070576024909,
+            "brier": 0.20682039252931467,
+            "calibration_gap": 0.005082236335998025,
+            "hit_rate": 0.3419823559937727,
+            "log_loss": 0.5989112410074449,
+            "mean_probability": 0.33690011965777467,
+            "n": 1927,
+            "roc_auc": 0.6701962154684231
+          },
+          "MARKET": {
+            "accuracy": 0.6590555267254801,
+            "brier": 0.20676799109029814,
+            "calibration_gap": -0.0013519872738377847,
+            "hit_rate": 0.3419823559937727,
+            "log_loss": 0.5990976397459962,
+            "mean_probability": 0.3433343432676105,
+            "n": 1927,
+            "roc_auc": 0.6706515703460458
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6673585884795018,
+            "brier": 0.20788333707264225,
+            "calibration_gap": -0.035213922865373115,
+            "hit_rate": 0.3419823559937727,
+            "log_loss": 0.6022155272232177,
+            "mean_probability": 0.3771962788591458,
+            "n": 1927,
+            "roc_auc": 0.6718213716413838
+          }
+        },
+        "n": 1927,
+        "source_mean_probability": 0.3771962788591458,
+        "source_minus_market_correct_predictions": 16
+      },
+      "5-10pp": {
+        "actual_hit_rate": 0.32308552263834545,
+        "market_mean_probability": 0.3295747458520269,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6707657909446618,
+            "brier": 0.20192417023374573,
+            "calibration_gap": 0.0054697005699828605,
+            "hit_rate": 0.32308552263834545,
+            "log_loss": 0.587620063477236,
+            "mean_probability": 0.3176158220683626,
+            "n": 1789,
+            "roc_auc": 0.6694601676100566
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6769144773616546,
+            "brier": 0.201424404180923,
+            "calibration_gap": -0.0008603829606421698,
+            "hit_rate": 0.32308552263834545,
+            "log_loss": 0.5864525707835612,
+            "mean_probability": 0.3239459055989876,
+            "n": 1789,
+            "roc_auc": 0.6720103206192372
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6696478479597541,
+            "brier": 0.20189211671937812,
+            "calibration_gap": 0.006521075731328763,
+            "hit_rate": 0.32308552263834545,
+            "log_loss": 0.5876712818296744,
+            "mean_probability": 0.3165644469070167,
+            "n": 1789,
+            "roc_auc": 0.6696687515536646
+          },
+          "MARKET": {
+            "accuracy": 0.6741196198993852,
+            "brier": 0.20144040353040332,
+            "calibration_gap": -0.00648922321368145,
+            "hit_rate": 0.32308552263834545,
+            "log_loss": 0.5870273424667608,
+            "mean_probability": 0.3295747458520269,
+            "n": 1789,
+            "roc_auc": 0.6719374591046892
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6573504751257686,
+            "brier": 0.2084953877192581,
+            "calibration_gap": -0.07864073465666183,
+            "hit_rate": 0.32308552263834545,
+            "log_loss": 0.6040472553945708,
+            "mean_probability": 0.40172625729500727,
+            "n": 1789,
+            "roc_auc": 0.6655013586529477
+          }
+        },
+        "n": 1789,
+        "source_mean_probability": 0.40172625729500727,
+        "source_minus_market_correct_predictions": -30
+      }
+    },
+    "SOURCE_LT_MARKET": {
+      "0-2pp": {
+        "actual_hit_rate": 0.3483450895279436,
+        "market_mean_probability": 0.36572424507695267,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6635919696147585,
+            "brier": 0.21439797747228603,
+            "calibration_gap": -0.019769575474373413,
+            "hit_rate": 0.3483450895279436,
+            "log_loss": 0.6181835886541348,
+            "mean_probability": 0.368114665002317,
+            "n": 1843,
+            "roc_auc": 0.6395656786530435
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6581660336408031,
+            "brier": 0.21521456587804502,
+            "calibration_gap": -0.023346446375632046,
+            "hit_rate": 0.3483450895279436,
+            "log_loss": 0.620095651070141,
+            "mean_probability": 0.3716915359035756,
+            "n": 1843,
+            "roc_auc": 0.6332586292316112
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.663049376017363,
+            "brier": 0.21433834806894045,
+            "calibration_gap": -0.01870933718201445,
+            "hit_rate": 0.3483450895279436,
+            "log_loss": 0.6180448285327668,
+            "mean_probability": 0.367054426709958,
+            "n": 1843,
+            "roc_auc": 0.6392621932397975
+          },
+          "MARKET": {
+            "accuracy": 0.6587086272381986,
+            "brier": 0.21450969423863991,
+            "calibration_gap": -0.017379155549009095,
+            "hit_rate": 0.3483450895279436,
+            "log_loss": 0.6184393664082263,
+            "mean_probability": 0.36572424507695267,
+            "n": 1843,
+            "roc_auc": 0.638384160655321
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6549104720564297,
+            "brier": 0.2143544042527962,
+            "calibration_gap": -0.007642054142062538,
+            "hit_rate": 0.3483450895279436,
+            "log_loss": 0.6180742268467527,
+            "mean_probability": 0.3559871436700061,
+            "n": 1843,
+            "roc_auc": 0.6368498732883552
+          }
+        },
+        "n": 1843,
+        "source_mean_probability": 0.3559871436700061,
+        "source_minus_market_correct_predictions": -7
+      },
+      "10-15pp": {
+        "actual_hit_rate": 0.5820668693009119,
+        "market_mean_probability": 0.560390091416832,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6398176291793313,
+            "brier": 0.22438541004494145,
+            "calibration_gap": -0.00044576366568604975,
+            "hit_rate": 0.5820668693009119,
+            "log_loss": 0.6394496978412706,
+            "mean_probability": 0.5825126329665979,
+            "n": 658,
+            "roc_auc": 0.6599477806788512
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6291793313069909,
+            "brier": 0.2245965731593282,
+            "calibration_gap": 0.006009527917564816,
+            "hit_rate": 0.5820668693009119,
+            "log_loss": 0.6397043176895866,
+            "mean_probability": 0.5760573413833471,
+            "n": 658,
+            "roc_auc": 0.6661191549964396
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6398176291793313,
+            "brier": 0.22415633220437095,
+            "calibration_gap": 0.0015061747637357126,
+            "hit_rate": 0.5820668693009119,
+            "log_loss": 0.638665051224541,
+            "mean_probability": 0.5805606945371762,
+            "n": 658,
+            "roc_auc": 0.6603750296700688
+          },
+          "MARKET": {
+            "accuracy": 0.6291793313069909,
+            "brier": 0.22480994165491966,
+            "calibration_gap": 0.021676777884079845,
+            "hit_rate": 0.5820668693009119,
+            "log_loss": 0.6403658886508587,
+            "mean_probability": 0.560390091416832,
+            "n": 658,
+            "roc_auc": 0.6607927842392595
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.5531914893617021,
+            "brier": 0.24501945652542523,
+            "calibration_gap": 0.1425462527719767,
+            "hit_rate": 0.5820668693009119,
+            "log_loss": 0.6852686649017202,
+            "mean_probability": 0.4395206165289352,
+            "n": 658,
+            "roc_auc": 0.6617802041300735
+          }
+        },
+        "n": 658,
+        "source_mean_probability": 0.4395206165289352,
+        "source_minus_market_correct_predictions": -50
+      },
+      "15pp+": {
+        "actual_hit_rate": 0.6198083067092651,
+        "market_mean_probability": 0.6073370505302443,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6070287539936102,
+            "brier": 0.23767026412748934,
+            "calibration_gap": -0.014266246078843192,
+            "hit_rate": 0.6198083067092651,
+            "log_loss": 0.6682501282282924,
+            "mean_probability": 0.6340745527881083,
+            "n": 313,
+            "roc_auc": 0.5428398163389068
+          },
+          "M17C_HGB": {
+            "accuracy": 0.610223642172524,
+            "brier": 0.23429536324331748,
+            "calibration_gap": -0.00635869395731381,
+            "hit_rate": 0.6198083067092651,
+            "log_loss": 0.6614649606304783,
+            "mean_probability": 0.6261670006665789,
+            "n": 313,
+            "roc_auc": 0.5556614398336654
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6038338658146964,
+            "brier": 0.23785096437325182,
+            "calibration_gap": -0.012452837174468878,
+            "hit_rate": 0.6198083067092651,
+            "log_loss": 0.6685372054046306,
+            "mean_probability": 0.632261143883734,
+            "n": 313,
+            "roc_auc": 0.5426232348609548
+          },
+          "MARKET": {
+            "accuracy": 0.5910543130990416,
+            "brier": 0.23742251128221076,
+            "calibration_gap": 0.012471256179020784,
+            "hit_rate": 0.6198083067092651,
+            "log_loss": 0.666962184121882,
+            "mean_probability": 0.6073370505302443,
+            "n": 313,
+            "roc_auc": 0.5442475959455947
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.4696485623003195,
+            "brier": 0.2759605458904733,
+            "calibration_gap": 0.20331629450882238,
+            "hit_rate": 0.6198083067092651,
+            "log_loss": 0.7495552434403016,
+            "mean_probability": 0.41649201220044274,
+            "n": 313,
+            "roc_auc": 0.5576973057264143
+          }
+        },
+        "n": 313,
+        "source_mean_probability": 0.41649201220044274,
+        "source_minus_market_correct_predictions": -38
+      },
+      "2-5pp": {
+        "actual_hit_rate": 0.43233280674038965,
+        "market_mean_probability": 0.4134548477303392,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6187467087941022,
+            "brier": 0.2288897979062114,
+            "calibration_gap": 0.011522728524760828,
+            "hit_rate": 0.43233280674038965,
+            "log_loss": 0.6493133548142123,
+            "mean_probability": 0.4208100782156288,
+            "n": 1899,
+            "roc_auc": 0.6441135860833094
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6097946287519748,
+            "brier": 0.22957557211685709,
+            "calibration_gap": 0.01139066653691373,
+            "hit_rate": 0.43233280674038965,
+            "log_loss": 0.6508586041814571,
+            "mean_probability": 0.4209421402034759,
+            "n": 1899,
+            "roc_auc": 0.6419718701343897
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6197998946814113,
+            "brier": 0.22889744859775082,
+            "calibration_gap": 0.012905313357404857,
+            "hit_rate": 0.43233280674038965,
+            "log_loss": 0.6492954462874307,
+            "mean_probability": 0.4194274933829848,
+            "n": 1899,
+            "roc_auc": 0.6438458009712578
+          },
+          "MARKET": {
+            "accuracy": 0.6187467087941022,
+            "brier": 0.2291263970802946,
+            "calibration_gap": 0.01887795901005046,
+            "hit_rate": 0.43233280674038965,
+            "log_loss": 0.6498112142960251,
+            "mean_probability": 0.4134548477303392,
+            "n": 1899,
+            "roc_auc": 0.644440690682208
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6092680358083201,
+            "brier": 0.23159960807376223,
+            "calibration_gap": 0.05244470619875807,
+            "hit_rate": 0.43233280674038965,
+            "log_loss": 0.6553511250126501,
+            "mean_probability": 0.3798881005416316,
+            "n": 1899,
+            "roc_auc": 0.643311360642142
+          }
+        },
+        "n": 1899,
+        "source_mean_probability": 0.3798881005416316,
+        "source_minus_market_correct_predictions": -18
+      },
+      "5-10pp": {
+        "actual_hit_rate": 0.4889322916666667,
+        "market_mean_probability": 0.48849338122119296,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.5735677083333334,
+            "brier": 0.2408395588597554,
+            "calibration_gap": -0.013818061346415444,
+            "hit_rate": 0.4889322916666667,
+            "log_loss": 0.6744499191996578,
+            "mean_probability": 0.5027503530130821,
+            "n": 1536,
+            "roc_auc": 0.6180125013782048
+          },
+          "M17C_HGB": {
+            "accuracy": 0.5768229166666666,
+            "brier": 0.23983314759806137,
+            "calibration_gap": -0.010944404566232913,
+            "hit_rate": 0.4889322916666667,
+            "log_loss": 0.672057690221617,
+            "mean_probability": 0.4998766962328996,
+            "n": 1536,
+            "roc_auc": 0.6170049276124403
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.5768229166666666,
+            "brier": 0.24063363018514383,
+            "calibration_gap": -0.011892132709773351,
+            "hit_rate": 0.4889322916666667,
+            "log_loss": 0.6739627542309753,
+            "mean_probability": 0.50082442437644,
+            "n": 1536,
+            "roc_auc": 0.6177716335756146
+          },
+          "MARKET": {
+            "accuracy": 0.5787760416666666,
+            "brier": 0.2401006676188849,
+            "calibration_gap": 0.00043891044547372804,
+            "hit_rate": 0.4889322916666667,
+            "log_loss": 0.6728902033712348,
+            "mean_probability": 0.48849338122119296,
+            "n": 1536,
+            "roc_auc": 0.6168115548695158
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.5755208333333334,
+            "brier": 0.24539060944584076,
+            "calibration_gap": 0.07221402798828336,
+            "hit_rate": 0.4889322916666667,
+            "log_loss": 0.6858080467484559,
+            "mean_probability": 0.4167182636783833,
+            "n": 1536,
+            "roc_auc": 0.6151068214779445
+          }
+        },
+        "n": 1536,
+        "source_mean_probability": 0.4167182636783833,
+        "source_minus_market_correct_predictions": -5
+      }
+    }
+  },
+  "VALIDATION": {
+    "SOURCE_GT_MARKET": {
+      "0-2pp": {
+        "actual_hit_rate": 0.3480879253236977,
+        "market_mean_probability": 0.3526648527498606,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.653417645287564,
+            "brier": 0.21389916347692867,
+            "calibration_gap": -0.003071916280585729,
+            "hit_rate": 0.3480879253236977,
+            "log_loss": 0.6174701600546886,
+            "mean_probability": 0.35115984160428343,
+            "n": 3321,
+            "roc_auc": 0.6417893988188945
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6540198735320687,
+            "brier": 0.2139867272502133,
+            "calibration_gap": -0.005793372013738973,
+            "hit_rate": 0.3480879253236977,
+            "log_loss": 0.617652819199761,
+            "mean_probability": 0.3538812973374367,
+            "n": 3321,
+            "roc_auc": 0.6412276145344702
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6531165311653117,
+            "brier": 0.21392997128660723,
+            "calibration_gap": -0.0027750611287098437,
+            "hit_rate": 0.3480879253236977,
+            "log_loss": 0.6176437160038954,
+            "mean_probability": 0.35086298645240754,
+            "n": 3321,
+            "roc_auc": 0.6414981180626034
+          },
+          "MARKET": {
+            "accuracy": 0.656127672387835,
+            "brier": 0.2136687675992355,
+            "calibration_gap": -0.004576927426162891,
+            "hit_rate": 0.3480879253236977,
+            "log_loss": 0.6168625258263964,
+            "mean_probability": 0.3526648527498606,
+            "n": 3321,
+            "roc_auc": 0.6429816920654963
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6537187594098163,
+            "brier": 0.21386271566259624,
+            "calibration_gap": -0.014489136285756488,
+            "hit_rate": 0.3480879253236977,
+            "log_loss": 0.617283030758195,
+            "mean_probability": 0.3625770616094542,
+            "n": 3321,
+            "roc_auc": 0.6432478004107498
+          }
+        },
+        "n": 3321,
+        "source_mean_probability": 0.3625770616094542,
+        "source_minus_market_correct_predictions": -8
+      },
+      "10-15pp": {
+        "actual_hit_rate": 0.2956068503350707,
+        "market_mean_probability": 0.3069680902841277,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.7118391660461653,
+            "brier": 0.19099469291428364,
+            "calibration_gap": 0.00720214769690386,
+            "hit_rate": 0.2956068503350707,
+            "log_loss": 0.5623187639005013,
+            "mean_probability": 0.28840470263816687,
+            "n": 1343,
+            "roc_auc": 0.6775738759512412
+          },
+          "M17C_HGB": {
+            "accuracy": 0.7058823529411765,
+            "brier": 0.1922431215980478,
+            "calibration_gap": 0.00496507414145031,
+            "hit_rate": 0.2956068503350707,
+            "log_loss": 0.5651593258282487,
+            "mean_probability": 0.2906417761936204,
+            "n": 1343,
+            "roc_auc": 0.6749910800347213
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.7125837676842889,
+            "brier": 0.19091431400525657,
+            "calibration_gap": 0.0074032637298325765,
+            "hit_rate": 0.2956068503350707,
+            "log_loss": 0.5620475662331965,
+            "mean_probability": 0.28820358660523815,
+            "n": 1343,
+            "roc_auc": 0.6779679520292254
+          },
+          "MARKET": {
+            "accuracy": 0.7125837676842889,
+            "brier": 0.19119245446967895,
+            "calibration_gap": -0.011361239949056967,
+            "hit_rate": 0.2956068503350707,
+            "log_loss": 0.5633185245929371,
+            "mean_probability": 0.3069680902841277,
+            "n": 1343,
+            "roc_auc": 0.678094429148849
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.659717051377513,
+            "brier": 0.20872052100088687,
+            "calibration_gap": -0.13217049552628435,
+            "hit_rate": 0.2956068503350707,
+            "log_loss": 0.6056390988086978,
+            "mean_probability": 0.4277773458613551,
+            "n": 1343,
+            "roc_auc": 0.6766659033661553
+          }
+        },
+        "n": 1343,
+        "source_mean_probability": 0.4277773458613551,
+        "source_minus_market_correct_predictions": -71
+      },
+      "15pp+": {
+        "actual_hit_rate": 0.2714723926380368,
+        "market_mean_probability": 0.2856856392759268,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.7300613496932515,
+            "brier": 0.18951973020271612,
+            "calibration_gap": 0.01173442167515576,
+            "hit_rate": 0.2714723926380368,
+            "log_loss": 0.5611656198060638,
+            "mean_probability": 0.25973797096288104,
+            "n": 652,
+            "roc_auc": 0.6326613143027059
+          },
+          "M17C_HGB": {
+            "accuracy": 0.7300613496932515,
+            "brier": 0.19189132977114376,
+            "calibration_gap": -0.0005434218634741694,
+            "hit_rate": 0.2714723926380368,
+            "log_loss": 0.5673704076182516,
+            "mean_probability": 0.27201581450151097,
+            "n": 652,
+            "roc_auc": 0.624775498067202
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.7315950920245399,
+            "brier": 0.18958682495169837,
+            "calibration_gap": 0.012515067985704786,
+            "hit_rate": 0.2714723926380368,
+            "log_loss": 0.5614327521415677,
+            "mean_probability": 0.258957324652332,
+            "n": 652,
+            "roc_auc": 0.632340172465061
+          },
+          "MARKET": {
+            "accuracy": 0.7315950920245399,
+            "brier": 0.18904979620270848,
+            "calibration_gap": -0.014213246637889976,
+            "hit_rate": 0.2714723926380368,
+            "log_loss": 0.5600459310487454,
+            "mean_probability": 0.2856856392759268,
+            "n": 652,
+            "roc_auc": 0.6312340172465062
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.5950920245398773,
+            "brier": 0.23115052635090294,
+            "calibration_gap": -0.20352677652864537,
+            "hit_rate": 0.2714723926380368,
+            "log_loss": 0.6540097336263,
+            "mean_probability": 0.47499916916668217,
+            "n": 652,
+            "roc_auc": 0.624168896818317
+          }
+        },
+        "n": 652,
+        "source_mean_probability": 0.47499916916668217,
+        "source_minus_market_correct_predictions": -89
+      },
+      "2-5pp": {
+        "actual_hit_rate": 0.3249144961852144,
+        "market_mean_probability": 0.3458732503864961,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6706129965798474,
+            "brier": 0.2044910414103481,
+            "calibration_gap": -0.015403619616392583,
+            "hit_rate": 0.3249144961852144,
+            "log_loss": 0.5945244176125516,
+            "mean_probability": 0.340318115801607,
+            "n": 3801,
+            "roc_auc": 0.6609329096468612
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6703499079189686,
+            "brier": 0.20475574843884062,
+            "calibration_gap": -0.018716628642959865,
+            "hit_rate": 0.3249144961852144,
+            "log_loss": 0.5952289886571475,
+            "mean_probability": 0.34363112482817426,
+            "n": 3801,
+            "roc_auc": 0.659189620733289
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6714022625624836,
+            "brier": 0.20442453872288588,
+            "calibration_gap": -0.014990660210867923,
+            "hit_rate": 0.3249144961852144,
+            "log_loss": 0.5944080912451932,
+            "mean_probability": 0.3399051563960823,
+            "n": 3801,
+            "roc_auc": 0.6608347717425948
+          },
+          "MARKET": {
+            "accuracy": 0.6692975532754538,
+            "brier": 0.2043260426660694,
+            "calibration_gap": -0.020958754201281682,
+            "hit_rate": 0.3249144961852144,
+            "log_loss": 0.5943924866214014,
+            "mean_probability": 0.3458732503864961,
+            "n": 3801,
+            "roc_auc": 0.661494914815668
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6648250460405156,
+            "brier": 0.20690781772698477,
+            "calibration_gap": -0.05477360182756924,
+            "hit_rate": 0.3249144961852144,
+            "log_loss": 0.6006665126790709,
+            "mean_probability": 0.37968809801278364,
+            "n": 3801,
+            "roc_auc": 0.6609193407404836
+          }
+        },
+        "n": 3801,
+        "source_mean_probability": 0.37968809801278364,
+        "source_minus_market_correct_predictions": -17
+      },
+      "5-10pp": {
+        "actual_hit_rate": 0.31478853250070965,
+        "market_mean_probability": 0.3278132365247244,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6871984104456429,
+            "brier": 0.20013231561154457,
+            "calibration_gap": -0.0010698429655729425,
+            "hit_rate": 0.31478853250070965,
+            "log_loss": 0.5851367293759214,
+            "mean_probability": 0.3158583754662826,
+            "n": 3523,
+            "roc_auc": 0.6662835443681021
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6900369003690037,
+            "brier": 0.20008897596516195,
+            "calibration_gap": -0.005550919475843574,
+            "hit_rate": 0.31478853250070965,
+            "log_loss": 0.5842521664924807,
+            "mean_probability": 0.3203394519765532,
+            "n": 3523,
+            "roc_auc": 0.6654481335581515
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6866307124609707,
+            "brier": 0.20003793749587492,
+            "calibration_gap": -0.0006188255154047639,
+            "hit_rate": 0.31478853250070965,
+            "log_loss": 0.5847680774242259,
+            "mean_probability": 0.3154073580161144,
+            "n": 3523,
+            "roc_auc": 0.6664191375377925
+          },
+          "MARKET": {
+            "accuracy": 0.6860630144762986,
+            "brier": 0.20016026005608328,
+            "calibration_gap": -0.013024704024014733,
+            "hit_rate": 0.31478853250070965,
+            "log_loss": 0.5848746478103103,
+            "mean_probability": 0.3278132365247244,
+            "n": 3523,
+            "roc_auc": 0.6660467232397728
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6661935850127733,
+            "brier": 0.20736404031816077,
+            "calibration_gap": -0.08457644633417521,
+            "hit_rate": 0.31478853250070965,
+            "log_loss": 0.6018494946786418,
+            "mean_probability": 0.39936497883488487,
+            "n": 3523,
+            "roc_auc": 0.6650800149115134
+          }
+        },
+        "n": 3523,
+        "source_mean_probability": 0.39936497883488487,
+        "source_minus_market_correct_predictions": -70
+      }
+    },
+    "SOURCE_LT_MARKET": {
+      "0-2pp": {
+        "actual_hit_rate": 0.38819785941567836,
+        "market_mean_probability": 0.3679277304168438,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6332079838009835,
+            "brier": 0.22356496476456278,
+            "calibration_gap": 0.01844495436138277,
+            "hit_rate": 0.38819785941567836,
+            "log_loss": 0.6383346004999054,
+            "mean_probability": 0.3697529050542956,
+            "n": 3457,
+            "roc_auc": 0.6437637624941427
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6343650564072896,
+            "brier": 0.22403065931708177,
+            "calibration_gap": 0.016424883645063948,
+            "hit_rate": 0.38819785941567836,
+            "log_loss": 0.6393031435401362,
+            "mean_probability": 0.3717729757706144,
+            "n": 3457,
+            "roc_auc": 0.640073388224766
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6326294474978305,
+            "brier": 0.22355272959213418,
+            "calibration_gap": 0.01870852576550147,
+            "hit_rate": 0.38819785941567836,
+            "log_loss": 0.6382451025192316,
+            "mean_probability": 0.3694893336501769,
+            "n": 3457,
+            "roc_auc": 0.6435196048380561
+          },
+          "MARKET": {
+            "accuracy": 0.6340757882557131,
+            "brier": 0.2234228894363454,
+            "calibration_gap": 0.02027012899883457,
+            "hit_rate": 0.38819785941567836,
+            "log_loss": 0.6379254556513648,
+            "mean_probability": 0.3679277304168438,
+            "n": 3457,
+            "roc_auc": 0.644207333185359
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.632340179346254,
+            "brier": 0.22394027178316828,
+            "calibration_gap": 0.03007414175749007,
+            "hit_rate": 0.38819785941567836,
+            "log_loss": 0.6390903024236017,
+            "mean_probability": 0.3581237176581883,
+            "n": 3457,
+            "roc_auc": 0.6441830231157054
+          }
+        },
+        "n": 3457,
+        "source_mean_probability": 0.3581237176581883,
+        "source_minus_market_correct_predictions": -6
+      },
+      "10-15pp": {
+        "actual_hit_rate": 0.5652866242038217,
+        "market_mean_probability": 0.5432406605555699,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6592356687898089,
+            "brier": 0.22137919340786053,
+            "calibration_gap": 0.0020848728136412253,
+            "hit_rate": 0.5652866242038217,
+            "log_loss": 0.6337917825366026,
+            "mean_probability": 0.5632017513901805,
+            "n": 1256,
+            "roc_auc": 0.6787339421142239
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6616242038216561,
+            "brier": 0.22208735781964634,
+            "calibration_gap": 0.008452872545103407,
+            "hit_rate": 0.5652866242038217,
+            "log_loss": 0.6353717710036157,
+            "mean_probability": 0.5568337516587183,
+            "n": 1256,
+            "roc_auc": 0.6771487901769593
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6584394904458599,
+            "brier": 0.2216227210988403,
+            "calibration_gap": 0.0028785308954474287,
+            "hit_rate": 0.5652866242038217,
+            "log_loss": 0.6342274199870586,
+            "mean_probability": 0.5624080933083743,
+            "n": 1256,
+            "roc_auc": 0.6781767528246402
+          },
+          "MARKET": {
+            "accuracy": 0.6528662420382165,
+            "brier": 0.22240864963162701,
+            "calibration_gap": 0.022045963648251843,
+            "hit_rate": 0.5652866242038217,
+            "log_loss": 0.6359252771050393,
+            "mean_probability": 0.5432406605555699,
+            "n": 1256,
+            "roc_auc": 0.6777898158179849
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.5573248407643312,
+            "brier": 0.2432697070627751,
+            "calibration_gap": 0.1440091003636395,
+            "hit_rate": 0.5652866242038217,
+            "log_loss": 0.6802462720837513,
+            "mean_probability": 0.4212775238401822,
+            "n": 1256,
+            "roc_auc": 0.6758473920445751
+          }
+        },
+        "n": 1256,
+        "source_mean_probability": 0.4212775238401822,
+        "source_minus_market_correct_predictions": -120
+      },
+      "15pp+": {
+        "actual_hit_rate": 0.6069651741293532,
+        "market_mean_probability": 0.5909511081635694,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6380597014925373,
+            "brier": 0.21516694688346855,
+            "calibration_gap": -0.011318379423548963,
+            "hit_rate": 0.6069651741293532,
+            "log_loss": 0.619841853058173,
+            "mean_probability": 0.6182835535529022,
+            "n": 804,
+            "roc_auc": 0.6937772359410667
+          },
+          "M17C_HGB": {
+            "accuracy": 0.650497512437811,
+            "brier": 0.21749195603625404,
+            "calibration_gap": -0.0021076642236015353,
+            "hit_rate": 0.6069651741293532,
+            "log_loss": 0.6251854221019226,
+            "mean_probability": 0.6090728383529548,
+            "n": 804,
+            "roc_auc": 0.6871530659887943
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6368159203980099,
+            "brier": 0.21496428856324934,
+            "calibration_gap": -0.010872724161252734,
+            "hit_rate": 0.6069651741293532,
+            "log_loss": 0.6195602082115548,
+            "mean_probability": 0.617837898290606,
+            "n": 804,
+            "roc_auc": 0.6938615376634156
+          },
+          "MARKET": {
+            "accuracy": 0.6579601990049752,
+            "brier": 0.21526179594245462,
+            "calibration_gap": 0.016014065965783808,
+            "hit_rate": 0.6069651741293532,
+            "log_loss": 0.6206330437273829,
+            "mean_probability": 0.5909511081635694,
+            "n": 804,
+            "roc_auc": 0.6936605104793525
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.5223880597014925,
+            "brier": 0.2623461084155613,
+            "calibration_gap": 0.21397739831976553,
+            "hit_rate": 0.6069651741293532,
+            "log_loss": 0.7230360946342892,
+            "mean_probability": 0.3929877758095877,
+            "n": 804,
+            "roc_auc": 0.6870525523967628
+          }
+        },
+        "n": 804,
+        "source_mean_probability": 0.3929877758095877,
+        "source_minus_market_correct_predictions": -109
+      },
+      "2-5pp": {
+        "actual_hit_rate": 0.4113345521023766,
+        "market_mean_probability": 0.4064282970939382,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6333246278401672,
+            "brier": 0.22381900098755533,
+            "calibration_gap": -0.0015099342702437624,
+            "hit_rate": 0.4113345521023766,
+            "log_loss": 0.6386683261205358,
+            "mean_probability": 0.4128444863726204,
+            "n": 3829,
+            "roc_auc": 0.6607501302798552
+          },
+          "M17C_HGB": {
+            "accuracy": 0.634108122225124,
+            "brier": 0.22409257693559806,
+            "calibration_gap": 6.70173884672054e-05,
+            "hit_rate": 0.4113345521023766,
+            "log_loss": 0.6392990953135103,
+            "mean_probability": 0.4112675347139094,
+            "n": 3829,
+            "roc_auc": 0.6586469204659089
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.634108122225124,
+            "brier": 0.2238815469323111,
+            "calibration_gap": -0.0009612857298513799,
+            "hit_rate": 0.4113345521023766,
+            "log_loss": 0.6388273599059411,
+            "mean_probability": 0.412295837832228,
+            "n": 3829,
+            "roc_auc": 0.6605295700060563
+          },
+          "MARKET": {
+            "accuracy": 0.6312353094802821,
+            "brier": 0.2237488932917993,
+            "calibration_gap": 0.004906255008438443,
+            "hit_rate": 0.4113345521023766,
+            "log_loss": 0.638483573975636,
+            "mean_probability": 0.4064282970939382,
+            "n": 3829,
+            "roc_auc": 0.6609732257292151
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.6322799686602246,
+            "brier": 0.2253375162444543,
+            "calibration_gap": 0.03857889766439554,
+            "hit_rate": 0.4113345521023766,
+            "log_loss": 0.6419861930254352,
+            "mean_probability": 0.3727556544379811,
+            "n": 3829,
+            "roc_auc": 0.6599695778932692
+          }
+        },
+        "n": 3829,
+        "source_mean_probability": 0.3727556544379811,
+        "source_minus_market_correct_predictions": 4
+      },
+      "5-10pp": {
+        "actual_hit_rate": 0.4924896132949824,
+        "market_mean_probability": 0.48103212231304765,
+        "models": {
+          "M17B_LOGIT": {
+            "accuracy": 0.6065835730265261,
+            "brier": 0.23276430635867182,
+            "calibration_gap": -0.0015534128455524931,
+            "hit_rate": 0.4924896132949824,
+            "log_loss": 0.6574688226656844,
+            "mean_probability": 0.4940430261405349,
+            "n": 3129,
+            "roc_auc": 0.6475124922970298
+          },
+          "M17C_HGB": {
+            "accuracy": 0.6085011185682326,
+            "brier": 0.2324599932612897,
+            "calibration_gap": 0.00030576599019849215,
+            "hit_rate": 0.4924896132949824,
+            "log_loss": 0.656722905213616,
+            "mean_probability": 0.49218384730478393,
+            "n": 3129,
+            "roc_auc": 0.6470168051430505
+          },
+          "M17R_LOGIT": {
+            "accuracy": 0.6072227548737615,
+            "brier": 0.23271938833558908,
+            "calibration_gap": -0.000548828563354975,
+            "hit_rate": 0.4924896132949824,
+            "log_loss": 0.6573186847190181,
+            "mean_probability": 0.4930384418583374,
+            "n": 3129,
+            "roc_auc": 0.6476959741866727
+          },
+          "MARKET": {
+            "accuracy": 0.6097794822627037,
+            "brier": 0.23263982121818277,
+            "calibration_gap": 0.01145749098193477,
+            "hit_rate": 0.4924896132949824,
+            "log_loss": 0.6571490951565604,
+            "mean_probability": 0.48103212231304765,
+            "n": 3129,
+            "roc_auc": 0.6484536031920128
+          },
+          "SOURCE_MODEL": {
+            "accuracy": 0.5877277085330777,
+            "brier": 0.23954254571288738,
+            "calibration_gap": 0.08305591909777182,
+            "hit_rate": 0.4924896132949824,
+            "log_loss": 0.6724581163322536,
+            "mean_probability": 0.4094336941972106,
+            "n": 3129,
+            "roc_auc": 0.6484229547694667
+          }
+        },
+        "n": 3129,
+        "source_mean_probability": 0.4094336941972106,
+        "source_minus_market_correct_predictions": -69
+      }
+    }
+  }
+}

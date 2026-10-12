@@ -1,0 +1,52 @@
+from django.core.management.base import BaseCommand
+
+from predictions.services.product_sync import (
+    import_product_payload,
+    read_product_payload,
+)
+
+
+class Command(BaseCommand):
+    help = "Import public Magicscore product data."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--input",
+            required=True,
+        )
+        parser.add_argument(
+            "--dry-run",
+            action="store_true",
+        )
+
+    def handle(self, *args, **options):
+        payload = read_product_payload(
+            options["input"]
+        )
+
+        results = import_product_payload(
+            payload,
+            dry_run=options["dry_run"],
+        )
+
+        for label, result in results.items():
+            self.stdout.write(
+                f"{label}: "
+                f"source={result['source']} "
+                f"created={result['created']} "
+                f"updated={result['updated']} "
+                f"unchanged={result['unchanged']}"
+            )
+
+        if options["dry_run"]:
+            self.stdout.write(
+                self.style.WARNING(
+                    "DRY RUN — database rolled back"
+                )
+            )
+        else:
+            self.stdout.write(
+                self.style.SUCCESS(
+                    "Product import complete"
+                )
+            )

@@ -1,0 +1,25 @@
+========================================================================================================================
+MAGICSCORE FULL MODEL AUDIT
+PASS B.2 — TRANCHE E / COHERENT TOTALS HISTORICAL TYPED ADAPTERS
+========================================================================================================================
+HISTORICAL DEVELOPMENT ONLY / NOT PROSPECTIVE / NOT PRODUCT VALIDATION
+
+Pass B.2 SHA256: c0df92242b21e81b6efd6d4497b274ea0310a777fef0be1b00dd9b93505f7c83
+Analysis units: 52
+Typed ready: 37
+Needs adapter: 11
+
+TRANCHE E UNITS
+------------------------------------------------------------------------------------------------------------------------
+COHERENT_TOTALS_M16                 TYPED_READY  N=1685  BRIER=0.243544337 LOGLOSS=0.680099341 AUC=0.576183733 RESULT=NEGATIVE
+COHERENT_TOTALS_M16_COMPACT         TYPED_READY  N=581   BRIER=0.255239520 LOGLOSS=0.704527983 AUC=0.533967101 RESULT=NEGATIVE
+COHERENT_TOTALS_M16_RICH            TYPED_READY  N=514   BRIER=0.242527020 LOGLOSS=0.678180594 AUC=0.571567718 RESULT=NEGATIVE
+COHERENT_TOTALS_M16_XG              TYPED_READY  N=508   BRIER=0.255565653 LOGLOSS=0.706186207 AUC=0.541941491 RESULT=NEGATIVE
+
+SCIENTIFIC GUARD
+------------------------------------------------------------------------------------------------------------------------
+All four units are HISTORICAL_DEVELOPMENT_ONLY.
+All four source summaries reconcile with independent row recomputation.
+Compact/Rich/XG negative findings are retained as TYPED_READY evidence.
+No training, refit, threshold selection, settlement, DB, network, or product change.
+Frozen Tranche D rows are carried forward; Tranche D adapters are not executed.

@@ -1,0 +1,13 @@
+{
+  "canonical_fixture_identity": "API_FOOTBALL",
+  "consensus_space": "NO_VIG_PROBABILITY",
+  "market_priority": [
+    "BETON",
+    "API_FOOTBALL_ODDS",
+    "ODDSPAPI"
+  ],
+  "production_model_feature_changes": false,
+  "retain_secondary_quotes": true,
+  "schema_version": "odds_beton_primary_v1",
+  "selection_rule": "first complete valid market in priority order"
+}

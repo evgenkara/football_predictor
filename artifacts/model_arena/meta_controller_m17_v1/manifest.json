@@ -1,0 +1,40 @@
+{
+  "artifacts": {
+    "feature_list.json": {
+      "bytes": 662,
+      "sha256": "ec731751201cc6a85bb849c58fe211a2c71fc81386b4a9ba23c3fb73e76cc130"
+    },
+    "m17b_logit.joblib": {
+      "bytes": 3296,
+      "sha256": "fff107e1868e33c840a55915fac1e0b81dec613d514a1779473c98b84c17557c"
+    },
+    "m17c_hgb.joblib": {
+      "bytes": 72590,
+      "sha256": "e6bdc635d104305d1d53840eaae422064662154efecef38af79abd3a0a525945"
+    },
+    "meta_dataset.jsonl.gz": {
+      "bytes": 9098285,
+      "sha256": "977e28608fae6355cad3fc9bd3e541317eada770e83c72925e9262471e9ceb8d"
+    },
+    "report.json": {
+      "bytes": 40128,
+      "sha256": "ba9f158b6bb315887131acc54a58283dd597e8e8ff7102b0653a06b48d86ae3c"
+    },
+    "report.txt": {
+      "bytes": 13887,
+      "sha256": "68274bcf8e1654ed242f3722c9841c93d794f31a0e41f9a2185513e3f7b753af"
+    },
+    "reproducibility.json": {
+      "bytes": 932,
+      "sha256": "1aedaa1c9f16eaef64cc4c5130216f0e8bfedc15c1aa11c707def8b22ab8f08a"
+    },
+    "split_counts.json": {
+      "bytes": 517,
+      "sha256": "ea34c288461db3ddbe886d664f75b33202a9d71112e4cbab6c0639b5bb705ec1"
+    }
+  },
+  "prospective_freeze_created": false,
+  "prospective_ledger_created": false,
+  "research_only": true,
+  "version": "meta_controller_m17_v1"
+}

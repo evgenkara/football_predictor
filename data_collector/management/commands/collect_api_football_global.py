@@ -18,6 +18,7 @@ from data_collector.api_football.global_collector import (
 from data_collector.models import (
     ApiFootballHistoricalCursor,
 )
+from data_collector.api_football import archive_policy
 
 
 CURSOR_KEY = (
@@ -189,6 +190,18 @@ class Command(BaseCommand):
         *args,
         **options,
     ):
+
+        if archive_policy.BUDGET_MODE == 'LIVE_RESEARCH':
+            if options['reset_cursor']:
+                raise CommandError('LIVE/RESEARCH preserves the archive cursor; reset is disabled')
+            cursor = ApiFootballHistoricalCursor.objects.filter(key=options['cursor_key']).first()
+            blockers = archive_policy.completion_blockers(cursor)
+            if blockers:
+                raise CommandError('Backfill disabled in LIVE/RESEARCH: ' + ', '.join(blockers))
+            # Exit before constructing a client or updating timestamps/counters.
+            self.stdout.write('Historical archive: COMPLETE\nHistorical mode: REPAIR_ONLY\n'
+                              'Backfill requests this run: 0\nStop reason: completed')
+            return
 
         max_requests = (
             options[

@@ -1,0 +1,56 @@
+MAGICSCORE ODDS COVERAGE EXPANSION v1.1
+
+Date: 2026-09-29
+Fixtures: 183
+
+CORE_3 BY CUTOFF
+T24      82 / 183   44.809%
+T12      19 / 183   10.383%
+T6      138 / 183   75.410%
+T3        1 / 183    0.546%
+T1       91 / 183   49.727%
+CLOSE     0 / 183    0.000%
+
+CUTOFF DIAGNOSIS
+Coverage is non-monotonic because stored captures cluster near ~29/26/24h, ~12h, ~7/6h and ~1.4h.
+Foundation resolution is strictly as-of: later captures cannot backfill earlier cutoffs; older captures become stale.
+CLOSE has no capture in its strict final-hour pre-kickoff tolerance.
+
+GAP REASONS
+INCOMPLETE_MARKET              146
+MISSING_MARKET                  92
+MISSING_TARGET_SNAPSHOT        261
+STALE_QUOTE                    529
+
+PROVIDER MARGINAL VALUE
+API-Football gross: 145
+OddsPapi gross: 58
+BETON gross: 0
+API + OddsPapi overlap: 50
+OddsPapi marginal unique: 8
+No source: 30
+
+T24 MISSING_MARKET BY MARKET
+ASIAN_HANDICAP              64  providers={"api_football": 64, "oddspapi": 1}
+BTTS                        63  providers={"api_football": 63}
+DOUBLE_CHANCE               63  providers={"api_football": 63}
+MATCH_WINNER_1X2            63  providers={"api_football": 63}
+TOTAL_GOALS_15              64  providers={"api_football": 63, "oddspapi": 1}
+TOTAL_GOALS_25              63  providers={"api_football": 63}
+TOTAL_GOALS_35              64  providers={"api_football": 64, "oddspapi": 1}
+
+CAPTURE PLAN
+Required requests today: 134
+Planned requests: 50
+Affordable targets: 50
+Deferred targets: 84
+Request categories: {"fixture_discovery": 0, "late_snapshot_capture": 4, "missing_market_retry": 46}
+
+MODEL READINESS (T24 T12 T6 T3 T1 CLOSE)
+V091-modernization     82 19 138 1 91 0
+M10-v2                 82 19 138 1 91 0
+M7-v2                  82 19 138 1 91 0
+M17-next               82 19 138 1 91 0
+GoalDist-v2            82 19 138 1 91 0
+
+Expected improvement remains conditional on provider response; no planned target is counted as achieved.

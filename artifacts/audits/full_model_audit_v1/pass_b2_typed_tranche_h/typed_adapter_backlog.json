@@ -1,0 +1,10 @@
+{
+  "needs_typed_adapter": [
+    "DAILY_SELECTOR_M12_V1",
+    "ERROR_GATE_M9",
+    "FP4A_V2",
+    "M16_GOAL_MARKET_ROUTER_V1",
+    "PREDICTABILITY_SHADOW_ROUTER_V0"
+  ],
+  "zero_settled": []
+}

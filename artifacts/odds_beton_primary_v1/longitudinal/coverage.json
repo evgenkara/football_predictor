@@ -1,0 +1,41 @@
+{
+  "schema_version": "odds_beton_primary_v1",
+  "snapshots": [
+    {
+      "captured_at": "2026-09-27T11:10:27.889227+00:00",
+      "events": 542,
+      "sha256": "caa032a0b67fc771285cc61f9616610615c5177f923082000099dfdb07460755",
+      "target_date": "2026-09-27"
+    },
+    {
+      "captured_at": "2026-09-28T06:24:12.676126+00:00",
+      "events": 101,
+      "sha256": "4d898e78902f8a77c439e40f472c8bc3167b28c6f625014b2b28dcc975cd2d1f",
+      "target_date": "2026-09-28"
+    },
+    {
+      "captured_at": "2026-09-28T11:00:46.349108+00:00",
+      "events": 137,
+      "sha256": "b986e2c7656a3e5035bb532b1d425ca149232a01883834f93c2286a6777c0515",
+      "target_date": "2026-09-29"
+    },
+    {
+      "captured_at": "2026-09-29T11:00:05.961584+00:00",
+      "events": 114,
+      "sha256": "daa1ec00de4eaed24dce41192625cacb486791dba94a6429f199b1c6d2b6c937",
+      "target_date": "2026-09-30"
+    },
+    {
+      "captured_at": "2026-09-30T11:00:05.251686+00:00",
+      "events": 127,
+      "sha256": "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d",
+      "target_date": "2026-10-01"
+    },
+    {
+      "captured_at": "2026-09-30T18:44:56.646722+00:00",
+      "events": 158,
+      "sha256": "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e",
+      "target_date": "2026-10-01"
+    }
+  ]
+}

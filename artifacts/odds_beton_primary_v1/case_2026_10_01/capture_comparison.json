@@ -1,0 +1,41 @@
+{
+  "absolute_gap": 1,
+  "event_gain": 31,
+  "percentage_gap": 0.63,
+  "schema_version": "odds_beton_primary_v1",
+  "snapshot_events": 158,
+  "snapshots": [
+    {
+      "captured_at": "2026-09-30T11:00:05.251686+00:00",
+      "events": 127,
+      "funnel": {
+        "captured_events": 127,
+        "markets": 544,
+        "selections_odds": 1335,
+        "unique_competitions": 52,
+        "unique_competitors": 254
+      },
+      "markets": 544,
+      "odds": 1335,
+      "sha256": "b7fc08058302631714acb41372543279dcff02f0268128e6d61370076a95759d"
+    },
+    {
+      "captured_at": "2026-09-30T18:44:56.646722+00:00",
+      "events": 158,
+      "funnel": {
+        "captured_events": 158,
+        "markets": 655,
+        "selections_odds": 1614,
+        "unique_competitions": 67,
+        "unique_competitors": 316
+      },
+      "markets": 655,
+      "odds": 1614,
+      "sha256": "17b8aaf9685566592f7e9c838f0559eb9d90cf15f63748d4847a6aa8c214039e"
+    }
+  ],
+  "target_local_date": "2026-10-01",
+  "timezone": "Europe/Kyiv",
+  "website_count_source": "MANUALLY_SUPPLIED",
+  "website_observed_events": 159
+}

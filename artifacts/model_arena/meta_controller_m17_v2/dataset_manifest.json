@@ -1,0 +1,37 @@
+{
+  "candidate_identity_sha256": "2346ab5980d8a55d060b92e99c40fa5cf2e7a32e6c18a92c7379e78d9c14825e",
+  "excluded_markets": {
+    "BTTS": "Frozen HIST1/HIST2 source has no clean bookmaker BTTS closing rows.",
+    "DOUBLE_CHANCE": "Frozen HIST1/HIST2 source has no clean bookmaker Double Chance closing rows."
+  },
+  "included_markets": [
+    "1X2",
+    "OU25"
+  ],
+  "phase1": {
+    "artifacts_read_only": true,
+    "commit": "23264e2e3f32491c8b00993184b649ca4971d006",
+    "dataset_identity_sha256": "2346ab5980d8a55d060b92e99c40fa5cf2e7a32e6c18a92c7379e78d9c14825e",
+    "dataset_sha256": "977e28608fae6355cad3fc9bd3e541317eada770e83c72925e9262471e9ceb8d",
+    "manifest_sha256": "2851383f718fcc0c3b4e7c6089e97d77841680b327d6b7f1889b193c0f1cc250",
+    "report_sha256": "ba9f158b6bb315887131acc54a58283dd597e8e8ff7102b0653a06b48d86ae3c",
+    "root": "/data/projects/football_predictor/artifacts/model_arena/meta_controller_m17_v1"
+  },
+  "splits": {
+    "ARCHIVE_HOLDOUT": {
+      "candidate_rows": 12590,
+      "kickoff_groups": 1266,
+      "matches": 2788
+    },
+    "TRAIN": {
+      "candidate_rows": 51404,
+      "kickoff_groups": 5042,
+      "matches": 11562
+    },
+    "VALIDATION": {
+      "candidate_rows": 25115,
+      "kickoff_groups": 2560,
+      "matches": 5655
+    }
+  }
+}

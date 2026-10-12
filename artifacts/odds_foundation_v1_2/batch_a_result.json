@@ -1,0 +1,38 @@
+{
+  "schema_version": "magicscore_odds_batch_result_v1_2",
+  "batch": "A",
+  "provider": "api_football",
+  "command": "capture_magicscore_odds_targets --execute --date 2026-09-29 --max-requests 20 --provider api_football",
+  "planned_targets_runtime": 20,
+  "attempted_targets": 20,
+  "fixture_count": 20,
+  "http_requests": 20,
+  "quota_charged_local": 20,
+  "quota_consumer": "odds_retry",
+  "quota_remaining_before": 5672,
+  "projected_quota_remaining_after": 5652,
+  "persisted_snapshots": 20,
+  "complete_receipts": 15,
+  "empty_receipts": 5,
+  "complete_single_page_receipts": 20,
+  "partial_pagination": 0,
+  "provider_errors": 0,
+  "quota_pauses": 0,
+  "already_satisfied_skips": 0,
+  "capture_range_utc": [
+    "2026-09-29T17:39:34.002982+00:00",
+    "2026-09-29T17:39:42.194185+00:00"
+  ],
+  "targets_by_cutoff": {"T1": 4, "CLOSE": 16},
+  "complete_by_cutoff": {"T1": 4, "CLOSE": 11},
+  "empty_by_cutoff": {"T1": 0, "CLOSE": 5},
+  "complete_fixture_ids": [
+    1497706, 1497712, 1497715, 1497716, 1501589,
+    1502769, 1502770, 1502771, 1502773, 1502774,
+    1502775, 1502776, 1502777, 1505572, 1502779
+  ],
+  "empty_fixture_ids": [1502768, 1502509, 1502772, 1502778, 6027],
+  "close_pre_kickoff": true,
+  "minimum_close_seconds_to_kickoff": 325.997018,
+  "partial_receipts_persisted": 0
+}

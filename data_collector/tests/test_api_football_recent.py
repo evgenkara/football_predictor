@@ -1,3 +1,4 @@
+import os
 from io import StringIO
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
@@ -10,6 +11,7 @@ from data_collector.api_football.client import (
 )
 from football.models import (
     ExternalMatchId,
+    ExternalTeamId,
     Match,
     RawMatchData,
     Season,
@@ -86,7 +88,42 @@ def finished_fixture():
     }
 
 
+def scheduled_fixture(fixture_id, home_id, away_id):
+    row = finished_fixture()
+    row["fixture"] = {
+        "id": fixture_id,
+        "date": "2026-12-03T18:00:00+00:00",
+        "status": {"short": "NS"},
+    }
+    row["teams"] = {
+        "home": {"id": home_id, "name": f"Home {home_id}"},
+        "away": {"id": away_id, "name": f"Away {away_id}"},
+    }
+    row["goals"] = {"home": None, "away": None}
+    return row
+
+
 class RecentSyncQuotaRegressionTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        # These mocked requests must not debit, or be blocked by, the
+        # workstation's live API-Football daily quota ledger. Production
+        # quota arbitration remains enabled and unchanged.
+        isolated_environment = patch.dict(
+            os.environ,
+            {
+                "API_FOOTBALL_QUOTA_LEDGER": "",
+                "MAGICSCORE_P36_MAIN_HTTP_ARCHIVE": "0",
+                "MAGICSCORE_P36_HTTP_OBSERVER": "0",
+            },
+        )
+        isolated_environment.start()
+        self.addCleanup(isolated_environment.stop)
+
+    def test_mock_client_is_not_bound_to_live_quota_ledger(self):
+        client = self.make_client()
+        self.assertIsNone(client.quota)
+        self.assertIsNone(client.daily_remaining)
 
     def make_client(
         self,
@@ -232,3 +269,68 @@ class RecentSyncQuotaRegressionTests(TestCase):
         self.assertEqual(RawMatchData.objects.count(), 5)
         self.assertIn("Detailed saved:      1", first_output)
         self.assertIn("Detailed saved:      0", second_output)
+
+    def test_bounded_dry_run_reports_candidates_without_writes(self):
+        row = finished_fixture()
+        client = self.make_client([
+            FakeResponse({"response": [row]}, daily_remaining=998),
+        ])
+
+        output = self.run_recent(
+            client,
+            days_forward=9,
+            start_offset=9,
+            dry_run=True,
+        )
+
+        self.assertEqual(client.session.get.call_count, 1)
+        self.assertEqual(Match.objects.count(), 0)
+        self.assertEqual(ExternalMatchId.objects.count(), 0)
+        self.assertIn('"new_fixture_candidates": 1', output)
+        self.assertIn('"database_writes": 0', output)
+        self.assertIn('"requests": 1', output)
+
+    def test_priority_batch_is_capped_and_resumable(self):
+        known_team = Team.objects.create(name="Known empty team")
+        ExternalTeamId.objects.create(
+            team=known_team,
+            provider="api_football",
+            external_id="10",
+        )
+        rows = [
+            scheduled_fixture(300, 30, 31),
+            scheduled_fixture(100, 10, 11),
+            scheduled_fixture(200, 20, 21),
+        ]
+        first_client = self.make_client([
+            FakeResponse({"response": rows}, daily_remaining=998),
+        ])
+
+        first_output = self.run_recent(
+            first_client,
+            priority_order=True,
+            max_new_fixtures=2,
+            max_runtime_seconds=60,
+        )
+
+        self.assertEqual(
+            set(ExternalMatchId.objects.values_list("external_id", flat=True)),
+            {"100", "200"},
+        )
+        self.assertIn('"empty_schedule_team": 1', first_output)
+        self.assertIn('"skipped_new_candidates": 1', first_output)
+        self.assertIn('"reconciled_fixture_ids": 2', first_output)
+
+        second_client = self.make_client([
+            FakeResponse({"response": rows}, daily_remaining=997),
+        ])
+        second_output = self.run_recent(
+            second_client,
+            priority_order=True,
+            max_new_fixtures=2,
+            max_runtime_seconds=60,
+        )
+
+        self.assertEqual(ExternalMatchId.objects.count(), 3)
+        self.assertIn('"created_fixtures": 1', second_output)
+        self.assertIn('"refreshed_fixtures": 2', second_output)

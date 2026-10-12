@@ -1,0 +1,3293 @@
+{
+  "audit_version": "FULL_MODEL_AUDIT_V1_4",
+  "duplicate_contract": {
+    "aliases": {
+      "M10R_MARKET_RESIDUAL_SHADOW_V1": "MARKET_RESIDUAL_M10_V1",
+      "M12_DAILY_RELIABILITY_PROSPECTIVE_SHADOW_V1": "DAILY_SELECTOR_M12_V1",
+      "M13U_BTTS_SHADOW_V1": "BTTS_M13_V1",
+      "M14_25_SHADOW": "TOTALS_M14_V1",
+      "M15_DOUBLE_CHANCE_SHADOW": "DOUBLE_CHANCE_M15_V1"
+    },
+    "identity_semantics": "alias identity is retained for provenance but excluded from independent analysis units"
+  },
+  "generated_at": "2026-09-29T09:46:31.403404+00:00",
+  "hardened_analysis_units": [
+    {
+      "aliases": [
+        "M18"
+      ],
+      "analysis_unit_id": "ASIAN_HANDICAP_M18",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M18",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "ASIAN_HANDICAP_M18",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/asian_handicap_m18.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [
+        "M13"
+      ],
+      "analysis_unit_id": "BTTS_M13_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/btts_m13_v1"
+      ],
+      "command_files": [],
+      "family_id": "M13",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "BTTS_M13_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/btts_m13.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "CANDIDATE_OUTCOME_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/candidate_outcome_v1"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "DATASET_CHARACTERIZATION",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "CANDIDATE_OUTCOME_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "EVIDENCE_DATASET",
+      "unit_role": "EVIDENCE_DATASET",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "CANDIDATE_OUTCOME_V2",
+      "artifact_dirs": [
+        "artifacts/model_arena/candidate_outcome_v2"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "DATASET_CHARACTERIZATION",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "CANDIDATE_OUTCOME_V2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "EVIDENCE_DATASET",
+      "unit_role": "EVIDENCE_DATASET",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "M7"
+      ],
+      "analysis_unit_id": "CANDIDATE_SCORER_M7_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/candidate_scorer_m7_v1"
+      ],
+      "command_files": [],
+      "family_id": "M7",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "CANDIDATE_SCORER_M7_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/candidate_scorer_m7.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "COHERENT_TOTALS_M16",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "COHERENT_TOTALS_M16",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/coherent_totals_m16.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "COHERENT_TOTALS_M16_COMPACT",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "COHERENT_TOTALS_M16_COMPACT",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/coherent_totals_m16_compact.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "COHERENT_TOTALS_M16_RICH",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "COHERENT_TOTALS_M16_RICH",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/coherent_totals_m16_rich.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "COHERENT_TOTALS_M16_XG",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "COHERENT_TOTALS_M16_XG",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/coherent_totals_m16_xg.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [
+        "CROSS_MARKET_DAILY_PORTFOLIO_V1"
+      ],
+      "analysis_unit_id": "CROSS_MARKET_PORTFOLIO_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/cross_market_portfolio_v1"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "CROSS_MARKET_SELECTION_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "CROSS_MARKET_PORTFOLIO_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/cross_market_portfolio.py"
+      ],
+      "typed_adapter_family": "PORTFOLIO_SELECTION",
+      "unit_role": "PORTFOLIO_POLICY",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "CROSS_MARKET_DAILY_PORTFOLIO_V2"
+      ],
+      "analysis_unit_id": "CROSS_MARKET_PORTFOLIO_V2",
+      "artifact_dirs": [
+        "artifacts/model_arena/cross_market_portfolio_v2"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "CROSS_MARKET_SELECTION_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "CROSS_MARKET_PORTFOLIO_V2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/cross_market_portfolio.py",
+        "predictions/services/model_arena/cross_market_portfolio_v2.py"
+      ],
+      "typed_adapter_family": "PORTFOLIO_SELECTION",
+      "unit_role": "PORTFOLIO_POLICY",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "DAILY_SELECTOR_M12_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/daily_selector_m12_v1"
+      ],
+      "command_files": [],
+      "family_id": "M12",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "DAILY_SELECTOR_M12_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/daily_selector_m12.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "DOUBLE_CHANCE_M15_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/double_chance_m15_v1"
+      ],
+      "command_files": [],
+      "family_id": "M15",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "DOUBLE_CHANCE_M15_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/double_chance_m15.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "DRAW_SHIELD_M16B_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/draw_shield_m16b_v1"
+      ],
+      "command_files": [],
+      "family_id": "M16B",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "COMPARATIVE_RISK_RESCUE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "DRAW_SHIELD_M16B_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "RISK_TRANSFORMER",
+      "unit_role": "RISK_TRANSFORMER",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "DRAW_SHIELD_M16_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/draw_shield_m16_v1"
+      ],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "COMPARATIVE_RISK_RESCUE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "DRAW_SHIELD_M16_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "RISK_TRANSFORMER",
+      "unit_role": "RISK_TRANSFORMER",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "M9"
+      ],
+      "analysis_unit_id": "ERROR_GATE_M9",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M9",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "RISK_STRATIFICATION_NOT_RAW_ACCURACY",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "ERROR_GATE_M9",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/error_gate_m9.py"
+      ],
+      "typed_adapter_family": "RISK_STRATIFICATION",
+      "unit_role": "RISK_SIGNAL",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "FP4A_V2",
+      "artifact_dirs": [
+        "artifacts/model_arena/fp4a_v2"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "MULTI_MODEL_RESEARCH_COMPARISON",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "FP4A_V2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_SUITE_REPORT",
+      "unit_role": "MODEL_SUITE_REPORT",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "M16F"
+      ],
+      "analysis_unit_id": "GOAL_DISTRIBUTION_M16F",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16F",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "GOAL_DISTRIBUTION_M16F",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/goal_distribution_m16f.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [
+        "M16E"
+      ],
+      "analysis_unit_id": "GOAL_SPLIT_M16E",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16E",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "GOAL_SPLIT_M16E",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/goal_split_m16e.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M0",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M0",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/services/model_arena/models/league_prior.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/run_magicscore_model_arena.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/models/league_prior.py"
+      ],
+      "registered": false,
+      "role_target": "M0",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M1",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M1",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m1.py",
+        "predictions/services/model_arena/models/elo_logistic.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/run_magicscore_model_arena_m1.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/models/elo_logistic.py"
+      ],
+      "registered": false,
+      "role_target": "M1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M16D",
+      "artifact_dirs": [
+        "artifacts/model_arena/goal_distribution_m16d_shadow_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_m16d_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16d_shadow.py",
+        "predictions/management/commands/report_magicscore_m16d_shadow.py",
+        "predictions/management/commands/run_magicscore_goal_distribution_m16d.py",
+        "predictions/management/commands/settle_magicscore_m16d_shadow.py"
+      ],
+      "family_id": "M16D",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "MULTI_TARGET_PROBABILITY_QUALITY",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/collect_magicscore_m16d_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16d_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17d_shadow.py",
+        "predictions/management/commands/report_magicscore_m16d_shadow.py",
+        "predictions/management/commands/run_magicscore_goal_distribution_m16d.py",
+        "predictions/management/commands/settle_magicscore_m16d_shadow.py",
+        "predictions/management/commands/settle_magicscore_m17d_shadow.py",
+        "predictions/services/evidence_registry.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/goal_distribution_m16d.py",
+        "predictions/services/model_arena/goal_split_m16e.py",
+        "predictions/services/model_arena/m16d_shadow.py",
+        "predictions/services/model_arena/m17d_goal_market_router_shadow.py",
+        "predictions/services/telegram_selector_dataset.py",
+        "scripts/magicscore_candidate_outcome_v2_cycle.sh"
+      ],
+      "registered": true,
+      "role_target": "M16D",
+      "scientific_status": "FROZEN_PROSPECTIVE",
+      "source_files": [
+        "predictions/services/model_arena/goal_distribution_m16d.py",
+        "predictions/services/model_arena/m16d_shadow.py"
+      ],
+      "typed_adapter_family": "MULTI_TARGET_PROBABILITY",
+      "unit_role": "MULTI_TARGET_PREDICTOR",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M16G",
+      "artifact_dirs": [
+        "artifacts/model_arena/m16g_1x2_fragility_shadow_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_m16g_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16g_shadow.py",
+        "predictions/management/commands/report_magicscore_m16g_shadow.py",
+        "predictions/management/commands/run_magicscore_m16g_cross_model_audit.py",
+        "predictions/management/commands/settle_magicscore_m16g_shadow.py"
+      ],
+      "family_id": "M16G",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "RISK_STRATIFICATION_NOT_RAW_ACCURACY",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/collect_magicscore_m16g_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16g_shadow.py",
+        "predictions/management/commands/freeze_magicscore_predictability_shadow_router_v0.py",
+        "predictions/management/commands/freeze_magicscore_predictability_shadow_router_v01.py",
+        "predictions/management/commands/freeze_magicscore_telegram_selector_arena_v1.py",
+        "predictions/management/commands/report_magicscore_m16g_shadow.py",
+        "predictions/management/commands/report_magicscore_predictability_universe.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_compact.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_rich.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_xg.py",
+        "predictions/management/commands/run_magicscore_m16g_cross_model_audit.py",
+        "predictions/management/commands/settle_magicscore_m16g_shadow.py",
+        "predictions/services/evidence_registry.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/coherent_totals_m16.py",
+        "predictions/services/model_arena/coherent_totals_m16_compact.py",
+        "predictions/services/model_arena/coherent_totals_m16_rich.py",
+        "predictions/services/model_arena/coherent_totals_m16_xg.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/m16g_fragility_shadow.py",
+        "predictions/services/predictability_profile.py",
+        "predictions/services/predictability_profile_builder.py",
+        "predictions/services/predictability_shadow_router_v0.py",
+        "predictions/services/predictability_shadow_router_v01.py",
+        "predictions/services/predictability_universe.py",
+        "predictions/services/telegram_selector_arena_v1.py",
+        "predictions/services/telegram_selector_dataset.py",
+        "scripts/magicscore_candidate_outcome_v2_cycle.sh"
+      ],
+      "registered": true,
+      "role_target": "M16G",
+      "scientific_status": "FROZEN_PROSPECTIVE",
+      "source_files": [
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/m16g_fragility_shadow.py"
+      ],
+      "typed_adapter_family": "RISK_STRATIFICATION",
+      "unit_role": "RISK_SIGNAL",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M16L",
+      "artifact_dirs": [
+        "artifacts/model_arena/m16l_temporal_market_movement_shadow_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_m16l_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16l_shadow.py",
+        "predictions/management/commands/report_magicscore_m16l_shadow.py",
+        "predictions/management/commands/settle_magicscore_m16l_shadow.py"
+      ],
+      "family_id": "M16L",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "RISK_STRATIFICATION_NOT_RAW_ACCURACY",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/collect_magicscore_m16l_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16l_shadow.py",
+        "predictions/management/commands/report_magicscore_m16l_shadow.py",
+        "predictions/management/commands/report_magicscore_predictability_universe.py",
+        "predictions/management/commands/settle_magicscore_m16l_shadow.py",
+        "predictions/services/evidence_registry.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/m16l_temporal_movement_shadow.py",
+        "predictions/services/predictability_profile.py",
+        "predictions/services/predictability_profile_builder.py",
+        "predictions/services/predictability_shadow_router_v0.py",
+        "predictions/services/predictability_shadow_router_v01.py",
+        "predictions/services/predictability_universe.py",
+        "predictions/services/telegram_selector_arena_v1.py",
+        "predictions/services/telegram_selector_dataset.py",
+        "scripts/magicscore_candidate_outcome_v2_cycle.sh"
+      ],
+      "registered": true,
+      "role_target": "M16L",
+      "scientific_status": "FROZEN_PROSPECTIVE",
+      "source_files": [
+        "predictions/services/model_arena/m16l_temporal_movement_shadow.py"
+      ],
+      "typed_adapter_family": "RISK_STRATIFICATION",
+      "unit_role": "RISK_SIGNAL",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "M16"
+      ],
+      "analysis_unit_id": "M16_GOAL_MARKET_ROUTER_V1",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "ROUTING_ADVANTAGE_AND_COVERAGE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "M16_GOAL_MARKET_ROUTER_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/goal_market_router_m16.py"
+      ],
+      "typed_adapter_family": "ROUTING_ADVANTAGE",
+      "unit_role": "ROUTER",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M17C",
+      "artifact_dirs": [
+        "artifacts/model_arena/m17c_btts_model_decisiveness_shadow_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_m17c_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17c_shadow.py",
+        "predictions/management/commands/report_magicscore_m17c_shadow.py",
+        "predictions/management/commands/settle_magicscore_m17c_shadow.py"
+      ],
+      "family_id": "M17C",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "RISK_STRATIFICATION_NOT_RAW_ACCURACY",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/collect_magicscore_m17c_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17c_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17d_shadow.py",
+        "predictions/management/commands/report_magicscore_m17c_shadow.py",
+        "predictions/management/commands/settle_magicscore_m17c_shadow.py",
+        "predictions/services/evidence_registry.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/m17c_btts_decisiveness_shadow.py",
+        "predictions/services/model_arena/m17d_goal_market_router_shadow.py",
+        "predictions/services/telegram_selector_dataset.py",
+        "scripts/magicscore_candidate_outcome_v2_cycle.sh"
+      ],
+      "registered": true,
+      "role_target": "M17C",
+      "scientific_status": "FROZEN_PROSPECTIVE",
+      "source_files": [
+        "predictions/services/model_arena/m17c_btts_decisiveness_shadow.py"
+      ],
+      "typed_adapter_family": "RISK_STRATIFICATION",
+      "unit_role": "RISK_SIGNAL",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M17D",
+      "artifact_dirs": [
+        "artifacts/model_arena/m17d_goal_market_router_shadow_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_m17d_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17d_shadow.py",
+        "predictions/management/commands/report_magicscore_m17d_shadow.py",
+        "predictions/management/commands/settle_magicscore_m17d_shadow.py"
+      ],
+      "family_id": "M17D",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "ROUTING_ADVANTAGE_AND_COVERAGE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/collect_magicscore_m17d_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17d_shadow.py",
+        "predictions/management/commands/report_magicscore_m17d_shadow.py",
+        "predictions/management/commands/settle_magicscore_m17d_shadow.py",
+        "predictions/services/evidence_registry.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/m17d_goal_market_router_shadow.py",
+        "predictions/services/telegram_selector_dataset.py",
+        "scripts/magicscore_candidate_outcome_v2_cycle.sh"
+      ],
+      "registered": true,
+      "role_target": "M17D",
+      "scientific_status": "FROZEN_PROSPECTIVE",
+      "source_files": [
+        "predictions/services/model_arena/m17d_goal_market_router_shadow.py"
+      ],
+      "typed_adapter_family": "ROUTING_ADVANTAGE",
+      "unit_role": "ROUTER",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M2",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M2",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m2.py",
+        "predictions/services/model_arena/models/direct_hgb.py",
+        "predictions/services/model_arena/models/poisson.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/audit_magicscore_arena_holdout_odds.py",
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_selection_v2_shadow.py",
+        "predictions/management/commands/run_magicscore_btts_m13.py",
+        "predictions/management/commands/run_magicscore_model_arena_holdout.py",
+        "predictions/management/commands/run_magicscore_model_arena_m2.py",
+        "predictions/management/commands/run_magicscore_model_arena_m6.py",
+        "predictions/management/commands/run_magicscore_totals_m14.py",
+        "predictions/management/commands/validate_magicscore_arena_post_holdout.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/models/direct_hgb.py",
+        "predictions/services/model_arena/models/poisson.py",
+        "predictions/services/model_arena/prospective_v2.py"
+      ],
+      "registered": false,
+      "role_target": "M2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M2B",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M2B",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m2b.py",
+        "predictions/services/model_arena/models/poisson_context.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/audit_magicscore_asian_handicap_m18.py",
+        "predictions/management/commands/audit_magicscore_team_totals_m19.py",
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_btts_m13_shadow.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_m16d_shadow.py",
+        "predictions/management/commands/run_magicscore_btts_m13.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_compact.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_rich.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_xg.py",
+        "predictions/management/commands/run_magicscore_double_chance_m15.py",
+        "predictions/management/commands/run_magicscore_goal_distribution_m16d.py",
+        "predictions/management/commands/run_magicscore_goal_split_m16e.py",
+        "predictions/management/commands/run_magicscore_model_arena_holdout.py",
+        "predictions/management/commands/run_magicscore_model_arena_m2b.py",
+        "predictions/management/commands/run_magicscore_model_arena_m6.py",
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/management/commands/run_magicscore_specialist_arena.py",
+        "predictions/management/commands/run_magicscore_totals_m14.py",
+        "predictions/management/commands/validate_magicscore_arena_post_holdout.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/asian_handicap_m18.py",
+        "predictions/services/model_arena/btts_m13_shadow.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/goal_split_m16e.py",
+        "predictions/services/model_arena/m14_25_shadow.py",
+        "predictions/services/model_arena/m15_double_chance_shadow.py",
+        "predictions/services/model_arena/m16d_shadow.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/market_universe_audit.py",
+        "predictions/services/model_arena/models/poisson_context.py",
+        "predictions/services/model_arena/prospective_v2.py"
+      ],
+      "registered": false,
+      "role_target": "M2B",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M3",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M3",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m3.py",
+        "predictions/services/model_arena/models/direct_hgb.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/audit_magicscore_arena_holdout_odds.py",
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_selection_v2_shadow.py",
+        "predictions/management/commands/run_magicscore_model_arena_holdout.py",
+        "predictions/management/commands/run_magicscore_model_arena_m3.py",
+        "predictions/management/commands/run_magicscore_model_arena_m5.py",
+        "predictions/management/commands/validate_magicscore_arena_post_holdout.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/models/direct_hgb.py",
+        "predictions/services/model_arena/prospective_v2.py"
+      ],
+      "registered": false,
+      "role_target": "M3",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M3B",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M3B",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m3b.py",
+        "predictions/services/model_arena/models/direct_hgb_context.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/run_magicscore_model_arena_holdout.py",
+        "predictions/management/commands/run_magicscore_model_arena_m3b.py",
+        "predictions/management/commands/run_magicscore_model_arena_m5.py",
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/management/commands/run_magicscore_specialist_arena.py",
+        "predictions/management/commands/validate_magicscore_arena_post_holdout.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/market_universe_audit.py",
+        "predictions/services/model_arena/models/direct_hgb_context.py",
+        "predictions/services/model_arena/prospective_v2.py"
+      ],
+      "registered": false,
+      "role_target": "M3B",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M4",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M4",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m4.py",
+        "predictions/services/model_arena/models/two_stage.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_selection_v2_shadow.py",
+        "predictions/management/commands/run_magicscore_model_arena_holdout.py",
+        "predictions/management/commands/run_magicscore_model_arena_m4.py",
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/management/commands/run_magicscore_specialist_arena.py",
+        "predictions/management/commands/validate_magicscore_arena_post_holdout.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/market_universe_audit.py",
+        "predictions/services/model_arena/models/two_stage.py",
+        "predictions/services/model_arena/prospective_v2.py"
+      ],
+      "registered": false,
+      "role_target": "M4",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M5",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M5",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m5.py",
+        "predictions/services/model_arena/models/direct_hgb_rich_stats.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/run_magicscore_model_arena_m5.py",
+        "predictions/management/commands/run_magicscore_model_arena_m6.py",
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/management/commands/run_magicscore_specialist_arena.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/market_universe_audit.py",
+        "predictions/services/model_arena/models/direct_hgb_rich_stats.py"
+      ],
+      "registered": false,
+      "role_target": "M5",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M6",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M6",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m6.py",
+        "predictions/services/model_arena/models/poisson_rich_stats.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/run_magicscore_btts_m13.py",
+        "predictions/management/commands/run_magicscore_model_arena_m6.py",
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/management/commands/run_magicscore_specialist_arena.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/market_universe_audit.py",
+        "predictions/services/model_arena/models/poisson_rich_stats.py"
+      ],
+      "registered": false,
+      "role_target": "M6",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M8",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M8",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m8.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "registered": false,
+      "role_target": "M8",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "MARKET_RESIDUAL_M10_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/market_residual_m10_v1"
+      ],
+      "command_files": [],
+      "family_id": "M10",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "MARKET_RESIDUAL_M10_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/market_residual_m10.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "META_CONTROLLER_M17_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/meta_controller_m17_v1"
+      ],
+      "command_files": [],
+      "family_id": "M17",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "META_MODEL_REPLACEMENT_AND_ABSTENTION",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "META_CONTROLLER_M17_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/meta_controller_m17.py"
+      ],
+      "typed_adapter_family": "META_MODEL_REPORT",
+      "unit_role": "META_MODEL",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "META_CONTROLLER_M17_V2",
+      "artifact_dirs": [
+        "artifacts/model_arena/meta_controller_m17_v2"
+      ],
+      "command_files": [],
+      "family_id": "M17",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "META_MODEL_REPLACEMENT_AND_ABSTENTION",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "META_CONTROLLER_M17_V2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/meta_controller_m17.py",
+        "predictions/services/model_arena/meta_controller_m17_v2.py"
+      ],
+      "typed_adapter_family": "META_MODEL_REPORT",
+      "unit_role": "META_MODEL",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "EXPRESS_1X2_SHADOW_060_V1"
+      ],
+      "analysis_unit_id": "MSX060",
+      "artifact_dirs": [],
+      "command_files": [
+        "predictions/management/commands/report_magicscore_arena.py"
+      ],
+      "family_id": "MSX060",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/report_magicscore_arena.py",
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "registered": false,
+      "role_target": "MSX060",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "EXPRESS_POLICY"
+    },
+    {
+      "aliases": [
+        "EXPRESS_1X2_SHADOW_065_V1"
+      ],
+      "analysis_unit_id": "MSX065",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "MSX065",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "registered": false,
+      "role_target": "MSX065",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "EXPRESS_POLICY"
+    },
+    {
+      "aliases": [
+        "EXPRESS_1X2_SHADOW_065_070_V1"
+      ],
+      "analysis_unit_id": "MSX6570",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "MSX6570",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "registered": false,
+      "role_target": "MSX6570",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "EXPRESS_POLICY"
+    },
+    {
+      "aliases": [
+        "EXPRESS_1X2_SHADOW_065_070_DRAW027_V1"
+      ],
+      "analysis_unit_id": "MSX6570D",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "MSX6570D",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "registered": false,
+      "role_target": "MSX6570D",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "EXPRESS_POLICY"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "ODDS_MICROSTRUCTURE_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/odds_microstructure_v1"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "NON_PREDICTIVE_DATA_AUDIT",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "ODDS_MICROSTRUCTURE_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/odds_microstructure.py"
+      ],
+      "typed_adapter_family": "NON_PERFORMANCE",
+      "unit_role": "DATA_AUDIT",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "ODDS_MICROSTRUCTURE_V2",
+      "artifact_dirs": [
+        "artifacts/model_arena/odds_microstructure_v2"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "NON_PREDICTIVE_DATA_AUDIT",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "ODDS_MICROSTRUCTURE_V2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/odds_microstructure.py",
+        "predictions/services/model_arena/odds_microstructure_v2.py"
+      ],
+      "typed_adapter_family": "NON_PERFORMANCE",
+      "unit_role": "DATA_AUDIT",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "PREDICTABILITY_SHADOW_ROUTER_V0",
+      "artifact_dirs": [
+        "artifacts/product/predictability_shadow_router_v0"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_predictability_shadow_router_v0.py",
+        "predictions/management/commands/freeze_magicscore_predictability_shadow_router_v0.py",
+        "predictions/management/commands/report_magicscore_predictability_shadow_router_v0.py",
+        "predictions/management/commands/settle_magicscore_predictability_shadow_router_v0.py"
+      ],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "ROUTING_ADVANTAGE_AND_COVERAGE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": true,
+      "role_target": "PREDICTABILITY_SHADOW_ROUTER_V0",
+      "scientific_status": "REJECTED",
+      "source_files": [
+        "predictions/services/predictability_shadow_router_v0.py"
+      ],
+      "typed_adapter_family": "ROUTING_ADVANTAGE",
+      "unit_role": "ROUTER",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "PREDICTABILITY_SHADOW_ROUTER_V01",
+      "artifact_dirs": [
+        "artifacts/product/predictability_shadow_router_v01"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_predictability_shadow_router_v01.py",
+        "predictions/management/commands/freeze_magicscore_predictability_shadow_router_v01.py",
+        "predictions/management/commands/report_magicscore_predictability_shadow_router_v01.py",
+        "predictions/management/commands/settle_magicscore_predictability_shadow_router_v01.py"
+      ],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "ROUTING_ADVANTAGE_AND_COVERAGE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": true,
+      "role_target": "PREDICTABILITY_SHADOW_ROUTER_V01",
+      "scientific_status": "PROSPECTIVE_SCREENING",
+      "source_files": [
+        "predictions/services/predictability_shadow_router_v01.py"
+      ],
+      "typed_adapter_family": "ROUTING_ADVANTAGE",
+      "unit_role": "ROUTER",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "M11"
+      ],
+      "analysis_unit_id": "REGIME_ROUTER_M11",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M11",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "ROUTING_ADVANTAGE_AND_COVERAGE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "REGIME_ROUTER_M11",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/regime_router_m11.py"
+      ],
+      "typed_adapter_family": "ROUTING_ADVANTAGE",
+      "unit_role": "ROUTER",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [
+        "M19"
+      ],
+      "analysis_unit_id": "TEAM_TOTALS_M19",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M19",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "TEAM_TOTALS_M19",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/team_totals_m19.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "TELEGRAM_SELECTOR_ARENA_V1",
+      "artifact_dirs": [
+        "artifacts/product/telegram_selector_arena_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_telegram_selector_arena_v1.py",
+        "predictions/management/commands/freeze_magicscore_telegram_selector_arena_v1.py",
+        "predictions/management/commands/report_magicscore_telegram_selector_arena_v1.py",
+        "predictions/management/commands/settle_magicscore_telegram_selector_arena_v1.py"
+      ],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": true,
+      "role_target": "TELEGRAM_SELECTOR_ARENA_V1",
+      "scientific_status": "PROSPECTIVE_SCREENING",
+      "source_files": [
+        "predictions/services/telegram_selector_arena_v1.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "TOTALS_M14_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/totals_m14_v1"
+      ],
+      "command_files": [],
+      "family_id": "M14",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "TOTALS_M14_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/totals_m14.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "V091",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "V091",
+      "integrity_class": "RECOVERED_BASELINE_MODEL",
+      "integrity_evidence": [
+        "predictions/management/commands/audit_magicscore_arena_holdout_odds.py",
+        "predictions/management/commands/benchmark_magicscore_v092.py",
+        "predictions/management/commands/collect_magicscore_m16g_shadow.py",
+        "predictions/management/commands/collect_magicscore_m16l_shadow.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_performance.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/magicscore_v092/ablation_benchmark.py",
+        "predictions/services/magicscore_v092/benchmark.py",
+        "predictions/services/magicscore_v092/recency_aligned_benchmark.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/m16g_fragility_shadow.py",
+        "predictions/services/model_arena/m16l_temporal_movement_shadow.py",
+        "predictions/services/predictability_profile.py"
+      ],
+      "performance_semantics": "ACCURACY_CALIBRATION_SELECTIVITY",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/audit_magicscore_arena_holdout_odds.py",
+        "predictions/management/commands/benchmark_magicscore_v092.py",
+        "predictions/management/commands/collect_magicscore_m16g_shadow.py",
+        "predictions/management/commands/collect_magicscore_m16l_shadow.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_performance.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/magicscore_v092/ablation_benchmark.py",
+        "predictions/services/magicscore_v092/benchmark.py",
+        "predictions/services/magicscore_v092/recency_aligned_benchmark.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/m16g_fragility_shadow.py",
+        "predictions/services/model_arena/m16l_temporal_movement_shadow.py",
+        "predictions/services/predictability_profile.py"
+      ],
+      "registered": false,
+      "role_target": "V091",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "BASELINE_PREDICTOR",
+      "unit_role": "PREDICTOR_BASELINE",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "V092",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "V092",
+      "integrity_class": "RECOVERED_BENCHMARK_MODEL",
+      "integrity_evidence": [
+        "predictions/services/magicscore_v092/benchmark.py"
+      ],
+      "performance_semantics": "ACCURACY_CALIBRATION",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/benchmark_magicscore_v092.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/magicscore_v092/benchmark.py"
+      ],
+      "registered": false,
+      "role_target": "V092",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "BENCHMARK_PREDICTOR",
+      "unit_role": "PREDICTOR_BENCHMARK",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    }
+  ],
+  "non_predictive_units": [
+    "CANDIDATE_OUTCOME_V1",
+    "CANDIDATE_OUTCOME_V2",
+    "ODDS_MICROSTRUCTURE_V1",
+    "ODDS_MICROSTRUCTURE_V2"
+  ],
+  "pass": "PASS_A_UNIT_ROLE_AND_DUPLICATE_HARDENING",
+  "predictive_performance_units": [
+    "ASIAN_HANDICAP_M18",
+    "BTTS_M13_V1",
+    "CANDIDATE_SCORER_M7_V1",
+    "COHERENT_TOTALS_M16",
+    "COHERENT_TOTALS_M16_COMPACT",
+    "COHERENT_TOTALS_M16_RICH",
+    "COHERENT_TOTALS_M16_XG",
+    "CROSS_MARKET_PORTFOLIO_V1",
+    "CROSS_MARKET_PORTFOLIO_V2",
+    "DAILY_SELECTOR_M12_V1",
+    "DOUBLE_CHANCE_M15_V1",
+    "DRAW_SHIELD_M16B_V1",
+    "DRAW_SHIELD_M16_V1",
+    "ERROR_GATE_M9",
+    "FP4A_V2",
+    "GOAL_DISTRIBUTION_M16F",
+    "GOAL_SPLIT_M16E",
+    "M0",
+    "M1",
+    "M16D",
+    "M16G",
+    "M16L",
+    "M16_GOAL_MARKET_ROUTER_V1",
+    "M17C",
+    "M17D",
+    "M2",
+    "M2B",
+    "M3",
+    "M3B",
+    "M4",
+    "M5",
+    "M6",
+    "M8",
+    "MARKET_RESIDUAL_M10_V1",
+    "META_CONTROLLER_M17_V1",
+    "META_CONTROLLER_M17_V2",
+    "MSX060",
+    "MSX065",
+    "MSX6570",
+    "MSX6570D",
+    "PREDICTABILITY_SHADOW_ROUTER_V0",
+    "PREDICTABILITY_SHADOW_ROUTER_V01",
+    "REGIME_ROUTER_M11",
+    "TEAM_TOTALS_M19",
+    "TELEGRAM_SELECTOR_ARENA_V1",
+    "TOTALS_M14_V1",
+    "V091",
+    "V092"
+  ],
+  "role_catalog": [
+    {
+      "aliases": [
+        "M18"
+      ],
+      "analysis_unit_id": "ASIAN_HANDICAP_M18",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M18",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "ASIAN_HANDICAP_M18",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/asian_handicap_m18.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [
+        "M13"
+      ],
+      "analysis_unit_id": "BTTS_M13_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/btts_m13_v1"
+      ],
+      "command_files": [],
+      "family_id": "M13",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "BTTS_M13_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/btts_m13.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "CANDIDATE_OUTCOME_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/candidate_outcome_v1"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "DATASET_CHARACTERIZATION",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "CANDIDATE_OUTCOME_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "EVIDENCE_DATASET",
+      "unit_role": "EVIDENCE_DATASET",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "CANDIDATE_OUTCOME_V2",
+      "artifact_dirs": [
+        "artifacts/model_arena/candidate_outcome_v2"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "DATASET_CHARACTERIZATION",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "CANDIDATE_OUTCOME_V2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "EVIDENCE_DATASET",
+      "unit_role": "EVIDENCE_DATASET",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "M7"
+      ],
+      "analysis_unit_id": "CANDIDATE_SCORER_M7_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/candidate_scorer_m7_v1"
+      ],
+      "command_files": [],
+      "family_id": "M7",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "CANDIDATE_SCORER_M7_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/candidate_scorer_m7.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "COHERENT_TOTALS_M16",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "COHERENT_TOTALS_M16",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/coherent_totals_m16.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "COHERENT_TOTALS_M16_COMPACT",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "COHERENT_TOTALS_M16_COMPACT",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/coherent_totals_m16_compact.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "COHERENT_TOTALS_M16_RICH",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "COHERENT_TOTALS_M16_RICH",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/coherent_totals_m16_rich.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "COHERENT_TOTALS_M16_XG",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "COHERENT_TOTALS_M16_XG",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/coherent_totals_m16_xg.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [
+        "CROSS_MARKET_DAILY_PORTFOLIO_V1"
+      ],
+      "analysis_unit_id": "CROSS_MARKET_PORTFOLIO_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/cross_market_portfolio_v1"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "CROSS_MARKET_SELECTION_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "CROSS_MARKET_PORTFOLIO_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/cross_market_portfolio.py"
+      ],
+      "typed_adapter_family": "PORTFOLIO_SELECTION",
+      "unit_role": "PORTFOLIO_POLICY",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "CROSS_MARKET_DAILY_PORTFOLIO_V2"
+      ],
+      "analysis_unit_id": "CROSS_MARKET_PORTFOLIO_V2",
+      "artifact_dirs": [
+        "artifacts/model_arena/cross_market_portfolio_v2"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "CROSS_MARKET_SELECTION_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "CROSS_MARKET_PORTFOLIO_V2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/cross_market_portfolio.py",
+        "predictions/services/model_arena/cross_market_portfolio_v2.py"
+      ],
+      "typed_adapter_family": "PORTFOLIO_SELECTION",
+      "unit_role": "PORTFOLIO_POLICY",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "DAILY_SELECTOR_M12_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/daily_selector_m12_v1"
+      ],
+      "command_files": [],
+      "family_id": "M12",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "DAILY_SELECTOR_M12_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/daily_selector_m12.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "DOUBLE_CHANCE_M15_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/double_chance_m15_v1"
+      ],
+      "command_files": [],
+      "family_id": "M15",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "DOUBLE_CHANCE_M15_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/double_chance_m15.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "DRAW_SHIELD_M16B_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/draw_shield_m16b_v1"
+      ],
+      "command_files": [],
+      "family_id": "M16B",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "COMPARATIVE_RISK_RESCUE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "DRAW_SHIELD_M16B_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "RISK_TRANSFORMER",
+      "unit_role": "RISK_TRANSFORMER",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "DRAW_SHIELD_M16_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/draw_shield_m16_v1"
+      ],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "COMPARATIVE_RISK_RESCUE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "DRAW_SHIELD_M16_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "RISK_TRANSFORMER",
+      "unit_role": "RISK_TRANSFORMER",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "M9"
+      ],
+      "analysis_unit_id": "ERROR_GATE_M9",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M9",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "RISK_STRATIFICATION_NOT_RAW_ACCURACY",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "ERROR_GATE_M9",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/error_gate_m9.py"
+      ],
+      "typed_adapter_family": "RISK_STRATIFICATION",
+      "unit_role": "RISK_SIGNAL",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "FP4A_V2",
+      "artifact_dirs": [
+        "artifacts/model_arena/fp4a_v2"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "MULTI_MODEL_RESEARCH_COMPARISON",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "FP4A_V2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_SUITE_REPORT",
+      "unit_role": "MODEL_SUITE_REPORT",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "M16F"
+      ],
+      "analysis_unit_id": "GOAL_DISTRIBUTION_M16F",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16F",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "GOAL_DISTRIBUTION_M16F",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/goal_distribution_m16f.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [
+        "M16E"
+      ],
+      "analysis_unit_id": "GOAL_SPLIT_M16E",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16E",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "GOAL_SPLIT_M16E",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/goal_split_m16e.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M0",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M0",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/services/model_arena/models/league_prior.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/run_magicscore_model_arena.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/models/league_prior.py"
+      ],
+      "registered": false,
+      "role_target": "M0",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M1",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M1",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m1.py",
+        "predictions/services/model_arena/models/elo_logistic.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/run_magicscore_model_arena_m1.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/models/elo_logistic.py"
+      ],
+      "registered": false,
+      "role_target": "M1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [
+        "M10R"
+      ],
+      "analysis_unit_id": "M10R_MARKET_RESIDUAL_SHADOW_V1",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M10R",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "NONE",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "MARKET_RESIDUAL_M10_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/m10r_shadow.py"
+      ],
+      "typed_adapter_family": "NONE",
+      "unit_role": "ALIAS_ONLY",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M12_DAILY_RELIABILITY_PROSPECTIVE_SHADOW_V1",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M12",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "NONE",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "DAILY_SELECTOR_M12_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/m12_shadow.py"
+      ],
+      "typed_adapter_family": "NONE",
+      "unit_role": "ALIAS_ONLY",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [
+        "M13U"
+      ],
+      "analysis_unit_id": "M13U_BTTS_SHADOW_V1",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M13U",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "NONE",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "BTTS_M13_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/btts_m13_shadow.py"
+      ],
+      "typed_adapter_family": "NONE",
+      "unit_role": "ALIAS_ONLY",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M14_25_SHADOW",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M14",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "NONE",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "TOTALS_M14_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/m14_25_shadow.py"
+      ],
+      "typed_adapter_family": "NONE",
+      "unit_role": "ALIAS_ONLY",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M15_DOUBLE_CHANCE_SHADOW",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M15",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "NONE",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "DOUBLE_CHANCE_M15_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/m15_double_chance_shadow.py"
+      ],
+      "typed_adapter_family": "NONE",
+      "unit_role": "ALIAS_ONLY",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M16D",
+      "artifact_dirs": [
+        "artifacts/model_arena/goal_distribution_m16d_shadow_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_m16d_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16d_shadow.py",
+        "predictions/management/commands/report_magicscore_m16d_shadow.py",
+        "predictions/management/commands/run_magicscore_goal_distribution_m16d.py",
+        "predictions/management/commands/settle_magicscore_m16d_shadow.py"
+      ],
+      "family_id": "M16D",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "MULTI_TARGET_PROBABILITY_QUALITY",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/collect_magicscore_m16d_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16d_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17d_shadow.py",
+        "predictions/management/commands/report_magicscore_m16d_shadow.py",
+        "predictions/management/commands/run_magicscore_goal_distribution_m16d.py",
+        "predictions/management/commands/settle_magicscore_m16d_shadow.py",
+        "predictions/management/commands/settle_magicscore_m17d_shadow.py",
+        "predictions/services/evidence_registry.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/goal_distribution_m16d.py",
+        "predictions/services/model_arena/goal_split_m16e.py",
+        "predictions/services/model_arena/m16d_shadow.py",
+        "predictions/services/model_arena/m17d_goal_market_router_shadow.py",
+        "predictions/services/telegram_selector_dataset.py",
+        "scripts/magicscore_candidate_outcome_v2_cycle.sh"
+      ],
+      "registered": true,
+      "role_target": "M16D",
+      "scientific_status": "FROZEN_PROSPECTIVE",
+      "source_files": [
+        "predictions/services/model_arena/goal_distribution_m16d.py",
+        "predictions/services/model_arena/m16d_shadow.py"
+      ],
+      "typed_adapter_family": "MULTI_TARGET_PROBABILITY",
+      "unit_role": "MULTI_TARGET_PREDICTOR",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M16G",
+      "artifact_dirs": [
+        "artifacts/model_arena/m16g_1x2_fragility_shadow_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_m16g_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16g_shadow.py",
+        "predictions/management/commands/report_magicscore_m16g_shadow.py",
+        "predictions/management/commands/run_magicscore_m16g_cross_model_audit.py",
+        "predictions/management/commands/settle_magicscore_m16g_shadow.py"
+      ],
+      "family_id": "M16G",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "RISK_STRATIFICATION_NOT_RAW_ACCURACY",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/collect_magicscore_m16g_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16g_shadow.py",
+        "predictions/management/commands/freeze_magicscore_predictability_shadow_router_v0.py",
+        "predictions/management/commands/freeze_magicscore_predictability_shadow_router_v01.py",
+        "predictions/management/commands/freeze_magicscore_telegram_selector_arena_v1.py",
+        "predictions/management/commands/report_magicscore_m16g_shadow.py",
+        "predictions/management/commands/report_magicscore_predictability_universe.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_compact.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_rich.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_xg.py",
+        "predictions/management/commands/run_magicscore_m16g_cross_model_audit.py",
+        "predictions/management/commands/settle_magicscore_m16g_shadow.py",
+        "predictions/services/evidence_registry.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/coherent_totals_m16.py",
+        "predictions/services/model_arena/coherent_totals_m16_compact.py",
+        "predictions/services/model_arena/coherent_totals_m16_rich.py",
+        "predictions/services/model_arena/coherent_totals_m16_xg.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/m16g_fragility_shadow.py",
+        "predictions/services/predictability_profile.py",
+        "predictions/services/predictability_profile_builder.py",
+        "predictions/services/predictability_shadow_router_v0.py",
+        "predictions/services/predictability_shadow_router_v01.py",
+        "predictions/services/predictability_universe.py",
+        "predictions/services/telegram_selector_arena_v1.py",
+        "predictions/services/telegram_selector_dataset.py",
+        "scripts/magicscore_candidate_outcome_v2_cycle.sh"
+      ],
+      "registered": true,
+      "role_target": "M16G",
+      "scientific_status": "FROZEN_PROSPECTIVE",
+      "source_files": [
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/m16g_fragility_shadow.py"
+      ],
+      "typed_adapter_family": "RISK_STRATIFICATION",
+      "unit_role": "RISK_SIGNAL",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M16L",
+      "artifact_dirs": [
+        "artifacts/model_arena/m16l_temporal_market_movement_shadow_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_m16l_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16l_shadow.py",
+        "predictions/management/commands/report_magicscore_m16l_shadow.py",
+        "predictions/management/commands/settle_magicscore_m16l_shadow.py"
+      ],
+      "family_id": "M16L",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "RISK_STRATIFICATION_NOT_RAW_ACCURACY",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/collect_magicscore_m16l_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m16l_shadow.py",
+        "predictions/management/commands/report_magicscore_m16l_shadow.py",
+        "predictions/management/commands/report_magicscore_predictability_universe.py",
+        "predictions/management/commands/settle_magicscore_m16l_shadow.py",
+        "predictions/services/evidence_registry.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/m16l_temporal_movement_shadow.py",
+        "predictions/services/predictability_profile.py",
+        "predictions/services/predictability_profile_builder.py",
+        "predictions/services/predictability_shadow_router_v0.py",
+        "predictions/services/predictability_shadow_router_v01.py",
+        "predictions/services/predictability_universe.py",
+        "predictions/services/telegram_selector_arena_v1.py",
+        "predictions/services/telegram_selector_dataset.py",
+        "scripts/magicscore_candidate_outcome_v2_cycle.sh"
+      ],
+      "registered": true,
+      "role_target": "M16L",
+      "scientific_status": "FROZEN_PROSPECTIVE",
+      "source_files": [
+        "predictions/services/model_arena/m16l_temporal_movement_shadow.py"
+      ],
+      "typed_adapter_family": "RISK_STRATIFICATION",
+      "unit_role": "RISK_SIGNAL",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "M16"
+      ],
+      "analysis_unit_id": "M16_GOAL_MARKET_ROUTER_V1",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M16",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "ROUTING_ADVANTAGE_AND_COVERAGE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "M16_GOAL_MARKET_ROUTER_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/goal_market_router_m16.py"
+      ],
+      "typed_adapter_family": "ROUTING_ADVANTAGE",
+      "unit_role": "ROUTER",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M17C",
+      "artifact_dirs": [
+        "artifacts/model_arena/m17c_btts_model_decisiveness_shadow_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_m17c_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17c_shadow.py",
+        "predictions/management/commands/report_magicscore_m17c_shadow.py",
+        "predictions/management/commands/settle_magicscore_m17c_shadow.py"
+      ],
+      "family_id": "M17C",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "RISK_STRATIFICATION_NOT_RAW_ACCURACY",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/collect_magicscore_m17c_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17c_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17d_shadow.py",
+        "predictions/management/commands/report_magicscore_m17c_shadow.py",
+        "predictions/management/commands/settle_magicscore_m17c_shadow.py",
+        "predictions/services/evidence_registry.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/m17c_btts_decisiveness_shadow.py",
+        "predictions/services/model_arena/m17d_goal_market_router_shadow.py",
+        "predictions/services/telegram_selector_dataset.py",
+        "scripts/magicscore_candidate_outcome_v2_cycle.sh"
+      ],
+      "registered": true,
+      "role_target": "M17C",
+      "scientific_status": "FROZEN_PROSPECTIVE",
+      "source_files": [
+        "predictions/services/model_arena/m17c_btts_decisiveness_shadow.py"
+      ],
+      "typed_adapter_family": "RISK_STRATIFICATION",
+      "unit_role": "RISK_SIGNAL",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M17D",
+      "artifact_dirs": [
+        "artifacts/model_arena/m17d_goal_market_router_shadow_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_m17d_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17d_shadow.py",
+        "predictions/management/commands/report_magicscore_m17d_shadow.py",
+        "predictions/management/commands/settle_magicscore_m17d_shadow.py"
+      ],
+      "family_id": "M17D",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "ROUTING_ADVANTAGE_AND_COVERAGE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/collect_magicscore_m17d_shadow.py",
+        "predictions/management/commands/freeze_magicscore_m17d_shadow.py",
+        "predictions/management/commands/report_magicscore_m17d_shadow.py",
+        "predictions/management/commands/settle_magicscore_m17d_shadow.py",
+        "predictions/services/evidence_registry.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/m17d_goal_market_router_shadow.py",
+        "predictions/services/telegram_selector_dataset.py",
+        "scripts/magicscore_candidate_outcome_v2_cycle.sh"
+      ],
+      "registered": true,
+      "role_target": "M17D",
+      "scientific_status": "FROZEN_PROSPECTIVE",
+      "source_files": [
+        "predictions/services/model_arena/m17d_goal_market_router_shadow.py"
+      ],
+      "typed_adapter_family": "ROUTING_ADVANTAGE",
+      "unit_role": "ROUTER",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M2",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M2",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m2.py",
+        "predictions/services/model_arena/models/direct_hgb.py",
+        "predictions/services/model_arena/models/poisson.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/audit_magicscore_arena_holdout_odds.py",
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_selection_v2_shadow.py",
+        "predictions/management/commands/run_magicscore_btts_m13.py",
+        "predictions/management/commands/run_magicscore_model_arena_holdout.py",
+        "predictions/management/commands/run_magicscore_model_arena_m2.py",
+        "predictions/management/commands/run_magicscore_model_arena_m6.py",
+        "predictions/management/commands/run_magicscore_totals_m14.py",
+        "predictions/management/commands/validate_magicscore_arena_post_holdout.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/models/direct_hgb.py",
+        "predictions/services/model_arena/models/poisson.py",
+        "predictions/services/model_arena/prospective_v2.py"
+      ],
+      "registered": false,
+      "role_target": "M2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M2B",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M2B",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m2b.py",
+        "predictions/services/model_arena/models/poisson_context.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/audit_magicscore_asian_handicap_m18.py",
+        "predictions/management/commands/audit_magicscore_team_totals_m19.py",
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_btts_m13_shadow.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_m16d_shadow.py",
+        "predictions/management/commands/run_magicscore_btts_m13.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_compact.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_rich.py",
+        "predictions/management/commands/run_magicscore_coherent_totals_m16_xg.py",
+        "predictions/management/commands/run_magicscore_double_chance_m15.py",
+        "predictions/management/commands/run_magicscore_goal_distribution_m16d.py",
+        "predictions/management/commands/run_magicscore_goal_split_m16e.py",
+        "predictions/management/commands/run_magicscore_model_arena_holdout.py",
+        "predictions/management/commands/run_magicscore_model_arena_m2b.py",
+        "predictions/management/commands/run_magicscore_model_arena_m6.py",
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/management/commands/run_magicscore_specialist_arena.py",
+        "predictions/management/commands/run_magicscore_totals_m14.py",
+        "predictions/management/commands/validate_magicscore_arena_post_holdout.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/asian_handicap_m18.py",
+        "predictions/services/model_arena/btts_m13_shadow.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/goal_split_m16e.py",
+        "predictions/services/model_arena/m14_25_shadow.py",
+        "predictions/services/model_arena/m15_double_chance_shadow.py",
+        "predictions/services/model_arena/m16d_shadow.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/market_universe_audit.py",
+        "predictions/services/model_arena/models/poisson_context.py",
+        "predictions/services/model_arena/prospective_v2.py"
+      ],
+      "registered": false,
+      "role_target": "M2B",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M3",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M3",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m3.py",
+        "predictions/services/model_arena/models/direct_hgb.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/audit_magicscore_arena_holdout_odds.py",
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_selection_v2_shadow.py",
+        "predictions/management/commands/run_magicscore_model_arena_holdout.py",
+        "predictions/management/commands/run_magicscore_model_arena_m3.py",
+        "predictions/management/commands/run_magicscore_model_arena_m5.py",
+        "predictions/management/commands/validate_magicscore_arena_post_holdout.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/models/direct_hgb.py",
+        "predictions/services/model_arena/prospective_v2.py"
+      ],
+      "registered": false,
+      "role_target": "M3",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M3B",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M3B",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m3b.py",
+        "predictions/services/model_arena/models/direct_hgb_context.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/run_magicscore_model_arena_holdout.py",
+        "predictions/management/commands/run_magicscore_model_arena_m3b.py",
+        "predictions/management/commands/run_magicscore_model_arena_m5.py",
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/management/commands/run_magicscore_specialist_arena.py",
+        "predictions/management/commands/validate_magicscore_arena_post_holdout.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/market_universe_audit.py",
+        "predictions/services/model_arena/models/direct_hgb_context.py",
+        "predictions/services/model_arena/prospective_v2.py"
+      ],
+      "registered": false,
+      "role_target": "M3B",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M4",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M4",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m4.py",
+        "predictions/services/model_arena/models/two_stage.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_selection_v2_shadow.py",
+        "predictions/management/commands/run_magicscore_model_arena_holdout.py",
+        "predictions/management/commands/run_magicscore_model_arena_m4.py",
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/management/commands/run_magicscore_specialist_arena.py",
+        "predictions/management/commands/validate_magicscore_arena_post_holdout.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/market_universe_audit.py",
+        "predictions/services/model_arena/models/two_stage.py",
+        "predictions/services/model_arena/prospective_v2.py"
+      ],
+      "registered": false,
+      "role_target": "M4",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M5",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M5",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m5.py",
+        "predictions/services/model_arena/models/direct_hgb_rich_stats.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/run_magicscore_model_arena_m5.py",
+        "predictions/management/commands/run_magicscore_model_arena_m6.py",
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/management/commands/run_magicscore_specialist_arena.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/market_universe_audit.py",
+        "predictions/services/model_arena/models/direct_hgb_rich_stats.py"
+      ],
+      "registered": false,
+      "role_target": "M5",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M6",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M6",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m6.py",
+        "predictions/services/model_arena/models/poisson_rich_stats.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/backtest_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/collect_magicscore_candidate_outcomes_v2.py",
+        "predictions/management/commands/run_magicscore_btts_m13.py",
+        "predictions/management/commands/run_magicscore_model_arena_m6.py",
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/management/commands/run_magicscore_specialist_arena.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/model_arena/candidate_outcomes_v2.py",
+        "predictions/services/model_arena/market_universe_audit.py",
+        "predictions/services/model_arena/models/poisson_rich_stats.py"
+      ],
+      "registered": false,
+      "role_target": "M6",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "M8",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M8",
+      "integrity_class": "RECOVERED_MODEL_IMPLEMENTATION",
+      "integrity_evidence": [
+        "predictions/management/commands/run_magicscore_model_arena_m8.py"
+      ],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/run_magicscore_model_arena_m8.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "registered": false,
+      "role_target": "M8",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "MARKET_RESIDUAL_M10_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/market_residual_m10_v1"
+      ],
+      "command_files": [],
+      "family_id": "M10",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "MARKET_RESIDUAL_M10_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/market_residual_m10.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "META_CONTROLLER_M17_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/meta_controller_m17_v1"
+      ],
+      "command_files": [],
+      "family_id": "M17",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "META_MODEL_REPLACEMENT_AND_ABSTENTION",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "META_CONTROLLER_M17_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/meta_controller_m17.py"
+      ],
+      "typed_adapter_family": "META_MODEL_REPORT",
+      "unit_role": "META_MODEL",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "META_CONTROLLER_M17_V2",
+      "artifact_dirs": [
+        "artifacts/model_arena/meta_controller_m17_v2"
+      ],
+      "command_files": [],
+      "family_id": "M17",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "META_MODEL_REPLACEMENT_AND_ABSTENTION",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "META_CONTROLLER_M17_V2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/meta_controller_m17.py",
+        "predictions/services/model_arena/meta_controller_m17_v2.py"
+      ],
+      "typed_adapter_family": "META_MODEL_REPORT",
+      "unit_role": "META_MODEL",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "EXPRESS_1X2_SHADOW_060_V1"
+      ],
+      "analysis_unit_id": "MSX060",
+      "artifact_dirs": [],
+      "command_files": [
+        "predictions/management/commands/report_magicscore_arena.py"
+      ],
+      "family_id": "MSX060",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/report_magicscore_arena.py",
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "registered": false,
+      "role_target": "MSX060",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "EXPRESS_POLICY"
+    },
+    {
+      "aliases": [
+        "EXPRESS_1X2_SHADOW_065_V1"
+      ],
+      "analysis_unit_id": "MSX065",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "MSX065",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "registered": false,
+      "role_target": "MSX065",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "EXPRESS_POLICY"
+    },
+    {
+      "aliases": [
+        "EXPRESS_1X2_SHADOW_065_070_V1"
+      ],
+      "analysis_unit_id": "MSX6570",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "MSX6570",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "registered": false,
+      "role_target": "MSX6570",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "EXPRESS_POLICY"
+    },
+    {
+      "aliases": [
+        "EXPRESS_1X2_SHADOW_065_070_DRAW027_V1"
+      ],
+      "analysis_unit_id": "MSX6570D",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "MSX6570D",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "registered": false,
+      "role_target": "MSX6570D",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/express_shadow.py",
+        "predictions/services/express_shadow_reporting.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "EXPRESS_POLICY"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "ODDS_MICROSTRUCTURE_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/odds_microstructure_v1"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "NON_PREDICTIVE_DATA_AUDIT",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "ODDS_MICROSTRUCTURE_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/odds_microstructure.py"
+      ],
+      "typed_adapter_family": "NON_PERFORMANCE",
+      "unit_role": "DATA_AUDIT",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "ODDS_MICROSTRUCTURE_V2",
+      "artifact_dirs": [
+        "artifacts/model_arena/odds_microstructure_v2"
+      ],
+      "command_files": [],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "NON_PREDICTIVE_DATA_AUDIT",
+      "predictive_performance_applicable": false,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "ODDS_MICROSTRUCTURE_V2",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/odds_microstructure.py",
+        "predictions/services/model_arena/odds_microstructure_v2.py"
+      ],
+      "typed_adapter_family": "NON_PERFORMANCE",
+      "unit_role": "DATA_AUDIT",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "PREDICTABILITY_SHADOW_ROUTER_V0",
+      "artifact_dirs": [
+        "artifacts/product/predictability_shadow_router_v0"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_predictability_shadow_router_v0.py",
+        "predictions/management/commands/freeze_magicscore_predictability_shadow_router_v0.py",
+        "predictions/management/commands/report_magicscore_predictability_shadow_router_v0.py",
+        "predictions/management/commands/settle_magicscore_predictability_shadow_router_v0.py"
+      ],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "ROUTING_ADVANTAGE_AND_COVERAGE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": true,
+      "role_target": "PREDICTABILITY_SHADOW_ROUTER_V0",
+      "scientific_status": "REJECTED",
+      "source_files": [
+        "predictions/services/predictability_shadow_router_v0.py"
+      ],
+      "typed_adapter_family": "ROUTING_ADVANTAGE",
+      "unit_role": "ROUTER",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "PREDICTABILITY_SHADOW_ROUTER_V01",
+      "artifact_dirs": [
+        "artifacts/product/predictability_shadow_router_v01"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_predictability_shadow_router_v01.py",
+        "predictions/management/commands/freeze_magicscore_predictability_shadow_router_v01.py",
+        "predictions/management/commands/report_magicscore_predictability_shadow_router_v01.py",
+        "predictions/management/commands/settle_magicscore_predictability_shadow_router_v01.py"
+      ],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "ROUTING_ADVANTAGE_AND_COVERAGE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": true,
+      "role_target": "PREDICTABILITY_SHADOW_ROUTER_V01",
+      "scientific_status": "PROSPECTIVE_SCREENING",
+      "source_files": [
+        "predictions/services/predictability_shadow_router_v01.py"
+      ],
+      "typed_adapter_family": "ROUTING_ADVANTAGE",
+      "unit_role": "ROUTER",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [
+        "M11"
+      ],
+      "analysis_unit_id": "REGIME_ROUTER_M11",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M11",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "ROUTING_ADVANTAGE_AND_COVERAGE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "REGIME_ROUTER_M11",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/regime_router_m11.py"
+      ],
+      "typed_adapter_family": "ROUTING_ADVANTAGE",
+      "unit_role": "ROUTER",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [
+        "M19"
+      ],
+      "analysis_unit_id": "TEAM_TOTALS_M19",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "M19",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "TEAM_TOTALS_M19",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/team_totals_m19.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "SOURCE_RESEARCH_UNIT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "TELEGRAM_SELECTOR_ARENA_V1",
+      "artifact_dirs": [
+        "artifacts/product/telegram_selector_arena_v1"
+      ],
+      "command_files": [
+        "predictions/management/commands/collect_magicscore_telegram_selector_arena_v1.py",
+        "predictions/management/commands/freeze_magicscore_telegram_selector_arena_v1.py",
+        "predictions/management/commands/report_magicscore_telegram_selector_arena_v1.py",
+        "predictions/management/commands/settle_magicscore_telegram_selector_arena_v1.py"
+      ],
+      "family_id": null,
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "SELECTION_ACCURACY_ODDS_ROI",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": true,
+      "role_target": "TELEGRAM_SELECTOR_ARENA_V1",
+      "scientific_status": "PROSPECTIVE_SCREENING",
+      "source_files": [
+        "predictions/services/telegram_selector_arena_v1.py"
+      ],
+      "typed_adapter_family": "SELECTION_POLICY",
+      "unit_role": "SELECTION_POLICY",
+      "v1_2_resolution_class": "PRIMARY_REGISTERED_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "TOTALS_M14_V1",
+      "artifact_dirs": [
+        "artifacts/model_arena/totals_m14_v1"
+      ],
+      "command_files": [],
+      "family_id": "M14",
+      "integrity_class": "KEEP_ANALYSIS_UNIT",
+      "integrity_evidence": [],
+      "performance_semantics": "PREDICTIVE_PERFORMANCE",
+      "predictive_performance_applicable": true,
+      "reference_files": [],
+      "registered": false,
+      "role_target": "TOTALS_M14_V1",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [
+        "predictions/services/model_arena/totals_m14.py"
+      ],
+      "typed_adapter_family": "MODEL_PREDICTOR",
+      "unit_role": "STANDARD_PREDICTOR",
+      "v1_2_resolution_class": "ARTIFACT_EXPERIMENT"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "V091",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "V091",
+      "integrity_class": "RECOVERED_BASELINE_MODEL",
+      "integrity_evidence": [
+        "predictions/management/commands/audit_magicscore_arena_holdout_odds.py",
+        "predictions/management/commands/benchmark_magicscore_v092.py",
+        "predictions/management/commands/collect_magicscore_m16g_shadow.py",
+        "predictions/management/commands/collect_magicscore_m16l_shadow.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_performance.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/magicscore_v092/ablation_benchmark.py",
+        "predictions/services/magicscore_v092/benchmark.py",
+        "predictions/services/magicscore_v092/recency_aligned_benchmark.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/m16g_fragility_shadow.py",
+        "predictions/services/model_arena/m16l_temporal_movement_shadow.py",
+        "predictions/services/predictability_profile.py"
+      ],
+      "performance_semantics": "ACCURACY_CALIBRATION_SELECTIVITY",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/audit_magicscore_arena_holdout_odds.py",
+        "predictions/management/commands/benchmark_magicscore_v092.py",
+        "predictions/management/commands/collect_magicscore_m16g_shadow.py",
+        "predictions/management/commands/collect_magicscore_m16l_shadow.py",
+        "predictions/services/full_model_audit.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_performance.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/magicscore_v092/ablation_benchmark.py",
+        "predictions/services/magicscore_v092/benchmark.py",
+        "predictions/services/magicscore_v092/recency_aligned_benchmark.py",
+        "predictions/services/model_arena/m16g_cross_model_audit.py",
+        "predictions/services/model_arena/m16g_fragility_shadow.py",
+        "predictions/services/model_arena/m16l_temporal_movement_shadow.py",
+        "predictions/services/predictability_profile.py"
+      ],
+      "registered": false,
+      "role_target": "V091",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "BASELINE_PREDICTOR",
+      "unit_role": "PREDICTOR_BASELINE",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    },
+    {
+      "aliases": [],
+      "analysis_unit_id": "V092",
+      "artifact_dirs": [],
+      "command_files": [],
+      "family_id": "V092",
+      "integrity_class": "RECOVERED_BENCHMARK_MODEL",
+      "integrity_evidence": [
+        "predictions/services/magicscore_v092/benchmark.py"
+      ],
+      "performance_semantics": "ACCURACY_CALIBRATION",
+      "predictive_performance_applicable": true,
+      "reference_files": [
+        "predictions/management/commands/benchmark_magicscore_v092.py",
+        "predictions/services/full_model_audit_integrity.py",
+        "predictions/services/full_model_audit_roles.py",
+        "predictions/services/magicscore_v092/benchmark.py"
+      ],
+      "registered": false,
+      "role_target": "V092",
+      "scientific_status": "NEEDS_CLASSIFICATION",
+      "source_files": [],
+      "typed_adapter_family": "BENCHMARK_PREDICTOR",
+      "unit_role": "PREDICTOR_BENCHMARK",
+      "v1_2_resolution_class": "MODEL_REFERENCE"
+    }
+  ],
+  "role_classification_backlog": [],
+  "role_contract": {
+    "cross_market_pooling": false,
+    "default_predictor_role": false,
+    "predictive_performance_required_for_data_audit": false,
+    "predictive_performance_required_for_evidence_dataset": false,
+    "raw_accuracy_for_risk_signals": false,
+    "unknown_future_behavior": "NEEDS_ROLE_CLASSIFICATION"
+  },
+  "role_contract_sha256": "55ee9a08b9d106a313d99e47c16c771e1345144d45610ef6e7c2209a523b9cd1",
+  "schema_version": "magicscore_full_model_audit_v1_4_roles",
+  "scientific_guard": {
+    "evidence_registry_changed": false,
+    "outcome_payload_read": false,
+    "performance_recalculated": false,
+    "product_policy_changed": false,
+    "scientific_status_changed": false,
+    "settlement_payload_read": false,
+    "thresholds_fitted": false
+  },
+  "source_contract": {
+    "live_v1_3_integrity_sha256": "b2bd3b0ad7cebc246f5069e0d4bfbc482007e5a848728010832a9971f30a4595",
+    "official_v1_3_path": "artifacts/audits/full_model_audit_v1_3/pass_a_integrity/analysis_units.json",
+    "official_v1_3_sha256": "aa3506eea038e6bc0816493aa530eeff4f8442ab0d01ccd289d005f34cce63af"
+  },
+  "summary": {
+    "duplicate_aliases": 5,
+    "hardened_analysis_units": 52,
+    "non_predictive_units": 4,
+    "predictive_performance_units": 48,
+    "role_classification_backlog": 0,
+    "role_counts_all": {
+      "ALIAS_ONLY": 5,
+      "DATA_AUDIT": 2,
+      "EVIDENCE_DATASET": 2,
+      "META_MODEL": 2,
+      "MODEL_SUITE_REPORT": 1,
+      "MULTI_TARGET_PREDICTOR": 1,
+      "PORTFOLIO_POLICY": 2,
+      "PREDICTOR_BASELINE": 1,
+      "PREDICTOR_BENCHMARK": 1,
+      "RISK_SIGNAL": 4,
+      "RISK_TRANSFORMER": 2,
+      "ROUTER": 5,
+      "SELECTION_POLICY": 6,
+      "STANDARD_PREDICTOR": 23
+    },
+    "role_counts_hardened": {
+      "DATA_AUDIT": 2,
+      "EVIDENCE_DATASET": 2,
+      "META_MODEL": 2,
+      "MODEL_SUITE_REPORT": 1,
+      "MULTI_TARGET_PREDICTOR": 1,
+      "PORTFOLIO_POLICY": 2,
+      "PREDICTOR_BASELINE": 1,
+      "PREDICTOR_BENCHMARK": 1,
+      "RISK_SIGNAL": 4,
+      "RISK_TRANSFORMER": 2,
+      "ROUTER": 5,
+      "SELECTION_POLICY": 6,
+      "STANDARD_PREDICTOR": 23
+    },
+    "typed_adapter_family_counts": {
+      "BASELINE_PREDICTOR": 1,
+      "BENCHMARK_PREDICTOR": 1,
+      "EVIDENCE_DATASET": 2,
+      "META_MODEL_REPORT": 2,
+      "MODEL_PREDICTOR": 23,
+      "MODEL_SUITE_REPORT": 1,
+      "MULTI_TARGET_PROBABILITY": 1,
+      "NON_PERFORMANCE": 2,
+      "PORTFOLIO_SELECTION": 2,
+      "RISK_STRATIFICATION": 4,
+      "RISK_TRANSFORMER": 2,
+      "ROUTING_ADVANTAGE": 5,
+      "SELECTION_POLICY": 6
+    },
+    "v1_3_analysis_units": 57
+  }
+}

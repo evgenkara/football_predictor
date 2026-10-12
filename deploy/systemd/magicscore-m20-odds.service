@@ -1,0 +1,15 @@
+[Unit]
+Description=Magicscore M20 multi-horizon odds collector
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=/data/projects/football_predictor/.env
+ExecStart=/data/projects/football_predictor/scripts/api_football_odds_m20.sh
+
+Nice=5
+UMask=0077
+NoNewPrivileges=true

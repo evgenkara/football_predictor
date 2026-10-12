@@ -1,0 +1,599 @@
+"""Run M3 Direct HGB in Magicscore Model Arena."""
+
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+
+import joblib
+
+from django.core.management.base import (
+    BaseCommand,
+    CommandError,
+)
+
+from predictions.services.magicscore_v091.constants import (
+    HGB_COMMON_PARAMETERS,
+)
+from predictions.services.model_arena.config import (
+    ARENA_VERSION,
+    DEVELOPMENT_END,
+)
+from predictions.services.model_arena.dataset import (
+    build_targets,
+)
+from predictions.services.model_arena.metrics import (
+    summarize_predictions,
+    validate_probability_vector,
+)
+from predictions.services.model_arena.models.direct_hgb import (
+    FEATURE_NAMES,
+    FEATURE_PACK,
+    MODEL_KEY,
+    MODEL_NAME,
+    build_train_and_development_rows,
+    fit_model,
+    predict_probabilities,
+)
+
+
+def _sha256(path):
+    digest = hashlib.sha256()
+
+    with path.open("rb") as stream:
+        for chunk in iter(
+            lambda: stream.read(
+                1024 * 1024
+            ),
+            b"",
+        ):
+            digest.update(chunk)
+
+    return digest.hexdigest()
+
+
+def _atomic_json(
+    path,
+    payload,
+):
+    temporary = path.with_name(
+        f".{path.name}.tmp"
+    )
+
+    temporary.write_text(
+        json.dumps(
+            payload,
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n"
+    )
+
+    os.replace(
+        temporary,
+        path,
+    )
+
+
+class Command(BaseCommand):
+    help = (
+        "Run M3 Direct HGB "
+        "in Magicscore Model Arena."
+    )
+
+    def add_arguments(
+        self,
+        parser,
+    ):
+        parser.add_argument(
+            "--arena-version",
+            default=ARENA_VERSION,
+        )
+
+        parser.add_argument(
+            "--output-root",
+            default="artifacts/model_arena",
+        )
+
+    def handle(
+        self,
+        *args,
+        **options,
+    ):
+        version = options[
+            "arena_version"
+        ]
+
+        if version != ARENA_VERSION:
+            raise CommandError(
+                f"Unsupported Arena version: {version}"
+            )
+
+        root = (
+            Path(
+                options["output_root"]
+            )
+            .expanduser()
+            .resolve()
+            / version
+        )
+
+        dataset_manifest_path = (
+            root
+            / "dataset_manifest.json"
+        )
+
+        if not dataset_manifest_path.exists():
+            raise CommandError(
+                "Arena dataset manifest missing"
+            )
+
+        dataset_manifest = json.loads(
+            dataset_manifest_path.read_text()
+        )
+
+        model_dir = (
+            root
+            / "models"
+            / MODEL_KEY
+        )
+
+        model_path = (
+            model_dir
+            / "model.joblib"
+        )
+
+        manifest_path = (
+            model_dir
+            / "manifest.json"
+        )
+
+        report_path = (
+            root
+            / "development_m3_direct_hgb.json"
+        )
+
+        text_path = (
+            root
+            / "development_m3_direct_hgb.txt"
+        )
+
+        predictions_path = (
+            root
+            / (
+                "development_m3_direct_hgb_"
+                "predictions.jsonl.gz"
+            )
+        )
+
+        for path in (
+            report_path,
+            text_path,
+            predictions_path,
+        ):
+            if path.exists():
+                raise CommandError(
+                    "Refusing to overwrite result: "
+                    + str(path)
+                )
+
+        self.stdout.write(
+            "Loading Arena universe..."
+        )
+
+        targets = [
+            target
+            for target in build_targets()
+            if target.kickoff
+            < DEVELOPMENT_END
+        ]
+
+        self.stdout.write(
+            "Building leakage-safe M3 "
+            "FP2 features..."
+        )
+
+        rows = (
+            build_train_and_development_rows(
+                targets
+            )
+        )
+
+        train_x = rows[
+            "train_x"
+        ]
+
+        train_y = rows[
+            "train_y"
+        ]
+
+        train_match_ids = rows[
+            "train_match_ids"
+        ]
+
+        development_targets = rows[
+            "development_targets"
+        ]
+
+        development_x = rows[
+            "development_x"
+        ]
+
+        expected_train = (
+            dataset_manifest[
+                "periods"
+            ]["train"][
+                "target_count"
+            ]
+        )
+
+        expected_development = (
+            dataset_manifest[
+                "periods"
+            ]["development"][
+                "target_count"
+            ]
+        )
+
+        if len(train_y) != expected_train:
+            raise CommandError(
+                "M3 training universe mismatch: "
+                f"{len(train_y)} "
+                f"!= {expected_train}"
+            )
+
+        if (
+            len(development_targets)
+            != expected_development
+        ):
+            raise CommandError(
+                "M3 development universe mismatch: "
+                f"{len(development_targets)} "
+                f"!= {expected_development}"
+            )
+
+        target_digest = hashlib.sha256(
+            "".join(
+                f"{match_id}\n"
+                for match_id
+                in train_match_ids
+            ).encode("ascii")
+        ).hexdigest()
+
+        expected_digest = (
+            dataset_manifest[
+                "periods"
+            ]["train"][
+                "target_id_sha256"
+            ]
+        )
+
+        if target_digest != expected_digest:
+            raise CommandError(
+                "M3 training target digest mismatch"
+            )
+
+        if model_path.exists():
+            if not manifest_path.exists():
+                raise CommandError(
+                    "M3 model exists without manifest"
+                )
+
+            manifest = json.loads(
+                manifest_path.read_text()
+            )
+
+            if (
+                _sha256(model_path)
+                != manifest.get(
+                    "model_sha256"
+                )
+            ):
+                raise CommandError(
+                    "M3 artifact hash mismatch"
+                )
+
+            self.stdout.write(
+                "Loading frozen M3 artifact..."
+            )
+
+            model = joblib.load(
+                model_path
+            )
+
+        else:
+            if manifest_path.exists():
+                raise CommandError(
+                    "Partial M3 artifact exists"
+                )
+
+            self.stdout.write(
+                "Fitting M3 Direct HGB..."
+            )
+
+            model = fit_model(
+                train_x,
+                train_y,
+            )
+
+            model_dir.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
+
+            temporary = (
+                model_dir
+                / ".model.joblib.tmp"
+            )
+
+            joblib.dump(
+                model,
+                temporary,
+            )
+
+            os.replace(
+                temporary,
+                model_path,
+            )
+
+            manifest = {
+                "model_key": MODEL_KEY,
+                "model_name": MODEL_NAME,
+                "feature_pack": (
+                    FEATURE_PACK
+                ),
+                "training_target_count": (
+                    len(train_y)
+                ),
+                "training_target_id_sha256": (
+                    target_digest
+                ),
+                "features": list(
+                    FEATURE_NAMES
+                ),
+                "classifier": (
+                    "HistGradientBoostingClassifier"
+                ),
+                "loss": "log_loss",
+                "parameters": {
+                    key: value
+                    for key, value
+                    in HGB_COMMON_PARAMETERS.items()
+                },
+                "same_kickoff_safe": True,
+                "uses_bookmaker_data": False,
+                "model_sha256": (
+                    _sha256(
+                        model_path
+                    )
+                ),
+            }
+
+            _atomic_json(
+                manifest_path,
+                manifest,
+            )
+
+        self.stdout.write(
+            "Predicting development..."
+        )
+
+        probability_matrix = (
+            predict_probabilities(
+                model,
+                development_x,
+            )
+        )
+
+        metric_rows = []
+
+        with gzip.open(
+            predictions_path,
+            "wt",
+            encoding="utf-8",
+        ) as stream:
+            for (
+                target,
+                probabilities,
+            ) in zip(
+                development_targets,
+                probability_matrix,
+            ):
+                probabilities = (
+                    validate_probability_vector(
+                        probabilities
+                    )
+                )
+
+                metric_rows.append(
+                    {
+                        "outcome": (
+                            target.outcome
+                        ),
+                        "probabilities": (
+                            probabilities
+                        ),
+                    }
+                )
+
+                stream.write(
+                    json.dumps(
+                        {
+                            "match_id": (
+                                target.match_id
+                            ),
+                            "kickoff": (
+                                target.kickoff.isoformat()
+                            ),
+                            "tournament_id": (
+                                target.tournament_id
+                            ),
+                            "actual_outcome": (
+                                target.outcome
+                            ),
+                            "p_home": (
+                                probabilities[0]
+                            ),
+                            "p_draw": (
+                                probabilities[1]
+                            ),
+                            "p_away": (
+                                probabilities[2]
+                            ),
+                        },
+                        sort_keys=True,
+                    )
+                    + "\n"
+                )
+
+        metrics = summarize_predictions(
+            metric_rows
+        )
+
+        coverage = (
+            metrics["n"]
+            / expected_development
+        )
+
+        report = {
+            "arena_version": version,
+            "stage": "development",
+            "model_key": MODEL_KEY,
+            "model_name": MODEL_NAME,
+            "feature_pack": FEATURE_PACK,
+            "training_target_count": (
+                len(train_y)
+            ),
+            "evaluation_target_count": (
+                expected_development
+            ),
+            "valid_prediction_count": (
+                metrics["n"]
+            ),
+            "coverage": coverage,
+            "metrics": metrics,
+            "artifact": {
+                "model": str(
+                    model_path
+                ),
+                "manifest": str(
+                    manifest_path
+                ),
+                "predictions": str(
+                    predictions_path
+                ),
+            },
+        }
+
+        _atomic_json(
+            report_path,
+            report,
+        )
+
+        draw = metrics[
+            "draw"
+        ]
+
+        ha = metrics[
+            "home_away"
+        ]
+
+        lines = [
+            "MAGICSCORE MODEL ARENA",
+            "",
+            "Stage: development",
+            f"Model: {MODEL_NAME}",
+            f"Feature pack: {FEATURE_PACK}",
+            "",
+            (
+                "Training targets: "
+                f"{len(train_y)}"
+            ),
+            (
+                "Evaluation targets: "
+                f"{expected_development}"
+            ),
+            (
+                "Coverage: "
+                f"{coverage * 100:.2f}%"
+            ),
+            "",
+            (
+                "Accuracy: "
+                f"{metrics['accuracy'] * 100:.2f}%"
+            ),
+            (
+                "Logloss: "
+                f"{metrics['multiclass_logloss']:.6f}"
+            ),
+            (
+                "Brier: "
+                f"{metrics['multiclass_brier']:.6f}"
+            ),
+            (
+                "Mean confidence: "
+                f"{metrics['mean_confidence'] * 100:.2f}%"
+            ),
+            (
+                "Calibration gap: "
+                f"{metrics['calibration_gap'] * 100:+.2f} pp"
+            ),
+            "",
+            (
+                "Predicted H/D/A: "
+                f"{metrics['predicted_counts']}"
+            ),
+            "",
+            (
+                "Actual draw rate: "
+                f"{draw['prevalence'] * 100:.2f}%"
+            ),
+            (
+                "Draw AUC: "
+                f"{draw['roc_auc']:.6f}"
+            ),
+            (
+                "Draw AP: "
+                f"{draw['average_precision']:.6f}"
+            ),
+            (
+                "P(D)|draw: "
+                f"{draw['mean_p_draw_actual_draw']:.6f}"
+            ),
+            (
+                "P(D)|non-draw: "
+                f"{draw['mean_p_draw_non_draw']:.6f}"
+            ),
+            "",
+            (
+                "H/A N: "
+                f"{ha['n']}"
+            ),
+            (
+                "H/A accuracy: "
+                f"{ha['accuracy'] * 100:.2f}%"
+            ),
+            (
+                "H/A AUC: "
+                f"{ha['roc_auc']:.6f}"
+            ),
+            (
+                "H/A logloss: "
+                f"{ha['logloss']:.6f}"
+            ),
+            (
+                "H/A Brier: "
+                f"{ha['brier']:.6f}"
+            ),
+        ]
+
+        text_path.write_text(
+            "\n".join(lines)
+            + "\n"
+        )
+
+        self.stdout.write("")
+        self.stdout.write(
+            "\n".join(lines)
+        )

@@ -1,0 +1,124 @@
+MAGICSCORE M17 META CONTROLLER — PHASE 1
+
+DATASET
+Rows: 89109; matches: 20005
+Included markets: 1X2, OU25
+Excluded BTTS: Frozen HIST1/HIST2 source has no clean bookmaker BTTS closing rows.
+Excluded DOUBLE_CHANCE: Frozen HIST1/HIST2 source has no clean bookmaker Double Chance closing rows.
+
+SPLITS
+TRAIN: rows=51404 matches=11562 kickoff_groups=5042
+VALIDATION: rows=25115 matches=5655 kickoff_groups=2560
+ARCHIVE_HOLDOUT: rows=12590 matches=2788 kickoff_groups=1266
+
+LEAKAGE CHECKS
+{"archive_holdout_fit_rows":0,"base_prediction_policy":"annual expanding-window; fit_end_exclusive <= target year start","candidate_identities_unique":true,"future_odds_used":false,"holdout_tuning":false,"match_split_isolation":true,"meta_fit_splits":["TRAIN"],"post_kickoff_source_rows":0,"prospective_ledgers_used":false,"rolling_performance_features_used":false,"same_kickoff_split_isolation":true,"source_capture_policy":"HIST1 clean BOOKMAKER CLOSING; exact capture timestamp unavailable and never fabricated","target_or_result_features_used":false}
+
+FEATURE INVENTORY
+Numeric: source_model_probability, market_probability, probability_minus_market, abs_probability_minus_market, bookmaker_odds, implied_probability, estimated_ev, bookmaker_count, source_rank, market_rank, rank_gap, top_outcome_agreement
+Categorical: market_family, outcome, league_identity, source_model_identity, source_timing_class
+Lead time: Exact per-row capture unavailable; no numeric lead-time value fabricated.
+
+PROBABILITY QUALITY — VALIDATION
+MODEL             N     HIT  MEAN_P      CAL       LL    BRIER      AUC      ACC
+MARKET           25115  0.3874  0.3874   0.0000  0.61693  0.21425   0.6823   0.6546
+SOURCE_MODEL     25115  0.3874  0.3874   0.0000  0.63311  0.22143   0.6515   0.6325
+M17B_LOGIT       25115  0.3874  0.3878  -0.0003  0.61703  0.21429   0.6820   0.6540
+M17C_HGB         25115  0.3874  0.3889  -0.0015  0.61774  0.21465   0.6805   0.6551
+
+PROBABILITY QUALITY — ARCHIVE HOLDOUT
+MODEL             N     HIT  MEAN_P      CAL       LL    BRIER      AUC      ACC
+MARKET           12590  0.3893  0.3893   0.0000  0.61925  0.21548   0.6784   0.6483
+SOURCE_MODEL     12590  0.3893  0.3893   0.0000  0.63350  0.22170   0.6500   0.6312
+M17B_LOGIT       12590  0.3893  0.3902  -0.0009  0.61905  0.21546   0.6790   0.6497
+M17C_HGB         12590  0.3893  0.3926  -0.0033  0.61948  0.21563   0.6780   0.6471
+
+DAILY CROSS-MARKET TOP-K
+Hard odds gate: 1.40 <= odds < 2.50; max one candidate per match
+VALIDATION
+MARKET TOP1: N=308 ACC=0.6234 P=0.6279 CAL=-0.0045 ODDS=1.529 PROFIT=-17.83 ROI=-0.0579 FULL_DAYS=308 WEAKEST=0.6279
+MARKET TOP3: N=828 ACC=0.6051 P=0.6086 CAL=-0.0035 ODDS=1.582 PROFIT=-54.60 ROI=-0.0659 FULL_DAYS=248 WEAKEST=0.5789
+MARKET TOP5: N=1264 ACC=0.5965 P=0.5986 CAL=-0.0021 ODDS=1.610 PROFIT=-75.01 ROI=-0.0593 FULL_DAYS=207 WEAKEST=0.5542
+MARKET TOP10: N=2091 ACC=0.5873 P=0.5875 CAL=-0.0002 ODDS=1.640 PROFIT=-115.43 ROI=-0.0552 FULL_DAYS=147 WEAKEST=0.5221
+MARKET TOP20: N=3140 ACC=0.5787 P=0.5776 CAL=0.0010 ODDS=1.666 PROFIT=-162.24 ROI=-0.0517 FULL_DAYS=84 WEAKEST=0.4955
+SOURCE_MODEL TOP1: N=308 ACC=0.5519 P=0.6018 CAL=-0.0499 ODDS=1.689 PROFIT=-27.90 ROI=-0.0906 FULL_DAYS=308 WEAKEST=0.6018
+SOURCE_MODEL TOP3: N=828 ACC=0.5036 P=0.5782 CAL=-0.0745 ODDS=1.734 PROFIT=-127.80 ROI=-0.1543 FULL_DAYS=248 WEAKEST=0.5419
+SOURCE_MODEL TOP5: N=1264 ACC=0.5111 P=0.5674 CAL=-0.0564 ODDS=1.748 PROFIT=-165.56 ROI=-0.1310 FULL_DAYS=207 WEAKEST=0.5165
+SOURCE_MODEL TOP10: N=2091 ACC=0.5194 P=0.5571 CAL=-0.0378 ODDS=1.764 PROFIT=-218.79 ROI=-0.1046 FULL_DAYS=147 WEAKEST=0.4818
+SOURCE_MODEL TOP20: N=3140 ACC=0.5309 P=0.5491 CAL=-0.0182 ODDS=1.779 PROFIT=-234.32 ROI=-0.0746 FULL_DAYS=84 WEAKEST=0.4508
+M17B_LOGIT TOP1: N=308 ACC=0.6331 P=0.6511 CAL=-0.0180 ODDS=1.531 PROFIT=-12.97 ROI=-0.0421 FULL_DAYS=308 WEAKEST=0.6511
+M17B_LOGIT TOP3: N=828 ACC=0.6002 P=0.6302 CAL=-0.0299 ODDS=1.583 PROFIT=-59.75 ROI=-0.0722 FULL_DAYS=248 WEAKEST=0.5985
+M17B_LOGIT TOP5: N=1264 ACC=0.5957 P=0.6194 CAL=-0.0237 ODDS=1.612 PROFIT=-77.33 ROI=-0.0612 FULL_DAYS=207 WEAKEST=0.5720
+M17B_LOGIT TOP10: N=2091 ACC=0.5849 P=0.6071 CAL=-0.0222 ODDS=1.641 PROFIT=-122.15 ROI=-0.0584 FULL_DAYS=147 WEAKEST=0.5381
+M17B_LOGIT TOP20: N=3140 ACC=0.5812 P=0.5964 CAL=-0.0151 ODDS=1.667 PROFIT=-146.51 ROI=-0.0467 FULL_DAYS=84 WEAKEST=0.5097
+M17C_HGB TOP1: N=308 ACC=0.6104 P=0.6398 CAL=-0.0294 ODDS=1.542 PROFIT=-21.46 ROI=-0.0697 FULL_DAYS=308 WEAKEST=0.6398
+M17C_HGB TOP3: N=828 ACC=0.5845 P=0.6164 CAL=-0.0319 ODDS=1.594 PROFIT=-73.93 ROI=-0.0893 FULL_DAYS=248 WEAKEST=0.5839
+M17C_HGB TOP5: N=1264 ACC=0.5941 P=0.6053 CAL=-0.0112 ODDS=1.622 PROFIT=-71.23 ROI=-0.0564 FULL_DAYS=207 WEAKEST=0.5592
+M17C_HGB TOP10: N=2091 ACC=0.5768 P=0.5933 CAL=-0.0166 ODDS=1.649 PROFIT=-140.14 ROI=-0.0670 FULL_DAYS=147 WEAKEST=0.5275
+M17C_HGB TOP20: N=3140 ACC=0.5758 P=0.5840 CAL=-0.0082 ODDS=1.671 PROFIT=-165.23 ROI=-0.0526 FULL_DAYS=84 WEAKEST=0.5011
+ARCHIVE_HOLDOUT
+MARKET TOP1: N=146 ACC=0.5548 P=0.6305 CAL=-0.0757 ODDS=1.499 PROFIT=-25.57 ROI=-0.1751 FULL_DAYS=146 WEAKEST=0.6305
+MARKET TOP3: N=411 ACC=0.5742 P=0.6094 CAL=-0.0352 ODDS=1.559 PROFIT=-45.67 ROI=-0.1111 FULL_DAYS=126 WEAKEST=0.5799
+MARKET TOP5: N=628 ACC=0.5892 P=0.6005 CAL=-0.0113 ODDS=1.584 PROFIT=-49.76 ROI=-0.0792 FULL_DAYS=102 WEAKEST=0.5564
+MARKET TOP10: N=1064 ACC=0.5564 P=0.5873 CAL=-0.0309 ODDS=1.620 PROFIT=-121.02 ROI=-0.1137 FULL_DAYS=77 WEAKEST=0.5202
+MARKET TOP20: N=1629 ACC=0.5556 P=0.5756 CAL=-0.0200 ODDS=1.653 PROFIT=-157.13 ROI=-0.0965 FULL_DAYS=44 WEAKEST=0.4884
+SOURCE_MODEL TOP1: N=146 ACC=0.5548 P=0.6106 CAL=-0.0558 ODDS=1.658 PROFIT=-12.92 ROI=-0.0885 FULL_DAYS=146 WEAKEST=0.6106
+SOURCE_MODEL TOP3: N=411 ACC=0.5061 P=0.5797 CAL=-0.0736 ODDS=1.709 PROFIT=-61.34 ROI=-0.1492 FULL_DAYS=126 WEAKEST=0.5458
+SOURCE_MODEL TOP5: N=628 ACC=0.5159 P=0.5705 CAL=-0.0545 ODDS=1.719 PROFIT=-80.12 ROI=-0.1276 FULL_DAYS=102 WEAKEST=0.5240
+SOURCE_MODEL TOP10: N=1064 ACC=0.5150 P=0.5573 CAL=-0.0423 ODDS=1.746 PROFIT=-128.29 ROI=-0.1206 FULL_DAYS=77 WEAKEST=0.4865
+SOURCE_MODEL TOP20: N=1629 ACC=0.5150 P=0.5473 CAL=-0.0323 ODDS=1.765 PROFIT=-179.69 ROI=-0.1103 FULL_DAYS=44 WEAKEST=0.4530
+M17B_LOGIT TOP1: N=146 ACC=0.5205 P=0.6554 CAL=-0.1349 ODDS=1.499 PROFIT=-33.30 ROI=-0.2281 FULL_DAYS=146 WEAKEST=0.6554
+M17B_LOGIT TOP3: N=411 ACC=0.5791 P=0.6323 CAL=-0.0532 ODDS=1.559 PROFIT=-43.23 ROI=-0.1052 FULL_DAYS=126 WEAKEST=0.6004
+M17B_LOGIT TOP5: N=628 ACC=0.5732 P=0.6220 CAL=-0.0487 ODDS=1.585 PROFIT=-64.16 ROI=-0.1022 FULL_DAYS=102 WEAKEST=0.5732
+M17B_LOGIT TOP10: N=1064 ACC=0.5555 P=0.6075 CAL=-0.0521 ODDS=1.620 PROFIT=-122.55 ROI=-0.1152 FULL_DAYS=77 WEAKEST=0.5356
+M17B_LOGIT TOP20: N=1629 ACC=0.5494 P=0.5946 CAL=-0.0452 ODDS=1.653 PROFIT=-174.43 ROI=-0.1071 FULL_DAYS=44 WEAKEST=0.5015
+M17C_HGB TOP1: N=146 ACC=0.5753 P=0.6392 CAL=-0.0639 ODDS=1.514 PROFIT=-20.45 ROI=-0.1401 FULL_DAYS=146 WEAKEST=0.6392
+M17C_HGB TOP3: N=411 ACC=0.5815 P=0.6155 CAL=-0.0340 ODDS=1.572 PROFIT=-39.35 ROI=-0.0957 FULL_DAYS=126 WEAKEST=0.5856
+M17C_HGB TOP5: N=628 ACC=0.5732 P=0.6064 CAL=-0.0332 ODDS=1.594 PROFIT=-62.64 ROI=-0.0997 FULL_DAYS=102 WEAKEST=0.5629
+M17C_HGB TOP10: N=1064 ACC=0.5583 P=0.5933 CAL=-0.0350 ODDS=1.629 PROFIT=-112.28 ROI=-0.1055 FULL_DAYS=77 WEAKEST=0.5284
+M17C_HGB TOP20: N=1629 ACC=0.5500 P=0.5830 CAL=-0.0330 ODDS=1.658 PROFIT=-168.23 ROI=-0.1033 FULL_DAYS=44 WEAKEST=0.4969
+
+MARKET COMPOSITION
+VALIDATION MARKET TOP3: {"1X2":383,"OU25":445}
+VALIDATION MARKET TOP5: {"1X2":574,"OU25":690}
+VALIDATION MARKET TOP10: {"1X2":878,"OU25":1213}
+VALIDATION SOURCE_MODEL TOP3: {"1X2":399,"OU25":429}
+VALIDATION SOURCE_MODEL TOP5: {"1X2":566,"OU25":698}
+VALIDATION SOURCE_MODEL TOP10: {"1X2":831,"OU25":1260}
+VALIDATION M17B_LOGIT TOP3: {"1X2":428,"OU25":400}
+VALIDATION M17B_LOGIT TOP5: {"1X2":636,"OU25":628}
+VALIDATION M17B_LOGIT TOP10: {"1X2":967,"OU25":1124}
+VALIDATION M17C_HGB TOP3: {"1X2":402,"OU25":426}
+VALIDATION M17C_HGB TOP5: {"1X2":599,"OU25":665}
+VALIDATION M17C_HGB TOP10: {"1X2":929,"OU25":1162}
+ARCHIVE_HOLDOUT MARKET TOP3: {"1X2":196,"OU25":215}
+ARCHIVE_HOLDOUT MARKET TOP5: {"1X2":272,"OU25":356}
+ARCHIVE_HOLDOUT MARKET TOP10: {"1X2":447,"OU25":617}
+ARCHIVE_HOLDOUT SOURCE_MODEL TOP3: {"1X2":199,"OU25":212}
+ARCHIVE_HOLDOUT SOURCE_MODEL TOP5: {"1X2":271,"OU25":357}
+ARCHIVE_HOLDOUT SOURCE_MODEL TOP10: {"1X2":404,"OU25":660}
+ARCHIVE_HOLDOUT M17B_LOGIT TOP3: {"1X2":224,"OU25":187}
+ARCHIVE_HOLDOUT M17B_LOGIT TOP5: {"1X2":317,"OU25":311}
+ARCHIVE_HOLDOUT M17B_LOGIT TOP10: {"1X2":491,"OU25":573}
+ARCHIVE_HOLDOUT M17C_HGB TOP3: {"1X2":213,"OU25":198}
+ARCHIVE_HOLDOUT M17C_HGB TOP5: {"1X2":300,"OU25":328}
+ARCHIVE_HOLDOUT M17C_HGB TOP10: {"1X2":470,"OU25":594}
+
+META REPLACEMENTS VS SOURCE
+Definitions: {"mean_probability_uplift":"mean meta score on meta Top-K minus mean SOURCE score on SOURCE Top-K","picks_changed":"meta selected candidate IDs absent from SOURCE Top-K","weakest_probability_uplift":"mean daily weakest meta score minus mean daily weakest SOURCE score","wins_gained":"correct candidates entering the meta Top-K","wins_lost":"correct SOURCE candidates displaced from the Top-K"}
+VALIDATION M17B_LOGIT TOP3: {"changed_meta_accuracy":0.6493775933609959,"changed_source_accuracy":0.483402489626556,"displaced_market_families":{"1X2":211,"OU25":271},"entered_market_families":{"1X2":240,"OU25":242},"mean_probability_uplift":0.05199905361547874,"net_correct_picks":80,"picks_changed":482,"weakest_probability_uplift":0.05658490012674844,"wins_gained":313,"wins_lost":233}
+VALIDATION M17B_LOGIT TOP5: {"changed_meta_accuracy":0.6380655226209049,"changed_source_accuracy":0.4711388455538221,"displaced_market_families":{"1X2":232,"OU25":409},"entered_market_families":{"1X2":302,"OU25":339},"mean_probability_uplift":0.05200388786518029,"net_correct_picks":107,"picks_changed":641,"weakest_probability_uplift":0.05546948294240106,"wins_gained":409,"wins_lost":302}
+VALIDATION M17B_LOGIT TOP10: {"changed_meta_accuracy":0.6354733405875952,"changed_source_accuracy":0.48639825897714906,"displaced_market_families":{"1X2":269,"OU25":650},"entered_market_families":{"1X2":405,"OU25":514},"mean_probability_uplift":0.049989291176442796,"net_correct_picks":137,"picks_changed":919,"weakest_probability_uplift":0.05624045484811213,"wins_gained":584,"wins_lost":447}
+VALIDATION M17C_HGB TOP3: {"changed_meta_accuracy":0.6206185567010309,"changed_source_accuracy":0.4824742268041237,"displaced_market_families":{"1X2":212,"OU25":273},"entered_market_families":{"1X2":215,"OU25":270},"mean_probability_uplift":0.038226707770545376,"net_correct_picks":67,"picks_changed":485,"weakest_probability_uplift":0.042004260553154094,"wins_gained":301,"wins_lost":234}
+VALIDATION M17C_HGB TOP5: {"changed_meta_accuracy":0.6314152410575428,"changed_source_accuracy":0.4681181959564541,"displaced_market_families":{"1X2":242,"OU25":401},"entered_market_families":{"1X2":275,"OU25":368},"mean_probability_uplift":0.03786524529849156,"net_correct_picks":105,"picks_changed":643,"weakest_probability_uplift":0.0427108196647602,"wins_gained":406,"wins_lost":301}
+VALIDATION M17C_HGB TOP10: {"changed_meta_accuracy":0.6112886048988285,"changed_source_accuracy":0.483493077742279,"displaced_market_families":{"1X2":282,"OU25":657},"entered_market_families":{"1X2":380,"OU25":559},"mean_probability_uplift":0.03616821685435778,"net_correct_picks":120,"picks_changed":939,"weakest_probability_uplift":0.04572376713701887,"wins_gained":574,"wins_lost":454}
+ARCHIVE_HOLDOUT M17B_LOGIT TOP3: {"changed_meta_accuracy":0.6239316239316239,"changed_source_accuracy":0.49572649572649574,"displaced_market_families":{"1X2":92,"OU25":142},"entered_market_families":{"1X2":117,"OU25":117},"mean_probability_uplift":0.052623066395881435,"net_correct_picks":30,"picks_changed":234,"weakest_probability_uplift":0.05460475487652883,"wins_gained":146,"wins_lost":116}
+ARCHIVE_HOLDOUT M17B_LOGIT TOP5: {"changed_meta_accuracy":0.6234939759036144,"changed_source_accuracy":0.5150602409638554,"displaced_market_families":{"1X2":111,"OU25":221},"entered_market_families":{"1X2":157,"OU25":175},"mean_probability_uplift":0.05148813626063253,"net_correct_picks":36,"picks_changed":332,"weakest_probability_uplift":0.04925751199126671,"wins_gained":207,"wins_lost":171}
+ARCHIVE_HOLDOUT M17B_LOGIT TOP10: {"changed_meta_accuracy":0.5852156057494866,"changed_source_accuracy":0.49691991786447637,"displaced_market_families":{"1X2":128,"OU25":359},"entered_market_families":{"1X2":215,"OU25":272},"mean_probability_uplift":0.05022146191688903,"net_correct_picks":43,"picks_changed":487,"weakest_probability_uplift":0.04910085853163687,"wins_gained":285,"wins_lost":242}
+ARCHIVE_HOLDOUT M17C_HGB TOP3: {"changed_meta_accuracy":0.6337448559670782,"changed_source_accuracy":0.5061728395061729,"displaced_market_families":{"1X2":100,"OU25":143},"entered_market_families":{"1X2":114,"OU25":129},"mean_probability_uplift":0.03589598696157681,"net_correct_picks":31,"picks_changed":243,"weakest_probability_uplift":0.03979957370931608,"wins_gained":154,"wins_lost":123}
+ARCHIVE_HOLDOUT M17C_HGB TOP5: {"changed_meta_accuracy":0.6204819277108434,"changed_source_accuracy":0.5120481927710844,"displaced_market_families":{"1X2":118,"OU25":214},"entered_market_families":{"1X2":147,"OU25":185},"mean_probability_uplift":0.03597955149387455,"net_correct_picks":36,"picks_changed":332,"weakest_probability_uplift":0.03893908894875153,"wins_gained":206,"wins_lost":170}
+ARCHIVE_HOLDOUT M17C_HGB TOP10: {"changed_meta_accuracy":0.6028513238289206,"changed_source_accuracy":0.5091649694501018,"displaced_market_families":{"1X2":142,"OU25":349},"entered_market_families":{"1X2":208,"OU25":283},"mean_probability_uplift":0.03593418572596163,"net_correct_picks":46,"picks_changed":491,"weakest_probability_uplift":0.04188470859643517,"wins_gained":296,"wins_lost":250}
+
+RECOMMENDATION
+RESEARCH PROMISING — DO NOT FREEZE YET
+No prospective freeze or ledger was created.

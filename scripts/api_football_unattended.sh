@@ -9,6 +9,17 @@ source "$PROJECT/scripts/api_football_quota_policy.sh" || exit 1
 LOG_DIR="$PROJECT/logs"
 LOG="$LOG_DIR/api_football_unattended.log"
 
+# Release-safe default: extending discovery beyond the previously validated
+# +8-day horizon requires an explicit operator opt-in. Stage 2D backfills use
+# the management command directly in supervised, date-bounded tranches.
+RECENT_DAYS_FORWARD="${API_FOOTBALL_RECENT_DAYS_FORWARD:-8}"
+
+if ! [[ "$RECENT_DAYS_FORWARD" =~ ^[0-9]+$ ]] \
+    || (( RECENT_DAYS_FORWARD < 2 || RECENT_DAYS_FORWARD > 45 )); then
+    echo "ERROR: API_FOOTBALL_RECENT_DAYS_FORWARD must be an integer from 2 to 45." >&2
+    exit 2
+fi
+
 mkdir -p "$LOG_DIR"
 
 exec >> "$LOG" 2>&1
@@ -94,13 +105,16 @@ run_retry() {
 # ================================================================
 
 export API_FOOTBALL_QUOTA_CONSUMER=recent
+# The unattended default remains +8. A wider horizon is enabled only through
+# the explicit environment setting after its operational gate is approved.
+# Detailed payloads are still fetched only for finished fixtures.
 run_retry \
     "RECENT SYNC" \
     "$PYTHON" \
     manage.py \
     sync_api_football_recent \
     --days-back 2 \
-    --days-forward 2 \
+    --days-forward "$RECENT_DAYS_FORWARD" \
     --max-requests 400 \
     --request-interval 0.25 \
 || {
@@ -178,22 +192,20 @@ run_retry \
 }
 
 # ================================================================
-# 5. HISTORICAL BACKFILL — final API quota consumer
+# 5. HISTORICAL ARCHIVE — completed-state check, zero HTTP
 # ================================================================
 
 export API_FOOTBALL_QUOTA_CONSUMER=historical
 run_retry \
-    "HISTORICAL BACKFILL" \
+    "HISTORICAL ARCHIVE STATUS" \
     "$PYTHON" \
     manage.py \
     collect_api_football_global \
-    --max-requests 2000 \
-    --request-interval 0.25 \
-    --daily-reserve "$HISTORICAL_RESERVE" \
+    --max-requests 1 \
 || {
     STATUS=1
     FAILED_STAGES+=(
-        "HISTORICAL BACKFILL"
+        "HISTORICAL ARCHIVE STATUS"
     )
 }
 
@@ -220,8 +232,17 @@ run_retry \
 
 
 # ================================================================
-# 7. HEALTH REPORT
+# 7. READ-ONLY ARCHIVE AUDIT AND HEALTH REPORT
 # ================================================================
+
+run_retry \
+    "ARCHIVE CLOSURE AUDIT" \
+    "$PYTHON" manage.py audit_api_football_archive \
+    --output "$LOG_DIR/api_football_archive_closure.json" \
+|| {
+    STATUS=1
+    FAILED_STAGES+=("ARCHIVE CLOSURE AUDIT")
+}
 
 "$PYTHON" manage.py shell <<'PY'
 from data_collector.models import ApiFootballHistoricalCursor
@@ -251,6 +272,9 @@ print("Dates completed:    ", c.dates_completed)
 print("Fixtures discovered:", c.fixtures_discovered)
 print("Detailed saved:     ", c.detailed_fixtures_saved)
 print("Last error:         ", c.last_error or "-")
+from data_collector.services.archive_audit import status_lines
+for line in status_lines(c):
+    print(line)
 
 print()
 

@@ -1,0 +1,150 @@
+{
+  "all_policies_parallel": true,
+  "candidate_frozen_after_m12_freeze_only": true,
+  "candidate_outcome_v2": {
+    "freeze_path": "artifacts/model_arena/candidate_outcome_v2/freeze.json",
+    "freeze_sha256": "a19c5a834610f27bd01ea2ea6d5d153cbf22eecaf3f5a9d9cf191de6f2f48638"
+  },
+  "development_reference_only": {
+    "manifest_path": "artifacts/model_arena/daily_selector_m12_v1/manifest.json",
+    "manifest_sha256": "3e864ab64b421b930d60c4789fb3910cf742805b28b835762902ae23b7254179",
+    "report_path": "artifacts/model_arena/daily_selector_m12_v1/m12_daily_reliability.json",
+    "report_sha256": "ad9c35159a02d0abf39ad0ca246f855a19b982e8073ecf1609efc5ae37881c43",
+    "warning": "RETROSPECTIVE DEVELOPMENT / NOT FRESH VALIDATION; no best K or floor selected"
+  },
+  "experiment": "m12_daily_reliability_policy_freeze_v1",
+  "frozen_at": "2026-09-20T12:40:16.100493+00:00",
+  "m10r_prospective_freeze": {
+    "path": "artifacts/model_arena/market_residual_m10_v1/prospective_freeze.json",
+    "sha256": "8509fdf67e1b3728195b4b996a64580d26452dd01543da2503ee03dd3cbb4db9"
+  },
+  "no_backfill": true,
+  "no_early_policy_removal": true,
+  "no_policy_winner_declared": true,
+  "not_connected_to_prospective_cycle": true,
+  "policies": {
+    "M12_P50": {
+      "checkpoints": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "kind": "probability_floor",
+      "min_probability": 0.5
+    },
+    "M12_P55": {
+      "checkpoints": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "kind": "probability_floor",
+      "min_probability": 0.55
+    },
+    "M12_P60": {
+      "checkpoints": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "kind": "probability_floor",
+      "min_probability": 0.6
+    },
+    "M12_P65": {
+      "checkpoints": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "kind": "probability_floor",
+      "min_probability": 0.65
+    },
+    "M12_P70": {
+      "checkpoints": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "kind": "probability_floor",
+      "min_probability": 0.7
+    },
+    "M12_TOP1": {
+      "checkpoints": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "k": 1,
+      "kind": "daily_top_k"
+    },
+    "M12_TOP10": {
+      "checkpoints": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "k": 10,
+      "kind": "daily_top_k"
+    },
+    "M12_TOP20": {
+      "checkpoints": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "k": 20,
+      "kind": "daily_top_k"
+    },
+    "M12_TOP3": {
+      "checkpoints": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "k": 3,
+      "kind": "daily_top_k"
+    },
+    "M12_TOP5": {
+      "checkpoints": [
+        50,
+        100,
+        250,
+        500,
+        1000
+      ],
+      "k": 5,
+      "kind": "daily_top_k"
+    }
+  },
+  "primary_universe": {
+    "market": "1X2",
+    "odds_max_exclusive": 2.5,
+    "odds_min_inclusive": 1.4
+  },
+  "selector": {
+    "daily_rank": "M10R probability descending per Europe/Kyiv calendar day",
+    "decision_rule": "highest M10R probability per match; tie: higher predicted EV, then H/D/A",
+    "expert": "M10R",
+    "model_path": "/data/projects/football_predictor/artifacts/model_arena/market_residual_m10_v1/m10r_model.joblib",
+    "model_sha256": "9c375f592d6e8a40e08b6585bc0d1b6327d057a01d1847323fb9e792f8f0e735"
+  },
+  "timezone": "Europe/Kyiv"
+}

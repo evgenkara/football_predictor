@@ -1,0 +1,63 @@
+{
+  "decision": "BV-002B-EXP3 HISTORICAL GENERALIZATION PASSED",
+  "opening": {
+    "timestamp": "2026-09-13T19:09:26.809566+00:00",
+    "opened_once": true,
+    "rows": 16896,
+    "spent_for_model_selection": true,
+    "test_ids_sha256": "245282aac61e2331a04b51b59b304a3b7b841664a23fa72b5c5dffeaa9f8e9eb"
+  },
+  "refit": {
+    "train": 45861,
+    "validation": 12118,
+    "total": 57979,
+    "historical_test_fit_rows": 0,
+    "gb_iterations": 100,
+    "gb_early_stopping": false,
+    "gb_internal_validation_score_entries": 0
+  },
+  "metrics": {
+    "GLOBAL_CLASS_FREQUENCY": {"log_loss": 1.0742147664062152, "brier": 0.6498130094911414, "accuracy": 0.43779592803030304, "macro_ece": 0.0018686722778937237},
+    "HISTORICAL_CLOSING_MARKET_BASELINE": {"log_loss": 1.0013705756657625, "brier": 0.5987059033644957, "accuracy": 0.5043205492424242, "macro_ece": 0.010412481179455724},
+    "FOOTBALL_LOGISTIC_V1": {"log_loss": 1.0374345252085972, "brier": 0.6233209102152162, "accuracy": 0.4756747159090909, "macro_ece": 0.007898685350757976},
+    "FOOTBALL_GB_V2": {"log_loss": 1.033679616472316, "brier": 0.6209181551555663, "accuracy": 0.47490530303030304, "macro_ece": 0.007151340262481007}
+  },
+  "deltas": {
+    "gb_v2_minus_global_prior": {"log_loss": -0.04053514993389906, "brier": -0.02889485433557515},
+    "gb_v2_minus_logistic": {"log_loss": -0.0037549087362811484, "brier": -0.0024027550596499303},
+    "gb_v2_minus_market": {"log_loss": 0.03230904080655361, "brier": 0.02221225179107056},
+    "gb_v2_test_minus_validation": {"log_loss": 0.0007390048736455324, "brier": 0.0005280936094577138, "accuracy": 0.0015598664896197545, "macro_ece": -0.00317460360767429}
+  },
+  "rankings": {
+    "log_loss": ["HISTORICAL_CLOSING_MARKET_BASELINE", "FOOTBALL_GB_V2", "FOOTBALL_LOGISTIC_V1", "GLOBAL_CLASS_FREQUENCY"],
+    "brier": ["HISTORICAL_CLOSING_MARKET_BASELINE", "FOOTBALL_GB_V2", "FOOTBALL_LOGISTIC_V1", "GLOBAL_CLASS_FREQUENCY"],
+    "accuracy": ["HISTORICAL_CLOSING_MARKET_BASELINE", "FOOTBALL_LOGISTIC_V1", "FOOTBALL_GB_V2", "GLOBAL_CLASS_FREQUENCY"]
+  },
+  "success_gates": {
+    "A_GB_BEATS_PRIOR_LOG_LOSS": "PASS",
+    "B_GB_BEATS_PRIOR_BRIER": "PASS",
+    "C_GB_NOT_MATERIALLY_WORSE_LOGISTIC_LOG_LOSS": "PASS",
+    "D_GB_NOT_MATERIALLY_WORSE_LOGISTIC_BRIER": "PASS",
+    "E_GB_LOG_LOSS_WITHIN_GENERALIZATION_LIMIT": "PASS",
+    "F_GB_BRIER_WITHIN_GENERALIZATION_LIMIT": "PASS",
+    "G_GB_MACRO_ECE_WITHIN_LIMIT": "PASS",
+    "H_INTEGRITY_AND_SEALING": "PASS"
+  },
+  "hashes": {
+    "candidate_spec_sha256": "02acf26fa03ff188e3561b5cf8ab1d609b918d4ee79c90c2e7103772011a0e05",
+    "model_config_sha256": "a057a37704cf87bd1ed957bce941ec39a6e62ff9744fe93e0a9a2d35d51284c0",
+    "estimator_parameters_sha256": "bf44d0dc694769a86bb22c6112669fcf73bf5f8b6ba7e22b82286fa2a51495c4",
+    "feature_schema_sha256": "4681dd504f2e07da3035b1f263478f40413d3c2b5a2e3d2eb00ef77e3b08d678",
+    "test_protocol_sha256": "21e04604c1f8fbd22b56947d029f834330f99d5b8d43ee7f53f27b75ae845768",
+    "historical_test_predictions_sha256": "c4de0ed635802ff84e2c8064c635cd801dab1862968c65bc630e4b84bce412aa",
+    "gb_v2_prediction_array_sha256": "67e3f9a2219eb4cab72061eee16762fdba460060a44c9a2c66906b81a143fe7c"
+  },
+  "prospective_b2_accessed": false,
+  "post_result_model_changes": false,
+  "verification": {
+    "focused_tests": {"tests": 16, "result": "PASS"},
+    "prediction_metric_reconciliation": "PASS",
+    "migration_drift": "No changes detected",
+    "git_diff_check": "PASS"
+  }
+}

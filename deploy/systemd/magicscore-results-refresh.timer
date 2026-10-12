@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Magicscore result refresh every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=magicscore-results-refresh.service
+
+[Install]
+WantedBy=timers.target

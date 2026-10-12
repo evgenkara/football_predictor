@@ -1,0 +1,511 @@
+{
+  "baseline_validation": {
+    "away_favorite": {
+      "accuracy": 0.5197044334975369,
+      "balanced_accuracy": 0.3333333333333333,
+      "brier": 0.6023239513241723,
+      "class_recall": {
+        "A": 1.0,
+        "D": 0.0,
+        "H": 0.0
+      },
+      "confusion_matrix_HDA": [
+        [
+          0,
+          0,
+          113
+        ],
+        [
+          0,
+          0,
+          82
+        ],
+        [
+          0,
+          0,
+          211
+        ]
+      ],
+      "draw_binary_log_loss": 0.4994714846550055,
+      "draw_brier_contribution": 0.16012972728182598,
+      "draw_precision": null,
+      "draw_recall": 0.0,
+      "ece_10": 0.10518764305645392,
+      "log_loss": 1.0022298093219408,
+      "max_p_draw": 0.3246088099745738,
+      "mean_p_draw": 0.22765804288428668,
+      "median_p_draw": 0.230650161815052,
+      "n": 406,
+      "p_draw_reliability_bins": [
+        {
+          "actual_draw_rate": 0.2,
+          "high": 0.1,
+          "low": 0.0,
+          "mean_p_draw": 0.06742851072595382,
+          "n": 5
+        },
+        {
+          "actual_draw_rate": 0.14102564102564102,
+          "high": 0.2,
+          "low": 0.1,
+          "mean_p_draw": 0.1684345322059695,
+          "n": 78
+        },
+        {
+          "actual_draw_rate": 0.21221864951768488,
+          "high": 0.30000000000000004,
+          "low": 0.2,
+          "mean_p_draw": 0.24198525874362886,
+          "n": 311
+        },
+        {
+          "actual_draw_rate": 0.3333333333333333,
+          "high": 0.4,
+          "low": 0.30000000000000004,
+          "mean_p_draw": 0.30805948967136887,
+          "n": 12
+        }
+      ],
+      "predicted_draw_frequency": 0.0,
+      "reliability_bins": [
+        {
+          "accuracy": 0.3611111111111111,
+          "high": 0.4,
+          "low": 0.30000000000000004,
+          "mean_confidence": 0.38009026576842725,
+          "n": 72
+        },
+        {
+          "accuracy": 0.5621621621621622,
+          "high": 0.5,
+          "low": 0.4,
+          "mean_confidence": 0.4439793039415403,
+          "n": 185
+        },
+        {
+          "accuracy": 0.41975308641975306,
+          "high": 0.6,
+          "low": 0.5,
+          "mean_confidence": 0.54068006700842,
+          "n": 81
+        },
+        {
+          "accuracy": 0.5128205128205128,
+          "high": 0.7000000000000001,
+          "low": 0.6000000000000001,
+          "mean_confidence": 0.6487140506250635,
+          "n": 39
+        },
+        {
+          "accuracy": 0.9473684210526315,
+          "high": 0.8,
+          "low": 0.7000000000000001,
+          "mean_confidence": 0.7425077238810408,
+          "n": 19
+        },
+        {
+          "accuracy": 0.875,
+          "high": 0.9,
+          "low": 0.8,
+          "mean_confidence": 0.8285022539621205,
+          "n": 8
+        },
+        {
+          "accuracy": 1.0,
+          "high": 1.0,
+          "low": 0.9,
+          "mean_confidence": 0.9417067209221399,
+          "n": 2
+        }
+      ],
+      "rps": 0.2210971120211732
+    },
+    "balanced_market": null,
+    "draws": {
+      "accuracy": 0.0035587188612099642,
+      "balanced_accuracy": 0.0035587188612099642,
+      "brier": 0.9167704083275114,
+      "class_recall": {
+        "A": null,
+        "D": 0.0035587188612099642,
+        "H": null
+      },
+      "confusion_matrix_HDA": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          198,
+          1,
+          82
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "draw_binary_log_loss": 1.4536721928808207,
+      "draw_brier_contribution": 0.5828379445028663,
+      "draw_precision": 1.0,
+      "draw_recall": 0.0035587188612099642,
+      "ece_10": 0.4927808986463649,
+      "log_loss": 1.4536721928808207,
+      "max_p_draw": 0.34779262027342006,
+      "mean_p_draw": 0.23762002358765016,
+      "median_p_draw": 0.2388720982390533,
+      "n": 281,
+      "p_draw_reliability_bins": [
+        {
+          "actual_draw_rate": 1.0,
+          "high": 0.1,
+          "low": 0.0,
+          "mean_p_draw": 0.08588069789768762,
+          "n": 1
+        },
+        {
+          "actual_draw_rate": 1.0,
+          "high": 0.2,
+          "low": 0.1,
+          "mean_p_draw": 0.17201325123983682,
+          "n": 42
+        },
+        {
+          "actual_draw_rate": 1.0,
+          "high": 0.30000000000000004,
+          "low": 0.2,
+          "mean_p_draw": 0.2466659431197377,
+          "n": 227
+        },
+        {
+          "actual_draw_rate": 1.0,
+          "high": 0.4,
+          "low": 0.30000000000000004,
+          "mean_p_draw": 0.31523820817985404,
+          "n": 11
+        }
+      ],
+      "predicted_draw_frequency": 0.0035587188612099642,
+      "reliability_bins": [
+        {
+          "accuracy": 0.0196078431372549,
+          "high": 0.4,
+          "low": 0.30000000000000004,
+          "mean_confidence": 0.3789831507742034,
+          "n": 51
+        },
+        {
+          "accuracy": 0.0,
+          "high": 0.5,
+          "low": 0.4,
+          "mean_confidence": 0.4463826716658645,
+          "n": 119
+        },
+        {
+          "accuracy": 0.0,
+          "high": 0.6,
+          "low": 0.5,
+          "mean_confidence": 0.5433589567282648,
+          "n": 60
+        },
+        {
+          "accuracy": 0.0,
+          "high": 0.7000000000000001,
+          "low": 0.6000000000000001,
+          "mean_confidence": 0.6399111817014299,
+          "n": 37
+        },
+        {
+          "accuracy": 0.0,
+          "high": 0.8,
+          "low": 0.7000000000000001,
+          "mean_confidence": 0.7507612683425223,
+          "n": 11
+        },
+        {
+          "accuracy": 0.0,
+          "high": 0.9,
+          "low": 0.8,
+          "mean_confidence": 0.8290429411632368,
+          "n": 3
+        }
+      ],
+      "rps": 0.16696623191232252
+    },
+    "high_market_entropy": null,
+    "home_favorite": {
+      "accuracy": 0.5145530145530145,
+      "balanced_accuracy": 0.3333333333333333,
+      "brier": 0.5930552991037806,
+      "class_recall": {
+        "A": 0.0,
+        "D": 0.0,
+        "H": 1.0
+      },
+      "confusion_matrix_HDA": [
+        [
+          495,
+          0,
+          0
+        ],
+        [
+          198,
+          0,
+          0
+        ],
+        [
+          269,
+          0,
+          0
+        ]
+      ],
+      "draw_binary_log_loss": 0.5034830941929386,
+      "draw_brier_contribution": 0.1620739435509918,
+      "draw_precision": null,
+      "draw_recall": 0.0,
+      "ece_10": 0.046154717122481606,
+      "log_loss": 0.9922105046020196,
+      "max_p_draw": 0.33587920894646206,
+      "mean_p_draw": 0.22785646726097333,
+      "median_p_draw": 0.23353198110822496,
+      "n": 962,
+      "p_draw_reliability_bins": [
+        {
+          "actual_draw_rate": 0.0,
+          "high": 0.1,
+          "low": 0.0,
+          "mean_p_draw": 0.07097002053639868,
+          "n": 18
+        },
+        {
+          "actual_draw_rate": 0.17032967032967034,
+          "high": 0.2,
+          "low": 0.1,
+          "mean_p_draw": 0.16858026721913638,
+          "n": 182
+        },
+        {
+          "actual_draw_rate": 0.21904761904761905,
+          "high": 0.30000000000000004,
+          "low": 0.2,
+          "mean_p_draw": 0.24324752664999116,
+          "n": 735
+        },
+        {
+          "actual_draw_rate": 0.2222222222222222,
+          "high": 0.4,
+          "low": 0.30000000000000004,
+          "mean_p_draw": 0.3130340893990685,
+          "n": 27
+        }
+      ],
+      "predicted_draw_frequency": 0.0,
+      "reliability_bins": [
+        {
+          "accuracy": 0.28431372549019607,
+          "high": 0.4,
+          "low": 0.30000000000000004,
+          "mean_confidence": 0.3820475079160434,
+          "n": 102
+        },
+        {
+          "accuracy": 0.4420485175202156,
+          "high": 0.5,
+          "low": 0.4,
+          "mean_confidence": 0.44879568787947416,
+          "n": 371
+        },
+        {
+          "accuracy": 0.5985401459854015,
+          "high": 0.6,
+          "low": 0.5,
+          "mean_confidence": 0.5438113718050228,
+          "n": 274
+        },
+        {
+          "accuracy": 0.5538461538461539,
+          "high": 0.7000000000000001,
+          "low": 0.6000000000000001,
+          "mean_confidence": 0.6447958349784996,
+          "n": 130
+        },
+        {
+          "accuracy": 0.6909090909090909,
+          "high": 0.8,
+          "low": 0.7000000000000001,
+          "mean_confidence": 0.7432300239329718,
+          "n": 55
+        },
+        {
+          "accuracy": 0.9259259259259259,
+          "high": 0.9,
+          "low": 0.8,
+          "mean_confidence": 0.8495288244094602,
+          "n": 27
+        },
+        {
+          "accuracy": 1.0,
+          "high": 1.0,
+          "low": 0.9,
+          "mean_confidence": 0.9435746229269225,
+          "n": 3
+        }
+      ],
+      "rps": 0.21549067777639438
+    },
+    "model_balanced": {
+      "accuracy": 0.3645320197044335,
+      "balanced_accuracy": 0.344106240981241,
+      "brier": 0.6568575402145653,
+      "class_recall": {
+        "A": 0.40476190476190477,
+        "D": 0.01818181818181818,
+        "H": 0.609375
+      },
+      "confusion_matrix_HDA": [
+        [
+          39,
+          0,
+          25
+        ],
+        [
+          37,
+          1,
+          17
+        ],
+        [
+          50,
+          0,
+          34
+        ]
+      ],
+      "draw_binary_log_loss": 0.5782872520911557,
+      "draw_brier_contribution": 0.19515379492783141,
+      "draw_precision": 1.0,
+      "draw_recall": 0.01818181818181818,
+      "ece_10": 0.04644589740881722,
+      "log_loss": 1.0830974743958586,
+      "max_p_draw": 0.34779262027342006,
+      "mean_p_draw": 0.27653103786769395,
+      "median_p_draw": 0.2774062889290634,
+      "n": 203,
+      "p_draw_reliability_bins": [
+        {
+          "actual_draw_rate": 0.2598870056497175,
+          "high": 0.30000000000000004,
+          "low": 0.2,
+          "mean_p_draw": 0.271180892313891,
+          "n": 177
+        },
+        {
+          "actual_draw_rate": 0.34615384615384615,
+          "high": 0.4,
+          "low": 0.30000000000000004,
+          "mean_p_draw": 0.31295318259935245,
+          "n": 26
+        }
+      ],
+      "predicted_draw_frequency": 0.0049261083743842365,
+      "reliability_bins": [
+        {
+          "accuracy": 0.3333333333333333,
+          "high": 0.4,
+          "low": 0.30000000000000004,
+          "mean_confidence": 0.3790640014369852,
+          "n": 153
+        },
+        {
+          "accuracy": 0.46,
+          "high": 0.5,
+          "low": 0.4,
+          "mean_confidence": 0.4113655009173769,
+          "n": 50
+        }
+      ],
+      "rps": 0.230851872643367
+    },
+    "model_heavy_favorite": {
+      "accuracy": 0.8157894736842105,
+      "balanced_accuracy": 0.5980392156862745,
+      "brier": 0.30948442950009886,
+      "class_recall": {
+        "A": 0.7941176470588235,
+        "D": 0.0,
+        "H": 1.0
+      },
+      "confusion_matrix_HDA": [
+        [
+          66,
+          0,
+          0
+        ],
+        [
+          12,
+          0,
+          2
+        ],
+        [
+          7,
+          0,
+          27
+        ]
+      ],
+      "draw_binary_log_loss": 0.36612059936661845,
+      "draw_brier_contribution": 0.10686392744432856,
+      "draw_precision": null,
+      "draw_recall": 0.0,
+      "ece_10": 0.03276551165411704,
+      "log_loss": 0.5758962008232994,
+      "max_p_draw": 0.19772059637884126,
+      "mean_p_draw": 0.12745401469124304,
+      "median_p_draw": 0.13247253647331284,
+      "n": 114,
+      "p_draw_reliability_bins": [
+        {
+          "actual_draw_rate": 0.043478260869565216,
+          "high": 0.1,
+          "low": 0.0,
+          "mean_p_draw": 0.07020012709934545,
+          "n": 23
+        },
+        {
+          "actual_draw_rate": 0.14285714285714285,
+          "high": 0.2,
+          "low": 0.1,
+          "mean_p_draw": 0.1419247774891952,
+          "n": 91
+        }
+      ],
+      "predicted_draw_frequency": 0.0,
+      "reliability_bins": [
+        {
+          "accuracy": 0.7567567567567568,
+          "high": 0.8,
+          "low": 0.7000000000000001,
+          "mean_confidence": 0.7430445685142327,
+          "n": 74
+        },
+        {
+          "accuracy": 0.9142857142857143,
+          "high": 0.9,
+          "low": 0.8,
+          "mean_confidence": 0.844722751164354,
+          "n": 35
+        },
+        {
+          "accuracy": 1.0,
+          "high": 1.0,
+          "low": 0.9,
+          "mean_confidence": 0.9428274621250093,
+          "n": 5
+        }
+      ],
+      "rps": 0.10131025102788513
+    },
+    "promoted_relegation_sensitive": "not reproducibly identifiable in frozen schema",
+    "strong_model_market_disagreement": null
+  },
+  "policy": "diagnostic only; no post-hoc rules"
+}

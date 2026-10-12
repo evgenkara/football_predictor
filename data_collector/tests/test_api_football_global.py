@@ -461,3 +461,77 @@ class CollectGlobalCommandArgumentsTest(SimpleTestCase):
         self.assertEqual(options.max_requests, 7000)
         self.assertEqual(options.request_interval, 0.25)
         self.assertEqual(options.daily_reserve, 100)
+
+class MatchRefreshCanonicalKickoffTest(SimpleTestCase):
+
+    def test_refresh_updates_kickoff_even_with_legacy_sofascore_id(
+        self,
+    ):
+        collector = SimpleNamespace(
+            _canonical_status=Mock(
+                return_value="scheduled"
+            ),
+            _base_fixture=Mock(
+                return_value={
+                    "fixture_id": "1569943",
+                }
+            ),
+        )
+
+        match = SimpleNamespace(
+            sofascore_id=999999,
+            status="",
+            home_score=None,
+            away_score=None,
+            start_timestamp=None,
+            raw_data={
+                "legacy": True,
+            },
+            save=Mock(),
+        )
+
+        row = {
+            "fixture": {
+                "id": 1569943,
+                "date": "2026-09-28T18:30:00+00:00",
+                "status": {
+                    "short": "NS",
+                },
+            },
+            "goals": {
+                "home": None,
+                "away": None,
+            },
+        }
+
+        GlobalApiFootballCollector._refresh_match(
+            collector,
+            match,
+            row,
+        )
+
+        self.assertEqual(
+            match.start_timestamp.isoformat(),
+            "2026-09-28T18:30:00+00:00",
+        )
+
+        self.assertEqual(
+            match.status,
+            "scheduled",
+        )
+
+        self.assertEqual(
+            match.raw_data["api_football"],
+            {
+                "fixture_id": "1569943",
+            },
+        )
+
+        match.save.assert_called_once()
+
+        self.assertIn(
+            "start_timestamp",
+            match.save.call_args.kwargs[
+                "update_fields"
+            ],
+        )

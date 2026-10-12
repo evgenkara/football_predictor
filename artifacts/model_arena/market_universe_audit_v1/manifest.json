@@ -1,0 +1,40 @@
+{
+  "actual_data_sources": {
+    "excluded_other_sources": "OddsPapi cache lacks audited Match/time join; historical CSV lacks exact row capture timestamp",
+    "oddspapi_historical_cache_files": 209,
+    "oddspapi_market_catalog_sha256": "ed2c2000ff170753e6802eb60735de471ebc8b714aef4df8acd6c48ebbfbf10c",
+    "oddspapi_prospective_bet_rows": 0,
+    "primary": "PostgreSQL predictions.ApiFootballOddsSnapshot.raw_data; full paginated API-Football odds",
+    "snapshot_model": "unique(match,snapshot_label); all observed rows T24; retained raw bookmaker/bet/value arrays"
+  },
+  "artifact_sha256": {
+    "market_universe_audit.json": "41e28a48b6de731f19e5add5a70fd9bed93568f1b9ebc899f58e0f0d5daad0a0",
+    "market_universe_audit.txt": "b8ca2067f369870426ff72ef2b7fddd8aff5663702883ce23b894c89976ece7a",
+    "normalized_market_inventory.jsonl.gz": "1166f29948dd79c282c3b8a557bbe6fab3223f16cb8d8544ae5b4f8ac4c9f486"
+  },
+  "earliest_kickoff": "2026-09-02T22:30:00+00:00",
+  "experiment": "market_universe_audit_v1",
+  "generated_at": "2026-09-20T16:49:27.938805+00:00",
+  "latest_kickoff": "2026-09-21T22:30:00+00:00",
+  "markets_audited": [
+    "1X2",
+    "DOUBLE_CHANCE",
+    "DNB",
+    "ASIAN_HANDICAP",
+    "TOTAL_GOALS",
+    "BTTS",
+    "TEAM_TOTALS"
+  ],
+  "no_model_training": true,
+  "no_product_changes": true,
+  "no_selection_optimization": true,
+  "odds_bands": {
+    "PRIMARY": "1.40 <= median odds < 2.50",
+    "SHADOW": "1.40 <= median odds <= 3.00"
+  },
+  "snapshot_policy": "latest valid pre-match T24 snapshot per match; one exists in current DB",
+  "source_model": "predictions.ApiFootballOddsSnapshot.raw_data",
+  "source_sha256": "d344a18b7821283d9d92d75f6936233f4c6bdb731ac070793454fa16b81ff74d",
+  "source_snapshot_rows": 8573,
+  "timezone": "Europe/Kyiv"
+}

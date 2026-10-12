@@ -1,0 +1,122 @@
+{% extends "web/base.html" %}
+{% load static i18n %}
+
+{% block title %}{% translate "Регистрация — Magicscore" %}{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{% static 'web/account.css' %}?v={{ static_v }}"
+>
+{% endblock %}
+
+{% block content %}
+<section class="account-login-shell">
+
+    <div class="account-login-card">
+
+        <h1 class="account-auth-title">
+            MAGICSCORE ACCOUNT
+        </h1>
+
+        <p class="account-login-copy">
+            {% translate "Создайте единый аккаунт для Web и будущего приложения Magicscore." %}
+        </p>
+
+        <form
+            method="post"
+            class="account-login-form"
+        >
+            {% csrf_token %}
+
+            {% if form.errors %}
+                <div class="account-form-error">
+                    {% translate "Проверьте введённые данные." %}
+                </div>
+            {% endif %}
+
+            <label>
+                <span>{% translate "Логин" %}</span>
+
+                <input
+                    type="text"
+                    name="username"
+                    autocomplete="username"
+                    required
+                    autofocus
+                    value="{{ form.username.value|default:'' }}"
+                >
+
+                {% if form.username.errors %}
+                    <small class="account-field-error">
+                        {{ form.username.errors|striptags }}
+                    </small>
+                {% endif %}
+            </label>
+
+            <label>
+                <span>Email</span>
+
+                <input
+                    type="email"
+                    name="email"
+                    autocomplete="email"
+                    value="{{ form.email.value|default:'' }}"
+                >
+            </label>
+
+            <label>
+                <span>{% translate "Пароль" %}</span>
+
+                <input
+                    type="password"
+                    name="password1"
+                    autocomplete="new-password"
+                    required
+                >
+
+                {% if form.password1.errors %}
+                    <small class="account-field-error">
+                        {{ form.password1.errors|striptags }}
+                    </small>
+                {% endif %}
+            </label>
+
+            <label>
+                <span>{% translate "Повторите пароль" %}</span>
+
+                <input
+                    type="password"
+                    name="password2"
+                    autocomplete="new-password"
+                    required
+                >
+
+                {% if form.password2.errors %}
+                    <small class="account-field-error">
+                        {{ form.password2.errors|striptags }}
+                    </small>
+                {% endif %}
+            </label>
+
+            <button
+                type="submit"
+                class="account-primary-button"
+            >
+                {% translate "Создать аккаунт" %}
+            </button>
+
+        </form>
+
+        <div class="account-auth-switch">
+            <span>{% translate "Уже есть аккаунт?" %}</span>
+
+            <a href="{% url 'web:account-login' %}">
+                {% translate "Войти" %}
+            </a>
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}

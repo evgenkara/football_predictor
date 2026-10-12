@@ -1,0 +1,305 @@
+{% extends "web/base.html" %}
+{% load static i18n %}
+
+{% block title %}{% translate "Профиль — Magicscore" %}{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="{% static 'web/account.css' %}?v={{ static_v }}"
+>
+{% endblock %}
+
+{% block content %}
+<div class="account-page">
+
+    <section class="account-hero">
+
+        <div class="account-hero-copy">
+
+            <p class="account-eyebrow">
+                MAGICSCORE ACCOUNT
+            </p>
+
+            <div class="account-title-row">
+                <div>
+                    <h1>
+                        {{ request.user.get_username }}
+                    </h1>
+
+                    {% if request.user.email %}
+                        <p>
+                            {{ request.user.email }}
+                        </p>
+                    {% else %}
+                        <p>
+                            {% translate "Ваш персональный Football Intelligence центр" %}
+                        </p>
+                    {% endif %}
+                </div>
+
+                <span
+                    class="account-plan-badge
+                    plan-{{ entitlement.plan }}"
+                >
+                    {% if entitlement.is_admin %}
+                        PRO · ADMIN
+                    {% else %}
+                        {{ entitlement.plan|upper }}
+                    {% endif %}
+                </span>
+            </div>
+
+        </div>
+
+        <div class="account-plan-status">
+
+            <div>
+                <small>{% translate "ТЕКУЩИЙ СТАТУС" %}</small>
+                <strong>{{ status_label }}</strong>
+            </div>
+
+            {% if entitlement.is_trial and entitlement.trial_ends_at %}
+                <div>
+                    <small>{% translate "PLUS TRIAL ДО" %}</small>
+                    <strong>
+                        {{ entitlement.trial_ends_at|date:"d.m.Y" }}
+                    </strong>
+                </div>
+            {% endif %}
+
+            {% if entitlement.renews_at %}
+                <div>
+                    <small>{% translate "СЛЕДУЮЩИЙ ПЕРИОД" %}</small>
+                    <strong>
+                        {{ entitlement.renews_at|date:"d.m.Y" }}
+                    </strong>
+                </div>
+            {% endif %}
+
+            <div>
+                <small>TELEGRAM</small>
+                <strong>
+                    {% if telegram_linked %}
+                        {% translate "Подключён" %}
+                    {% else %}
+                        {% translate "Не подключён" %}
+                    {% endif %}
+                </strong>
+            </div>
+
+        </div>
+
+        <div class="account-hero-actions">
+
+            {% if entitlement.plan != "pro" %}
+                <a
+                    href="#plans"
+                    class="account-primary-button"
+                >
+                    {% translate "Смотреть PREMIUM" %}
+                </a>
+            {% else %}
+                <span class="account-pro-active">
+                    ✓ {% translate "Максимальный доступ активен" %}
+                </span>
+            {% endif %}
+
+            <form
+                method="post"
+                action="{% url 'web:account-logout' %}"
+            >
+                {% csrf_token %}
+
+                <button
+                    type="submit"
+                    class="account-secondary-button"
+                >
+                    {% translate "Выйти" %}
+                </button>
+            </form>
+
+        </div>
+
+    </section>
+
+
+    <section
+        class="account-section"
+        id="plans"
+    >
+
+        <div class="account-section-head">
+            <div>
+                <p class="account-eyebrow">
+                    PREMIUM ACCESS
+                </p>
+
+                <h2>{% translate "Выберите уровень Magicscore" %}</h2>
+            </div>
+
+            <p>
+                {% translate "Один тариф действует для продуктового аккаунта Magicscore во всех клиентах." %}
+            </p>
+        </div>
+
+        <div class="account-plan-grid">
+
+            {% for plan in plans %}
+
+                <article
+                    class="account-plan-card
+                    plan-{{ plan.key }}
+                    {% if plan.is_current %}is-current{% endif %}"
+                >
+
+                    {% if plan.is_current %}
+                        <span class="account-current-label">
+                            {% translate "ТЕКУЩИЙ ПЛАН" %}
+                        </span>
+                    {% endif %}
+
+                    <div class="account-plan-card-head">
+                        <strong>{{ plan.name }}</strong>
+                        <span>{{ plan.tagline }}</span>
+                    </div>
+
+                    <ul>
+                        {% for feature in plan.features %}
+                            <li>
+                                <i>✓</i>
+                                <span>{{ feature }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+
+                    {% if plan.is_current %}
+                        <span class="account-plan-action is-current">
+                            {% translate "Активен" %}
+                        </span>
+                    {% elif plan.key == "pro" %}
+                        <span class="account-plan-action">
+                            PRO
+                        </span>
+                    {% elif plan.key == "plus" %}
+                        <span class="account-plan-action">
+                            PLUS
+                        </span>
+                    {% else %}
+                        <span class="account-plan-action is-muted">
+                            FREE
+                        </span>
+                    {% endif %}
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="account-payment-note">
+            <span>♕</span>
+
+            <div>
+                <strong>{% translate "Один аккаунт Magicscore" %}</strong>
+
+                <p>
+                    {% translate "Ваш тариф и доступ будут синхронизированы между Web, Telegram и мобильным приложением." %}
+                </p>
+            </div>
+        </div>
+
+    </section>
+
+
+    <section
+        class="account-section"
+        id="favorites"
+    >
+
+        <div class="account-section-head">
+            <div>
+                <p class="account-eyebrow">
+                    YOUR FOOTBALL
+                </p>
+
+                <h2>{% translate "Избранные команды" %}</h2>
+            </div>
+
+            <p>
+                {% translate "Избранные команды получают приоритет на главной странице." %}
+            </p>
+        </div>
+
+        {% if favorites %}
+
+            <div class="account-favorites">
+
+                {% for favorite in favorites %}
+
+                    <article class="account-favorite-row">
+
+                        <a
+                            href="{{ favorite.web_team_url }}"
+                            class="account-favorite-team"
+                        >
+                            <span class="account-team-avatar">
+                                {{ favorite.team.name|slice:":1" }}
+                            </span>
+
+                            <span>
+                                <strong>
+                                    {{ favorite.team.name }}
+                                </strong>
+
+                                <small>
+                                    {% translate "Избранная команда" %}
+                                </small>
+                            </span>
+                        </a>
+
+                        <form
+                            method="post"
+                            action="{% url 'web:account-favorite-delete' favorite.id %}"
+                        >
+                            {% csrf_token %}
+
+                            <button
+                                type="submit"
+                                class="account-remove-favorite"
+                                aria-label="{% blocktranslate with team=favorite.team.name %}Удалить {{ team }} из избранного{% endblocktranslate %}"
+                            >
+                                {% translate "Удалить" %}
+                            </button>
+                        </form>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="account-empty-favorites">
+
+                <span>☆</span>
+
+                <div>
+                    <strong>
+                        {% translate "Пока нет избранных команд" %}
+                    </strong>
+
+                    <p>
+                        {% translate "Добавленные команды будут появляться здесь и получать приоритет в списке матчей." %}
+                    </p>
+                </div>
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+{% endblock %}

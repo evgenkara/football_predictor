@@ -1,0 +1,71 @@
+{
+  "artifacts_sha256": {
+    "m15_model.joblib": "2895140b03137e22fda1b91ad8561d3667a6ef6a67368d37e061432677c55ecf",
+    "m15_replay_features.jsonl.gz": "ed8290030aeea37c906f73d45e38e035e4dd2022254c148ae28bee001bbfb394",
+    "m15_shadow_validation_predictions.jsonl.gz": "8002510cf6c1ad6f25fcd16595d23a88deabc8a4711ca9a931e697601e977c5b",
+    "m15_time_validation.json": "47ebc28c9289056c3ea760908fb94aac9e99c9fc627105f30034ad305060f2f0",
+    "m15_time_validation.txt": "2e3addac7ea1732bb7ff76e3f9d44ecffdccb227b8609597f223000cb9f7e7b1",
+    "m15_validation_predictions.jsonl.gz": "ed37f03bf6f92a8c6becfdaf9be8c17ec967fc0fa597951da79a7dc046a84db9"
+  },
+  "bet_price": "real Double Chance median bookmaker odds",
+  "candidate_freeze_sha256": "a19c5a834610f27bd01ea2ea6d5d153cbf22eecaf3f5a9d9cf191de6f2f48638",
+  "cutoff": "2026-09-15T00:00:00+00:00",
+  "experiment": "double_chance_m15_v1",
+  "feature_names": [
+    "median_odds",
+    "bookmaker_count",
+    "outcome_1x",
+    "outcome_12",
+    "outcome_x2",
+    "m2b_lambda_home",
+    "m2b_lambda_away",
+    "m2b_lambda_sum",
+    "m2b_lambda_abs_gap",
+    "m2b_dc_probability",
+    "m2b_market_edge"
+  ],
+  "hard_minimum_odds": 1.4,
+  "hyperparameter_search": false,
+  "l2_lambda": 1.0,
+  "m2b_artifact": {
+    "path": "artifacts/model_arena/v1/models/m2b_poisson_context/models.joblib",
+    "sha256": "a0875a817e96b81addc922ebb05543ffc2561ca365b1012518255b2d7f5e4ea8"
+  },
+  "market": "DOUBLE_CHANCE",
+  "market_logit_coefficient": 1.0,
+  "market_probability": "derived from normalized no-vig H/D/A median odds: 1X=H+D; 12=H+A; X2=D+A",
+  "outcomes": [
+    "1X",
+    "12",
+    "X2"
+  ],
+  "primary_odds": {
+    "maximum_exclusive": 2.5,
+    "minimum_inclusive": 1.4
+  },
+  "random_split": false,
+  "shadow_odds": {
+    "maximum_inclusive": 3.0,
+    "minimum_inclusive": 1.4
+  },
+  "source_audit_manifest_sha256": "ec22124624f1a559d1f9a62daeb8150cddf01d9bb09ba23b4bc0c4f32ddaafee",
+  "source_inventory_path": "/data/projects/football_predictor/artifacts/model_arena/market_universe_audit_v1/normalized_market_inventory.jsonl.gz",
+  "source_inventory_sha256": "1166f29948dd79c282c3b8a557bbe6fab3223f16cb8d8544ae5b4f8ac4c9f486",
+  "threshold_search": false,
+  "train_validation_n": {
+    "all_shadow_rows": 5631,
+    "primary_rows": 5286,
+    "shadow_validation_rows": 1886,
+    "train_matches": 3100,
+    "train_rows": 3514,
+    "validation_matches": 1558,
+    "validation_outcomes": {
+      "12": 2,
+      "1X": 661,
+      "X2": 1109
+    },
+    "validation_rows": 1772
+  },
+  "uses_market_data": true,
+  "warning": "RETROSPECTIVE DEVELOPMENT / NOT FRESH VALIDATION"
+}

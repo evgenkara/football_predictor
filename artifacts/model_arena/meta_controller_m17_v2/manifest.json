@@ -1,0 +1,49 @@
+{
+  "artifacts": {
+    "abstention_diagnostics.json": {
+      "bytes": 41199,
+      "sha256": "7dbf5782800469dc0415140c748ef3c02138eff1455870f919c4789021e30466"
+    },
+    "dataset_manifest.json": {
+      "bytes": 1286,
+      "sha256": "3a056c45a6d68a3ea0143350d8013d025a71b8846418ea85dc2cf5e3520357e1"
+    },
+    "disagreement_diagnostics.json": {
+      "bytes": 44132,
+      "sha256": "ceb2f26d3e0f8373e974b5ed8eeaa3e4db073064903213b6d0167703335be04e"
+    },
+    "feature_manifest.json": {
+      "bytes": 677,
+      "sha256": "b2d4006849ad117f8aee077d104a14a8bc280eda72608d5cc2247afe89952676"
+    },
+    "m17_v2_scored_dataset.jsonl.gz": {
+      "bytes": 11221349,
+      "sha256": "b65903f176a1ac0acbbfc91dea0371f3059881d7c134abc9824cd800016fd348"
+    },
+    "m17r_logit.joblib": {
+      "bytes": 3539,
+      "sha256": "35976254dd7acbc9e74aa271f1b877510580e55a6a01f5bd17051bb7acd498d2"
+    },
+    "replacement_diagnostics.json": {
+      "bytes": 352300,
+      "sha256": "ba00fee630a1001883bc9eae001fd181f90dd6ebe2a214a1b29d48ab43b02713"
+    },
+    "report.json": {
+      "bytes": 599491,
+      "sha256": "052d2a5e9608f8e86599d998fe5c944663ec34e10a3460b42ff9f04e3ff6f7ae"
+    },
+    "report.txt": {
+      "bytes": 55032,
+      "sha256": "64179bf52ccdb8a77829a09ad03cb054e73379c99d59ea7631d661de02e6afed"
+    },
+    "reproducibility.json": {
+      "bytes": 466,
+      "sha256": "560d609807bfd5e9fee7b39c1be3f9094f2f194b87595d4a266b3057f7ab4c67"
+    }
+  },
+  "phase1_untouched": true,
+  "prospective_freeze_created": false,
+  "prospective_ledger_created": false,
+  "research_only": true,
+  "version": "meta_controller_m17_v2"
+}

@@ -1,0 +1,424 @@
+{
+  "error_analysis": {
+    "disagreement_quintile": {
+      "1": {
+        "actual_error_rate": 0.5844155844155844,
+        "mean_m9_error_probability": 0.37579375475378246,
+        "n": 77
+      },
+      "2": {
+        "actual_error_rate": 0.5194805194805194,
+        "mean_m9_error_probability": 0.3776864022522073,
+        "n": 77
+      },
+      "3": {
+        "actual_error_rate": 0.38961038961038963,
+        "mean_m9_error_probability": 0.38761137920536487,
+        "n": 77
+      },
+      "4": {
+        "actual_error_rate": 0.5714285714285714,
+        "mean_m9_error_probability": 0.37911406651707896,
+        "n": 77
+      },
+      "5": {
+        "actual_error_rate": 0.47435897435897434,
+        "mean_m9_error_probability": 0.3208342278467878,
+        "n": 78
+      }
+    },
+    "odds": {
+      "1.40-1.59": {
+        "actual_error_rate": 0.3137254901960784,
+        "mean_m9_error_probability": 0.2163357768225146,
+        "n": 51
+      },
+      "1.60-1.79": {
+        "actual_error_rate": 0.4057971014492754,
+        "mean_m9_error_probability": 0.28646490123908036,
+        "n": 69
+      },
+      "1.80-1.99": {
+        "actual_error_rate": 0.5324675324675324,
+        "mean_m9_error_probability": 0.33473328925211826,
+        "n": 77
+      },
+      "2.00-2.24": {
+        "actual_error_rate": 0.569620253164557,
+        "mean_m9_error_probability": 0.4015507920345732,
+        "n": 79
+      },
+      "2.25-2.49": {
+        "actual_error_rate": 0.5769230769230769,
+        "mean_m9_error_probability": 0.4760850763282809,
+        "n": 78
+      },
+      "2.50-2.74": {
+        "actual_error_rate": 0.5625,
+        "mean_m9_error_probability": 0.5056556092033994,
+        "n": 16
+      },
+      "2.75-3.00": {
+        "actual_error_rate": 0.75,
+        "mean_m9_error_probability": 0.5349748021680846,
+        "n": 16
+      }
+    },
+    "outcome": {
+      "A": {
+        "actual_error_rate": 0.45384615384615384,
+        "mean_m9_error_probability": 0.35059239565897365,
+        "n": 130
+      },
+      "D": {
+        "actual_error_rate": 0.75,
+        "mean_m9_error_probability": 0.5379584484189093,
+        "n": 16
+      },
+      "H": {
+        "actual_error_rate": 0.5208333333333334,
+        "mean_m9_error_probability": 0.3662356440490404,
+        "n": 240
+      }
+    }
+  },
+  "folds": [
+    {
+      "decisions": 92,
+      "m7r_train_candidates": 581,
+      "name": "fold_1",
+      "predict_from": "2026-09-07T00:00:00+00:00",
+      "predict_until_exclusive": "2026-09-09T00:00:00+00:00",
+      "prediction_candidates": 119,
+      "status": "used",
+      "train_before": "2026-09-07T00:00:00+00:00"
+    },
+    {
+      "decisions": 71,
+      "m7r_train_candidates": 700,
+      "name": "fold_2",
+      "predict_from": "2026-09-09T00:00:00+00:00",
+      "predict_until_exclusive": "2026-09-11T00:00:00+00:00",
+      "prediction_candidates": 102,
+      "status": "used",
+      "train_before": "2026-09-09T00:00:00+00:00"
+    },
+    {
+      "decisions": 260,
+      "m7r_train_candidates": 802,
+      "name": "fold_3",
+      "predict_from": "2026-09-11T00:00:00+00:00",
+      "predict_until_exclusive": "2026-09-13T00:00:00+00:00",
+      "prediction_candidates": 355,
+      "status": "used",
+      "train_before": "2026-09-11T00:00:00+00:00"
+    },
+    {
+      "decisions": 194,
+      "m7r_train_candidates": 1157,
+      "name": "fold_4",
+      "predict_from": "2026-09-13T00:00:00+00:00",
+      "predict_until_exclusive": "2026-09-15T00:00:00+00:00",
+      "prediction_candidates": 270,
+      "status": "used",
+      "train_before": "2026-09-13T00:00:00+00:00"
+    }
+  ],
+  "limitation": "Retrospective validation; short period. Daily availability is descriptive only \u2014 too few days for product conclusions.",
+  "m7_coverage": {
+    "10%": {
+      "accuracy": 0.7435897435897436,
+      "average_odds": 1.5003846153846152,
+      "coverage": 0.10103626943005181,
+      "daily_availability": {
+        "days_with_at_least_1_pick": 6,
+        "max_picks_per_day": 14,
+        "median_picks_per_day": 5.5,
+        "min_picks_per_day": 3,
+        "number_of_calendar_days": 6
+      },
+      "error_rate": 0.2564102564102564,
+      "mean_m7r_probability": 0.6834542627953625,
+      "mean_m9_error_probability": 0.20016028886239712,
+      "n": 39,
+      "profit_units": 4.475,
+      "roi": 0.11474358974358974
+    },
+    "100%": {
+      "accuracy": 0.49222797927461137,
+      "average_odds": 2.0049870466321242,
+      "coverage": 1.0,
+      "daily_availability": {
+        "days_with_at_least_1_pick": 6,
+        "max_picks_per_day": 179,
+        "median_picks_per_day": 41.0,
+        "min_picks_per_day": 34,
+        "number_of_calendar_days": 6
+      },
+      "error_rate": 0.5077720207253886,
+      "mean_m7r_probability": 0.512516440595992,
+      "mean_m9_error_probability": 0.3680852362231576,
+      "n": 386,
+      "profit_units": -18.995000000000005,
+      "roi": -0.049209844559585506
+    },
+    "25%": {
+      "accuracy": 0.6494845360824743,
+      "average_odds": 1.6028865979381446,
+      "coverage": 0.25129533678756477,
+      "daily_availability": {
+        "days_with_at_least_1_pick": 6,
+        "max_picks_per_day": 42,
+        "median_picks_per_day": 11.5,
+        "min_picks_per_day": 7,
+        "number_of_calendar_days": 6
+      },
+      "error_rate": 0.35051546391752575,
+      "mean_m7r_probability": 0.6427503090815064,
+      "mean_m9_error_probability": 0.24355098008941697,
+      "n": 97,
+      "profit_units": 3.4400000000000004,
+      "roi": 0.0354639175257732
+    },
+    "50%": {
+      "accuracy": 0.5751295336787565,
+      "average_odds": 1.7307512953367874,
+      "coverage": 0.5,
+      "daily_availability": {
+        "days_with_at_least_1_pick": 6,
+        "max_picks_per_day": 83,
+        "median_picks_per_day": 23.5,
+        "min_picks_per_day": 18,
+        "number_of_calendar_days": 6
+      },
+      "error_rate": 0.4248704663212435,
+      "mean_m7r_probability": 0.5931839253249399,
+      "mean_m9_error_probability": 0.2898472995886935,
+      "n": 193,
+      "profit_units": -3.4949999999999997,
+      "roi": -0.01810880829015544
+    },
+    "75%": {
+      "accuracy": 0.5310344827586206,
+      "average_odds": 1.857051724137931,
+      "coverage": 0.7512953367875648,
+      "daily_availability": {
+        "days_with_at_least_1_pick": 6,
+        "max_picks_per_day": 128,
+        "median_picks_per_day": 32.0,
+        "min_picks_per_day": 27,
+        "number_of_calendar_days": 6
+      },
+      "error_rate": 0.46896551724137936,
+      "mean_m7r_probability": 0.5522714778769563,
+      "mean_m9_error_probability": 0.32438862151870496,
+      "n": 290,
+      "profit_units": -10.885000000000003,
+      "roi": -0.0375344827586207
+    }
+  },
+  "m9_coverage": {
+    "10%": {
+      "accuracy": 0.6153846153846154,
+      "average_odds": 1.5411538461538463,
+      "coverage": 0.10103626943005181,
+      "daily_availability": {
+        "days_with_at_least_1_pick": 6,
+        "max_picks_per_day": 14,
+        "median_picks_per_day": 6.5,
+        "min_picks_per_day": 1,
+        "number_of_calendar_days": 6
+      },
+      "error_rate": 0.3846153846153846,
+      "mean_m7r_probability": 0.6544118295804788,
+      "mean_m9_error_probability": 0.18283861887681874,
+      "n": 39,
+      "profit_units": -2.6,
+      "roi": -0.06666666666666667
+    },
+    "100%": {
+      "accuracy": 0.49222797927461137,
+      "average_odds": 2.0049870466321242,
+      "coverage": 1.0,
+      "daily_availability": {
+        "days_with_at_least_1_pick": 6,
+        "max_picks_per_day": 179,
+        "median_picks_per_day": 41.0,
+        "min_picks_per_day": 34,
+        "number_of_calendar_days": 6
+      },
+      "error_rate": 0.5077720207253886,
+      "mean_m7r_probability": 0.5125164405959921,
+      "mean_m9_error_probability": 0.3680852362231576,
+      "n": 386,
+      "profit_units": -18.995,
+      "roi": -0.04920984455958549
+    },
+    "25%": {
+      "accuracy": 0.6494845360824743,
+      "average_odds": 1.634896907216495,
+      "coverage": 0.25129533678756477,
+      "daily_availability": {
+        "days_with_at_least_1_pick": 6,
+        "max_picks_per_day": 36,
+        "median_picks_per_day": 14.0,
+        "min_picks_per_day": 5,
+        "number_of_calendar_days": 6
+      },
+      "error_rate": 0.35051546391752575,
+      "mean_m7r_probability": 0.6245947879720821,
+      "mean_m9_error_probability": 0.2244839176099259,
+      "n": 97,
+      "profit_units": 4.745000000000001,
+      "roi": 0.048917525773195886
+    },
+    "50%": {
+      "accuracy": 0.5595854922279793,
+      "average_odds": 1.7548704663212435,
+      "coverage": 0.5,
+      "daily_availability": {
+        "days_with_at_least_1_pick": 6,
+        "max_picks_per_day": 83,
+        "median_picks_per_day": 24.5,
+        "min_picks_per_day": 14,
+        "number_of_calendar_days": 6
+      },
+      "error_rate": 0.44041450777202074,
+      "mean_m7r_probability": 0.5798866789417046,
+      "mean_m9_error_probability": 0.2736390870857648,
+      "n": 193,
+      "profit_units": -8.01,
+      "roi": -0.041502590673575125
+    },
+    "75%": {
+      "accuracy": 0.5379310344827586,
+      "average_odds": 1.8705172413793105,
+      "coverage": 0.7512953367875648,
+      "daily_availability": {
+        "days_with_at_least_1_pick": 6,
+        "max_picks_per_day": 134,
+        "median_picks_per_day": 32.5,
+        "min_picks_per_day": 25,
+        "number_of_calendar_days": 6
+      },
+      "error_rate": 0.4620689655172414,
+      "mean_m7r_probability": 0.5458517244612678,
+      "mean_m9_error_probability": 0.31766280979445455,
+      "n": 290,
+      "profit_units": -2.884999999999999,
+      "roi": -0.009948275862068963
+    }
+  },
+  "model_version": "error_gate_m9_v1",
+  "primary_criterion_met": false,
+  "quality": {
+    "M7_BASE": {
+      "actual_error_rate": 0.5077720207253886,
+      "brier": 0.2389370043476748,
+      "calibration_gap": 0.020288461321380735,
+      "logloss": 0.6705827547295867,
+      "mean_predicted_error": 0.4874835594040079,
+      "n": 386,
+      "roc_auc": 0.6208378088077336
+    },
+    "M9": {
+      "actual_error_rate": 0.5077720207253886,
+      "brier": 0.258739081838648,
+      "calibration_gap": 0.139686784502231,
+      "logloss": 0.7150976734988668,
+      "mean_predicted_error": 0.36808523622315764,
+      "n": 386,
+      "roc_auc": 0.6165950590762621
+    },
+    "MARKET": {
+      "actual_error_rate": 0.5077720207253886,
+      "brier": 0.23946630119758414,
+      "calibration_gap": -0.01471475012929524,
+      "logloss": 0.6717954662961669,
+      "mean_predicted_error": 0.5224867708546839,
+      "n": 386,
+      "roc_auc": 0.6187164339419979
+    },
+    "RICH": {
+      "actual_error_rate": 0.5077720207253886,
+      "brier": 0.24804823417264912,
+      "calibration_gap": -0.019652480986173226,
+      "logloss": 0.6899183781559897,
+      "mean_predicted_error": 0.5274245017115619,
+      "n": 386,
+      "roc_auc": 0.5774167561761547
+    }
+  },
+  "top_standardized_coefficients": [
+    {
+      "coefficient": 0.6554392399500207,
+      "feature": "three_model_std"
+    },
+    {
+      "coefficient": -0.591285777541329,
+      "feature": "three_model_range"
+    },
+    {
+      "coefficient": -0.5596798792749207,
+      "feature": "m6_probability"
+    },
+    {
+      "coefficient": 0.4331481535451443,
+      "feature": "m5_probability"
+    },
+    {
+      "coefficient": -0.4116592604882012,
+      "feature": "m4_probability"
+    },
+    {
+      "coefficient": -0.3305498893436941,
+      "feature": "five_model_range"
+    },
+    {
+      "coefficient": 0.3135918451870442,
+      "feature": "m3b_probability"
+    },
+    {
+      "coefficient": 0.28474170167584356,
+      "feature": "five_model_std"
+    },
+    {
+      "coefficient": -0.2840280781048776,
+      "feature": "hours_to_kickoff"
+    },
+    {
+      "coefficient": -0.24287051435210358,
+      "feature": "outcome_D"
+    },
+    {
+      "coefficient": -0.21676376560235297,
+      "feature": "odds"
+    },
+    {
+      "coefficient": 0.138155645048916,
+      "feature": "best_ev"
+    },
+    {
+      "coefficient": 0.138155645048916,
+      "feature": "predicted_ev"
+    },
+    {
+      "coefficient": 0.11879957720024896,
+      "feature": "candidate_count"
+    },
+    {
+      "coefficient": 0.11677924514914502,
+      "feature": "outcome_H"
+    }
+  ],
+  "train": {
+    "folds_skipped": 0,
+    "folds_used": 4,
+    "oof_decisions_n": 617
+  },
+  "validation": {
+    "cutoff": "2026-09-15T00:00:00+00:00",
+    "decisions": 386,
+    "matches": 386
+  }
+}

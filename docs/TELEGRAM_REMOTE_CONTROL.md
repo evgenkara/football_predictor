@@ -29,6 +29,38 @@ Commands are `/help`, `/screen`, `/status`, `/report` (exact names, no bot-name 
 report; it does not start collection or establish the last pipeline exit status.
 No command accepts executable text or modifies football data.
 
+## Strategy audits
+
+`/audit` displays five inline buttons. The same fixed reports are available through
+`/audit_v091`, `/audit_express`, `/audit_goal_market`, `/audit_telegram`, and
+`/audit_all`. Commands and callbacks require the existing sender allowlist **and**
+matching chat ID. Callback data cannot name arbitrary Django commands. Each audit
+acknowledges immediately, then sends the complete report or a `.txt` document for
+long output. `/audit_all` continues after an individual audit fails. Failure details
+go to server logs; Telegram receives a generic error.
+
+The fixed audit mappings are:
+
+| Button | Existing authoritative report |
+| --- | --- |
+| V091 | `report_magicscore_v091` |
+| Express Shadow | `report_magicscore_express_shadow` (MSX060 and MSX065) |
+| Goal Market | `report_magicscore_goal_market_v1` (Goal Market Consensus v1) |
+| Telegram Sent | `predictions.services.telegram_delivery_audit.build_telegram_sent_audit` |
+
+The three existing report commands were inspected for writes and are called through
+`call_command` with fixed names and no user arguments. Telegram Sent reads
+`MagicscoreTelegramDelivery` rows with `prediction_sent_at` set and excludes the
+admin subscriber. It reports total customer deliveries, distinct stored Telegram
+message IDs per recipient, recipients, and **unique snapshots** for accuracy and
+day/version breakdowns. One prediction sent to many people counts once for hit
+rate. Queued rows with no send timestamp are excluded. Missing message IDs make
+the message count incomplete. The delivery table has no historical plan snapshot,
+send failure/skip record, or result-message ID, so those metrics show N/A; current
+subscriber plans are not presented as plans at delivery time. `result_sent_at`
+shows only that a result delivery was marked sent. No audit generates, freezes,
+settles, publishes, or modifies predictions or subscriber state.
+
 Polling uses a 30-second long poll, in-memory offset, bounded retry delays and
 sanitized logging. SIGTERM and Ctrl-C stop the listener. SIGTERM waits for the
 current bounded HTTP/capture operation to finish. Offset is not persisted: queued

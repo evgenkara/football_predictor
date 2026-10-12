@@ -29,9 +29,31 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        "DJANGO_ALLOWED_HOSTS",
+        "localhost,127.0.0.1",
+    ).split(",")
+    if host.strip()
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "DJANGO_CSRF_TRUSTED_ORIGINS",
+        "",
+    ).split(",")
+    if origin.strip()
+]
+
+SECURE_PROXY_SSL_HEADER = (
+    "HTTP_X_FORWARDED_PROTO",
+    "https",
+)
+
 
 
 # Application definition
@@ -43,14 +65,20 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
+    'api',
     'football',
+    "provider_data",
     'predictions',
     'data_collector',
+    'chronicle',
+    'web',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -115,10 +143,21 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'ru'
 
-TIME_ZONE = 'UTC'
+LANGUAGES = [
+    ("ru", "Русский"),
+    ("en", "English"),
+    ("uk", "Українська"),
+]
 
+LOCALE_PATHS = [
+    BASE_DIR / "locale",
+]
+
+TIME_ZONE = os.getenv("DJANGO_TIME_ZONE", "Europe/Kyiv")
+MAGICSCORE_NEWS_CHANNEL_URL = os.getenv("MAGICSCORE_NEWS_CHANNEL_URL", "")
+MAGICSCORE_BOT_PUBLIC_URL = os.getenv("MAGICSCORE_BOT_PUBLIC_URL", "")
 USE_I18N = True
 
 USE_TZ = True
@@ -127,14 +166,157 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": os.environ.get("EMAIL_HOST", "localhost"),
+            "port": int(os.environ.get("EMAIL_PORT", "25")),
+            "username": os.environ.get("EMAIL_HOST_USER", ""),
+            "password": os.environ.get("EMAIL_HOST_PASSWORD", ""),
+            "use_tls": os.environ.get("EMAIL_USE_TLS", "0") == "1",
+            "use_ssl": os.environ.get("EMAIL_USE_SSL", "0") == "1",
+            "timeout": 10,
+        },
     },
 }
+
+SECURE_SSL_REDIRECT = (
+    os.environ.get("DJANGO_SECURE_SSL_REDIRECT", "0") == "1"
+)
+SESSION_COOKIE_SECURE = (
+    os.environ.get("DJANGO_SESSION_COOKIE_SECURE", "0") == "1"
+)
+CSRF_COOKIE_SECURE = (
+    os.environ.get("DJANGO_CSRF_COOKIE_SECURE", "0") == "1"
+)
+
+SECURE_HSTS_SECONDS = int(
+    os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "0")
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = (
+    os.environ.get("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", "0") == "1"
+)
+SECURE_HSTS_PRELOAD = (
+    os.environ.get("DJANGO_SECURE_HSTS_PRELOAD", "0") == "1"
+)
+
+# One content-derived release version covers frontend CSS/JS/branding assets.
+# Registry-managed team logos are excluded so coverage growth does not churn
+# unrelated frontend URLs.
+from web.static_version import static_tree_version
+
+MAGICSCORE_STATIC_VERSION = static_tree_version(
+    BASE_DIR / "web" / "static" / "web"
+)
+
+
+# TikTok account credentials encryption.
+#
+# The first key encrypts new values. Additional keys are accepted for
+# decryption so keys can be rotated without invalidating stored tokens.
+TIKTOK_TOKEN_ENCRYPTION_KEYS = [
+    key.strip()
+    for key in os.environ.get(
+        "TIKTOK_TOKEN_ENCRYPTION_KEYS",
+        "",
+    ).split(",")
+    if key.strip()
+]
+
+
+# TikTok for Developers — Login Kit / Content Posting API.
+#
+# Sandbox and Production credentials are intentionally isolated.
+# Switching environment requires a process restart because settings
+# are resolved when Django starts.
+
+TIKTOK_ENVIRONMENT = os.environ.get(
+    "TIKTOK_ENVIRONMENT",
+    "sandbox",
+).strip().lower()
+
+if TIKTOK_ENVIRONMENT not in {
+    "sandbox",
+    "production",
+}:
+    raise RuntimeError(
+        "TIKTOK_ENVIRONMENT must be "
+        "'sandbox' or 'production'."
+    )
+
+
+TIKTOK_SANDBOX_CLIENT_KEY = os.environ.get(
+    "TIKTOK_SANDBOX_CLIENT_KEY",
+    "",
+).strip()
+
+TIKTOK_SANDBOX_CLIENT_SECRET = os.environ.get(
+    "TIKTOK_SANDBOX_CLIENT_SECRET",
+    "",
+).strip()
+
+
+TIKTOK_PRODUCTION_CLIENT_KEY = os.environ.get(
+    "TIKTOK_PRODUCTION_CLIENT_KEY",
+    "",
+).strip()
+
+TIKTOK_PRODUCTION_CLIENT_SECRET = os.environ.get(
+    "TIKTOK_PRODUCTION_CLIENT_SECRET",
+    "",
+).strip()
+
+
+if TIKTOK_ENVIRONMENT == "sandbox":
+    TIKTOK_CLIENT_KEY = (
+        TIKTOK_SANDBOX_CLIENT_KEY
+    )
+    TIKTOK_CLIENT_SECRET = (
+        TIKTOK_SANDBOX_CLIENT_SECRET
+    )
+else:
+    TIKTOK_CLIENT_KEY = (
+        TIKTOK_PRODUCTION_CLIENT_KEY
+    )
+    TIKTOK_CLIENT_SECRET = (
+        TIKTOK_PRODUCTION_CLIENT_SECRET
+    )
+
+
+TIKTOK_ACCOUNT_REDIRECT_URI = os.environ.get(
+    "TIKTOK_ACCOUNT_REDIRECT_URI",
+    "",
+).strip()
+
+TIKTOK_ACCOUNT_SCOPES = [
+    scope.strip()
+    for scope in os.environ.get(
+        "TIKTOK_ACCOUNT_SCOPES",
+        "video.publish",
+    ).split(",")
+    if scope.strip()
+]
+
+TIKTOK_OAUTH_STATE_TTL_SECONDS = int(
+    os.environ.get(
+        "TIKTOK_OAUTH_STATE_TTL_SECONDS",
+        "600",
+    )
+)
+
+
+# ProviderData append-only raw storage.
+# Must live outside release directories.
+import os as _provider_data_os
+PROVIDER_RAW_ROOT = _provider_data_os.environ.get(
+    "PROVIDER_RAW_ROOT",
+    "/data/magicscore/provider_raw",
+)

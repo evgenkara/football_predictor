@@ -1,0 +1,25 @@
+{
+  "coverage": {
+    "T1": {
+      "complete_rows": 0,
+      "note": "no canonical quotes"
+    },
+    "T24": {
+      "complete_rows": 108,
+      "note": "canonical complete 1X2 history"
+    },
+    "T6": {
+      "complete_rows": 0,
+      "note": "no canonical quotes"
+    }
+  },
+  "cutoff_selection_basis": "only historically available canonical fixed cutoff; selected before outcome modeling",
+  "development_validation": {
+    "status": "INSUFFICIENT_TEMPORAL_PAIRED_SAMPLE",
+    "train_n": 0,
+    "validation_n": 0
+  },
+  "holdout_opened": false,
+  "model_id": "V091-R3-MARKET-RESIDUAL",
+  "primary_cutoff": "T24"
+}

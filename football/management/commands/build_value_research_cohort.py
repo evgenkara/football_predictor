@@ -13,6 +13,9 @@ class Command(BaseCommand):
     help = __doc__
 
     def add_arguments(self, parser):
+        parser.add_argument('--decision-after', help='Inclusive actual decision timestamp')
+        parser.add_argument('--decision-before', help='Exclusive actual decision timestamp')
+        parser.add_argument('--era', choices=['PRE_A5', 'POST_A5', 'UNOBSERVED', 'INVALID_DECISION'])
         parser.add_argument('--as-of', help='Aware ISO cutoff; defaults to current UTC')
         parser.add_argument('--start', help='Inclusive kickoff lower bound; default earliest snapshot UTC date')
         parser.add_argument('--output', help='New directory for JSON source, rows, cohort and manifest')
@@ -30,7 +33,7 @@ class Command(BaseCommand):
             else:
                 as_of = dt(options['as_of']) if options['as_of'] else datetime.now(timezone.utc)
                 source = extract(as_of,dt(options['start']) if options['start'] else None)
-            rows, manifest = build(source)
+            rows, manifest = build(source, options['decision_after'], options['decision_before'], options['era'])
             root = Path(__file__).resolve().parents[3]
             commit = subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
             tracked_dirty = bool(subprocess.check_output(['git','status','--porcelain','--untracked-files=normal'],cwd=root,text=True).strip())

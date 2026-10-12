@@ -1,0 +1,48 @@
+{
+  "arena_version": "v1",
+  "artifact": {
+    "manifest": "/data/projects/football_predictor/artifacts/model_arena/v1/models/m2b_poisson_context/manifest.json",
+    "model": "/data/projects/football_predictor/artifacts/model_arena/v1/models/m2b_poisson_context/models.joblib",
+    "predictions": "/data/projects/football_predictor/artifacts/model_arena/v1/development_m2b_poisson_context_predictions.jsonl.gz"
+  },
+  "coverage": 1.0,
+  "evaluation_target_count": 166995,
+  "lambda_summary": {
+    "away_mean": 1.3214494911176564,
+    "away_p95": 2.319854842721121,
+    "home_mean": 1.591778080055924,
+    "home_p95": 2.6747477734685443
+  },
+  "metrics": {
+    "accuracy": 0.52100362286296,
+    "calibration_gap": -0.0048590291382689665,
+    "draw": {
+      "average_precision": 0.2918227778773749,
+      "mean_p_draw_actual_draw": 0.24309933831315134,
+      "mean_p_draw_non_draw": 0.22647796117215863,
+      "prevalence": 0.23319859876044194,
+      "roc_auc": 0.5921567716397576
+    },
+    "home_away": {
+      "accuracy": 0.6794583450473245,
+      "brier": 0.2043675356127924,
+      "logloss": 0.5942797013443996,
+      "n": 128052,
+      "roc_auc": 0.7326093493827919
+    },
+    "mean_confidence": 0.525862652001229,
+    "multiclass_brier": 0.5891672357542008,
+    "multiclass_logloss": 0.9888452908850913,
+    "n": 166995,
+    "predicted_counts": {
+      "A": 54734,
+      "D": 31,
+      "H": 112230
+    }
+  },
+  "model_key": "m2b_poisson_context",
+  "model_name": "M2b Poisson Context",
+  "stage": "development",
+  "training_target_count": 334488,
+  "valid_prediction_count": 166995
+}

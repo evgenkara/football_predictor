@@ -1,0 +1,468 @@
+{
+  "ARG": {
+    "allowed_source_leagues": [
+      "Liga Profesional"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Argentina",
+    "evidence": "Official argentina.php division link and retained tournament/provider identity 128; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 47,
+    "provider_league_id": "128",
+    "provider_name": "Liga Profesional Argentina",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Liga Profesional",
+    "source_page": "argentina.php"
+  },
+  "AUT": {
+    "allowed_source_leagues": [
+      "Bundesliga"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Austria",
+    "evidence": "Official austria.php division link and retained tournament/provider identity 218; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 270,
+    "provider_league_id": "218",
+    "provider_name": "Bundesliga",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Bundesliga",
+    "source_page": "austria.php"
+  },
+  "B1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Belgium",
+    "evidence": "Official belgiumm.php division link and retained tournament/provider identity 144; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 226,
+    "provider_league_id": "144",
+    "provider_name": "Jupiler Pro League",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Jupiler League",
+    "source_page": "belgiumm.php"
+  },
+  "BRA": {
+    "allowed_source_leagues": [
+      "Serie A"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Brazil",
+    "evidence": "Official brazil.php division link and retained tournament/provider identity 71; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 362,
+    "provider_league_id": "71",
+    "provider_name": "Serie A",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Serie A",
+    "source_page": "brazil.php"
+  },
+  "CHN": {
+    "allowed_source_leagues": [
+      "Super League"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "China",
+    "evidence": "Official china.php division link and retained tournament/provider identity 169; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 86,
+    "provider_league_id": "169",
+    "provider_name": "Super League",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Super League",
+    "source_page": "china.php"
+  },
+  "D1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Germany",
+    "evidence": "Official germanym.php division link and retained tournament/provider identity 78; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 212,
+    "provider_league_id": "78",
+    "provider_name": "Bundesliga",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Bundesliga 1",
+    "source_page": "germanym.php"
+  },
+  "D2": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Germany",
+    "evidence": "Official germanym.php division link and retained tournament/provider identity 79; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 142,
+    "provider_league_id": "79",
+    "provider_name": "2. Bundesliga",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Bundesliga 2",
+    "source_page": "germanym.php"
+  },
+  "DNK": {
+    "allowed_source_leagues": [
+      "Superliga"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Denmark",
+    "evidence": "Official denmark.php division link and retained tournament/provider identity 119; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 382,
+    "provider_league_id": "119",
+    "provider_name": "Superliga",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Superliga",
+    "source_page": "denmark.php"
+  },
+  "E0": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "England",
+    "evidence": "Official englandm.php division link and retained tournament/provider identity 39; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 40,
+    "provider_league_id": "39",
+    "provider_name": "Premier League",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Premier League",
+    "source_page": "englandm.php"
+  },
+  "E1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "England",
+    "evidence": "Official englandm.php division link and retained tournament/provider identity 40; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 153,
+    "provider_league_id": "40",
+    "provider_name": "Championship",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Division 1",
+    "source_page": "englandm.php"
+  },
+  "E2": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "England",
+    "evidence": "Official englandm.php division link and retained tournament/provider identity 41; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 155,
+    "provider_league_id": "41",
+    "provider_name": "League One",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Division 2",
+    "source_page": "englandm.php"
+  },
+  "E3": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "England",
+    "evidence": "Official englandm.php division link and retained tournament/provider identity 42; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 154,
+    "provider_league_id": "42",
+    "provider_name": "League Two",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Division 3",
+    "source_page": "englandm.php"
+  },
+  "EC": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "England",
+    "evidence": "Official englandm.php division link and retained tournament/provider identity 43; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 416,
+    "provider_league_id": "43",
+    "provider_name": "National League",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Conference",
+    "source_page": "englandm.php"
+  },
+  "F1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "France",
+    "evidence": "Official francem.php division link and retained tournament/provider identity 61; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 294,
+    "provider_league_id": "61",
+    "provider_name": "Ligue 1",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Le Championnat",
+    "source_page": "francem.php"
+  },
+  "F2": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "France",
+    "evidence": "Official francem.php division link and retained tournament/provider identity 62; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 160,
+    "provider_league_id": "62",
+    "provider_name": "Ligue 2",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Division 2",
+    "source_page": "francem.php"
+  },
+  "FIN": {
+    "allowed_source_leagues": [
+      "Veikkausliiga"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Finland",
+    "evidence": "Official finland.php division link and retained tournament/provider identity 244; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 420,
+    "provider_league_id": "244",
+    "provider_name": "Veikkausliiga",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Veikkausliiga",
+    "source_page": "finland.php"
+  },
+  "G1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Greece",
+    "evidence": "Official greecem.php division link and retained tournament/provider identity 197; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 323,
+    "provider_league_id": "197",
+    "provider_name": "Super League 1",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Ethniki Katigoria",
+    "source_page": "greecem.php"
+  },
+  "I1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Italy",
+    "evidence": "Official italym.php division link and retained tournament/provider identity 135; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 319,
+    "provider_league_id": "135",
+    "provider_name": "Serie A",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Serie A",
+    "source_page": "italym.php"
+  },
+  "I2": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Italy",
+    "evidence": "Official italym.php division link and retained tournament/provider identity 136; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 328,
+    "provider_league_id": "136",
+    "provider_name": "Serie B",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Serie B",
+    "source_page": "italym.php"
+  },
+  "IRL": {
+    "allowed_source_leagues": [
+      "Premier Division"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Ireland",
+    "evidence": "Official ireland.php division link and retained tournament/provider identity 357; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 398,
+    "provider_league_id": "357",
+    "provider_name": "Premier Division",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Premier Division",
+    "source_page": "ireland.php"
+  },
+  "JPN": {
+    "allowed_source_leagues": [
+      "J1 League"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Japan",
+    "evidence": "Official japan.php division link and retained tournament/provider identity 98; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 88,
+    "provider_league_id": "98",
+    "provider_name": "J1 League",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "J1 League",
+    "source_page": "japan.php"
+  },
+  "MEX": {
+    "allowed_source_leagues": [
+      "Liga MX"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Mexico",
+    "evidence": "Official mexico.php division link and retained tournament/provider identity 262; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 50,
+    "provider_league_id": "262",
+    "provider_name": "Liga MX",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Liga MX",
+    "source_page": "mexico.php"
+  },
+  "N1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Netherlands",
+    "evidence": "Official netherlandsm.php division link and retained tournament/provider identity 88; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 256,
+    "provider_league_id": "88",
+    "provider_name": "Eredivisie",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Eredivisie",
+    "source_page": "netherlandsm.php"
+  },
+  "NOR": {
+    "allowed_source_leagues": [
+      "Eliteserien"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Norway",
+    "evidence": "Official norway.php division link and retained tournament/provider identity 103; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 387,
+    "provider_league_id": "103",
+    "provider_name": "Eliteserien",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Eliteserien",
+    "source_page": "norway.php"
+  },
+  "P1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Portugal",
+    "evidence": "Official portugalm.php division link and retained tournament/provider identity 94; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 260,
+    "provider_league_id": "94",
+    "provider_name": "Primeira Liga",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Liga I",
+    "source_page": "portugalm.php"
+  },
+  "POL": {
+    "allowed_source_leagues": [
+      "Ekstraklasa"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Poland",
+    "evidence": "Official poland.php division link and retained tournament/provider identity 106; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 117,
+    "provider_league_id": "106",
+    "provider_name": "Ekstraklasa",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Ekstraklasa",
+    "source_page": "poland.php"
+  },
+  "ROU": {
+    "allowed_source_leagues": [
+      "Superliga"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Romania",
+    "evidence": "Official romania.php division link and retained tournament/provider identity 283; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 190,
+    "provider_league_id": "283",
+    "provider_name": "Liga I",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Superliga",
+    "source_page": "romania.php"
+  },
+  "RUS": {
+    "allowed_source_leagues": [
+      "Premier League"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Russia",
+    "evidence": "Official russia.php division link and retained tournament/provider identity 235; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 161,
+    "provider_league_id": "235",
+    "provider_name": "Premier League",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Premier League",
+    "source_page": "russia.php"
+  },
+  "SC0": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Scotland",
+    "evidence": "Official scotlandm.php division link and retained tournament/provider identity 179; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 222,
+    "provider_league_id": "179",
+    "provider_name": "Premiership",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Premier League",
+    "source_page": "scotlandm.php"
+  },
+  "SC1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Scotland",
+    "evidence": "Official scotlandm.php division link and retained tournament/provider identity 180; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 223,
+    "provider_league_id": "180",
+    "provider_name": "Championship",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Division 1",
+    "source_page": "scotlandm.php"
+  },
+  "SC2": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Scotland",
+    "evidence": "Official scotlandm.php division link and retained tournament/provider identity 183; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 224,
+    "provider_league_id": "183",
+    "provider_name": "League One",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Division 2",
+    "source_page": "scotlandm.php"
+  },
+  "SC3": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Scotland",
+    "evidence": "Official scotlandm.php division link and retained tournament/provider identity 184; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 225,
+    "provider_league_id": "184",
+    "provider_name": "League Two",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Division 3",
+    "source_page": "scotlandm.php"
+  },
+  "SP1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Spain",
+    "evidence": "Official spainm.php division link and retained tournament/provider identity 140; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 2,
+    "provider_league_id": "140",
+    "provider_name": "LaLiga",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "La Liga Primera Division",
+    "source_page": "spainm.php"
+  },
+  "SP2": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Spain",
+    "evidence": "Official spainm.php division link and retained tournament/provider identity 141; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 271,
+    "provider_league_id": "141",
+    "provider_name": "Segunda Divisi\u00f3n",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "La Liga Segunda Division",
+    "source_page": "spainm.php"
+  },
+  "SWE": {
+    "allowed_source_leagues": [
+      "Allsvenskan"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Sweden",
+    "evidence": "Official sweden.php division link and retained tournament/provider identity 113; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 184,
+    "provider_league_id": "113",
+    "provider_name": "Allsvenskan",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Allsvenskan",
+    "source_page": "sweden.php"
+  },
+  "SWZ": {
+    "allowed_source_leagues": [
+      "Super League"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Switzerland",
+    "evidence": "Official switzerland.php division link and retained tournament/provider identity 207; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 304,
+    "provider_league_id": "207",
+    "provider_name": "Super League",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Super League",
+    "source_page": "switzerland.php"
+  },
+  "T1": {
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "Turkey",
+    "evidence": "Official turkeym.php division link and retained tournament/provider identity 203; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 307,
+    "provider_league_id": "203",
+    "provider_name": "S\u00fcper Lig",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "Futbol Ligi 1",
+    "source_page": "turkeym.php"
+  },
+  "USA": {
+    "allowed_source_leagues": [
+      "MLS"
+    ],
+    "confidence": "VERIFIED_PROVIDER_ID_COUNTRY_NAME",
+    "country": "USA",
+    "evidence": "Official usa.php division link and retained tournament/provider identity 253; raw match country, competition, season rechecked on every accepted link",
+    "internal_tournament_id": 357,
+    "provider_league_id": "253",
+    "provider_name": "Major League Soccer",
+    "season_rule": "source_start_year_equals_raw_api_season",
+    "source_name": "MLS",
+    "source_page": "usa.php"
+  }
+}

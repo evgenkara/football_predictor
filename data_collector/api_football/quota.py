@@ -6,6 +6,7 @@ charges atomic even for overlapping clients. Lost responses are never refunded.
 import fcntl
 import json
 import os
+from .archive_policy import LIVE_CONSUMERS
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -74,13 +75,22 @@ class DailyQuota:
 
     def charge(self, reserve):
         with self.state() as state:
+            hold = state.get('quota_header_hold')
+            if isinstance(hold, dict) and hold.get('day') == state['day']:
+                raise QuotaPaused('provider_header_anomaly', state['remaining'])
             used = state['used'].get(self.consumer, 0)
             if used >= self.limits[self.consumer]:
                 raise QuotaPaused('consumer_daily_budget', state['remaining'])
             # Unspent odds allocation is unavailable to every other consumer.
             protected = 500
-            odds_consumers = ('odds', 'odds_retry')
-            for consumer in odds_consumers:
+            # Repairs can use only residual capacity after every live consumer.
+            # Other consumers retain A5's existing odds protection unchanged.
+            protected_consumers = (
+                LIVE_CONSUMERS
+                if self.consumer == 'historical_repair'
+                else ('odds', 'odds_retry', 'odds_m20')
+            )
+            for consumer in protected_consumers:
                 if consumer != self.consumer:
                     protected += max(0, self.limits.get(consumer, 0) - state['used'].get(consumer, 0))
             if state['remaining'] <= max(reserve, protected):
@@ -90,7 +100,40 @@ class DailyQuota:
             return state['day'], state['remaining']
 
     def observe(self, day, remaining):
+        """Never poison the daily ledger with a wildly inconsistent HTTP header.
+
+        A detected anomaly freezes all shared-ledger consumers after the
+        current request; a verified /status reconciliation must release it.
+        Does not attempt network access while holding the quota file lock.
+        """
         with self.state() as state:
             if state['day'] == day and remaining is not None:
-                state['remaining'] = min(state['remaining'], max(0, remaining))
+                if state.get('quota_header_hold'):
+                    return state['remaining']
+                current = state['remaining']
+                bad_type_or_range = (
+                    type(remaining) is not int
+                    or remaining < 0
+                    or remaining > 7500
+                )
+                unexplained_drop = (
+                    not bad_type_or_range
+                    and current - remaining > 250
+                )
+                if bad_type_or_range or unexplained_drop:
+                    from datetime import datetime, timezone
+                    state['quota_header_hold'] = {
+                        'day': day,
+                        'observed_at_utc': datetime.now(timezone.utc).isoformat(),
+                        'local_remaining_after_charge': current,
+                        'reported_remaining': (
+                            remaining if type(remaining) is int else None
+                        ),
+                        'reason': (
+                            'invalid_header' if bad_type_or_range
+                            else 'unexplained_drop_over_250'
+                        ),
+                    }
+                else:
+                    state['remaining'] = min(current, remaining)
             return state['remaining']

@@ -1,0 +1,89 @@
+{
+  "artifacts_sha256": {
+    "m13_replay_features.jsonl.gz": "233fce104fe0317a85a9c98d8bbb22f069058abe3d4c0f51e70624a346c451ac",
+    "m13_time_validation.json": "e89f2f7d7ce9ffbf1c732f1d6d178d2f1f2a937bfbdead62151304ef30d7ead4",
+    "m13_time_validation.txt": "a825c073e8b1833920a88d454b4ff3b5ade01e34145bec605cf4472a001b14b7",
+    "m13_validation_predictions.jsonl.gz": "a13accdeeb354371f15791459dc00b0f6f30cab18eba2fa1105ce28e236674a2",
+    "m13r_model.joblib": "5f095213e96bb1ee97825bf733e9366d2c05eb00f6669439c0c6f65a3636dffe",
+    "m13u_model.joblib": "0de8b82a79c5941290eb30127c118562492061b6532303c4b1e26179f0772a41"
+  },
+  "candidate_freeze_sha256": "a19c5a834610f27bd01ea2ea6d5d153cbf22eecaf3f5a9d9cf191de6f2f48638",
+  "cutoff": "2026-09-15T00:00:00+00:00",
+  "experiment": "btts_m13_v1",
+  "feature_names_r": [
+    "median_odds",
+    "bookmaker_count",
+    "outcome_YES",
+    "outcome_NO",
+    "m2b_lambda_home",
+    "m2b_lambda_away",
+    "m2b_lambda_sum",
+    "m2b_lambda_abs_gap",
+    "m2b_btts_probability",
+    "m2b_market_edge",
+    "m6_lambda_home",
+    "m6_lambda_away",
+    "m6_lambda_sum",
+    "m6_lambda_abs_gap",
+    "m6_btts_probability",
+    "m6_market_edge",
+    "poisson_btts_avg",
+    "poisson_avg_market_edge",
+    "m2b_m6_btts_abs_gap",
+    "lambda_home_gap",
+    "lambda_away_gap"
+  ],
+  "feature_names_u": [
+    "median_odds",
+    "bookmaker_count",
+    "outcome_YES",
+    "outcome_NO",
+    "m2b_lambda_home",
+    "m2b_lambda_away",
+    "m2b_lambda_sum",
+    "m2b_lambda_abs_gap",
+    "m2b_btts_probability",
+    "m2b_market_edge"
+  ],
+  "historical_date_range": [
+    "2026-09-02T22:30:00+00:00",
+    "2026-09-20T16:45:00+00:00"
+  ],
+  "hyperparameter_search": false,
+  "l2_lambda": 1.0,
+  "m12_inventory_source_sha256": "247d8f321491bfbba950ce4419336f0bafcab19a3a720a33829cc992f83b01b5",
+  "m2b_artifact": {
+    "path": "artifacts/model_arena/v1/models/m2b_poisson_context/models.joblib",
+    "sha256": "a0875a817e96b81addc922ebb05543ffc2561ca365b1012518255b2d7f5e4ea8"
+  },
+  "m6_artifact": {
+    "path": "artifacts/model_arena/fp4a_v2/models/m6_poisson_rich_stats/models.joblib",
+    "sha256": "c1f381cbfdbce430dc05c8c8ebcff9700283d65ce6e265074dd02a047a87876a"
+  },
+  "market": "BTTS",
+  "market_logit_coefficient": 1.0,
+  "market_probability": "two-way normalized no-vig",
+  "market_representative_price": "median bookmaker odds",
+  "random_split": false,
+  "snapshot_mapping_quality": {
+    "kickoff_mapping_mismatch": 79,
+    "missing_final_score": 99,
+    "missing_replay_features": 0
+  },
+  "source_audit_manifest_sha256": "ec22124624f1a559d1f9a62daeb8150cddf01d9bb09ba23b4bc0c4f32ddaafee",
+  "source_inventory_path": "/data/projects/football_predictor/artifacts/model_arena/market_universe_audit_v1/normalized_market_inventory.jsonl.gz",
+  "source_inventory_sha256": "1166f29948dd79c282c3b8a557bbe6fab3223f16cb8d8544ae5b4f8ac4c9f486",
+  "threshold_search": false,
+  "train_validation_n": {
+    "r_train": 2121,
+    "r_train_matches": 1110,
+    "r_validation": 922,
+    "r_validation_matches": 492,
+    "u_train": 6369,
+    "u_train_matches": 3322,
+    "u_validation": 3056,
+    "u_validation_matches": 1604
+  },
+  "uses_market_data": true,
+  "warning": "RETROSPECTIVE DEVELOPMENT / NOT FRESH VALIDATION"
+}
