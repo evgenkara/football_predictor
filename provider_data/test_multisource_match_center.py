@@ -176,6 +176,39 @@ class MultiProviderDeliveryTests(TestCase):
             "jleague_official",
         )
 
+    def test_three_way_merge_has_no_overwrite_or_double_count(self):
+        from web.services.verified_multisource_fallback import (
+            merge_statistics_fields,
+        )
+        base = [{"key": "Total Shots", "label": "Shots",
+                 "home": 0, "away": "—", "home_share": None,
+                 "away_share": None}]
+        providers = [
+            ("promiedos", [
+                {"key": "Total Shots", "home": 8, "away": 4},
+                {"key": "Corner Kicks", "home": 2, "away": 1},
+            ]),
+            ("bsd_football", [
+                {"key": "Total Shots", "home": 11, "away": 7},
+                {"key": "Corner Kicks", "home": 5, "away": 3},
+                {"key": "Fouls", "home": 9, "away": 6},
+            ]),
+        ]
+        original = [dict(x) for x in base]
+        rows, evidence, used, added = merge_statistics_fields(base, providers)
+        output = {row["key"]: row for row in rows}
+        self.assertEqual(base, original)
+        self.assertEqual(output["Total Shots"]["home"], 0)
+        self.assertEqual(output["Total Shots"]["away"], 4)
+        self.assertEqual(output["Corner Kicks"]["home"], 2)
+        self.assertEqual(output["Fouls"]["home"], 9)
+        self.assertEqual(
+            evidence["Total Shots"],
+            {"home": "api_football", "away": "promiedos"},
+        )
+        self.assertEqual(used, {"promiedos", "bsd_football"})
+        self.assertEqual(added, 5)
+
     def test_per_field_merge_preserves_api_and_adds_goal_missing_fields(self):
         self._project(apply=True)
         RawMatchData.objects.create(
