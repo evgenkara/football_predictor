@@ -52,6 +52,11 @@ class Command(BaseCommand):
             "--dry-run",
             action="store_true",
         )
+        parser.add_argument(
+            "--append-observations",
+            action="store_true",
+            help="Keep every successful LIVE poll, even when body is unchanged.",
+        )
 
     def handle(self, *args, **opts):
         try:
@@ -65,7 +70,7 @@ class Command(BaseCommand):
 
         if opts["dry_run"]:
             with transaction.atomic():
-                self.collect(day)
+                self.collect(day, append_observations=opts["append_observations"])
                 transaction.set_rollback(True)
 
             self.stdout.write(
@@ -76,9 +81,9 @@ class Command(BaseCommand):
 
             return
 
-        self.collect(day)
+        self.collect(day, append_observations=opts["append_observations"])
 
-    def collect(self, day):
+    def collect(self, day, *, append_observations=False):
         provider = Provider.objects.get(
             slug="promiedos"
         )
@@ -123,6 +128,8 @@ class Command(BaseCommand):
                     content_sha256=digest,
                 )
                 .first()
+                if not append_observations
+                else None
             )
 
             if snapshot is None:
@@ -347,6 +354,21 @@ class Command(BaseCommand):
         )
 
         if existing is not None:
+            # Native IDs may be reused or providers may correct their board.
+            # Do not silently mutate verified/canonical entity mappings on
+            # evidence inconsistent with the originally accepted fixture.
+            if (
+                (existing.source_kickoff is not None
+                 and abs((existing.source_kickoff - kickoff).total_seconds()) > 300)
+                or (existing.external_home_team_id and home_id
+                    and existing.external_home_team_id != home_id)
+                or (existing.external_away_team_id and away_id
+                    and existing.external_away_team_id != away_id)
+                or (existing.external_tournament_id and league_id
+                    and existing.external_tournament_id != league_id)
+            ):
+                return "KNOWN_LINK_CONFLICT"
+
             existing.last_seen_at = timezone.now()
 
             existing.save(
@@ -691,6 +713,21 @@ class Command(BaseCommand):
             except Exception:
                 pass
 
+        # Never remap an already-known native fixture ID to another
+        # canonical match, and never discard an independently verified link.
+        existing_link = ProviderMatchLink.objects.filter(
+            provider=provider,
+            external_match_id=external_match_id,
+        ).first()
+        if existing_link is not None and existing_link.match_id != match.pk:
+            raise CommandError(
+                "Conflicting Promiedos fixture identity: %s" % external_match_id
+            )
+        preserve_verified = bool(
+            existing_link is not None
+            and existing_link.is_safe
+            and existing_link.is_verified
+        )
         ProviderMatchLink.objects.update_or_create(
             provider=provider,
             external_match_id=external_match_id,
@@ -748,7 +785,7 @@ class Command(BaseCommand):
                     True,
 
                 "is_verified":
-                    False,
+                    preserve_verified,
 
                 "last_seen_at":
                     timezone.now(),

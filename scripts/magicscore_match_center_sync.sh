@@ -26,6 +26,16 @@ test -n "${API_FOOTBALL_QUOTA_BUDGETS:-}"
     --overdue-interval-seconds 120 \
     --upcoming-interval-seconds 900
 
+# Independent Promiedos fixture board: conservative quota and consent gate.
+# Runs only when MAGICSCORE_PROMIEDOS_LIVE_ENABLED=1, provider is enabled,
+# canonical match windows are active and its 48-per-UTC-day cap allows a poll.
+# Never consumes the protected API-Football shared ledger.
+if [[ "${MAGICSCORE_PROMIEDOS_LIVE_ENABLED:-0}" == "1" ]]; then
+    if ! "$PROJECT/.venv/bin/python" -B manage.py collect_promiedos_live_safe --collect; then
+        echo "WARNING: permitted Promiedos LIVE cycle deferred" >&2
+    fi
+fi
+
 # MAGICSCORE: independent LIVE scoreboard rescue from existing RAW only.
 # Verified provider fixture IDs and fresh, non-regressing scores are required.
 # Zero additional HTTP requests or changes to provider quota allocations.
