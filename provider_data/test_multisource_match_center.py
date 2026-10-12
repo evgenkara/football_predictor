@@ -114,6 +114,11 @@ class MultiProviderDeliveryTests(TestCase):
         full = build_match_center(self.match)
         self.assertNotEqual(full["statistics_source"], "goal_api")
         self.assertEqual({s["key"]: s for s in full["statistics"]}["Total Shots"]["home"], 99)
+        self.assertEqual(
+            full["statistics_field_sources"]["Total Shots"]["home"],
+            "api_football",
+        )
+        self.assertEqual(full["statistics_source"], "raw")
 
     def test_verified_identity_is_required(self):
         self.link.is_verified = False
@@ -175,6 +180,27 @@ class MultiProviderDeliveryTests(TestCase):
             build_match_live_state(self.match)["statistics_source"],
             "jleague_official",
         )
+
+    def test_normalized_and_api_stat_names_do_not_duplicate(self):
+        from web.services.verified_multisource_fallback import (
+            merge_statistics_fields,
+        )
+        rows, evidence, used, count = merge_statistics_fields(
+            [{"key": "home_shots", "home": "3", "away": "—",
+              "label": "Удары", "home_share": None, "away_share": None}],
+            [("goal_api", [
+                {"key": "Total Shots", "home": "99", "away": "5",
+                 "label": "Shots", "home_share": 95, "away_share": 5},
+            ])],
+            original_provider="normalized",
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["key"], "home_shots")
+        self.assertEqual(rows[0]["home"], "3")
+        self.assertEqual(rows[0]["away"], "5")
+        self.assertEqual(evidence["home_shots"],
+                         {"home": "normalized", "away": "goal_api"})
+        self.assertEqual(count, 1)
 
     def test_three_way_merge_has_no_overwrite_or_double_count(self):
         from web.services.verified_multisource_fallback import (
