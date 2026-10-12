@@ -58,9 +58,9 @@ def test_full_workflow_and_simplex():
     report = experiment(features, targets)
     assert report["eligible_samples"] == 300
     for data in report["families"].values():
-        assert data["decision"] in {"GATE", "MARKET"}
+        assert data["decision"] in {"GATE", "REFERENCE"}
         for phase in ("validation", "test"):
-            for field in ("market", "gate"):
+            for field in ("reference", "gate"):
                 assert np.isfinite(data[phase][field]["log_loss"])
         assert data["test"]["selected"]["n"] == data["counts"]["test"]
 
@@ -114,8 +114,8 @@ def test_incomplete_model_and_outcome_leakage_rejected():
     changed = deepcopy(f)
     changed[0]["models"]["1X2"]["probability"] = {"H": .5, "D": .5}
     rows, counts = build_examples(changed, t)
-    assert counts.get("single_expert_1X2", 0) == 0
-    assert len(rows) == 6
+    assert counts["invalid_primary_1X2"] == 1
+    assert len(rows) == 5
     no_kick = deepcopy(t)
     no_kick[0]["kickoff"] = (
         datetime.fromisoformat(no_kick[0]["kickoff"]) + timedelta(days=1)).isoformat()
@@ -137,3 +137,47 @@ def test_insufficient_is_not_false_success():
     report = experiment(f, t)
     assert all(data["decision"] == "INSUFFICIENT_CAUSAL_DATA"
                for data in report["families"].values())
+
+def test_no_odds_1x2_explicitly_uses_v091_not_fictitious_market():
+    features, targets = dataset(100)
+    for feature in features:
+        feature["markets"]["1X2"] = {"available": False, "providers": {}}
+    examples, _ = build_examples(features, targets)
+    x1 = [example for example in examples if example["family"] == "1X2"]
+    assert len(x1) == 100
+    assert all(example["reference_kind"] == "V091_REFERENCE_NO_ODDS" for example in x1)
+    assert all("V091" not in example["experts"] for example in x1)
+    report = experiment(features, targets)
+    assert report["families"]["1X2"]["decision"] == "INSUFFICIENT_CAUSAL_DATA"
+    assert report["families"]["1X2_V091_NO_ODDS"]["counts"]["train"] > 0
+    assert report["families"]["1X2_V091_NO_ODDS"]["reference_kind"] == "V091_REFERENCE_NO_ODDS"
+
+
+def test_known_vector_shapes_are_accepted_without_inventing_sides():
+    from predictions.services.model_arena.meta_decision_v2 import vector
+    np.testing.assert_allclose(vector([.50, .25, .25], ("H", "D", "A")), [.50, .25, .25])
+    np.testing.assert_allclose(
+        vector({"probabilities": {"HOME": .50, "DRAW": .25, "AWAY": .25}}, ("H", "D", "A")),
+        [.50, .25, .25],
+    )
+    assert vector({"H": .50, "D": .50}, ("H", "D", "A")) is None
+
+
+def test_sparse_calendar_preserves_label_embargo_and_drops_test_claim():
+    features, targets = dataset(100)
+    origin = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    for index, feature in enumerate(features):
+        kickoff = origin + timedelta(hours=index % 3 if index < 65 else 200 + index % 3)
+        feature["kickoff"] = kickoff.isoformat()
+        feature["decision_asof"] = (kickoff - timedelta(hours=20)).isoformat()
+        for model in feature["models"].values():
+            model["state_asof"] = feature["decision_asof"]
+        for market in feature["markets"].values():
+            market["providers"]["api_football"]["captured_at"] = feature["decision_asof"]
+        targets[index]["kickoff"] = feature["kickoff"]
+    result = experiment(features, targets)
+    for entry in result["families"].values():
+        assert entry["decision"] == "DEVELOPMENT_ONLY_NO_TEST"
+        assert "test" not in entry
+        assert entry["counts"]["train"] >= 40
+        assert entry["counts"]["validation"] >= 15
