@@ -152,6 +152,38 @@ class MetaErrorLearningTests(unittest.TestCase):
         self.assertEqual(skipped["no_market_or_model_1X2"], 1)
         self.assertIsNone(vector({"H": .8, "D": .2}, ("H", "D", "A")))
 
+    def test_m14_is_separate_training_expert_with_point_in_time_guard(self):
+        f, t = dataset(1)
+        row = f[0]
+        cutoff = row["decision_asof"]
+        row["models"]["OU25"] = {
+            "source": "M16D",
+            "probability": {"OVER": .57, "UNDER": .43},
+            "state_asof": cutoff,
+        }
+        row["markets"]["OU25"] = {
+            "available": True,
+            "consensus": {"probability": {"OVER": .52, "UNDER": .48}},
+            "providers": {"source": {"available": True, "captured_at": cutoff}},
+        }
+        row["feature_expansion"]["ou25"] = {
+            "m14": {
+                "source": "totals_m14_v1",
+                "state_asof": cutoff,
+                "method": "BINARY_COMPLEMENT",
+                "probability": {"OVER": .64, "UNDER": .36},
+            }
+        }
+        records, _ = as_examples(f, t)
+        ou = next(r for r in records if r["family"] == "OU25")
+        self.assertIn("M14", ou["experts"])
+        self.assertAlmostEqual(ou["experts"]["M14"][0], .64)
+
+        bad = deepcopy(f)
+        bad[0]["feature_expansion"]["ou25"]["m14"]["state_asof"] = bad[0]["kickoff"]
+        with self.assertRaisesRegex(ValueError, "Future M14"):
+            as_examples(bad, t)
+
     def test_settlement_before_match_is_error(self):
         f, t = dataset(1)
         t[0]["result_available_at"] = (datetime.fromisoformat(t[0]["kickoff"]) -
