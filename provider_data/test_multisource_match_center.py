@@ -253,8 +253,8 @@ class MultiProviderDeliveryTests(TestCase):
         self.assertEqual(stats["Total Shots"]["home"], 99)
         self.assertEqual(stats["Total Shots"]["away"], 1)
         self.assertEqual(stats["Corner Kicks"]["home"], 0)
-        self.assertEqual(stats["Ball Possession"]["home"], 60)
-        self.assertEqual(stats["Ball Possession"]["away"], 40)
+        self.assertEqual(stats["Ball Possession"]["home"], "60%")
+        self.assertEqual(stats["Ball Possession"]["away"], "40%")
         self.assertEqual(live["statistics_source"], "api_football")
         self.assertEqual(
             live["statistics_field_sources"]["Total Shots"]["home"],
