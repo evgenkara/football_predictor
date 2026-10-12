@@ -5,6 +5,7 @@ from math import ceil
 from django.db.models import Max
 
 from football.models import Match, RawMatchData
+from provider_data.models import ProviderRawSnapshot, ProviderCapabilityCode
 from data_collector.api_football.global_collector import (
     GlobalApiFootballCollector, HistoricalBackfillPaused,
 )
@@ -60,6 +61,27 @@ def _live_statistics_due(links, now, *, interval_minutes=45):
             for row in rows
         )
         latest[match_id] = (fetched, usable)
+
+    # Immutable snapshots include real negative and identical provider polls.
+    # Use their observed-at time for cooldown if the guarded mutable
+    # statistics row intentionally retained an older, richer payload.
+    provider_ids = {
+        str(link.external_id): link.match_id for link in live
+    }
+    recent = ProviderRawSnapshot.objects.filter(
+        provider__slug="api_football",
+        capability=ProviderCapabilityCode.TEAM_MATCH_STATS,
+        external_match_id__in=list(provider_ids),
+        fetched_at__gte=now - timedelta(hours=6),
+    ).values_list("external_match_id", "fetched_at")
+    for external_id, fetched in recent:
+        match_id = provider_ids.get(external_id)
+        if match_id is None:
+            continue
+        previous, usable = latest.get(match_id, (None, False))
+        if previous is None or fetched > previous:
+            latest[match_id] = (fetched, usable)
+
     due = []
     for link in live:
         state = latest.get(link.match_id)
