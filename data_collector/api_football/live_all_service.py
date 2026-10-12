@@ -39,6 +39,27 @@ def _detail_budget_allows(quota, now):
         return limit - consumed > reserved
 
 
+def _latest_live_provider_fetches(links, now, capability):
+    """Last actual HTTP observation, including empty/identical responses."""
+    by_external = {
+        str(link.external_id): link.match_id for link in links
+    }
+    if not by_external:
+        return {}
+    latest = {}
+    records = ProviderRawSnapshot.objects.filter(
+        provider__slug="api_football",
+        capability=capability,
+        external_match_id__in=list(by_external),
+        fetched_at__gte=now - timedelta(hours=6),
+    ).values_list("external_match_id", "fetched_at")
+    for external_id, fetched in records:
+        mid = by_external.get(external_id)
+        if mid is not None and (mid not in latest or fetched > latest[mid]):
+            latest[mid] = fetched
+    return latest
+
+
 def _live_statistics_due(links, now, *, interval_minutes=45):
     """One fair, age-ranked statistics candidate among ALL mapped live fixtures."""
     live = [link for link in links if (link.match.status or "").lower() == "live"]
@@ -65,19 +86,9 @@ def _live_statistics_due(links, now, *, interval_minutes=45):
     # Immutable snapshots include real negative and identical provider polls.
     # Use their observed-at time for cooldown if the guarded mutable
     # statistics row intentionally retained an older, richer payload.
-    provider_ids = {
-        str(link.external_id): link.match_id for link in live
-    }
-    recent = ProviderRawSnapshot.objects.filter(
-        provider__slug="api_football",
-        capability=ProviderCapabilityCode.TEAM_MATCH_STATS,
-        external_match_id__in=list(provider_ids),
-        fetched_at__gte=now - timedelta(hours=6),
-    ).values_list("external_match_id", "fetched_at")
-    for external_id, fetched in recent:
-        match_id = provider_ids.get(external_id)
-        if match_id is None:
-            continue
+    for match_id, fetched in _latest_live_provider_fetches(
+        live, now, ProviderCapabilityCode.TEAM_MATCH_STATS,
+    ).items():
         previous, usable = latest.get(match_id, (None, False))
         if previous is None or fetched > previous:
             latest[match_id] = (fetched, usable)
@@ -108,9 +119,20 @@ def _live_subresource_due(links, now, data_type, *, interval_minutes, empty_minu
             data_type=data_type,
         ).values_list("match_id", "fetched_at", "data")
     }
+    snapshot_capability = {
+        RawMatchData.DataType.EVENT: ProviderCapabilityCode.EVENTS,
+        RawMatchData.DataType.LINEUPS: ProviderCapabilityCode.LINEUPS,
+    }.get(data_type)
+    recent = (
+        _latest_live_provider_fetches(live, now, snapshot_capability)
+        if snapshot_capability else {}
+    )
     due = []
     for link in live:
         fetched, payload = observed.get(link.match_id, (None, None))
+        actual_fetch = recent.get(link.match_id)
+        if actual_fetch is not None and (fetched is None or actual_fetch > fetched):
+            fetched = actual_fetch
         rows = payload.get("response") if isinstance(payload, dict) else None
         usable = isinstance(rows, list) and bool(rows)
         delay = interval_minutes if usable else empty_minutes
