@@ -1,7 +1,6 @@
 """Strict BSD-to-canonical match identity confirmation; never fuzzy-promote."""
 from __future__ import annotations
 
-import re
 import unicodedata
 
 
@@ -10,7 +9,7 @@ def _exact(value):
         return ""
     text = unicodedata.normalize("NFKD", value).casefold()
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
-    return re.sub(r"[^a-z0-9]+", "", text)
+    return "".join(char for char in text if char.isalnum())
 
 
 def strict_bsd_identity(link):
