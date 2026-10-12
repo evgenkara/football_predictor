@@ -51,12 +51,25 @@ def aware(value):
 
 
 def vector(raw, sides):
-    if raw is None or not isinstance(raw, dict):
+    """Decode frozen pre-match probabilities, never synthesize missing sides."""
+    if raw is None:
         return None
+    if isinstance(raw, (list, tuple)) and len(raw) == len(sides):
+        try:
+            result = np.asarray(raw, dtype=float)
+        except (TypeError, ValueError):
+            return None
+        if np.isfinite(result).all() and np.all((result >= 0) & (result <= 1)) and 0.995 <= result.sum() <= 1.005:
+            return result / result.sum()
+        return None
+    if not isinstance(raw, dict):
+        return None
+    if "probabilities" in raw and isinstance(raw["probabilities"], dict):
+        raw = raw["probabilities"]
     aliases = {
-        "H": ("H", "HOME", "home", "p_home", "prob_home"),
+        "H": ("H", "HOME", "home", "p_home", "prob_home", "home_win"),
         "D": ("D", "DRAW", "draw", "p_draw", "prob_draw"),
-        "A": ("A", "AWAY", "away", "p_away", "prob_away"),
+        "A": ("A", "AWAY", "away", "p_away", "prob_away", "away_win"),
         "OVER": ("OVER", "over", "over_25", "p_over"),
         "UNDER": ("UNDER", "under", "under_25", "p_under"),
         "YES": ("YES", "yes"), "NO": ("NO", "no"),
@@ -126,27 +139,40 @@ def build_examples(features, targets):
             if state_asof > decision or state_asof >= kickoff:
                 raise ValueError(f"Future expert {family}: {match}")
             market_info = markets.get(family, {})
-            if not market_info.get("available"):
-                skipped[f"no_market_{family}"] += 1
-                continue
             for provider in market_info.get("providers", {}).values():
                 if provider.get("available") and aware(provider["captured_at"]) > decision:
                     raise ValueError(f"Future odds {family}: {match}")
-            market = vector((market_info.get("consensus") or {}).get("probability"), sides)
-            if market is None:
+            odds_available = bool(market_info.get("available"))
+            true_market = vector((market_info.get("consensus") or {}).get("probability"), sides) if odds_available else None
+            if odds_available and true_market is None:
                 skipped[f"invalid_market_{family}"] += 1
                 continue
             label = target.get(MODEL_KEYS[family])
             if label not in sides:
                 skipped[f"invalid_label_{family}"] += 1
                 continue
+            primary = vector(current["probability"], sides)
+            if primary is None:
+                skipped[f"invalid_primary_{family}"] += 1
+                continue
+            # A missing bookmaker 1X2 quote is NEVER invented. In that cohort,
+            # compare football experts with V091 explicitly, not with the market.
+            if true_market is None:
+                if family != "1X2":
+                    skipped[f"no_market_{family}"] += 1
+                    continue
+                reference, reference_kind = primary, "V091_REFERENCE_NO_ODDS"
+                skipped["no_market_1X2_reference_v091"] += 1
+            else:
+                reference, reference_kind = true_market, "MARKET"
             experts = {}
 
             def add_expert(name, candidate):
                 if candidate is not None and name not in experts:
                     experts[name] = candidate
 
-            add_expert(current.get("source", "PRIMARY"), vector(current["probability"], sides))
+            if reference_kind == "MARKET":
+                add_expert(current.get("source", "PRIMARY"), primary)
             if family == "OU25":
                 add_expert("M16D_JOINT", vector(current.get("joint_probability"), sides))
                 expanded = (row.get("feature_expansion") or {}).get("ou25") or {}
@@ -158,13 +184,18 @@ def build_examples(features, targets):
                 for name in EXPERT_FIELDS:
                     add_expert("X1_" + name.upper(), vector(expanded.get(name), sides))
 
-            if len(experts) < 2:
+            if not experts or (reference_kind == "MARKET" and len(experts) < 2):
                 skipped[f"single_expert_{family}"] += 1
+                continue
+            # Avoid counting an identical copy as an independent expert.
+            experts = {n: v for n, v in experts.items() if not np.allclose(v, reference, atol=1e-12)}
+            if not experts:
+                skipped[f"no_distinct_expert_{family}"] += 1
                 continue
             examples.append({
                 "match_id": match, "kickoff": kickoff, "decision": decision,
-                "family": family, "market": market, "experts": experts,
-                "y": sides.index(label), "provider_count": int(market_info.get("provider_count") or 1),
+                "family": family, "market": reference, "reference_kind": reference_kind, "experts": experts,
+                "y": sides.index(label), "provider_count": int(market_info.get("provider_count") or 0),
             })
     examples.sort(key=lambda x: (x["kickoff"], x["match_id"], x["decision"], x["family"]))
     return examples, dict(sorted(skipped.items()))
