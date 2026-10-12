@@ -111,6 +111,21 @@ class ProspectiveTrainingTests(unittest.TestCase):
                 obs["candidate"]["m14_probability"] = .6
         self.assertNotIn("m14", from_match(bad, horizon="T1")["feature_expansion"]["ou25"])
 
+    def test_m17c_specialist_risk_is_available_as_context(self):
+        match = example_match()
+        match["observations"].append(observation(
+            "m17c_btts_model_decisiveness_shadow_v1", 3,
+            {"m13u_probability_yes": .63, "m13u_probability_no": .37,
+             "model_gap": .26, "decisiveness_deficit": .74,
+             "actual_btts": "NO"},
+        ))
+        result = from_match(match, horizon="T1")
+        candidate = result["context"]["m17c_btts_model_decisiveness_shadow_v1"]["candidate"]
+        self.assertAlmostEqual(candidate["model_gap"], .26)
+        self.assertNotIn("actual_btts", candidate)
+        self.assertNotIn("m17c_btts_model_decisiveness_shadow_v1",
+                         from_match(match, horizon="T6")["context"])
+
     def test_m14_single_side_binary_complement(self):
         match = example_match()
         match["observations"].append(observation(
