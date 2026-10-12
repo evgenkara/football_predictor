@@ -112,6 +112,10 @@ def build_examples(features, targets):
             continue
         if aware(target["kickoff"]) != kickoff:
             raise ValueError(f"Kickoff mismatch {match}")
+        status = str(target.get("status") or "").strip().lower()
+        if status in {"aet", "pen", "penalties", "after extra time", "after penalties"}:
+            skipped["extra_time_or_penalties"] += 1
+            continue
         models = row["models"]
         markets = row["markets"]
         for family, sides in SIDES.items():
@@ -310,7 +314,7 @@ def experiment(features, targets):
     report = {"version": VERSION, "source_rows": len(features), "eligible_samples": len(examples),
               "skipped": skipped, "boundaries": boundaries, "families": {},
               "status": "RESEARCH_ONLY_NO_PROMOTION",
-              "warning": "Validation selects policy; TEST used once only. Do not tune on reported TEST."}
+              "warning": "Historical TEST may have been exposed in earlier research, so it is descriptive, not independent prospective confirmation. Never tune on TEST."}
     for family in SIDES:
         train, valid, test = ([ex for ex in splits[part] if ex["family"] == family]
                               for part in ("TRAIN", "VALIDATION", "TEST"))
