@@ -20,6 +20,7 @@ M16G = "m16g_1x2_fragility_shadow_v1"
 M17V3 = "m17_v3_predictability_router_v1"
 M16D = "goal_distribution_m16d_shadow_v1"
 M13 = "btts_m13_v1"
+M14 = "totals_m14_v1"
 
 
 def probability(candidate, names):
@@ -109,6 +110,56 @@ def m13_pair(observations):
     return {"observed": most_recent((yes, no)), "vectors": vectors}
 
 
+def m14_state(observations):
+    """Collect an actual issued M14 O/U2.5 state, never join different captures.
+
+    An independently fitted binary side probability determines its complement.
+    When both sides were captured together, require a coherent distribution.
+    """
+    grouped = defaultdict(dict)
+    for obs in observations:
+        if obs["source"] != M14:
+            continue
+        c = obs["candidate"]
+        if float(c.get("line", -1)) != 2.5:
+            continue
+        side = str(c.get("outcome") or "").upper()
+        p = scalar(c, "m14_probability")
+        if side not in {"OVER", "UNDER"} or p is None:
+            continue
+        key = (str(obs.get("snapshot_id")), str(c.get("captured_at")),
+               str(c.get("scoring_time")))
+        previous = grouped[key].get(side)
+        if previous is None or obs["effective_at"] > previous["effective_at"]:
+            grouped[key][side] = obs
+    for group in sorted(grouped.values(),
+                        key=lambda g: max(o["effective_at"] for o in g.values()),
+                        reverse=True):
+        if set(group) == {"OVER", "UNDER"}:
+            over = scalar(group["OVER"]["candidate"], "m14_probability")
+            under = scalar(group["UNDER"]["candidate"], "m14_probability")
+            if over is None or under is None or abs(over + under - 1.0) > .01:
+                continue
+            chosen = most_recent(group.values())
+            return {
+                "probability": {"OVER": over / (over + under),
+                                "UNDER": under / (over + under)},
+                "state_asof": chosen["effective_at"],
+                "source": M14, "method": "COMPLETE_SIDE_PAIR",
+            }
+        selected_side, selected = next(iter(group.items()))
+        p = scalar(selected["candidate"], "m14_probability")
+        if p is None:
+            continue
+        return {
+            "probability": {"OVER": p if selected_side == "OVER" else 1 - p,
+                            "UNDER": 1 - p if selected_side == "OVER" else p},
+            "state_asof": selected["effective_at"],
+            "source": M14, "method": "BINARY_COMPLEMENT",
+        }
+    return None
+
+
 def from_match(match, *, horizon):
     cutoff = as_utc(match["kickoff"]) - timedelta(hours=HORIZONS[horizon])
     observed = [o for o in match["observations"] if as_utc(o["effective_at"]) <= cutoff]
@@ -119,6 +170,7 @@ def from_match(match, *, horizon):
     one = latest.get(M16G) or latest.get(M17V3)
     totals = latest.get(M16D)
     btts = m13_pair(observed)
+    m14 = m14_state(observed)
     model, market = {}, {}
     expansion = {"x1": {}, "ou25": {}}
     sides_1x2 = ("H", "D", "A")
@@ -149,6 +201,8 @@ def from_match(match, *, horizon):
             )
             expansion["ou25"]["m2b_over_25"] = scalar(c, "m2b_over_25")
         market["OU25"] = market_state(bookmaker, totals, sides_ou)
+    if m14:
+        expansion["ou25"]["m14"] = m14
     if btts:
         v = btts["vectors"]
         obs = btts["observed"]
