@@ -2,12 +2,14 @@
 import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock
 
 from data_collector.api_football.quota import DailyQuota, QuotaPaused
-from scripts.api_football_quota_reconcile import reconcile_one
+from scripts.api_football_quota_reconcile import (
+    reconcile_one, baseline_once, alert_outage, notify_recovered,
+)
 
 
 def status(used=375, *, limit=7500, active=True):
@@ -87,6 +89,67 @@ class QuotaRecoveryTests(unittest.TestCase):
                          ("RECOVERED", 100))
         with self.assertRaisesRegex(QuotaPaused, "daily_reserve"):
             self.quota.charge(500)
+
+
+    def test_daily_baseline_prevents_first_header_anomaly(self):
+        self.seed(hold=False)
+        fetch = Mock(return_value=status(used=1786))
+        self.assertEqual(baseline_once(self.quota, fetch),
+                         ("BASELINED", 5714))
+        self.assertEqual(baseline_once(self.quota, fetch)[0], "ALREADY_BASELINED")
+        fetch.assert_called_once()
+        self.assertEqual(self.read()["used"], {"match_center": 1})
+        self.assertEqual(self.quota.charge(500)[1], 5713)
+        self.quota.observe(self.today, 5713)
+        self.assertNotIn("quota_header_hold", self.read())
+
+    def test_daily_baseline_fail_open_but_paid_quota_stays_guarded(self):
+        self.seed(hold=False)
+        fetch = Mock(side_effect=ConnectionError("offline"))
+        self.assertEqual(baseline_once(self.quota, fetch),
+                         ("STATUS_FAILED", "ConnectionError"))
+        self.assertEqual(baseline_once(self.quota, fetch)[0], "COOLDOWN")
+        fetch.assert_called_once()
+        self.assertEqual(self.read()["remaining"], 7499)
+        self.assertNotIn("quota_header_hold", self.read())
+
+    def test_old_outage_alert_and_recovery_are_single_messages(self):
+        self.seed()
+        now = datetime.now(timezone.utc)
+        incident = (now - timedelta(minutes=20)).isoformat()
+        with self.quota.state() as ledger:
+            ledger["quota_header_hold"]["observed_at_utc"] = incident
+        send = Mock(return_value=True)
+        self.assertEqual(alert_outage(self.quota, send, now=now), "ALERT_SENT")
+        self.assertEqual(alert_outage(self.quota, send, now=now), "ALREADY_SENT")
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(reconcile_one(self.quota, lambda: status(used=1786))[0],
+                         "RECOVERED")
+        self.assertTrue(self.read()["quota_recovery_notice_pending"])
+        self.assertEqual(notify_recovered(self.quota, send, now=now), "RECOVERY_SENT")
+        self.assertEqual(notify_recovered(self.quota, send, now=now), "NOT_PENDING")
+        self.assertEqual(send.call_count, 2)
+
+    def test_transient_hold_does_not_alert(self):
+        self.seed()
+        now = datetime.now(timezone.utc)
+        with self.quota.state() as ledger:
+            ledger["quota_header_hold"]["observed_at_utc"] = (
+                now - timedelta(minutes=3)).isoformat()
+        send = Mock(return_value=True)
+        self.assertEqual(alert_outage(self.quota, send, now=now), "TOO_EARLY")
+        send.assert_not_called()
+
+    def test_failed_alert_retries_no_faster_than_cooldown(self):
+        self.seed()
+        now = datetime.now(timezone.utc)
+        with self.quota.state() as ledger:
+            ledger["quota_header_hold"]["observed_at_utc"] = (
+                now - timedelta(minutes=20)).isoformat()
+        send = Mock(return_value=False)
+        self.assertEqual(alert_outage(self.quota, send, now=now), "ALERT_FAILED")
+        self.assertEqual(alert_outage(self.quota, send, now=now), "COOLDOWN")
+        send.assert_called_once()
 
 
 if __name__ == "__main__":
