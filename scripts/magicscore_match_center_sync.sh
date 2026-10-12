@@ -47,6 +47,12 @@ if ! "$PROJECT/.venv/bin/python" -B manage.py project_promiedos_match_statistics
     echo "WARNING: independent match statistics projection deferred" >&2
 fi
 
+# Generic normalized independent sources (GOAL, J.League and future
+# verified providers) are delivered without provider HTTP or quota use.
+if ! "$PROJECT/.venv/bin/python" -B manage.py project_verified_multisource_details --apply; then
+    echo "WARNING: verified multisource details projection deferred" >&2
+fi
+
 # MAGICSCORE: independent LIVE scoreboard rescue from existing RAW only.
 # Verified provider fixture IDs and fresh, non-regressing scores are required.
 # Zero additional HTTP requests or changes to provider quota allocations.

@@ -2199,3 +2199,36 @@ def build_match_live_state(match):
             else None
         ),
     }
+
+# VERIFIED MULTISOURCE DETAILS v1: additive, source-labeled DB-only fallback.
+# Preserve the preexisting Match Center implementations and API precedence.
+from web.services.verified_multisource_fallback import (
+    add_verified_fallback as _ms_multisource_fallback,
+)
+
+_ms_original_center = build_match_center
+_ms_original_live_state = build_match_live_state
+
+
+def build_match_center(match):
+    return _ms_multisource_fallback(
+        match,
+        _ms_original_center(match),
+        _build_statistics,
+        _build_lineup,
+        _shared_pitch_players,
+        _team_external_ids,
+        live=False,
+    )
+
+
+def build_match_live_state(match):
+    return _ms_multisource_fallback(
+        match,
+        _ms_original_live_state(match),
+        _build_statistics,
+        _build_lineup,
+        _shared_pitch_players,
+        _team_external_ids,
+        live=True,
+    )

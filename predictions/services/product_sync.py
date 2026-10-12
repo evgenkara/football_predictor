@@ -337,6 +337,13 @@ def build_product_payload(
                 ),
             )
             | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
+            | Q(
+                data_type__in=(
+                    RawMatchData.DataType.STATISTICS,
+                    RawMatchData.DataType.LINEUPS,
+                ),
+                data___source__normalizer="verified_multisource_match_center_v1",
+            )
         )
     )
 
@@ -485,6 +492,13 @@ def build_live_delta_payload(
             ).filter(
                 Q(provider="api_football", data_type__in=types)
                 | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
+                | Q(
+                    data_type__in=(
+                        RawMatchData.DataType.STATISTICS,
+                        RawMatchData.DataType.LINEUPS,
+                    ),
+                    data___source__normalizer="verified_multisource_match_center_v1",
+                )
             ).values_list("match_id", flat=True)
         )
         if len(ids) > max_matches:
@@ -498,6 +512,13 @@ def build_live_delta_payload(
     ).filter(
         Q(provider="api_football", data_type__in=types)
         | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
+        | Q(
+            data_type__in=(
+                RawMatchData.DataType.STATISTICS,
+                RawMatchData.DataType.LINEUPS,
+            ),
+            data___source__normalizer="verified_multisource_match_center_v1",
+        )
     )
     sections = {
         label: _empty_section(label, model)
