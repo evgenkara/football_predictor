@@ -220,6 +220,14 @@ def from_match(match, *, horizon):
             )
             expansion["ou25"]["m2b_over_25"] = scalar(c, "m2b_over_25")
         market["OU25"] = market_state(bookmaker, totals, sides_ou)
+        # Compare with the freshest bookmaker state available by the T1 cutoff.
+        if (m14 and m14["market_probability"] is not None
+                and as_utc(m14["state_asof"]) > as_utc(totals["effective_at"])):
+            later = {"effective_at": m14["state_asof"]}
+            market["OU25"] = market_state(
+                [m14["market_probability"][side] for side in sides_ou],
+                later, sides_ou,
+            )
     elif m14 and m14["market_probability"] is not None:
         # M14 alone is a genuine standalone prospective totals expert.
         # Never require an M16D match to admit it to the training population.
