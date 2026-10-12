@@ -10,6 +10,7 @@ from collections import Counter
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Subquery
 from django.utils import timezone
 
 from provider_data.models import (
@@ -134,6 +135,9 @@ class Command(BaseCommand):
             return
         out = Counter()
         remaining = limit
+        verified_ids = ProviderMatchLink.objects.filter(
+            provider=provider, is_safe=True, is_verified=True,
+        ).values("external_match_id")
         # Filter not-yet-normalized BEFORE limiting, so newer cached results
         # cannot block the entire historical backlog.
         for capability, kind in CAPS:
@@ -141,7 +145,8 @@ class Command(BaseCommand):
                 break
             qs = ProviderRawSnapshot.objects.filter(
                 provider=provider, capability=capability, semantic_status="success",
-            )
+                external_match_id__in=Subquery(verified_ids),
+            ).exclude(processing__metadata__bsd_normalizer_done=True)
             qs = (qs.filter(normalized_match_statistics__isnull=True)
                   if kind == "stats"
                   else qs.filter(normalized_lineup__isnull=True))
@@ -158,6 +163,27 @@ class Command(BaseCommand):
                     continue
                 outcome = persist_snapshot(snap, link, dry_run=not opts["apply"])
                 out[outcome] += 1
+                if opts["apply"]:
+                    # Unsupported/partial shapes remain in immutable RAW and
+                    # do not starve later snapshots in every timer cycle.
+                    ProviderSnapshotProcessing.objects.update_or_create(
+                        snapshot=snap,
+                        defaults={
+                            "normalization_status": (
+                                "success" if outcome.endswith("_SAVED") else "empty"
+                            ),
+                            "resolution_status": "success",
+                            "processed_at": timezone.now(),
+                            "last_attempt_at": timezone.now(),
+                            "metadata": {
+                                "bsd_normalizer_done": True,
+                                "bsd_normalizer_outcome": outcome,
+                                "bsd_normalizer_version": (
+                                    STATS_VERSION if kind == "stats" else LINEUPS_VERSION
+                                ),
+                            },
+                        },
+                    )
         self.stdout.write("BSD NORMALIZE: %s %s" % (
             "APPLY" if opts["apply"] else "PREVIEW",
             dict(sorted(out.items())),
