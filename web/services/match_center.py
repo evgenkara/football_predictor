@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import re
+from datetime import timedelta
 
 from django.db.models import Q
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext_lazy as _
 
 from football.models import (
@@ -503,6 +506,40 @@ def _build_statistics(
         )
 
     return result
+
+
+def _promiedos_statistics_fallback(match):
+    """Read provider-labeled projected statistics; never fake API provenance."""
+    row = (
+        RawMatchData.objects.filter(
+            match=match, provider="promiedos", data_type="statistics",
+        )
+        .order_by("-fetched_at", "-pk")
+        .first()
+    )
+    if row is None or not isinstance(row.data, dict):
+        return [], None
+    source = row.data.get("_source")
+    if not isinstance(source, dict):
+        return [], None
+    if (
+        source.get("provider") != "promiedos"
+        or source.get("normalizer") != "promiedos_statistics_bridge_v1"
+        or type(source.get("snapshot_id")) is not int
+    ):
+        return [], None
+    observed = parse_datetime(str(source.get("snapshot_fetched_at") or ""))
+    if observed is None or timezone.is_naive(observed) or observed > timezone.now():
+        return [], None
+    if (match.status or "").lower() == "live" and observed < timezone.now() - timedelta(minutes=12):
+        return [], None
+    candidate = _response(row)
+    if len(candidate) != 2:
+        return [], None
+    # The projection is prepared only from a verified source identity,
+    # normalized to the exact canonical team names and numeric metrics.
+    stats = _build_statistics(candidate, match, {})
+    return stats, observed if stats else None
 
 
 def _player_photo_map(rows):
@@ -1854,6 +1891,12 @@ def build_match_center(match):
                 "normalized"
             )
 
+    promiedos_stat_time = None
+    if not statistics:
+        statistics, promiedos_stat_time = _promiedos_statistics_fallback(match)
+        if statistics:
+            statistics_source = "promiedos"
+
     lineup_rows = _response(
         raws["lineups"]
     )
@@ -1884,6 +1927,8 @@ def build_match_center(match):
         for raw in raws.values()
         if raw is not None
     ]
+    if promiedos_stat_time is not None:
+        fetched.append(promiedos_stat_time)
 
     status = (
         match.status
@@ -2097,6 +2142,12 @@ def build_match_live_state(match):
         match,
         team_ids,
     )
+    stats_source = "api_football" if statistics else None
+    promiedos_stat_time = None
+    if not statistics:
+        statistics, promiedos_stat_time = _promiedos_statistics_fallback(match)
+        if statistics:
+            stats_source = "promiedos"
 
     fetched = [
         raw.fetched_at
@@ -2107,6 +2158,8 @@ def build_match_live_state(match):
         )
         if raw is not None
     ]
+    if promiedos_stat_time is not None:
+        fetched.append(promiedos_stat_time)
 
     return {
         "match_id": match.id,
@@ -2138,6 +2191,7 @@ def build_match_live_state(match):
         ],
         "event_count": len(events),
         "statistics": statistics,
+        "statistics_source": stats_source,
         "has_statistics": bool(statistics),
         "last_updated": (
             max(fetched).isoformat()
