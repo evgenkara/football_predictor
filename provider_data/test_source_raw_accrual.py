@@ -30,7 +30,8 @@ class SourceRawAccrualTests(TestCase):
             start_timestamp=self.now - timedelta(hours=5),
         )
         self.goal = Provider.objects.create(
-            slug="goal_api", name="GOAL", is_enabled=True
+            slug="goal_api", name="GOAL", is_enabled=True,
+            base_url="https://goal.example.invalid"
         )
         self.link = ProviderMatchLink.objects.create(
             provider=self.goal, match=self.match,
