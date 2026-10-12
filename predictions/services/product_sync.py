@@ -118,6 +118,50 @@ def _records(label, model, queryset):
     }
 
 
+# Compact LIVE clock carries only the verified minute and canonical match ID.
+# Match.raw_data remains excluded from regular Product Sync.
+LIVE_CLOCK_FIELDS = ["match_id", "updated_at", "elapsed", "short"]
+LIVE_CLOCK_STATUSES = frozenset({"1H", "2H", "HT", "ET", "BT", "P", "LIVE"})
+
+
+def _live_clock_rows(matches):
+    rows = []
+    for pk, updated_at, raw in (
+        matches.filter(status__iexact="live")
+        .values_list("pk", "updated_at", "raw_data")
+        .iterator(chunk_size=500)
+    ):
+        if not isinstance(raw, dict):
+            continue
+        api = raw.get("api_football") or {}
+        if not isinstance(api, dict):
+            continue
+        fixture = api.get("fixture") or {}
+        status = (
+            (fixture.get("status") if isinstance(fixture, dict) else None)
+            or api.get("status")
+            or {}
+        )
+        if not isinstance(status, dict):
+            continue
+        elapsed = status.get("elapsed")
+        if isinstance(elapsed, bool) or not isinstance(elapsed, (int, str)):
+            continue
+        if isinstance(elapsed, str) and not elapsed.strip().isdigit():
+            continue
+        minute = int(elapsed)
+        if not 0 <= minute <= 150 or updated_at is None:
+            continue
+        short = str(status.get("short") or "").strip().upper()
+        rows.append({
+            "match_id": pk,
+            "updated_at": updated_at,
+            "elapsed": minute,
+            "short": short if short in LIVE_CLOCK_STATUSES else "",
+        })
+    return rows
+
+
 def _canonical_dependency_sections(matches):
     team_ids = set(
         matches.values_list("home_team_id", flat=True)
@@ -188,6 +232,10 @@ def _canonical_dependency_sections(matches):
             Match,
             matches,
         ),
+        "web.LiveClock": {
+            "fields": LIVE_CLOCK_FIELDS,
+            "rows": _live_clock_rows(matches),
+        },
     }
 
 
@@ -874,6 +922,75 @@ def _lock_product_import_transaction():
             cursor.execute("SELECT pg_advisory_xact_lock(%s)", [834710192])
 
 
+def _import_live_clock(section):
+    """Update only fresh live minutes, never full provider raw or terminal matches."""
+    if section is None:
+        return {"source": 0, "created": 0, "updated": 0, "unchanged": 0}
+    if not isinstance(section, dict) or section.get("fields") != LIVE_CLOCK_FIELDS:
+        raise RuntimeError("Unsupported LIVE clock section")
+    rows = section.get("rows")
+    if not isinstance(rows, list) or len(rows) > 10000:
+        raise RuntimeError("Invalid LIVE clock rows")
+    ids = []
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != set(LIVE_CLOCK_FIELDS):
+            raise RuntimeError("Malformed LIVE clock row")
+        pk = row["match_id"]
+        if type(pk) is not int or pk <= 0:
+            raise RuntimeError("Invalid LIVE clock match ID")
+        ids.append(pk)
+    if len(ids) != len(set(ids)):
+        raise RuntimeError("Duplicate LIVE clock match IDs")
+
+    from django.utils.dateparse import parse_datetime
+
+    existing = Match.objects.in_bulk(ids)
+    updates = []
+    for row in rows:
+        at = row["updated_at"]
+        if isinstance(at, str):
+            at = parse_datetime(at)
+        if at is None or timezone.is_naive(at):
+            raise RuntimeError("Invalid LIVE clock timestamp")
+        minute = row["elapsed"]
+        if type(minute) is not int or not 0 <= minute <= 150:
+            raise RuntimeError("Invalid LIVE clock minute")
+        short = row["short"]
+        if not isinstance(short, str) or short not in (LIVE_CLOCK_STATUSES | {""}):
+            raise RuntimeError("Invalid LIVE clock status")
+        match = existing.get(row["match_id"])
+        if match is None or (match.status or "").lower() != "live":
+            continue
+        if match.updated_at is not None and at < match.updated_at:
+            continue
+        raw = dict(match.raw_data) if isinstance(match.raw_data, dict) else {}
+        api = raw.get("api_football") or {}
+        api = dict(api) if isinstance(api, dict) else {}
+        fixture = api.get("fixture") or {}
+        fixture = dict(fixture) if isinstance(fixture, dict) else {}
+        status = fixture.get("status") or {}
+        status = dict(status) if isinstance(status, dict) else {}
+        status["elapsed"] = minute
+        if short:
+            status["short"] = short
+        fixture["status"] = status
+        api["fixture"] = fixture
+        raw["api_football"] = api
+        if raw == match.raw_data:
+            continue
+        match.raw_data = raw
+        updates.append(match)
+
+    if updates:
+        Match.objects.bulk_update(updates, ["raw_data"], batch_size=500)
+    return {
+        "source": len(rows),
+        "created": 0,
+        "updated": len(updates),
+        "unchanged": len(rows) - len(updates),
+    }
+
+
 def import_product_payload(
     payload,
     *,
@@ -900,6 +1017,9 @@ def import_product_payload(
                 section=sections[label],
             )
 
+        results["web.LiveClock"] = _import_live_clock(
+            sections.get("web.LiveClock")
+        )
         _reset_sequences()
 
         if dry_run:

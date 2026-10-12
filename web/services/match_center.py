@@ -1582,6 +1582,33 @@ def _build_knockout_bracket(match):
     return {"available": bool(rounds), "rounds": rounds}
 
 
+def _live_status_with_fallback(match, provider_status):
+    """Use transported compact minute only when stored fixture minute is missing."""
+    current = provider_status if isinstance(provider_status, dict) else {}
+    if (match.status or "").strip().lower() != "live":
+        return current
+    if current.get("elapsed") is not None:
+        return current
+    if str(current.get("short") or "").upper() in FINISHED_API_STATUSES:
+        return current
+    raw = match.raw_data if isinstance(match.raw_data, dict) else {}
+    api = raw.get("api_football") or {}
+    if not isinstance(api, dict):
+        return current
+    fixture = api.get("fixture") or {}
+    backup = (
+        (fixture.get("status") if isinstance(fixture, dict) else None)
+        or api.get("status") or {}
+    )
+    if not isinstance(backup, dict):
+        return current
+    merged = dict(current)
+    for key in ("elapsed", "short", "long"):
+        if merged.get(key) in (None, "") and backup.get(key) not in (None, ""):
+            merged[key] = backup[key]
+    return merged
+
+
 def _display_fixture_status(match, short, elapsed):
     status = (match.status or "").strip().lower()
 
@@ -1667,9 +1694,9 @@ def build_match_center(match):
         or {}
     )
 
-    api_status = (
-        fixture.get("status")
-        or {}
+    api_status = _live_status_with_fallback(
+        match,
+        fixture.get("status") or {},
     )
 
     short = (
@@ -1888,9 +1915,9 @@ def build_match_live_state(match):
         or {}
     )
 
-    api_status = (
-        fixture.get("status")
-        or {}
+    api_status = _live_status_with_fallback(
+        match,
+        fixture.get("status") or {},
     )
 
     short = (
