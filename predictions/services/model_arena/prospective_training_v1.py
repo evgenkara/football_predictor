@@ -121,7 +121,11 @@ def m14_state(observations):
         if obs["source"] != M14:
             continue
         c = obs["candidate"]
-        if float(c.get("line", -1)) != 2.5:
+        try:
+            line = float(c.get("line", -1))
+        except (ValueError, TypeError):
+            continue
+        if line != 2.5:
             continue
         side = str(c.get("outcome") or "").upper()
         p = scalar(c, "m14_probability")
