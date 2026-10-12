@@ -1,0 +1,102 @@
+"""Append-only, bounded, identity-safe live provider observations.
+
+These snapshots are independent from the mutable RawMatchData materialized view.
+A canonical match must already be resolved; this never performs fuzzy matching
+or provider HTTP requests. Identical repeated responses are deduplicated.
+"""
+import hashlib
+import json
+
+from django.db import transaction
+from django.utils import timezone
+
+from provider_data.models import (
+    ObservationPhase,
+    Provider,
+    ProviderRawSnapshot,
+    ProviderSourceKind,
+    SemanticStatus,
+)
+
+
+def record_live_observation(
+    *,
+    provider_slug,
+    provider_name,
+    match,
+    external_match_id,
+    capability,
+    endpoint,
+    parameters,
+    payload,
+    collector_version,
+):
+    """Record a changed provider response for an explicitly verified fixture."""
+    if (
+        not provider_slug
+        or not provider_name
+        or match is None
+        or not getattr(match, "pk", None)
+        or not external_match_id
+        or not capability
+        or not endpoint
+        or not collector_version
+        or not isinstance(parameters, dict)
+        or not isinstance(payload, dict)
+    ):
+        raise ValueError("Verified identity and complete RAW metadata are required")
+
+    response = payload.get("response")
+    if not isinstance(response, list) or payload.get("errors"):
+        raise ValueError("Unsuccessful or unparseable LIVE provider response")
+
+    try:
+        canonical = json.dumps(
+            payload, sort_keys=True, ensure_ascii=False,
+            separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("LIVE payload is not JSON serializable") from exc
+
+    digest = hashlib.sha256(canonical).hexdigest()
+    key = f"fixture:{external_match_id}:{capability}"
+    semantic = SemanticStatus.SUCCESS if response else SemanticStatus.EMPTY
+
+    with transaction.atomic():
+        provider, _ = Provider.objects.get_or_create(
+            slug=provider_slug,
+            defaults={
+                "name": provider_name,
+                "source_kind": ProviderSourceKind.DATA_VENDOR,
+            },
+        )
+        last = (
+            ProviderRawSnapshot.objects
+            .filter(provider=provider, capability=capability, request_key=key)
+            .order_by("-fetched_at", "-pk")
+            .values_list("content_sha256", flat=True)
+            .first()
+        )
+        if last == digest:
+            return None
+
+        return ProviderRawSnapshot.objects.create(
+            provider=provider,
+            capability=capability,
+            phase=ObservationPhase.LIVE,
+            endpoint=endpoint,
+            request_key=key,
+            request_params=parameters,
+            external_match_id=str(external_match_id),
+            fetched_at=timezone.now(),
+            semantic_status=semantic,
+            payload=payload,
+            payload_size_bytes=len(canonical),
+            content_sha256=digest,
+            collector_version=collector_version,
+            schema_version="raw_v1",
+            metadata={
+                "canonical_match_id": match.pk,
+                "resolution": "verified_external_match_id",
+            },
+        )
