@@ -124,8 +124,12 @@ def derived_experts(row, family, sides):
     elif family == "OU25":
         add("M16D_JOINT", src.get("joint_probability"))
         value = (expansion.get("ou25") or {}).get("m2b_over_25")
-        if value is not None and math.isfinite(safe_float(value)) and 0 <= safe_float(value) <= 1:
-            add("M2B_TOTALS", {"OVER": safe_float(value), "UNDER": 1.0 - safe_float(value)})
+        try:
+            over = float(value)
+        except (ValueError, TypeError):
+            over = float("nan")
+        if math.isfinite(over) and 0 <= over <= 1:
+            add("M2B_TOTALS", {"OVER": over, "UNDER": 1.0 - over})
     else:
         add("M2B_BTTS", src.get("m2b_probability"))
     return result
