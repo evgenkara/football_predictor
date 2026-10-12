@@ -11,7 +11,7 @@ from datetime import timedelta
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from django.db.models import Subquery
+from django.db.models import Q, Subquery
 from django.utils import timezone
 
 from provider_data.models import (
@@ -153,7 +153,11 @@ class Command(BaseCommand):
             qs = ProviderRawSnapshot.objects.filter(
                 provider=provider, capability=capability, semantic_status="success",
                 external_match_id__in=Subquery(verified_ids),
-            ).exclude(processing__metadata__bsd_normalizer_done=True)
+            ).filter(
+                Q(processing__isnull=True)
+                | Q(processing__metadata__bsd_normalizer_done__isnull=True)
+                | Q(processing__metadata__bsd_normalizer_done=False)
+            )
             if recent_hours:
                 qs = qs.filter(fetched_at__gte=timezone.now() -
                                timedelta(hours=recent_hours))
