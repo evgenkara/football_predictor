@@ -15,8 +15,12 @@ class Command(BaseCommand):
             default=Path("artifacts/model_arena/prospective_union_v1"),
         )
 
+        parser.add_argument("--output", type=Path, default=None,
+                            help="New experiment directory; preserve previous frozen training sets")
+
     def handle(self, *args, **options):
-        report = run(union_root=options["union"], horizon=options["horizon"])
+        report = run(union_root=options["union"], output=options["output"],
+                     horizon=options["horizon"])
         self.stdout.write(f"PROSPECTIVE TRAINING {report['horizon']}: matches={report['matches']}")
         for name, count in sorted(report["coverage"].items()):
             self.stdout.write(f"  {name}={count}")
