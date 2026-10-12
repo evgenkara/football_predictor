@@ -119,6 +119,10 @@ def plan_capacity(rows, *, now, used, daily_cap, live_now=0):
     today = forecast_day(rows, utc_now.date())
     tomorrow = forecast_day(rows, utc_now.date() + timedelta(days=1))
     future = _remaining_busy_slots(rows, utc_now)
+    # Protect still-LIVE matches whose kickoff was too old to appear in
+    # today's bounded calendar query (extra time, provider delays).
+    if live_now:
+        future = max(future, 45)
     remaining = max(0, daily_cap - used)
 
     # Keep enough capacity for high-concurrency LIVE windows; lower activity
