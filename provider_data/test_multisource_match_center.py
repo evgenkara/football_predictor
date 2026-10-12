@@ -176,6 +176,102 @@ class MultiProviderDeliveryTests(TestCase):
             "jleague_official",
         )
 
+    def test_per_field_merge_preserves_api_and_adds_goal_missing_fields(self):
+        self._project(apply=True)
+        RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="statistics",
+            data={"response": [
+                {"team": {"name": "East United"}, "statistics": [
+                    {"type": "Total Shots", "value": 99},
+                    {"type": "Corner Kicks", "value": 0}]},
+                {"team": {"name": "West City"}, "statistics": [
+                    {"type": "Total Shots", "value": 1},
+                    {"type": "Corner Kicks", "value": 0}]},
+            ]},
+        )
+        live = build_match_live_state(self.match)
+        stats = {x["key"]: x for x in live["statistics"]}
+        self.assertEqual(stats["Total Shots"]["home"], 99)
+        self.assertEqual(stats["Total Shots"]["away"], 1)
+        self.assertEqual(stats["Corner Kicks"]["home"], 0)
+        self.assertEqual(stats["Ball Possession"]["home"], 60)
+        self.assertEqual(stats["Ball Possession"]["away"], 40)
+        self.assertEqual(live["statistics_source"], "api_football")
+        self.assertEqual(
+            live["statistics_field_sources"]["Total Shots"]["home"],
+            "api_football",
+        )
+        self.assertEqual(
+            live["statistics_field_sources"]["Corner Kicks"]["home"],
+            "api_football",
+        )
+        self.assertEqual(
+            live["statistics_field_sources"]["Ball Possession"]["home"],
+            "goal_api",
+        )
+        self.assertEqual(live["statistics_sources"], ["api_football", "goal_api"])
+
+    def test_partial_api_metric_fills_only_missing_away_side(self):
+        self._project(apply=True)
+        RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="statistics",
+            data={"response": [
+                {"team": {"name": "East United"}, "statistics": [
+                    {"type": "Total Shots", "value": 0}]},
+                {"team": {"name": "West City"}, "statistics": []},
+            ]},
+        )
+        live = build_match_live_state(self.match)
+        shots = {x["key"]: x for x in live["statistics"]}["Total Shots"]
+        self.assertEqual(shots["home"], 0)
+        self.assertEqual(shots["away"], 4)
+        self.assertEqual(
+            live["statistics_field_sources"]["Total Shots"],
+            {"home": "api_football", "away": "goal_api"},
+        )
+
+    def test_promiedos_bridge_can_fill_missing_verified_metric(self):
+        self._project(apply=True)
+        RawMatchData.objects.create(
+            match=self.match, provider="promiedos", data_type="statistics",
+            data={"response": [
+                {"team": {"name": "East United"}, "statistics": [
+                    {"type": "Fouls", "value": "7"}]},
+                {"team": {"name": "West City"}, "statistics": [
+                    {"type": "Fouls", "value": "9"}]},
+            ], "_source": {
+                "normalizer": "promiedos_statistics_bridge_v1",
+                "provider": "promiedos",
+                "snapshot_id": 101,
+                "external_match_id": "native-pro-44",
+                "snapshot_fetched_at": self.now.isoformat(),
+            }},
+        )
+        live = build_match_live_state(self.match)
+        fouls = {x["key"]: x for x in live["statistics"]}["Fouls"]
+        self.assertEqual(fouls["home"], "7")
+        self.assertEqual(fouls["away"], "9")
+        self.assertEqual(live["statistics_field_sources"]["Fouls"]["home"], "promiedos")
+        self.assertEqual(live["statistics_sources"], ["goal_api", "promiedos"])
+
+    def test_stale_live_fallback_still_blocked_with_partial_api(self):
+        self._project(apply=True)
+        self.stats_snapshot.fetched_at = self.now - timedelta(minutes=45)
+        self.stats_snapshot.save(update_fields=["fetched_at"])
+        RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="statistics",
+            data={"response": [
+                {"team": {"name": "East United"}, "statistics": [
+                    {"type": "Total Shots", "value": 2}]},
+                {"team": {"name": "West City"}, "statistics": [
+                    {"type": "Total Shots", "value": 3}]},
+            ]},
+        )
+        live = build_match_live_state(self.match)
+        self.assertNotIn(
+            "Ball Possession", {x["key"] for x in live["statistics"]}
+        )
+
     def test_no_events_are_invented(self):
         self._project(apply=True)
         self.assertFalse(
