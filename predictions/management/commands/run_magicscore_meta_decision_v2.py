@@ -36,9 +36,13 @@ class Command(BaseCommand):
             if not options["base_only"]:
                 enriched_path = options["enriched"]
                 if not enriched_path.is_file():
-                    raise FileNotFoundError(f"Expanded features unavailable: {enriched_path}. "
-                                            "Run existing build_magicscore_candidate_matrix_v2_feature_expansion "
-                                            "or pass --base-only")
+                    if enriched_path != EXPANDED:
+                        raise FileNotFoundError(f"Expanded features unavailable: {enriched_path}")
+                    # Reuse the existing local-only frozen enrichment, no provider HTTP.
+                    from predictions.services.model_arena.candidate_matrix_v2_feature_expansion import run
+                    run()
+                if not enriched_path.is_file():
+                    raise FileNotFoundError(f"Expanded features unavailable: {enriched_path}")
                 enriched = read_jsonl(enriched_path)
                 by_key = {(r["match_id"], r["decision_asof"]): r for r in base}
                 if len(enriched) != len(base) or len(by_key) != len(base):
