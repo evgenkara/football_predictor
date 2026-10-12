@@ -289,7 +289,8 @@ def build(root=SOURCE_ROOT):
         "integrity": dict(sorted(counts.items())),
         "policy": {
             "no_new_api_calls": True, "no_db_access": True,
-            "prospective_only": True, "targets_physically_separate": True,
+            "prospective_ledgers_only": True, "source_freezes_verified": False,
+            "targets_physically_separate": True,
             "routers_are_context_not_independent_experts": True,
             "train_valid_test_not_assigned": True,
         },
