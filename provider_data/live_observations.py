@@ -33,6 +33,7 @@ def record_live_observation(
     parameters,
     payload,
     collector_version,
+    metadata=None,
 ):
     """Record a changed provider response for an explicitly verified fixture."""
     if (
@@ -48,6 +49,14 @@ def record_live_observation(
         or not isinstance(payload, dict)
     ):
         raise ValueError("Verified identity and complete RAW metadata are required")
+
+    if metadata is not None and (
+        not isinstance(metadata, dict)
+        or set(metadata) - {"batch_embedded", "source_mode"}
+        or ("batch_embedded" in metadata and type(metadata["batch_embedded"]) is not bool)
+        or ("source_mode" in metadata and metadata["source_mode"] != "live_detail_batch")
+    ):
+        raise ValueError("Unsupported LIVE observation provenance")
 
     # Provider IDs are not canonical IDs. Never accept a guessed match
     # association into the immutable multi-provider dataset.
@@ -115,5 +124,6 @@ def record_live_observation(
             metadata={
                 "canonical_match_id": match.pk,
                 "resolution": "verified_external_match_id",
+                **(metadata or {}),
             },
         )
