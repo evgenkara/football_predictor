@@ -1,0 +1,164 @@
+"""Normalize safe BSD RAW to existing generic observations; no provider HTTP.
+
+Keeps EVERY source field in immutable ProviderRawSnapshot.payload. Canonical
+stats use only documented, non-ambiguous keys. Estimated xG remains separate
+metadata, never training-grade measured xG. Predicted XI is not confirmed XI.
+"""
+from __future__ import annotations
+
+from collections import Counter
+
+from django.core.management.base import BaseCommand
+from django.db import transaction
+from django.utils import timezone
+
+from provider_data.models import (
+    Provider, ProviderEntityLink, ProviderLineupPlayerObservation,
+    ProviderMatchLink, ProviderMatchLineupObservation,
+    ProviderMatchStatisticsObservation, ProviderRawSnapshot,
+    ProviderSnapshotProcessing,
+)
+from provider_data.normalizers.bsd_football import (
+    STATS_VERSION, LINEUPS_VERSION, normalize_stats, normalize_lineups,
+)
+
+CAPS = (("team_match_stats", "stats"), ("lineups", "lineups"))
+
+
+def verified_link(provider, snapshot):
+    """Find one strictly verified canonical fixture with matching native ID."""
+    return ProviderMatchLink.objects.filter(
+        provider=provider, external_match_id=snapshot.external_match_id,
+        is_safe=True, is_verified=True,
+        source_kickoff__isnull=False,
+    ).select_related("match").first()
+
+
+def persist_snapshot(snapshot, link, *, dry_run=False):
+    """One immutable RAW input -> one typed observation; return outcome."""
+    kind = snapshot.capability
+    if kind == "team_match_stats":
+        result = normalize_stats(snapshot.payload)
+        if not result["stats"]:
+            return "UNMAPPED"
+        if dry_run:
+            return "READY"
+        with transaction.atomic():
+            ProviderMatchStatisticsObservation.objects.update_or_create(
+                snapshot=snapshot,
+                defaults={
+                    "provider": snapshot.provider, "match": link.match,
+                    "external_match_id": snapshot.external_match_id,
+                    "normalization_version": STATS_VERSION,
+                    "stats": result["stats"], "conflicts": result["conflicts"],
+                    "source_types": result["source_types"],
+                    "available_pair_count": result["available_pair_count"],
+                    "conflict_count": result["conflict_count"],
+                    "is_complete": result["is_complete"],
+                    "metadata": result["metadata"],
+                },
+            )
+        return "STATS_SAVED"
+
+    if kind == "lineups":
+        result = normalize_lineups(snapshot.payload)
+        # Do not write predicted lineups as official, and do not create empty XI.
+        if (result["metadata"].get("lineup_status") != "confirmed"
+                or not result["players"]):
+            return "NOT_CONFIRMED"
+        if dry_run:
+            return "READY"
+        ids = [x["external_player_id"] for x in result["players"]
+               if x["external_player_id"]]
+        links = {
+            x.external_id: x for x in ProviderEntityLink.objects.filter(
+                provider=snapshot.provider, entity_type="player",
+                external_id__in=ids,
+            )
+        }
+        with transaction.atomic():
+            lineup, _ = ProviderMatchLineupObservation.objects.update_or_create(
+                snapshot=snapshot,
+                defaults={
+                    "provider": snapshot.provider, "match": link.match,
+                    "external_match_id": snapshot.external_match_id,
+                    "normalization_version": LINEUPS_VERSION,
+                    "home_formation": result["home_formation"],
+                    "away_formation": result["away_formation"],
+                    "home_starter_count": result["home_starter_count"],
+                    "away_starter_count": result["away_starter_count"],
+                    "home_squad_count": result["home_squad_count"],
+                    "away_squad_count": result["away_squad_count"],
+                    "is_complete": result["is_complete"],
+                    "metadata": result["metadata"],
+                },
+            )
+            lineup.players.all().delete()
+            ProviderLineupPlayerObservation.objects.bulk_create([
+                ProviderLineupPlayerObservation(
+                    lineup=lineup, provider=snapshot.provider, match=link.match,
+                    player_entity_link=links.get(item["external_player_id"]),
+                    external_match_id=snapshot.external_match_id,
+                    external_team_id=(link.external_home_team_id
+                                      if item["side"] == "home"
+                                      else link.external_away_team_id),
+                    external_player_id=item["external_player_id"],
+                    external_player_code=item["external_player_code"],
+                    player_name=item["player_name"], side=item["side"],
+                    row_index=item["row_index"], starter=item["starter"],
+                    shirt_number=item["shirt_number"],
+                    lineup_position=item["lineup_position"],
+                    position_group=item["position_group"],
+                    metadata=item["metadata"],
+                )
+                for item in result["players"]
+            ])
+        return "LINEUPS_SAVED"
+    return "UNSUPPORTED"
+
+
+class Command(BaseCommand):
+    help = "BSD RAW -> typed statistics/confirmed lineups; no HTTP, no model writes."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--apply", action="store_true")
+        parser.add_argument("--limit", type=int, default=250)
+
+    def handle(self, *args, **opts):
+        limit = opts["limit"]
+        if not 1 <= limit <= 500:
+            raise ValueError("BSD normalizer limit must be 1..500")
+        provider = Provider.objects.filter(slug="bsd_football", is_enabled=True).first()
+        if provider is None:
+            self.stdout.write("BSD NORMALIZE: provider disabled")
+            return
+        out = Counter()
+        remaining = limit
+        # Filter not-yet-normalized BEFORE limiting, so newer cached results
+        # cannot block the entire historical backlog.
+        for capability, kind in CAPS:
+            if remaining <= 0:
+                break
+            qs = ProviderRawSnapshot.objects.filter(
+                provider=provider, capability=capability, semantic_status="success",
+            )
+            qs = (qs.filter(normalized_match_statistics__isnull=True)
+                  if kind == "stats"
+                  else qs.filter(normalized_lineup__isnull=True))
+            for snap in qs.order_by("-fetched_at", "-pk")[:remaining].iterator(chunk_size=100):
+                remaining -= 1
+                link = verified_link(provider, snap)
+                if link is None:
+                    out["IDENTITY_BLOCKED"] += 1
+                    continue
+                if link.source_kickoff is None or abs(
+                    (link.source_kickoff - link.match.start_timestamp).total_seconds()
+                ) > 300:
+                    out["KICKOFF_BLOCKED"] += 1
+                    continue
+                outcome = persist_snapshot(snap, link, dry_run=not opts["apply"])
+                out[outcome] += 1
+        self.stdout.write("BSD NORMALIZE: %s %s" % (
+            "APPLY" if opts["apply"] else "PREVIEW",
+            dict(sorted(out.items())),
+        ))
