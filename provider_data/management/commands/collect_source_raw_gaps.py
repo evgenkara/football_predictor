@@ -84,6 +84,8 @@ def goal_candidate(provider, now):
 def goal_can_poll(provider, now):
     if provider is None or not provider.is_enabled:
         return False, "disabled"
+    if not (getattr(provider, "base_url", "") or "").strip():
+        return False, "unconfigured"
     if attempted(provider, now) >= GOAL_GLOBAL_CAP_24H:
         return False, "global_quota_reserve"
     own = ProviderFetchRun.objects.filter(
