@@ -86,6 +86,39 @@ class LiveClockTransportTests(TestCase):
         state = build_match_live_state(self.match)
         self.assertEqual(state["elapsed"], 57)
 
+
+    def test_newer_clock_overrides_stale_provider_fixture(self):
+        raw = RawMatchData.objects.create(
+            match=self.match,
+            provider="api_football",
+            data_type="fixture",
+            data={"response": [{"fixture": {
+                "status": {"short": "2H", "elapsed": 48}
+            }}]},
+        )
+        RawMatchData.objects.filter(pk=raw.pk).update(
+            fetched_at=self.now - timedelta(minutes=5)
+        )
+        self.match.refresh_from_db()
+        state = build_match_live_state(self.match)
+        self.assertEqual(state["elapsed"], 52)
+        self.assertEqual(state["status_text"], "LIVE · 52′")
+
+    def test_compact_clock_never_rewinds_provider_fixture(self):
+        raw = RawMatchData.objects.create(
+            match=self.match,
+            provider="api_football",
+            data_type="fixture",
+            data={"response": [{"fixture": {
+                "status": {"short": "2H", "elapsed": 57}
+            }}]},
+        )
+        RawMatchData.objects.filter(pk=raw.pk).update(
+            fetched_at=self.now - timedelta(minutes=5)
+        )
+        self.match.refresh_from_db()
+        self.assertEqual(build_match_live_state(self.match)["elapsed"], 57)
+
     def test_terminal_match_never_receives_stale_clock(self):
         packet = self.payload()
         Match.objects.filter(pk=self.match.pk).update(

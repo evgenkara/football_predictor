@@ -1655,12 +1655,10 @@ def _build_knockout_bracket(match):
     return {"available": bool(rounds), "rounds": rounds}
 
 
-def _live_status_with_fallback(match, provider_status):
-    """Use transported compact minute only when stored fixture minute is missing."""
+def _live_status_with_fallback(match, provider_status, *, fixture_fetched_at=None):
+    """Select verified fresh LIVE minute; never override official terminal status."""
     current = provider_status if isinstance(provider_status, dict) else {}
     if (match.status or "").strip().lower() != "live":
-        return current
-    if current.get("elapsed") is not None:
         return current
     if str(current.get("short") or "").upper() in FINISHED_API_STATUSES:
         return current
@@ -1675,6 +1673,35 @@ def _live_status_with_fallback(match, provider_status):
     )
     if not isinstance(backup, dict):
         return current
+
+    newer_clock = (
+        fixture_fetched_at is not None
+        and match.updated_at is not None
+        and match.updated_at > fixture_fetched_at
+    )
+    if current.get("elapsed") is not None:
+        if not newer_clock:
+            return current
+        try:
+            clock_minute = int(backup.get("elapsed"))
+            fixture_minute = int(current["elapsed"])
+        except (TypeError, ValueError):
+            return current
+        if (
+            isinstance(backup.get("elapsed"), bool)
+            or isinstance(current["elapsed"], bool)
+            or not 0 <= clock_minute <= 150
+            or not 0 <= fixture_minute <= 150
+            or clock_minute < fixture_minute
+        ):
+            return current
+        merged = dict(current)
+        merged["elapsed"] = clock_minute
+        short = str(backup.get("short") or "").upper()
+        if short in LIVE_API_STATUSES:
+            merged["short"] = short
+        return merged
+
     merged = dict(current)
     for key in ("elapsed", "short", "long"):
         if merged.get(key) in (None, "") and backup.get(key) not in (None, ""):
@@ -1770,6 +1797,7 @@ def build_match_center(match):
     api_status = _live_status_with_fallback(
         match,
         fixture.get("status") or {},
+        fixture_fetched_at=raws["fixture"].fetched_at if raws["fixture"] else None,
     )
 
     short = (
@@ -1991,6 +2019,7 @@ def build_match_live_state(match):
     api_status = _live_status_with_fallback(
         match,
         fixture.get("status") or {},
+        fixture_fetched_at=fixture_raw.fetched_at if fixture_raw else None,
     )
 
     short = (
