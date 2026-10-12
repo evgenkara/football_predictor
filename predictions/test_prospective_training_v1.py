@@ -89,6 +89,41 @@ class ProspectiveTrainingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "kickoff mismatch"):
             build([example_match()], [target], "T1")
 
+    def test_m14_actual_expert_and_cutoff(self):
+        match = example_match()
+        stamp = (K - timedelta(hours=3)).isoformat()
+        for side, probability in (("OVER", .62), ("UNDER", .38)):
+            match["observations"].append(observation(
+                "totals_m14_v1", 3,
+                {"line": 2.5, "outcome": side, "m14_probability": probability,
+                 "scoring_time": stamp, "captured_at": stamp},
+                snapshot_id=51,
+            ))
+        t1 = from_match(match, horizon="T1")
+        m14 = t1["feature_expansion"]["ou25"]["m14"]
+        self.assertEqual(m14["method"], "COMPLETE_SIDE_PAIR")
+        self.assertAlmostEqual(m14["probability"]["OVER"], .62)
+        self.assertNotIn("m14", from_match(match, horizon="T6")["feature_expansion"]["ou25"])
+
+        bad = deepcopy(match)
+        for obs in bad["observations"]:
+            if obs["source"] == "totals_m14_v1" and obs["candidate"]["outcome"] == "UNDER":
+                obs["candidate"]["m14_probability"] = .6
+        self.assertNotIn("m14", from_match(bad, horizon="T1")["feature_expansion"]["ou25"])
+
+    def test_m14_single_side_binary_complement(self):
+        match = example_match()
+        match["observations"].append(observation(
+            "totals_m14_v1", 4,
+            {"line": 2.5, "outcome": "UNDER", "m14_probability": .47,
+             "scoring_time": (K - timedelta(hours=4)).isoformat()},
+            snapshot_id=55,
+        ))
+        state = from_match(match, horizon="T1")["feature_expansion"]["ou25"]["m14"]
+        self.assertAlmostEqual(state["probability"]["OVER"], .53)
+        self.assertAlmostEqual(state["probability"]["UNDER"], .47)
+        self.assertEqual(state["method"], "BINARY_COMPLEMENT")
+
     def test_no_fabricated_m13_opposite_side(self):
         broken = deepcopy(example_match())
         broken["observations"] = [o for o in broken["observations"]
