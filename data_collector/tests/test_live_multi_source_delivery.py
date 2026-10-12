@@ -1,0 +1,229 @@
+"""End-to-end DB tests: dedicated LIVE detail, immutable RAW, verified identity."""
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from django.test import TestCase
+from django.utils import timezone as django_timezone
+
+from data_collector.api_football.global_collector import GlobalApiFootballCollector
+from data_collector.api_football.live_all_service import (
+    _live_subresource_due,
+    _live_statistics_due,
+    _next_live_detail,
+    run_live_all,
+)
+from football.models import ExternalMatchId, Match, RawMatchData, Season, Team, Tournament
+from provider_data.live_observations import record_live_observation
+from provider_data.models import ProviderRawSnapshot, ProviderCapabilityCode
+
+
+class LiveDetailDeliveryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        league = Tournament.objects.create(name="Fixture Coverage")
+        season = Season.objects.create(tournament=league, name="2026")
+        home = Team.objects.create(name="Alpha")
+        away = Team.objects.create(name="Beta")
+        cls.now = django_timezone.now()
+        cls.match = Match.objects.create(
+            tournament=league, season=season, home_team=home, away_team=away,
+            start_timestamp=cls.now - timedelta(minutes=30), status="live",
+        )
+        ExternalMatchId.objects.create(
+            match=cls.match, provider="api_football", external_id="876543",
+        )
+        cls.link = SimpleNamespace(
+            match=cls.match, match_id=cls.match.pk, external_id="876543",
+        )
+
+    def _record(self, packet):
+        return record_live_observation(
+            provider_slug="api_football",
+            provider_name="API-Football",
+            match=self.match,
+            external_match_id="876543",
+            capability=ProviderCapabilityCode.EVENTS,
+            endpoint="fixtures/events",
+            parameters={"fixture": "876543"},
+            payload=packet,
+            collector_version="test_v1",
+        )
+
+    def test_snapshot_append_only_and_exact_identity(self):
+        one = {"response": [{"type": "Goal", "time": {"elapsed": 12}}]}
+        saved = self._record(one)
+        self.assertIsNotNone(saved)
+        self.assertIsNotNone(self._record(one))
+        two = {"response": [{"type": "Goal", "time": {"elapsed": 14}}]}
+        self.assertIsNotNone(self._record(two))
+        rows = list(ProviderRawSnapshot.objects.order_by("pk"))
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(rows[0].payload, one)
+        self.assertEqual(rows[1].payload, one)
+        self.assertEqual(rows[2].payload, two)
+        self.assertEqual(rows[0].external_match_id, "876543")
+        self.assertEqual(rows[0].metadata["canonical_match_id"], self.match.pk)
+        self.assertEqual(rows[0].content_sha256, rows[1].content_sha256)
+        self.assertNotEqual(rows[1].content_sha256, rows[2].content_sha256)
+
+    def test_unverified_identity_cannot_enter_append_only_raw(self):
+        ExternalMatchId.objects.filter(match=self.match).delete()
+        with self.assertRaises(ValueError):
+            self._record({"response": [{"type": "Goal"}]})
+        self.assertFalse(ProviderRawSnapshot.objects.exists())
+
+    def test_bad_provider_response_never_persisted(self):
+        with self.assertRaises(ValueError):
+            self._record({"errors": {"token": "invalid"}, "response": []})
+        self.assertFalse(ProviderRawSnapshot.objects.exists())
+
+    def test_fair_event_refresh_and_lineup_detection(self):
+        self.assertIs(
+            _live_subresource_due(
+                [self.link], self.now, RawMatchData.DataType.EVENT,
+                interval_minutes=12, empty_minutes=15,
+            ), self.link,
+        )
+        RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="event",
+            data={"response": [{"type": "Goal"}]},
+        )
+        RawMatchData.objects.filter(
+            match=self.match, data_type="event",
+        ).update(fetched_at=self.now - timedelta(minutes=5))
+        self.assertIsNone(_live_subresource_due(
+            [self.link], self.now, RawMatchData.DataType.EVENT,
+            interval_minutes=12, empty_minutes=15,
+        ))
+        self.assertIs(_next_live_detail([self.link], self.now)[0], self.link)
+
+    def test_empty_statistics_observation_prevents_repeated_immediate_poll(self):
+        record_live_observation(
+            provider_slug="api_football",
+            provider_name="API-Football",
+            match=self.match,
+            external_match_id="876543",
+            capability=ProviderCapabilityCode.TEAM_MATCH_STATS,
+            endpoint="fixtures/statistics",
+            parameters={"fixture": "876543"},
+            payload={"response": []},
+            collector_version="test_v1",
+        )
+        self.assertIsNone(_live_statistics_due(
+            [self.link], django_timezone.now(),
+        ))
+
+    def test_transient_empty_lineup_does_not_erase_real_lineup(self):
+        lineup = {"response": [{
+            "team": {"id": 101},
+            "startXI": [{"player": {"id": 15, "name": "Keeper"}}],
+        }]}
+        GlobalApiFootballCollector._store_raw(
+            self.match, RawMatchData.DataType.LINEUPS, lineup,
+        )
+        GlobalApiFootballCollector._store_raw(
+            self.match, RawMatchData.DataType.LINEUPS, {"response": []},
+        )
+        saved = RawMatchData.objects.get(
+            match=self.match, provider="api_football", data_type="lineups",
+        )
+        self.assertEqual(saved.data, lineup)
+
+    def test_real_empty_event_reply_has_cooldown(self):
+        GlobalApiFootballCollector._store_raw(
+            self.match, RawMatchData.DataType.EVENT, {"response": []},
+        )
+        self.assertIsNone(_live_subresource_due(
+            [self.link], self.now, RawMatchData.DataType.EVENT,
+            interval_minutes=12, empty_minutes=15,
+        ))
+
+    def test_one_spare_request_captures_actual_subresource(self):
+        match, link, now = self.match, self.link, self.now
+
+        class Quota:
+            consumer = "match_center"
+            limits = {"match_center": 650}
+
+            @contextmanager
+            def state(self):
+                yield {
+                    "used": {"match_center": 0},
+                    "quota_header_hold": None,
+                }
+
+        class Client:
+            quota = Quota()
+            request_count = 0
+            daily_remaining = 400
+
+            def close(self):
+                pass
+
+        class Collector:
+            BATCH_SIZE = 20
+
+            def __init__(self):
+                self.client = Client()
+
+            def quota_available(self):
+                return self.client.request_count < 2
+
+            def _request(self, endpoint, params, use_cache=False):
+                self.client.request_count += 1
+                if endpoint == "fixtures":
+                    self.assert_fixture(params)
+                    return {"response": [{
+                        "fixture": {"id": int(link.external_id)},
+                        "goals": {"home": 0, "away": 0},
+                    }]}
+                if endpoint == "fixtures/events":
+                    return {"response": [{
+                        "time": {"elapsed": 12},
+                        "type": "Goal",
+                        "team": {"id": 101},
+                    }]}
+                return {"response": []}
+
+            def assert_fixture(self, params):
+                if params != {"live": "all"}:
+                    raise AssertionError("Unexpected redundant fixture detail query")
+
+            def _store_detail_batch(self, *, requested_ids, data):
+                return len(requested_ids)
+
+            def _store_raw(self, match, kind, packet):
+                GlobalApiFootballCollector._store_raw(match, kind, packet)
+
+        instance = Collector()
+        # Route deterministic event slot, no additional provider call.
+        selected = now
+        for delta in range(6):
+            option = now + timedelta(minutes=3 * delta)
+            if int(option.timestamp() // 180) % 6 == 0:
+                selected = option
+                break
+        with patch(
+            "data_collector.api_football.live_all_service.GlobalApiFootballCollector",
+            return_value=instance,
+        ):
+            run_live_all(
+                links=[link], now=selected,
+                options={
+                    "max_requests": 2,
+                    "max_fixtures": 20,
+                    "request_interval": 0.25,
+                    "daily_reserve": 1200,
+                },
+                final_statuses={"finished", "cancelled"},
+                log=lambda message: None,
+            )
+        self.assertEqual(instance.client.request_count, 2)
+        self.assertTrue(RawMatchData.objects.filter(
+            match=match, data_type="event", provider="api_football",
+        ).exists())
+        snap = ProviderRawSnapshot.objects.get()
+        self.assertEqual(snap.endpoint, "fixtures/events")
+        self.assertEqual(snap.external_match_id, link.external_id)

@@ -684,7 +684,7 @@ class GlobalApiFootballCollector:
     def _store_raw(match, data_type, data):
         from django.db import transaction
 
-        if data_type == RawMatchData.DataType.EVENT:
+        if data_type in (RawMatchData.DataType.EVENT, RawMatchData.DataType.LINEUPS):
             new_rows = data.get("response") if isinstance(data, dict) else None
             if isinstance(new_rows, list) and not new_rows:
                 existing = RawMatchData.objects.filter(
@@ -692,7 +692,7 @@ class GlobalApiFootballCollector:
                 ).values_list("data", flat=True).first()
                 old_rows = existing.get("response") if isinstance(existing, dict) else None
                 if isinstance(old_rows, list) and old_rows:
-                    # A transient empty response must not erase real goals/cards.
+                    # A transient empty reply must not erase events or lineups.
                     return
 
         if data_type != RawMatchData.DataType.STATISTICS:

@@ -5,6 +5,7 @@ from math import ceil
 from django.db.models import Max
 
 from football.models import Match, RawMatchData
+from provider_data.models import ProviderRawSnapshot, ProviderCapabilityCode
 from data_collector.api_football.global_collector import (
     GlobalApiFootballCollector, HistoricalBackfillPaused,
 )
@@ -38,6 +39,27 @@ def _detail_budget_allows(quota, now):
         return limit - consumed > reserved
 
 
+def _latest_live_provider_fetches(links, now, capability):
+    """Last actual HTTP observation, including empty/identical responses."""
+    by_external = {
+        str(link.external_id): link.match_id for link in links
+    }
+    if not by_external:
+        return {}
+    latest = {}
+    records = ProviderRawSnapshot.objects.filter(
+        provider__slug="api_football",
+        capability=capability,
+        external_match_id__in=list(by_external),
+        fetched_at__gte=now - timedelta(hours=6),
+    ).values_list("external_match_id", "fetched_at")
+    for external_id, fetched in records:
+        mid = by_external.get(external_id)
+        if mid is not None and (mid not in latest or fetched > latest[mid]):
+            latest[mid] = fetched
+    return latest
+
+
 def _live_statistics_due(links, now, *, interval_minutes=45):
     """One fair, age-ranked statistics candidate among ALL mapped live fixtures."""
     live = [link for link in links if (link.match.status or "").lower() == "live"]
@@ -60,6 +82,17 @@ def _live_statistics_due(links, now, *, interval_minutes=45):
             for row in rows
         )
         latest[match_id] = (fetched, usable)
+
+    # Immutable snapshots include real negative and identical provider polls.
+    # Use their observed-at time for cooldown if the guarded mutable
+    # statistics row intentionally retained an older, richer payload.
+    for match_id, fetched in _latest_live_provider_fetches(
+        live, now, ProviderCapabilityCode.TEAM_MATCH_STATS,
+    ).items():
+        previous, usable = latest.get(match_id, (None, False))
+        if previous is None or fetched > previous:
+            latest[match_id] = (fetched, usable)
+
     due = []
     for link in live:
         state = latest.get(link.match_id)
@@ -71,6 +104,72 @@ def _live_statistics_due(links, now, *, interval_minutes=45):
         due.append((-age, link.match_id, link))
     due.sort(key=lambda t: (t[0], t[1]))
     return due[0][2] if due else None
+
+
+def _live_subresource_due(links, now, data_type, *, interval_minutes, empty_minutes):
+    """Serve the oldest LIVE observation first, independent of league popularity."""
+    live = [link for link in links if (link.match.status or "").lower() == "live"]
+    if not live:
+        return None
+    observed = {
+        match_id: (fetched_at, payload)
+        for match_id, fetched_at, payload in RawMatchData.objects.filter(
+            match_id__in=[link.match_id for link in live],
+            provider="api_football",
+            data_type=data_type,
+        ).values_list("match_id", "fetched_at", "data")
+    }
+    snapshot_capability = {
+        RawMatchData.DataType.EVENT: ProviderCapabilityCode.EVENTS,
+        RawMatchData.DataType.LINEUPS: ProviderCapabilityCode.LINEUPS,
+    }.get(data_type)
+    recent = (
+        _latest_live_provider_fetches(live, now, snapshot_capability)
+        if snapshot_capability else {}
+    )
+    due = []
+    for link in live:
+        fetched, payload = observed.get(link.match_id, (None, None))
+        actual_fetch = recent.get(link.match_id)
+        if actual_fetch is not None and (fetched is None or actual_fetch > fetched):
+            fetched = actual_fetch
+        rows = payload.get("response") if isinstance(payload, dict) else None
+        usable = isinstance(rows, list) and bool(rows)
+        delay = interval_minutes if usable else empty_minutes
+        age = float("inf") if fetched is None else max(0, (now - fetched).total_seconds())
+        if age >= delay * 60:
+            due.append((-age, link.match_id, link))
+    due.sort(key=lambda item: (item[0], item[1]))
+    return due[0][2] if due else None
+
+
+def _next_live_detail(links, now):
+    """One quota-bounded dedicated call per slot; no phantom embedded detail."""
+    if not links:
+        return None
+    # Three event slots, two statistics slots and one lineup slot per six.
+    # Empty/not-due lanes fall back to another missing/stale capability.
+    lanes = ("events", "statistics", "events", "lineups", "events", "statistics")
+    preferred = lanes[int(now.timestamp() // 180) % len(lanes)]
+    order = [preferred] + [name for name in ("events", "statistics", "lineups")
+                           if name != preferred]
+    for lane in order:
+        if lane == "statistics":
+            link = _live_statistics_due(links, now)
+            kind = RawMatchData.DataType.STATISTICS
+        elif lane == "lineups":
+            kind = RawMatchData.DataType.LINEUPS
+            link = _live_subresource_due(
+                links, now, kind, interval_minutes=90, empty_minutes=25,
+            )
+        else:
+            kind = RawMatchData.DataType.EVENT
+            link = _live_subresource_due(
+                links, now, kind, interval_minutes=12, empty_minutes=15,
+            )
+        if link is not None:
+            return link, kind
+    return None
 
 
 def run_live_all(*, links, now, options, final_statuses, log):
@@ -233,89 +332,83 @@ def run_live_all(*, links, now, options, final_statuses, log):
         elif batch:
             log("TARGETED: deferred/limited fallback; pending=%d" % len(target))
 
-        # The bulk /fixtures?live=all endpoint has no timeline. A bounded
-        # /fixtures?ids=... request embeds events, lineups and statistics for
-        # up to 20 matches. Use only spare requests after status reconciliation.
-        # Rotate by 3-minute slot so matches without events are not starved.
+        # FIXTURE bulk only delivers score/status. The old second
+        # /fixtures?ids=... poll also omits dedicated events/statistics/lineups.
+        # Spend at most ONE available detail request on the actual endpoint.
         if (
             matched_ids
             and client.request_count < options["max_requests"]
             and detail_budget
-            and (int(now.timestamp() // 180) % 3 == 0 or _live_statistics_due(links, now) is None)
             and collector.quota_available()
         ):
-            active_live = set(
+            # Canonical state may have changed from scheduled to LIVE during
+            # the preceding bulk update; the original link objects are stale.
+            active_match_ids = set(
                 Match.objects.filter(
                     pk__in=[by_external[eid].match_id for eid in matched_ids],
                     status__iexact="live",
                 ).values_list("pk", flat=True)
             )
-            available = [
-                eid for eid in matched_ids
-                if by_external[eid].match_id in active_live
+            confirmed = [
+                by_external[eid] for eid in sorted(matched_ids)
+                if by_external[eid].match_id in active_match_ids
             ]
-            detailed = _live_detail_batch(available, now, collector.BATCH_SIZE)
-            if detailed:
-                response = collector._request(
-                    "fixtures", {"ids": "-".join(detailed)}, use_cache=False
-                )
-                if not isinstance(response, dict) or not isinstance(response.get("response"), list):
-                    raise RuntimeError("LIVE DETAIL: malformed API response")
-                if response.get("errors"):
-                    raise RuntimeError("LIVE DETAIL: API errors: " + repr(response["errors"]))
-                stats["detail_saved"] = collector._store_detail_batch(
-                    requested_ids=detailed,
-                    data=response,
-                )
-                log("LIVE DETAIL: matches=%d saved=%d requests=%d" % (
-                    len(detailed), stats["detail_saved"], client.request_count
-                ))
+            for link in confirmed:
+                link.match.status = "live"
+            next_detail = _next_live_detail(confirmed, now)
+            if next_detail is not None:
+                from django.db import transaction
+                from provider_data.live_observations import record_live_observation
+                from provider_data.models import ProviderCapabilityCode
 
-        # Dedicated statistics endpoint is required: /fixtures?live=all
-        # does NOT return its team-statistics payload. Prioritize missing
-        # and stale fixtures across every supported league, one per cycle.
-        # No extra HTTP unless spare request budget remains after heartbeat.
-        if (
-            client.request_count < options["max_requests"]
-            and detail_budget
-            and int(now.timestamp() // 180) % 3 != 0
-            and collector.quota_available()
-        ):
-            target_stats = _live_statistics_due(links, now)
-            if target_stats is not None:
-                external = str(target_stats.external_id)
+                link, kind = next_detail
+                capability = {
+                    RawMatchData.DataType.EVENT: ProviderCapabilityCode.EVENTS,
+                    RawMatchData.DataType.STATISTICS: ProviderCapabilityCode.TEAM_MATCH_STATS,
+                    RawMatchData.DataType.LINEUPS: ProviderCapabilityCode.LINEUPS,
+                }[kind]
+                endpoint = {
+                    RawMatchData.DataType.EVENT: "fixtures/events",
+                    RawMatchData.DataType.STATISTICS: "fixtures/statistics",
+                    RawMatchData.DataType.LINEUPS: "fixtures/lineups",
+                }[kind]
+                fixture_id = str(link.external_id)
                 packet = collector._request(
-                    "fixtures/statistics", {"fixture": external}, use_cache=False
+                    endpoint, {"fixture": fixture_id}, use_cache=False,
                 )
-                response = packet.get("response") if isinstance(packet, dict) else None
-                if isinstance(response, list) and len(response) == 2 and not packet.get("errors"):
-                    present = [
-                        row for row in response
-                        if isinstance(row, dict)
-                        and isinstance(row.get("statistics"), list)
-                        and any(
-                            isinstance(x, dict) and x.get("value") is not None
-                            for x in row["statistics"]
+                rows = packet.get("response") if isinstance(packet, dict) else None
+                if (
+                    not isinstance(rows, list)
+                    or packet.get("errors")
+                    or any(not isinstance(row, dict) for row in rows)
+                ):
+                    raise RuntimeError(
+                        "LIVE DETAIL: invalid %s packet; no DB writes" % endpoint
+                    )
+                # Never let a late in-flight LIVE poll rewrite terminal games.
+                if Match.objects.filter(
+                    pk=link.match_id, status__iexact="live",
+                ).exists():
+                    with transaction.atomic():
+                        record_live_observation(
+                            provider_slug="api_football",
+                            provider_name="API-Football",
+                            match=link.match,
+                            external_match_id=fixture_id,
+                            capability=capability,
+                            endpoint=endpoint,
+                            parameters={"fixture": fixture_id},
+                            payload=packet,
+                            collector_version="match_center_live_detail_v2",
                         )
-                    ]
-                    if len(present) == 2:
-                        collector._store_raw(
-                            target_stats.match,
-                            RawMatchData.DataType.STATISTICS,
-                            packet,
-                        )
-                        log("LIVE STATS: match=%s saved=2 teams" % target_stats.match_id)
-                    else:
-                        # Record a *real* empty provider response to enforce
-                        # a cooldown; never fabricate it from /fixtures bulk.
-                        collector._store_raw(
-                            target_stats.match,
-                            RawMatchData.DataType.STATISTICS,
-                            packet,
-                        )
-                        log("LIVE STATS: match=%s unavailable; retry after cooldown" % target_stats.match_id)
-                else:
-                    log("LIVE STATS: match=%s provider returned no valid data" % target_stats.match_id)
+                        # Real empty replies also enter the guarded mutable
+                        # view to enforce a cooldown, without erasing richer
+                        # previously usable events/statistics/lineups.
+                        collector._store_raw(link.match, kind, packet)
+                    stats["detail_saved"] += 1
+                    log("LIVE DETAIL: %s match=%s rows=%s requests=%s" % (
+                        kind, link.match_id, len(rows), client.request_count,
+                    ))
 
         if stats["missing_live"]:
             log("LIVE ALL: missing_from_bulk=%d (targeted when quota/due permit)" % stats["missing_live"])
