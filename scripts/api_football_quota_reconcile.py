@@ -88,8 +88,133 @@ def reconcile_one(quota, get_status, *, now=None):
             safe = min(safe, reported)
         state["remaining"] = safe
         state["quota_status_reconciled_utc"] = datetime.now(timezone.utc).isoformat()
+        if state.get("quota_alert_sent_for") == original_hold.get("observed_at_utc"):
+            state["quota_recovery_notice_pending"] = True
         del state["quota_header_hold"]
         return "RECOVERED", safe
+
+
+
+OUTAGE_ALERT_AFTER = timedelta(minutes=15)
+ALERT_RETRY_COOLDOWN = timedelta(minutes=30)
+
+
+def _in_cooldown(value, now, duration):
+    if not isinstance(value, str):
+        return False
+    try:
+        elapsed = now - datetime.fromisoformat(value)
+        return timedelta(0) <= elapsed < duration
+    except (ValueError, TypeError):
+        return False
+
+
+def baseline_once(quota, get_status, *, now=None):
+    """Align the first Match Center cycle of each UTC day with real API usage.
+
+    Prevent false header anomaly on first paid request when the account has
+    prior requests from another process. Does not increase any quota.
+    """
+    now = now or datetime.now(timezone.utc)
+    if now.utcoffset() is None:
+        raise ValueError("Naive clock")
+    day = now.astimezone(timezone.utc).date().isoformat()
+    with quota.state() as state:
+        if state["day"] != day or state.get("quota_header_hold"):
+            return "NOT_ELIGIBLE", None
+        if state.get("quota_status_baselined_day") == day:
+            return "ALREADY_BASELINED", None
+        if _in_cooldown(state.get("quota_baseline_last_attempt_utc"), now, COOLDOWN):
+            return "COOLDOWN", None
+        state["quota_baseline_last_attempt_utc"] = now.isoformat()
+
+    try:
+        observed = verified_remaining(get_status())
+    except Exception as exc:
+        # Do not stop ordinary collection just because the free status
+        # endpoint is temporarily unreachable. The existing charge guard stays.
+        return "STATUS_FAILED", type(exc).__name__
+    if datetime.now(timezone.utc).date().isoformat() != day:
+        return "DAY_CHANGED", None
+    with quota.state() as state:
+        if state["day"] != day or state.get("quota_header_hold"):
+            return "STATE_CHANGED", None
+        state["remaining"] = min(state["remaining"], observed)
+        state["quota_status_baselined_day"] = day
+        state["quota_status_baselined_utc"] = datetime.now(timezone.utc).isoformat()
+        return "BASELINED", state["remaining"]
+
+
+def alert_outage(quota, send, *, now=None):
+    """One Telegram alert after a prolonged hold, with retry throttling."""
+    now = now or datetime.now(timezone.utc)
+    today = now.astimezone(timezone.utc).date().isoformat()
+    with quota.state() as state:
+        hold = state.get("quota_header_hold")
+        if not isinstance(hold, dict) or hold.get("day") != today:
+            return "NO_HOLD"
+        incident = hold.get("observed_at_utc")
+        if not isinstance(incident, str):
+            return "NO_TIMESTAMP"
+        try:
+            started = datetime.fromisoformat(incident)
+            if started.utcoffset() is None or now - started < OUTAGE_ALERT_AFTER:
+                return "TOO_EARLY"
+        except ValueError:
+            return "INVALID_TIMESTAMP"
+        if state.get("quota_alert_sent_for") == incident:
+            return "ALREADY_SENT"
+        if (state.get("quota_alert_attempt_for") == incident
+                and _in_cooldown(state.get("quota_alert_attempt_utc"),
+                                 now, ALERT_RETRY_COOLDOWN)):
+            return "COOLDOWN"
+        state["quota_alert_attempt_for"] = incident
+        state["quota_alert_attempt_utc"] = now.isoformat()
+    try:
+        sent = bool(send(
+            "🚨 Magicscore API-Football: сбор остановлен защитой квоты "
+            "более 15 минут. Автовосстановление /status продолжается. "
+            "Ключи и лимиты не отключены."
+        ))
+    except Exception:
+        sent = False
+    if sent:
+        with quota.state() as state:
+            current = state.get("quota_header_hold")
+            if isinstance(current, dict) and current.get("observed_at_utc") == incident:
+                state["quota_alert_sent_for"] = incident
+        return "ALERT_SENT"
+    return "ALERT_FAILED"
+
+
+def notify_recovered(quota, send, *, now=None):
+    """Send one recovery notice only if the outage was actually alerted."""
+    now = now or datetime.now(timezone.utc)
+    with quota.state() as state:
+        if (not state.get("quota_recovery_notice_pending")
+                or state.get("quota_header_hold")):
+            return "NOT_PENDING"
+        if _in_cooldown(state.get("quota_recovery_notice_attempt_utc"),
+                        now, ALERT_RETRY_COOLDOWN):
+            return "COOLDOWN"
+        state["quota_recovery_notice_attempt_utc"] = now.isoformat()
+    try:
+        sent = bool(send(
+            "✅ Magicscore API-Football: квота сверена по /status, "
+            "блокировка снята. Match Center возобновляет LIVE-обновления."
+        ))
+    except Exception:
+        sent = False
+    if sent:
+        with quota.state() as state:
+            state.pop("quota_recovery_notice_pending", None)
+        return "RECOVERY_SENT"
+    return "RECOVERY_NOTICE_FAILED"
+
+
+def _send_telegram(text):
+    from data_collector.notifications.telegram import TelegramNotifier
+    return TelegramNotifier().send(text)
 
 
 def main():
@@ -115,10 +240,21 @@ def main():
 
     result, detail = reconcile_one(quota, get_status)
     if result == "NO_HOLD":
+        baseline_result, remaining = baseline_once(quota, get_status)
+        if baseline_result in {"BASELINED", "STATUS_FAILED"}:
+            print("QUOTA DAILY BASELINE:", baseline_result,
+                  "remaining=" + str(remaining) if baseline_result == "BASELINED" else "")
         return 0
-    print("QUOTA RECOVERY:", result,
-          "remaining=" + str(detail) if result == "RECOVERED" else "")
-    return 0 if result in {"RECOVERED", "COOLDOWN", "STATE_CHANGED", "DAY_CHANGED"} else 1
+
+    if result == "RECOVERED":
+        print("QUOTA RECOVERY: RECOVERED remaining=" + str(detail))
+        notify_recovered(quota, _send_telegram)
+        return 0
+
+    print("QUOTA RECOVERY:", result)
+    if result in {"STATUS_FAILED", "COOLDOWN", "STATE_CHANGED"}:
+        alert_outage(quota, _send_telegram)
+    return 0 if result in {"COOLDOWN", "STATE_CHANGED", "DAY_CHANGED"} else 1
 
 
 if __name__ == "__main__":
