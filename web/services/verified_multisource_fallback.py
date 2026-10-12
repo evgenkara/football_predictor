@@ -20,13 +20,17 @@ def _candidates(match, kind):
     results = []
     for raw in RawMatchData.objects.filter(match=match, data_type=kind).exclude(
         provider="api_football",
-    ).order_by("-fetched_at", "-pk"):
+    ).order_by("-fetched_at", "-pk")[:50]:
         if not isinstance(raw.data, dict):
             continue
         src = raw.data.get("_source")
-        if not isinstance(src, dict) or (
-            src.get("normalizer") != VERSION
-            or src.get("provider") != raw.provider
+        permitted = (
+            src.get("normalizer") == VERSION
+            or (kind == "statistics" and raw.provider == "promiedos"
+                and src.get("normalizer") == "promiedos_statistics_bridge_v1")
+        ) if isinstance(src, dict) else False
+        if not permitted or (
+            src.get("provider") != raw.provider
             or type(src.get("snapshot_id")) is not int
             or not str(src.get("external_match_id") or "").strip()
         ):
@@ -63,24 +67,105 @@ def _set_updated(result, observed, *, live):
         result["last_updated"] = old.isoformat() if live else old
 
 
+def _present(value):
+    """Numeric zero is real data. Only missing strings and placeholders are gaps."""
+    return value is not None and value != "" and value != "—"
+
+
+def _share(home, away):
+    """Recompute shares only for two valid nonnegative numeric observations."""
+    def val(v):
+        if type(v) in (int, float):
+            n = float(v)
+        elif isinstance(v, str):
+            try:
+                n = float(v.strip().rstrip("%").strip())
+            except ValueError:
+                return None
+        else:
+            return None
+        return n if 0 <= n < 1000000 else None
+    h, a = val(home), val(away)
+    if h is None or a is None or not h + a:
+        return None, None
+    return round(100 * h / (h + a), 1), round(100 * a / (h + a), 1)
+
+
+def merge_statistics_fields(original, candidates, *, original_provider="api_football"):
+    """Fill missing sides/metrics only; retain per-side evidence and provenance.
+
+    Candidates must already pass source proof and LIVE freshness checks.
+    This method is pure, and it never overwrites original source values.
+    """
+    values = [dict(row) for row in (original or [])
+              if isinstance(row, dict) and isinstance(row.get("key"), str)]
+    fields = {row["key"]: row for row in values}
+    provenance = {
+        key: {side: original_provider if _present(row.get(side)) else None
+              for side in ("home", "away")}
+        for key, row in fields.items()
+    }
+    used = set()
+    added = 0
+    for provider, rows in candidates:
+        for incoming in rows:
+            if not isinstance(incoming, dict) or not isinstance(incoming.get("key"), str):
+                continue
+            key = incoming["key"]
+            target = fields.get(key)
+            if target is None:
+                target = dict(incoming)
+                target["home"], target["away"] = "—", "—"
+                values.append(target)
+                fields[key] = target
+                provenance[key] = {"home": None, "away": None}
+            changed = False
+            for side in ("home", "away"):
+                if not _present(target.get(side)) and _present(incoming.get(side)):
+                    target[side] = incoming[side]
+                    provenance[key][side] = provider
+                    added += 1
+                    changed = True
+            if changed:
+                used.add(provider)
+                target["home_share"], target["away_share"] = _share(
+                    target.get("home"), target.get("away")
+                )
+    return values, provenance, used, added
+
+
 def add_verified_fallback(match, original, make_stats, make_lineup,
                           make_shared, team_ids, *, live):
     if not isinstance(original, dict):
         return original
     result = dict(original)
-    if not result.get("statistics"):
-        for stamp, provider, rows in _candidates(match, "statistics"):
-            stats = make_stats(rows, match, {})
-            if stats:
-                result["statistics"] = stats
-                result["has_statistics"] = True
-                result["statistics_source"] = provider
-                _set_updated(result, stamp, live=live)
-                break
-    if not result.get("statistics"):
-        result.setdefault("statistics", [])
-        result.setdefault("has_statistics", False)
-        result.setdefault("statistics_source", None)
+    original_stats = result.get("statistics") or []
+    primary = result.get("statistics_source")
+    candidates, stamps = [], {}
+    for stamp, provider, rows in _candidates(match, "statistics"):
+        stats = make_stats(rows, match, {})
+        if stats:
+            candidates.append((provider, stats))
+            stamps[provider] = stamp
+    merged, sources_by_field, used, added = merge_statistics_fields(
+        original_stats, candidates,
+        original_provider=primary or "api_football",
+    )
+    result["statistics"] = merged
+    result["has_statistics"] = bool(merged)
+    if not original_stats and used:
+        result["statistics_source"] = next(
+            provider for provider, _ in candidates if provider in used
+        )
+    elif not original_stats:
+        result["statistics_source"] = None
+    result["statistics_field_sources"] = sources_by_field
+    source_set = (
+        {result["statistics_source"]} if result.get("statistics_source") else set()
+    ) | used
+    result["statistics_sources"] = sorted(source_set)
+    for provider in used:
+        _set_updated(result, stamps[provider], live=live)
     if live:
         return result
 
