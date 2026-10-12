@@ -326,13 +326,17 @@ def build_product_payload(
         RawMatchData.objects
         .filter(
             match_id__in=match_center_match_ids,
-            provider="api_football",
-            data_type__in=(
-                RawMatchData.DataType.FIXTURE,
-                RawMatchData.DataType.EVENT,
-                RawMatchData.DataType.STATISTICS,
-                RawMatchData.DataType.LINEUPS,
-            ),
+        ).filter(
+            Q(
+                provider="api_football",
+                data_type__in=(
+                    RawMatchData.DataType.FIXTURE,
+                    RawMatchData.DataType.EVENT,
+                    RawMatchData.DataType.STATISTICS,
+                    RawMatchData.DataType.LINEUPS,
+                ),
+            )
+            | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
         )
     )
 
@@ -477,9 +481,10 @@ def build_live_delta_payload(
         ids.update(
             RawMatchData.objects.filter(
                 match_id__in=window.values("pk"),
-                provider="api_football",
-                data_type__in=types,
                 fetched_at__gte=since,
+            ).filter(
+                Q(provider="api_football", data_type__in=types)
+                | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
             ).values_list("match_id", flat=True)
         )
         if len(ids) > max_matches:
@@ -490,8 +495,9 @@ def build_live_delta_payload(
     matches = Match.objects.filter(pk__in=ids)
     raw = RawMatchData.objects.filter(
         match_id__in=ids,
-        provider="api_football",
-        data_type__in=types,
+    ).filter(
+        Q(provider="api_football", data_type__in=types)
+        | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
     )
     sections = {
         label: _empty_section(label, model)

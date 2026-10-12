@@ -41,6 +41,12 @@ if [[ "${MAGICSCORE_PROMIEDOS_LIVE_ENABLED:-0}" == "1" ]]; then
     fi
 fi
 
+# Independent verified Gamecenter details are projected from archived RAW.
+# This command is entirely offline and retains explicit provider provenance.
+if ! "$PROJECT/.venv/bin/python" -B manage.py project_promiedos_match_statistics --apply; then
+    echo "WARNING: independent match statistics projection deferred" >&2
+fi
+
 # MAGICSCORE: independent LIVE scoreboard rescue from existing RAW only.
 # Verified provider fixture IDs and fresh, non-regressing scores are required.
 # Zero additional HTTP requests or changes to provider quota allocations.
