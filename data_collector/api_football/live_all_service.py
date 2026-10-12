@@ -357,12 +357,10 @@ def run_live_all(*, links, now, options, final_statuses, log):
                             payload=packet,
                             collector_version="match_center_live_detail_v2",
                         )
-                        # This is the latest-materialized view. Empty replies
-                        # never erase previously usable events or statistics.
-                        if rows:
-                            collector._store_raw(link.match, kind, packet)
-                        elif kind == RawMatchData.DataType.EVENT:
-                            collector._store_raw(link.match, kind, packet)
+                        # Real empty replies also enter the guarded mutable
+                        # view to enforce a cooldown, without erasing richer
+                        # previously usable events/statistics/lineups.
+                        collector._store_raw(link.match, kind, packet)
                     stats["detail_saved"] += 1
                     log("LIVE DETAIL: %s match=%s rows=%s requests=%s" % (
                         kind, link.match_id, len(rows), client.request_count,

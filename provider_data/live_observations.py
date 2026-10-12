@@ -10,9 +10,12 @@ import json
 from django.db import transaction
 from django.utils import timezone
 
+from football.models import ExternalMatchId, ExternalProvider
+
 from provider_data.models import (
     ObservationPhase,
     Provider,
+    ProviderMatchLink,
     ProviderRawSnapshot,
     ProviderSourceKind,
     SemanticStatus,
@@ -45,6 +48,26 @@ def record_live_observation(
         or not isinstance(payload, dict)
     ):
         raise ValueError("Verified identity and complete RAW metadata are required")
+
+    # Provider IDs are not canonical IDs. Never accept a guessed match
+    # association into the immutable multi-provider dataset.
+    source_id = str(external_match_id)
+    if provider_slug == "api_football":
+        verified = ExternalMatchId.objects.filter(
+            provider=ExternalProvider.API_FOOTBALL,
+            match_id=match.pk,
+            external_id=source_id,
+        ).exists()
+    else:
+        verified = ProviderMatchLink.objects.filter(
+            provider__slug=provider_slug,
+            match_id=match.pk,
+            external_match_id=source_id,
+            is_safe=True,
+            is_verified=True,
+        ).exists()
+    if not verified:
+        raise ValueError("Unverified provider-to-canonical match identity")
 
     response = payload.get("response")
     if not isinstance(response, list) or payload.get("errors"):

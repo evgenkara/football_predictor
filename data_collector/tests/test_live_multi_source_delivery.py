@@ -13,7 +13,7 @@ from data_collector.api_football.live_all_service import (
     _next_live_detail,
     run_live_all,
 )
-from football.models import Match, RawMatchData, Season, Team, Tournament
+from football.models import ExternalMatchId, Match, RawMatchData, Season, Team, Tournament
 from provider_data.live_observations import record_live_observation
 from provider_data.models import ProviderRawSnapshot, ProviderCapabilityCode
 
@@ -29,6 +29,9 @@ class LiveDetailDeliveryTests(TestCase):
         cls.match = Match.objects.create(
             tournament=league, season=season, home_team=home, away_team=away,
             start_timestamp=cls.now - timedelta(minutes=30), status="live",
+        )
+        ExternalMatchId.objects.create(
+            match=cls.match, provider="api_football", external_id="876543",
         )
         cls.link = SimpleNamespace(
             match=cls.match, match_id=cls.match.pk, external_id="876543",
@@ -62,6 +65,12 @@ class LiveDetailDeliveryTests(TestCase):
         self.assertEqual(rows[0].metadata["canonical_match_id"], self.match.pk)
         self.assertNotEqual(rows[0].content_sha256, rows[1].content_sha256)
 
+    def test_unverified_identity_cannot_enter_append_only_raw(self):
+        ExternalMatchId.objects.filter(match=self.match).delete()
+        with self.assertRaises(ValueError):
+            self._record({"response": [{"type": "Goal"}]})
+        self.assertFalse(ProviderRawSnapshot.objects.exists())
+
     def test_bad_provider_response_never_persisted(self):
         with self.assertRaises(ValueError):
             self._record({"errors": {"token": "invalid"}, "response": []})
@@ -86,6 +95,31 @@ class LiveDetailDeliveryTests(TestCase):
             interval_minutes=12, empty_minutes=15,
         ))
         self.assertIs(_next_live_detail([self.link], self.now)[0], self.link)
+
+    def test_transient_empty_lineup_does_not_erase_real_lineup(self):
+        lineup = {"response": [{
+            "team": {"id": 101},
+            "startXI": [{"player": {"id": 15, "name": "Keeper"}}],
+        }]}
+        GlobalApiFootballCollector._store_raw(
+            self.match, RawMatchData.DataType.LINEUPS, lineup,
+        )
+        GlobalApiFootballCollector._store_raw(
+            self.match, RawMatchData.DataType.LINEUPS, {"response": []},
+        )
+        saved = RawMatchData.objects.get(
+            match=self.match, provider="api_football", data_type="lineups",
+        )
+        self.assertEqual(saved.data, lineup)
+
+    def test_real_empty_event_reply_has_cooldown(self):
+        GlobalApiFootballCollector._store_raw(
+            self.match, RawMatchData.DataType.EVENT, {"response": []},
+        )
+        self.assertIsNone(_live_subresource_due(
+            [self.link], self.now, RawMatchData.DataType.EVENT,
+            interval_minutes=12, empty_minutes=15,
+        ))
 
     def test_one_spare_request_captures_actual_subresource(self):
         match, link, now = self.match, self.link, self.now
