@@ -111,6 +111,26 @@ class ProspectiveTrainingTests(unittest.TestCase):
                 obs["candidate"]["m14_probability"] = .6
         self.assertNotIn("m14", from_match(bad, horizon="T1")["feature_expansion"]["ou25"])
 
+    def test_m14_only_match_enters_totals_without_m16d_intersection(self):
+        match = example_match()
+        match["observations"] = [
+            obs for obs in match["observations"]
+            if obs["source"] != "goal_distribution_m16d_shadow_v1"
+        ]
+        stamp = (K - timedelta(hours=4)).isoformat()
+        match["observations"].append(observation(
+            "totals_m14_v1", 4,
+            {"line": 2.5, "outcome": "UNDER", "m14_probability": .42,
+             "market_probability": .46, "scoring_time": stamp},
+            snapshot_id=78,
+        ))
+        row = from_match(match, horizon="T1")
+        self.assertEqual(row["models"]["OU25"]["source"], "M14")
+        self.assertAlmostEqual(row["models"]["OU25"]["probability"]["OVER"], .58)
+        self.assertAlmostEqual(row["markets"]["OU25"]["consensus"]["probability"]["OVER"], .54)
+        self.assertTrue(row["markets"]["OU25"]["available"])
+        self.assertNotIn("OU25", from_match(match, horizon="T6")["models"])
+
     def test_m17c_specialist_risk_is_available_as_context(self):
         match = example_match()
         match["observations"].append(observation(
