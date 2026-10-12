@@ -12,7 +12,7 @@ from pathlib import Path
 import json
 import math
 
-from .prospective_union_v1 import OUTPUT_ROOT, as_utc, read_jsonl, sha_file, write_jsonl
+from .prospective_union_v1 import OUTPUT_ROOT, as_utc, read_jsonl, safe_payload, sha_file, write_jsonl
 
 HORIZONS = {"T1": 1, "T6": 6, "T24": 24}
 ROOT = OUTPUT_ROOT
@@ -168,7 +168,7 @@ def from_match(match, *, horizon):
         "markets": market,
         "feature_expansion": expansion,
         "context": {
-            name: {"effective_at": obs["effective_at"], "candidate": obs["candidate"]}
+            name: {"effective_at": obs["effective_at"], "candidate": safe_payload(obs["candidate"])}
             for name, obs in latest.items() if obs["role"] == "ROUTER_CONTEXT"
         },
     }
