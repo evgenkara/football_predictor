@@ -7,6 +7,7 @@ metadata, never training-grade measured xG. Predicted XI is not confirmed XI.
 from __future__ import annotations
 
 from collections import Counter
+from datetime import timedelta
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -125,11 +126,16 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--limit", type=int, default=250)
+        parser.add_argument("--recent-hours", type=int, default=0,
+                            help="Limit to source snapshots fetched recently; 0 = all")
 
     def handle(self, *args, **opts):
         limit = opts["limit"]
         if not 1 <= limit <= 500:
             raise ValueError("BSD normalizer limit must be 1..500")
+        recent_hours = opts["recent_hours"]
+        if not 0 <= recent_hours <= 720:
+            raise ValueError("BSD recent-hours must be 0..720")
         provider = Provider.objects.filter(slug="bsd_football", is_enabled=True).first()
         if provider is None:
             self.stdout.write("BSD NORMALIZE: provider disabled")
@@ -148,6 +154,9 @@ class Command(BaseCommand):
                 provider=provider, capability=capability, semantic_status="success",
                 external_match_id__in=Subquery(verified_ids),
             ).exclude(processing__metadata__bsd_normalizer_done=True)
+            if recent_hours:
+                qs = qs.filter(fetched_at__gte=timezone.now() -
+                               timedelta(hours=recent_hours))
             qs = (qs.filter(normalized_match_statistics__isnull=True)
                   if kind == "stats"
                   else qs.filter(normalized_lineup__isnull=True))
@@ -169,28 +178,28 @@ class Command(BaseCommand):
                 if opts["apply"]:
                     # Unsupported/partial shapes remain in immutable RAW and
                     # do not starve later snapshots in every timer cycle.
-                    ProviderSnapshotProcessing.objects.update_or_create(
-                        snapshot=snap,
-                        defaults={
-                            "normalization_status": (
-                                "success" if outcome.endswith("_SAVED") else "empty"
-                            ),
-                            "resolution_status": (
-                                "success" if outcome not in (
-                                    "IDENTITY_BLOCKED", "KICKOFF_BLOCKED"
-                                ) else "empty"
-                            ),
-                            "processed_at": timezone.now(),
-                            "last_attempt_at": timezone.now(),
-                            "metadata": {
-                                "bsd_normalizer_done": True,
-                                "bsd_normalizer_outcome": outcome,
-                                "bsd_normalizer_version": (
-                                    STATS_VERSION if kind == "stats" else LINEUPS_VERSION
-                                ),
-                            },
-                        },
+                    progress, _ = ProviderSnapshotProcessing.objects.get_or_create(
+                        snapshot=snap
                     )
+                    progress.normalization_status = (
+                        "success" if outcome.endswith("_SAVED") else "empty"
+                    )
+                    progress.resolution_status = (
+                        "success" if outcome not in (
+                            "IDENTITY_BLOCKED", "KICKOFF_BLOCKED"
+                        ) else "empty"
+                    )
+                    progress.processed_at = timezone.now()
+                    progress.last_attempt_at = timezone.now()
+                    progress.metadata = {
+                        **(progress.metadata or {}),
+                        "bsd_normalizer_done": True,
+                        "bsd_normalizer_outcome": outcome,
+                        "bsd_normalizer_version": (
+                            STATS_VERSION if kind == "stats" else LINEUPS_VERSION
+                        ),
+                    }
+                    progress.save()
         self.stdout.write("BSD NORMALIZE: %s %s" % (
             "APPLY" if opts["apply"] else "PREVIEW",
             dict(sorted(out.items())),
