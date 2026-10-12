@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from football.models import RawMatchData
 from provider_data.adapters.bsd_football import BSDClient
+from provider_data.services.bsd_identity import ensure_bsd_verified
 from provider_data.management.commands.collect_bsd_global_enrichment import (
     classify, quota_remaining,
 )
@@ -164,12 +165,15 @@ def run_bsd_live(*, provider, quota_left, now=None, client=None):
     if quota_left <= 0:
         return {"http": 0, "reason": "quota"}
     # Only local canonical verified LIVE, never guessed based on club names.
-    links = list(ProviderMatchLink.objects.filter(
-        provider=provider, is_safe=True, is_verified=True,
+    possible = list(ProviderMatchLink.objects.filter(
+        provider=provider, is_safe=True,
         match__status__iexact="live",
         match__start_timestamp__gte=now - timedelta(hours=5),
         match__start_timestamp__lte=now,
-    ).select_related("match").order_by("match__start_timestamp","match_id")[:1000])
+    ).select_related(
+        "match", "match__home_team", "match__away_team"
+    ).order_by("match__start_timestamp","match_id")[:1000])
+    links = [link for link in possible if ensure_bsd_verified(link)]
     if not links:
         return {"http": 0, "reason": "no_verified_live"}
 
