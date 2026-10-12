@@ -236,7 +236,11 @@ def build(root=SOURCE_ROOT):
                 # An observed result must belong to a known candidate from its
                 # source and match; never import unrelated outcome records.
                 if match_id in accepted_in_source:
-                    results[match_id].append((source, score))
+                    settled_at = as_utc(row["settled_at"])
+                    if settled_at is None:
+                        counts["invalid_settlement_time"] += 1
+                        continue
+                    results[match_id].append((source, score, settled_at))
         sources[source] = {
             "role": ledger_role(source),
             "candidate_rows": candidate_n,
@@ -261,7 +265,13 @@ def build(root=SOURCE_ROOT):
             "observations": [{key: val for key, val in item.items() if key not in ("match_id", "kickoff")}
                              for item in items],
         })
-        scores = {score for _, score in results.get(match_id, [])}
+        # Settlement must have been confirmed strictly after the same scheduled kickoff.
+        valid_results = [
+            (source, score, settled)
+            for source, score, settled in results.get(match_id, [])
+            if settled > as_utc(kickoff)
+        ]
+        scores = {score for _, score, _ in valid_results}
         if len(scores) > 1:
             counts["conflicting_settlement_matches"] += 1
             continue
@@ -275,7 +285,8 @@ def build(root=SOURCE_ROOT):
             "actual_1x2": "H" if home > away else "A" if home < away else "D",
             "actual_ou25": "OVER" if home + away > 2 else "UNDER",
             "actual_btts": "YES" if home > 0 and away > 0 else "NO",
-            "result_sources": sorted({source for source, _ in results[match_id]}),
+            "result_sources": sorted({source for source, _, _ in valid_results}),
+            "result_available_at": min(t for _, _, t in valid_results).isoformat(),
         })
     report = {
         "version": VERSION, "sources": sources, "source_count": len(sources),
