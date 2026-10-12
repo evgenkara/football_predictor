@@ -133,10 +133,18 @@ def main():
                   (live_used + result["http"], LIVE_DAILY_HTTP, result))
             return 0
 
-        # Preserve at least 180/day for LIVE before historical backfill.
-        budget = allowed_requests(
-            used=used, latest_remaining=remaining,
-            daily_max=DAILY_MAX - 180,
+        # Distinct allocations: 540 non-LIVE + 180 LIVE, also enforce
+        # the same 720-call provider-wide daily ceiling across both.
+        from provider_data.services.bsd_live_collection import (
+            LIVE_DAILY_HTTP, VERSION
+        )
+        historical_used = (runs.exclude(scope_key=VERSION).aggregate(
+            total=Sum("request_count"))["total"] or 0)
+        budget = min(
+            allowed_requests(
+                used=used, latest_remaining=remaining, daily_max=DAILY_MAX,
+            ),
+            max(0, DAILY_MAX - LIVE_DAILY_HTTP - historical_used),
         )
         print(
             "BSD ENRICHMENT: day=%s used=%d provider_remaining=%s "
