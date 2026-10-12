@@ -138,7 +138,7 @@
 
     function makeEventRow(event) {
         const row = document.createElement("article");
-        row.className = `mc2-event mc-event-row ${event.side || "neutral"}`;
+        row.className = `mc2-event mc-event-row ${event.side || "neutral"} is-${event.kind || "other"}`;
 
         const minute = document.createElement("time");
         minute.className = "mc2-event-minute mc-event-minute";
@@ -170,8 +170,37 @@
         const team = document.createElement("small");
         team.className = "mc2-event-team mc-event-team";
         team.textContent = event.team || "";
-        row.append(minute, icon, copy, team);
+        const score = document.createElement("b");
+        score.className = "mc2-event-score";
+        score.textContent = event.goal_score || "";
+
+        if (event.goal_score) {
+            row.append(minute, icon, score, copy, team);
+        } else {
+            row.append(minute, icon, copy, team);
+        }
+
         return row;
+    }
+
+    function makePeriodHeader(event) {
+        const header = document.createElement("div");
+        header.className = "mc2-period-break";
+
+        const title = document.createElement("strong");
+        title.textContent = event.period_header;
+
+        header.appendChild(title);
+
+        if (event.period_score !== undefined &&
+            event.period_score !== null &&
+            event.period_score !== "") {
+            const score = document.createElement("b");
+            score.textContent = String(event.period_score);
+            header.appendChild(score);
+        }
+
+        return header;
     }
 
     function updateEvents(data) {
@@ -187,7 +216,17 @@
             timeline.className = "mc2-timeline mc-timeline";
             panel.appendChild(timeline);
         }
-        timeline.replaceChildren(...data.events.map(makeEventRow));
+        const nodes = [];
+
+        for (const event of data.events) {
+            if (event.period_header) {
+                nodes.push(makePeriodHeader(event));
+            }
+
+            nodes.push(makeEventRow(event));
+        }
+
+        timeline.replaceChildren(...nodes);
 
         let badge = document.querySelector("[data-event-count]");
         const overviewLink = document.querySelector('.mc2-nav a[href="#overview"]');

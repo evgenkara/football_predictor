@@ -1098,3 +1098,120 @@
     .p2-league-identity strong { max-width: 156px; }
     .p2-pick-line > span:not(.p2-official-mark):first-of-type { display: none; }
 }
+
+
+/* STAGE 2F — SCROLLABLE 21-DAY CALENDAR */
+.p2-date-calendar {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.p2-date-controls {
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+    margin-bottom: 8px;
+}
+
+.p2-date-controls button {
+    min-height: 32px;
+    padding: 0 11px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 8px;
+    background: #191e20;
+    color: #e9eeee;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.p2-date-controls button:hover {
+    border-color: #c8ff30;
+    color: #c8ff30;
+}
+
+.p2-date-strip {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.p2-date-strip::-webkit-scrollbar {
+    display: none;
+}
+
+.p2-date-strip > .p2-date-item {
+    box-sizing: border-box;
+    flex: 0 0 calc((100% - 36px) / 7);
+    width: calc((100% - 36px) / 7);
+    min-width: 0;
+    scroll-snap-align: start;
+}
+
+
+/* STAGE 2F — CALENDAR FINAL CONTROLS */
+
+.p2-date-calendar {
+    position: relative;
+    min-width: 0;
+}
+
+.p2-date-controls {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    pointer-events: none;
+}
+
+.p2-date-controls button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 44px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(10, 15, 17, .28);
+    box-shadow: none;
+    color: rgba(235, 243, 245, .7);
+    font-size: 23px;
+    font-weight: 400;
+    line-height: 1;
+    opacity: .65;
+    pointer-events: auto;
+    transition: opacity .15s, background .15s;
+}
+
+.p2-date-controls button:hover,
+.p2-date-controls button:focus-visible {
+    opacity: 1;
+    background: rgba(10, 15, 17, .7);
+    color: #c8ff30;
+}
+
+@media (max-width: 760px) {
+    .p2-date-controls {
+        display: none;
+    }
+
+    .p2-date-strip {
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+}

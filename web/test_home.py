@@ -241,19 +241,23 @@ class HomeExperienceTests(TestCase):
             ]
         }
 
-        self.assertEqual(len(response.context["navigation_dates"]), 7)
+        self.assertEqual(len(response.context["navigation_dates"]), 21)
         self.assertEqual(
             response.context["navigation_dates"][0]["date"],
-            self.day - timedelta(days=3),
+            self.day - timedelta(days=10),
         )
         self.assertEqual(
             response.context["navigation_dates"][-1]["date"],
-            self.day + timedelta(days=3),
+            self.day + timedelta(days=10),
         )
         self.assertEqual(
             sum(item["is_today"] for item in response.context["navigation_dates"]),
             1,
         )
+        self.assertContains(response, 'data-p2-calendar')
+        self.assertContains(response, 'data-p2-date-track')
+        self.assertContains(response, 'data-p2-date-step="-1"')
+        self.assertContains(response, 'data-p2-date-step="1"')
 
         self.assertEqual(
             labels[self.day],

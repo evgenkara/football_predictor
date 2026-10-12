@@ -542,6 +542,57 @@ class MatchCenterExperienceTests(TestCase):
         self.assertFalse(data["is_live"])
         self.assertTrue(data["terminal"])
 
+    def test_complete_goals_have_verified_running_score_and_periods(self):
+        RawMatchData.objects.filter(
+            match=self.live_match,
+            provider="api_football",
+            data_type="event",
+        ).delete()
+        self._raw("event", [
+            {"time": {"elapsed": 12}, "team": {"id": 101},
+             "player": {"name": "First Striker"}, "type": "Goal",
+             "detail": "Normal Goal"},
+            {"time": {"elapsed": 51}, "team": {"id": 101},
+             "player": {"name": "Second Striker"}, "type": "Goal",
+             "detail": "Normal Goal"},
+            {"time": {"elapsed": 70}, "team": {"id": 202},
+             "player": {"name": "Away Striker"}, "type": "Goal",
+             "detail": "Normal Goal"},
+        ])
+        response = self.client.get(
+            reverse("web:match-live-state", args=(self.live_match.pk,))
+        )
+        self.assertEqual(response.status_code, 200)
+        events = response.json()["events"]
+        self.assertEqual([item["minute"] for item in events], [
+            "12′", "51′", "70′",
+        ])
+        self.assertEqual([item.get("goal_score") for item in events], [
+            "1:0", "2:0", "2:1",
+        ])
+        self.assertTrue(events[0]["period_header"])
+        self.assertTrue(events[1]["period_header"])
+        self.assertNotIn("period_header", events[2])
+        self.assertEqual(events[0]["period_score"], "1:0")
+        self.assertEqual(events[1]["period_score"], "1:1")
+
+        page = self.client.get(
+            reverse("web:match-detail", args=(self.live_match.pk,))
+        )
+        self.assertContains(page, "mc2-period-break")
+        self.assertContains(page, "mc2-event-score")
+        self.assertContains(page, "2:1")
+
+    def test_incomplete_goal_events_do_not_invent_score_progression(self):
+        response = self.client.get(
+            reverse("web:match-live-state", args=(self.live_match.pk,))
+        )
+        self.assertEqual(response.status_code, 200)
+        events = response.json()["events"]
+        self.assertTrue(events)
+        self.assertTrue(all("goal_score" not in item for item in events))
+        self.assertTrue(all("period_score" not in item for item in events))
+
     def test_team_lineups_tab_uses_stored_match_squad_and_photos(self):
         response = self.client.get(
             reverse(

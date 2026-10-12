@@ -254,10 +254,83 @@ def _build_events(
             }
         )
 
-    result.sort(
-        key=lambda item: item["_sort"],
-        reverse=True,
+    # Chronological order: kickoff to full time.
+    result.sort(key=lambda item: item["_sort"])
+
+    def period_of(event):
+        elapsed = event["_sort"][0]
+        if elapsed <= 45:
+            return 1
+        if elapsed <= 90:
+            return 2
+        return 3
+
+    period_goals = {
+        1: {"home": 0, "away": 0},
+        2: {"home": 0, "away": 0},
+        3: {"home": 0, "away": 0},
+    }
+
+    running = {"home": 0, "away": 0}
+
+    for event in result:
+        period = period_of(event)
+        event["_period"] = period
+
+        if event["kind"] != "goal":
+            continue
+
+        side = event["side"]
+        if side not in ("home", "away"):
+            continue
+
+        detail = str(event.get("detail") or "").casefold()
+        if "own goal" in detail:
+            side = "away" if side == "home" else "home"
+
+        running[side] += 1
+        period_goals[period][side] += 1
+
+        event["_running_score"] = (
+            f"{running['home']}:{running['away']}"
+        )
+
+    # Only display reconstructed goal scores when they
+    # reconcile with the official scoreboard.
+    scores_verified = (
+        match.home_score is not None
+        and match.away_score is not None
+        and running["home"] == match.home_score
+        and running["away"] == match.away_score
     )
+
+    period_labels = {
+        1: _("1-й тайм"),
+        2: _("2-й тайм"),
+        3: _("Дополнительное время"),
+    }
+
+    last_period = None
+
+    for event in result:
+        period = event["_period"]
+
+        if period != last_period:
+            event["period_header"] = period_labels[period]
+
+            if scores_verified:
+                goals = period_goals[period]
+                event["period_score"] = (
+                    f"{goals['home']}:{goals['away']}"
+                )
+
+            last_period = period
+
+        if scores_verified and "_running_score" in event:
+            event["goal_score"] = event["_running_score"]
+
+        event.pop("_running_score", None)
+        event.pop("_period", None)
 
     return result
 

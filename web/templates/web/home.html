@@ -100,13 +100,60 @@
                 </div>
             </details>
 
-            <nav class="p2-date-strip" aria-label="{% translate 'Выбор даты' %}">
+            <div class="p2-date-calendar" data-p2-calendar>
+    <div class="p2-date-controls">
+        <button type="button" data-p2-date-step="-1" aria-label="{% translate 'Предыдущий день' %}">‹</button>
+        <button type="button" data-p2-date-step="1" aria-label="{% translate 'Следующий день' %}">›</button>
+    </div>
+<nav class="p2-date-strip" data-p2-date-track aria-label="{% translate 'Выбор даты' %}">
                 {% for item in navigation_dates %}
                     <a href="?date={{ item.date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}{% if selected_tournament %}&amp;tournament={{ selected_tournament }}{% endif %}" class="p2-date-item{% if item.is_today %} is-today{% endif %}{% if item.is_selected %} is-active{% endif %}" {% if item.is_selected %}aria-current="date"{% endif %}>
                         <span class="p2-date-weekday">{{ item.label }}</span><span class="p2-date-value"><b>{{ item.date|date:"d" }}</b><small>{{ item.date|date:"M" }}</small></span>{% if item.today_label %}<em>{{ item.today_label }}</em>{% endif %}
                     </a>
                 {% endfor %}
             </nav>
+</div>
+<script>
+(() => {
+    const root = document.querySelector('[data-p2-calendar]');
+    if (!root) return;
+
+    const track = root.querySelector('[data-p2-date-track]');
+    const cards = Array.from(track.querySelectorAll('.p2-date-item'));
+    if (cards.length !== 21) return;
+
+    const center = (element, behavior = 'instant') => {
+        const trackRect = track.getBoundingClientRect();
+        const itemRect = element.getBoundingClientRect();
+        track.scrollTo({
+            left: track.scrollLeft + itemRect.left - trackRect.left
+                  - (trackRect.width - itemRect.width) / 2,
+            behavior
+        });
+    };
+
+    // Open with today centered, or the selected day when navigating.
+    const selected = track.querySelector('.is-active')
+                  || track.querySelector('.is-today');
+    if (selected) {
+        requestAnimationFrame(() => center(selected));
+    }
+
+    root.querySelectorAll('[data-p2-date-step]').forEach(button => {
+        button.addEventListener('click', () => {
+            const first = cards[0].getBoundingClientRect();
+            const second = cards[1].getBoundingClientRect();
+            const step = second.left - first.left;
+
+            track.scrollBy({
+                left: step * Number(button.dataset.p2DateStep),
+                behavior: 'smooth'
+            });
+        });
+    });
+
+})();
+</script>
 
             <div class="p2-league-stack" data-tournament-list>
                 {% for group in match_groups %}
