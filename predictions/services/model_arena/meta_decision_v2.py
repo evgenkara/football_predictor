@@ -5,6 +5,7 @@ separately. Neither this module nor its management command uses the database.
 """
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
@@ -202,26 +203,64 @@ def build_examples(features, targets):
 
 
 def split_examples(examples):
-    """Chronological match groups, 48h train/valid purges; all markets stay together."""
-    kickoffs = sorted({e["kickoff"] for e in examples})
-    if len(kickoffs) < 15:
-        return {"TRAIN": [], "VALIDATION": [], "TEST": []}, None
-    val_boundary = kickoffs[int(len(kickoffs) * .60)]
-    test_boundary = kickoffs[int(len(kickoffs) * .80)]
-    if val_boundary >= test_boundary:
-        raise ValueError("Bad temporal boundaries")
+    """Outcome-blind chronological split with 48h label embargo on both boundaries.
+
+    Select cuts using only kickoff timestamps and sample counts, never results,
+    model scores, or subsequent performance. Return insufficiency honestly when
+    the calendar has fewer than three separated blocks.
+    """
+    times = sorted({e["kickoff"] for e in examples})
+    empty = {"TRAIN": [], "VALIDATION": [], "TEST": []}
+    if len(times) < 3:
+        return empty, None
+    count = Counter(e["kickoff"] for e in examples)
+    prefix = [0]
+    for time in times:
+        prefix.append(prefix[-1] + count[time])
+    total = prefix[-1]
+    embargo = timedelta(hours=PURGE_HOURS)
+    before = [bisect_left(times, t - embargo) for t in times]
+    best, best_score = None, None
+
+    for i in range(1, len(times) - 1):
+        train_n = prefix[before[i]]
+        if train_n < MIN_TRAIN:
+            continue
+        for j in range(i + 1, len(times)):
+            valid_n = prefix[max(i, before[j])] - prefix[i]
+            test_n = total - prefix[j]
+            if valid_n < MIN_VALID or test_n < MIN_TEST:
+                continue
+            used = train_n + valid_n + test_n
+            # Prefer 60/20/20 of *eligible* examples while retaining coverage.
+            score = (abs(train_n / used - .60) +
+                     abs(valid_n / used - .20) +
+                     abs(test_n / used - .20) +
+                     2.0 * (total - used) / total)
+            identity = (score, i, j)
+            if best_score is None or identity < best_score:
+                best_score, best = identity, (times[i], times[j])
+    if best is None:
+        return empty, {"reason": "NO_THREE_SEPARATED_CALENDAR_BLOCKS",
+                       "unique_kickoffs": len(times),
+                       "first_kickoff": times[0].isoformat(),
+                       "last_kickoff": times[-1].isoformat(),
+                       "label_embargo_hours": PURGE_HOURS}
+    val_boundary, test_boundary = best
     splits = {"TRAIN": [], "VALIDATION": [], "TEST": []}
     for example in examples:
         kick = example["kickoff"]
-        if kick < val_boundary - timedelta(hours=PURGE_HOURS):
+        if kick < val_boundary - embargo:
             splits["TRAIN"].append(example)
-        elif val_boundary <= kick < test_boundary - timedelta(hours=PURGE_HOURS):
+        elif val_boundary <= kick < test_boundary - embargo:
             splits["VALIDATION"].append(example)
         elif kick >= test_boundary:
             splits["TEST"].append(example)
-    return splits, {"validation_start": val_boundary.isoformat(), "test_start": test_boundary.isoformat(),
-                    "label_embargo_hours": PURGE_HOURS}
-
+    return splits, {"validation_start": val_boundary.isoformat(),
+                    "test_start": test_boundary.isoformat(),
+                    "label_embargo_hours": PURGE_HOURS,
+                    "eligible_samples": total,
+                    "purged_samples": total - sum(len(v) for v in splits.values())}
 
 def candidate_features(example, name):
     """Only pre-match disagreement and confidence; no labels or current performance."""
@@ -341,31 +380,43 @@ def regime_summary(examples):
 
 def experiment(features, targets):
     examples, skipped = build_examples(features, targets)
-    splits, boundaries = split_examples(examples)
-    report = {"version": VERSION, "source_rows": len(features), "eligible_samples": len(examples),
-              "skipped": skipped, "boundaries": boundaries, "families": {},
-              "status": "RESEARCH_ONLY_NO_PROMOTION",
-              "warning": "Historical TEST may have been exposed in earlier research, so it is descriptive, not independent prospective confirmation. Never tune on TEST."}
-    for family in SIDES:
-        train, valid, test = ([ex for ex in splits[part] if ex["family"] == family]
-                              for part in ("TRAIN", "VALIDATION", "TEST"))
-        family_report = {"counts": {"train": len(train), "validation": len(valid), "test": len(test)}}
+    report = {"version": VERSION, "source_rows": len(features),
+              "eligible_samples": len(examples), "skipped": skipped,
+              "families": {}, "status": "RESEARCH_ONLY_NO_PROMOTION",
+              "warning": "Historical TEST may be previously exposed and is NOT "
+                         "independent prospective confirmation. Do not tune on TEST."}
+    # Never compare a no-odds V091 reference to a bookmaker market baseline.
+    cohorts = [(family, "MARKET", family) for family in SIDES]
+    if any(e["family"] == "1X2" and e["reference_kind"] == "V091_REFERENCE_NO_ODDS"
+           for e in examples):
+        cohorts.append(("1X2", "V091_REFERENCE_NO_ODDS", "1X2_V091_NO_ODDS"))
+    for family, reference_kind, cohort_name in cohorts:
+        subset = [e for e in examples if e["family"] == family and
+                  e["reference_kind"] == reference_kind]
+        splits, boundaries = split_examples(subset)
+        train, valid, test = (splits[k] for k in ("TRAIN", "VALIDATION", "TEST"))
+        item = {"reference_kind": reference_kind, "boundaries": boundaries,
+                "eligible_samples": len(subset),
+                "counts": {"train": len(train), "validation": len(valid), "test": len(test)}}
         if len(train) < MIN_TRAIN or len(valid) < MIN_VALID or len(test) < MIN_TEST:
-            family_report["decision"] = "INSUFFICIENT_CAUSAL_DATA"
-            report["families"][family] = family_report
+            item["decision"] = "INSUFFICIENT_CAUSAL_DATA"
+            report["families"][cohort_name] = item
             continue
         gate = fit_gate(train)
-        validation_market = metrics(valid, [ex["market"] for ex in valid])
+        validation_reference = metrics(valid, [e["market"] for e in valid])
         validation_gate = metrics(valid, gate.predict(valid))
-        choose_gate = (validation_gate["log_loss"] < validation_market["log_loss"] and
-                       validation_gate["brier"] < validation_market["brier"])
-        family_report.update({"decision": "GATE" if choose_gate else "MARKET",
-                              "gate": gate.serialize(),
-                              "validation": {"market": validation_market, "gate": validation_gate},
-                              "test": {"market": metrics(test, [ex["market"] for ex in test]),
-                                       "gate": metrics(test, gate.predict(test)),
-                                       "selected": metrics(test, gate.predict(test) if choose_gate else
-                                                           [ex["market"] for ex in test])},
-                              "historical_errors": regime_summary(train)})
-        report["families"][family] = family_report
+        choose_gate = (validation_gate["log_loss"] < validation_reference["log_loss"]
+                       and validation_gate["brier"] < validation_reference["brier"])
+        test_prediction = gate.predict(test)
+        item.update({
+            "decision": "GATE" if choose_gate else "REFERENCE",
+            "gate": gate.serialize(),
+            "validation": {"reference": validation_reference, "gate": validation_gate},
+            "test": {"reference": metrics(test, [e["market"] for e in test]),
+                     "gate": metrics(test, test_prediction),
+                     "selected": metrics(test, test_prediction if choose_gate else
+                                         [e["market"] for e in test])},
+            "historical_errors": regime_summary(train),
+        })
+        report["families"][cohort_name] = item
     return report
