@@ -10,6 +10,7 @@ from django.utils import timezone as django_timezone
 from data_collector.api_football.global_collector import GlobalApiFootballCollector
 from data_collector.api_football.live_all_service import (
     _live_subresource_due,
+    _live_statistics_due,
     _next_live_detail,
     run_live_all,
 )
@@ -54,16 +55,18 @@ class LiveDetailDeliveryTests(TestCase):
         one = {"response": [{"type": "Goal", "time": {"elapsed": 12}}]}
         saved = self._record(one)
         self.assertIsNotNone(saved)
-        self.assertIsNone(self._record(one))
+        self.assertIsNotNone(self._record(one))
         two = {"response": [{"type": "Goal", "time": {"elapsed": 14}}]}
         self.assertIsNotNone(self._record(two))
         rows = list(ProviderRawSnapshot.objects.order_by("pk"))
-        self.assertEqual(len(rows), 2)
+        self.assertEqual(len(rows), 3)
         self.assertEqual(rows[0].payload, one)
-        self.assertEqual(rows[1].payload, two)
+        self.assertEqual(rows[1].payload, one)
+        self.assertEqual(rows[2].payload, two)
         self.assertEqual(rows[0].external_match_id, "876543")
         self.assertEqual(rows[0].metadata["canonical_match_id"], self.match.pk)
-        self.assertNotEqual(rows[0].content_sha256, rows[1].content_sha256)
+        self.assertEqual(rows[0].content_sha256, rows[1].content_sha256)
+        self.assertNotEqual(rows[1].content_sha256, rows[2].content_sha256)
 
     def test_unverified_identity_cannot_enter_append_only_raw(self):
         ExternalMatchId.objects.filter(match=self.match).delete()
@@ -95,6 +98,22 @@ class LiveDetailDeliveryTests(TestCase):
             interval_minutes=12, empty_minutes=15,
         ))
         self.assertIs(_next_live_detail([self.link], self.now)[0], self.link)
+
+    def test_empty_statistics_observation_prevents_repeated_immediate_poll(self):
+        record_live_observation(
+            provider_slug="api_football",
+            provider_name="API-Football",
+            match=self.match,
+            external_match_id="876543",
+            capability=ProviderCapabilityCode.TEAM_MATCH_STATS,
+            endpoint="fixtures/statistics",
+            parameters={"fixture": "876543"},
+            payload={"response": []},
+            collector_version="test_v1",
+        )
+        self.assertIsNone(_live_statistics_due(
+            [self.link], django_timezone.now(),
+        ))
 
     def test_transient_empty_lineup_does_not_erase_real_lineup(self):
         lineup = {"response": [{
