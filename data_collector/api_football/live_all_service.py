@@ -24,13 +24,13 @@ def _live_detail_batch(ids, now, batch_size=20):
 
 
 def _detail_budget_allows(quota, now):
-    """Protect one possible LIVE heartbeat per remaining 3-minute slot."""
+    """Reserve one heartbeat per remaining 2-minute timer window."""
     if quota is None:
         return False
     utc_now = now.astimezone(utc_timezone.utc)
     next_day = (utc_now + timedelta(days=1)).date()
     midnight = datetime.combine(next_day, datetime.min.time(), tzinfo=utc_timezone.utc)
-    reserved = ceil((midnight - utc_now).total_seconds() / 180) + 10
+    reserved = ceil((midnight - utc_now).total_seconds() / 120) + 10
     with quota.state() as state:
         if state.get("quota_header_hold"):
             return False
