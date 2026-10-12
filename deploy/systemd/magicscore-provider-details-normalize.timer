@@ -1,0 +1,11 @@
+[Unit]
+Description=Incremental zero-HTTP provider detail normalization (every 30m)
+
+[Timer]
+OnCalendar=*-*-* *:17,47:00
+Persistent=true
+AccuracySec=90s
+Unit=magicscore-provider-details-normalize.service
+
+[Install]
+WantedBy=timers.target
