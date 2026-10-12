@@ -13,6 +13,12 @@ export MAGICSCORE_P36_HTTP_OBSERVER=1
 test -n "${API_FOOTBALL_QUOTA_LEDGER:-}"
 test -n "${API_FOOTBALL_QUOTA_BUDGETS:-}"
 
+# Recover a stale provider-header anomaly only after verified API-Football
+# /status. Fail closed on invalid status; this does not debit paid quota.
+if ! "$PROJECT/.venv/bin/python" -B "$PROJECT/scripts/api_football_quota_reconcile.py"; then
+    echo "WARNING: quota recovery not verified; original hold remains" >&2
+fi
+
 "$PROJECT/.venv/bin/python" manage.py sync_magicscore_match_center \
     --live-all \
     --commit \
