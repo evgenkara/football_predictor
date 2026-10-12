@@ -1,5 +1,10 @@
 """BSD candidate selection guard: actionable gaps before per-cycle match cap."""
 import unittest
+import os
+import django
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+django.setup()
 
 from django.db.models import Q
 from provider_data.management.commands.collect_bsd_global_enrichment import (
