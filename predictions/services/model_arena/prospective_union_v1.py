@@ -105,6 +105,8 @@ def safe_payload(row):
                 and not low.startswith("actual_")
                 and not low.endswith("_hit")
                 and not low.endswith("_profit")
+                and not low.startswith("profit_")
+                and not low.endswith("_pnl")
                 and "settlement" not in low
                 and not low.startswith("realized_")
                 and low not in {"result", "profit", "pnl", "score_ft"})
