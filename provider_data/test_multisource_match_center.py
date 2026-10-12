@@ -256,8 +256,13 @@ class MultiProviderDeliveryTests(TestCase):
 
     def test_stale_live_fallback_still_blocked_with_partial_api(self):
         self._project(apply=True)
-        self.stats_snapshot.fetched_at = self.now - timedelta(minutes=45)
-        self.stats_snapshot.save(update_fields=["fetched_at"])
+        stale = RawMatchData.objects.get(
+            match=self.match, provider="goal_api", data_type="statistics"
+        )
+        stale.data["_source"]["snapshot_fetched_at"] = (
+            self.now - timedelta(minutes=45)
+        ).isoformat()
+        stale.save(update_fields=["data"])
         RawMatchData.objects.create(
             match=self.match, provider="api_football", data_type="statistics",
             data={"response": [
