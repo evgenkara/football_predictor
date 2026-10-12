@@ -39,7 +39,7 @@ CONTEXT_FIELDS = {
         "model_logic_violation", "route",
     ),
     "m17c_btts_model_decisiveness_shadow_v1": (
-        "m13u_probability_yes", "m13u_probability_no", "market_support",
+        "m13u_probability_yes", "m13u_probability_no", "model_gap", "decisiveness_deficit",
     ),
     "candidate_matrix_predictability_router_v1": (
         "ou25_tier", "btts_tier", "ou25_model_support", "ou25_market_support",
