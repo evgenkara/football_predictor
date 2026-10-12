@@ -25,7 +25,7 @@ class LiveDetailDeliveryTests(TestCase):
         season = Season.objects.create(tournament=league, name="2026")
         home = Team.objects.create(name="Alpha")
         away = Team.objects.create(name="Beta")
-        cls.now = datetime(2026, 10, 12, 12, 0, tzinfo=timezone.utc)
+        cls.now = django_timezone.now()
         cls.match = Match.objects.create(
             tournament=league, season=season, home_team=home, away_team=away,
             start_timestamp=cls.now - timedelta(minutes=30), status="live",
