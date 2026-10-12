@@ -8,8 +8,6 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from math import ceil
 
-from django.db.models import Q
-
 from football.models import ExternalMatchId, ExternalProvider
 
 SLOT_MINUTES = 2
