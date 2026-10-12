@@ -36,15 +36,15 @@ class LiveCapacityForecastTests(TestCase):
         self.assertEqual(plan.remaining_calls, 650)
 
     def test_quota_plan_protects_peak_hours_and_adapts_cadence(self):
-        now = django_timezone.now().astimezone(timezone.utc)
+        now = datetime(2026, 10, 12, 12, 0, tzinfo=timezone.utc)
         upcoming = now + timedelta(minutes=5)
         # 180 minutes with active fixtures via overlapping kickoffs.
         rows = [
             (upcoming + timedelta(minutes=40*i), "scheduled")
             for i in range(5)
         ]
-        quiet = plan_capacity(rows, now=now, used=590, daily_cap=650, live_now=2)
-        busy = plan_capacity(rows, now=now, used=590, daily_cap=650, live_now=100)
+        quiet = plan_capacity(rows, now=now, used=595, daily_cap=650, live_now=2)
+        busy = plan_capacity(rows, now=now, used=595, daily_cap=650, live_now=100)
         self.assertIn(quiet.heartbeat_minutes, (4, 6))
         self.assertIn(busy.heartbeat_minutes, (2, 4))
         self.assertLessEqual(busy.heartbeat_minutes, quiet.heartbeat_minutes)
