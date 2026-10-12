@@ -30,7 +30,7 @@ trap cleanup EXIT
 echo "===== 1. ARCHIVE TRACKED WEB RUNTIME ====="
 git archive --format=tar --output="$WORK/git-source.tar" "$SHA" \
     manage.py requirements.txt \
-    config api web football predictions data_collector chronicle locale deploy
+    config api web football predictions provider_data data_collector chronicle locale deploy
 
 "$PY" -B - "$WORK/git-source.tar" "$WORK/candidate.tar.gz" "$SHA" <<'PY'
 import gzip
@@ -44,8 +44,8 @@ from pathlib import PurePosixPath
 source_path, target_path, sha = sys.argv[1:]
 roots = {
     "manage.py", "requirements.txt", "config", "api", "web",
-    "football", "predictions", "data_collector", "chronicle",
-    "locale", "deploy",
+    "football", "predictions", "provider_data", "data_collector",
+    "chronicle", "locale", "deploy",
 }
 forbidden_roots = {"artifacts", "cache", "backups", "docs", "datasets", "research", "scripts"}
 allowed_commands = {
@@ -81,6 +81,17 @@ required = {
     "api/urls.py",
     "predictions/services/product_records.py",
     "predictions/management/commands/import_magicscore_product.py",
+    "provider_data/__init__.py",
+    "provider_data/apps.py",
+    "provider_data/admin.py",
+    "provider_data/models.py",
+    "provider_data/migrations/__init__.py",
+    "provider_data/migrations/0001_initial.py",
+    "provider_data/migrations/0002_providersnapshotcapability.py",
+    "provider_data/migrations/0003_providerplayermatchobservation.py",
+    "provider_data/migrations/0004_providerplayermatchobservation_is_complete.py",
+    "provider_data/migrations/0005_providerentityidentifier.py",
+    "provider_data/migrations/0006_providermatchlineupobservation_and_more.py",
 }
 def permitted(name):
     p = PurePosixPath(name)
@@ -135,6 +146,18 @@ def permitted(name):
                 "unified.py", "market.py", "api_football_adapter.py",
             }
         return len(p.parts) >= 2 and p.parts[1] == "migrations"
+    if p.parts[0] == "provider_data":
+        # Installed Django app; preserve its exact migration history, but
+        # do NOT ship adapters, provider clients, raw stores, or collectors.
+        return (
+            name in {
+                "provider_data/__init__.py",
+                "provider_data/apps.py",
+                "provider_data/admin.py",
+                "provider_data/models.py",
+            }
+            or (len(p.parts) >= 2 and p.parts[1] == "migrations")
+        )
     if p.parts[0] == "chronicle":
         return (
             name in {
