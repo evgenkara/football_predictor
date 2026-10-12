@@ -93,15 +93,9 @@ def record_live_observation(
                 "source_kind": ProviderSourceKind.DATA_VENDOR,
             },
         )
-        last = (
-            ProviderRawSnapshot.objects
-            .filter(provider=provider, capability=capability, request_key=key)
-            .order_by("-fetched_at", "-pk")
-            .values_list("content_sha256", flat=True)
-            .first()
-        )
-        if last == digest:
-            return None
+        # Every successful HTTP fetch is a distinct temporal observation.
+        # Even identical payload hashes must retain their new fetch time,
+        # so cooldowns and causal history are not silently lost.
 
         return ProviderRawSnapshot.objects.create(
             provider=provider,
