@@ -133,10 +133,14 @@ def merge_statistics_fields(original, candidates, *, original_provider="api_foot
     values = [dict(row) for row in (original or [])
               if isinstance(row, dict) and isinstance(row.get("key"), str)]
     fields = {_canonical_key(row["key"]): row for row in values}
+    # Public provenance keys must match the exact visible row["key"], while
+    # 'fields' uses canonical aliases only to match equivalent metrics.
     provenance = {
-        key: {side: original_provider if _present(row.get(side)) else None
-              for side in ("home", "away")}
-        for key, row in fields.items()
+        row["key"]: {
+            side: original_provider if _present(row.get(side)) else None
+            for side in ("home", "away")
+        }
+        for row in values
     }
     used = set()
     added = 0
