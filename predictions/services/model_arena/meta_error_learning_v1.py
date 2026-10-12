@@ -123,6 +123,11 @@ def derived_experts(row, family, sides):
         add("M16G_DC", (expansion.get("x1") or {}).get("m2b"))
     elif family == "OU25":
         add("M16D_JOINT", src.get("joint_probability"))
+        m14 = (expansion.get("ou25") or {}).get("m14")
+        if isinstance(m14, dict) and m14.get("state_asof"):
+            if dt(m14["state_asof"]) > dt(row["decision_asof"]):
+                raise ValueError("Future M14 expert")
+            add("M14", m14.get("probability"))
         value = (expansion.get("ou25") or {}).get("m2b_over_25")
         try:
             over = float(value)
