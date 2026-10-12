@@ -67,6 +67,39 @@ def _set_updated(result, observed, *, live):
         result["last_updated"] = old.isoformat() if live else old
 
 
+# Canonical equivalences for the two existing Match Center response shapes.
+# Do not assume equal human labels imply equal measures; these mappings match
+# the established API-Football and MatchStatistics metrics exactly.
+_METRIC_ALIASES = {
+    "Expected Goals": "home_xg",
+    "Ball Possession": "home_possession",
+    "Total Shots": "home_shots",
+    "Shots on Goal": "home_shots_on_goal",
+    "Shots off Goal": "home_shots_off_goal",
+    "Blocked Shots": "home_blocked_shots",
+    "Corner Kicks": "home_corners",
+    "Offsides": "home_offsides",
+    "Fouls": "home_fouls",
+    "Yellow Cards": "home_yellow_cards",
+    "Red Cards": "home_red_cards",
+    "Goalkeeper Saves": "home_goalkeeper_saves",
+    "Total passes": "home_passes",
+    "Passes accurate": "home_passes_accurate",
+    "Passes %": "home_passes_pct",
+}
+
+
+def _canonical_key(key):
+    return _METRIC_ALIASES.get(key, key)
+
+
+def _provenance_name(name):
+    # Existing full Match Center uses "raw" or "normalized", whereas its
+    # LIVE response uses the provider ID. Keep older public source labels
+    # unchanged and distinguish their actual provenance in new fields.
+    return "api_football" if name == "raw" else name
+
+
 def _present(value):
     """Numeric zero is real data. Only missing strings and placeholders are gaps."""
     return value is not None and value != "" and value != "—"
@@ -99,7 +132,7 @@ def merge_statistics_fields(original, candidates, *, original_provider="api_foot
     """
     values = [dict(row) for row in (original or [])
               if isinstance(row, dict) and isinstance(row.get("key"), str)]
-    fields = {row["key"]: row for row in values}
+    fields = {_canonical_key(row["key"]): row for row in values}
     provenance = {
         key: {side: original_provider if _present(row.get(side)) else None
               for side in ("home", "away")}
@@ -112,18 +145,19 @@ def merge_statistics_fields(original, candidates, *, original_provider="api_foot
             if not isinstance(incoming, dict) or not isinstance(incoming.get("key"), str):
                 continue
             key = incoming["key"]
-            target = fields.get(key)
+            canonical = _canonical_key(key)
+            target = fields.get(canonical)
             if target is None:
                 target = dict(incoming)
                 target["home"], target["away"] = "—", "—"
                 values.append(target)
-                fields[key] = target
+                fields[canonical] = target
                 provenance[key] = {"home": None, "away": None}
             changed = False
             for side in ("home", "away"):
                 if not _present(target.get(side)) and _present(incoming.get(side)):
                     target[side] = incoming[side]
-                    provenance[key][side] = provider
+                    provenance[target["key"]][side] = provider
                     added += 1
                     changed = True
             if changed:
@@ -149,7 +183,7 @@ def add_verified_fallback(match, original, make_stats, make_lineup,
             stamps[provider] = stamp
     merged, sources_by_field, used, added = merge_statistics_fields(
         original_stats, candidates,
-        original_provider=primary or "api_football",
+        original_provider=_provenance_name(primary) if primary else "api_football",
     )
     result["statistics"] = merged
     result["has_statistics"] = bool(merged)
@@ -161,7 +195,8 @@ def add_verified_fallback(match, original, make_stats, make_lineup,
         result["statistics_source"] = None
     result["statistics_field_sources"] = sources_by_field
     source_set = (
-        {result["statistics_source"]} if result.get("statistics_source") else set()
+        {_provenance_name(result["statistics_source"])}
+        if result.get("statistics_source") else set()
     ) | used
     result["statistics_sources"] = sorted(source_set)
     for provider in used:
