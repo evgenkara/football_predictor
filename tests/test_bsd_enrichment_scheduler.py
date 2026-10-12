@@ -1,0 +1,39 @@
+"""Pure offline budget checks: no provider HTTP or database."""
+import unittest
+from scripts.magicscore_bsd_enrichment_safe import allowed_requests
+
+
+class BSDScheduledBudgetTest(unittest.TestCase):
+    def test_normal_cycle_keeps_hard_cap(self):
+        self.assertEqual(allowed_requests(used=3, latest_remaining=7497), 60)
+
+    def test_daily_budget_exhausted(self):
+        self.assertEqual(allowed_requests(used=720, latest_remaining=6000), 0)
+
+    def test_partially_used_daily_budget(self):
+        self.assertEqual(allowed_requests(used=690, latest_remaining=6000), 30)
+
+    def test_provider_reserve_wins(self):
+        self.assertEqual(allowed_requests(used=0, latest_remaining=275), 25)
+        self.assertEqual(allowed_requests(used=0, latest_remaining=250), 0)
+
+    def test_only_safe_conservative_thresholds(self):
+        self.assertEqual(allowed_requests(
+            used=0, latest_remaining=10000), 60)
+        self.assertEqual(allowed_requests(
+            used=0, latest_remaining=None), 60)
+
+    def test_fail_closed_on_invalid_inputs(self):
+        for kwargs in (
+            {"used": -1, "latest_remaining": 1000},
+            {"used": 0.5, "latest_remaining": 1000},
+            {"used": 0, "latest_remaining": -1},
+            {"used": 0, "latest_remaining": True},
+            {"used": 0, "latest_remaining": 1000, "daily_max": -1},
+        ):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                allowed_requests(**kwargs)
+
+
+if __name__ == "__main__":
+    unittest.main()
