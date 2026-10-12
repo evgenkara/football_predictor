@@ -1,4 +1,6 @@
 from datetime import date, datetime, time, timedelta
+from unittest.mock import patch
+import os
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
@@ -219,6 +221,24 @@ class HomeExperienceTests(TestCase):
                 b"prediction-chip"
             ),
             1,
+        )
+
+    def test_configured_sponsor_appears_after_android_card(self):
+        with patch.dict(os.environ, {
+            "MAGICSCORE_SPONSOR_HOME_1_URL": "https://example.com/offer",
+            "MAGICSCORE_SPONSOR_HOME_1_IMAGE": "https://example.com/ad.webp",
+            "MAGICSCORE_SPONSOR_HOME_1_NAME": "Example Sponsor",
+            "MAGICSCORE_SPONSOR_HOME_2_URL": "",
+            "MAGICSCORE_SPONSOR_HOME_2_IMAGE": "",
+        }):
+            response = self.client.get(reverse("web:home"))
+        self.assertEqual(response.status_code, 200)
+        page = response.content.decode()
+        self.assertIn('data-sponsor-placement="home"', page)
+        self.assertIn('rel="sponsored nofollow noopener noreferrer"', page)
+        self.assertLess(
+            page.index("p2-android-card"),
+            page.index('data-sponsor-placement="home"'),
         )
 
     def test_date_navigation_and_invalid_date_are_safe(self):

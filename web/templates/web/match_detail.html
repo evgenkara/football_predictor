@@ -5,6 +5,7 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}">
+    <link rel="stylesheet" href="{% static 'web/sponsor-slots.css' %}?v={{ static_v }}">
 {% endblock %}
 
 {% block content %}
@@ -379,6 +380,12 @@
             </div>
         {% endif %}
     </section>
+    {% endif %}
+
+    {% if match_sponsor_ad %}
+    <div class="mc2-sponsor-wrap">
+        {% include "web/includes/sponsor_banner.html" with sponsor_ad=sponsor_ad %}
+    </div>
     {% endif %}
 
     <nav class="mc2-nav" aria-label="{% translate 'Разделы матча' %}">

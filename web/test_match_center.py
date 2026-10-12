@@ -1,4 +1,6 @@
 from datetime import datetime, timedelta
+from unittest.mock import patch
+import os
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -373,6 +375,24 @@ class MatchCenterExperienceTests(TestCase):
         self.assertContains(response, "Сравнить вероятности с рынком")
         self.assertContains(response, "Букмекерский рынок")
         calculator.assert_not_called()
+
+    def test_sponsor_after_analysis_preserves_market_comparison(self):
+        with patch.dict(os.environ, {
+            "MAGICSCORE_SPONSOR_MATCH_1_URL": "https://example.com/match",
+            "MAGICSCORE_SPONSOR_MATCH_1_IMAGE": "https://example.com/match.webp",
+            "MAGICSCORE_SPONSOR_MATCH_1_NAME": "Example Partner",
+        }):
+            response = self.client.get(
+                reverse("web:match-detail", args=(self.match.pk,))
+            )
+        self.assertEqual(response.status_code, 200)
+        page = response.content.decode()
+        self.assertIn('data-sponsor-placement="match"', page)
+        self.assertIn("data-probability-profile", page)
+        self.assertLess(
+            page.index('data-probability-profile'),
+            page.index('data-sponsor-placement="match"'),
+        )
 
     def test_finished_match_omits_market_comparison(self):
         response = self.client.get(

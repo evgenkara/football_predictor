@@ -240,7 +240,10 @@ body.product2-shell {
     }
 
     .product2-shell .language-switcher {
-        display: none;
+        display: block;
+        flex: 0 0 auto;
+        min-width: 0;
+        order: 4;
     }
 
     .product2-shell .global-search-trigger {
@@ -298,5 +301,46 @@ body.product2-shell {
 @media (max-width: 370px) {
     .product2-shell .shell {
         padding-inline: 10px;
+    }
+}
+
+
+/* STAGE 2F.1 — MOBILE HEADER SINGLE ROW */
+@media (max-width: 760px) {
+
+    .product2-shell .site-header-inner {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+    }
+
+    .product2-shell .brand-logo-link {
+        order: 0;
+        flex: 0 0 auto;
+        margin-right: auto;
+    }
+
+    /* Language before search */
+    .product2-shell .language-switcher {
+        display: block;
+        order: 1;
+        flex: 0 0 36px;
+        width: 36px;
+        margin: 0 !important;
+    }
+
+    .product2-shell .global-search-trigger {
+        order: 2;
+        flex: 0 0 36px;
+        margin: 0;
+    }
+
+    /* Profile must stay in the same row */
+    .product2-shell .account-state {
+        order: 3;
+        flex: 0 0 36px;
+        margin: 0;
     }
 }

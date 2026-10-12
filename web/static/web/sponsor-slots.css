@@ -1,0 +1,60 @@
+/* Magicscore sponsor placements: only rendered for configured creatives.
+   Display ads as advertising, separate from Magicscore predictions. */
+.p2-sponsor-stack {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+.sponsor-slot {
+    min-width: 0;
+    padding: 9px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 13px;
+    background: #111516;
+    color: #a1aaad;
+}
+.sponsor-slot__disclosure {
+    display: block;
+    margin: 0 0 8px;
+    color: #8d979a;
+    font-size: 10px;
+    letter-spacing: .08em;
+}
+.sponsor-slot__link {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #181e1f;
+}
+.sponsor-slot__link:focus-visible {
+    outline: 2px solid #c8ff30;
+    outline-offset: 3px;
+}
+.sponsor-slot__link img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.sponsor-slot--compact .sponsor-slot__link { aspect-ratio: 1.2; }
+.sponsor-slot--tall .sponsor-slot__link { aspect-ratio: .58; }
+.sponsor-slot--wide .sponsor-slot__link { aspect-ratio: 7.5; }
+.sponsor-slot__name {
+    display: block;
+    margin-top: 8px;
+    overflow: hidden;
+    color: #8d979a;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mc2-sponsor-wrap {
+    max-width: 780px;
+    margin: 14px auto 0;
+}
+@media (max-width: 767px) {
+    /* Avoid filling the mobile experience with stacked advertising. */
+    .p2-sponsor-stack > .sponsor-slot:nth-child(n+2) { display: none; }
+    .sponsor-slot--wide .sponsor-slot__link { aspect-ratio: 3.2; }
+}
