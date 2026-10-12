@@ -365,6 +365,49 @@ def evaluate(rows, models, policy=True):
     }
 
 
+def error_diagnostics(rows, fitted):
+    """Observed expert errors and paired loss vs market; descriptive, not an optimization target."""
+    by_expert = {}
+    collective = Counter()
+    for row in rows:
+        trained = fitted.get(row["family"])
+        if not trained:
+            continue
+        y = row["y"]
+        predictions = row["experts"]
+        if len(predictions) >= 2:
+            collective["with_multiple_experts"] += 1
+            if all(int(np.argmax(p)) != y for p in predictions.values()):
+                collective["all_experts_wrong"] += 1
+                if int(np.argmax(row["market"])) != y:
+                    collective["market_also_wrong"] += 1
+        for name, p in predictions.items():
+            model = trained["experts"].get(name)
+            if model is None:
+                continue
+            key = (row["family"], name)
+            record = by_expert.setdefault(key, {"n": 0, "errors": [],
+                            "predicted_errors": [], "actual_regrets": [], "predicted_regrets": []})
+            X = [features(row, p)]
+            record["n"] += 1
+            record["errors"].append(int(np.argmax(p) != y))
+            record["predicted_errors"].append(float(model["error"].predict_proba(X)[0, 1]))
+            record["actual_regrets"].append(loss(p, y) - loss(row["market"], y))
+            record["predicted_regrets"].append(float(model["regret"].predict(X)[0]))
+    out = {}
+    for (family, name), vals in sorted(by_expert.items()):
+        errors = np.asarray(vals["errors"])
+        predicted = np.asarray(vals["predicted_errors"])
+        out[f"{family}:{name}"] = {
+            "n": vals["n"], "actual_error_rate": float(np.mean(errors)),
+            "predicted_error_rate": float(np.mean(predicted)),
+            "error_brier": float(np.mean((errors - predicted) ** 2)),
+            "actual_excess_log_loss": float(np.mean(vals["actual_regrets"])),
+            "predicted_excess_log_loss": float(np.mean(vals["predicted_regrets"])),
+        }
+    return {"experts": out, "joint_failures": dict(sorted(collective.items()))}
+
+
 def experiment(feature_rows, targets):
     samples, omissions = as_examples(feature_rows, targets)
     splits, boundaries = partition(samples)
@@ -397,6 +440,8 @@ def experiment(feature_rows, targets):
         summary.update({
             "decision": "POLICY_RESEARCH" if useful else "MARKET_ONLY",
             "validation_raw_policy": valid_raw,
+            "validation_expert_errors": error_diagnostics(valid, {family: fitted[family]}),
+            "historical_test_expert_errors": error_diagnostics(test, {family: fitted[family]}),
             "historical_test_selected": evaluate(
                 test, {family: fitted[family]}, policy=useful
             ),
