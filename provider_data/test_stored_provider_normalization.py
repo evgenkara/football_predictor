@@ -13,7 +13,7 @@ from provider_data.management.commands.normalize_stored_provider_details import 
 )
 from provider_data.models import (
     Provider, ProviderMatchLink, ProviderRawSnapshot,
-    ProviderMatchStatisticsObservation,
+    ProviderMatchStatisticsObservation, ProviderSnapshotProcessing,
 )
 
 
@@ -82,6 +82,24 @@ class StoredProviderNormalizationTests(TestCase):
             apply=True, limit=10, no_project=True, stdout=stdout,
         )
         self.assertIn("'selected': 0", stdout.getvalue())
+
+    def test_existing_processing_without_failure_marker_still_eligible(self):
+        snap = self._goal_snapshot()
+        ProviderSnapshotProcessing.objects.create(
+            snapshot=snap,
+            normalization_status="pending",
+            metadata={"identity": "resolved"},
+        )
+        self.assertEqual([x.pk for x in candidates("goal_api", 10)], [snap.pk])
+
+    def test_failed_snapshot_is_not_retried_every_timer_tick(self):
+        snap = self._goal_snapshot()
+        ProviderSnapshotProcessing.objects.create(
+            snapshot=snap,
+            normalization_status="error",
+            metadata={"offline_queue_error_version": "stored_provider_details_v1"},
+        )
+        self.assertEqual(candidates("goal_api", 10), [])
 
     def test_non_safe_and_non_matching_kickoff_never_normalized(self):
         self._goal_snapshot()
