@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
 import gzip
+import io
 import json
 import os
 
@@ -68,9 +69,12 @@ def read_jsonl(path):
 
 def write_jsonl(path, rows):
     tmp = path.with_name(path.name + ".tmp")
-    with gzip.open(tmp, "wt", encoding="utf-8") as fh:
-        for row in rows:
-            fh.write(json.dumps(row, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n")
+    # Fixed mtime and header for byte-for-byte deterministic outputs.
+    with tmp.open("wb") as raw:
+        with gzip.GzipFile(fileobj=raw, filename="", mode="wb", mtime=0) as compressed:
+            with io.TextIOWrapper(compressed, encoding="utf-8") as fh:
+                for row in rows:
+                    fh.write(json.dumps(row, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n")
     os.replace(tmp, path)
 
 
@@ -195,6 +199,7 @@ def build(root=SOURCE_ROOT):
     for candidate_path in source_files:
         source = str(candidate_path.parent.relative_to(root))
         candidate_n, accepted_n = 0, 0
+        accepted_in_source = set()
         for row in read_jsonl(candidate_path):
             candidate_n += 1
             item = candidate_state(row, source, counts)
@@ -209,6 +214,7 @@ def build(root=SOURCE_ROOT):
                 continue
             seen_observations.add(signature)
             states[match_id].append(item)
+            accepted_in_source.add(match_id)
             accepted_n += 1
         settlement_path = _settlement_path(candidate_path)
         settlement_n = 0
@@ -226,7 +232,7 @@ def build(root=SOURCE_ROOT):
                     continue
                 # An observed result must belong to a known candidate from its
                 # source and match; never import unrelated outcome records.
-                if match_id in states:
+                if match_id in accepted_in_source:
                     results[match_id].append((source, score))
         sources[source] = {
             "role": ledger_role(source),
