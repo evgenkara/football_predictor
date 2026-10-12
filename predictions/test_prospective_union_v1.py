@@ -77,8 +77,9 @@ class ProspectiveUnionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write(root, "cross_market_portfolio_v2", "prospective_candidates.jsonl", [
-                candidate(24, portfolio_observed_at=BEFORE, source_created_at=BEFORE,
-                          market="1X2", outcome="H", probability=.55),
+                {"match_id": 24, "kickoff": KICKOFF.isoformat(),
+                 "portfolio_observed_at": BEFORE, "source_created_at": BEFORE,
+                 "market": "1X2", "outcome": "H", "probability": .55},
                 {"match_id": 25, "kickoff": KICKOFF.isoformat(),
                  "portfolio_observed_at": AFTER,
                  "source_created_at": BEFORE, "probability": .6},
