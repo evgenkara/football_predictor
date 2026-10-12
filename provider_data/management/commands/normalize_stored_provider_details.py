@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from collections import Counter
 from io import StringIO
-from datetime import timedelta
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
@@ -52,6 +51,7 @@ def candidates(slug, limit, *, newest_first=True):
         .filter(safe_match=True)
         .filter(
             Q(processing__isnull=True)
+            | Q(processing__metadata__offline_queue_error_version__isnull=True)
             | ~Q(processing__metadata__offline_queue_error_version=VERSION)
         )
     )
