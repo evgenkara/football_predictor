@@ -515,6 +515,33 @@ class MatchCenterExperienceTests(TestCase):
         self.assertEqual(home_lineup["pitch_players"][0]["pitch_x"], 50.0)
         self.assertEqual(home_lineup["substitutions"][0]["player_in"], "Home Substitute")
 
+    def test_live_state_returns_real_statistics_for_browser_polling(self):
+        response = self.client.get(
+            reverse("web:match-live-state", args=(self.live_match.pk,))
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["is_live"])
+        self.assertTrue(data["has_statistics"])
+        stats = {item["key"]: item for item in data["statistics"]}
+        self.assertEqual(stats["Ball Possession"]["home"], "58%")
+        self.assertEqual(stats["Ball Possession"]["away"], "42%")
+        self.assertEqual(stats["Total Shots"]["home"], 12)
+        self.assertEqual(stats["Total Shots"]["away"], 8)
+        self.assertEqual(stats["Ball Possession"]["home_share"], 58.0)
+        self.assertIsNotNone(data["last_updated"])
+
+    def test_live_state_missing_statistics_remains_unavailable_not_zero(self):
+        response = self.client.get(
+            reverse("web:match-live-state", args=(self.cancelled_match.pk,))
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertFalse(data["has_statistics"])
+        self.assertEqual(data["statistics"], [])
+        self.assertFalse(data["is_live"])
+        self.assertTrue(data["terminal"])
+
     def test_team_lineups_tab_uses_stored_match_squad_and_photos(self):
         response = self.client.get(
             reverse(

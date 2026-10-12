@@ -1868,6 +1868,11 @@ def build_match_live_state(match):
         "event",
     )
 
+    statistics_raw = _latest_raw(
+        match,
+        "statistics",
+    )
+
     fixture_rows = _response(
         fixture_raw
     )
@@ -1958,11 +1963,18 @@ def build_match_live_state(match):
         and short not in FINISHED_API_STATUSES
     )
 
+    statistics = _build_statistics(
+        _response(statistics_raw),
+        match,
+        team_ids,
+    )
+
     fetched = [
         raw.fetched_at
         for raw in (
             fixture_raw,
             event_raw,
+            statistics_raw,
         )
         if raw is not None
     ]
@@ -1996,6 +2008,8 @@ def build_match_live_state(match):
             for event in events
         ],
         "event_count": len(events),
+        "statistics": statistics,
+        "has_statistics": bool(statistics),
         "last_updated": (
             max(fetched).isoformat()
             if fetched

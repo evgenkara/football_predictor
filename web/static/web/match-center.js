@@ -201,6 +201,62 @@
         }
     }
 
+    function updateStatistics(data) {
+        // An empty/unavailable provider response is not a zero statistic.
+        // Keep previously displayed values until real new data is available.
+        if (!data.has_statistics || !Array.isArray(data.statistics) || !data.statistics.length) {
+            return;
+        }
+
+        const section = document.querySelector("#statistics");
+        if (!section) return;
+
+        const wrap = document.createElement("div");
+        wrap.className = "mc2-stats";
+
+        for (const stat of data.statistics) {
+            const item = document.createElement("div");
+            item.className = "mc2-stat";
+            const values = document.createElement("div");
+
+            for (const [tag, value] of [
+                ["strong", stat.home],
+                ["span", stat.label],
+                ["strong", stat.away],
+            ]) {
+                const element = document.createElement(tag);
+                element.textContent = value ?? "—";
+                values.appendChild(element);
+            }
+
+            item.appendChild(values);
+            if (stat.home_share !== null && stat.home_share !== undefined) {
+                const track = document.createElement("div");
+                track.className = "mc2-stat-track";
+                track.setAttribute("aria-hidden", "true");
+                const home = document.createElement("i");
+                const away = document.createElement("b");
+                const width = value => String(
+                    Math.max(0, Math.min(100, Number(value) || 0))
+                ) + "%";
+                home.style.width = width(stat.home_share);
+                away.style.width = width(stat.away_share);
+                track.append(home, away);
+                item.appendChild(track);
+            }
+
+            wrap.appendChild(item);
+        }
+
+        const old = section.querySelector(".mc2-stats");
+        if (old) {
+            old.replaceWith(wrap);
+        } else {
+            section.querySelector(".mc2-empty")?.remove();
+            section.appendChild(wrap);
+        }
+    }
+
     function updateLastUpdated(data) {
         const element = document.querySelector(".mc2-updated");
         if (!element || !data.last_updated) {
@@ -252,6 +308,7 @@
                 updateScore(data);
                 updateStatus(data);
                 updateEvents(data);
+                updateStatistics(data);
                 updateLastUpdated(data);
                 if (data.terminal) {
                     stopped = true;
