@@ -145,9 +145,18 @@ def m14_state(observations):
             if over is None or under is None or abs(over + under - 1.0) > .01:
                 continue
             chosen = most_recent(group.values())
+            market_over = scalar(group["OVER"]["candidate"], "market_probability")
+            market_under = scalar(group["UNDER"]["candidate"], "market_probability")
+            market = None
+            if (market_over is not None and market_under is not None
+                    and abs(market_over + market_under - 1.0) <= .01
+                    and market_over + market_under > 0):
+                market = {"OVER": market_over / (market_over + market_under),
+                          "UNDER": market_under / (market_over + market_under)}
             return {
                 "probability": {"OVER": over / (over + under),
                                 "UNDER": under / (over + under)},
+                "market_probability": market,
                 "state_asof": chosen["effective_at"],
                 "source": M14, "method": "COMPLETE_SIDE_PAIR",
             }
@@ -155,9 +164,15 @@ def m14_state(observations):
         p = scalar(selected["candidate"], "m14_probability")
         if p is None:
             continue
+        market_side = scalar(selected["candidate"], "market_probability")
+        market = None if market_side is None else {
+            "OVER": market_side if selected_side == "OVER" else 1 - market_side,
+            "UNDER": 1 - market_side if selected_side == "OVER" else market_side,
+        }
         return {
             "probability": {"OVER": p if selected_side == "OVER" else 1 - p,
                             "UNDER": 1 - p if selected_side == "OVER" else p},
+            "market_probability": market,
             "state_asof": selected["effective_at"],
             "source": M14, "method": "BINARY_COMPLEMENT",
         }
@@ -205,6 +220,18 @@ def from_match(match, *, horizon):
             )
             expansion["ou25"]["m2b_over_25"] = scalar(c, "m2b_over_25")
         market["OU25"] = market_state(bookmaker, totals, sides_ou)
+    elif m14 and m14["market_probability"] is not None:
+        # M14 alone is a genuine standalone prospective totals expert.
+        # Never require an M16D match to admit it to the training population.
+        synthetic_obs = {"effective_at": m14["state_asof"]}
+        model["OU25"] = model_state(
+            [m14["probability"][side] for side in sides_ou],
+            synthetic_obs, sides_ou, "M14",
+        )
+        market["OU25"] = market_state(
+            [m14["market_probability"][side] for side in sides_ou],
+            synthetic_obs, sides_ou,
+        )
     if m14:
         expansion["ou25"]["m14"] = m14
     if btts:
