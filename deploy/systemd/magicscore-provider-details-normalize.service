@@ -1,5 +1,5 @@
 [Unit]
-Description=Magicscore offline GOAL/J.League RAW normalization and Match Center projection
+Description=Magicscore bounded source RAW accrual and offline normalized Match Center projection
 After=postgresql.service
 
 [Service]
@@ -8,6 +8,10 @@ User=karabass
 WorkingDirectory=/data/projects/football_predictor
 Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-/data/projects/football_predictor/.env
+# Existing timer, no additional systemd timer or cron job.
+# Source collection has its own flock, provider checks and hard request caps.
+# Failure must not prevent zero-HTTP normalization from running.
+ExecStartPre=-/data/projects/football_predictor/.venv/bin/python -B manage.py collect_source_raw_gaps --apply
 ExecStart=/usr/bin/flock -n /data/projects/football_predictor/logs/provider_details_normalize.lock /data/projects/football_predictor/.venv/bin/python -B manage.py normalize_stored_provider_details --apply --limit 40
 TimeoutStartSec=600
 MemoryMax=1200M
