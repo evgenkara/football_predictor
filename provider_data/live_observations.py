@@ -2,7 +2,7 @@
 
 These snapshots are independent from the mutable RawMatchData materialized view.
 A canonical match must already be resolved; this never performs fuzzy matching
-or provider HTTP requests. Identical repeated responses are deduplicated.
+or provider HTTP requests. Each fetch remains immutable, even if unchanged.
 """
 import hashlib
 import json
