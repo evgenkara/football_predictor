@@ -7,6 +7,7 @@ skips completed capabilities and enforces provider 403/429/remaining guards.
 """
 from __future__ import annotations
 
+import argparse
 import fcntl
 import os
 import sys
@@ -38,6 +39,10 @@ def allowed_requests(*, used, latest_remaining, cycle_max=CYCLE_MAX,
 
 
 def main():
+    parser = argparse.ArgumentParser(description="BSD safe shared collector")
+    parser.add_argument("--live", action="store_true",
+                        help="bounded verified LIVE gaps, no product writes")
+    args = parser.parse_args()
     # This scheduled collector can run only inside the existing local project.
     os.chdir(ROOT)
     sys.path.insert(0, str(ROOT))
@@ -106,7 +111,33 @@ def main():
         remaining = quota_remaining(
             latest["response_headers"] if latest else {}
         )
-        budget = allowed_requests(used=used, latest_remaining=remaining)
+        if args.live:
+            from provider_data.services.bsd_live_collection import (
+                LIVE_DAILY_HTTP, MAX_CYCLE_HTTP, VERSION, run_bsd_live
+            )
+            live_used = (runs.filter(scope_key=VERSION).aggregate(
+                total=Sum("request_count"))["total"] or 0)
+            budget = allowed_requests(
+                used=used, latest_remaining=remaining,
+                cycle_max=MAX_CYCLE_HTTP,
+                daily_max=DAILY_MAX,
+            )
+            budget = min(budget, max(0, LIVE_DAILY_HTTP - live_used))
+            if budget <= 0:
+                print("BSD LIVE: SKIP quota cap used=%d/%d" %
+                      (live_used, LIVE_DAILY_HTTP))
+                return 0
+            result = run_bsd_live(provider=provider, quota_left=budget,
+                                  now=now)
+            print("BSD LIVE: used=%d/%d result=%s" %
+                  (live_used + result["http"], LIVE_DAILY_HTTP, result))
+            return 0
+
+        # Preserve at least 180/day for LIVE before historical backfill.
+        budget = allowed_requests(
+            used=used, latest_remaining=remaining,
+            daily_max=DAILY_MAX - 180,
+        )
         print(
             "BSD ENRICHMENT: day=%s used=%d provider_remaining=%s "
             "cycle_budget=%d daily_cap=%d reserve=%d" %
