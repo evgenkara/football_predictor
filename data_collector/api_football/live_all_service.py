@@ -289,15 +289,22 @@ def _save_embedded_live_details(collector, links, requested, packet):
             for name, data_type, capability, endpoint in fields:
                 if name not in row:
                     continue
+                # Derived capability from the *fixtures?ids* HTTP reply.
+                # Record its actual request endpoint and params, not a
+                # fictitious standalone /fixtures/events request.
                 record_live_observation(
                     provider_slug="api_football", provider_name="API-Football",
                     match=link.match, external_match_id=eid,
-                    capability=capability, endpoint=endpoint,
-                    parameters={"fixture": eid},
+                    capability=capability, endpoint="fixtures",
+                    parameters={"ids": "-".join(requested)},
                     payload=_subresource_envelope(
                         endpoint, eid, row[name],
                     ),
                     collector_version="match_center_live_batch_v1",
+                    metadata={
+                        "source_mode": "live_detail_batch",
+                        "batch_embedded": True,
+                    },
                 )
         collector._store_detail_batch(
             requested_ids=list(retained),
@@ -375,7 +382,9 @@ def run_live_all(*, links, now, options, final_statuses, log):
         has_live = bool(live_now)
         has_due_kickoff = any(
             (link.match.status or "").strip().lower() == "scheduled"
-            and link.match.start_timestamp <= now + timedelta(minutes=3)
+            and now - timedelta(minutes=10)
+            <= link.match.start_timestamp
+            <= now + timedelta(minutes=3)
             for link in links
         )
         # Oldest LIVE fixture fetch is the heartbeat watermark. Skip only
