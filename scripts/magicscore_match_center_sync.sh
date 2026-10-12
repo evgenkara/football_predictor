@@ -34,6 +34,11 @@ if [[ "${MAGICSCORE_PROMIEDOS_LIVE_ENABLED:-0}" == "1" ]]; then
     if ! "$PROJECT/.venv/bin/python" -B manage.py collect_promiedos_live_safe --collect; then
         echo "WARNING: permitted Promiedos LIVE cycle deferred" >&2
     fi
+    # Promote only repeatably exact fixture identity from independent RAW.
+    # Zero HTTP; no fuzzy promotion or unverified source use.
+    if ! "$PROJECT/.venv/bin/python" -B manage.py verify_promiedos_live_identity --apply; then
+        echo "WARNING: Promiedos exact identity verification deferred" >&2
+    fi
 fi
 
 # MAGICSCORE: independent LIVE scoreboard rescue from existing RAW only.
