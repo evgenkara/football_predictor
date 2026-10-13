@@ -76,6 +76,56 @@ class SoccerOddsRawTests(TestCase):
             self.assertEqual(select_plan("propline", self.now)[0],
                              "PERMISSION_DISABLED")
 
+    def test_the_odds_api_monthly_credits_and_four_hour_global_pacing(self):
+        with patch.dict("os.environ", {
+            "MAGICSCORE_THE_ODDS_API_KEY": "dummy",
+        }, clear=True):
+            self.assertEqual(select_plan("the_odds_api", self.now),
+                             ("DUE", "soccer_epl"))
+            p = Provider.objects.create(
+                slug="the_odds_api", name="Odds API", is_enabled=True
+            )
+            ProviderFetchRun.objects.create(
+                provider=p, capability="odds", scope_key="odds:soccer_epl",
+                request_count=1, started_at=self.now,
+            )
+            self.assertEqual(
+                select_plan("the_odds_api", self.now + timedelta(hours=1))[0],
+                "COOLDOWN",
+            )
+            self.assertEqual(
+                select_plan("the_odds_api", self.now + timedelta(hours=4, minutes=1)),
+                ("DUE", "soccer_spain_la_liga"),
+            )
+            ProviderFetchRun.objects.create(
+                provider=p, capability="odds", scope_key="odds:history",
+                request_count=190, started_at=self.now - timedelta(days=8),
+            )
+            self.assertEqual(
+                select_plan("the_odds_api", self.now + timedelta(hours=5))[0],
+                "LOCAL_QUOTA_CAP",
+            )
+
+    def test_propline_rotates_leagues_without_double_polls(self):
+        with patch.dict("os.environ", {
+            "MAGICSCORE_PROPLINE_API_KEY": "dummy",
+        }, clear=True):
+            p = Provider.objects.create(
+                slug="propline", name="PropLine", is_enabled=True
+            )
+            ProviderFetchRun.objects.create(
+                provider=p, capability="odds", scope_key="odds:soccer_epl",
+                request_count=1, started_at=self.now,
+            )
+            self.assertEqual(
+                select_plan("propline", self.now + timedelta(minutes=12))[0],
+                "COOLDOWN",
+            )
+            self.assertEqual(
+                select_plan("propline", self.now + timedelta(minutes=32)),
+                ("DUE", "soccer_spain_la_liga"),
+            )
+
     def test_full_json_immutable_and_exact_candidate_not_auto_verified(self):
         snapshot = store_provider_reply(
             "propline", "soccer_epl", [self.row],
