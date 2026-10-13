@@ -258,6 +258,40 @@ class SoccerOddsRawTests(TestCase):
         self.assertEqual(_pfl(self.now, apply=False),
                          "COLLECTOR_ADMISSION_MISMATCH")
 
+    def test_offline_only_apply_never_calls_http_collectors(self):
+        from provider_data.management.commands import sync_full_football_sources as hub
+        out = StringIO()
+        with patch.object(hub, "_normalized", return_value={
+            "goal_jleague": {"result": "executed"},
+        }) as offline:
+            with patch.object(hub, "_run_command", return_value={
+                "result": "executed",
+            }) as action:
+                call_command(
+                    "sync_full_football_sources",
+                    apply=True, offline_only=True, stdout=out,
+                )
+        offline.assert_called_once_with(apply=True)
+        action.assert_called_once_with(
+            "project_bsd_stored_rosters", apply=True, limit=100,
+        )
+        self.assertIn("HTTP=0", out.getvalue())
+
+    def test_offline_only_failure_returns_nonzero(self):
+        from django.core.management.base import CommandError
+        from provider_data.management.commands import sync_full_football_sources as hub
+        with patch.object(hub, "_normalized", return_value={
+            "goal_jleague": {"result": "failed", "type": "ValueError"},
+        }):
+            with patch.object(hub, "_run_command", return_value={
+                "result": "executed",
+            }):
+                with self.assertRaises(CommandError):
+                    call_command(
+                        "sync_full_football_sources",
+                        apply=True, offline_only=True, stdout=StringIO(),
+                    )
+
     def test_full_hub_preview_no_network(self):
         with patch.dict("os.environ", {}, clear=True):
             with patch("provider_data.management.commands.collect_soccer_odds_feeds.urlopen") as odds:
