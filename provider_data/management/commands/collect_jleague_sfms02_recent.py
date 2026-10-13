@@ -120,3 +120,6 @@ class Command(BaseCommand):
             return
         result = capture(card_id, year)
         self.stdout.write(f"JLEAGUE SFMS02: card={card_id} {result}")
+        if result["status"] not in ("RAW_SAVED", "RAW_ALREADY_SAVED"):
+            raise CommandError("SFMS02 collection did not yield a verified full RAW card: "
+                               + result["status"])
