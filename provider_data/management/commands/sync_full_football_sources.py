@@ -295,10 +295,39 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--normalize", action="store_true")
+        parser.add_argument(
+            "--offline-only", action="store_true",
+            help="Existing RAW -> verified typed facts/product; absolutely no provider HTTP",
+        )
 
     def handle(self, *args, **opts):
         now = timezone.now()
         applying = bool(opts["apply"])
+
+        # Timer-safe mode. Never call external collectors in this branch.
+        # Treat failed substeps as a failed systemd run rather than claiming
+        # a successful product update just because the parent exited zero.
+        if opts["offline_only"]:
+            from django.core.management.base import CommandError
+            details = _normalized(apply=applying)
+            roster = (_run_command(
+                "project_bsd_stored_rosters", apply=True, limit=100,
+            ) if applying else "PREVIEW_ONLY")
+            self.stdout.write(
+                "OFFLINE NINE-SOURCE: HTTP=0 normalizers=%r bsd_rosters=%r" %
+                (details, roster)
+            )
+            failed = [
+                name for name, value in [
+                    *details.items(), ("bsd_rosters", roster),
+                ] if isinstance(value, dict) and value.get("result") == "failed"
+            ]
+            if failed:
+                raise CommandError(
+                    "Offline stages failed: " + ", ".join(failed)
+                )
+            return
+
         results = {
             # Avoid duplicating production quota consumers.
             "api_football": "EXISTING_QUOTA_CONTROLLED_COLLECTOR",
