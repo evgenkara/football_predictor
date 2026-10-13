@@ -89,7 +89,7 @@ def market_quotes(row, *, match, provider, captured_at, snapshot_id):
             if market.get("period") not in (None,""):
                 continue
             key=market.get("key")
-            if key not in ("h2h","totals"):
+            if key not in ("h2h","totals","both_teams_to_score","btts"):
                 continue
             # Soccer team totals are not the full-game total.
             if market.get("team") not in (None,""):
@@ -117,6 +117,11 @@ def market_quotes(row, *, match, provider, captured_at, snapshot_id):
                     else:
                         invalid=True;break
                     point=None
+                elif key in ("both_teams_to_score","btts"):
+                    if name not in ("yes","no"):
+                        invalid=True;break
+                    choice=name.upper()
+                    point=None
                 else:
                     if name not in ("over","under"):
                         invalid=True;break
@@ -133,16 +138,19 @@ def market_quotes(row, *, match, provider, captured_at, snapshot_id):
                     invalid=True;break
                 items[choice]=odd
             required=({"HOME","DRAW","AWAY"} if key=="h2h"
+                      else {"YES","NO"} if key in ("both_teams_to_score","btts")
                       else {"OVER","UNDER"})
             if invalid or set(items)!=required:
                 continue
-            family="RESULT_1X2" if key=="h2h" else "TOTALS"
+            family=("RESULT_1X2" if key=="h2h"
+                    else "BTTS" if key in ("both_teams_to_score","btts")
+                    else "TOTALS")
             for choice,odd in sorted(items.items()):
                 yield CanonicalOddsQuote(
                     match=match,provider=provider,bookmaker=bookmaker,
                     snapshot_label="FREE_SHADOW",period="FULL_TIME",
                     market_family=family,team_scope="NONE",
-                    line=None if key=="h2h" else common_line,
+                    line=common_line if key=="totals" else None,
                     selection=choice,decimal_odds=odd,
                     source_market_id=(f"{bookmaker}:{key}:"
                                       f"{str(common_line or '')}")[:128],
