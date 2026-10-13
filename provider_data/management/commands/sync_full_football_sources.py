@@ -135,6 +135,34 @@ def _jleague(now, *, apply):
                 request_count=1, status="running",
             )
             res = _run_command("collect_jleague_official_match", url=url, timeout=18)
+            # Only a newly saved full official page may enter the existing
+            # identity + normalization pipeline. Resolve extremely strictly;
+            # the existing resolver still leaves is_verified=False.
+            if res["result"] == "executed":
+                snapshot = ProviderRawSnapshot.objects.filter(
+                    provider=p, endpoint=url,
+                ).order_by("-pk").first()
+                if snapshot is not None:
+                    from provider_data.models import ProviderMatchLink
+                    known = ProviderMatchLink.objects.filter(
+                        provider=p, external_match_id=snapshot.external_match_id
+                    ).first()
+                    if known is None:
+                        _run_command(
+                            "resolve_jleague_official_matches",
+                            snapshot_id=snapshot.pk, apply=True,
+                            min_score=0.99, min_margin=0.25,
+                            max_kickoff_minutes=5,
+                        )
+                    verified = ProviderMatchLink.objects.filter(
+                        provider=p, external_match_id=snapshot.external_match_id,
+                        is_safe=True, match__status="finished",
+                    ).exists()
+                    if verified:
+                        _run_command(
+                            "normalize_jleague_official_match",
+                            snapshot_id=snapshot.pk, apply=True,
+                        )
             run.status = "success" if res["result"] == "executed" else "failed"
             run.finished_at = timezone.now()
             run.success_count = int(run.status=="success")
