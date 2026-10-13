@@ -11,7 +11,12 @@ from django.utils import timezone
 from football.models import (
     Match, RawMatchData, Season, Team, Tournament, ExternalTeamId,
 )
-from provider_data.models import Provider, ProviderEntityLink, ProviderRawSnapshot
+from provider_data.models import (
+    Provider, ProviderEntityLink, ProviderRawSnapshot, ProviderMatchLink,
+)
+from provider_data.services.bsd_team_identity_bridge import (
+    recover_saved_squad_identities,
+)
 from provider_data.management.commands.project_bsd_stored_rosters import (
     project_saved_rosters,
 )
@@ -136,3 +141,76 @@ class VerifiedRawWebBridgeTests(TestCase):
         self.match.status="scheduled"
         self.match.save(update_fields=["status"])
         self.assertEqual(_verified_match_player_ratings(self.match),{"home":[],"away":[]})
+
+    def _add_proven_fixture(self, date, external_match_id):
+        match=Match.objects.create(
+            tournament=self.league,season=self.season,
+            home_team=self.home,away_team=self.away,
+            start_timestamp=date,status="finished",
+            home_score=2,away_score=0,
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.provider,match=match,
+            external_match_id=external_match_id,
+            external_home_team_id="391",
+            external_away_team_id="392",
+            external_home_name=self.home.name,
+            external_away_name=self.away.name,
+            source_kickoff=match.start_timestamp,
+            is_safe=True,is_verified=True,
+        )
+        return match
+
+    def test_two_verified_fixtures_recover_team_identity_for_saved_squad(self):
+        self.link.delete()
+        self.save_squad_raw(self.players)
+        self._add_proven_fixture(self.now-timedelta(days=1),"bsd-evt-1")
+        self._add_proven_fixture(self.now-timedelta(days=7),"bsd-evt-2")
+        result=project_saved_rosters(apply=True)
+        self.assertEqual(result["identity.linked"],1)
+        self.assertEqual(result["saved"],1)
+        self.assertEqual(result["http"],0)
+        self.assertTrue(ProviderEntityLink.objects.filter(
+            provider=self.provider,entity_type="team",external_id="391",
+            is_verified=True,canonical_object_id=self.home.pk
+        ).exists())
+        self.home.refresh_from_db()
+        self.assertEqual(len(_build_team_squad(self.home,None)),20)
+
+    def test_single_fixture_is_not_sufficient_to_promote_team_identity(self):
+        self.link.delete()
+        self.save_squad_raw(self.players)
+        self._add_proven_fixture(self.now-timedelta(days=1),"bsd-evt-1")
+        result=project_saved_rosters(apply=True)
+        self.assertEqual(result["identity.insufficient_proof"],1)
+        self.assertEqual(result["unverified"],1)
+        self.assertEqual(result["http"],0)
+
+    def test_two_conflicting_fixtures_never_promote_team_identity(self):
+        self.link.delete()
+        self.save_squad_raw(self.players)
+        self._add_proven_fixture(self.now-timedelta(days=1),"bsd-evt-1")
+        self._add_proven_fixture(self.now-timedelta(days=7),"bsd-evt-2")
+        new_team=Team.objects.create(name="Different Home")
+        different=Match.objects.create(
+            tournament=self.league,season=self.season,
+            home_team=new_team,away_team=self.away,
+            start_timestamp=self.now-timedelta(days=9),
+            status="finished",home_score=1,away_score=0,
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.provider,match=different,
+            external_match_id="bsd-evt-3",
+            external_home_team_id="391",
+            external_away_team_id="392",
+            external_home_name=new_team.name,
+            external_away_name=self.away.name,
+            source_kickoff=different.start_timestamp,
+            is_safe=True,is_verified=True,
+        )
+        result=recover_saved_squad_identities(apply=True)
+        self.assertEqual(result["no_unique_identity"],1)
+        self.assertFalse(ProviderEntityLink.objects.filter(
+            provider=self.provider,entity_type="team",external_id="391",
+            is_verified=True
+        ).exists())
