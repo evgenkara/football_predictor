@@ -134,6 +134,28 @@ def _jleague(now, *, apply):
                 scope={"league":league, "year":year, "month":month},
                 request_count=1, status="running",
             )
+            if url.startswith("https://data.j-league.or.jp/SFMS02/"):
+                card_id = str(row.get("match_card_id") or "")
+                if not card_id.isdigit():
+                    continue
+                res = _run_command(
+                    "collect_jleague_sfms02_recent",
+                    card_id=card_id, year=year, apply=True,
+                )
+                # Official SFMS02 rows are retained immutably. Do not
+                # auto-resolve Japanese team names against English aliases.
+                # Existing safe ProviderMatchLink verification is required
+                # before typed statistics / model features can be written.
+                run.status = ("success" if res["result"] == "executed"
+                              else "failed")
+                run.finished_at = timezone.now()
+                run.success_count = int(run.status == "success")
+                run.error_count = int(run.status == "failed")
+                run.save(update_fields=[
+                    "status", "finished_at", "success_count", "error_count",
+                ])
+                return {"sfms02_card_id":card_id, "identity":"PENDING_SAFE_LINK",
+                        **res}
             res = _run_command("collect_jleague_official_match", url=url, timeout=18)
             # Only a newly saved full official page may enter the existing
             # identity + normalization pipeline. Resolve extremely strictly;
