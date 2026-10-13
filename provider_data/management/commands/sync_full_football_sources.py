@@ -215,7 +215,8 @@ def _beton_health(now):
             last = stamp
     done = sum(1 for _ in normalized.glob("*.jsonl")) if normalized.exists() else 0
     return {
-        "enabled": bool(total),
+        "enabled": None,  # Timer state is managed by systemd, not this DB.
+        "archive_present": bool(total),
         "storage": "immutable_beton_file_snapshots",
         "total": total,
         "last_24h": recent,
