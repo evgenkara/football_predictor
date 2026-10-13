@@ -1,0 +1,20 @@
+[Unit]
+Description=Magicscore bounded non-odds RAW collection (explicit opt-in)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/data/projects/football_predictor/.env
+ExecStart=/bin/bash /data/projects/football_predictor/scripts/magicscore_nonodds_sources_cycle.sh
+TimeoutStartSec=600
+MemoryMax=1400M
+MemorySwapMax=512M
+CPUQuota=70%
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal

@@ -295,10 +295,47 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--normalize", action="store_true")
+        parser.add_argument("--collect-only", action="store_true",
+                            help="Network collectors only; offline normalizer has its own timer")
+        parser.add_argument("--skip-free-odds", action="store_true",
+                            help="Use separate PropLine/The Odds API scheduled collector")
+        parser.add_argument(
+            "--offline-only", action="store_true",
+            help="Existing RAW -> verified typed facts/product; absolutely no provider HTTP",
+        )
 
     def handle(self, *args, **opts):
         now = timezone.now()
         applying = bool(opts["apply"])
+
+        if opts["offline_only"] and opts["collect_only"]:
+            from django.core.management.base import CommandError
+            raise CommandError("--offline-only and --collect-only are exclusive")
+
+        # Timer-safe mode. Never call external collectors in this branch.
+        # Treat failed substeps as a failed systemd run rather than claiming
+        # a successful product update just because the parent exited zero.
+        if opts["offline_only"]:
+            from django.core.management.base import CommandError
+            details = _normalized(apply=applying)
+            roster = (_run_command(
+                "project_bsd_stored_rosters", apply=True, limit=100,
+            ) if applying else "PREVIEW_ONLY")
+            self.stdout.write(
+                "OFFLINE NINE-SOURCE: HTTP=0 normalizers=%r bsd_rosters=%r" %
+                (details, roster)
+            )
+            failed = [
+                name for name, value in [
+                    *details.items(), ("bsd_rosters", roster),
+                ] if isinstance(value, dict) and value.get("result") == "failed"
+            ]
+            if failed:
+                raise CommandError(
+                    "Offline stages failed: " + ", ".join(failed)
+                )
+            return
+
         results = {
             # Avoid duplicating production quota consumers.
             "api_football": "EXISTING_QUOTA_CONTROLLED_COLLECTOR",
@@ -320,20 +357,26 @@ class Command(BaseCommand):
                            else "CONSENT_GATE_OFF"),
             "pfl_official": _pfl(now, apply=applying),
             "jleague_official": _jleague(now, apply=applying),
-            "the_odds_api": _run_command("collect_soccer_odds_feeds",
-                                        apply=applying, source="the_odds_api"),
-            "propline": _run_command("collect_soccer_odds_feeds",
-                                    apply=applying, source="propline"),
-            "propline_extended": _run_command(
-                "collect_propline_extended", apply=applying,
-            ),
+            "the_odds_api": ("SEPARATE_ODDS_TIMER" if opts["skip_free_odds"]
+                             else _run_command(
+                                 "collect_soccer_odds_feeds",
+                                 apply=applying, source="the_odds_api")),
+            "propline": ("SEPARATE_ODDS_TIMER" if opts["skip_free_odds"]
+                        else _run_command("collect_soccer_odds_feeds",
+                                          apply=applying, source="propline")),
+            "propline_extended": ("SEPARATE_ODDS_TIMER" if opts["skip_free_odds"]
+                                 else _run_command("collect_propline_extended",
+                                                   apply=applying)),
         }
         # Convert already retained BSD native squad RAW to verified canonical
         # Team Center rosters without any additional provider requests.
-        results["bsd_roster_product"] = _run_command(
-            "project_bsd_stored_rosters", apply=applying, limit=100,
-        )
-        if opts["normalize"]:
+        if not opts["collect_only"]:
+            results["bsd_roster_product"] = _run_command(
+                "project_bsd_stored_rosters", apply=applying, limit=100,
+            )
+        if opts["collect_only"]:
+            pass  # Offline projection is exclusively handled by its own timer.
+        elif opts["normalize"]:
             results["normalizers"] = _normalized(apply=applying)
         elif applying:
             # Previously this path normalized only BETON. Connect existing
@@ -343,7 +386,13 @@ class Command(BaseCommand):
             results["normalizers"] = _normalized(apply=True)
         for slug, result in results.items():
             self.stdout.write(f"FULL SOURCE: {slug} {result}")
-        if applying:
+        if opts["collect_only"]:
+            from django.core.management.base import CommandError
+            failures = [name for name, item in results.items()
+                        if isinstance(item, dict) and item.get("result") == "failed"]
+            if failures:
+                raise CommandError("Collection errors: " + ", ".join(failures))
+        if applying and not opts["collect_only"]:
             for slug in (
                 "api_football", "bsd_football", "beton_altenar",
                 "goal_api", "promiedos",

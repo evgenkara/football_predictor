@@ -1,0 +1,11 @@
+[Unit]
+Description=Free football odds (two scheduled admission checks per hour)
+
+[Timer]
+OnCalendar=*-*-* *:12,42:00
+Persistent=true
+AccuracySec=90s
+Unit=magicscore-free-odds.service
+
+[Install]
+WantedBy=timers.target
