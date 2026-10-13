@@ -266,12 +266,23 @@ def _public_roster_rows(matches):
         provider=""
         native=""
         roster={}
-        if isinstance(bsd,dict) and bsd.get("identity_verified") is True:
+        def usable(data, days):
+            if not isinstance(data,dict):
+                return False
+            try:
+                stamp=datetime.fromisoformat(str(data["captured_at"]))
+            except (KeyError, ValueError, TypeError):
+                return False
+            return bool(timezone.is_aware(stamp)
+                        and now-timedelta(days=days)<=stamp<=now
+                        and isinstance(data.get("players"),list)
+                        and 11<=len(data["players"])<=100)
+        if usable(bsd,14) and bsd.get("identity_verified") is True:
             provider="bsd_football"
             roster=bsd
             native=str(bsd.get("team_external_id") or "")
             age_days=14
-        elif (isinstance(api,dict)
+        elif (usable(api,30)
               and str(api.get("team_api_id") or "")
               ==str(api_id_by_team.get(team_id) or "")
               and api_id_by_team.get(team_id) is not None):
