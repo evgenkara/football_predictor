@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# One local activation: verified repo, offline normalization, optional odds timer.
+# Does not alter VPS, switch model versions, or import any product payload.
+set -Eeuo pipefail
+
+PROJECT=/data/projects/football_predictor
+PY="$PROJECT/.venv/bin/python"
+MODE="${1:-offline}"
+[[ "$MODE" == offline || "$MODE" == --enable-free-odds ]] || {
+    echo "Usage: bash scripts/magicscore_activate_sources.sh [offline|--enable-free-odds]" >&2
+    exit 2
+}
+cd "$PROJECT"
+
+[[ -f .env && -x "$PY" ]] || {
+    echo "STOP: project .env or venv missing" >&2; exit 1;
+}
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || {
+    echo "STOP: update to tested origin/main first; refusing divergent checkout" >&2
+    exit 1
+}
+"$PY" -B manage.py check
+"$PY" -B manage.py migrate --check --noinput
+
+if [[ "$MODE" == --enable-free-odds ]]; then
+    # Explicit opt-in in .env; no secret values printed to terminal.
+    if ! grep -Eq '^[[:space:]]*MAGICSCORE_FREE_ODDS_COLLECT_ENABLED[[:space:]]*=[[:space:]]*["\x27]?1["\x27]?[[:space:]]*$' .env; then
+        echo "STOP: set MAGICSCORE_FREE_ODDS_COLLECT_ENABLED=1 in .env" >&2
+        exit 1
+    fi
+    sudo install -m 0644 deploy/systemd/magicscore-free-odds.service \
+        /etc/systemd/system/magicscore-free-odds.service
+    sudo install -m 0644 deploy/systemd/magicscore-free-odds.timer \
+        /etc/systemd/system/magicscore-free-odds.timer
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now magicscore-free-odds.timer
+    sudo systemctl --no-pager status magicscore-free-odds.timer
+    echo "FREE ODDS: enabled with explicit consent and shared quotas"
+    exit 0
+fi
+
+# Replace unsafe implicit-HTTP unit with pure offline schedule.
+mkdir -p logs
+sudo install -m 0644 deploy/systemd/magicscore-provider-details-normalize.service \
+    /etc/systemd/system/magicscore-provider-details-normalize.service
+sudo install -m 0644 deploy/systemd/magicscore-provider-details-normalize.timer \
+    /etc/systemd/system/magicscore-provider-details-normalize.timer
+sudo systemctl daemon-reload
+sudo systemctl start magicscore-provider-details-normalize.service
+sudo systemctl enable --now magicscore-provider-details-normalize.timer
+sudo systemctl --no-pager status magicscore-provider-details-normalize.timer
+echo "LOCAL OFFLINE NINE-SOURCE NORMALIZATION: ENABLED; HTTP=0"
+echo "VPS: unchanged; product sync must wait for web runtime schema v5"
