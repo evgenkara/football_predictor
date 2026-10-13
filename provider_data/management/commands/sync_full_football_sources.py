@@ -220,6 +220,8 @@ def _normalized(*, apply):
         "project_verified_multisource_details", apply=True)
     results["beton_altenar"] = _run_command(
         "normalize_beton_altenar_history", apply=True, limit=2)
+    results["free_odds"] = _run_command(
+        "materialize_free_soccer_odds", apply=True, limit=30)
     return results
 
 
