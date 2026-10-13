@@ -71,7 +71,10 @@ def _jleague(now, *, apply):
     p = _provider("jleague_official")
     if p is None or not p.is_enabled:
         return "PROVIDER_DISABLED"
-    if os.getenv("MAGICSCORE_JLEAGUE_CAPTURE_ENABLED") != "1":
+    # The existing registered/enabled J.League official collector has already
+    # been used for archived SFMS02 capture. Preserve an explicit =0 kill switch,
+    # rather than requiring an extra opt-in to accumulate the current season.
+    if os.getenv("MAGICSCORE_JLEAGUE_CAPTURE_ENABLED", "1") != "1":
         return "PERMISSION_DISABLED"
     # Preserve legacy p0-forensic cap by using <=1 detail per cycle.
     year, month = now.year, now.month
