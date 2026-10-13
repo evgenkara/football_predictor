@@ -126,6 +126,91 @@ def _provider_team_row(rows, team, external_id):
     return None
 
 
+def _official_registered_squad(team):
+    """Prefer a current weekly club roster over historical matchday lineups."""
+    from datetime import datetime, timedelta
+    data = (team.raw_data or {}).get("api_football_current_squad") or {}
+    if not isinstance(data, dict):
+        return []
+    if not isinstance(data.get("players"), list):
+        return []
+    identity = ExternalTeamId.objects.filter(
+        team=team,provider="api_football"
+    ).values_list("external_id", flat=True).first()
+    if str(identity or "") != str(data.get("team_api_id") or ""):
+        return []
+    try:
+        captured = datetime.fromisoformat(data["captured_at"])
+    except (ValueError, TypeError, KeyError):
+        return []
+    if captured.tzinfo is None or captured < timezone.now()-timedelta(days=40):
+        return []
+    seen = set()
+    squad = []
+    for p in data["players"]:
+        if not isinstance(p, dict) or not p.get("id"):
+            continue
+        identity_key = str(p["id"])
+        if identity_key in seen:
+            continue
+        seen.add(identity_key)
+        squad.append({
+            "id":p["id"],"name":str(p.get("name") or "").strip(),
+            "number":p.get("number"),"position":p.get("position") or "",
+            "photo":player_photo_url(p["id"],p.get("photo")),
+            "age":p.get("age"),"starts":0,
+            "substitute_appearances":0,"last_role":"",
+            "last_rating":None,
+        })
+    if len(squad)<11:
+        return []
+    order={"goalkeeper":0,"defender":1,"midfielder":2,"attacker":3}
+    return sorted(squad,key=lambda p:(
+        order.get(str(p["position"]).lower(),9),
+        p["number"] is None,p["number"] if p["number"] is not None else 999,
+        p["name"].casefold(),
+    ))
+
+
+def _attach_latest_match_ratings(team, squad):
+    """Historical appearance rating is distinct from season/skill ratings."""
+    if not squad:
+        return squad
+    players={str(p["id"]):p for p in squad if p.get("id")}
+    fixtures=list(Match.objects.filter(
+        Q(home_team=team)|Q(away_team=team),
+        start_timestamp__lte=timezone.now(),
+    ).order_by("-start_timestamp").values_list("pk",flat=True)[:16])
+    raws=RawMatchData.objects.filter(
+        provider="api_football",data_type="players",match_id__in=fixtures,
+    ).select_related("match").order_by("-match__start_timestamp","-id")
+    external=ExternalTeamId.objects.filter(
+        team=team,provider="api_football"
+    ).values_list("external_id",flat=True).first()
+    for raw in raws:
+        row=_provider_team_row(_raw_response(raw),team,external)
+        if not row:
+            continue
+        for entry in row.get("players") or []:
+            info=entry.get("player") or {}
+            player=players.get(str(info.get("id")))
+            if player is None or player["last_rating"] is not None:
+                continue
+            stats=entry.get("statistics") or []
+            if not stats or not isinstance(stats[0],dict):
+                continue
+            games=stats[0].get("games") or {}
+            value=games.get("rating")
+            try:
+                rating=float(value)
+            except (TypeError,ValueError):
+                continue
+            if 0<rating<=10:
+                player["last_rating"]=round(rating,2)
+                player["rating_match_id"]=raw.match_id
+    return squad
+
+
 def _bsd_registered_squad(team):
     """Show only a verified and recent current squad; old XI is fallback."""
     from datetime import datetime, timedelta
@@ -168,6 +253,9 @@ def _build_team_squad(team, reference_match):
     bsd_squad=_bsd_registered_squad(team)
     if bsd_squad:
         return bsd_squad
+    api_squad = _official_registered_squad(team)
+    if api_squad:
+        return _attach_latest_match_ratings(team, api_squad)
     if reference_match is None:
         return []
 
@@ -541,6 +629,6 @@ def build_team_center(team):
         ],
         "squad": squad,
         "squad_available": bool(squad),
-        "squad_is_registered": bool(_bsd_registered_squad(team)),
+        "squad_is_registered": bool(_bsd_registered_squad(team) or _official_registered_squad(team)),
         "team_form": _finished_team_form(team,now=now),
     }
