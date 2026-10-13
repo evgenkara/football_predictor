@@ -224,7 +224,41 @@ def _save_candidates(provider, payload):
     return linked
 
 
-def store_provider_reply(slug, sport, data, status_code, headers, now=None):
+
+def reserve_provider_request(slug):
+    """Serialize admission and pre-debit credits before *any* HTTP attempt.
+
+    Both collectors share the Provider row lock. Interrupted requests retain
+    the debit, deliberately erring towards fewer free-plan calls.
+    """
+    config = SETTINGS[slug]
+    if os.getenv(config["enabled_env"]) == "0" or not os.getenv(config["key_env"]):
+        return ("PERMISSION_DISABLED" if os.getenv(config["enabled_env"]) == "0"
+                else "KEY_MISSING"), None, None
+    with transaction.atomic():
+        provider, _ = Provider.objects.get_or_create(
+            slug=slug,
+            defaults={
+                "name": "The Odds API" if slug == "the_odds_api" else "PropLine",
+                "source_kind": "data_vendor", "is_enabled": True,
+            },
+        )
+        provider = Provider.objects.select_for_update().get(pk=provider.pk)
+        status, sport = select_plan(slug)
+        if status != "DUE":
+            return status, None, None
+        run = ProviderFetchRun.objects.create(
+            provider=provider, capability="odds",
+            scope_key=f"odds:{sport}", scope={"sport": sport},
+            request_count=1, status="running", started_at=timezone.now(),
+            metadata={"reserved_before_http": True,
+                      "quota_header": config["remaining_header"],
+                      "credits_charged": config["cost_ceiling"]},
+        )
+        return "RESERVED", sport, run.pk
+
+
+def store_provider_reply(slug, sport, data, status_code, headers, now=None, *, reservation_id=None):
     """Append-only snapshots; only sanitized provider quota headers persist."""
     now = now or timezone.now()
     config = SETTINGS[slug]
@@ -256,18 +290,35 @@ def store_provider_reply(slug, sport, data, status_code, headers, now=None):
     if len(raw) > MAX_BODY:
         raise ValueError("Odds response exceeds bounded RAW storage size")
     with transaction.atomic():
-        run = ProviderFetchRun.objects.create(
-            provider=provider, capability="odds",
-            scope_key=f"odds:{sport}", scope={"sport": sport},
-            started_at=now, finished_at=timezone.now(),
-            status="success" if status_code == 200 else "failed",
-            request_count=1, success_count=int(status_code == 200),
-            error_count=int(status_code != 200),
-            metadata={"quota_header": config["remaining_header"],
-                      "remaining": remaining, "http_status": status_code,
-                      "credits_charged": (_safe_int(safe.get("x-requests-last"))
-                       if slug == "the_odds_api" else 1)},
-        )
+        meta = {"quota_header": config["remaining_header"],
+                "remaining": remaining, "http_status": status_code,
+                "credits_charged": (_safe_int(safe.get("x-requests-last"))
+                 if slug == "the_odds_api" else 1)}
+        if reservation_id is not None:
+            run = ProviderFetchRun.objects.select_for_update().get(
+                pk=reservation_id, provider=provider, capability="odds",
+                scope_key=f"odds:{sport}", status="running",
+            )
+            # Missing/invalid cost headers must never erase the reservation.
+            if meta["credits_charged"] is None:
+                meta["credits_charged"] = config["cost_ceiling"]
+            run.status = "success" if status_code == 200 else "failed"
+            run.finished_at = timezone.now()
+            run.success_count = int(status_code == 200)
+            run.error_count = int(status_code != 200)
+            run.metadata = {**(run.metadata or {}), **meta}
+            run.save(update_fields=[
+                "status", "finished_at", "success_count", "error_count", "metadata",
+            ])
+        else:
+            run = ProviderFetchRun.objects.create(
+                provider=provider, capability="odds",
+                scope_key=f"odds:{sport}", scope={"sport": sport},
+                started_at=now, finished_at=timezone.now(),
+                status="success" if status_code == 200 else "failed",
+                request_count=1, success_count=int(status_code == 200),
+                error_count=int(status_code != 200), metadata=meta,
+            )
         snapshot = ProviderRawSnapshot.objects.create(
             provider=provider, fetch_run=run,
             capability="odds", phase="prematch",
@@ -292,7 +343,7 @@ def store_provider_reply(slug, sport, data, status_code, headers, now=None):
             "match_candidates": linked, "snapshot_id": snapshot.pk}
 
 
-def record_transport_failure(slug, sport, reason):
+def record_transport_failure(slug, sport, reason, *, reservation_id=None):
     """Debit exactly one attempted request even when no usable JSON arrived."""
     with transaction.atomic():
         provider, _ = Provider.objects.get_or_create(
@@ -301,19 +352,32 @@ def record_transport_failure(slug, sport, reason):
                 "source_kind": "data_vendor",
             }
         )
-        ProviderFetchRun.objects.create(
-            provider=provider, capability="odds",
-            scope_key=f"odds:{sport}",
-            scope={"sport": sport},
-            started_at=timezone.now(), finished_at=timezone.now(),
-            status="failed", request_count=1, error_count=1,
-            metadata={"failure_type": reason, "no_body_saved": True},
-        )
+        if reservation_id is not None:
+            run = ProviderFetchRun.objects.select_for_update().get(
+                pk=reservation_id, provider=provider, capability="odds",
+                scope_key=f"odds:{sport}", status="running",
+            )
+            run.status = "failed"
+            run.finished_at = timezone.now()
+            run.error_count = 1
+            run.metadata = {**(run.metadata or {}),
+                            "failure_type": reason, "no_body_saved": True}
+            run.save(update_fields=[
+                "status", "finished_at", "error_count", "metadata",
+            ])
+        else:
+            ProviderFetchRun.objects.create(
+                provider=provider, capability="odds",
+                scope_key=f"odds:{sport}", scope={"sport": sport},
+                started_at=timezone.now(), finished_at=timezone.now(),
+                status="failed", request_count=1, error_count=1,
+                metadata={"failure_type": reason, "no_body_saved": True},
+            )
 
 
 def collect(slug):
-    state, sport = select_plan(slug)
-    if state != "DUE":
+    state, sport, reservation_id = reserve_provider_request(slug)
+    if state != "RESERVED":
         return {"status": state, "http": 0}
     config = SETTINGS[slug]
     key = os.environ[config["key_env"]]
@@ -335,10 +399,12 @@ def collect(slug):
         body = exc.read(MAX_BODY + 1)
         head = dict(exc.headers or {})
     except (URLError, TimeoutError, OSError):
-        record_transport_failure(slug, sport, "network")
+        record_transport_failure(slug, sport, "network",
+                                 reservation_id=reservation_id)
         return {"http": 1, "status": "NETWORK_ERROR_LOGGED"}
     if len(body) > MAX_BODY:
-        record_transport_failure(slug, sport, "oversize")
+        record_transport_failure(slug, sport, "oversize",
+                                 reservation_id=reservation_id)
         return {"http": 1, "status": "TOO_LARGE_LOGGED"}
     try:
         payload = json.loads(body.decode("utf-8"))
@@ -347,7 +413,9 @@ def collect(slug):
     if status != 200:
         # Failure body may echo request credentials: only sanitized metadata.
         payload = {"http_status": status, "error_type": "provider_response_error"}
-    outcome = store_provider_reply(slug, sport, payload, status, head)
+    outcome = store_provider_reply(
+        slug, sport, payload, status, head, reservation_id=reservation_id
+    )
     if status in (401, 403, 429):
         outcome["status"] = "STOP_" + str(status)
     return outcome
