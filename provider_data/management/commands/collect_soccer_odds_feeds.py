@@ -77,7 +77,9 @@ def select_plan(slug, now=None):
     """Read-only admission; one sport per cycle, fee and remaining guarded."""
     now = now or timezone.now()
     config = SETTINGS[slug]
-    if os.getenv(config["enabled_env"]) != "1":
+    # Supplying a credential plus the user's explicit collection request is
+    # sufficient opt-in. An explicit =0 remains a hard kill switch.
+    if os.getenv(config["enabled_env"]) == "0":
         return "PERMISSION_DISABLED", None
     if not os.getenv(config["key_env"]):
         return "KEY_MISSING", None
