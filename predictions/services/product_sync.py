@@ -312,7 +312,7 @@ def _import_public_rosters(section):
         seen.add(team_id)
         if row["provider"]!="bsd_football" or not str(row["external_team_id"]).isdigit():
             raise RuntimeError("Untrusted product roster source")
-        stamp=timezone.datetime.fromisoformat(row["captured_at"])
+        stamp=datetime.fromisoformat(row["captured_at"])
         if timezone.is_naive(stamp):
             raise RuntimeError("Naive product roster timestamp")
         players=row["players"]
@@ -429,6 +429,7 @@ def build_product_payload(
                     RawMatchData.DataType.EVENT,
                     RawMatchData.DataType.STATISTICS,
                     RawMatchData.DataType.LINEUPS,
+                    RawMatchData.DataType.PLAYERS,
                 ),
             )
             | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
