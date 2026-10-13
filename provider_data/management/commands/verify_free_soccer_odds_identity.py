@@ -45,10 +45,16 @@ def _exact(link):
 def verify(*, apply=False, limit=200):
     if not 1 <= limit <= 1000:
         raise ValueError("limit must be 1..1000")
+    # Start from unresolved work, then fetch both independent source rows.
+    # Limiting the mixed feed directly could cut the corroborating row off
+    # for high-volume matchdays and starve older unresolved candidates.
+    ids = list(ProviderMatchLink.objects.filter(
+        provider__slug__in=SOURCES, is_safe=True, is_verified=False,
+    ).order_by("-pk").values_list("match_id", flat=True)[:limit])
     candidates = list(ProviderMatchLink.objects.filter(
-        provider__slug__in=SOURCES, is_safe=True,
+        provider__slug__in=SOURCES, match_id__in=set(ids),
     ).select_related("provider", "match", "match__home_team",
-                     "match__away_team").order_by("-pk")[:limit])
+                     "match__away_team").order_by("pk"))
     by_match = defaultdict(list)
     for link in candidates:
         by_match[link.match_id].append(link)
