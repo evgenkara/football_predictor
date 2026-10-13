@@ -146,7 +146,7 @@ def choose_due(provider, now=None):
     for native_id, verified in links:
         if int(native_id) <= 0:
             continue
-        for kind, capability, label, days in SPECS:
+        for priority, (kind, capability, label, days) in enumerate(SPECS):
             scope=f"bsd:aux:{kind}:{native_id}"
             latest = latest_by_scope.get(scope)
             if latest and latest > now - timedelta(days=days):
@@ -166,14 +166,14 @@ def choose_due(provider, now=None):
             candidates.append((
                 0 if verified else 1,
                 latest or now - timedelta(days=3650),
-                native_id,kind,capability,scope,path,params,
+                priority,native_id,kind,capability,scope,path,params,
             ))
     if not candidates:
         return None
-    item=min(candidates,key=lambda x:(x[0],x[1],x[2],x[3]))
+    item=min(candidates,key=lambda x:(x[0],x[1],x[2],x[3],x[4]))
     return {
-        "native_id":item[2],"kind":item[3],"capability":item[4],
-        "scope":item[5],"path":item[6],"params":item[7],
+        "native_id":item[3],"kind":item[4],"capability":item[5],
+        "scope":item[6],"path":item[7],"params":item[8],
     }
 
 
