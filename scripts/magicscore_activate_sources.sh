@@ -24,7 +24,13 @@ cd "$PROJECT"
 
 if [[ "$MODE" == --enable-free-odds ]]; then
     # Explicit opt-in in .env; no secret values printed to terminal.
-    if ! grep -Eq '^[[:space:]]*MAGICSCORE_FREE_ODDS_COLLECT_ENABLED[[:space:]]*=[[:space:]]*["\x27]?1["\x27]?[[:space:]]*$' .env; then
+    if ! "$PY" - <<'PY'
+from dotenv import dotenv_values
+raise SystemExit(0 if dotenv_values(".env").get(
+    "MAGICSCORE_FREE_ODDS_COLLECT_ENABLED"
+) == "1" else 1)
+PY
+    then
         echo "STOP: set MAGICSCORE_FREE_ODDS_COLLECT_ENABLED=1 in .env" >&2
         exit 1
     fi
