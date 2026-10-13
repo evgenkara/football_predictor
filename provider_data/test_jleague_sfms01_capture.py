@@ -1,5 +1,9 @@
 """Current J2/J3 official SFMS01->SFMS02 collection, zero real HTTP."""
 from io import StringIO
+import json
+import tempfile
+from datetime import datetime, timezone as py_timezone
+from pathlib import Path
 from unittest.mock import patch
 
 from django.core.management import call_command
@@ -11,7 +15,7 @@ from provider_data.management.commands.discover_jleague_official_urls import (
 from provider_data.management.commands.collect_jleague_sfms02_recent import (
     capture,
 )
-from provider_data.models import Provider, ProviderRawSnapshot
+from provider_data.models import Provider, ProviderRawSnapshot, ProviderFetchRun
 
 
 SFMS01 = """
@@ -93,6 +97,40 @@ class JLeagueSFMS01CaptureTests(TestCase):
             )
         http.assert_not_called()
         self.assertIn("HTTP=0", out.getvalue())
+
+    def test_hub_uses_discovered_official_sfms02_not_legacy_nextjs(self):
+        from provider_data.management.commands.sync_full_football_sources import _jleague
+        now = datetime(2026, 10, 13, 18, 0, tzinfo=py_timezone.utc)
+        provider = Provider.objects.create(
+            slug="jleague_official", name="JLeague", is_enabled=True,
+        )
+        ProviderFetchRun.objects.create(
+            provider=provider, capability="fixtures",
+            scope_key="jleague_discovery:sfms01:j2:2026:10",
+            started_at=now, request_count=1, status="success",
+        )
+        with tempfile.TemporaryDirectory() as root:
+            manifest = Path(root) / "jleague_official/manifests/j2-2026-discovery.jsonl"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({
+                "year": 2026, "month": 10, "league":"j2",
+                "match_card_id":"34217",
+                "external_match_id": "data:match_card:34217",
+                "match_url": "https://data.j-league.or.jp/SFMS02/?match_card_id=34217",
+            }) + "\n", encoding="utf-8")
+            with patch(
+                "provider_data.management.commands.sync_full_football_sources.raw_root",
+                return_value=Path(root),
+            ), patch(
+                "provider_data.management.commands.sync_full_football_sources._run_command",
+                return_value={"result":"executed","output":"RAW_SAVED"},
+            ) as invoked:
+                self.assertEqual(_jleague(now, apply=False), "MATCH_DETAIL_DUE")
+                result = _jleague(now, apply=True)
+        self.assertEqual(result["sfms02_card_id"], "34217")
+        self.assertEqual(result["identity"], "PENDING_SAFE_LINK")
+        self.assertEqual(invoked.call_args.args[0], "collect_jleague_sfms02_recent")
+        self.assertEqual(invoked.call_args.kwargs["card_id"], "34217")
 
     def test_no_guessing_or_unbounded_card_id(self):
         with self.assertRaises(Exception):
