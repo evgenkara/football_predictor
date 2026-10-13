@@ -20,6 +20,9 @@ from provider_data.management.commands.collect_soccer_odds_feeds import (
 from provider_data.management.commands.collect_propline_extended import (
     collect_cycle,
 )
+from provider_data.management.commands.verify_free_soccer_odds_identity import (
+    verify,
+)
 from provider_data.management.commands.materialize_free_soccer_odds import (
     run_once, market_quotes, verified_match,
 )
@@ -78,6 +81,7 @@ class NineSourceDeliveryTests(TestCase):
             is_verified=False,
             external_home_name=self.home.name,
             external_away_name=self.away.name,
+            evidence={"method":"exact_names_time_120s","auto_promoted":False},
         )
 
     def test_balanced_quotas_and_zero_network_preview(self):
@@ -94,6 +98,9 @@ class NineSourceDeliveryTests(TestCase):
 
     def test_verified_free_odds_to_shadow_with_complete_markets(self):
         self.link(self.propline)
+        self.link(self.odds)
+        confirmed=verify(apply=True)
+        self.assertEqual(confirmed["verified_links"],2)
         ProviderRawSnapshot.objects.create(
             provider=self.propline,capability="odds",semantic_status="success",
             fetched_at=self.now,payload=self.sample_odds(),
@@ -109,6 +116,17 @@ class NineSourceDeliveryTests(TestCase):
         ))
         replay=run_once(apply=True)
         self.assertEqual(replay.get("quotes_inserted",0),0)
+
+    def test_single_provider_never_auto_verifies_or_produces_odds(self):
+        self.link(self.propline)
+        self.assertEqual(verify(apply=True).get("verified_links", 0), 0)
+        ProviderRawSnapshot.objects.create(
+            provider=self.propline, capability="odds",
+            semantic_status="success", fetched_at=self.now,
+            payload=self.sample_odds(),
+        )
+        self.assertEqual(run_once(apply=True).get("quotes_inserted", 0), 0)
+        self.assertFalse(self.propline.match_links.get().is_verified)
 
     def test_wrong_identity_or_late_capture_never_generates_shadow(self):
         self.link(self.odds)
