@@ -299,6 +299,10 @@ class Command(BaseCommand):
             # Avoid duplicating production quota consumers.
             "api_football": "EXISTING_QUOTA_CONTROLLED_COLLECTOR",
             "bsd_football": "EXISTING_LIVE_AND_HISTORICAL_COLLECTORS",
+            "bsd_missing_profiles": (
+                _run_command("collect_bsd_auxiliary",apply=True)
+                if applying else "BSD_SQUADS_FORM_COACH_TRANSFERS_MISSING_FIRST_READY"
+            ),
             "beton_altenar": "EXISTING_TODAY_3_AND_TOMORROW_4_IMMUTABLE_TIMERS",
             "goal_api": _run_command("collect_source_raw_gaps", apply=applying)
                         if applying else "INCREMENTAL_COLLECTOR_READY",
