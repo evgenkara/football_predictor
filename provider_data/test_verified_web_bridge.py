@@ -214,3 +214,25 @@ class VerifiedRawWebBridgeTests(TestCase):
             provider=self.provider,entity_type="team",external_id="391",
             is_verified=True
         ).exists())
+
+    def test_eight_player_squad_uses_stored_independent_player_list(self):
+        self.save_squad_raw(self.players[:8])
+        from provider_data.management.commands.collect_bsd_auxiliary import choose_due
+        task=choose_due(self.provider,self.now)
+        self.assertEqual(task["kind"],"players")
+        self.assertEqual(task["path"],"/players/")
+        self.assertEqual(task["params"]["team_id"],391)
+        ProviderRawSnapshot.objects.create(
+            provider=self.provider,capability="player_identity",
+            semantic_status="success",
+            collector_version="bsd_auxiliary_roster_form_v1",
+            request_key="bsd:aux:players:391",external_team_id="391",
+            endpoint="/players/",fetched_at=self.now+timedelta(seconds=1),
+            payload={"count":20,"results":self.players},
+        )
+        result=project_saved_rosters(apply=True)
+        self.assertEqual(result["saved"],1)
+        self.assertEqual(result["players"],20)
+        self.assertEqual(result["http"],0)
+        self.home.refresh_from_db()
+        self.assertEqual(len(_build_team_squad(self.home,None)),20)
