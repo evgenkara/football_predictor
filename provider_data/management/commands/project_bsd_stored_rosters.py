@@ -16,6 +16,7 @@ from provider_data.models import ProviderRawSnapshot
 from provider_data.management.commands.collect_bsd_auxiliary import (
     _verified_team, squad_from_response,
 )
+from provider_data.services.bsd_team_identity_bridge import recover_saved_squad_identities
 
 VERSION = "bsd_roster_product_bridge_v1"
 
@@ -29,6 +30,9 @@ def project_saved_rosters(*, apply=False, limit=100):
         request_key__startswith="bsd:aux:squad:",
     ).select_related("provider").order_by("-fetched_at", "-pk")[:limit])
     summary = Counter()
+    identity = recover_saved_squad_identities(apply=apply,max_snapshots=limit)
+    for key, value in identity.items():
+        summary["identity." + key] = value
     for snapshot in qs:
         native_id = str(snapshot.external_team_id or "")
         canonical_id = _verified_team(snapshot.provider, native_id) if native_id else None
