@@ -187,11 +187,48 @@ def _normalized(*, apply):
         "project_promiedos_match_statistics", apply=True)
     results["multisource"] = _run_command(
         "project_verified_multisource_details", apply=True)
+    results["beton_altenar"] = _run_command(
+        "normalize_beton_altenar_history", apply=True, limit=2)
     return results
+
+
+def _beton_health(now):
+    """BETON immutable RAW lives in files, not ProviderRawSnapshot."""
+    from datetime import datetime, timedelta
+    history = Path(settings.BASE_DIR) / "cache/beton_altenar/history"
+    normalized = Path(settings.BASE_DIR) / "cache/beton_altenar/normalized"
+    recent = 0
+    last = None
+    total = 0
+    for path in history.rglob("*.meta.json") if history.exists() else ():
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            stamp = datetime.fromisoformat(str(payload["captured_at"]))
+            if stamp.tzinfo is None:
+                continue
+        except (OSError, TypeError, ValueError, KeyError):
+            continue
+        total += 1
+        if stamp <= now and stamp >= now - timedelta(hours=24):
+            recent += 1
+        if last is None or stamp > last:
+            last = stamp
+    done = sum(1 for _ in normalized.glob("*.jsonl")) if normalized.exists() else 0
+    return {
+        "enabled": bool(total),
+        "storage": "immutable_beton_file_snapshots",
+        "total": total,
+        "last_24h": recent,
+        "last_raw": last.isoformat() if last else None,
+        "normalized_snapshots": done,
+        "native_fields": "all_events_markets_odds_competitors_categories_champs",
+    }
 
 
 def _snapshot_health(slug, now):
     """Use the correct persisted store for each source, not assumed RAW names."""
+    if slug == "beton_altenar":
+        return _beton_health(now)
     if slug == "api_football":
         # API-Football's established production capture is RawMatchData,
         # independent of the provider_data append-only observation registry.
@@ -230,6 +267,7 @@ class Command(BaseCommand):
             # Avoid duplicating production quota consumers.
             "api_football": "EXISTING_QUOTA_CONTROLLED_COLLECTOR",
             "bsd_football": "EXISTING_LIVE_AND_HISTORICAL_COLLECTORS",
+            "beton_altenar": "EXISTING_TODAY_3_AND_TOMORROW_4_IMMUTABLE_TIMERS",
             "goal_api": _run_command("collect_source_raw_gaps", apply=applying)
                         if applying else "INCREMENTAL_COLLECTOR_READY",
             "promiedos": ("CONSENT_GATE_ON" if
@@ -244,11 +282,17 @@ class Command(BaseCommand):
         }
         if opts["normalize"]:
             results["normalizers"] = _normalized(apply=applying)
+        elif applying:
+            # Existing snapshot timers collect BETON, this call only reads RAW.
+            results["beton_normalized"] = _run_command(
+                "normalize_beton_altenar_history", apply=True, limit=2
+            )
         for slug, result in results.items():
             self.stdout.write(f"FULL SOURCE: {slug} {result}")
         if applying:
             for slug in (
-                "api_football", "bsd_football", "goal_api", "promiedos",
+                "api_football", "bsd_football", "beton_altenar",
+                "goal_api", "promiedos",
                 "jleague_official", "pfl_official", "the_odds_api", "propline",
             ):
                 self.stdout.write(
