@@ -124,7 +124,10 @@ def _jleague(now, *, apply):
             if row.get("year") != year or row.get("month") != month:
                 continue
             url = row.get("match_url") or ""
-            if (not url.startswith("https://www.jleague.jp/")
+            if (not (
+                    url.startswith("https://www.jleague.jp/")
+                    or url.startswith("https://data.j-league.or.jp/SFMS02/")
+                )
                     or url in known
                     or row.get("external_match_id") in known_ids
                     or not row.get("external_match_id")):
