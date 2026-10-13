@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import Counter
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from football.models import Team
@@ -27,7 +28,9 @@ def project_saved_rosters(*, apply=False, limit=100):
     qs = (ProviderRawSnapshot.objects.filter(
         provider__slug="bsd_football", semantic_status="success",
         collector_version="bsd_auxiliary_roster_form_v1",
-        request_key__startswith="bsd:aux:squad:",
+    ).filter(
+        Q(request_key__startswith="bsd:aux:squad:") |
+        Q(request_key__startswith="bsd:aux:players:")
     ).select_related("provider").order_by("-fetched_at", "-pk")[:limit])
     summary = Counter()
     identity = recover_saved_squad_identities(apply=apply,max_snapshots=limit)
