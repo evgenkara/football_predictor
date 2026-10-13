@@ -198,6 +198,14 @@ def run_once(*,apply=False,limit=30,now=None):
                 row,match=match,provider=snap.provider.slug,
                 captured_at=snap.fetched_at,snapshot_id=snap.pk,
             ))
+        # One source snapshot may contain repeated book/market blocks.
+        # Keep first complete definition and never create duplicate DB keys.
+        unique={}
+        for quote in raw_quotes:
+            k=(quote.match_id,quote.bookmaker,quote.period,
+               quote.market_family,str(quote.line),quote.selection)
+            unique.setdefault(k,quote)
+        raw_quotes=list(unique.values())
         counts["snapshots"]+=1
         counts["quotes_ready"]+=len(raw_quotes)
         if not apply:
