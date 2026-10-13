@@ -107,8 +107,8 @@ class NineSourceDeliveryTests(TestCase):
         self.assertTrue(all(
             r.source_provenance["model_eligible"] is False for r in q
         ))
-        self.assertEqual(run_once(apply=True)["quotes_inserted"] if
-                         "quotes_inserted" in run_once(apply=False) else 0,0)
+        replay=run_once(apply=True)
+        self.assertEqual(replay.get("quotes_inserted",0),0)
 
     def test_wrong_identity_or_late_capture_never_generates_shadow(self):
         self.link(self.odds)
