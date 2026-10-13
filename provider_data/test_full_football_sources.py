@@ -179,6 +179,7 @@ class SoccerOddsRawTests(TestCase):
                 odds.assert_not_called()
                 report = out.getvalue()
                 for name in ("api_football", "bsd_football",
-                             "goal_api", "promiedos", "jleague_official",
-                             "pfl_official", "the_odds_api", "propline"):
+                             "beton_altenar", "goal_api", "promiedos",
+                             "jleague_official", "pfl_official",
+                             "the_odds_api", "propline"):
                     self.assertIn("FULL SOURCE: " + name, report)
