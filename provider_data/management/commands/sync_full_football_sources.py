@@ -315,6 +315,9 @@ class Command(BaseCommand):
                                         apply=applying, source="the_odds_api"),
             "propline": _run_command("collect_soccer_odds_feeds",
                                     apply=applying, source="propline"),
+            "propline_extended": _run_command(
+                "collect_propline_extended", apply=applying,
+            ),
         }
         # Convert already retained BSD native squad RAW to verified canonical
         # Team Center rosters without any additional provider requests.
@@ -324,10 +327,11 @@ class Command(BaseCommand):
         if opts["normalize"]:
             results["normalizers"] = _normalized(apply=applying)
         elif applying:
-            # Existing snapshot timers collect BETON, this call only reads RAW.
-            results["beton_normalized"] = _run_command(
-                "normalize_beton_altenar_history", apply=True, limit=2
-            )
+            # Previously this path normalized only BETON. Connect existing
+            # verified BSD/GOAL/J.League/Promiedos RAW on every regular tick,
+            # no extra provider HTTP. The separate GOAL normalizer remains
+            # idempotent, so production's current timer need not change.
+            results["normalizers"] = _normalized(apply=True)
         for slug, result in results.items():
             self.stdout.write(f"FULL SOURCE: {slug} {result}")
         if applying:
