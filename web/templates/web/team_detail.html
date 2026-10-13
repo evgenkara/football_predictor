@@ -117,6 +117,34 @@
                 {% translate "Последние матчи" %}
             </div>
 
+            {% if team_form.overall.played %}
+            <section class="team-form-summary" aria-label="{% translate 'Форма команды' %}">
+                <h3>{% translate "Форма за последние 12 месяцев" %}</h3>
+                <div class="team-form-stats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:1rem 0">
+                    <div><strong>{% translate "Все матчи" %}</strong><p>{{ team_form.overall.played }} · {{ team_form.overall.wins }}В {{ team_form.overall.draws }}Н {{ team_form.overall.losses }}П</p></div>
+                    <div><strong>{% translate "Дома" %}</strong><p>{{ team_form.home.played }} · {{ team_form.home.wins }}В {{ team_form.home.draws }}Н {{ team_form.home.losses }}П</p></div>
+                    <div><strong>{% translate "В гостях" %}</strong><p>{{ team_form.away.played }} · {{ team_form.away.wins }}В {{ team_form.away.draws }}Н {{ team_form.away.losses }}П</p></div>
+                </div>
+                {% if team_form.months %}
+                <details><summary>{% translate "По месяцам: дома и в гостях" %}</summary>
+                    <div style="overflow-x:auto">
+                    <table style="width:100%;text-align:left;border-spacing:0 .5rem">
+                        <thead><tr><th>{% translate "Месяц" %}</th><th>{% translate "Всего" %}</th><th>{% translate "Дома" %}</th><th>{% translate "Гости" %}</th></tr></thead>
+                        <tbody>
+                        {% for item in team_form.months %}
+                        <tr><td>{{ item.month }}</td>
+                            <td>{{ item.all.wins }}В / {{ item.all.draws }}Н / {{ item.all.losses }}П</td>
+                            <td>{{ item.home.wins }}В / {{ item.home.draws }}Н / {{ item.home.losses }}П</td>
+                            <td>{{ item.away.wins }}В / {{ item.away.draws }}Н / {{ item.away.losses }}П</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table></div>
+                </details>
+                {% endif %}
+            </section>
+            {% endif %}
+
             <div class="team-match-list">
 
                                 {% for row in recent_matches %}
