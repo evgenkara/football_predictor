@@ -401,14 +401,15 @@
             </div>
 
             {% if squad_available %}
-                <div class="team-squad-note">{% translate "Игроки из последних доступных заявок и протоколов матчей. Состав обновляется по мере публикации данных источником." %}</div>
+                <div class="team-squad-note">{% if squad_is_registered %}{% translate "Актуальный состав клуба из независимого проверенного источника BSD. Статусы доступности могут изменяться." %}{% else %}{% translate "Игроки из последних доступных заявок и протоколов матчей. Полный зарегистрированный состав пока не получен." %}{% endif %}</div>
                 <div class="team-squad-grid">
                     {% for player in squad %}
                         <article class="team-squad-player">
                             <span class="team-squad-photo">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden>{{ player.name|slice:":1" }}</i>{% else %}<i>{{ player.name|slice:":1" }}</i>{% endif %}</span>
                             <span class="team-squad-number">{{ player.number|default_if_none:"—" }}</span>
                             <strong>{{ player.name }}</strong>
-                            <small>{{ player.position|default:"—" }}</small>
+                            <small>{{ player.position|default:"—" }}{% if player.age %} · {{ player.age }}{% endif %}</small>
+                            {% if player.availability == "injured" %}<em>{% translate "Травма" %}{% if player.injury_type %}: {{ player.injury_type }}{% endif %}</em>{% elif player.availability == "suspended" %}<em>{% translate "Дисквалификация" %}</em>{% elif player.availability == "doubtful" %}<em>{% translate "Под вопросом" %}</em>{% endif %}
                             {% if player.last_role %}<em>{% if player.last_role == "starter" %}{% translate "Последний матч: старт" %}{% else %}{% translate "Последний матч: запас" %}{% endif %}</em>{% endif %}
                         </article>
                     {% endfor %}
