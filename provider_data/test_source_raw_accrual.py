@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from football.models import Match, Season, Team, Tournament
 from provider_data.management.commands.collect_source_raw_gaps import (
-    GOAL_TYPES, goal_can_poll, goal_candidate,
+    GOAL_TYPES, goal_can_poll, goal_candidate, goal_inventory_candidate,
 )
 from provider_data.models import (
     Provider, ProviderFetchRun, ProviderMatchLink, ProviderRawSnapshot,
@@ -39,6 +39,80 @@ class SourceRawAccrualTests(TestCase):
             source_kickoff=self.match.start_timestamp,
             is_safe=True, is_verified=False,
         )
+
+    def _page(self, day, offset, has_more, *, fetched_at=None):
+        return ProviderRawSnapshot.objects.create(
+            provider=self.goal, endpoint=f"/fixtures/date/{day}",
+            request_key=f"date:{day}:offset:{offset}",
+            request_params={"limit": 100, "offset": offset},
+            capability="fixtures", semantic_status="success",
+            fetched_at=fetched_at or self.now,
+            payload={"pagination": {"hasMore": has_more},
+                     "data": [{"id": 1, "all_other_keys": {"raw": "retained"}}]},
+        )
+
+    def test_goal_inventory_starts_today_when_no_details_available(self):
+        self.link.is_safe = False
+        self.link.save(update_fields=["is_safe"])
+        self.assertEqual(
+            goal_inventory_candidate(self.goal, self.now),
+            (self.now.date().isoformat(), 0),
+        )
+
+    def test_goal_inventory_pages_once_and_then_rotates_dates(self):
+        today = self.now.date().isoformat()
+        tomorrow = (self.now + timedelta(days=1)).date().isoformat()
+        yesterday = (self.now - timedelta(days=1)).date().isoformat()
+        self._page(today, 0, True)
+        self.assertEqual(goal_inventory_candidate(self.goal, self.now),
+                         (today, 100))
+        self._page(today, 100, False)
+        self.assertEqual(goal_inventory_candidate(self.goal, self.now),
+                         (tomorrow, 0))
+        self._page(tomorrow, 0, False)
+        self.assertEqual(goal_inventory_candidate(self.goal, self.now),
+                         (yesterday, 0))
+        self._page(yesterday, 0, False)
+        self.assertIsNone(goal_inventory_candidate(self.goal, self.now))
+        self.assertEqual(
+            goal_inventory_candidate(self.goal, self.now + timedelta(hours=7)),
+            ((self.now + timedelta(hours=7)).date().isoformat(), 0),
+        )
+
+    def test_source_raw_can_collect_inventory_with_no_safe_detail(self):
+        self.link.is_safe = False
+        self.link.save(update_fields=["is_safe"])
+        with patch(
+            "provider_data.management.commands.collect_source_raw_gaps.call_command"
+        ) as command:
+            stream = StringIO()
+            call_command("collect_source_raw_gaps", apply=True, stdout=stream)
+        command.assert_called_once()
+        name, = command.call_args.args
+        self.assertEqual(name, "collect_goal_api")
+        self.assertEqual(command.call_args.kwargs["max_pages"], 1)
+        self.assertEqual(command.call_args.kwargs["start_offset"], 0)
+        self.assertIn("goal_inventory_collector_executed", stream.getvalue())
+
+    def test_goal_inventory_global_quota_includes_fixture_pages(self):
+        ProviderFetchRun.objects.create(
+            provider=self.goal, capability="fixtures",
+            scope_key="date:2026-10-13",
+            request_count=24, started_at=self.now,
+        )
+        self.assertEqual(goal_can_poll(self.goal, self.now),
+                         (False, "accrual_cap"))
+
+    def test_goal_legacy_cli_keeps_zero_offset_default(self):
+        from provider_data.management.commands.collect_goal_api import Command
+        parser = Command().create_parser("manage.py", "collect_goal_api")
+        opt = parser.parse_args(["--date", "2026-10-13", "--max-pages", "1"])
+        self.assertEqual(opt.start_offset, 0)
+        advanced = parser.parse_args([
+            "--date", "2026-10-13", "--max-pages", "1",
+            "--start-offset", "100",
+        ])
+        self.assertEqual(advanced.start_offset, 100)
 
     def test_missing_first_goal_steps_through_all_five_raw_endpoints(self):
         for i, kind in enumerate(GOAL_TYPES):
