@@ -34,7 +34,7 @@ def verified_match(provider_id, row):
     if not eid or len(eid)>128:
         return None
     links=list(ProviderMatchLink.objects.filter(
-        provider_id=provider_id,external_match_id=eid,is_safe=True
+        provider_id=provider_id,external_match_id=eid,is_safe=True,is_verified=True
     ).select_related("match__home_team","match__away_team")[:2])
     if len(links)!=1:
         return None
@@ -152,7 +152,7 @@ def market_quotes(row, *, match, provider, captured_at, snapshot_id):
                     source_snapshot_key=f"{provider}:{snapshot_id}",
                     source_event_id=str(row["id"]),
                     source_provenance={
-                        "verified_identity":"exact_names_oriented_unique_120s",
+                        "verified_identity":"two_independent_providers_exact_120s",
                         "model_eligible":False,
                         "product_eligible":False,
                         "prematch":True,
