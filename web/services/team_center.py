@@ -126,7 +126,48 @@ def _provider_team_row(rows, team, external_id):
     return None
 
 
+def _bsd_registered_squad(team):
+    """Show only a verified and recent current squad; old XI is fallback."""
+    from datetime import datetime, timedelta
+    data=(team.raw_data or {}).get("bsd_current_squad") or {}
+    if not isinstance(data,dict) or not data.get("identity_verified"):
+        return []
+    try:
+        fetched=datetime.fromisoformat(data["captured_at"])
+    except (ValueError,TypeError,KeyError):
+        return []
+    if fetched.tzinfo is None or fetched < timezone.now()-timedelta(days=12):
+        return []
+    rows=data.get("players")
+    if not isinstance(rows,list):
+        return []
+    seen=set()
+    result=[]
+    for item in rows:
+        if not isinstance(item,dict):
+            continue
+        name=str(item.get("name") or "").strip()
+        rid=item.get("id")
+        if not name or not rid or str(rid) in seen:
+            continue
+        seen.add(str(rid))
+        result.append({
+            "id":rid,"name":name,
+            "number":item.get("number"),
+            "position":item.get("position") or "",
+            "photo":None,  # BSD photos require independent image entitlement.
+            "age":item.get("age"),
+            "starts":0,"substitute_appearances":0,"last_role":"",
+            "availability":item.get("availability") or "",
+            "injury_type":item.get("injury_type") or "",
+        })
+    return result if len(result)>=11 else []
+
+
 def _build_team_squad(team, reference_match):
+    bsd_squad=_bsd_registered_squad(team)
+    if bsd_squad:
+        return bsd_squad
     if reference_match is None:
         return []
 
@@ -452,4 +493,5 @@ def build_team_center(team):
         ],
         "squad": squad,
         "squad_available": bool(squad),
+        "squad_is_registered": bool(_bsd_registered_squad(team)),
     }
