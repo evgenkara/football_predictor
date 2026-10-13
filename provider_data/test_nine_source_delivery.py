@@ -66,6 +66,10 @@ class NineSourceDeliveryTests(TestCase):
                         {"name":"Over","price":1.91,"point":2.5},
                         {"name":"Under","price":1.93,"point":2.5},
                     ]},
+                    {"key":"both_teams_to_score","outcomes":[
+                        {"name":"Yes","price":1.82},
+                        {"name":"No","price":2.02},
+                    ]},
                     {"key":"totals","team":self.home.name,"outcomes":[
                         {"name":"Over","price":1.5,"point":1.5},
                         {"name":"Under","price":2.5,"point":1.5},
@@ -108,9 +112,9 @@ class NineSourceDeliveryTests(TestCase):
         )
         out=run_once(apply=True)
         self.assertEqual(out["http"],0)
-        self.assertEqual(out["quotes_inserted"],5)
+        self.assertEqual(out["quotes_inserted"],7)
         q=CanonicalOddsQuote.objects.filter(provider="propline")
-        self.assertEqual(q.count(),5)
+        self.assertEqual(q.count(),7)
         self.assertTrue(all(
             r.source_provenance["model_eligible"] is False for r in q
         ))
@@ -139,7 +143,7 @@ class NineSourceDeliveryTests(TestCase):
             captured_at=self.now,snapshot_id=100
         ))
         # The materializer validates identity first; the parser alone is pure.
-        self.assertEqual(len(all_quotes),5)
+        self.assertEqual(len(all_quotes),7)
         ProviderRawSnapshot.objects.create(
             provider=self.odds,capability="odds",semantic_status="success",
             fetched_at=self.match.start_timestamp+timedelta(minutes=2),
