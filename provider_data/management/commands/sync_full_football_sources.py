@@ -1,0 +1,214 @@
+"""Unified, failure-isolated provider collection and normalization driver.
+
+One existing systemd timer is reused; production API-Football and BSD retain
+their own quotas/timers. This runner never bypasses permission/admission flags.
+All provider HTTP uses existing source-specific collectors, except verified
+The Odds API/PropLine native RAW-only odds collectors.
+
+Per-provider status is explicit: collected, due, existing_timer, blocked or
+not_configured. A clean systemd exit is NOT a claim of full provider coverage.
+"""
+from __future__ import annotations
+
+import io
+import json
+import os
+from datetime import timedelta
+from pathlib import Path
+from collections import Counter
+
+from django.conf import settings
+from django.core.management import call_command
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+
+from provider_data.models import Provider, ProviderFetchRun, ProviderRawSnapshot
+from provider_data.raw_storage import raw_root
+
+MAX_SOURCE_JOURNAL = 200
+
+
+def _provider(slug):
+    return Provider.objects.filter(slug=slug).first()
+
+
+def _run_command(name, **kwargs):
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        call_command(name, stdout=out, stderr=err, **kwargs)
+        return {"result": "executed", "output": out.getvalue()[-MAX_SOURCE_JOURNAL:]}
+    except Exception as exc:
+        # No credentials or raw body ever printed; exception messages from
+        # external collectors are cropped and deliberately not persisted.
+        return {"result": "failed", "type": type(exc).__name__}
+
+
+def _recent_run(provider, scope, now, hours):
+    return ProviderFetchRun.objects.filter(
+        provider=provider, scope_key=scope,
+        started_at__gte=now-timedelta(hours=hours)
+    ).exists()
+
+
+def _pfl(now, *, apply):
+    """Official PFL board: 6 responses in one bounded transaction, daily."""
+    p = _provider("pfl_official")
+    if not p:
+        return "UNREGISTERED"
+    # Existing PFL collector explicitly requires staging/disabled mode:
+    # its successful writes cannot mutate product canonical fixtures.
+    if p.is_enabled:
+        return "COLLECTOR_ADMISSION_MISMATCH"
+    if _recent_run(p, "pfl_official:fixtures", now, 18):
+        return "COOLDOWN"
+    if not apply:
+        return "DUE_6_ENDPOINTS"
+    return _run_command("collect_pfl_official", apply=True, sleep=0.7)
+
+
+def _jleague(now, *, apply):
+    """J2/J3 current-month discovery followed by one match page per cycle."""
+    p = _provider("jleague_official")
+    if p is None or not p.is_enabled:
+        return "PROVIDER_DISABLED"
+    if os.getenv("MAGICSCORE_JLEAGUE_CAPTURE_ENABLED") != "1":
+        return "PERMISSION_DISABLED"
+    # Preserve legacy p0-forensic cap by using <=1 detail per cycle.
+    year, month = now.year, now.month
+    for league in ("j2", "j3"):
+        scope = f"jleague_discovery:{league}:{year}:{month}"
+        manifest = raw_root() / "jleague_official" / "manifests" / f"{league}-{year}-discovery.jsonl"
+        if not _recent_run(p, scope, now, 48):
+            if not apply:
+                return "DISCOVERY_DUE"
+            run = ProviderFetchRun.objects.create(
+                provider=p, capability="fixtures", scope_key=scope,
+                scope={"year": year, "month": month, "league": league},
+                request_count=1, status="running",
+            )
+            result = _run_command("discover_jleague_official_urls",
+                                  league=league, year=year, month=month,
+                                  max_months=1, sleep=0)
+            run.status = ("success" if result["result"] == "executed" else "failed")
+            run.finished_at = timezone.now()
+            run.error_count = int(run.status == "failed")
+            run.success_count = int(run.status == "success")
+            run.save(update_fields=["status","finished_at","error_count","success_count"])
+            return {"discovery": league, **result}
+        if not manifest.exists():
+            continue
+        known = set(ProviderRawSnapshot.objects.filter(
+            provider=p, endpoint__contains=f"/{league}/{year}/"
+        ).values_list("endpoint", flat=True))
+        count = ProviderFetchRun.objects.filter(
+            provider=p,
+            scope_key__startswith=f"jleague_detail:{year}:{month}",
+            started_at__gte=now-timedelta(hours=24),
+        ).count()
+        if count >= 4:
+            return "DAILY_DETAIL_CAP"
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if row.get("year") != year or row.get("month") != month:
+                continue
+            url = row.get("match_url") or ""
+            if (not url.startswith("https://www.jleague.jp/")
+                    or url in known or not row.get("external_match_id")):
+                continue
+            eid = str(row["external_match_id"])
+            attempt = f"jleague_detail:{year}:{month}:{eid}"
+            if _recent_run(p, attempt, now, 48):
+                continue
+            if not apply:
+                return "MATCH_DETAIL_DUE"
+            run = ProviderFetchRun.objects.create(
+                provider=p, capability="fixtures", scope_key=attempt,
+                scope={"league":league, "year":year, "month":month},
+                request_count=1, status="running",
+            )
+            res = _run_command("collect_jleague_official_match", url=url, timeout=18)
+            run.status = "success" if res["result"] == "executed" else "failed"
+            run.finished_at = timezone.now()
+            run.success_count = int(run.status=="success")
+            run.error_count = int(run.status=="failed")
+            run.save(update_fields=["status","finished_at","success_count","error_count"])
+            return {"match_detail":eid, **res}
+    return "NO_NEW_MATCH_PAGES"
+
+
+def _normalized(*, apply):
+    if not apply:
+        return "PREVIEW_ONLY"
+    results = {}
+    # Existing normalizers and projections, no new provider HTTP.
+    results["bsd"] = _run_command(
+        "normalize_bsd_football_details", apply=True, limit=40,
+        recent_hours=48)
+    results["goal_jleague"] = _run_command(
+        "normalize_stored_provider_details", apply=True,
+        limit=40, no_project=True)
+    results["promiedos"] = _run_command(
+        "project_promiedos_match_statistics", apply=True)
+    results["multisource"] = _run_command(
+        "project_verified_multisource_details", apply=True)
+    return results
+
+
+def _snapshot_health(slug, now):
+    """Material fact of RAW accrual, not guessed from collector success."""
+    p = _provider(slug)
+    if p is None:
+        return {"enabled": False, "total": 0, "last_raw": None, "last_24h": 0}
+    qs = ProviderRawSnapshot.objects.filter(provider=p)
+    latest = qs.order_by("-fetched_at").values_list("fetched_at", flat=True).first()
+    return {
+        "enabled": bool(p.is_enabled),
+        "last_24h": qs.filter(fetched_at__gte=now-timedelta(hours=24)).count(),
+        "last_raw": latest.isoformat() if latest else None,
+    }
+
+
+class Command(BaseCommand):
+    help = "One quota-safe full-source cycle, with measurable RAW provenance."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--apply", action="store_true")
+        parser.add_argument("--normalize", action="store_true")
+
+    def handle(self, *args, **opts):
+        now = timezone.now()
+        applying = bool(opts["apply"])
+        results = {
+            # Avoid duplicating production quota consumers.
+            "api_football": "EXISTING_QUOTA_CONTROLLED_COLLECTOR",
+            "bsd_football": "EXISTING_LIVE_AND_HISTORICAL_COLLECTORS",
+            "goal_api": _run_command("collect_source_raw_gaps", apply=applying)
+                        if applying else "INCREMENTAL_COLLECTOR_READY",
+            "promiedos": ("CONSENT_GATE_ON" if
+                           os.getenv("MAGICSCORE_PROMIEDOS_LIVE_ENABLED")=="1"
+                           else "CONSENT_GATE_OFF"),
+            "pfl_official": _pfl(now, apply=applying),
+            "jleague_official": _jleague(now, apply=applying),
+            "the_odds_api": _run_command("collect_soccer_odds_feeds",
+                                        apply=applying, source="the_odds_api"),
+            "propline": _run_command("collect_soccer_odds_feeds",
+                                    apply=applying, source="propline"),
+        }
+        if opts["normalize"]:
+            results["normalizers"] = _normalized(apply=applying)
+        for slug, result in results.items():
+            self.stdout.write(f"FULL SOURCE: {slug} {result}")
+        if applying:
+            for slug in (
+                "api_football", "bsd_football", "goal_api", "promiedos",
+                "jleague_official", "pfl_official", "the_odds_api", "propline",
+            ):
+                self.stdout.write(
+                    "SOURCE RAW HEALTH: %s %s" % (
+                        slug, _snapshot_health(slug, timezone.now()))
+                )
