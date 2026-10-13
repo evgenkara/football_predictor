@@ -48,8 +48,8 @@ SETTINGS = {
         "key_env": "MAGICSCORE_PROPLINE_API_KEY",
         "enabled_env": "MAGICSCORE_PROPLINE_ENABLED",
         "url": "https://api.prop-line.com/v1/sports/{sport}/odds",
-        "limit": 48, "window_hours": 24,
-        "min_spacing_minutes": 30,  # <=48 calls/day with the existing half-hour timer
+        "limit": 900, "window_hours": 24,
+        "min_spacing_minutes": 25,  # provider-wide 900/day; shared with extended collector
         "remaining_header": "x-daily-remaining",
         "params": {"markets": "h2h,totals"},
         "cost_ceiling": 1,
@@ -102,7 +102,18 @@ def select_plan(slug, now=None):
         )
         total = runs.aggregate(n=Sum("request_count"))["n"] or 0
         # worst-case free-plan credits; no reliance on ambiguous header resets
-        if (total + 1) * config["cost_ceiling"] > config["limit"]:
+        if slug == "the_odds_api":
+            # Two markets x one EU region: charge conservatively by credits.
+            # Provider-wide ledger also includes every other consumers' calls.
+            spent = 0
+            for count, metadata in runs.values_list("request_count","metadata"):
+                meta = metadata if isinstance(metadata,dict) else {}
+                observed = meta.get("credits_charged")
+                spent += (observed if type(observed) is int and 0 <= observed <= 10
+                          else count * config["cost_ceiling"])
+            if spent + config["cost_ceiling"] > config["limit"]:
+                return "LOCAL_QUOTA_CAP", None
+        elif total + 1 > config["limit"]:
             return "LOCAL_QUOTA_CAP", None
         remaining = _last_remaining(p, config["remaining_header"],
                                     hours=config["window_hours"])
@@ -253,7 +264,9 @@ def store_provider_reply(slug, sport, data, status_code, headers, now=None):
             request_count=1, success_count=int(status_code == 200),
             error_count=int(status_code != 200),
             metadata={"quota_header": config["remaining_header"],
-                      "remaining": remaining, "http_status": status_code},
+                      "remaining": remaining, "http_status": status_code,
+                      "credits_charged": (_safe_int(safe.get("x-requests-last"))
+                       if slug == "the_odds_api" else 1)},
         )
         snapshot = ProviderRawSnapshot.objects.create(
             provider=provider, fetch_run=run,
