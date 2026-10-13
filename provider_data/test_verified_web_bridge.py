@@ -69,12 +69,7 @@ class VerifiedRawWebBridgeTests(TestCase):
 
     def test_confirmed_squad_reaches_optional_v5_product_section(self):
         self.save_squad_raw(self.players)
-        with patch("provider_data.management.commands.project_bsd_stored_rosters._verified_team",
-                   wraps=__import__(
-                       "provider_data.management.commands.collect_bsd_auxiliary",
-                       fromlist=["_verified_team"]
-                   )._verified_team):
-            projected=project_saved_rosters(apply=True)
+        projected=project_saved_rosters(apply=True)
         self.assertEqual(projected["http"],0)
         self.assertEqual(projected["saved"],1)
         self.assertEqual(projected["players"],20)
