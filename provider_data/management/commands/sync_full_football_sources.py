@@ -160,7 +160,19 @@ def _normalized(*, apply):
 
 
 def _snapshot_health(slug, now):
-    """Material fact of RAW accrual, not guessed from collector success."""
+    """Use the correct persisted store for each source, not assumed RAW names."""
+    if slug == "api_football":
+        # API-Football's established production capture is RawMatchData,
+        # independent of the provider_data append-only observation registry.
+        from football.models import RawMatchData
+        qs = RawMatchData.objects.filter(provider="api_football")
+        latest = qs.order_by("-fetched_at").values_list("fetched_at",flat=True).first()
+        return {
+            "enabled": True,
+            "last_24h": qs.filter(fetched_at__gte=now-timedelta(hours=24)).count(),
+            "last_raw": latest.isoformat() if latest else None,
+            "storage": "football.RawMatchData",
+        }
     p = _provider(slug)
     if p is None:
         return {"enabled": False, "total": 0, "last_raw": None, "last_24h": 0}
