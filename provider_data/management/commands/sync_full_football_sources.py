@@ -316,6 +316,11 @@ class Command(BaseCommand):
             "propline": _run_command("collect_soccer_odds_feeds",
                                     apply=applying, source="propline"),
         }
+        # Convert already retained BSD native squad RAW to verified canonical
+        # Team Center rosters without any additional provider requests.
+        results["bsd_roster_product"] = _run_command(
+            "project_bsd_stored_rosters", apply=applying, limit=100,
+        )
         if opts["normalize"]:
             results["normalizers"] = _normalized(apply=applying)
         elif applying:
