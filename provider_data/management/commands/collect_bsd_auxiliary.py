@@ -133,15 +133,22 @@ def choose_due(provider, now=None):
     ).order_by("-is_verified","last_seen_at","pk").values_list(
         "external_id","is_verified"
     )[:400]
+    # One bounded ledger query rather than 4 SQL reads per known BSD team.
+    latest_by_scope = {}
+    recent_runs = ProviderFetchRun.objects.filter(
+        provider=provider,scope_key__startswith="bsd:aux:"
+    ).order_by("-started_at","-pk").values_list(
+        "scope_key","started_at"
+    )[:15000]
+    for key, started in recent_runs.iterator(chunk_size=500):
+        latest_by_scope.setdefault(key, started)
     candidates = []
     for native_id, verified in links:
         if int(native_id) <= 0:
             continue
         for kind, capability, label, days in SPECS:
             scope=f"bsd:aux:{kind}:{native_id}"
-            latest = ProviderFetchRun.objects.filter(
-                provider=provider,scope_key=scope,
-            ).order_by("-started_at").values_list("started_at",flat=True).first()
+            latest = latest_by_scope.get(scope)
             if latest and latest > now - timedelta(days=days):
                 continue
             if kind == "squad":
@@ -182,8 +189,10 @@ def run_once(*,apply=False):
     lock_path=Path(settings.BASE_DIR)/"logs/magicscore_bsd_enrichment_safe.lock"
     lock_path.parent.mkdir(parents=True,exist_ok=True)
     with lock_path.open("a") as lock:
-        if not fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB) is None:
-            pass
+        try:
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            return {"status":"BSD_SHARED_LOCK_BUSY","http":0}
         # Lock is held through transport+storage; other BSD collectors using
         # this same file cannot accidentally spend the reserved allowance.
         state=_quota_state(p,timezone.now())
@@ -215,17 +224,18 @@ def run_once(*,apply=False):
             payload={}
             raw=b"{}"
             error_type="response_too_large"
-        semantic=("success" if status==200 and payload else
+        semantic=("error" if error_type == "response_too_large" else
+                  "success" if status==200 and payload else
                   "empty" if status==200 else
                   "forbidden" if status in (401,403) else
                   "rate_limited" if status==429 else "error")
         count = len(_rows(payload)) if due["kind"] in ("squad","transfers") else int(bool(payload))
         with transaction.atomic():
-            run.status="success" if status==200 else "failed"
+            run.status="success" if semantic in ("success","empty") else "failed"
             run.finished_at=now
-            run.success_count=int(status==200)
-            run.empty_count=int(status==200 and not payload)
-            run.error_count=int(status!=200 or error_type is not None)
+            run.success_count=int(run.status=="success")
+            run.empty_count=int(semantic=="empty")
+            run.error_count=int(run.status=="failed")
             run.error=error_type or ""
             run.save(update_fields=[
                 "status","finished_at","success_count","empty_count","error_count","error"
@@ -236,7 +246,7 @@ def run_once(*,apply=False):
                 request_key=due["scope"],request_params=due["params"],
                 external_team_id=due["native_id"],fetched_at=now,
                 http_status=status,semantic_status=semantic,
-                payload=payload if status==200 else {},
+                payload=payload if semantic in ("success","empty") else {},
                 payload_size_bytes=len(raw),
                 content_sha256=hashlib.sha256(raw).hexdigest(),
                 response_headers=result.headers if result else {},
@@ -254,7 +264,7 @@ def run_once(*,apply=False):
                 metadata={"kind":due["kind"],"model_eligible":False},
             )
             saved=0
-            if due["kind"]=="squad" and status==200:
+            if due["kind"]=="squad" and semantic=="success":
                 canonical_id=_verified_team(p,due["native_id"])
                 if canonical_id:
                     normalized=squad_from_response(
