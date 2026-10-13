@@ -28,12 +28,17 @@ from provider_data.models import (
 )
 
 MAX_BODY = 16_000_000
+DEFAULT_SOCCER_SPORTS = (
+    "soccer_epl,soccer_spain_la_liga,soccer_italy_serie_a,"
+    "soccer_germany_bundesliga,soccer_france_ligue_one"
+)
 SETTINGS = {
     "the_odds_api": {
         "key_env": "MAGICSCORE_THE_ODDS_API_KEY",
         "enabled_env": "MAGICSCORE_THE_ODDS_API_ENABLED",
         "url": "https://api.the-odds-api.com/v4/sports/{sport}/odds",
-        "limit": 300, "window_hours": 24 * 30,
+        "limit": 380, "window_hours": 24 * 30,
+        "min_spacing_minutes": 240,  # 4h cadence: at most ~360/500 credits per 30d
         "remaining_header": "x-requests-remaining",
         "params": {"regions": "eu", "markets": "h2h,totals",
                    "oddsFormat": "decimal"},
@@ -44,6 +49,7 @@ SETTINGS = {
         "enabled_env": "MAGICSCORE_PROPLINE_ENABLED",
         "url": "https://api.prop-line.com/v1/sports/{sport}/odds",
         "limit": 48, "window_hours": 24,
+        "min_spacing_minutes": 30,  # <=48 calls/day with the existing half-hour timer
         "remaining_header": "x-daily-remaining",
         "params": {"markets": "h2h,totals"},
         "cost_ceiling": 1,
@@ -54,7 +60,7 @@ SETTINGS = {
 def _sports(slug):
     env = ("MAGICSCORE_THE_ODDS_API_SPORTS" if slug == "the_odds_api"
            else "MAGICSCORE_PROPLINE_SPORTS")
-    sports = [v.strip() for v in os.getenv(env, "soccer_epl").split(",")]
+    sports = [v.strip() for v in os.getenv(env, DEFAULT_SOCCER_SPORTS).split(",")]
     # Host/path injection impossible: accept only known soccer identifier shape.
     return [s for s in sports if s.startswith("soccer_")
             and s.replace("_", "").isalnum() and len(s) <= 60][:20]
@@ -107,15 +113,34 @@ def select_plan(slug, now=None):
             semantic_status__in=("forbidden", "rate_limited"),
         ).exists():
             return "PROVIDER_BLOCKED", None
-        # Rotate between configured sports, suppress duplicate HTTP <60min
-        for sport in sports:
-            endpoint = config["url"].format(sport=sport).split("?")[0]
-            if not ProviderFetchRun.objects.filter(
-                provider=p, scope_key=f"odds:{sport}",
-                started_at__gte=now - timedelta(minutes=60),
-            ).exists():
-                return "DUE", sport
-        return "COOLDOWN", None
+        # Hard *provider-wide* spacing, not one cooldown per sport. Otherwise
+        # multiple soccer leagues could spend all monthly credits in a day.
+        recent = ProviderFetchRun.objects.filter(
+            provider=p, capability="odds",
+            started_at__gte=now - timedelta(
+                minutes=config["min_spacing_minutes"]
+            ),
+        ).exists()
+        if recent:
+            return "COOLDOWN", None
+        # Least recently collected league first: fair rotation across leagues
+        # within the free quota, not repeatedly requesting only EPL.
+        history = (ProviderFetchRun.objects.filter(
+            provider=p, capability="odds",
+            scope_key__in=[f"odds:{sport}" for sport in sports],
+        ).order_by("-started_at", "-pk").values_list(
+            "scope_key", "started_at"
+        ))
+        latest = {}
+        for scope, stamp in history.iterator(chunk_size=200):
+            latest.setdefault(scope, stamp)
+            if len(latest) == len(sports):
+                break
+        ranked = sorted(sports, key=lambda sport: (
+            latest.get(f"odds:{sport}") or now - timedelta(days=36500),
+            sports.index(sport),
+        ))
+        return "DUE", ranked[0]
     return "DUE", sports[0]
 
 
