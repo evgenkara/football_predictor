@@ -222,7 +222,7 @@ def _one_request(kind, sport, *, event_id=None):
             metadata={"kind":kind,"model_eligible":False},
         )
         matched = (_save_candidates(p,payload)
-                   if kind=="scores" and semantic=="success"
+                   if kind in ("scores","odds") and semantic=="success"
                    and isinstance(payload,list) else 0)
     return {"status":semantic,"http":1,"snapshot_id":snapshot.pk,
             "rows":count,"identity_candidates":matched}
