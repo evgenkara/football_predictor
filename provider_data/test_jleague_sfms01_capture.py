@@ -118,7 +118,9 @@ class JLeagueSFMS01CaptureTests(TestCase):
                 "external_match_id": "data:match_card:34217",
                 "match_url": "https://data.j-league.or.jp/SFMS02/?match_card_id=34217",
             }) + "\n", encoding="utf-8")
-            with patch(
+            with patch.dict(
+                "os.environ", {"MAGICSCORE_JLEAGUE_CAPTURE_ENABLED": "1"}
+            ), patch(
                 "provider_data.management.commands.sync_full_football_sources.raw_root",
                 return_value=Path(root),
             ), patch(
