@@ -394,6 +394,54 @@ def team_future_matches(team, *, now=None):
     )
 
 
+def _finished_team_form(team, *, now, days=365):
+    """Real completed canonical scores by venue/month, never fixture guesses."""
+    from collections import defaultdict
+    from datetime import timedelta
+    results = (
+        Match.objects.filter(
+            Q(home_team=team) | Q(away_team=team),
+            status="finished",
+            start_timestamp__gte=now-timedelta(days=days),
+            start_timestamp__lt=now,
+            home_score__isnull=False,
+            away_score__isnull=False,
+        ).order_by("-start_timestamp","-pk").values_list(
+            "home_team_id","home_score","away_score","start_timestamp"
+        )[:600]
+    )
+    buckets=defaultdict(lambda: {"played":0,"wins":0,"draws":0,
+                                 "losses":0,"gf":0,"ga":0})
+    for home_id, home_score, away_score, when in results:
+        venue="home" if home_id==team.pk else "away"
+        gf=home_score if venue=="home" else away_score
+        ga=away_score if venue=="home" else home_score
+        month=timezone.localtime(when).strftime("%Y-%m")
+        for key in ((month,"all"),(month,venue),("season","all"),
+                    ("season",venue)):
+            b=buckets[key]
+            b["played"]+=1
+            b["gf"]+=gf
+            b["ga"]+=ga
+            key_result="wins" if gf>ga else "draws" if gf==ga else "losses"
+            b[key_result]+=1
+    def wrap(b):
+        return dict(b) if b else {"played":0,"wins":0,"draws":0,
+                                  "losses":0,"gf":0,"ga":0}
+    months=sorted({key[0] for key in buckets if key[0]!="season"},reverse=True)
+    return {
+        "overall":wrap(buckets.get(("season","all"))),
+        "home":wrap(buckets.get(("season","home"))),
+        "away":wrap(buckets.get(("season","away"))),
+        "months":[{
+            "month":month,"all":wrap(buckets.get((month,"all"))),
+            "home":wrap(buckets.get((month,"home"))),
+            "away":wrap(buckets.get((month,"away"))),
+        } for month in months],
+        "source":"canonical_finished_scores",
+    }
+
+
 def build_team_center(team):
     now = timezone.now()
 
@@ -494,4 +542,5 @@ def build_team_center(team):
         "squad": squad,
         "squad_available": bool(squad),
         "squad_is_registered": bool(_bsd_registered_squad(team)),
+        "team_form": _finished_team_form(team,now=now),
     }
