@@ -21,6 +21,10 @@ cd "$PROJECT"
 }
 "$PY" -B manage.py check
 "$PY" -B manage.py migrate --check --noinput
+if [[ "$MODE" == offline ]]; then
+    # Single focused rollout regression gate. Django creates a disposable test DB.
+    "$PY" -B manage.py test provider_data.test_full_football_sources --noinput
+fi
 
 if [[ "$MODE" == --enable-free-odds || "$MODE" == --enable-collectors ]]; then
     # Read .env safely without printing credentials or any other values.
