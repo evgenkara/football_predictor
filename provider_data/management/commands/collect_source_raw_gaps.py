@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from provider_data.models import Provider, ProviderFetchRun, ProviderMatchLink, ProviderRawSnapshot
@@ -81,6 +81,58 @@ def goal_candidate(provider, now):
     return None
 
 
+GOAL_INVENTORY_PAGE_SIZE = 100
+GOAL_INVENTORY_FRESHNESS_HOURS = 6
+
+
+def goal_inventory_candidate(provider, now):
+    """Collect fresh fixtures even when no safe-linked finished match exists.
+
+    Cursor through GOAL pagination one page per cycle. Preserve all fixture
+    inventory RAW, provider-native IDs, and the existing exact resolver.
+    No inference of a canonical match identity is performed here.
+    """
+    for day in (now.date(), (now + timedelta(days=1)).date(),
+                (now - timedelta(days=1)).date()):
+        day_str = day.isoformat()
+        endpoint = f"/fixtures/date/{day_str}"
+        recent = list(ProviderRawSnapshot.objects.filter(
+            provider=provider, endpoint=endpoint,
+            fetched_at__gte=now - timedelta(hours=GOAL_INVENTORY_FRESHNESS_HOURS),
+        ).order_by("-fetched_at", "-pk").values(
+            "request_params", "payload", "semantic_status",
+        )[:150])
+        pages = {}
+        for snap in recent:
+            params = snap["request_params"] or {}
+            offset = params.get("offset")
+            if type(offset) is int and offset >= 0:
+                pages.setdefault(offset, snap)
+        # Do not repeatedly attempt a failed network request which had no
+        # RAW snapshot (the original GOAL collector records its failed run).
+        if ProviderFetchRun.objects.filter(
+            provider=provider, scope_key=f"date:{day_str}",
+            started_at__gte=now - timedelta(minutes=90),
+            status__in=("failed", "running"),
+        ).exists():
+            continue
+        offset = 0
+        while offset <= 10000:
+            snap = pages.get(offset)
+            if snap is None:
+                return day_str, offset
+            if snap["semantic_status"] not in ("success", "empty"):
+                break
+            payload = snap["payload"] or {}
+            if not isinstance(payload, dict):
+                break
+            pagination = payload.get("pagination") or {}
+            if not isinstance(pagination, dict) or pagination.get("hasMore") is not True:
+                break
+            offset += GOAL_INVENTORY_PAGE_SIZE
+    return None
+
+
 def goal_can_poll(provider, now):
     if provider is None or not provider.is_enabled:
         return False, "disabled"
@@ -92,7 +144,9 @@ def goal_can_poll(provider, now):
         provider=provider,
         started_at__gt=now - timedelta(hours=24),
         started_at__lte=now,
-        scope_key__startswith="details:exact:",
+    ).filter(
+        Q(scope_key__startswith="details:exact:")
+        | Q(scope_key__startswith="date:")
     ).aggregate(total=Sum("request_count"))["total"] or 0
     if own >= GOAL_OUR_CAP_24H:
         return False, "accrual_cap"
@@ -144,7 +198,28 @@ class Command(BaseCommand):
                         status["goal_error"] = 1
                         self.stderr.write("GOAL RAW: %s" % str(exc)[:200])
             else:
-                status["goal_no_missing"] = 1
+                # Missing-first details may be empty simply because GOAL has
+                # not discovered today's fixtures yet. Fill the inventory
+                # first; newly discovered safe links become detail candidates
+                # on subsequent ticks.
+                page = goal_inventory_candidate(provider, now)
+                if page is None:
+                    status["goal_inventory_current"] = 1
+                else:
+                    day, offset = page
+                    status["goal_inventory_due"] = 1
+                    if apply:
+                        try:
+                            call_command(
+                                "collect_goal_api",
+                                date=day, limit=GOAL_INVENTORY_PAGE_SIZE,
+                                max_pages=1, start_offset=offset, sleep=0.4,
+                                verbosity=0,
+                            )
+                            status["goal_inventory_collector_executed"] = 1
+                        except Exception as exc:
+                            status["goal_inventory_error"] = 1
+                            self.stderr.write("GOAL INVENTORY: %s" % str(exc)[:200])
         else:
             status["goal_" + reason] = 1
 
