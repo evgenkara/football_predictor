@@ -35,6 +35,7 @@ PROVIDER_RESERVE = 250
 MAX_RESPONSE_BYTES = 8_000_000
 SPECS = (
     ("squad", "player_identity", "team_squad", 3),
+    ("players", "player_identity", "team_players_fallback", 7),
     ("form", "prematch_context", "team_form", 1),
     ("profile", "team_identity", "team_profile", 14),
     ("transfers", "player_identity", "team_transfers", 7),
@@ -133,6 +134,26 @@ def choose_due(provider, now=None):
     ).order_by("-is_verified","last_seen_at","pk").values_list(
         "external_id","is_verified"
     )[:400]
+    # An incomplete full-squad response (e.g. 8 players) triggers the
+    # documented paginated /players/?team_id= fallback on a later cycle.
+    # Do not promote 8 known people as a complete club roster.
+    incomplete = set()
+    latest_squads = ProviderRawSnapshot.objects.filter(
+        provider=provider,
+        collector_version="bsd_auxiliary_roster_form_v1",
+        request_key__startswith="bsd:aux:squad:",
+        semantic_status="success",
+    ).order_by("-fetched_at","-pk").values_list(
+        "external_team_id", "payload"
+    )[:1000]
+    seen_squads = set()
+    for team_id, payload in latest_squads:
+        if team_id in seen_squads:
+            continue
+        seen_squads.add(team_id)
+        if 0 < len(_rows(payload)) < 11:
+            incomplete.add(team_id)
+
     # One bounded ledger query rather than 4 SQL reads per known BSD team.
     latest_by_scope = {}
     recent_runs = ProviderFetchRun.objects.filter(
@@ -154,6 +175,11 @@ def choose_due(provider, now=None):
             if kind == "squad":
                 path=f"/teams/{native_id}/squad/"
                 params={}
+            elif kind == "players":
+                if native_id not in incomplete:
+                    continue
+                path="/players/"
+                params={"team_id":int(native_id),"limit":200,"offset":0}
             elif kind == "form":
                 path=f"/teams/{native_id}/form/"
                 params={"last":10}
@@ -165,15 +191,16 @@ def choose_due(provider, now=None):
                 params={"team_id":native_id,"limit":100}
             candidates.append((
                 0 if verified else 1,
+                -1 if kind == "players" and native_id in incomplete else 0,
                 latest or now - timedelta(days=3650),
                 priority,native_id,kind,capability,scope,path,params,
             ))
     if not candidates:
         return None
-    item=min(candidates,key=lambda x:(x[0],x[1],x[2],x[3],x[4]))
+    item=min(candidates,key=lambda x:(x[0],x[1],x[2],x[3],x[4],x[5]))
     return {
-        "native_id":item[3],"kind":item[4],"capability":item[5],
-        "scope":item[6],"path":item[7],"params":item[8],
+        "native_id":item[4],"kind":item[5],"capability":item[6],
+        "scope":item[7],"path":item[8],"params":item[9],
     }
 
 
@@ -229,7 +256,7 @@ def run_once(*,apply=False):
                   "empty" if status==200 else
                   "forbidden" if status in (401,403) else
                   "rate_limited" if status==429 else "error")
-        count = len(_rows(payload)) if due["kind"] in ("squad","transfers") else int(bool(payload))
+        count = len(_rows(payload)) if due["kind"] in ("squad","players","transfers") else int(bool(payload))
         with transaction.atomic():
             run.status="success" if semantic in ("success","empty") else "failed"
             run.finished_at=now
@@ -264,7 +291,7 @@ def run_once(*,apply=False):
                 metadata={"kind":due["kind"],"model_eligible":False},
             )
             saved=0
-            if due["kind"]=="squad" and semantic=="success":
+            if due["kind"] in ("squad","players") and semantic=="success":
                 canonical_id=_verified_team(p,due["native_id"])
                 if canonical_id:
                     normalized=squad_from_response(
