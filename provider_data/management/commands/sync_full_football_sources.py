@@ -298,6 +298,11 @@ class Command(BaseCommand):
         results = {
             # Avoid duplicating production quota consumers.
             "api_football": "EXISTING_QUOTA_CONTROLLED_COLLECTOR",
+            "api_team_squads": _run_command("collect_api_football_team_squads",
+                                            apply=applying),
+            "api_team_enrichment": _run_command(
+                "collect_api_football_team_enrichment", apply=applying,
+            ),
             "bsd_football": "EXISTING_LIVE_AND_HISTORICAL_COLLECTORS",
             "bsd_missing_profiles": (
                 _run_command("collect_bsd_auxiliary",apply=True)
