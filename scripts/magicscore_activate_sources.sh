@@ -6,8 +6,8 @@ set -Eeuo pipefail
 PROJECT=/data/projects/football_predictor
 PY="$PROJECT/.venv/bin/python"
 MODE="${1:-offline}"
-[[ "$MODE" == offline || "$MODE" == --enable-free-odds ]] || {
-    echo "Usage: bash scripts/magicscore_activate_sources.sh [offline|--enable-free-odds]" >&2
+[[ "$MODE" == offline || "$MODE" == --enable-free-odds || "$MODE" == --enable-collectors ]] || {
+    echo "Usage: bash scripts/magicscore_activate_sources.sh [offline|--enable-free-odds|--enable-collectors]" >&2
     exit 2
 }
 cd "$PROJECT"
@@ -22,26 +22,41 @@ cd "$PROJECT"
 "$PY" -B manage.py check
 "$PY" -B manage.py migrate --check --noinput
 
-if [[ "$MODE" == --enable-free-odds ]]; then
-    # Explicit opt-in in .env; no secret values printed to terminal.
-    if ! "$PY" - <<'PY'
+if [[ "$MODE" == --enable-free-odds || "$MODE" == --enable-collectors ]]; then
+    # Read .env safely without printing credentials or any other values.
+    if ! ACTIVATION_MODE="$MODE" "$PY" - <<'PY'
+import os
 from dotenv import dotenv_values
-raise SystemExit(0 if dotenv_values(".env").get(
-    "MAGICSCORE_FREE_ODDS_COLLECT_ENABLED"
-) == "1" else 1)
+cfg = dotenv_values(".env")
+keys = ["MAGICSCORE_FREE_ODDS_COLLECT_ENABLED"]
+if os.environ.get("ACTIVATION_MODE") == "--enable-collectors":
+    keys.append("MAGICSCORE_NONODDS_COLLECT_ENABLED")
+raise SystemExit(0 if all(cfg.get(k) == "1" for k in keys) else 1)
 PY
     then
-        echo "STOP: set MAGICSCORE_FREE_ODDS_COLLECT_ENABLED=1 in .env" >&2
+        echo "STOP: .env must explicitly enable the selected collector timers" >&2
         exit 1
     fi
     sudo install -m 0644 deploy/systemd/magicscore-free-odds.service \
         /etc/systemd/system/magicscore-free-odds.service
     sudo install -m 0644 deploy/systemd/magicscore-free-odds.timer \
         /etc/systemd/system/magicscore-free-odds.timer
+    if [[ "$MODE" == --enable-collectors ]]; then
+        sudo install -m 0644 deploy/systemd/magicscore-nonodds-sources.service \
+            /etc/systemd/system/magicscore-nonodds-sources.service
+        sudo install -m 0644 deploy/systemd/magicscore-nonodds-sources.timer \
+            /etc/systemd/system/magicscore-nonodds-sources.timer
+    fi
     sudo systemctl daemon-reload
     sudo systemctl enable --now magicscore-free-odds.timer
+    if [[ "$MODE" == --enable-collectors ]]; then
+        sudo systemctl enable --now magicscore-nonodds-sources.timer
+    fi
     sudo systemctl --no-pager status magicscore-free-odds.timer
-    echo "FREE ODDS: enabled with explicit consent and shared quotas"
+    if [[ "$MODE" == --enable-collectors ]]; then
+        sudo systemctl --no-pager status magicscore-nonodds-sources.timer
+    fi
+    echo "COLLECTORS: enabled with explicit .env consent and provider quotas"
     exit 0
 fi
 
