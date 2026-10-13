@@ -79,7 +79,7 @@ def _jleague(now, *, apply):
     # Preserve legacy p0-forensic cap by using <=1 detail per cycle.
     year, month = now.year, now.month
     for league in ("j2", "j3"):
-        scope = f"jleague_discovery:{league}:{year}:{month}"
+        scope = f"jleague_discovery:sfms01:{league}:{year}:{month}"
         manifest = raw_root() / "jleague_official" / "manifests" / f"{league}-{year}-discovery.jsonl"
         if not _recent_run(p, scope, now, 48):
             if not apply:
@@ -103,6 +103,10 @@ def _jleague(now, *, apply):
         known = set(ProviderRawSnapshot.objects.filter(
             provider=p, endpoint__contains=f"/{league}/{year}/"
         ).values_list("endpoint", flat=True))
+        known_ids = set(ProviderRawSnapshot.objects.filter(
+            provider=p, request_key__startswith="data_detail:",
+            semantic_status="success",
+        ).values_list("external_match_id", flat=True))
         count = ProviderFetchRun.objects.filter(
             provider=p,
             scope_key__startswith=f"jleague_detail:{year}:{month}",
@@ -121,7 +125,9 @@ def _jleague(now, *, apply):
                 continue
             url = row.get("match_url") or ""
             if (not url.startswith("https://www.jleague.jp/")
-                    or url in known or not row.get("external_match_id")):
+                    or url in known
+                    or row.get("external_match_id") in known_ids
+                    or not row.get("external_match_id")):
                 continue
             eid = str(row["external_match_id"])
             attempt = f"jleague_detail:{year}:{month}:{eid}"
