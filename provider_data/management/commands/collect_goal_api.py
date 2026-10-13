@@ -162,6 +162,10 @@ class Command(BaseCommand):
             default=1.05,
         )
         parser.add_argument(
+            "--start-offset", type=int, default=0,
+            help="Provider pagination offset for one-page incremental RAW discovery.",
+        )
+        parser.add_argument(
             "--no-resolve",
             action="store_true",
             help="Store raw/provider identities but do not resolve matches.",
@@ -173,12 +177,16 @@ class Command(BaseCommand):
         max_pages = options["max_pages"]
         sleep_seconds = options["sleep"]
         resolve = not options["no_resolve"]
+        start_offset = options["start_offset"]
 
         if limit < 1 or limit > 100:
             raise CommandError("--limit must be between 1 and 100")
 
         if max_pages < 1:
             raise CommandError("--max-pages must be >= 1")
+        if (type(start_offset) is not int or start_offset < 0
+                or start_offset > 100000 or start_offset % limit != 0):
+            raise CommandError("--start-offset must be a nonnegative multiple of --limit")
 
         try:
             provider = Provider.objects.get(
@@ -206,6 +214,7 @@ class Command(BaseCommand):
                 "date": target_date,
                 "limit": limit,
                 "resolve": resolve,
+                "start_offset": start_offset,
             },
             status=FetchRunStatus.RUNNING,
             metadata={
@@ -227,7 +236,7 @@ class Command(BaseCommand):
         }
 
         try:
-            offset = 0
+            offset = start_offset
 
             for page_no in range(max_pages):
                 path = f"/fixtures/date/{target_date}"
