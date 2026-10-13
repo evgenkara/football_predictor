@@ -63,7 +63,10 @@ def candidates(slug, limit, *, newest_first=True):
         )
     elif slug == "jleague_official":
         qs = qs.filter(
-            collector_version="jleague_sfms02_backfill_v1",
+            collector_version__in=(
+                "jleague_sfms02_backfill_v1",
+                "jleague_sfms02_recent_v1",
+            ),
         ).filter(
             Q(normalized_match_statistics__isnull=True)
             | Q(normalized_lineup__isnull=True)
