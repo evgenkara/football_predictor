@@ -27,7 +27,7 @@ from provider_data.models import (
     ProviderSnapshotCapability, ProviderMatchLink,
 )
 
-MAX_BODY = 6_000_000
+MAX_BODY = 16_000_000
 SETTINGS = {
     "the_odds_api": {
         "key_env": "MAGICSCORE_THE_ODDS_API_KEY",
@@ -60,10 +60,12 @@ def _sports(slug):
             and s.replace("_", "").isalnum() and len(s) <= 60][:20]
 
 
-def _last_remaining(provider, header):
+def _last_remaining(provider, header, *, hours):
+
     last = ProviderFetchRun.objects.filter(
         provider=provider,
         metadata__quota_header=header,
+        started_at__gte=timezone.now() - timedelta(hours=hours),
     ).order_by("-started_at", "-pk").values_list(
         "metadata", flat=True
     ).first()
@@ -94,7 +96,8 @@ def select_plan(slug, now=None):
         # worst-case free-plan credits; no reliance on ambiguous header resets
         if (total + 1) * config["cost_ceiling"] > config["limit"]:
             return "LOCAL_QUOTA_CAP", None
-        remaining = _last_remaining(p, config["remaining_header"])
+        remaining = _last_remaining(p, config["remaining_header"],
+                                    hours=config["window_hours"])
         if remaining is not None and remaining < config["cost_ceiling"] + 5:
             return "PROVIDER_QUOTA_LOW", None
         if ProviderRawSnapshot.objects.filter(
@@ -249,6 +252,25 @@ def store_provider_reply(slug, sport, data, status_code, headers, now=None):
             "match_candidates": linked, "snapshot_id": snapshot.pk}
 
 
+def record_transport_failure(slug, sport, reason):
+    """Debit exactly one attempted request even when no usable JSON arrived."""
+    with transaction.atomic():
+        provider, _ = Provider.objects.get_or_create(
+            slug=slug, defaults={
+                "name": ("The Odds API" if slug == "the_odds_api" else "PropLine"),
+                "source_kind": "data_vendor",
+            }
+        )
+        ProviderFetchRun.objects.create(
+            provider=provider, capability="odds",
+            scope_key=f"odds:{sport}",
+            scope={"sport": sport},
+            started_at=timezone.now(), finished_at=timezone.now(),
+            status="failed", request_count=1, error_count=1,
+            metadata={"failure_type": reason, "no_body_saved": True},
+        )
+
+
 def collect(slug):
     state, sport = select_plan(slug)
     if state != "DUE":
@@ -272,10 +294,12 @@ def collect(slug):
         status = exc.code
         body = exc.read(MAX_BODY + 1)
         head = dict(exc.headers or {})
-    except URLError:
-        return {"http": 1, "status": "NETWORK_ERROR_NO_RETRY"}
+    except (URLError, TimeoutError, OSError):
+        record_transport_failure(slug, sport, "network")
+        return {"http": 1, "status": "NETWORK_ERROR_LOGGED"}
     if len(body) > MAX_BODY:
-        return {"http": 1, "status": "TOO_LARGE"}
+        record_transport_failure(slug, sport, "oversize")
+        return {"http": 1, "status": "TOO_LARGE_LOGGED"}
     try:
         payload = json.loads(body.decode("utf-8"))
     except (UnicodeError, ValueError):
