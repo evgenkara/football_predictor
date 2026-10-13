@@ -13,13 +13,19 @@ export MAGICSCORE_P36_HTTP_OBSERVER=1
 test -n "${API_FOOTBALL_QUOTA_LEDGER:-}"
 test -n "${API_FOOTBALL_QUOTA_BUDGETS:-}"
 
+# Recover a stale provider-header anomaly only after verified API-Football
+# /status. Fail closed on invalid status; this does not debit paid quota.
+if ! "$PROJECT/.venv/bin/python" -B "$PROJECT/scripts/api_football_quota_reconcile.py"; then
+    echo "WARNING: quota recovery not verified; original hold remains" >&2
+fi
+
 "$PROJECT/.venv/bin/python" manage.py sync_magicscore_match_center \
     --live-all \
     --commit \
     --past-minutes 240 \
     --future-minutes 90 \
     --max-fixtures 20 \
-    --max-requests 2 \
+    --max-requests 3 \
     --request-interval 0.25 \
     --daily-reserve 500 \
     --live-interval-seconds 90 \
@@ -41,10 +47,28 @@ if [[ "${MAGICSCORE_PROMIEDOS_LIVE_ENABLED:-0}" == "1" ]]; then
     fi
 fi
 
+# BSD VERIFIED LIVE gap fill: one shared BSD lock and daily budget.
+# Full API responses remain immutable RAW, including extended stat fields.
+# Absence of strictly verified BSD LIVE links costs no provider HTTP.
+if [[ "${MAGICSCORE_BSD_LIVE_ENABLED:-1}" == "1" ]]; then
+    if ! "$PROJECT/.venv/bin/python" -B "$PROJECT/scripts/magicscore_bsd_enrichment_safe.py" --live; then
+        echo "WARNING: BSD verified LIVE collector deferred" >&2
+    fi
+    if ! "$PROJECT/.venv/bin/python" -B manage.py normalize_bsd_football_details --apply --limit 40 --recent-hours 2; then
+        echo "WARNING: BSD typed RAW normalization deferred" >&2
+    fi
+fi
+
 # Independent verified Gamecenter details are projected from archived RAW.
 # This command is entirely offline and retains explicit provider provenance.
 if ! "$PROJECT/.venv/bin/python" -B manage.py project_promiedos_match_statistics --apply; then
     echo "WARNING: independent match statistics projection deferred" >&2
+fi
+
+# Generic normalized independent sources (GOAL, J.League and future
+# verified providers) are delivered without provider HTTP or quota use.
+if ! "$PROJECT/.venv/bin/python" -B manage.py project_verified_multisource_details --apply; then
+    echo "WARNING: verified multisource details projection deferred" >&2
 fi
 
 # MAGICSCORE: independent LIVE scoreboard rescue from existing RAW only.

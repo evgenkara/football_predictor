@@ -14,6 +14,84 @@ from football.models import Match
 from provider_data.raw_storage import raw_root
 
 
+import unicodedata
+
+from urllib.parse import parse_qs
+
+
+class SFMS01ResultParser(HTMLParser):
+    """Parse official results rows; score links own the native match card ID."""
+
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self.cells = []
+        self.links = []
+        self.depth = 0
+        self.in_cell = False
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "tr":
+            self.depth += 1
+            if self.depth == 1:
+                self.cells, self.links = [], []
+        elif self.depth and tag in ("td", "th"):
+            self.in_cell = True
+            self.cells.append("")
+        elif self.depth and tag == "a":
+            href = attrs.get("href") or ""
+            # Official native match identity comes from the scoreboard link,
+            # never from guessed sequential match_card_id values.
+            parsed = urlparse(href)
+            if "/SFMS02" in parsed.path.upper() or "sfms02" in parsed.path.lower():
+                vals = parse_qs(parsed.query).get("match_card_id", [])
+                if len(vals) == 1 and vals[0].isdigit():
+                    self.links.append(vals[0])
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th"):
+            self.in_cell = False
+        elif tag == "tr" and self.depth:
+            self.depth -= 1
+            if self.depth == 0:
+                self.rows.append((list(self.cells), list(self.links)))
+
+    def handle_data(self, data):
+        if self.depth and self.in_cell and self.cells:
+            self.cells[-1] += data
+
+
+def extract_sfms01_cards(html, league, year, month):
+    parser = SFMS01ResultParser()
+    parser.feed(html)
+    expected = "J2" if league == "j2" else "J3"
+    out = {}
+    for cells, links in parser.rows:
+        if len(links) != 1:
+            continue
+        normalized = [unicodedata.normalize("NFKC", x).upper() for x in cells]
+        if not any(re.search(r"(?<![A-Z0-9])" + expected + r"(?![0-9])", x)
+                   for x in normalized):
+            continue
+        summary = " ".join(x.strip() for x in normalized if x.strip())
+        # Capture only completed games; the official card might not have
+        # post-match statistics yet on a scheduled game.
+        if not re.search(r"\b\d+\s*[-–]\s*\d+\b", summary):
+            continue
+        event_id = links[0]
+        out[event_id] = {
+            "external_match_id": f"data:match_card:{event_id}",
+            "league": league, "year": year, "month": month,
+            "match_card_id": event_id,
+            "match_url": ("https://data.j-league.or.jp/SFMS02/"
+                          f"?match_card_id={event_id}"),
+            "discovered_from": "official_sfms01",
+            "source_summary": summary[:900],
+        }
+    return list(out.values())
+
+
 TOURNAMENT_IDS = {
     "j2": 96,
     "j3": 87,
@@ -75,20 +153,13 @@ def fetch_text(url, timeout=30):
 
 
 def build_search_url(league, year, month):
-    query = urlencode(
-        [
-            ("category[]", league),
-            ("year", str(year)),
-            ("month[]", str(month)),
-            ("section", ""),
-        ]
-    )
-
-    return (
-        "https://www.jleague.jp/"
-        "match/search/?"
-        + query
-    )
+    # The legacy /match/search/ now redirects to /j1/match/ and silently
+    # returns zero J2/J3 match links. Use the verified official DATA site.
+    query = urlencode([
+        ("competition_years", str(year)),
+        ("section_months", str(month)),
+    ])
+    return "https://data.j-league.or.jp/SFMS01/search?" + query
 
 
 def extract_routes(html, league, year):
@@ -303,49 +374,19 @@ class Command(BaseCommand):
 
                 requests += 1
 
-                routes = extract_routes(
-                    html,
-                    league,
-                    year,
-                )
+                cards = extract_sfms01_cards(html, league, year, month)
+                if "data.j-league.or.jp/SFMS01/" not in final_url:
+                    raise ValueError("SFMS01 request redirected away from official results")
 
                 print(
                     f"[{index:02}/{len(months):02}] "
-                    f"{year}-{month:02} "
-                    f"http={status} "
-                    f"routes={len(routes)}"
+                    f"{year}-{month:02} http={status} cards={len(cards)}"
                 )
+                print("    final:", final_url)
 
-                print(
-                    "    final:",
-                    final_url,
-                )
-
-                for route in routes:
-                    external_id = (
-                        f"{league}:"
-                        f"{year}:"
-                        f"{route}"
-                    )
-
-                    discovered[
-                        external_id
-                    ] = {
-                        "external_match_id": (
-                            external_id
-                        ),
-                        "league": league,
-                        "year": year,
-                        "month": month,
-                        "route_id": route,
-                        "match_url": (
-                            "https://www.jleague.jp/"
-                            f"en/match/{league}/"
-                            f"{year}/{route}/"
-                            "summary/"
-                        ),
-                        "discovered_from": url,
-                    }
+                for row in cards:
+                    row["discovered_from"] = url
+                    discovered[row["external_match_id"]] = row
 
             except Exception as exc:
                 errors += 1

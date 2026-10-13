@@ -250,6 +250,10 @@ class Command(BaseCommand):
             help="GOAL provider matchDate YYYY-MM-DD.",
         )
         parser.add_argument(
+            "--external-id", default=None,
+            help="Collect one exact native match ID with a safe canonical link.",
+        )
+        parser.add_argument(
             "--rescue-only",
             action="store_true",
             help=(
@@ -301,17 +305,13 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         target_date = options["date"]
         rescue_only = options["rescue_only"]
+        external_id = options["external_id"]
         limit = options["limit"]
         sleep_seconds = options["sleep"]
 
-        if not rescue_only and not target_date:
+        if sum(bool(v) for v in (rescue_only, target_date, external_id)) != 1:
             raise CommandError(
-                "Use either --date YYYY-MM-DD or --rescue-only."
-            )
-
-        if rescue_only and target_date:
-            raise CommandError(
-                "--date and --rescue-only are mutually exclusive."
+                "Exactly one of --date, --rescue-only, --external-id is required."
             )
 
         requested = options["endpoint"] or [
@@ -357,7 +357,14 @@ class Command(BaseCommand):
         except GoalApiConfigurationError as exc:
             raise CommandError(str(exc)) from exc
 
-        if rescue_only:
+        if external_id:
+            link_qs = ProviderMatchLink.objects.filter(
+                provider=provider,
+                is_safe=True,
+                external_match_id=str(external_id),
+                source_kickoff__isnull=False,
+            )
+        elif rescue_only:
             link_qs = (
                 ProviderMatchLink.objects
                 .filter(
@@ -401,6 +408,17 @@ class Command(BaseCommand):
             )[:limit]
         )
 
+        if external_id:
+            links = [
+                link for link in links
+                if link.source_kickoff is not None
+                and link.match.start_timestamp is not None
+                and abs((link.source_kickoff -
+                         link.match.start_timestamp).total_seconds()) <= 300
+            ]
+            if len(links) != 1:
+                raise CommandError("Exact GOAL identity is ambiguous or kickoff mismatched")
+
         if not links:
             self.stdout.write(
                 self.style.WARNING(
@@ -415,11 +433,13 @@ class Command(BaseCommand):
             scope_key=(
                 "details:rescue"
                 if rescue_only
-                else f"details:{target_date}"
+                else (f"details:exact:{external_id}" if external_id
+                      else f"details:{target_date}")
             ),
             scope={
                 "date": target_date,
                 "rescue_only": rescue_only,
+                "external_id": external_id,
                 "safe_matches": len(links),
                 "endpoints": requested,
             },

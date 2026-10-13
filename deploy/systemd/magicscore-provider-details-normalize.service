@@ -1,0 +1,24 @@
+[Unit]
+Description=Magicscore 8-source quota-safe RAW collection and offline normalization
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/data/projects/football_predictor/.env
+# Existing timer, no additional systemd timer or cron job.
+# Source collection has its own flock, provider checks and hard request caps.
+# Failure must not prevent zero-HTTP normalization from running.
+ExecStartPre=-/data/projects/football_predictor/.venv/bin/python -B manage.py sync_full_football_sources --apply
+ExecStart=/usr/bin/flock -n /data/projects/football_predictor/logs/provider_details_normalize.lock /data/projects/football_predictor/.venv/bin/python -B manage.py normalize_stored_provider_details --apply --limit 40
+TimeoutStartSec=600
+MemoryMax=1200M
+MemorySwapMax=512M
+CPUQuota=70%
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal

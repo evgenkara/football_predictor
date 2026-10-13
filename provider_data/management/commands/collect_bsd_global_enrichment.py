@@ -10,7 +10,7 @@ from http.client import IncompleteRead
 from urllib.error import URLError
 
 from django.core.management.base import BaseCommand
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from provider_data.adapters.bsd_football import BSDClient
@@ -53,6 +53,19 @@ SPECS = (
         "/events/{eid}/incidents/",
     ),
 )
+
+
+def missing_capability_filter():
+    """Only queue safe matches with at least one uncollected BSD capability.
+
+    The Exists annotations are evaluated in PostgreSQL; no 58k-link Python
+    materialization, and --limit-matches now bounds actionable candidates.
+    Empty/partial/success snapshots are considered already attempted.
+    """
+    predicate = Q()
+    for _, kind, _ in SPECS:
+        predicate |= Q(**{f"have_{kind}": False})
+    return predicate
 
 
 def canonical_json(payload):
@@ -488,6 +501,9 @@ class Command(BaseCommand):
             .annotate(
                 **annotations
             )
+            .filter(
+                missing_capability_filter()
+            )
             .order_by(
                 "-source_kickoff",
                 "-id",
@@ -506,7 +522,7 @@ class Command(BaseCommand):
         )
 
         print(
-            "eligible safe settled:",
+            "eligible safe settled with missing capabilities:",
             qs.count(),
         )
 

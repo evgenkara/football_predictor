@@ -1,0 +1,12 @@
+[Unit]
+Description=Magicscore BSD enrichment every 2 hours (max 720 requests/day)
+
+[Timer]
+OnCalendar=*-*-* 00/2:15:00 UTC
+AccuracySec=1min
+RandomizedDelaySec=4min
+Persistent=true
+Unit=magicscore-bsd-enrichment-safe.service
+
+[Install]
+WantedBy=timers.target

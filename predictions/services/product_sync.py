@@ -247,6 +247,150 @@ def _empty_section(label, model):
     )
 
 
+def _public_roster_rows(matches):
+    """Deliver only complete current verified club rosters, never raw JSON."""
+    from datetime import datetime
+    ids=set(matches.values_list("home_team_id",flat=True))
+    ids.update(matches.values_list("away_team_id",flat=True))
+    api_id_by_team = dict(ExternalTeamId.objects.filter(
+        team_id__in=ids, provider="api_football"
+    ).values_list("team_id","external_id"))
+    now=timezone.now()
+    result=[]
+    for team_id, raw in Team.objects.filter(pk__in=ids).values_list(
+        "pk","raw_data"
+    ).iterator(chunk_size=200):
+        fields=raw if isinstance(raw,dict) else {}
+        bsd=fields.get("bsd_current_squad") or {}
+        api=fields.get("api_football_current_squad") or {}
+        provider=""
+        native=""
+        roster={}
+        def usable(data, days):
+            if not isinstance(data,dict):
+                return False
+            try:
+                stamp=datetime.fromisoformat(str(data["captured_at"]))
+            except (KeyError, ValueError, TypeError):
+                return False
+            return bool(timezone.is_aware(stamp)
+                        and now-timedelta(days=days)<=stamp<=now
+                        and isinstance(data.get("players"),list)
+                        and 11<=len(data["players"])<=100)
+        if usable(bsd,14) and bsd.get("identity_verified") is True:
+            provider="bsd_football"
+            roster=bsd
+            native=str(bsd.get("team_external_id") or "")
+            age_days=14
+        elif (usable(api,30)
+              and str(api.get("team_api_id") or "")
+              ==str(api_id_by_team.get(team_id) or "")
+              and api_id_by_team.get(team_id) is not None):
+            provider="api_football"
+            roster=api
+            native=str(api.get("team_api_id") or "")
+            age_days=30
+        else:
+            continue
+        players=roster.get("players")
+        captured=roster.get("captured_at")
+        if not isinstance(captured,str) or not isinstance(players,list):
+            continue
+        if not native.isdigit() or not 11<=len(players)<=100:
+            continue
+        try:
+            stamp=datetime.fromisoformat(captured)
+        except ValueError:
+            continue
+        if timezone.is_naive(stamp) or not now-timedelta(days=age_days)<=stamp<=now:
+            continue
+        clean=[]
+        seen=set()
+        for row in players:
+            if not isinstance(row,dict) or not str(row.get("id") or "").isdigit():
+                break
+            if str(row["id"]) in seen or not str(row.get("name") or "").strip():
+                break
+            seen.add(str(row["id"]))
+            clean.append({
+                key:row.get(key) for key in (
+                    "id","name","number","position","age",
+                    "availability","injury_type","injury_expected_return",
+                )
+            })
+        if len(clean)!=len(players):
+            continue
+        result.append({
+            "team_id":team_id, "captured_at":captured,
+            "provider":provider, "external_team_id":native,
+            "players":clean,
+        })
+    return result
+
+
+def _import_public_rosters(section):
+    """Monotonic import of a whitelisted optional v5 section only."""
+    if section is None:
+        return {"source":0,"created":0,"updated":0,"unchanged":0}
+    columns=["team_id","captured_at","provider","external_team_id","players"]
+    if not isinstance(section,dict) or section.get("fields")!=columns:
+        raise RuntimeError("Invalid public roster section")
+    rows=section.get("rows")
+    if not isinstance(rows,list) or len(rows)>10000:
+        raise RuntimeError("Invalid public roster rows")
+    seen=set()
+    saved=unchanged=0
+    for row in rows:
+        if not isinstance(row,dict) or set(row)!=set(columns):
+            raise RuntimeError("Malformed product roster row")
+        team_id=row["team_id"]
+        if type(team_id) is not int or team_id in seen:
+            raise RuntimeError("Duplicate or invalid product roster team")
+        seen.add(team_id)
+        provider=row["provider"]
+        native=str(row["external_team_id"])
+        if provider not in ("bsd_football","api_football") or not native.isdigit():
+            raise RuntimeError("Untrusted roster source")
+        stamp=datetime.fromisoformat(row["captured_at"])
+        if timezone.is_naive(stamp):
+            raise RuntimeError("Naive product roster timestamp")
+        players=row["players"]
+        if not isinstance(players,list) or not 11<=len(players)<=100:
+            raise RuntimeError("Invalid roster players")
+        team=Team.objects.select_for_update().filter(pk=team_id).first()
+        if team is None:
+            raise RuntimeError("Roster points to absent Team")
+        if provider=="api_football" and not ExternalTeamId.objects.filter(
+            team_id=team_id,provider="api_football",external_id=native
+        ).exists():
+            raise RuntimeError("API team roster identity mismatch")
+        raw=dict(team.raw_data or {})
+        dest=("bsd_current_squad" if provider=="bsd_football"
+              else "api_football_current_squad")
+        existing=raw.get(dest) or {}
+        if existing.get("captured_at") and existing["captured_at"]>=row["captured_at"]:
+            unchanged+=1
+            continue
+        if provider=="bsd_football":
+            raw[dest]={
+                "provider":provider,"team_external_id":native,
+                "captured_at":row["captured_at"],"identity_verified":True,
+                "source":"product_sync_verified_roster_v2",
+                "count":len(players),"players":players,
+            }
+        else:
+            raw[dest]={
+                "team_api_id":int(native),"captured_at":row["captured_at"],
+                "source":"api_football/players/squads",
+                "count":len(players),"players":players,
+            }
+        team.raw_data=raw
+        team.save(update_fields=["raw_data"])
+        saved+=1
+    return {"source":len(rows),"created":0,"updated":saved,
+            "unchanged":unchanged}
+
+
 def build_product_payload(
     *,
     past_days=3,
@@ -334,9 +478,17 @@ def build_product_payload(
                     RawMatchData.DataType.EVENT,
                     RawMatchData.DataType.STATISTICS,
                     RawMatchData.DataType.LINEUPS,
+                    RawMatchData.DataType.PLAYERS,
                 ),
             )
             | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
+            | Q(
+                data_type__in=(
+                    RawMatchData.DataType.STATISTICS,
+                    RawMatchData.DataType.LINEUPS,
+                ),
+                data___source__normalizer="verified_multisource_match_center_v1",
+            )
         )
     )
 
@@ -412,6 +564,11 @@ def build_product_payload(
         ),
     }
 
+    sections["web.TeamRoster"] = {
+        "fields":["team_id","captured_at","provider","external_team_id","players"],
+        "rows":_public_roster_rows(matches),
+    }
+
     return {
         "schema_version": SCHEMA_VERSION,
         "model_version": MODEL_VERSION,
@@ -485,6 +642,13 @@ def build_live_delta_payload(
             ).filter(
                 Q(provider="api_football", data_type__in=types)
                 | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
+                | Q(
+                    data_type__in=(
+                        RawMatchData.DataType.STATISTICS,
+                        RawMatchData.DataType.LINEUPS,
+                    ),
+                    data___source__normalizer="verified_multisource_match_center_v1",
+                )
             ).values_list("match_id", flat=True)
         )
         if len(ids) > max_matches:
@@ -498,6 +662,13 @@ def build_live_delta_payload(
     ).filter(
         Q(provider="api_football", data_type__in=types)
         | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
+        | Q(
+            data_type__in=(
+                RawMatchData.DataType.STATISTICS,
+                RawMatchData.DataType.LINEUPS,
+            ),
+            data___source__normalizer="verified_multisource_match_center_v1",
+        )
     )
     sections = {
         label: _empty_section(label, model)
@@ -1023,6 +1194,9 @@ def import_product_payload(
                 section=sections[label],
             )
 
+        results["web.TeamRoster"] = _import_public_rosters(
+            sections.get("web.TeamRoster")
+        )
         results["web.LiveClock"] = _import_live_clock(
             sections.get("web.LiveClock")
         )
