@@ -55,14 +55,26 @@ class SoccerOddsRawTests(TestCase):
         with patch.dict("os.environ", {}, clear=True):
             for slug in SETTINGS:
                 status, sport = select_plan(slug)
-                self.assertEqual(status, "PERMISSION_DISABLED")
+                self.assertEqual(status, "KEY_MISSING")
             with patch(
                 "provider_data.management.commands.collect_soccer_odds_feeds.urlopen"
             ) as http:
                 stream = StringIO()
                 call_command("collect_soccer_odds_feeds", stdout=stream)
                 http.assert_not_called()
-                self.assertIn("PERMISSION_DISABLED", stream.getvalue())
+                self.assertIn("KEY_MISSING", stream.getvalue())
+
+    def test_api_key_enables_collection_without_second_toggle(self):
+        with patch.dict("os.environ", {"MAGICSCORE_PROPLINE_API_KEY": "dummy"},
+                        clear=True):
+            self.assertEqual(select_plan("propline", self.now),
+                             ("DUE", "soccer_epl"))
+        with patch.dict("os.environ", {
+            "MAGICSCORE_PROPLINE_API_KEY": "dummy",
+            "MAGICSCORE_PROPLINE_ENABLED": "0",
+        }, clear=True):
+            self.assertEqual(select_plan("propline", self.now)[0],
+                             "PERMISSION_DISABLED")
 
     def test_full_json_immutable_and_exact_candidate_not_auto_verified(self):
         snapshot = store_provider_reply(
