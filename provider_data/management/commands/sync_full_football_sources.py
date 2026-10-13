@@ -308,6 +308,10 @@ class Command(BaseCommand):
         now = timezone.now()
         applying = bool(opts["apply"])
 
+        if opts["offline_only"] and opts["collect_only"]:
+            from django.core.management.base import CommandError
+            raise CommandError("--offline-only and --collect-only are exclusive")
+
         # Timer-safe mode. Never call external collectors in this branch.
         # Treat failed substeps as a failed systemd run rather than claiming
         # a successful product update just because the parent exited zero.
@@ -331,10 +335,6 @@ class Command(BaseCommand):
                     "Offline stages failed: " + ", ".join(failed)
                 )
             return
-
-        if opts["offline_only"] and opts["collect_only"]:
-            from django.core.management.base import CommandError
-            raise CommandError("--offline-only and --collect-only are exclusive")
 
         results = {
             # Avoid duplicating production quota consumers.
