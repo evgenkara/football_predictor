@@ -13,7 +13,7 @@ from django.utils import timezone
 from football.models import Match, Season, Team, Tournament
 from provider_data.management.commands.collect_soccer_odds_feeds import (
     SETTINGS, _parse_kickoff, _match_candidate, select_plan,
-    store_provider_reply, record_transport_failure,
+    store_provider_reply, record_transport_failure, reserve_provider_request,
 )
 from provider_data.management.commands.sync_full_football_sources import _pfl
 from provider_data.models import (
@@ -178,11 +178,48 @@ class SoccerOddsRawTests(TestCase):
             p = Provider.objects.get(slug="propline")
             ProviderFetchRun.objects.create(
                 provider=p, capability="odds", scope_key="odds:other",
-                request_count=48, started_at=self.now,
+                request_count=899, started_at=self.now,
             )
             self.assertEqual(
                 select_plan("propline", self.now)[0],
                 "LOCAL_QUOTA_CAP",
+            )
+
+    def test_pre_http_reservation_prevents_racing_monthly_calls(self):
+        with patch.dict("os.environ", {
+            "MAGICSCORE_THE_ODDS_API_KEY": "test-only",
+        }, clear=True):
+            state, sport, reservation = reserve_provider_request("the_odds_api")
+            self.assertEqual((state, sport), ("RESERVED", "soccer_epl"))
+            self.assertIsNotNone(reservation)
+            self.assertEqual(select_plan("the_odds_api")[0], "COOLDOWN")
+            run = ProviderFetchRun.objects.get(pk=reservation)
+            self.assertEqual(run.metadata["credits_charged"], 2)
+            record_transport_failure("the_odds_api", sport, "network",
+                                     reservation_id=reservation)
+            run.refresh_from_db()
+            self.assertEqual(run.status, "failed")
+            self.assertEqual(run.request_count, 1)
+            self.assertEqual(run.metadata["credits_charged"], 2)
+            self.assertEqual(ProviderFetchRun.objects.filter(
+                provider__slug="the_odds_api").count(), 1)
+
+    def test_pre_http_reservation_prevents_racing_prop_calls(self):
+        with patch.dict("os.environ", {
+            "MAGICSCORE_PROPLINE_API_KEY": "test-only",
+        }, clear=True):
+            state, sport, reservation = reserve_provider_request("propline")
+            self.assertEqual((state, sport), ("RESERVED", "soccer_epl"))
+            self.assertIsNotNone(reservation)
+            self.assertEqual(select_plan("propline")[0], "COOLDOWN")
+            result = store_provider_reply(
+                "propline", sport, [self.row], 200,
+                {"X-Daily-Remaining": "850"},
+                reservation_id=reservation,
+            )
+            self.assertEqual(result["http"], 1)
+            self.assertEqual(
+                ProviderFetchRun.objects.filter(provider__slug="propline").count(), 1,
             )
 
     def test_failed_transport_is_debited_without_credentials(self):
