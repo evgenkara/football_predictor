@@ -2206,12 +2206,59 @@ from web.services.verified_multisource_fallback import (
     add_verified_fallback as _ms_multisource_fallback,
 )
 
+def _verified_match_player_ratings(match):
+    """Post-match only. Native API-Football /fixtures/players ratings, no estimates."""
+    if (match.status or "").strip().lower() != "finished":
+        return {"home":[],"away":[]}
+    raw=_latest_raw(match, "players")
+    rows=_response(raw)
+    ids=_team_external_ids(match)
+    result={"home":[],"away":[]}
+    for team_row in rows:
+        if not isinstance(team_row,dict):
+            continue
+        team=team_row.get("team") or {}
+        source_id=str(team.get("id") or "")
+        if source_id and source_id == ids.get(match.home_team_id):
+            side="home"
+        elif source_id and source_id == ids.get(match.away_team_id):
+            side="away"
+        else:
+            continue  # no name-only match: identity must be verified
+        for row in team_row.get("players") or []:
+            if not isinstance(row,dict):
+                continue
+            player=row.get("player") or {}
+            games=(row.get("statistics") or [{}])[0]
+            if not isinstance(games,dict):
+                continue
+            games=games.get("games") or {}
+            try:
+                value=float(games.get("rating"))
+            except (TypeError, ValueError):
+                continue
+            if not 0.0<value<=10.0:
+                continue
+            name=str(player.get("name") or "").strip()
+            if not name:
+                continue
+            result[side].append({
+                "id":player.get("id"),"name":name,
+                "rating":round(value,1),
+                "position":str(games.get("position") or ""),
+            })
+    for side in result:
+        result[side].sort(key=lambda row:(-row["rating"],row["name"]))
+        result[side]=result[side][:8]
+    return result
+
+
 _ms_original_center = build_match_center
 _ms_original_live_state = build_match_live_state
 
 
 def build_match_center(match):
-    return _ms_multisource_fallback(
+    center = _ms_multisource_fallback(
         match,
         _ms_original_center(match),
         _build_statistics,
@@ -2220,6 +2267,10 @@ def build_match_center(match):
         _team_external_ids,
         live=False,
     )
+    ratings = _verified_match_player_ratings(match)
+    center["player_ratings"] = ratings
+    center["has_player_ratings"] = bool(ratings["home"] or ratings["away"])
+    return center
 
 
 def build_match_live_state(match):
