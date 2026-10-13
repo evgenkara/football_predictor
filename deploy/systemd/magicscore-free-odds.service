@@ -1,0 +1,20 @@
+[Unit]
+Description=Magicscore free soccer odds RAW collector (explicit opt-in only)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/data/projects/football_predictor/.env
+ExecStart=/bin/bash /data/projects/football_predictor/scripts/magicscore_free_odds_cycle.sh
+TimeoutStartSec=600
+MemoryMax=1200M
+MemorySwapMax=512M
+CPUQuota=70%
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal
