@@ -461,7 +461,7 @@ def _import_api_player_nationalities(section):
     """Merge whitelisted citizenship into API-linked canonical team metadata."""
     columns = ["team_id", "external_team_id", "players"]
     if section is None:
-        return {"source": 0, "updated": 0}
+        return {"source": 0, "created": 0, "updated": 0, "unchanged": 0}
     if (not isinstance(section, dict)
             or section.get("fields") != columns
             or not isinstance(section.get("rows"), list)
@@ -511,7 +511,7 @@ def _import_api_player_nationalities(section):
             team.raw_data = raw
             team.save(update_fields=["raw_data"])
             updated += 1
-    return {"source": len(rows), "updated": updated}
+    return {"source": len(rows), "created": 0, "updated": updated, "unchanged": len(rows) - updated}
 
 
 def _public_roster_rows(matches, *, extra_team_ids=()):
