@@ -3,6 +3,7 @@ from __future__ import annotations
 import gzip
 import json
 import os
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -409,6 +410,114 @@ def _import_public_rosters(section):
             "unchanged":unchanged}
 
 
+
+# Optional schema-v5 team crest section. Expose only validated official
+# artwork URL metadata, not Team.raw_data or provider source envelopes.
+PFL_LOGO_FIELDS = ["team_id", "provider", "external_team_id",
+                   "logo_url", "group", "captured_at"]
+PFL_LOGO_PATTERN = re.compile(
+    r"^https://pfl\.ua/upload/tv/(1|2a|2b)/([1-9][0-9]*)\.png$"
+)
+
+
+def _valid_pfl_logo_row(row, *, now=None):
+    if not isinstance(row, dict) or set(row) != set(PFL_LOGO_FIELDS):
+        return False
+    if type(row["team_id"]) is not int or row["team_id"] <= 0:
+        return False
+    if row["provider"] != "pfl_official":
+        return False
+    native = str(row["external_team_id"])
+    group = row["group"]
+    url = row["logo_url"]
+    if not isinstance(group, str) or not isinstance(url, str):
+        return False
+    match = PFL_LOGO_PATTERN.fullmatch(url)
+    if not match or match.groups() != (group, native):
+        return False
+    try:
+        stamp = datetime.fromisoformat(row["captured_at"])
+    except (ValueError, TypeError, KeyError):
+        return False
+    check_at = now or timezone.now()
+    return bool(timezone.is_aware(stamp)
+                and check_at - timedelta(days=45) <= stamp <= check_at)
+
+
+def _public_pfl_logo_rows(matches):
+    ids = set(matches.values_list("home_team_id", flat=True))
+    ids.update(matches.values_list("away_team_id", flat=True))
+    now = timezone.now()
+    out = []
+    for pk, data in Team.objects.filter(pk__in=ids).values_list(
+        "pk", "raw_data"
+    ).iterator(chunk_size=250):
+        raw = data if isinstance(data, dict) else {}
+        logo = raw.get("pfl_official_logo") or {}
+        if not isinstance(logo, dict) or logo.get("identity_verified") is not True:
+            continue
+        group = logo.get("group")
+        if logo.get("source") != "/standing-json-tv/" + str(group):
+            continue
+        row = {
+            "team_id": pk, "provider": "pfl_official",
+            "external_team_id": str(logo.get("team_external_id") or ""),
+            "logo_url": logo.get("url"),
+            "group": group, "captured_at": logo.get("captured_at"),
+        }
+        if _valid_pfl_logo_row(row, now=now):
+            out.append(row)
+    return out
+
+
+def _import_public_pfl_logos(section):
+    if section is None:
+        return {"source": 0, "created": 0, "updated": 0, "unchanged": 0}
+    if (not isinstance(section, dict) or section.get("fields") != PFL_LOGO_FIELDS
+            or not isinstance(section.get("rows"), list)
+            or len(section["rows"]) > 5000):
+        raise RuntimeError("Invalid PFL team logo section")
+    rows = section["rows"]
+    now = timezone.now()
+    seen = set()
+    for row in rows:
+        if not _valid_pfl_logo_row(row, now=now):
+            raise RuntimeError("Invalid PFL team logo row")
+        if row["team_id"] in seen:
+            raise RuntimeError("Duplicate PFL team logo team ID")
+        seen.add(row["team_id"])
+    updated = unchanged = 0
+    for row in rows:
+        team = Team.objects.select_for_update().filter(pk=row["team_id"]).first()
+        if team is None:
+            raise RuntimeError("PFL logo points to absent team")
+        raw = dict(team.raw_data or {})
+        previous = raw.get("pfl_official_logo") or {}
+        if not isinstance(previous, dict):
+            previous = {}
+        if previous.get("captured_at", "") > row["captured_at"]:
+            unchanged += 1
+            continue
+        content = {
+            "provider": "pfl_official",
+            "team_external_id": row["external_team_id"],
+            "url": row["logo_url"],
+            "group": row["group"],
+            "captured_at": row["captured_at"],
+            "identity_verified": True,
+            "source": "/standing-json-tv/" + row["group"],
+        }
+        if previous == content:
+            unchanged += 1
+            continue
+        raw["pfl_official_logo"] = content
+        team.raw_data = raw
+        team.save(update_fields=["raw_data"])
+        updated += 1
+    return {"source": len(rows), "created": 0,
+            "updated": updated, "unchanged": unchanged}
+
+
 def build_product_payload(
     *,
     past_days=3,
@@ -585,6 +694,11 @@ def build_product_payload(
     sections["web.TeamRoster"] = {
         "fields":["team_id","captured_at","provider","external_team_id","players"],
         "rows":_public_roster_rows(matches),
+    }
+
+    sections["web.TeamLogo"] = {
+        "fields": PFL_LOGO_FIELDS,
+        "rows": _public_pfl_logo_rows(matches),
     }
 
     return {
@@ -1214,6 +1328,9 @@ def import_product_payload(
 
         results["web.TeamRoster"] = _import_public_rosters(
             sections.get("web.TeamRoster")
+        )
+        results["web.TeamLogo"] = _import_public_pfl_logos(
+            sections.get("web.TeamLogo")
         )
         results["web.LiveClock"] = _import_live_clock(
             sections.get("web.LiveClock")
