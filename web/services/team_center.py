@@ -294,15 +294,15 @@ def _pfl_registered_squad(team):
 
 
 def _build_team_squad(team, reference_match):
+    pfl_squad = _pfl_registered_squad(team)
+    if pfl_squad:
+        return pfl_squad
     bsd_squad=_bsd_registered_squad(team)
     if bsd_squad:
         return bsd_squad
     api_squad = _official_registered_squad(team)
     if api_squad:
         return _attach_latest_match_ratings(team, api_squad)
-    pfl_squad = _pfl_registered_squad(team)
-    if pfl_squad:
-        return pfl_squad
     if reference_match is None:
         return []
 
@@ -677,8 +677,8 @@ def build_team_center(team):
         "squad": squad,
         "squad_available": bool(squad),
         "squad_is_registered": bool(_bsd_registered_squad(team) or _official_registered_squad(team) or _pfl_registered_squad(team)),
-        "squad_source": ("bsd_football" if _bsd_registered_squad(team) else
-                         "api_football" if _official_registered_squad(team) else
-                         "pfl_official" if _pfl_registered_squad(team) else "match_history"),
+        "squad_source": ("pfl_official" if _pfl_registered_squad(team) else
+                         "bsd_football" if _bsd_registered_squad(team) else
+                         "api_football" if _official_registered_squad(team) else "match_history"),
         "team_form": _finished_team_form(team,now=now),
     }
