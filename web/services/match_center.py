@@ -573,7 +573,7 @@ def _player_photo_map(rows):
     return result
 
 
-def _player_list(row, key, photos=None, nationalities=None):
+def _player_list(row, key, photos=None, nationalities=None, *, api_player_ids=False):
     if not row:
         return []
 
@@ -594,10 +594,15 @@ def _player_list(row, key, photos=None, nationalities=None):
         if photos:
             if player_id is not None:
                 photo = photos.get(("id", str(player_id)))
-            if not photo:
-                photo = photos.get(
-                    ("name", str(player_name).strip().casefold())
-                )
+
+        # Never assign a portrait by name across both competing teams.
+        # The exact ID or native-API fallback below is sufficient.
+
+        # Only original API-Football lineups carry API-native player IDs.
+        # Verified fallback lineups from other providers MUST NOT get an
+        # API-Sports photo generated from an unrelated provider-native ID.
+        if not photo and api_player_ids:
+            photo = player_photo_url(player_id)
 
         # Exact API player ID within the same verified club roster.
         # No name-based nationality matching or club-country inference.
@@ -1013,6 +1018,8 @@ def _build_lineup(
     event_rows,
     photos,
     nationalities=None,
+    *,
+    api_player_ids=False,
 ):
     row = _team_row(
         rows,
@@ -1032,6 +1039,7 @@ def _build_lineup(
         "startXI",
         photos,
         nationalities,
+        api_player_ids=api_player_ids,
     )
 
     return {
@@ -1045,6 +1053,7 @@ def _build_lineup(
             "substitutes",
             photos,
             nationalities,
+            api_player_ids=api_player_ids,
         ),
         "substitutions": _lineup_substitutions(
             event_rows,
@@ -1944,6 +1953,12 @@ def build_match_center(match):
         event_rows,
         player_photos,
         home_nationalities,
+        api_player_ids=bool(
+            team_ids.get(match.home_team_id)
+            and str(((_team_row(lineup_rows, "home", match, team_ids) or {})
+                     .get("team") or {}).get("id"))
+            == str(team_ids[match.home_team_id])
+        ),
     )
 
     away_lineup = _build_lineup(
@@ -1954,6 +1969,12 @@ def build_match_center(match):
         event_rows,
         player_photos,
         away_nationalities,
+        api_player_ids=bool(
+            team_ids.get(match.away_team_id)
+            and str(((_team_row(lineup_rows, "away", match, team_ids) or {})
+                     .get("team") or {}).get("id"))
+            == str(team_ids[match.away_team_id])
+        ),
     )
 
     fetched = [

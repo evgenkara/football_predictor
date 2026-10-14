@@ -13,7 +13,9 @@ from football.models import (
     Team,
 )
 
-from web.services.media import player_photo_url, team_logo_url
+from web.services.media import (
+    player_photo_url, team_logo_url, official_pfl_player_photo_url,
+)
 from web.services.player_nationality import country_code, nationality_flag
 from web.services.tournaments import tournament_presentation
 
@@ -331,7 +333,7 @@ def _pfl_registered_squad(team):
             "name": _pfl_display_name(name),
             "number": row.get("number"),
             "position": _pfl_localized_position(row.get("position")),
-            "photo": None,
+            "photo": official_pfl_player_photo_url(row.get("photo")),
             "age": row.get("age"),
             "nationality": country_code(row.get("nationality")) or "",
             "nationality_flag": nationality_flag(row.get("nationality")),
@@ -424,6 +426,12 @@ def _build_team_squad(team, reference_match):
         if not team_row:
             continue
 
+        # RawMatchData here is API-Football, but require the same verified
+        # native team before promoting player IDs into API-Sports image URLs.
+        team_data = team_row.get("team") or {}
+        photo_identity_ok = bool(
+            identity and str(team_data.get("id")) == str(identity)
+        )
         if raw.data_type == "lineups":
             for key, role in (("startXI", "starter"), ("substitutes", "substitute")):
                 for item in team_row.get(key) or []:
@@ -434,6 +442,8 @@ def _build_team_squad(team, reference_match):
                         player,
                         number=player.get("number"),
                         position=player.get("pos"),
+                        photo=player_photo_url(player.get("id"))
+                        if photo_identity_ok else None,
                         role=role,
                     )
         else:
@@ -451,7 +461,8 @@ def _build_team_squad(team, reference_match):
                     player,
                     number=games.get("number"),
                     position=games.get("position"),
-                    photo=player_photo_url(player.get("id"), player.get("photo")),
+                    photo=player_photo_url(player.get("id"), player.get("photo"))
+                    if photo_identity_ok else None,
                 )
 
     position_order = {"G": 0, "D": 1, "M": 2, "F": 3}

@@ -317,7 +317,7 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
     api_nationalities = _saved_api_player_nationalities(
         set(api_id_by_team.values()), now=now,
     )
-    from web.services.media import player_photo_url
+    from web.services.media import player_photo_url, official_pfl_player_photo_url
     from web.services.player_nationality import country_code
 
     result=[]
@@ -402,6 +402,8 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
                 # PFL citizenship is parsed from its official page, BSD only
                 # from the provider's explicit player field.
                 player["nationality"] = country_code(row.get("nationality")) or ""
+                if provider == "pfl_official":
+                    player["photo"] = official_pfl_player_photo_url(row.get("photo"))
             clean.append(player)
         if len(clean)!=len(players):
             continue
@@ -453,6 +455,10 @@ def _import_public_rosters(section):
             nationality = player.get("nationality")
             if nationality and country_code(nationality) is None:
                 raise RuntimeError("Unknown roster nationality")
+            if provider == "pfl_official" and player.get("photo"):
+                from web.services.media import official_pfl_player_photo_url
+                if official_pfl_player_photo_url(player["photo"]) != player["photo"]:
+                    raise RuntimeError("Untrusted PFL player photo")
         team=Team.objects.select_for_update().filter(pk=team_id).first()
         if team is None:
             raise RuntimeError("Roster points to absent Team")

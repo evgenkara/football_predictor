@@ -94,6 +94,33 @@ def player_photo_url(player_id, raw_photo_url=None):
     return expected
 
 
+def official_pfl_player_photo_url(raw_url):
+    """Permit only official PFL uploaded portraits (no arbitrary hotlinks).
+
+    A PFL native ID is NOT an API-Football ID. The image must come from the
+    saved, independently verified official player/gallery HTML.
+    """
+    if not isinstance(raw_url, str) or not 1 <= len(raw_url) <= 500:
+        return None
+    value = raw_url.strip()
+    if value.startswith("/uploads/"):
+        value = "https://pfl.ua" + value
+    elif value.startswith("uploads/"):
+        value = "https://pfl.ua/" + value
+    parsed = urlparse(value)
+    if (
+        parsed.scheme != "https"
+        or parsed.netloc not in ("pfl.ua", "www.pfl.ua")
+        or parsed.query or parsed.fragment or parsed.params
+        or not re.fullmatch(
+            r"/uploads/[0-9]{4}/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)",
+            parsed.path, re.IGNORECASE,
+        )
+    ):
+        return None
+    return "https://pfl.ua" + parsed.path
+
+
 def _trusted_raw_logo(raw_logo_url, provider_id):
     if not raw_logo_url:
         return None
