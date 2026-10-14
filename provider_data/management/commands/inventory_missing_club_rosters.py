@@ -259,6 +259,7 @@ def run_inventory(site_state, *, output_dir, now=None):
                 "snapshot_id": pk,
                 "status": semantic,
                 "trusted": tid in accepted_raw_ids[key],
+                "external_payload": bool(snap.payload_ref and not snap.payload),
             })
 
     # These are matchday observations, *not* club registration lists.
@@ -310,6 +311,7 @@ def run_inventory(site_state, *, output_dir, now=None):
             "raw_roster_sources": ";".join(sorted({
                 f'{v["source"]}:{v["status"]}:'
                 f'{v["players"]}:{"verified" if v["trusted"] else "unverified"}'
+                f'{":external_payload" if v["external_payload"] else ""}'
                 for v in raws
             })),
             "raw_roster_max_players": max(
