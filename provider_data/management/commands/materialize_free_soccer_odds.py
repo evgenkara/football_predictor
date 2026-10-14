@@ -39,6 +39,13 @@ def verified_match(provider_id, row):
     if len(links)!=1:
         return None
     link=links[0]
+    # A generic/manual is_verified flag is not proof that the two free
+    # provider feeds independently corroborated this fixture. Provenance
+    # must describe the actual accepted verification method.
+    if (link.evidence or {}).get("verified_rule") != (
+        "free_soccer_two_independent_sources_exact_fixture_v1"
+    ):
+        return None
     match=link.match
     kickoff=parse_datetime(str(row.get("commence_time") or ""))
     if (kickoff is None or timezone.is_naive(kickoff)
