@@ -149,6 +149,12 @@ def _official_registered_squad(team):
         return []
     if captured.tzinfo is None or captured < timezone.now()-timedelta(days=40):
         return []
+    overlay = (team.raw_data or {}).get("api_football_player_nationalities") or {}
+    citizenship = (
+        overlay.get("players") or {}
+        if str(overlay.get("team_api_id") or "") == str(identity)
+        else {}
+    )
     seen = set()
     squad = []
     for p in data["players"]:
@@ -162,8 +168,11 @@ def _official_registered_squad(team):
             "id":p["id"],"name":str(p.get("name") or "").strip(),
             "number":p.get("number"),"position":p.get("position") or "",
             "photo":player_photo_url(p["id"],p.get("photo")),
-            "nationality": country_code(p.get("nationality")) or "",
-            "nationality_flag": nationality_flag(p.get("nationality")),
+            "nationality": country_code(p.get("nationality"))
+            or country_code(citizenship.get(str(p["id"]))) or "",
+            "nationality_flag": nationality_flag(
+                p.get("nationality") or citizenship.get(str(p["id"]))
+            ),
             "age":p.get("age"),"starts":0,
             "substitute_appearances":0,"last_role":"",
             "last_rating":None,
@@ -382,6 +391,12 @@ def _build_team_squad(team, reference_match):
         .select_related("match")
         .order_by("-match__start_timestamp", "-fetched_at", "-id")
     )
+    metadata = (team.raw_data or {}).get("api_football_player_nationalities") or {}
+    saved_codes = (
+        metadata.get("players") or {}
+        if identity and str(metadata.get("team_api_id") or "") == str(identity)
+        else {}
+    )
     squad = {}
 
     def upsert(player, *, number=None, position=None, photo=None, role=None):
@@ -390,6 +405,10 @@ def _build_team_squad(team, reference_match):
         if not name:
             return
         key = ("id", str(player_id)) if player_id not in (None, 0, "0") else ("name", name.casefold())
+        citizenship = (
+            country_code(player.get("nationality"))
+            or country_code(saved_codes.get(str(player_id))) or ""
+        )
         entry = squad.setdefault(
             key,
             {
@@ -398,8 +417,8 @@ def _build_team_squad(team, reference_match):
                 "number": number,
                 "position": position or "",
                 "photo": photo,
-                "nationality": country_code(player.get("nationality")) or "",
-                "nationality_flag": nationality_flag(player.get("nationality")),
+                "nationality": citizenship,
+                "nationality_flag": nationality_flag(citizenship),
                 "starts": 0,
                 "substitute_appearances": 0,
                 "last_role": role or "",
