@@ -17,6 +17,7 @@ class Migration(migrations.Migration):
                 ("day", models.DateField(db_index=True)),
                 ("scope", models.CharField(max_length=40)),
                 ("requests", models.PositiveIntegerField(default=0)),
+                ("live_requests", models.PositiveIntegerField(default=0)),
                 ("upstream_limit", models.PositiveIntegerField(
                     null=True, blank=True,
                 )),
