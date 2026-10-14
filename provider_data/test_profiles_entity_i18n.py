@@ -213,23 +213,37 @@ class DisplayNameLocaleTests(TestCase):
                 "Sweeper Keeper?",
             )
 
-    def test_unlisted_names_are_only_transliterated_not_entity_guessed(self):
-        with override("ru"):
-            self.assertEqual(
-                localize_entity_name("Karakum", "team"), "Каракум",
-            )
-        with override("uk"):
-            self.assertEqual(
-                localize_entity_name("Karakum", "team"), "Каракум",
-            )
+    def test_unreviewed_names_keep_source_spelling_without_guesswork(self):
+        # The same names are used in the wider 285-test web integration gate.
+        # Their original identity and fallback logo initials must survive.
+        for lang in ("ru", "uk", "en"):
+            with self.subTest(lang=lang), override(lang):
+                for name, kind in (
+                    ("Favorite City", "team"),
+                    ("Long Home United", "team"),
+                    ("Unrelated City", "team"),
+                    ("Home Keeper", "player"),
+                    ("Unknown Club 1888", "team"),
+                ):
+                    self.assertEqual(localize_entity_name(name, kind), name)
+                self.assertEqual(
+                    localize_entity_name("北京国安", "team"), "北京国安",
+                )
+
+    def test_cyrillic_to_english_romanization_preserved(self):
         with override("en"):
             self.assertEqual(
                 localize_entity_name("Іван Петренко", "player"),
                 "Ivan Petrenko",
             )
-        for lang in ("ru", "uk", "en"):
-            with override(lang):
+
+    def test_reviewed_names_translate_instead_of_falling_back(self):
+        for lang, expected in (
+            ("ru", "Ливерпуль"),
+            ("uk", "Ліверпуль"),
+            ("en", "Liverpool"),
+        ):
+            with self.subTest(lang=lang), override(lang):
                 self.assertEqual(
-                    localize_entity_name("北京国安", "team"),
-                    "北京国安",
+                    localize_entity_name("Liverpool", "team"), expected,
                 )
