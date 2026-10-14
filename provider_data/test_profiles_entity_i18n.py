@@ -152,6 +152,8 @@ class ProfileNationalityPipelineTests(TestCase):
 
     def test_subdivision_nationalities_are_not_inferred_from_club(self):
         self.assertEqual(country_code("England"), "gb-eng")
+        self.assertEqual(country_code("gb-eng"), "gb-eng")
+        self.assertTrue(nationality_flag("gb-eng").startswith("🏴"))
         self.assertEqual(country_code("Scotland"), "gb-sct")
         self.assertEqual(country_code("Northern Ireland"), "gb-nir")
         self.assertEqual(nationality_flag("Northern Ireland"), "🇬🇧")
