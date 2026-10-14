@@ -194,16 +194,17 @@ def corroborated_team(provider, row):
 
 
 def _repair_from_saved_raw(provider, mapping):
-    """Reparse old official PFL HTML with full surnames, without HTTP.
+    """Recover complete official PFL names or previously rejected pages, HTTP=0.
 
-    Preserve original capture time and only replace records when newer RAW
-    is not superseded by a more recent official capture.
+    Reparse immutable official HTML, preserve old capture times, and use
+    native team identities corroborated by two independent fixture links.
     """
     repaired = 0
     snapshots = ProviderRawSnapshot.objects.filter(
         provider=provider,
         collector_version__startswith="pfl_registered_roster_",
-        semantic_status="success",
+        semantic_status__in=("success", "error"),
+        fetched_at__gte=timezone.now() - timedelta(days=14),
     ).order_by("-fetched_at", "-pk")
     seen = set()
     for snap in snapshots.iterator(chunk_size=40):
@@ -211,7 +212,6 @@ def _repair_from_saved_raw(provider, mapping):
         row = mapping.get(native)
         if row is None or native in seen:
             continue
-        seen.add(native)
         source = snap.payload if isinstance(snap.payload, dict) else {}
         html = source.get("html")
         if not isinstance(html, str) or not html:
@@ -220,6 +220,7 @@ def _repair_from_saved_raw(provider, mapping):
             players = parse_official_roster(html)
         except ValueError:
             continue
+        seen.add(native)
         with transaction.atomic():
             team = Team.objects.select_for_update().filter(
                 pk=row.canonical_object_id
@@ -230,24 +231,29 @@ def _repair_from_saved_raw(provider, mapping):
             old = data.get("pfl_official_current_squad") or {}
             if not isinstance(old, dict):
                 old = {}
-            if str(old.get("team_external_id") or "") != native:
-                continue
-            captured_at = old.get("captured_at") or ""
-            try:
-                from datetime import datetime
-                old_at = datetime.fromisoformat(captured_at)
-                if (old_at.tzinfo is None
-                        or old_at > snap.fetched_at + timedelta(minutes=10)):
+            if old:
+                if str(old.get("team_external_id") or "") != native:
                     continue
-            except (TypeError, ValueError):
-                continue
-            if old.get("players") == players:
-                continue
-            updated = dict(old)
-            updated["players"] = players
-            updated["count"] = len(players)
-            # Original capture time stays unchanged: this is parsing repair.
-            data["pfl_official_current_squad"] = updated
+                try:
+                    from datetime import datetime
+                    stamp = datetime.fromisoformat(str(old["captured_at"]))
+                    if (stamp.tzinfo is None
+                            or stamp > snap.fetched_at + timedelta(minutes=10)):
+                        continue
+                except (KeyError, TypeError, ValueError):
+                    continue
+                captured = old["captured_at"]
+                if old.get("players") == players:
+                    continue
+            else:
+                # Reprocessing a failed parse is not a fresh observation.
+                captured = snap.fetched_at.isoformat()
+            data["pfl_official_current_squad"] = {
+                "provider": PROVIDER, "team_external_id": native,
+                "captured_at": captured, "identity_verified": True,
+                "source": "pfl.ua/team/view", "count": len(players),
+                "players": players,
+            }
             team.raw_data = data
             team.save(update_fields=["raw_data"])
             repaired += 1
@@ -330,7 +336,10 @@ def collect(apply=False):
                 html = body.decode("utf-8")
             players = parse_official_roster(html)
         except (HTTPError, URLError, OSError, ValueError, UnicodeError) as exc:
-            error = type(exc).__name__
+            error = (
+                f"HTTP_{exc.code}" if isinstance(exc, HTTPError)
+                else type(exc).__name__
+            )
             players = []
             outcome.setdefault("failure_types", {}).setdefault(error, 0)
             outcome["failure_types"][error] += 1
