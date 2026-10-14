@@ -74,6 +74,7 @@ def team_candidates(now):
     # A failed/empty HTTP response does not update the team's squad timestamp.
     # Exclude its scope here, or the same oldest candidate blocks every tick.
     attempted = set(ProviderFetchRun.objects.filter(
+        provider__slug="api_football",
         scope_key__startswith="team_squad:",
         started_at__gte=now - timedelta(hours=24),
     ).values_list("scope_key", flat=True))
