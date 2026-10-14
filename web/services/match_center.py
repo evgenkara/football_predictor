@@ -1935,15 +1935,33 @@ def build_match_center(match):
     # citizenship; match lineups only carry IDs/names in most responses.
     # Use only the exact same-provider player ID on the exact canonical team.
     from web.services.team_center import _official_registered_squad
+
+    def stored_team_nationalities(team):
+        record = (team.raw_data or {}).get("api_football_player_nationalities") or {}
+        native = team_ids.get(team.pk)
+        if not native or str(record.get("team_api_id") or "") != str(native):
+            return {}
+        return {
+            str(pid): code
+            for pid, raw in (record.get("players") or {}).items()
+            if (code := country_code(raw))
+        }
+
     home_nationalities = {
+        **stored_team_nationalities(match.home_team),
+        **{
         str(p["id"]): p["nationality"]
         for p in _official_registered_squad(match.home_team)
         if p.get("nationality") and p.get("id") is not None
+        },
     }
     away_nationalities = {
+        **stored_team_nationalities(match.away_team),
+        **{
         str(p["id"]): p["nationality"]
         for p in _official_registered_squad(match.away_team)
         if p.get("nationality") and p.get("id") is not None
+        },
     }
     home_lineup = _build_lineup(
         lineup_rows,
