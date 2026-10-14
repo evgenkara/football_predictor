@@ -1698,4 +1698,8 @@ class ProviderLineupPlayerObservation(models.Model):
 
 
 # Independent full-fidelity HTTP archive (no coupling to normalized models).
-from .archive_models import ProviderArchiveTask, ProviderArchiveReceipt  # noqa: E402,F401
+from .archive_models import (  # noqa: E402,F401
+    ProviderArchiveTask,
+    ProviderArchiveReceipt,
+    ProviderArchiveEntityObservation,
+)
