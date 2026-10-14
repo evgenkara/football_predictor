@@ -74,6 +74,35 @@ class ProfileNationalityPipelineTests(TestCase):
             "br",
         )
 
+    def test_offline_replay_of_existing_paid_team_profile_raw(self):
+        provider = Provider.objects.create(
+            slug="api_football", name="API-Football",
+        )
+        ProviderRawSnapshot.objects.create(
+            provider=provider, endpoint="/players",
+            external_team_id="109",
+            capability="historical_player_stats",
+            semantic_status="success", fetched_at=self.now,
+            payload={"response": [{
+                "player": {"id": 11001, "nationality": "Germany"},
+                "statistics": [{"team": {"id": 109}}],
+            }]},
+        )
+        with patch(
+            "data_collector.management.commands."
+            "collect_api_football_player_nationalities.ApiFootballClient",
+            side_effect=AssertionError("RAW replay may not call API"),
+        ):
+            result = collect(apply=True, max_requests=0)
+        self.assertEqual(result["status"], "RAW_REPLAY_ONLY")
+        self.assertEqual(result["raw_recovered"], 1)
+        self.assertEqual(result["http"], 0)
+        self.team.refresh_from_db()
+        self.assertEqual(
+            self.team.raw_data["api_football_current_squad"]["players"][1]["nationality"],
+            "de",
+        )
+
     def test_profile_parser_does_not_accept_wrong_id_or_team(self):
         bad_stats = {"response": [
             {"player": {"id": 11000, "nationality": "France"},
