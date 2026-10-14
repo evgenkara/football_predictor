@@ -1240,6 +1240,24 @@ def build_product_context_payload(
     }
 
 
+def build_provider_archive_delta_payload(*, after_id, now=None):
+    """Lightweight source-native batch through the existing Product Sync importer.
+
+    No canonical match/roster export, no provider HTTP, schema v6 only.
+    """
+    from provider_data.product_delivery import SECTION, export_provider_batch
+
+    return {
+        "schema_version": ARCHIVE_DELIVERY_SCHEMA_VERSION,
+        "model_version": MODEL_VERSION,
+        "kind": "provider_archive_delta_v1",
+        "generated_at": now or timezone.now(),
+        "sections": {
+            SECTION: export_provider_batch(after_id=after_id),
+        },
+    }
+
+
 def write_product_payload(payload, output_path):
     output = Path(output_path)
     output.parent.mkdir(
@@ -1591,6 +1609,19 @@ def import_product_payload(
     if (payload.get("schema_version") == ARCHIVE_DELIVERY_SCHEMA_VERSION
             and "provider_data.ProductEntity" not in sections):
         raise RuntimeError("Archive provider section required for schema v6")
+
+    if payload.get("kind") == "provider_archive_delta_v1":
+        from provider_data.product_delivery import SECTION, import_provider_batch
+        if (payload.get("schema_version") != ARCHIVE_DELIVERY_SCHEMA_VERSION
+                or set(sections) != {SECTION}):
+            raise RuntimeError("Invalid provider-only Product Sync envelope")
+        with transaction.atomic():
+            _lock_product_import_transaction()
+            result = import_provider_batch(sections[SECTION])
+            if dry_run:
+                transaction.set_rollback(True)
+        return {SECTION: result}
+
     results = {}
 
     with transaction.atomic():
