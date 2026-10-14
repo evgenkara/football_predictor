@@ -213,14 +213,30 @@ def run_once(*, apply=False, limit=30, now=None):
                 if isinstance(payload, dict) else [])
         if not isinstance(rows, list):
             counts["bad_payload"] += 1
-            # Fail closed: do not certify a malformed provider snapshot.
+            # Immutable RAW cannot become a list later; quarantine once
+            # rather than permanently blocking the replay queue.
+            if apply:
+                with transaction.atomic():
+                    progress, _ = (ProviderSnapshotProcessing.objects
+                        .select_for_update().get_or_create(snapshot=snap))
+                    meta = dict(progress.metadata or {})
+                    meta.update({
+                        "free_soccer_odds_version": VERSION,
+                        "free_soccer_odds_checked_v2": now.isoformat(),
+                        "free_soccer_odds_invalid_shape_v2": True,
+                        "model_eligible": False,
+                    })
+                    progress.metadata = meta
+                    progress.processed_at = now
+                    progress.save(update_fields=["metadata", "processed_at"])
             continue
         raw_quotes = []
         unresolved = 0
+        invalid_rows = 0
         matched = 0
         for row in rows:
             if not isinstance(row, dict):
-                unresolved += 1
+                invalid_rows += 1
                 continue
             match = verified_match(snap.provider_id, row)
             if match is None:
@@ -242,6 +258,7 @@ def run_once(*, apply=False, limit=30, now=None):
         counts["snapshots"] += 1
         counts["matched_events"] += matched
         counts["unresolved_events"] += unresolved
+        counts["invalid_event_rows"] += invalid_rows
         counts["quotes_ready"] += len(raw_quotes)
         if not apply:
             continue
