@@ -1,0 +1,386 @@
+"""Provider API inventory and deterministic full-archive discovery.
+
+The raw HTTP contract is schema-less: these paths affect which requests are
+made, never which fields survive storage. BSD /openapi.json is archived too.
+All dates here are SOURCE FILTERS; real observation time is receipt.observed_at.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import date, timedelta
+from urllib.parse import parse_qs, urlparse
+
+from django.utils import timezone
+
+from provider_data.archive_models import ProviderArchiveTask
+
+
+START_DATE = date(2026, 10, 1)
+API_BASE = "https://v3.football.api-sports.io"
+BSD_BASE = "https://sports.bzzoiro.com/api/v2"
+
+
+API_STATIC = (
+    "/timezone", "/countries", "/leagues", "/leagues/seasons",
+    "/teams/countries", "/odds/bets", "/odds/bookmakers",
+    "/odds/live/bets", "/odds/live/bookmakers",
+)
+BSD_LIST = (
+    "/leagues/", "/teams/", "/players/", "/managers/", "/referees/",
+    "/venues/", "/transfers/", "/events/", "/events/live/",
+    "/predictions/", "/odds/", "/odds/best/", "/bookmakers/",
+    "/tv-channels/", "/broadcasts/", "/social/", "/worldcup/squads/",
+)
+BSD_EVENT_RESOURCES = (
+    "stats", "lineups", "incidents", "player-stats", "h2h",
+    "odds", "odds/comparison", "polymarket", "prediction",
+    "metadata", "availability", "broadcasts", "social",
+)
+BSD_PLAYER_RESOURCES = ("stats", "transfers", "career", "national-team", "social")
+BSD_TEAM_RESOURCES = ("squad", "fixtures", "form", "social")
+BSD_MANAGER_RESOURCES = ("career", "matches", "social")
+BSD_REFEREE_RESOURCES = ("matches",)
+BSD_VENUE_RESOURCES = ("competitions",)
+BSD_CHANNEL_RESOURCES = ("broadcasts",)
+API_FIXTURE_RESOURCES = (
+    "/fixtures/events", "/fixtures/lineups", "/fixtures/statistics",
+    "/fixtures/players", "/predictions", "/odds", "/odds/live", "/injuries",
+)
+
+
+def _value(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def task_key(endpoint, params):
+    body = json.dumps(
+        [endpoint, params], sort_keys=True, ensure_ascii=False,
+        separators=(",", ":"), default=str,
+    ).encode("utf-8")
+    return hashlib.sha256(body).hexdigest()
+
+
+def enqueue(provider, endpoint, params=None, *, priority=100,
+            source_since=START_DATE, kind="", resource_id=""):
+    """Safe deduplication by provider-native GET path + exact parameters."""
+    params = dict(params or {})
+    if not endpoint.startswith("/") or "//" in endpoint or "://" in endpoint:
+        raise ValueError("Invalid archive endpoint")
+    if any(isinstance(v, (dict, list)) for v in params.values()):
+        raise ValueError("Archive query parameters must be scalar")
+    key = task_key(endpoint, params)
+    obj, created = ProviderArchiveTask.objects.get_or_create(
+        provider=provider, request_hash=key,
+        defaults={
+            "endpoint": endpoint, "params": params, "priority": priority,
+            "source_since": source_since, "resource_kind": kind,
+            "resource_id": str(resource_id or ""),
+        },
+    )
+    return int(created)
+
+
+def seed(provider, *, start=START_DATE, end=None):
+    end = end or timezone.now().date()
+    if start < START_DATE or end < start:
+        raise ValueError("Historical archive starts 2026-10-01")
+    count = 0
+    if provider.slug == "api_football":
+        for endpoint in API_STATIC:
+            count += enqueue(provider, endpoint, priority=10, source_since=start)
+        # API-Football's /fixtures?date collects all competitions for that date.
+        # Historical listing does not recreate the old live/odds observations.
+        day = start
+        while day <= end:
+            count += enqueue(
+                provider, "/fixtures", {"date": day.isoformat()},
+                priority=20, source_since=start, kind="date",
+                resource_id=str(day),
+            )
+            day += timedelta(days=1)
+        count += enqueue(
+            provider, "/fixtures", {"live": "all"},
+            priority=20, source_since=start, kind="live",
+        )
+    elif provider.slug == "bsd_football":
+        for endpoint in BSD_LIST:
+            # Global lists are paged; the response will queue further pages.
+            params = {"limit": 200, "offset": 0} if endpoint not in (
+                "/events/live/", "/bookmakers/",
+            ) else {}
+            count += enqueue(
+                provider, endpoint, params,
+                priority=10, source_since=start, kind="index",
+            )
+        day = start
+        while day <= end:
+            date_params = {"date_from": str(day), "date_to": str(day),
+                           "limit": 200, "offset": 0}
+            for endpoint in ("/events/", "/transfers/", "/broadcasts/"):
+                count += enqueue(
+                    provider, endpoint, date_params,
+                    priority=20, source_since=start,
+                    kind="date", resource_id=str(day),
+                )
+            day += timedelta(days=1)
+        # Machine-readable full endpoint catalog, do not modify or filter.
+        count += enqueue(
+            provider, "/__openapi__", priority=1, source_since=start,
+            kind="api_schema",
+        )
+        count += enqueue(
+            provider, "/coverage/", priority=5, source_since=start,
+        )
+    else:
+        raise ValueError("Only API-Football and BSD football are supported")
+    return count
+
+
+def _rows(payload):
+    if isinstance(payload, list):
+        return payload
+    if not isinstance(payload, dict):
+        return []
+    for name in ("response", "results", "data", "items"):
+        rows = payload.get(name)
+        if isinstance(rows, list):
+            return rows
+    return []
+
+
+def _id(row, *names):
+    if not isinstance(row, dict):
+        return None
+    for name in names:
+        val = row.get(name)
+        if _value(val):
+            return val
+    return None
+
+
+def expand(provider, task, payload):
+    """Schedule children from provider-native IDs, never fuzzy name matching."""
+    if not isinstance(payload, (dict, list)):
+        return 0
+    created = 0
+    endpoint = task.endpoint
+    since = task.source_since or START_DATE
+
+    def add(path, params=None, *, priority=50, kind="", rid=""):
+        nonlocal created
+        created += enqueue(
+            provider, path, params, priority=priority,
+            source_since=since, kind=kind, resource_id=rid,
+        )
+
+    if provider.slug == "api_football":
+        # API-Football pagination is 1-based. Preserve the original filters.
+        paging = payload.get("paging", {}) if isinstance(payload, dict) else {}
+        if isinstance(paging, dict):
+            current, total = paging.get("current"), paging.get("total")
+            if _value(current) and _value(total) and current < total:
+                add(endpoint, {**task.params, "page": current + 1},
+                    priority=task.priority, kind=task.resource_kind)
+        rows = _rows(payload)
+        if endpoint == "/leagues":
+            for row in rows:
+                league = row.get("league") or {}
+                lid = _id(league, "id")
+                if not lid:
+                    continue
+                add("/leagues", {"id": lid}, kind="league", rid=lid)
+                for season in row.get("seasons") or []:
+                    year = season.get("year") if isinstance(season, dict) else None
+                    if not _value(year):
+                        continue
+                    # Historical range includes the 2025/26 and 2026 seasons.
+                    if year < since.year - 1:
+                        continue
+                    args = {"league": lid, "season": year}
+                    for ep in (
+                        "/teams", "/standings", "/fixtures",
+                        "/fixtures/rounds", "/injuries",
+                        "/players/topscorers", "/players/topassists",
+                        "/players/topyellowcards", "/players/topredcards",
+                    ):
+                        add(ep, args, kind="league_season", rid=lid)
+                    add("/referees", {"league": lid, "season": year},
+                        kind="league_season", rid=lid)
+        if endpoint == "/teams":
+            for row in rows:
+                team = row.get("team") if isinstance(row, dict) else None
+                venue = row.get("venue") if isinstance(row, dict) else None
+                tid = _id(team, "id")
+                if tid:
+                    add("/players/squads", {"team": tid}, kind="team", rid=tid)
+                    for ep in ("/transfers", "/coachs", "/injuries"):
+                        add(ep, {"team": tid}, kind="team", rid=tid)
+                    if "season" in task.params:
+                        add("/players", {"team": tid,
+                                         "season": task.params["season"],
+                                         "page": 1},
+                            kind="team_season", rid=tid)
+                        add("/teams/statistics", {
+                            "team": tid, "league": task.params.get("league"),
+                            "season": task.params["season"],
+                        }, kind="team_season", rid=tid)
+                vid = _id(venue, "id")
+                if vid:
+                    add("/venues", {"id": vid}, kind="venue", rid=vid)
+        if endpoint == "/fixtures":
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                fixture = row.get("fixture") or {}
+                fid = _id(fixture, "id")
+                if not fid:
+                    continue
+                for ep in API_FIXTURE_RESOURCES:
+                    add(ep, {"fixture": fid}, kind="fixture", rid=fid)
+                teams = row.get("teams") or {}
+                home = _id(teams.get("home"), "id")
+                away = _id(teams.get("away"), "id")
+                if home and away:
+                    add("/fixtures/headtohead", {"h2h": f"{home}-{away}"},
+                        kind="team_pair", rid=fid)
+                ref = str(fixture.get("referee") or "").strip()
+                if ref:
+                    add("/referees", {"name": ref}, kind="referee_name")
+                venue_id = _id(fixture.get("venue"), "id")
+                if venue_id:
+                    add("/venues", {"id": venue_id}, kind="venue", rid=venue_id)
+        if endpoint in ("/players", "/players/squads",
+                        "/fixtures/lineups", "/fixtures/players"):
+            for row in rows:
+                players = []
+                if endpoint == "/players/squads":
+                    players = row.get("players") or [] if isinstance(row, dict) else []
+                elif endpoint == "/fixtures/lineups":
+                    for team_row in rows:
+                        if isinstance(team_row, dict):
+                            players += [
+                                item.get("player") for group in ("startXI", "substitutes")
+                                for item in (team_row.get(group) or [])
+                                if isinstance(item, dict)
+                            ]
+                    # Process once instead of once per team.
+                    if row is not rows[0]:
+                        continue
+                elif endpoint == "/fixtures/players":
+                    players = [p.get("player") for p in row.get("players") or []
+                               if isinstance(p, dict)] if isinstance(row, dict) else []
+                else:
+                    players = [row.get("player")] if isinstance(row, dict) else []
+                for player in players:
+                    pid = _id(player, "id")
+                    if pid:
+                        add("/players/profiles", {"player": pid},
+                            kind="player", rid=pid)
+                        for ep in ("/transfers", "/sidelined", "/trophies",
+                                   "/players/seasons"):
+                            add(ep, {"player": pid}, kind="player", rid=pid)
+        if endpoint == "/coachs":
+            for row in rows:
+                cid = _id(row, "id")
+                if cid:
+                    for ep in ("/coachs", "/trophies"):
+                        add(ep, {"id" if ep == "/coachs" else "coach": cid},
+                            kind="coach", rid=cid)
+    elif provider.slug == "bsd_football":
+        if isinstance(payload, dict):
+            # BSD count/next/offset pagination; no arbitrary page cap.
+            nxt = payload.get("next")
+            if isinstance(nxt, str) and nxt:
+                parsed = urlparse(nxt)
+                if parsed.hostname in ("sports.bzzoiro.com", None):
+                    args = {k: values[-1] for k, values in
+                            parse_qs(parsed.query).items() if values}
+                    if args and args != task.params:
+                        add(endpoint, args, priority=task.priority,
+                            kind=task.resource_kind)
+        resource_roots = {
+            "/leagues/": ("league", "leagues"),
+            "/teams/": ("team", "teams"),
+            "/players/": ("player", "players"),
+            "/managers/": ("manager", "managers"),
+            "/referees/": ("referee", "referees"),
+            "/venues/": ("venue", "venues"),
+            "/tv-channels/": ("tv", "tv-channels"),
+            "/events/": ("event", "events"),
+            "/predictions/": ("prediction", "predictions"),
+        }
+        if endpoint in resource_roots:
+            kind, base = resource_roots[endpoint]
+            for row in _rows(payload):
+                rid = _id(row, "id", "event_id",
+                          f"{kind}_id")
+                if not rid:
+                    continue
+                add(f"/{base}/{rid}/", kind=kind, rid=rid)
+                if kind == "event":
+                    for sub in BSD_EVENT_RESOURCES:
+                        add(f"/events/{rid}/{sub}/",
+                            kind="event", rid=rid)
+                elif kind == "team":
+                    for sub in BSD_TEAM_RESOURCES:
+                        add(f"/teams/{rid}/{sub}/", kind="team", rid=rid)
+                    for ep in (
+                        "/transfers/", "/transfers/ledger/",
+                        "/transfers/routes/",
+                    ):
+                        add(ep, {"team_id": rid}, kind="team", rid=rid)
+                elif kind == "player":
+                    for sub in BSD_PLAYER_RESOURCES:
+                        add(f"/players/{rid}/{sub}/", kind="player", rid=rid)
+                elif kind == "manager":
+                    for sub in BSD_MANAGER_RESOURCES:
+                        add(f"/managers/{rid}/{sub}/", kind="manager", rid=rid)
+                elif kind == "referee":
+                    for sub in BSD_REFEREE_RESOURCES:
+                        add(f"/referees/{rid}/{sub}/",
+                            kind="referee", rid=rid)
+                elif kind == "venue":
+                    for sub in BSD_VENUE_RESOURCES:
+                        add(f"/venues/{rid}/{sub}/", kind="venue", rid=rid)
+                elif kind == "tv":
+                    add(f"/tv-channels/{rid}/broadcasts/", kind="tv", rid=rid)
+                elif kind == "league":
+                    for sub in ("seasons", "season"):
+                        add(f"/leagues/{rid}/{sub}/",
+                            kind="league", rid=rid)
+        if endpoint.endswith("/seasons/") and endpoint.startswith("/leagues/"):
+            try:
+                league_id = int(endpoint.split("/")[2])
+            except (IndexError, ValueError):
+                league_id = None
+            if league_id:
+                for item in _rows(payload):
+                    sid = _id(item, "id", "season_id")
+                    if not sid:
+                        continue
+                    add(f"/leagues/{league_id}/standings/",
+                        {"season_id": sid}, kind="season", rid=sid)
+                    add(f"/leagues/{league_id}/venues/",
+                        {"season_id": sid}, kind="season", rid=sid)
+                    add(f"/leagues/{league_id}/bestxi/{sid}/",
+                        kind="season", rid=sid)
+                    add("/events/", {"season_id": sid,
+                                     "limit": 200, "offset": 0},
+                        kind="season", rid=sid)
+                    for stat in ("scorers", "assists", "yellowcards",
+                                 "redcards", "fouls"):
+                        add(f"/leagues/{league_id}/top/{stat}/",
+                            {"season_id": sid}, kind="season", rid=sid)
+        if endpoint == "/events/live/":
+            for row in _rows(payload):
+                fid = _id(row, "id", "event_id")
+                if fid:
+                    add(f"/events/{fid}/", kind="event", rid=fid)
+        if endpoint == "/worldcup/squads/":
+            for row in _rows(payload):
+                tid = _id(row, "team_id", "id")
+                if tid:
+                    add(f"/worldcup/squads/{tid}/",
+                        kind="worldcup_team", rid=tid)
+    return created
