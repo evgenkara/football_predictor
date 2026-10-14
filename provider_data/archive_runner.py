@@ -253,6 +253,10 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 else:
                     try:
                         if parsed is not None:
+                            from provider_data.archive_projection import (
+                                project_archive_entities,
+                            )
+                            project_archive_entities(receipt, parsed)
                             counters["expanded_tasks"] += expand(
                                 provider, task, parsed,
                             )
