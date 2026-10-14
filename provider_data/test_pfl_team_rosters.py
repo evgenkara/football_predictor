@@ -1,7 +1,9 @@
 """Official PFL registered-roster end-to-end regression; zero external HTTP."""
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase
 from django.utils import timezone
@@ -115,6 +117,17 @@ class PflRegisteredRosterTest(TestCase):
         with override("uk"):
             self.assertEqual(_pfl_localized_position("Півзахисник"),
                              "Півзахисник")
+
+    def test_squad_css_is_single_column_with_visible_text(self):
+        css = (Path(settings.BASE_DIR) /
+               "web/static/web/magicscore-premium.css").read_text()
+        start = css.index("/* Team Center squad: full-width")
+        end = css.index("/* ==========================================================", start)
+        rules = css[start:end]
+        self.assertIn("grid-template-columns: minmax(0, 1fr)", rules)
+        self.assertNotIn("grid-template-columns: repeat(2,", rules)
+        self.assertIn("overflow-wrap: anywhere", rules)
+        self.assertIn("white-space: normal", rules)
 
     def test_bounded_backfill(self):
         self.assertEqual(MAX_PER_CYCLE, 8)
