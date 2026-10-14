@@ -1031,6 +1031,10 @@ def _build_lineup(
     if not row:
         return None
 
+    # A BSD/PFL lineup player ID must never read the API-Football index.
+    if not api_player_ids:
+        nationalities = {}
+
     coach = row.get("coach") or {}
     team = row.get("team") or {}
 
