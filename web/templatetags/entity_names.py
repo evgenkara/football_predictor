@@ -1,7 +1,8 @@
 """Display-only entity localization; never modify canonical match/team/player IDs.
 
-Reviewed catalog is versioned and shipped with the web release. Unknown names
-stay in provider spelling rather than being mistransliterated or guessed.
+Reviewed catalog is versioned and shipped with the web release. Unreviewed
+Latin names retain their original spelling; Cyrillic names may be romanized
+for English display without changing stored canonical identity.
 """
 from __future__ import annotations
 
@@ -154,11 +155,12 @@ def _cyrillicize_word(match, language, kind):
 
 
 def _phonetic_fallback(source, kind, language):
-    # Only transliterate the writing system; leave unknown scripts untouched.
+    # Display accuracy takes priority over made-up transliterations.
+    # Unreviewed Latin proper names remain unchanged for RU/UK. An unknown
+    # spelling must not become a plausible but incorrect team/player identity.
+    # Only Cyrillic -> Latin for EN remains safe as a display fallback.
     if language == "en":
         return _CYRILLIC.sub(_romanize_word, source)
-    if language in ("ru", "uk"):
-        return _LATIN.sub(lambda m: _cyrillicize_word(m, language, kind), source)
     return source
 
 
