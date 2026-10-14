@@ -6,6 +6,8 @@ stay in provider spelling rather than being mistransliterated or guessed.
 from __future__ import annotations
 
 import json
+import re
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
@@ -48,6 +50,118 @@ def _indexed_catalog():
     return indexed
 
 
+# Fallback is strictly a phonetic display transliteration, not a source
+# translation or an identity match. Reviewed catalog spellings always win.
+_CYRILLIC = re.compile(r"[А-Яа-яЁёІіЇїЄєҐґ]+")
+_LATIN = re.compile(r"[A-Za-zÀ-ÿĀ-ž]+")
+_RU_ROMAN = dict(zip(
+    "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+    ("a","b","v","g","d","e","yo","zh","z","i","y","k","l","m",
+     "n","o","p","r","s","t","u","f","kh","ts","ch","sh",
+     "shch","","y","","e","yu","ya"),
+))
+_UK_ROMAN = dict(zip(
+    "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
+    ("a","b","v","h","g","d","e","ie","zh","z","y","i",
+     "i","i","k","l","m","n","o","p","r","s","t","u",
+     "f","kh","ts","ch","sh","shch","","iu","ia"),
+))
+_INITIAL_UK = {"є":"ye", "ї":"yi", "й":"y", "ю":"yu", "я":"ya"}
+_LATIN_DIACRITIC = str.maketrans({
+    "ł":"l", "ø":"o", "æ":"ae", "œ":"oe", "ß":"ss",
+    "đ":"d", "þ":"th", "ð":"d",
+})
+_ROMAN_DIGRAPHS = (
+    ("shch", "щ"), ("tsch", "ч"), ("dzh", "дж"),
+    ("sch", "ш"), ("zh", "ж"), ("kh", "х"),
+    ("tch", "ч"), ("sh", "ш"), ("ch", "ч"),
+    ("ts", "ц"), ("ph", "ф"), ("th", "т"),
+    ("ck", "к"), ("qu", "кв"), ("yu", "ю"),
+    ("ya", "я"), ("yo", "ё"), ("ye", "е"),
+    ("ee", "и"), ("oo", "у"),
+)
+_RU_LETTERS = dict(zip(
+    "abcdefghijklmnopqrstuvwxyz",
+    ("а","б","к","д","е","ф","г","х","и","дж","к","л",
+     "м","н","о","п","к","р","с","т","у","в","в","кс","и","з"),
+))
+_UK_LETTERS = dict(_RU_LETTERS, i="і", y="і")
+_SPECIAL_TERMS = {
+    "ru": {"fc": "ФК", "cf": "ФК", "sc": "СК"},
+    "uk": {"fc": "ФК", "cf": "ФК", "sc": "СК"},
+}
+_TOURNAMENT_TERMS = {
+    "ru": {"league":"Лига", "cup":"Кубок", "division":"Дивизион",
+           "championship":"Чемпионат", "premier":"Премьер",
+           "super":"Супер", "national":"Национальная",
+           "women":"Женщины", "youth":"Молодёжная"},
+    "uk": {"league":"Ліга", "cup":"Кубок", "division":"Дивізіон",
+           "championship":"Чемпіонат", "premier":"Прем'єр",
+           "super":"Супер", "national":"Національна",
+           "women":"Жінки", "youth":"Молодіжна"},
+}
+
+
+def _romanize_word(match):
+    source = match.group()
+    is_ukrainian = bool(re.search(r"[іїєґ]", source.casefold()))
+    table = _UK_ROMAN if is_ukrainian else _RU_ROMAN
+    converted = []
+    for index, char in enumerate(source.casefold()):
+        piece = (
+            _INITIAL_UK.get(char, table.get(char, char))
+            if is_ukrainian and index == 0 else table.get(char, char)
+        )
+        converted.append(piece)
+    result = "".join(converted)
+    if source.isupper():
+        return result.upper()
+    return result.capitalize() if source[0].isupper() else result
+
+
+def _cyrillicize_word(match, language, kind):
+    source = match.group()
+    word = unicodedata.normalize(
+        "NFKD", source.casefold().translate(_LATIN_DIACRITIC),
+    )
+    word = "".join(ch for ch in word if not unicodedata.combining(ch))
+    if kind == "tournament" and word in _TOURNAMENT_TERMS[language]:
+        return _TOURNAMENT_TERMS[language][word]
+    if word in _SPECIAL_TERMS[language]:
+        return _SPECIAL_TERMS[language][word]
+    if source.isupper() and len(source) <= 4:
+        return source
+    table = _RU_LETTERS if language == "ru" else _UK_LETTERS
+    parts, i = [], 0
+    while i < len(word):
+        replacement = None
+        for latin, cyr in _ROMAN_DIGRAPHS:
+            if word.startswith(latin, i):
+                replacement = cyr
+                if language == "uk" and latin == "ee":
+                    replacement = "і"
+                if language == "uk" and latin == "yo":
+                    replacement = "йо"
+                break
+        if replacement:
+            parts.append(replacement)
+            i += len(latin)
+        else:
+            parts.append(table.get(word[i], word[i]))
+            i += 1
+    result = "".join(parts)
+    return result.capitalize() if source[0].isupper() else result
+
+
+def _phonetic_fallback(source, kind, language):
+    # Only transliterate the writing system; leave unknown scripts untouched.
+    if language == "en":
+        return _CYRILLIC.sub(_romanize_word, source)
+    if language in ("ru", "uk"):
+        return _LATIN.sub(lambda m: _cyrillicize_word(m, language, kind), source)
+    return source
+
+
 def localize_entity_name(value, kind, language=None):
     name = getattr(value, "name", value)
     if not isinstance(name, str):
@@ -57,9 +171,9 @@ def localize_entity_name(value, kind, language=None):
     if index is None:
         return name
     translations = _indexed_catalog().get(kind, {}).get(_key(name))
-    if not translations:
-        return name
-    return translations[index] or name
+    if translations:
+        return translations[index] or name
+    return _phonetic_fallback(name, kind, lang)
 
 
 @register.filter
