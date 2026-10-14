@@ -1,4 +1,4 @@
-"""Verified The Odds API + PropLine 1X2/totals -> SHADOW canonical odds.
+"""Verified free-source odds -> replayable SHADOW canonical odds.
 
 No provider calls. Append-only source snapshots. Restrict to pre-kickoff
 capture, uniquely mapped fixture, exact oriented team identity, complete
@@ -21,7 +21,7 @@ from provider_data.models import (
     ProviderMatchLink, ProviderRawSnapshot, ProviderSnapshotProcessing,
 )
 
-VERSION="free_soccer_odds_v1"
+VERSION="free_soccer_odds_v2"
 PROVIDERS=("the_odds_api","propline")
 
 
@@ -170,81 +170,117 @@ def market_quotes(row, *, match, provider, captured_at, snapshot_id):
                 )
 
 
-def run_once(*,apply=False,limit=30,now=None):
-    if not 1<=limit<=200:
+def _quote_key(quote):
+    """Same identity dimensions as the CanonicalOddsQuote source constraints."""
+    return (
+        quote.match_id, quote.bookmaker, quote.period, quote.market_family,
+        quote.team_scope, quote.line, quote.selection,
+    )
+
+
+def run_once(*, apply=False, limit=30, now=None):
+    """Replay RAW until every native event is resolved; never re-fetch provider.
+
+    A feed snapshot can contain hundreds of events. Marking it complete after
+    the FIRST verified event permanently loses later verified fixtures.
+    Rotate still-unresolved snapshots using persisted per-version check times
+    so one busy league cannot starve the archive.
+    """
+    if not 1 <= limit <= 200:
         raise ValueError("limit must be 1..200")
-    now=now or timezone.now()
-    qs=(ProviderRawSnapshot.objects.filter(
-        provider__slug__in=PROVIDERS,capability="odds",
-        semantic_status="success",fetched_at__lte=now,
+    now = now or timezone.now()
+    qs = (ProviderRawSnapshot.objects.filter(
+        provider__slug__in=PROVIDERS,
+        capability="odds", semantic_status="success", fetched_at__lte=now,
     ).exclude(
-        processing__metadata__free_soccer_odds_version=VERSION
-    ).select_related("provider").order_by("-fetched_at","-pk")[:limit])
-    counts=Counter()
+        processing__metadata__free_soccer_odds_version=VERSION,
+    ).select_related("provider").order_by(
+        "processing__metadata__free_soccer_odds_checked_v2",
+        "-fetched_at", "-pk",
+    )[:limit])
+    counts = Counter()
     for snap in qs:
-        payload=snap.payload
-        rows=(payload if isinstance(payload,list) else
-              payload.get("data",payload.get("events",[]))
-              if isinstance(payload,dict) else [])
-        if not isinstance(rows,list):
-            counts["bad_payload"]+=1
+        payload = snap.payload
+        rows = (payload if isinstance(payload, list) else
+                payload.get("data", payload.get("events", []))
+                if isinstance(payload, dict) else [])
+        if not isinstance(rows, list):
+            counts["bad_payload"] += 1
+            # Fail closed: do not certify a malformed provider snapshot.
             continue
-        raw_quotes=[]
-        links=0
+        raw_quotes = []
+        unresolved = 0
+        matched = 0
         for row in rows:
-            if not isinstance(row,dict):
+            if not isinstance(row, dict):
+                unresolved += 1
                 continue
-            match=verified_match(snap.provider_id,row)
+            match = verified_match(snap.provider_id, row)
             if match is None:
-                counts["unverified"]+=1
+                unresolved += 1
+                counts["unverified"] += 1
                 continue
-            links+=1
-            if not snap.fetched_at<match.start_timestamp:
-                counts["not_prematch"]+=1
+            matched += 1
+            if not snap.fetched_at < match.start_timestamp:
+                counts["not_prematch"] += 1
                 continue
             raw_quotes.extend(market_quotes(
-                row,match=match,provider=snap.provider.slug,
-                captured_at=snap.fetched_at,snapshot_id=snap.pk,
+                row, match=match, provider=snap.provider.slug,
+                captured_at=snap.fetched_at, snapshot_id=snap.pk,
             ))
-        # One source snapshot may contain repeated book/market blocks.
-        # Keep first complete definition and never create duplicate DB keys.
-        unique={}
+        unique = {}
         for quote in raw_quotes:
-            k=(quote.match_id,quote.bookmaker,quote.period,
-               quote.market_family,str(quote.line),quote.selection)
-            unique.setdefault(k,quote)
-        raw_quotes=list(unique.values())
-        counts["snapshots"]+=1
-        counts["quotes_ready"]+=len(raw_quotes)
+            unique.setdefault(_quote_key(quote), quote)
+        raw_quotes = list(unique.values())
+        counts["snapshots"] += 1
+        counts["matched_events"] += matched
+        counts["unresolved_events"] += unresolved
+        counts["quotes_ready"] += len(raw_quotes)
         if not apply:
             continue
         with transaction.atomic():
-            progress,_=ProviderSnapshotProcessing.objects.select_for_update().get_or_create(
-                snapshot=snap,
-            )
-            if (progress.metadata or {}).get("free_soccer_odds_version")==VERSION:
+            progress, _ = (ProviderSnapshotProcessing.objects
+                .select_for_update().get_or_create(snapshot=snap))
+            if (progress.metadata or {}).get("free_soccer_odds_version") == VERSION:
                 continue
-            source_key=f"{snap.provider.slug}:{snap.pk}"
-            if CanonicalOddsQuote.objects.filter(
-                source_snapshot_key=source_key
-            ).exists():
-                counts["already_materialized"]+=1
+            source_key = f"{snap.provider.slug}:{snap.pk}"
+            existing_qs = CanonicalOddsQuote.objects.filter(
+                provider=snap.provider.slug, source_snapshot_key=source_key,
+            )
+            old_keys = set(existing_qs.values_list(
+                "match_id", "bookmaker", "period", "market_family",
+                "team_scope", "line", "selection",
+            ))
+            fresh = [q for q in raw_quotes if _quote_key(q) not in old_keys]
+            if fresh:
+                # Database uniqueness guards concurrent invocations. Never
+                # overwrite previously captured odds or source provenance.
+                CanonicalOddsQuote.objects.bulk_create(
+                    fresh, batch_size=400, ignore_conflicts=True,
+                )
+                counts["quotes_inserted"] += existing_qs.count() - len(old_keys)
+            elif raw_quotes:
+                counts["already_materialized"] += 1
+            meta = dict(progress.metadata or {})
+            meta.update({
+                "free_soccer_odds_checked_v2": now.isoformat(),
+                "free_soccer_odds_pending_events_v2": unresolved,
+                "free_soccer_odds_quote_count_v2": len(raw_quotes),
+                "model_eligible": False,
+            })
+            # Only certify a full snapshot when *all* its native events
+            # have verified or permanently non-prematch dispositions.
+            if unresolved == 0:
+                meta["free_soccer_odds_version"] = VERSION
+                counts["fully_processed"] += 1
             else:
-                CanonicalOddsQuote.objects.bulk_create(raw_quotes,batch_size=400)
-                counts["quotes_inserted"]+=len(raw_quotes)
-            # Do not mark an unresolved snapshot complete. It may acquire
-            # a verified identity later without another network request.
-            if links or not rows:
-                progress.metadata={
-                    **(progress.metadata or {}),
-                    "free_soccer_odds_version":VERSION,
-                    "quote_count":len(raw_quotes),
-                    "model_eligible":False,
-                }
-                progress.processed_at=now
-                progress.save(update_fields=["metadata","processed_at"])
-    counts["http"]=0
-    counts["model_promotions"]=0
+                meta.pop("free_soccer_odds_version", None)
+                counts["pending_snapshots"] += 1
+            progress.metadata = meta
+            progress.processed_at = now
+            progress.save(update_fields=["metadata", "processed_at"])
+    counts["http"] = 0
+    counts["model_promotions"] = 0
     return dict(counts)
 
 
