@@ -1,0 +1,672 @@
+{
+  "version": 1,
+  "kind": {
+    "team": [
+      [
+        "Liverpool",
+        "Ливерпуль",
+        "Ліверпуль",
+        "Liverpool",
+        "Liverpool FC"
+      ],
+      [
+        "Manchester United",
+        "Манчестер Юнайтед",
+        "Манчестер Юнайтед",
+        "Manchester United",
+        "Man United"
+      ],
+      [
+        "Manchester City",
+        "Манчестер Сити",
+        "Манчестер Сіті",
+        "Manchester City",
+        "Man City"
+      ],
+      [
+        "Arsenal",
+        "Арсенал",
+        "Арсенал",
+        "Arsenal",
+        "Arsenal FC"
+      ],
+      [
+        "Chelsea",
+        "Челси",
+        "Челсі",
+        "Chelsea",
+        "Chelsea FC"
+      ],
+      [
+        "Tottenham",
+        "Тоттенхэм",
+        "Тоттенгем",
+        "Tottenham",
+        "Tottenham Hotspur",
+        "Spurs"
+      ],
+      [
+        "Newcastle United",
+        "Ньюкасл Юнайтед",
+        "Ньюкасл Юнайтед",
+        "Newcastle United",
+        "Newcastle"
+      ],
+      [
+        "Aston Villa",
+        "Астон Вилла",
+        "Астон Вілла",
+        "Aston Villa"
+      ],
+      [
+        "West Ham",
+        "Вест Хэм",
+        "Вест Гем",
+        "West Ham",
+        "West Ham United"
+      ],
+      [
+        "Everton",
+        "Эвертон",
+        "Евертон",
+        "Everton"
+      ],
+      [
+        "Brighton",
+        "Брайтон",
+        "Брайтон",
+        "Brighton",
+        "Brighton & Hove Albion"
+      ],
+      [
+        "Wolves",
+        "Вулверхэмптон",
+        "Вулвергемптон",
+        "Wolverhampton",
+        "Wolves"
+      ],
+      [
+        "Nottingham Forest",
+        "Ноттингем Форест",
+        "Ноттінгем Форест",
+        "Nottingham Forest"
+      ],
+      [
+        "Leeds United",
+        "Лидс Юнайтед",
+        "Лідс Юнайтед",
+        "Leeds United",
+        "Leeds"
+      ],
+      [
+        "Real Madrid",
+        "Реал Мадрид",
+        "Реал Мадрид",
+        "Real Madrid",
+        "Real Madrid CF"
+      ],
+      [
+        "Barcelona",
+        "Барселона",
+        "Барселона",
+        "Barcelona",
+        "FC Barcelona"
+      ],
+      [
+        "Atletico Madrid",
+        "Атлетико Мадрид",
+        "Атлетіко Мадрид",
+        "Atletico Madrid",
+        "Atlético Madrid"
+      ],
+      [
+        "Sevilla",
+        "Севилья",
+        "Севілья",
+        "Sevilla",
+        "Sevilla FC"
+      ],
+      [
+        "Real Betis",
+        "Реал Бетис",
+        "Реал Бетіс",
+        "Real Betis",
+        "Betis"
+      ],
+      [
+        "Valencia",
+        "Валенсия",
+        "Валенсія",
+        "Valencia",
+        "Valencia CF"
+      ],
+      [
+        "Villarreal",
+        "Вильярреал",
+        "Вільярреал",
+        "Villarreal"
+      ],
+      [
+        "Athletic Bilbao",
+        "Атлетик Бильбао",
+        "Атлетік Більбао",
+        "Athletic Club",
+        "Athletic Bilbao"
+      ],
+      [
+        "Real Sociedad",
+        "Реал Сосьедад",
+        "Реал Сосьєдад",
+        "Real Sociedad"
+      ],
+      [
+        "Bayern Munich",
+        "Бавария",
+        "Баварія",
+        "Bayern Munich",
+        "Bayern München",
+        "Bayern Munchen",
+        "FC Bayern München"
+      ],
+      [
+        "Borussia Dortmund",
+        "Боруссия Дортмунд",
+        "Боруссія Дортмунд",
+        "Borussia Dortmund",
+        "Dortmund"
+      ],
+      [
+        "Bayer Leverkusen",
+        "Байер Леверкузен",
+        "Баєр Леверкузен",
+        "Bayer Leverkusen",
+        "Bayer 04 Leverkusen"
+      ],
+      [
+        "RB Leipzig",
+        "РБ Лейпциг",
+        "РБ Лейпциг",
+        "RB Leipzig",
+        "Leipzig"
+      ],
+      [
+        "VfB Stuttgart",
+        "Штутгарт",
+        "Штутгарт",
+        "VfB Stuttgart",
+        "Stuttgart"
+      ],
+      [
+        "Eintracht Frankfurt",
+        "Айнтрахт Франкфурт",
+        "Айнтрахт Франкфурт",
+        "Eintracht Frankfurt",
+        "Eintracht"
+      ],
+      [
+        "Wolfsburg",
+        "Вольфсбург",
+        "Вольфсбург",
+        "Wolfsburg",
+        "VfL Wolfsburg"
+      ],
+      [
+        "Werder Bremen",
+        "Вердер",
+        "Вердер",
+        "Werder Bremen",
+        "Werder"
+      ],
+      [
+        "Borussia Monchengladbach",
+        "Боруссия Мёнхенгладбах",
+        "Боруссія Менхенгладбах",
+        "Borussia Mönchengladbach",
+        "Borussia Monchengladbach",
+        "Mönchengladbach"
+      ],
+      [
+        "Inter",
+        "Интер",
+        "Інтер",
+        "Inter",
+        "Inter Milan",
+        "Internazionale"
+      ],
+      [
+        "AC Milan",
+        "Милан",
+        "Мілан",
+        "AC Milan",
+        "Milan"
+      ],
+      [
+        "Juventus",
+        "Ювентус",
+        "Ювентус",
+        "Juventus"
+      ],
+      [
+        "Napoli",
+        "Наполи",
+        "Наполі",
+        "Napoli",
+        "SSC Napoli"
+      ],
+      [
+        "Roma",
+        "Рома",
+        "Рома",
+        "Roma",
+        "AS Roma"
+      ],
+      [
+        "Lazio",
+        "Лацио",
+        "Лаціо",
+        "Lazio",
+        "SS Lazio"
+      ],
+      [
+        "Atalanta",
+        "Аталанта",
+        "Аталанта",
+        "Atalanta"
+      ],
+      [
+        "Fiorentina",
+        "Фиорентина",
+        "Фіорентина",
+        "Fiorentina"
+      ],
+      [
+        "Paris Saint-Germain",
+        "Пари Сен-Жермен",
+        "Парі Сен-Жермен",
+        "Paris Saint-Germain",
+        "PSG",
+        "Paris Saint Germain"
+      ],
+      [
+        "Marseille",
+        "Марсель",
+        "Марсель",
+        "Marseille",
+        "Olympique Marseille"
+      ],
+      [
+        "Lyon",
+        "Лион",
+        "Ліон",
+        "Lyon",
+        "Olympique Lyonnais"
+      ],
+      [
+        "Monaco",
+        "Монако",
+        "Монако",
+        "Monaco",
+        "AS Monaco"
+      ],
+      [
+        "Lille",
+        "Лилль",
+        "Лілль",
+        "Lille",
+        "LOSC Lille"
+      ],
+      [
+        "Nice",
+        "Ницца",
+        "Ніцца",
+        "Nice",
+        "OGC Nice"
+      ],
+      [
+        "Lens",
+        "Ланс",
+        "Ланс",
+        "Lens",
+        "RC Lens"
+      ],
+      [
+        "Benfica",
+        "Бенфика",
+        "Бенфіка",
+        "Benfica",
+        "SL Benfica"
+      ],
+      [
+        "Porto",
+        "Порту",
+        "Порту",
+        "FC Porto",
+        "Porto"
+      ],
+      [
+        "Sporting CP",
+        "Спортинг",
+        "Спортінг",
+        "Sporting CP",
+        "Sporting Lisbon"
+      ],
+      [
+        "Ajax",
+        "Аякс",
+        "Аякс",
+        "Ajax",
+        "Ajax Amsterdam"
+      ],
+      [
+        "PSV",
+        "ПСВ",
+        "ПСВ",
+        "PSV Eindhoven",
+        "PSV"
+      ],
+      [
+        "Feyenoord",
+        "Фейеноорд",
+        "Феєнорд",
+        "Feyenoord"
+      ],
+      [
+        "Dynamo Kyiv",
+        "Динамо Киев",
+        "Динамо Київ",
+        "Dynamo Kyiv",
+        "Dinamo Kiev",
+        "Dynamo Kiev",
+        "Динамо Киев",
+        "Динамо Київ"
+      ],
+      [
+        "Shakhtar Donetsk",
+        "Шахтер Донецк",
+        "Шахтар Донецьк",
+        "Shakhtar Donetsk",
+        "Шахтер Донецк",
+        "Шахтар Донецьк"
+      ],
+      [
+        "Polissya Zhytomyr",
+        "Полесье Житомир",
+        "Полісся Житомир",
+        "Polissya Zhytomyr",
+        "Полісся Житомир"
+      ],
+      [
+        "Kryvbas Kryvyi Rih",
+        "Кривбасс Кривой Рог",
+        "Кривбас Кривий Ріг",
+        "Kryvbas Kryvyi Rih",
+        "Кривбас Кривий Ріг"
+      ],
+      [
+        "Karpaty Lviv",
+        "Карпаты Львов",
+        "Карпати Львів",
+        "Karpaty Lviv",
+        "Карпати Львів"
+      ],
+      [
+        "Oleksandriya",
+        "Александрия",
+        "Олександрія",
+        "Oleksandriya",
+        "Олександрія"
+      ],
+      [
+        "LNZ Cherkasy",
+        "ЛНЗ Черкассы",
+        "ЛНЗ Черкаси",
+        "LNZ Cherkasy",
+        "ЛНЗ Черкаси"
+      ],
+      [
+        "Obolon Kyiv",
+        "Оболонь Киев",
+        "Оболонь Київ",
+        "Obolon Kyiv",
+        "Оболонь Київ"
+      ],
+      [
+        "Veres Rivne",
+        "Верес Ровно",
+        "Верес Рівне",
+        "Veres Rivne",
+        "Верес Рівне"
+      ]
+    ],
+    "tournament": [
+      [
+        "Premier League",
+        "Премьер-лига",
+        "Прем'єр-ліга",
+        "Premier League"
+      ],
+      [
+        "Bundesliga",
+        "Бундеслига",
+        "Бундесліга",
+        "Bundesliga"
+      ],
+      [
+        "La Liga",
+        "Ла Лига",
+        "Ла Ліга",
+        "La Liga",
+        "LaLiga"
+      ],
+      [
+        "Serie A",
+        "Серия А",
+        "Серія А",
+        "Serie A"
+      ],
+      [
+        "Ligue 1",
+        "Лига 1",
+        "Ліга 1",
+        "Ligue 1"
+      ],
+      [
+        "Champions League",
+        "Лига чемпионов",
+        "Ліга чемпіонів",
+        "UEFA Champions League",
+        "Champions League"
+      ],
+      [
+        "UEFA Europa League",
+        "Лига Европы",
+        "Ліга Європи",
+        "UEFA Europa League",
+        "Europa League"
+      ],
+      [
+        "UEFA Conference League",
+        "Лига конференций",
+        "Ліга конференцій",
+        "UEFA Conference League",
+        "Conference League"
+      ],
+      [
+        "FA Cup",
+        "Кубок Англии",
+        "Кубок Англії",
+        "FA Cup"
+      ],
+      [
+        "EFL Cup",
+        "Кубок английской лиги",
+        "Кубок англійської ліги",
+        "EFL Cup",
+        "League Cup"
+      ],
+      [
+        "Copa del Rey",
+        "Кубок Испании",
+        "Кубок Іспанії",
+        "Copa del Rey"
+      ],
+      [
+        "Coppa Italia",
+        "Кубок Италии",
+        "Кубок Італії",
+        "Coppa Italia"
+      ],
+      [
+        "DFB Pokal",
+        "Кубок Германии",
+        "Кубок Німеччини",
+        "DFB-Pokal",
+        "DFB Pokal"
+      ],
+      [
+        "Ukrainian Premier League",
+        "Украинская Премьер-лига",
+        "Українська Прем'єр-ліга",
+        "Ukrainian Premier League",
+        "UPL"
+      ],
+      [
+        "Persha Liha",
+        "Первая лига",
+        "Перша ліга",
+        "Persha Liha",
+        "Перша ліга"
+      ],
+      [
+        "Druha Liha",
+        "Вторая лига",
+        "Друга ліга",
+        "Druha Liha",
+        "Друга ліга"
+      ],
+      [
+        "UEFA Nations League",
+        "Лига наций УЕФА",
+        "Ліга націй УЄФА",
+        "UEFA Nations League"
+      ],
+      [
+        "World Cup",
+        "Чемпионат мира",
+        "Чемпіонат світу",
+        "World Cup",
+        "FIFA World Cup"
+      ]
+    ],
+    "player": [
+      [
+        "Mohamed Salah",
+        "Мохамед Салах",
+        "Мохамед Салах",
+        "Mohamed Salah",
+        "M. Salah"
+      ],
+      [
+        "Erling Haaland",
+        "Эрлинг Холанд",
+        "Ерлінг Голанд",
+        "Erling Haaland",
+        "E. Haaland"
+      ],
+      [
+        "Kylian Mbappe",
+        "Килиан Мбаппе",
+        "Кіліан Мбаппе",
+        "Kylian Mbappé",
+        "Kylian Mbappe",
+        "K. Mbappé"
+      ],
+      [
+        "Jude Bellingham",
+        "Джуд Беллингем",
+        "Джуд Беллінгем",
+        "Jude Bellingham",
+        "J. Bellingham"
+      ],
+      [
+        "Vinicius Junior",
+        "Винисиус Жуниор",
+        "Вінісіус Жуніор",
+        "Vinícius Júnior",
+        "Vinicius Junior",
+        "Vini Jr."
+      ],
+      [
+        "Neymar",
+        "Неймар",
+        "Неймар",
+        "Neymar",
+        "Neymar Jr"
+      ],
+      [
+        "Lionel Messi",
+        "Лионель Месси",
+        "Ліонель Мессі",
+        "Lionel Messi",
+        "L. Messi"
+      ],
+      [
+        "Cristiano Ronaldo",
+        "Криштиану Роналду",
+        "Кріштіану Роналду",
+        "Cristiano Ronaldo",
+        "C. Ronaldo"
+      ],
+      [
+        "Robert Lewandowski",
+        "Роберт Левандовский",
+        "Роберт Левандовський",
+        "Robert Lewandowski",
+        "R. Lewandowski"
+      ],
+      [
+        "Harry Kane",
+        "Гарри Кейн",
+        "Гаррі Кейн",
+        "Harry Kane",
+        "H. Kane"
+      ],
+      [
+        "Kevin De Bruyne",
+        "Кевин Де Брёйне",
+        "Кевін Де Брейне",
+        "Kevin De Bruyne",
+        "K. De Bruyne"
+      ],
+      [
+        "Lamine Yamal",
+        "Ламин Ямаль",
+        "Ламін Ямаль",
+        "Lamine Yamal",
+        "L. Yamal"
+      ],
+      [
+        "Mykhailo Mudryk",
+        "Михаил Мудрик",
+        "Михайло Мудрик",
+        "Mykhailo Mudryk",
+        "Михайло Мудрик"
+      ],
+      [
+        "Oleksandr Zinchenko",
+        "Александр Зинченко",
+        "Олександр Зінченко",
+        "Oleksandr Zinchenko",
+        "Олександр Зінченко"
+      ],
+      [
+        "Viktor Tsygankov",
+        "Виктор Цыганков",
+        "Віктор Циганков",
+        "Viktor Tsygankov",
+        "Віктор Циганков"
+      ]
+    ]
+  },
+  "description": "Reviewed display spellings. Values ru,uk,en, aliases. Canonical DB identities remain unchanged."
+}
