@@ -1,8 +1,8 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load i18n entity_names %}
 
 {% block title %}
-{{ team.name }} — MagicScore
+{{ team.name|team_name_i18n }} — MagicScore
 {% endblock %}
 
 {% block content %}
@@ -17,7 +17,7 @@
 
                 <img
                     src="{{ team_logo }}"
-                    alt="{{ team.name }}"
+                    alt="{{ team.name|team_name_i18n }}"
                     class="team-center-logo"
                     onerror="
                         this.style.display='none';
@@ -29,13 +29,13 @@
                     class="team-center-logo-fallback"
                     style="display:none"
                 >
-                    {{ team.name|slice:":1" }}
+                    {{ team.name|team_name_i18n|slice:":1" }}
                 </span>
 
             {% else %}
 
                 <span class="team-center-logo-fallback">
-                    {{ team.name|slice:":1" }}
+                    {{ team.name|team_name_i18n|slice:":1" }}
                 </span>
 
             {% endif %}
@@ -49,7 +49,7 @@
             </div>
 
             <h1>
-                {{ team.name }}
+                {{ team.name|team_name_i18n }}
             </h1>
 
             <div class="team-center-meta">
@@ -181,7 +181,7 @@
                             >
 
                                 <strong>
-                                    {{ row.home_team.name }}
+                                    {{ row.home_team.name|team_name_i18n }}
                                 </strong>
 
                                 <span class="team-match-logo-v2">
@@ -189,11 +189,11 @@
                                     {% if row.home_logo %}
                                         <img
                                             src="{{ row.home_logo }}"
-                                            alt="{{ row.home_team.name }}"
+                                            alt="{{ row.home_team.name|team_name_i18n }}"
                                         >
                                     {% else %}
                                         <span>
-                                            {{ row.home_team.name|slice:":1" }}
+                                            {{ row.home_team.name|team_name_i18n|slice:":1" }}
                                         </span>
                                     {% endif %}
 
@@ -238,18 +238,18 @@
                                     {% if row.away_logo %}
                                         <img
                                             src="{{ row.away_logo }}"
-                                            alt="{{ row.away_team.name }}"
+                                            alt="{{ row.away_team.name|team_name_i18n }}"
                                         >
                                     {% else %}
                                         <span>
-                                            {{ row.away_team.name|slice:":1" }}
+                                            {{ row.away_team.name|team_name_i18n|slice:":1" }}
                                         </span>
                                     {% endif %}
 
                                 </span>
 
                                 <strong>
-                                    {{ row.away_team.name }}
+                                    {{ row.away_team.name|team_name_i18n }}
                                 </strong>
 
                                 <span class="team-match-mobile-score">
@@ -337,7 +337,7 @@
                             >
 
                                 <strong>
-                                    {{ row.home_team.name }}
+                                    {{ row.home_team.name|team_name_i18n }}
                                 </strong>
 
                                 <span class="team-match-logo-v2">
@@ -345,15 +345,15 @@
                                     {% if row.home_logo %}
                                         <img
                                             src="{{ row.home_logo }}"
-                                            alt="{{ row.home_team.name }}"
+                                            alt="{{ row.home_team.name|team_name_i18n }}"
                                             loading="lazy"
                                             decoding="async"
                                             onerror="this.hidden=true;this.nextElementSibling.hidden=false"
                                         >
-                                        <span hidden>{{ row.home_team.name|slice:":1" }}</span>
+                                        <span hidden>{{ row.home_team.name|team_name_i18n|slice:":1" }}</span>
                                     {% else %}
                                         <span>
-                                            {{ row.home_team.name|slice:":1" }}
+                                            {{ row.home_team.name|team_name_i18n|slice:":1" }}
                                         </span>
                                     {% endif %}
 
@@ -386,22 +386,22 @@
                                     {% if row.away_logo %}
                                         <img
                                             src="{{ row.away_logo }}"
-                                            alt="{{ row.away_team.name }}"
+                                            alt="{{ row.away_team.name|team_name_i18n }}"
                                             loading="lazy"
                                             decoding="async"
                                             onerror="this.hidden=true;this.nextElementSibling.hidden=false"
                                         >
-                                        <span hidden>{{ row.away_team.name|slice:":1" }}</span>
+                                        <span hidden>{{ row.away_team.name|team_name_i18n|slice:":1" }}</span>
                                     {% else %}
                                         <span>
-                                            {{ row.away_team.name|slice:":1" }}
+                                            {{ row.away_team.name|team_name_i18n|slice:":1" }}
                                         </span>
                                     {% endif %}
 
                                 </span>
 
                                 <strong>
-                                    {{ row.away_team.name }}
+                                    {{ row.away_team.name|team_name_i18n }}
                                 </strong>
 
                                 <span class="team-match-mobile-score">
@@ -433,9 +433,9 @@
                 <div class="team-squad-grid">
                     {% for player in squad %}
                         <article class="team-squad-player">
-                            <span class="team-squad-photo">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden>{{ player.name|slice:":1" }}</i>{% else %}<i>{{ player.name|slice:":1" }}</i>{% endif %}</span>
+                            <span class="team-squad-photo">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden>{{ player.name|player_name_i18n|slice:":1" }}</i>{% else %}<i>{{ player.name|player_name_i18n|slice:":1" }}</i>{% endif %}</span>
                             <span class="team-squad-number">{{ player.number|default_if_none:"—" }}</span>
-                            <strong>{{ player.name }}{% if player.nationality_flag %} <span class="ms-player-flag" role="img" title="{{ player.nationality }}" aria-label="{% translate 'Гражданство' %}: {{ player.nationality }}">{{ player.nationality_flag }}</span>{% endif %}</strong>
+                            <strong>{{ player.name|player_name_i18n }}{% if player.nationality_flag %} <span class="ms-player-flag" role="img" title="{{ player.nationality }}" aria-label="{% translate 'Гражданство' %}: {{ player.nationality }}">{{ player.nationality_flag }}</span>{% endif %}</strong>
                             <small>{{ player.position|default:"—" }}{% if player.age %} · {{ player.age }}{% endif %}</small>
                             {% if player.availability == "injured" %}<em>{% translate "Травма" %}{% if player.injury_type %}: {{ player.injury_type }}{% endif %}</em>{% elif player.availability == "suspended" %}<em>{% translate "Дисквалификация" %}</em>{% elif player.availability == "doubtful" %}<em>{% translate "Под вопросом" %}</em>{% endif %}
                             {% if player.last_role %}<em>{% if player.last_role == "starter" %}{% translate "Последний матч: старт" %}{% else %}{% translate "Последний матч: запас" %}{% endif %}</em>{% endif %}
