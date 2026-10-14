@@ -352,7 +352,7 @@ class CompleteArchiveTests(TestCase):
         task = ProviderArchiveTask.objects.get(
             provider=self.api, endpoint="/fixtures",
         )
-        self.assertEqual(task.refresh_seconds, 60)
+        self.assertEqual(task.refresh_seconds, 600)
         with patch.dict("os.environ", {"API_FOOTBALL_API_KEY": "test-only"}):
             first = run(
                 self.api, max_requests=1, pause_seconds=0,
