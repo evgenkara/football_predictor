@@ -23,7 +23,7 @@ BSD_BASE = "https://sports.bzzoiro.com/api/v2"
 
 
 API_STATIC = (
-    "/timezone", "/countries", "/leagues", "/leagues/seasons",
+    "/status", "/timezone", "/countries", "/leagues", "/leagues/seasons",
     "/teams/countries", "/odds/bets", "/odds/bookmakers",
     "/odds/live/bets", "/odds/mapping", "/odds/live",
 )
@@ -126,7 +126,11 @@ def seed(provider, *, start=START_DATE, end=None):
     count = 0
     if provider.slug == "api_football":
         for endpoint in API_STATIC:
-            count += enqueue(provider, endpoint, priority=10, source_since=start)
+            count += enqueue(
+                provider, endpoint,
+                priority=0 if endpoint == "/odds/live" else 10,
+                source_since=start,
+            )
         # API-Football's /fixtures?date collects all competitions for that date.
         # Historical listing does not recreate the old live/odds observations.
         day = start
@@ -255,6 +259,8 @@ def expand(provider, task, payload):
                 tid = _id(team, "id")
                 if tid:
                     add("/players/squads", {"team": tid}, kind="team", rid=tid)
+                    add("/teams/seasons", {"team": tid},
+                        kind="team", rid=tid)
                     for ep in ("/transfers", "/coachs", "/injuries"):
                         add(ep, {"team": tid}, kind="team", rid=tid)
                     if "season" in task.params:
