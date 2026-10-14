@@ -69,7 +69,43 @@ class Command(BaseCommand):
                 provider = Provider.objects.create(
                     slug=slug, name=slug.replace("_", " ").title(),
                 )
+            if options["repair_known_blocks"] and slug == "api_football":
+                # Invalid endpoint was previously scheduled for every
+                # league-season; keep immutable error receipts and skip only
+                # not-yet-fetched requests.
+                no_referees = ProviderArchiveTask.objects.filter(
+                    provider=provider, endpoint="/referees",
+                    status__in=("pending", "retry"),
+                ).update(status="skipped",
+                         last_error="API_FOOTBALL_HAS_NO_REFEREES_ENDPOINT")
+                old_fixture_live = ProviderArchiveTask.objects.filter(
+                    provider=provider, endpoint="/odds/live",
+                    params__has_key="fixture",
+                    status__in=("pending", "retry", "done"),
+                ).update(status="skipped",
+                         last_error="OLD_PER_FIXTURE_LIVE_ODDS_LOOP_REPLACED_BY_GLOBAL")
+                live_upgraded = ProviderArchiveTask.objects.filter(
+                    provider=provider,
+                    endpoint="/fixtures", params__live="all",
+                ).update(refresh_seconds=600, priority=0)
+                odds_upgraded = ProviderArchiveTask.objects.filter(
+                    provider=provider, endpoint="/odds/live",
+                    params={},
+                ).update(refresh_seconds=600, priority=0)
+                old_odds = ProviderArchiveTask.objects.filter(
+                    provider=provider, endpoint="/odds",
+                    status__in=("done", "pending", "retry"),
+                ).update(refresh_seconds=0)
+                self.stdout.write(
+                    f"{slug}: INVALID_REFEREE_SKIPPED={no_referees} "
+                    f"OLD_LIVE_ODDS_SKIPPED={old_fixture_live} "
+                    f"LIVE_INTERVAL_600={live_upgraded+odds_upgraded} "
+                    f"HIST_ODDS_ONE_SHOT={old_odds}"
+                )
             if options["repair_known_blocks"] and slug == "bsd_football":
+                ProviderArchiveTask.objects.filter(
+                    provider=provider, endpoint="/events/live/",
+                ).update(refresh_seconds=600, priority=0)
                 updated = ProviderArchiveTask.objects.filter(
                     provider=provider, endpoint="/__openapi__", params={},
                     status="blocked", last_http_status=302,
@@ -91,6 +127,9 @@ class Command(BaseCommand):
                 )
                 self.stdout.write(f"{slug}: RUN {result}")
             if options["status"] or options["run"]:
+                from provider_data.archive_budget import daily_status
+                if slug == slugs[0]:
+                    self.stdout.write(f"UTC_DAILY_BUDGET: {daily_status()}")
                 states = list(
                     ProviderArchiveTask.objects.filter(provider=provider)
                     .values("status").annotate(n=Count("id"))
