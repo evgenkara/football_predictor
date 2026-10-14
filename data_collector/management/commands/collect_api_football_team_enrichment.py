@@ -117,11 +117,16 @@ def select_work(now=None):
     teams = _active_team_keys(now)
     if not teams:
         return ("NO_TEAMS",None)
-    # Fair source-type rotation: prioritize the kind least recently fetched
-    # across all clubs, then the oldest unrefreshed team. This allows
-    # every available capability to accumulate rather than just coaches.
+    # Previous [:16] selected the same lowest canonical IDs on EVERY run,
+    # excluding almost all clubs from /players season profiles indefinitely.
+    # Rotate a stable 16-club window daily without multiplying per-run SQL.
+    window = 16
+    batches = (len(teams) + window - 1) // window
+    offset = (now.date().toordinal() % batches) * window
+    teams = teams[offset:offset + window]
+    # Within the selected cohort, preserve established capability fairness.
     candidates=[]
-    for tid,ext in teams[:16]:
+    for tid,ext in teams:
         season = _league_and_season(tid,now)
         for name,endpoint,cap,age in KINDS:
             if name in ("teams/statistics","players") and not season:
