@@ -376,9 +376,18 @@ def _import_public_rosters(section):
               "api_football":"api_football_current_squad",
               "pfl_official":"pfl_official_current_squad"}[provider]
         existing=raw.get(dest) or {}
-        if existing.get("captured_at") and existing["captured_at"]>=row["captured_at"]:
+        previous_stamp = existing.get("captured_at") or ""
+        if previous_stamp > row["captured_at"]:
             unchanged+=1
             continue
+        if previous_stamp == row["captured_at"]:
+            # A previously retained PFL HTML may be reparsed to restore
+            # missing surnames. Its original capture time must NOT change;
+            # allow a content correction from the same trusted v5 source.
+            if (provider != "pfl_official"
+                    or existing.get("players") == players):
+                unchanged+=1
+                continue
         if provider in ("bsd_football","pfl_official"):
             raw[dest]={
                 "provider":provider,"team_external_id":native,
