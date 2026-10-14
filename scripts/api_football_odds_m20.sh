@@ -56,4 +56,25 @@ then
     echo "WARNING: M17-v3 prospective collect failed; M20 capture remains valid." >&2
 fi
 
+# >>> MARKET_EDGE_M20_HOOK_V1 (read-only, no API) >>>
+# Optional local-only research hook; never run automatically just because
+# a stale artifact and an untracked research script happen to exist.
+# Enable explicitly via MAGICSCORE_MARKET_EDGE_HOOK_ENABLED=1.
+# Research failures must never cause the M20 collector unit to fail.
+if [[ "${MAGICSCORE_MARKET_EDGE_HOOK_ENABLED:-0}" == "1" \
+   && -f "$PROJECT/artifacts/model_arena/market_edge_lab_v1/freeze.json" ]]; then
+    if [[ -f "$PROJECT/scripts/magicscore_market_edge_v1.py" ]]; then
+        for market_edge_action in capture settle; do
+            if ! OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH="$PROJECT" \
+                "$PROJECT/.venv/bin/python" -B \
+                "$PROJECT/scripts/magicscore_market_edge_v1.py" "$market_edge_action"; then
+                echo "WARNING: Market Edge $market_edge_action failed; M20 remains active" >&2
+            fi
+        done
+    else
+        echo "WARNING: Market Edge research script absent; skipping" >&2
+    fi
+fi
+# <<< MARKET_EDGE_M20_HOOK_V1 <<<
+
 echo "M20 ODDS FINISH: $(date --iso-8601=seconds)"
