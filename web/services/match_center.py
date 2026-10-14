@@ -594,10 +594,9 @@ def _player_list(row, key, photos=None, nationalities=None, *, api_player_ids=Fa
         if photos:
             if player_id is not None:
                 photo = photos.get(("id", str(player_id)))
-            if not photo:
-                photo = photos.get(
-                    ("name", str(player_name).strip().casefold())
-                )
+
+        # Never assign a portrait by name across both competing teams.
+        # The exact ID or native-API fallback below is sufficient.
 
         # Only original API-Football lineups carry API-native player IDs.
         # Verified fallback lineups from other providers MUST NOT get an
