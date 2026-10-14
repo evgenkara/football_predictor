@@ -340,6 +340,7 @@ def expand(provider, task, payload):
             "/predictions/": ("prediction", "predictions"),
         }
         if endpoint in resource_roots:
+            from provider_data.archive_openapi import discover_entity_gets
             kind, base = resource_roots[endpoint]
             for row in _rows(payload):
                 rid = _id(row, "id", "event_id",
@@ -347,6 +348,9 @@ def expand(provider, task, payload):
                 if not rid:
                     continue
                 add(f"/{base}/{rid}/", kind=kind, rid=rid)
+                # Unknown future REST subresources become collectable as
+                # soon as BSD publishes them in /openapi.json.
+                discover_entity_gets(provider, kind, rid, add)
                 if kind == "event":
                     for sub in BSD_EVENT_RESOURCES:
                         add(f"/events/{rid}/{sub}/",
