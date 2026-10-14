@@ -267,6 +267,10 @@ def collect(apply=False):
                 outcome["players"] += len(players)
             else:
                 outcome["failed"] += 1
+        # A blocked or malformed upstream page must not trigger further
+        # immediate requests to the same official host in this cycle.
+        if not players:
+            break
     return outcome
 
 
