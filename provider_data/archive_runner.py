@@ -13,7 +13,7 @@ import hashlib
 import json
 import os
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 from email.utils import parsedate_to_datetime
 
 import requests
@@ -169,6 +169,23 @@ def capture(task, *, session=None, timeout=45, request_fn=None):
     return receipt, parsed
 
 
+def _seed_through_today(provider, today):
+    """Roll forward without rescanning every October date on each restart."""
+    last = ProviderArchiveTask.objects.filter(
+        provider=provider, resource_kind="date",
+        resource_id__gte=START_DATE.isoformat(),
+    ).order_by("-resource_id").values_list(
+        "resource_id", flat=True,
+    ).first()
+    try:
+        first_missing = date.fromisoformat(last) + timedelta(days=1) if last else START_DATE
+    except ValueError:
+        first_missing = START_DATE
+    # Recheck the current day even when its seed previously succeeded:
+    # this also picks up new static catalogue endpoints after upgrades.
+    seed(provider, start=min(first_missing, today), end=today)
+
+
 def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
         request_fn=None, auto_seed=False):
     """max_requests=0 means no artificial request cap (explicit --apply only)."""
@@ -188,7 +205,7 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
     if auto_seed:
         # Idempotent recovery of every day since the requested 2026-10-01
         # even if the collector had been stopped or provider 429-paused.
-        seed(provider, start=START_DATE, end=seed_day)
+        _seed_through_today(provider, seed_day)
     hold = (provider.metadata or {}).get("full_archive_hold_until")
     held_until = parse_datetime(hold) if isinstance(hold, str) else None
     if held_until is not None and held_until > timezone.now():
@@ -199,8 +216,7 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
             if auto_seed:
                 now_day = timezone.now().date()
                 if now_day > seed_day:
-                    seed(provider, start=seed_day + timedelta(days=1),
-                         end=now_day)
+                    _seed_through_today(provider, now_day)
                     seed_day = now_day
             task = _acquire(provider)
             if task is None:
