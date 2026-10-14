@@ -22,12 +22,19 @@ FIELDS = [
     "identity_hash", "provider_slug", "entity_type", "external_id",
     "source_endpoint", "source_pointer",
     "source_observation_id", "source_receipt_id",
-    "observed_at", "raw_sha256", "data",
+    "observed_at", "raw_sha256", "data", "data_sha256",
     "canonical_model", "canonical_id",
 ]
 FIRST_DATE = date(2026, 10, 1)
 MAX_ROWS = 300
 MAX_BYTES = 12_000_000
+
+
+def data_sha256(data):
+    return hashlib.sha256(json.dumps(
+        data, sort_keys=True, ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")).hexdigest()
 
 
 def identity_hash(slug, kind, native_id, endpoint):
@@ -116,6 +123,7 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
             "observed_at": obs.observed_at.isoformat(),
             "raw_sha256": obs.receipt.raw_sha256,
             "data": obs.data,
+            "data_sha256": data_sha256(obs.data),
             "canonical_model": model,
             "canonical_id": canonical_id,
         }
@@ -168,6 +176,7 @@ def _validate(section):
             ("entity_type", 40), ("external_id", 128),
             ("source_endpoint", 500), ("source_pointer", 255),
             ("canonical_model", 80), ("raw_sha256", 64),
+            ("data_sha256", 64),
         ):
             if not isinstance(row[name], str) or len(row[name]) > max_length:
                 raise RuntimeError("Invalid provider field " + name)
@@ -196,6 +205,8 @@ def _validate(section):
         last_id = oid
         if not isinstance(row["data"], dict):
             raise RuntimeError("Provider source-native JSON must be an object")
+        if row["data_sha256"] != data_sha256(row["data"]):
+            raise RuntimeError("Provider JSON was modified during delivery")
         if row["canonical_model"]:
             if row["canonical_model"] not in (
                 "football.match", "football.team", "football.tournament",
@@ -237,7 +248,7 @@ def import_provider_batch(section):
     for key, (row, when) in validated.items():
         attrs = {
             name: row[name] for name in FIELDS
-            if name not in ("identity_hash", "observed_at")
+            if name not in ("identity_hash", "observed_at", "data_sha256")
         }
         attrs["observed_at"] = when
         old = existing.get(key)
@@ -257,7 +268,7 @@ def import_provider_batch(section):
     if changes:
         ProviderProductEntity.objects.bulk_update(
             changes, fields=[
-                f for f in FIELDS if f not in ("identity_hash",)
+                f for f in FIELDS if f not in ("identity_hash", "data_sha256")
             ], batch_size=100,
         )
     count = len(section["rows"])
