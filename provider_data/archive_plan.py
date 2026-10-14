@@ -202,6 +202,32 @@ def _id(row, *names):
     return None
 
 
+def _bsd_event_date(row):
+    """Only skip old matches when BSD gives an unambiguous source date.
+
+    The full list reply is ALWAYS archived regardless of date; this controls
+    whether new per-event HTTP requests consume the current budget.
+    """
+    if not isinstance(row, dict):
+        return None
+    candidates = [row.get(k) for k in (
+        "start_date", "start_time", "start_at", "kickoff_at",
+        "kickoff", "date", "utc_date", "startDate",
+    )]
+    tm = row.get("time")
+    if isinstance(tm, dict):
+        candidates.extend(tm.get(k) for k in (
+            "kickoff_at", "date", "start_time",
+        ))
+    for value in candidates:
+        if isinstance(value, str):
+            try:
+                return date.fromisoformat(value[:10])
+            except ValueError:
+                continue
+    return None
+
+
 def expand(provider, task, payload):
     """Schedule children from provider-native IDs, never fuzzy name matching."""
     if not isinstance(payload, (dict, list)):
@@ -297,7 +323,7 @@ def expand(provider, task, payload):
                     except ValueError:
                         pass
                 if kickoff is not None and kickoff.tzinfo is not None:
-                    if kickoff.date() < since:
+                    if kickoff.astimezone(dt_timezone.utc).date() < since:
                         continue
                 status = fixture.get("status") or {}
                 short = str(status.get("short") or "").upper() if isinstance(status, dict) else ""
@@ -421,6 +447,10 @@ def expand(provider, task, payload):
                           f"{kind}_id")
                 if not rid:
                     continue
+                if kind == "event":
+                    kickoff_date = _bsd_event_date(row)
+                    if kickoff_date is not None and kickoff_date < since:
+                        continue
                 add(f"/{base}/{rid}/", kind=kind, rid=rid)
                 # Unknown future REST subresources become collectable as
                 # soon as BSD publishes them in /openapi.json.
