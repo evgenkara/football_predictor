@@ -433,6 +433,16 @@ def expand(provider, task, payload):
                         {"season_id": sid}, kind="season", rid=sid)
                     add(f"/leagues/{league_id}/bestxi/{sid}/",
                         kind="season", rid=sid)
+                    add(f"/leagues/{league_id}/seasons/{sid}/venues/",
+                        kind="season", rid=sid)
+                    # Matchday best XI is its own documented endpoint.
+                    stages = item.get("stages") if isinstance(item, dict) else []
+                    for stage in stages or []:
+                        rounds = stage.get("rounds") if isinstance(stage, dict) else 0
+                        if _value(rounds):
+                            for number in range(1, rounds + 1):
+                                add(f"/leagues/{league_id}/bestxi/{sid}/{number}/",
+                                    kind="season_round", rid=sid)
                     add("/events/", {"season_id": sid,
                                      "limit": 200, "offset": 0},
                         kind="season", rid=sid)
