@@ -15,6 +15,7 @@ from datetime import timedelta
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from web.services.media import official_pfl_player_photo_url
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand
@@ -42,6 +43,7 @@ class _PageText(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.tokens = []
+        self.images = []  # (position in text token stream, trusted photo)
         self.link = None
         self.ignore = 0
 
@@ -50,6 +52,13 @@ class _PageText(HTMLParser):
             self.ignore += 1
         if tag == "a":
             self.link = dict(attrs).get("href")
+        elif tag == "img" and not self.ignore:
+            # Keep markup position; never insert image tokens into the legacy
+            # roster parser or shift its verified field boundaries.
+            raw = dict(attrs).get("src") or ""
+            photo = official_pfl_player_photo_url(raw)
+            if photo:
+                self.images.append((len(self.tokens), photo))
 
     def handle_endtag(self, tag):
         if tag in ("script", "style", "noscript"):
@@ -73,6 +82,42 @@ def _field(tokens, start, stop, label):
             if i + 1 < stop:
                 return tokens[i + 1][0]
     return ""
+
+
+def _gallery_photos(page, head, end, players):
+    """Match an official image to an unambiguous name on the SAME team page.
+
+    Gallery cards display portrait + surname + given-name/patronymic; official
+    registration rows separately carry the immutable native player ID.
+    Use exact normalized FULL name, and only a portrait preceding that text.
+    An ambiguous or absent gallery image is intentionally not attached.
+    """
+    expected = {}
+    for player in players:
+        name = " ".join(str(player["name"]).casefold().split())
+        expected.setdefault(name, []).append(player)
+    matched = {}
+    images = [(index, src) for index, src in page.images if head < index < end]
+    for n, (index, src) in enumerate(images):
+        next_image = images[n + 1][0] if n + 1 < len(images) else end
+        # Do not search a neighboring card or a later hidden roster table.
+        token_window = page.tokens[index:min(next_image, index + 5)]
+        pieces = []
+        for value, _ in token_window:
+            if re.fullmatch(r"\\d{2}\\.\\d{2}\\.\\d{2,4}", value):
+                break
+            pieces.append(value)
+            candidate = " ".join(" ".join(pieces).casefold().split())
+            owners = expected.get(candidate)
+            if owners and len(owners) == 1:
+                player_id = str(owners[0]["id"])
+                matched.setdefault(player_id, set()).add(src)
+                break
+    return {
+        native_id: next(iter(urls))
+        for native_id, urls in matched.items()
+        if len(urls) == 1
+    }
 
 
 def parse_official_roster(html: str) -> list[dict]:
@@ -163,6 +208,10 @@ def parse_official_roster(html: str) -> list[dict]:
         })
     if not 11 <= len(players) <= 100:
         raise ValueError("PFL roster incomplete or HTML layout changed")
+    photos = _gallery_photos(page, head, end, players)
+    for player in players:
+        if str(player["id"]) in photos:
+            player["photo"] = photos[str(player["id"])]
     return players
 
 def corroborated_team(provider, row):
