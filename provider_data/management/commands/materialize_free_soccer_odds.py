@@ -12,7 +12,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -200,8 +200,13 @@ def run_once(*, apply=False, limit=30, now=None):
     qs = (ProviderRawSnapshot.objects.filter(
         provider__slug__in=PROVIDERS,
         capability="odds", semantic_status="success", fetched_at__lte=now,
-    ).exclude(
-        processing__metadata__free_soccer_odds_version=VERSION,
+    ).filter(
+        # JSON paths absent in ProviderSnapshotProcessing are SQL NULL.
+        # A plain .exclude(key=VERSION) drops pending snapshots too:
+        # NOT (NULL = VERSION) is UNKNOWN, not TRUE in PostgreSQL.
+        Q(processing__isnull=True)
+        | Q(processing__metadata__free_soccer_odds_version__isnull=True)
+        | ~Q(processing__metadata__free_soccer_odds_version=VERSION),
     ).select_related("provider").order_by(
         F("processing__metadata__free_soccer_odds_checked_v2").asc(
             nulls_first=True,
