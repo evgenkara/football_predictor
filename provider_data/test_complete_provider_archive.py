@@ -1,0 +1,170 @@
+"""Full archive checks: bytes, dates, pagination, expansion, provider 429.
+
+Never connect to a real provider or consume any subscription quota.
+"""
+import gzip
+import json
+from datetime import date, timedelta
+from unittest.mock import patch
+
+import requests
+from django.test import TestCase
+from django.utils import timezone
+
+from provider_data.archive_models import ProviderArchiveTask, ProviderArchiveReceipt
+from provider_data.archive_plan import START_DATE, enqueue, expand, seed, task_key
+from provider_data.archive_runner import run
+from provider_data.models import Provider
+
+
+def fake_http(status, body, headers=None):
+    response = requests.Response()
+    response.status_code = status
+    response._content = body
+    response.headers.update(headers or {"Content-Type": "application/json"})
+    return response
+
+
+class CompleteArchiveTests(TestCase):
+    def setUp(self):
+        self.api = Provider.objects.create(
+            slug="api_football", name="API-Football",
+        )
+        self.bsd = Provider.objects.create(
+            slug="bsd_football", name="BSD",
+        )
+
+    def test_october_first_backfill_dates_are_deterministic(self):
+        self.assertGreater(seed(
+            self.api, start=START_DATE, end=date(2026, 10, 2),
+        ), 0)
+        dates = sorted(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/fixtures",
+        ).exclude(params={"live": "all"}).values_list("params", flat=True),
+            key=str)
+        self.assertEqual(len(dates), 2)
+        self.assertEqual(
+            {d["date"] for d in dates},
+            {"2026-10-01", "2026-10-02"},
+        )
+        self.assertEqual(seed(
+            self.api, start=START_DATE, end=date(2026, 10, 2),
+        ), 0)
+
+    def test_bsd_catalog_and_date_seeding(self):
+        seed(self.bsd, start=START_DATE, end=START_DATE)
+        endpoints = set(ProviderArchiveTask.objects.filter(
+            provider=self.bsd,
+        ).values_list("endpoint", flat=True))
+        for name in ("/__openapi__", "/leagues/", "/players/",
+                     "/managers/", "/referees/", "/venues/",
+                     "/transfers/", "/events/"):
+            self.assertIn(name, endpoints)
+
+    def test_all_json_fields_and_original_bytes_are_preserved(self):
+        original = b'{"player":{"id":276,"nationality":"Brazil","age":32,"height":"175 cm","weight":"68 kg","new_vendor_field":{"a":false}},"not_modified":null} '
+        enqueue(self.api, "/players/profiles", {"player": 276})
+        with patch.dict("os.environ", {"API_FOOTBALL_API_KEY": "test-only"}):
+            result = run(
+                self.api, max_requests=1, pause_seconds=0,
+                request_fn=lambda *a, **k: fake_http(200, original),
+            )
+        self.assertEqual(result["receipts"], 1)
+        self.assertEqual(result["success"], 1)
+        receipt = ProviderArchiveReceipt.objects.get()
+        self.assertEqual(receipt.body_bytes(), original)
+        self.assertEqual(receipt.json()["player"]["weight"], "68 kg")
+        self.assertIs(receipt.json()["player"]["new_vendor_field"]["a"], False)
+        self.assertEqual(receipt.raw_body_size, len(original))
+        self.assertEqual(gzip.decompress(bytes(receipt.raw_body_gzip)), original)
+        self.assertEqual(receipt.observed_at.date(), timezone.now().date())
+
+    def test_provider_rate_limit_stops_but_saves_entire_error_reply(self):
+        enqueue(self.bsd, "/leagues/", {"limit": 200, "offset": 0})
+        enqueue(self.bsd, "/teams/", {"limit": 200, "offset": 0})
+        body = b'{"code":"rate_limited","detail":"retry in 60s"}'
+        with patch.dict("os.environ", {"BSD_API_KEY": "test-only"}):
+            result = run(
+                self.bsd, max_requests=0, pause_seconds=0,
+                request_fn=lambda *a, **k: fake_http(
+                    429, body, {"Retry-After": "60"},
+                ),
+            )
+        self.assertEqual(result["status"], "PROVIDER_429")
+        self.assertEqual(result["requests"], 1)
+        self.assertEqual(ProviderArchiveReceipt.objects.count(), 1)
+        self.assertEqual(
+            ProviderArchiveReceipt.objects.first().body_bytes(), body,
+        )
+        task = ProviderArchiveTask.objects.get(status="retry")
+        self.assertGreater(task.not_before, timezone.now())
+
+    def test_api_pages_and_entities_are_discovered_without_field_loss(self):
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/players",
+            params={"team": 33, "season": 2026, "page": 1},
+            request_hash=task_key("/players", {
+                "team": 33, "season": 2026, "page": 1,
+            }),
+        )
+        payload = {
+            "paging": {"current": 1, "total": 3},
+            "response": [{"player": {
+                "id": 276, "name": "Neymar", "nationality": "Brazil",
+                "height": "175 cm", "weight": "68 kg",
+            }, "statistics": [{"team": {"id": 33}}]}],
+        }
+        self.assertGreater(expand(self.api, task, payload), 0)
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players",
+            params={"team": 33, "season": 2026, "page": 2},
+        ).exists())
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players/profiles",
+            params={"player": 276},
+        ).exists())
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/transfers",
+            params={"player": 276},
+        ).exists())
+
+    def test_bsd_event_expands_every_documented_subresource(self):
+        task = ProviderArchiveTask.objects.create(
+            provider=self.bsd, endpoint="/events/",
+            params={"limit": 200, "offset": 0},
+            request_hash=task_key("/events/", {"limit": 200, "offset": 0}),
+        )
+        payload = {"count": 1, "next": None, "results": [
+            {"id": 223510, "weather": {"code": 1},
+             "referee_id": 20, "venue_id": 19},
+        ]}
+        self.assertGreater(expand(self.bsd, task, payload), 10)
+        for ep in (
+            "/events/223510/", "/events/223510/stats/",
+            "/events/223510/lineups/",
+            "/events/223510/incidents/",
+            "/events/223510/odds/comparison/",
+        ):
+            self.assertTrue(ProviderArchiveTask.objects.filter(
+                provider=self.bsd, endpoint=ep,
+            ).exists(), ep)
+
+    def test_bsd_next_page_keeps_all_query_filters(self):
+        task = ProviderArchiveTask.objects.create(
+            provider=self.bsd, endpoint="/events/",
+            params={"date_from": "2026-10-01", "limit": 200, "offset": 0},
+            request_hash=task_key("/events/", {
+                "date_from": "2026-10-01", "limit": 200, "offset": 0,
+            }),
+        )
+        self.assertEqual(
+            expand(self.bsd, task, {
+                "results": [], "count": 800,
+                "next": "https://sports.bzzoiro.com/api/v2/events/?date_from=2026-10-01&limit=200&offset=200",
+            }), 1,
+        )
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.bsd, params={
+                "date_from": "2026-10-01", "limit": "200", "offset": "200",
+            },
+        ).exists())
