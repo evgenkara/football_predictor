@@ -250,11 +250,12 @@ def _empty_section(label, model):
     )
 
 
-def _public_roster_rows(matches):
+def _public_roster_rows(matches, *, extra_team_ids=()):
     """Deliver only complete current verified club rosters, never raw JSON."""
     from datetime import datetime
     ids=set(matches.values_list("home_team_id",flat=True))
     ids.update(matches.values_list("away_team_id",flat=True))
+    ids.update(extra_team_ids)
     api_id_by_team = dict(ExternalTeamId.objects.filter(
         team_id__in=ids, provider="api_football"
     ).values_list("team_id","external_id"))
@@ -448,9 +449,10 @@ def _valid_pfl_logo_row(row, *, now=None):
                 and check_at - timedelta(days=45) <= stamp <= check_at)
 
 
-def _public_pfl_logo_rows(matches):
+def _public_pfl_logo_rows(matches, *, extra_team_ids=()):
     ids = set(matches.values_list("home_team_id", flat=True))
     ids.update(matches.values_list("away_team_id", flat=True))
+    ids.update(extra_team_ids)
     now = timezone.now()
     out = []
     for pk, data in Team.objects.filter(pk__in=ids).values_list(
@@ -523,6 +525,69 @@ def _import_public_pfl_logos(section):
         updated += 1
     return {"source": len(rows), "created": 0,
             "updated": updated, "unchanged": unchanged}
+
+
+
+def _extra_verified_pfl_logo_team_ids(*, now=None):
+    """Include eligible verified official PFL club logos outside match window.
+
+    A club need not play in the next 14 days to have a public team page.
+    This is for FULL Product Sync only, not LIVE delta / model contexts.
+    """
+    now = now or timezone.now()
+    result = set()
+    for pk, raw in Team.objects.filter(
+        raw_data__has_key="pfl_official_logo"
+    ).values_list("pk", "raw_data").iterator(chunk_size=100):
+        logo = (raw or {}).get("pfl_official_logo") or {}
+        if not isinstance(logo, dict) or logo.get("identity_verified") is not True:
+            continue
+        group = logo.get("group")
+        native = str(logo.get("team_external_id") or "")
+        url = logo.get("url")
+        if logo.get("source") != official_pfl_logo_source(group, native, url):
+            continue
+        row = {
+            "team_id": pk, "provider": "pfl_official",
+            "external_team_id": native, "logo_url": url,
+            "group": group, "captured_at": logo.get("captured_at"),
+        }
+        if _valid_pfl_logo_row(row, now=now):
+            result.add(pk)
+    if len(result) > 100:
+        raise RuntimeError("PFL product club limit exceeded")
+    return result
+
+
+def _add_verified_pfl_club_dependencies(sections, extra_ids):
+    """Add only Team/ExternalTeamId rows, never unrelated fixtures/raw."""
+    existing_ids = {r["id"] for r in sections["football.Team"]["rows"]}
+    add_ids = set(extra_ids) - existing_ids
+    if not add_ids:
+        return
+    teams = _records(
+        "football.Team", Team, Team.objects.filter(pk__in=add_ids)
+    )["rows"]
+    if len(teams) != len(add_ids):
+        raise RuntimeError("Missing verified PFL product Team")
+    sections["football.Team"]["rows"].extend(teams)
+    sections["football.Team"]["rows"].sort(key=lambda row: row["id"])
+    existing_ext = {
+        r["id"] for r in sections["football.ExternalTeamId"]["rows"]
+    }
+    extra_ext = _records(
+        "football.ExternalTeamId",
+        ExternalTeamId,
+        ExternalTeamId.objects.filter(
+            team_id__in=add_ids, provider="api_football"
+        ),
+    )["rows"]
+    sections["football.ExternalTeamId"]["rows"].extend(
+        row for row in extra_ext if row["id"] not in existing_ext
+    )
+    sections["football.ExternalTeamId"]["rows"].sort(
+        key=lambda row: row["id"]
+    )
 
 
 def build_product_payload(
@@ -698,14 +763,19 @@ def build_product_payload(
         ),
     }
 
+    # Match-window filtering must not make a verified club crest disappear.
+    # Keep the fixture/prediction/raw populations unchanged.
+    pfl_extra_ids = _extra_verified_pfl_logo_team_ids(now=now)
+    _add_verified_pfl_club_dependencies(sections, pfl_extra_ids)
+
     sections["web.TeamRoster"] = {
         "fields":["team_id","captured_at","provider","external_team_id","players"],
-        "rows":_public_roster_rows(matches),
+        "rows":_public_roster_rows(matches, extra_team_ids=pfl_extra_ids),
     }
 
     sections["web.TeamLogo"] = {
         "fields": PFL_LOGO_FIELDS,
-        "rows": _public_pfl_logo_rows(matches),
+        "rows": _public_pfl_logo_rows(matches, extra_team_ids=pfl_extra_ids),
     }
 
     return {
