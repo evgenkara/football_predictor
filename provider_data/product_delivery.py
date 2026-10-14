@@ -100,7 +100,10 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
     # Observations are only created from HTTP 2xx parsed source payloads.
     queryset = (
         ProviderArchiveEntityObservation.objects
-        .filter(id__gt=after_id, observed_at__date__gte=FIRST_DATE)
+        .filter(
+            id__gt=after_id, observed_at__date__gte=FIRST_DATE,
+            receipt__http_status__gte=200, receipt__http_status__lt=300,
+        )
         .select_related("provider", "receipt")
         .order_by("id")
     )
