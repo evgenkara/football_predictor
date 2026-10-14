@@ -73,7 +73,7 @@ class RosterDeliveryCoverageTests(TestCase):
         )
         self.assertIn(
             club.pk, {
-                r["team"] for r in sections["football.ExternalTeamId"]["rows"]
+                r["team_id"] for r in sections["football.ExternalTeamId"]["rows"]
             },
         )
         # Import the exact whitelisted section, then render as the site does.
