@@ -11,7 +11,10 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="ProviderArchiveTask",
             fields=[
-                ("id", models.BigAutoField(primary_key=True, serialize=False)),
+                ("id", models.BigAutoField(
+                    auto_created=True, primary_key=True,
+                    serialize=False, verbose_name="ID",
+                )),
                 ("request_hash", models.CharField(max_length=64)),
                 ("endpoint", models.CharField(max_length=500)),
                 ("params", models.JSONField(default=dict)),
@@ -36,7 +39,10 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="ProviderArchiveReceipt",
             fields=[
-                ("id", models.BigAutoField(primary_key=True, serialize=False)),
+                ("id", models.BigAutoField(
+                    auto_created=True, primary_key=True,
+                    serialize=False, verbose_name="ID",
+                )),
                 ("observed_at", models.DateTimeField(db_index=True, default=django.utils.timezone.now)),
                 ("endpoint", models.CharField(max_length=500)),
                 ("params", models.JSONField(default=dict)),
