@@ -104,7 +104,7 @@ def _gallery_photos(page, head, end, players):
         token_window = page.tokens[index:min(next_image, index + 5)]
         pieces = []
         for value, _ in token_window:
-            if re.fullmatch(r"\\d{2}\\.\\d{2}\\.\\d{2,4}", value):
+            if re.fullmatch(r"\d{2}\.\d{2}\.\d{2,4}", value):
                 break
             pieces.append(value)
             candidate = " ".join(" ".join(pieces).casefold().split())
