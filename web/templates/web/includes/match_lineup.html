@@ -1,7 +1,7 @@
 {% load i18n entity_names %}
 <article class="mc2-lineup">
     <div class="mc2-lineup-head">
-        <strong>{{ lineup.team|team_name_i18n|default:team_name }}</strong>
+        <strong>{{ lineup.team|default:team_name|team_name_i18n }}</strong>
         {% if lineup.formation %}<span>{{ lineup.formation }}</span>{% endif %}
     </div>
     {% if lineup %}
