@@ -121,6 +121,44 @@ class CompleteArchiveTests(TestCase):
             item.data["player"]["unexpected_future_field"], {"keep": True},
         )
 
+    def test_repair_requeues_only_bsd_302_schema_not_paid_or_api_errors(self):
+        from io import StringIO
+        from django.core.management import call_command
+
+        for provider, endpoint, status in (
+            (self.bsd, "/__openapi__", 302),
+            (self.bsd, "/odds/best/", 403),
+            (self.api, "/odds/live/bookmakers", 200),
+        ):
+            params = {} if status != 403 else {"limit": 200, "offset": 0}
+            ProviderArchiveTask.objects.create(
+                provider=provider, endpoint=endpoint, params=params,
+                request_hash=task_key(endpoint, params),
+                status="blocked", last_http_status=status,
+                last_error=f"HTTP_{status}",
+            )
+        out = StringIO()
+        call_command(
+            "collect_provider_full_archive", "--provider", "all",
+            "--repair-known-blocks", "--apply", stdout=out,
+        )
+        self.assertIn("REQUEUED_SCHEMA_302=1", out.getvalue())
+        self.assertEqual(
+            ProviderArchiveTask.objects.get(
+                provider=self.bsd, endpoint="/__openapi__",
+            ).status, "pending",
+        )
+        self.assertEqual(
+            ProviderArchiveTask.objects.get(
+                provider=self.bsd, endpoint="/odds/best/",
+            ).status, "blocked",
+        )
+        self.assertEqual(
+            ProviderArchiveTask.objects.get(
+                provider=self.api, endpoint="/odds/live/bookmakers",
+            ).status, "blocked",
+        )
+
     def test_provider_rate_limit_stops_but_saves_entire_error_reply(self):
         enqueue(self.bsd, "/leagues/", {"limit": 200, "offset": 0})
         enqueue(self.bsd, "/teams/", {"limit": 200, "offset": 0})
