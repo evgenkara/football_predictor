@@ -12,11 +12,16 @@ from datetime import timedelta
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Exists, OuterRef
+from django.db.models.fields.json import KeyTextTransform
 from django.utils import timezone
 
 from football.models import ExternalMatchId, Match
 from provider_data.management.commands.collect_goal_api import name_key
-from provider_data.models import ProviderMatchLink
+from provider_data.models import (
+    ProviderMatchLink, ProviderMatchStatisticsObservation,
+    ProviderMatchLineupObservation,
+)
 
 RULE = "goal_api_football_id_exact_teams_kickoff_v1"
 
@@ -80,11 +85,37 @@ def strict_goal_api_proof(link):
 def verify(*, apply=False, limit=200):
     if not 1 <= limit <= 1000:
         raise ValueError("limit must be between 1 and 1000")
-    links = ProviderMatchLink.objects.filter(
+    # A fixed newest-200 queue can permanently starve older provable
+    # fixtures. Select only links whose GOAL apiId already agrees with
+    # the independently saved API-Football ID on the *same* canonical match.
+    # PostgreSQL ->> JSON extraction produces the exact text ID.
+    official = ExternalMatchId.objects.filter(
+        provider="api_football", match_id=OuterRef("match_id"),
+        external_id=OuterRef("goal_api_id"),
+    )
+    stats = ProviderMatchStatisticsObservation.objects.filter(
+        provider_id=OuterRef("provider_id"),
+        external_match_id=OuterRef("external_match_id"),
+    )
+    lineups = ProviderMatchLineupObservation.objects.filter(
+        provider_id=OuterRef("provider_id"),
+        external_match_id=OuterRef("external_match_id"),
+    )
+    links = (ProviderMatchLink.objects.filter(
         provider__slug="goal_api", is_safe=True, is_verified=False,
+        evidence__resolver_version="goal_exact_v1",
+    ).annotate(
+        goal_api_id=KeyTextTransform("apiId", "evidence"),
+    ).annotate(
+        official_id_confirmed=Exists(official),
+        has_saved_stats=Exists(stats), has_saved_lineup=Exists(lineups),
+    ).filter(
+        official_id_confirmed=True,
     ).select_related(
         "provider", "match", "match__home_team", "match__away_team",
-    ).order_by("-pk")[:limit]
+    ).order_by(
+        "-has_saved_stats", "-has_saved_lineup", "-match__start_timestamp", "-pk",
+    )[:limit])
     out = Counter()
     for link in links:
         out["candidates"] += 1
@@ -117,6 +148,8 @@ def verify(*, apply=False, limit=200):
                 "is_verified", "resolution_method", "confidence", "evidence",
             ])
             out["verified_links"] += 1
+    # 'candidates' are proven cross-provider ID matches, not arbitrary
+    # links lacking an independent identifier. A zero count is actionable.
     out["http"] = 0
     out["model_promotions"] = 0
     return dict(out)
