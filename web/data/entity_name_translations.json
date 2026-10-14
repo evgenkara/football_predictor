@@ -131,7 +131,9 @@
         "Реал Бетис",
         "Реал Бетіс",
         "Real Betis",
-        "Betis"
+        "Betis",
+        "Real Betis Balompié",
+        "Betis Sevilla"
       ],
       [
         "Valencia",
@@ -231,14 +233,17 @@
         "Інтер",
         "Inter",
         "Inter Milan",
-        "Internazionale"
+        "Internazionale",
+        "Inter Milano",
+        "FC Internazionale Milano"
       ],
       [
         "AC Milan",
         "Милан",
         "Мілан",
         "AC Milan",
-        "Milan"
+        "Milan",
+        "Milan AC"
       ],
       [
         "Juventus",
@@ -285,7 +290,8 @@
         "Парі Сен-Жермен",
         "Paris Saint-Germain",
         "PSG",
-        "Paris Saint Germain"
+        "Paris Saint Germain",
+        "Paris SG"
       ],
       [
         "Marseille",
@@ -378,7 +384,9 @@
         "Dinamo Kiev",
         "Dynamo Kiev",
         "Динамо Киев",
-        "Динамо Київ"
+        "Динамо Київ",
+        "Dinamo Kyiv",
+        "FC Dynamo Kyiv"
       ],
       [
         "Shakhtar Donetsk",
@@ -386,14 +394,18 @@
         "Шахтар Донецьк",
         "Shakhtar Donetsk",
         "Шахтер Донецк",
-        "Шахтар Донецьк"
+        "Шахтар Донецьк",
+        "FC Shakhtar Donetsk",
+        "Shakhtar"
       ],
       [
         "Polissya Zhytomyr",
         "Полесье Житомир",
         "Полісся Житомир",
         "Polissya Zhytomyr",
-        "Полісся Житомир"
+        "Полісся Житомир",
+        "FC Polissya Zhytomyr",
+        "Polissya"
       ],
       [
         "Kryvbas Kryvyi Rih",
@@ -435,7 +447,9 @@
         "Верес Ровно",
         "Верес Рівне",
         "Veres Rivne",
-        "Верес Рівне"
+        "Верес Рівне",
+        "NK Veres Rivne",
+        "Veres"
       ],
       [
         "Bournemouth",
@@ -573,7 +587,9 @@
         "Espanyol",
         "Эспаньол",
         "Еспаньйол",
-        "Espanyol"
+        "Espanyol",
+        "RCD Espanyol",
+        "Espanyol Barcelona"
       ],
       [
         "Getafe",
@@ -591,13 +607,17 @@
         "Rayo Vallecano",
         "Райо Вальекано",
         "Райо Вальєкано",
-        "Rayo Vallecano"
+        "Rayo Vallecano",
+        "Rayo Vallecano de Madrid"
       ],
       [
         "Alaves",
         "Алавес",
         "Алавес",
-        "Alaves"
+        "Alaves",
+        "Alavés",
+        "Deportivo Alaves",
+        "Deportivo Alavés"
       ],
       [
         "Levante",
@@ -657,7 +677,8 @@
         "Torino",
         "Торино",
         "Торіно",
-        "Torino"
+        "Torino",
+        "Torino FC"
       ],
       [
         "Genoa",
@@ -711,13 +732,16 @@
         "Hellas Verona",
         "Верона",
         "Верона",
-        "Hellas Verona"
+        "Hellas Verona",
+        "Verona",
+        "Verona FC"
       ],
       [
         "Como",
         "Комо",
         "Комо",
-        "Como"
+        "Como",
+        "Como 1907"
       ],
       [
         "Empoli",
@@ -765,49 +789,69 @@
         "SC Freiburg",
         "Фрайбург",
         "Фрайбург",
-        "SC Freiburg"
+        "SC Freiburg",
+        "Freiburg"
       ],
       [
         "FC Augsburg",
         "Аугсбург",
         "Аугсбург",
-        "FC Augsburg"
+        "FC Augsburg",
+        "Augsburg"
       ],
       [
         "Mainz 05",
         "Майнц",
         "Майнц",
-        "Mainz 05"
+        "Mainz 05",
+        "FSV Mainz 05",
+        "Mainz",
+        "1. FSV Mainz 05"
       ],
       [
         "TSG Hoffenheim",
         "Хоффенхайм",
         "Гоффенгайм",
-        "TSG Hoffenheim"
+        "TSG Hoffenheim",
+        "Hoffenheim",
+        "1899 Hoffenheim",
+        "TSG 1899 Hoffenheim"
       ],
       [
         "1. FC Köln",
         "Кёльн",
         "Кельн",
-        "1. FC Köln"
+        "1. FC Köln",
+        "FC Köln",
+        "1. FC Koln",
+        "FC Cologne",
+        "1.FC Köln",
+        "Cologne"
       ],
       [
         "Hamburger SV",
         "Гамбург",
         "Гамбург",
-        "Hamburger SV"
+        "Hamburger SV",
+        "Hamburg",
+        "HSV"
       ],
       [
         "Heidenheim",
         "Хайденхайм",
         "Гайденгайм",
-        "Heidenheim"
+        "Heidenheim",
+        "FC Heidenheim",
+        "1. FC Heidenheim"
       ],
       [
         "St. Pauli",
         "Санкт-Паули",
         "Санкт-Паулі",
-        "St. Pauli"
+        "St. Pauli",
+        "FC St. Pauli",
+        "FC St Pauli",
+        "St Pauli"
       ],
       [
         "Holstein Kiel",
@@ -819,13 +863,17 @@
         "VfL Bochum",
         "Бохум",
         "Бохум",
-        "VfL Bochum"
+        "VfL Bochum",
+        "Bochum"
       ],
       [
         "Hertha Berlin",
         "Герта Берлин",
         "Герта Берлін",
-        "Hertha Berlin"
+        "Hertha Berlin",
+        "Hertha BSC",
+        "Hertha",
+        "Hertha BSC Berlin"
       ],
       [
         "Schalke 04",
@@ -837,7 +885,9 @@
         "Fortuna Düsseldorf",
         "Фортуна Дюссельдорф",
         "Фортуна Дюссельдорф",
-        "Fortuna Düsseldorf"
+        "Fortuna Düsseldorf",
+        "Fortuna Dusseldorf",
+        "Fortuna Duesseldorf"
       ],
       [
         "Hannover 96",
@@ -855,7 +905,10 @@
         "Nürnberg",
         "Нюрнберг",
         "Нюрнберг",
-        "Nürnberg"
+        "Nürnberg",
+        "FC Nurnberg",
+        "1. FC Nürnberg",
+        "1.FC Nürnberg"
       ],
       [
         "Karlsruher SC",
@@ -867,7 +920,9 @@
         "Rennes",
         "Ренн",
         "Ренн",
-        "Rennes"
+        "Rennes",
+        "Stade Rennes",
+        "Stade Rennais"
       ],
       [
         "Nantes",
@@ -885,7 +940,9 @@
         "Strasbourg",
         "Страсбур",
         "Страсбур",
-        "Strasbourg"
+        "Strasbourg",
+        "RC Strasbourg",
+        "RC Strasbourg Alsace"
       ],
       [
         "Brest",
@@ -897,7 +954,8 @@
         "Auxerre",
         "Осер",
         "Осер",
-        "Auxerre"
+        "Auxerre",
+        "AJ Auxerre"
       ],
       [
         "Angers",
@@ -909,7 +967,8 @@
         "Le Havre",
         "Гавр",
         "Гавр",
-        "Le Havre"
+        "Le Havre",
+        "Le Havre AC"
       ],
       [
         "Metz",
@@ -945,7 +1004,10 @@
         "Saint-Etienne",
         "Сент-Этьен",
         "Сент-Етьєн",
-        "Saint-Etienne"
+        "Saint-Etienne",
+        "Saint-Étienne",
+        "AS Saint Etienne",
+        "AS Saint-Étienne"
       ],
       [
         "Clermont Foot",
@@ -957,7 +1019,10 @@
         "Zorya Luhansk",
         "Заря Луганск",
         "Зоря Луганськ",
-        "Zorya Luhansk"
+        "Zorya Luhansk",
+        "Zorya Lugansk",
+        "Zoria Luhansk",
+        "Zorya"
       ],
       [
         "Rukh Lviv",
