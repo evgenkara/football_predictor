@@ -22,6 +22,7 @@ class Migration(migrations.Migration):
                 ("resource_kind", models.CharField(blank=True, max_length=40)),
                 ("resource_id", models.CharField(blank=True, max_length=128)),
                 ("priority", models.IntegerField(default=100)),
+                ("refresh_seconds", models.PositiveIntegerField(default=0)),
                 ("status", models.CharField(db_index=True, default="pending", max_length=16)),
                 ("attempts", models.PositiveIntegerField(default=0)),
                 ("not_before", models.DateTimeField(db_index=True, default=django.utils.timezone.now)),
