@@ -1,6 +1,7 @@
 """Official PFL registered-roster end-to-end regression; zero external HTTP."""
 from datetime import timedelta
 from pathlib import Path
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 from django.conf import settings
@@ -228,6 +229,18 @@ class PflRegisteredRosterTest(TestCase):
             parse_official_roster(fake_pfl_html().replace(
                 "/player/view/50001", "/player/view/50000"
             ))
+
+    @patch("provider_data.management.commands.collect_pfl_team_rosters.urlopen")
+    def test_provider_refusal_is_reported_and_stops_requests(self, http):
+        http.side_effect = HTTPError(
+            "https://pfl.ua/team/view/1170", 403, "forbidden", None, None,
+        )
+        result = collect(apply=True)
+        self.assertEqual(result["saved"], 0)
+        self.assertEqual(result["http"], 1)
+        self.assertEqual(result["failure_types"], {"HTTP_403": 1})
+        http.assert_called_once()
+        self.assertFalse(Team.objects.get(pk=self.team.pk).raw_data)
 
     def test_identity_needs_two_coherent_exact_match_links(self):
         self.assertTrue(corroborated_team(self.provider, self.link))
