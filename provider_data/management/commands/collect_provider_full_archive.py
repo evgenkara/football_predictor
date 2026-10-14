@@ -110,8 +110,7 @@ class Command(BaseCommand):
                     provider=provider, endpoint="/events/",
                     status__in=("pending", "retry"),
                     params__has_key="limit",
-                    params__has_key="offset",
-                )
+                ).filter(params__has_key="offset")
                 for key in ("date_from", "date_to", "season_id",
                             "league_id", "team_id", "status", "live"):
                     global_events = global_events.exclude(
