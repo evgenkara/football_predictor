@@ -87,6 +87,16 @@ class VerifiedMatchdayNationalityTransportTests(TestCase):
             "",
         )
 
+    def test_matchday_candidates_exist_without_registered_squads(self):
+        from data_collector.management.commands.collect_api_football_player_nationalities import _candidates
+        candidates = _candidates(self.now)
+        home = next(row for row in candidates if row[1] == self.home.pk)
+        self.assertEqual(home[2], "109")
+        self.assertIn("276", home[3])
+        self.assertIn("277", home[3])
+        away = next(row for row in candidates if row[1] == self.away.pk)
+        self.assertIn("901", away[3])
+
     def test_provider_mismatch_not_assigned(self):
         provider = Provider.objects.create(
             slug="api_football", name="API-Football",
