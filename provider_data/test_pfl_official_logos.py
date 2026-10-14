@@ -133,6 +133,71 @@ class OfficialPflTeamLogoTests(TestCase):
     def test_absent_logo_section_keeps_backward_compatible_live_delta(self):
         self.assertEqual(_import_public_pfl_logos(None)["source"], 0)
 
+    def test_atlet_kyiv_official_club_page_crest_roundtrip(self):
+        # The PFL 2B standings list team=1577 with a TV-logo path,
+        # but the real club profile /team/view/1577 has another PNG.
+        for link in ProviderMatchLink.objects.filter(
+            provider=self.provider
+        ):
+            link.external_away_team_id = "1577"
+            link.save(update_fields=["external_away_team_id"])
+        ProviderEntityLink.objects.create(
+            provider=self.provider,
+            entity_type="team", external_id="1577",
+            external_name="Атлет (Київ)",
+            canonical_content_type=ContentType.objects.get_for_model(Team),
+            canonical_object_id=self.away.pk,
+            decision="accepted", confidence=1.0,
+            evidence={"automated_audit": True},
+        )
+        ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="standings",
+            endpoint="/standing-json-tv/2b",
+            semantic_status="success", fetched_at=self.now,
+            payload=[
+                {"teamId": i, "logo": f"https://pfl.ua/upload/tv/2b/{i}.png"}
+                for i in (1577, 1600, 1601, 1602, 1603)
+            ],
+        )
+        official = (
+            "https://pfl.ua/uploads/2507/"
+            "iOcb2Z6mZGlM0TkexcqdWZBuPPXwWTCq.png"
+        )
+        result = project(apply=True)
+        self.assertEqual(result["matched"], 2)
+        self.away.refresh_from_db()
+        self.assertEqual(
+            self.away.raw_data["pfl_official_logo"]["url"], official
+        )
+        self.assertEqual(
+            self.away.raw_data["pfl_official_logo"]["source"],
+            "/team/view/1577",
+        )
+        self.assertEqual(team_logo(self.away), official)
+        exported = _public_pfl_logo_rows(
+            Match.objects.filter(pk__in=[m.pk for m in self.matches])
+        )
+        targeted = [r for r in exported if r["team_id"] == self.away.pk]
+        self.assertEqual(len(targeted), 1)
+        self.assertEqual(targeted[0]["logo_url"], official)
+        self.away.raw_data = {}
+        self.away.save(update_fields=["raw_data"])
+        self.assertEqual(_import_public_pfl_logos({
+            "fields": PFL_LOGO_FIELDS,
+            "rows": exported,
+        })["updated"], 1)
+        self.away.refresh_from_db()
+        self.assertEqual(team_logo(self.away), official)
+        for row in (
+            {**targeted[0], "group": "2a"},
+            {**targeted[0], "external_team_id": "1578"},
+            {**targeted[0], "logo_url": official + "?spoof=1"},
+        ):
+            with self.assertRaises(RuntimeError):
+                _import_public_pfl_logos({
+                    "fields": PFL_LOGO_FIELDS, "rows": [row],
+                })
+
     def test_both_second_league_groups_supported(self):
         from provider_data.management.commands.project_pfl_official_logos import (
             GROUPS,
