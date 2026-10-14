@@ -135,12 +135,14 @@ def _project(team,ext,response,now):
             continue
         seen.add(str(rid))
         number=row.get("number")
+        from web.services.player_nationality import country_code
         players.append({
             "id":rid, "name":name,
             "number":number if isinstance(number,int) and not isinstance(number,bool) else None,
             "position":str(row.get("position") or "")[:48],
             "age":row.get("age") if isinstance(row.get("age"),int) else None,
             "photo":str(row.get("photo") or "")[:500],
+            "nationality":country_code(row.get("nationality")) or "",
         })
     # Reject non-roster responses; genuine squads normally contain >11 players.
     if len(players)<11 or len(players)>120:
