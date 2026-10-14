@@ -75,3 +75,21 @@ def tournament_name_i18n(value):
 @register.filter
 def player_name_i18n(value):
     return localize_entity_name(value, "player")
+
+
+@register.filter
+def nationality_name_i18n(value):
+    """Display readable country names, never bare ISO codes in player tooltips."""
+    from web.services.localization import country_name
+    from web.services.player_nationality import _COUNTRIES, country_code
+
+    code = country_code(value)
+    if not code:
+        return value or ""
+    if code == "gb-nir":
+        source = "Northern-Ireland"
+    elif code in ("gb-eng", "gb-sct", "gb-wls"):
+        source = {"gb-eng": "England", "gb-sct": "Scotland", "gb-wls": "Wales"}[code]
+    else:
+        source = _COUNTRIES[code].split("|", 1)[0].title()
+    return country_name(source) or source
