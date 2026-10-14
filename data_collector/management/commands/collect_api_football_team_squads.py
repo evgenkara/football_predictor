@@ -253,12 +253,55 @@ def collect_once(*,apply=False):
             "players":len(squad["players"]) if squad else 0}
 
 
+def collect_many(*, apply=False, max_requests=1):
+    """Fill more clubs per run without creating any new quota path.
+
+    Each collect_once invocation holds its own shared match_center quota
+    check, daily subcap and team-level request cooldown.
+    """
+    if not 1 <= max_requests <= DAILY_CAP:
+        raise ValueError("max_requests must be 1..20")
+    if not apply:
+        return collect_once(apply=False)
+    outcomes = []
+    http = 0
+    saved = 0
+    players = 0
+    stop = None
+    for _ in range(max_requests):
+        result = collect_once(apply=True)
+        outcomes.append(result)
+        used = int(result.get("http") or 0)
+        http += used
+        if result.get("status") == "SAVED":
+            saved += 1
+            players += int(result.get("players") or 0)
+        # No HTTP means the provider/quota/collection gate blocked progress.
+        # Never loop on an unchanged candidate or a disabled API.
+        if used <= 0:
+            stop = result.get("status")
+            break
+    return {
+        "status": "COMPLETE" if stop is None else stop,
+        "requests": http,
+        "teams_saved": saved,
+        "players_saved": players,
+        "attempts": len(outcomes),
+    }
+
+
 class Command(BaseCommand):
-    help="Populate Team Center with current registered club roster, quota protected."
+    help="Collect API-Football registered rosters using the shared quota."
 
-    def add_arguments(self,parser):
-        parser.add_argument("--apply",action="store_true")
+    def add_arguments(self, parser):
+        parser.add_argument("--apply", action="store_true")
+        parser.add_argument(
+            "--max-requests", type=int, default=1,
+            help="Hard cap 1..20 for this invocation; default remains 1.",
+        )
 
-    def handle(self,*args,**opts):
-        result=collect_once(apply=bool(opts["apply"]))
-        self.stdout.write("TEAM SQUAD RAW: "+repr(result))
+    def handle(self, *args, **opts):
+        result = collect_many(
+            apply=bool(opts["apply"]), max_requests=opts["max_requests"],
+        )
+        self.stdout.write("TEAM SQUAD RAW: " + repr(result))
