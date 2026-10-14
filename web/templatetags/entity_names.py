@@ -186,6 +186,49 @@ def tournament_name_i18n(value):
     return localize_entity_name(value, "tournament")
 
 
+# Football positions describe a player's role, not the player's identity.
+# They require semantic localization rather than phonetic transliteration.
+_POSITION_VARIANTS = {
+    "goalkeeper": ("goalkeeper", "keeper", "g", "gk", "вр", "вратарь", "воротар"),
+    "defender": ("defender", "defence", "defense", "d", "df", "def",
+                 "cb", "lb", "rb", "lwb", "rwb", "защитник", "захисник"),
+    "midfielder": ("midfielder", "midfield", "m", "mf", "mid",
+                   "cm", "cdm", "cam", "lm", "rm", "полузащитник", "півзахисник"),
+    "forward": ("forward", "striker", "attacker", "attack", "f", "fw",
+                "st", "cf", "lw", "rw", "нападающий", "нападник"),
+}
+_POSITION_LABELS = {
+    "ru": {
+        "goalkeeper": "Вратарь", "defender": "Защитник",
+        "midfielder": "Полузащитник", "forward": "Нападающий",
+    },
+    "uk": {
+        "goalkeeper": "Воротар", "defender": "Захисник",
+        "midfielder": "Півзахисник", "forward": "Нападник",
+    },
+    "en": {
+        "goalkeeper": "Goalkeeper", "defender": "Defender",
+        "midfielder": "Midfielder", "forward": "Forward",
+    },
+}
+_POSITION_KEYS = {
+    alias: position
+    for position, aliases in _POSITION_VARIANTS.items()
+    for alias in aliases
+}
+
+
+@register.filter
+def player_position_i18n(value):
+    """Translate exact known football roles; do not touch unknown provider data."""
+    source = str(value or "").strip()
+    if not source:
+        return source
+    language = str(get_language() or "ru").split("-", 1)[0].lower()
+    role = _POSITION_KEYS.get(_key(source))
+    return _POSITION_LABELS.get(language, {}).get(role, source)
+
+
 @register.filter
 def player_name_i18n(value):
     return localize_entity_name(value, "player")
