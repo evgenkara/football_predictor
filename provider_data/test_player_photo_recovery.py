@@ -61,6 +61,15 @@ class OfflinePhotoParserTests(SimpleTestCase):
         self.assertEqual(rows[0]["photo"], "https://pfl.ua/uploads/2608/Pic0Abc.jpg")
         self.assertNotIn("photo", rows[1])
 
+    def test_reused_generic_pfl_image_is_not_assigned_to_two_players(self):
+        html = official_html().replace(
+            '/uploads/2608/Pic1Abc.jpg',
+            '/uploads/2608/Pic0Abc.jpg',
+        )
+        rows = parse_official_roster(html)
+        self.assertNotIn("photo", rows[0])
+        self.assertNotIn("photo", rows[1])
+
     def test_api_lineups_photo_fallback_not_cross_provider(self):
         rows = {"startXI": [{"player": {"id": 1452, "name": "A. Player", "number": 7}}]}
         api = _player_list(rows, "startXI", api_player_ids=True)
