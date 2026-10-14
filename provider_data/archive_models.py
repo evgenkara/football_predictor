@@ -123,6 +123,7 @@ class ProviderArchiveDayUsage(models.Model):
     day = models.DateField(db_index=True)
     scope = models.CharField(max_length=40)
     requests = models.PositiveIntegerField(default=0)
+    live_requests = models.PositiveIntegerField(default=0)
     upstream_limit = models.PositiveIntegerField(null=True, blank=True)
     upstream_remaining = models.PositiveIntegerField(null=True, blank=True)
     source_observed_at = models.DateTimeField(null=True, blank=True)
