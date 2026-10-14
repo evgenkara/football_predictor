@@ -95,6 +95,16 @@ class PflRegisteredRosterTest(TestCase):
         self.assertEqual(len(rows), 15)
         self.assertEqual(rows[0]["name"], "Борячук Андрій Васильович")
         self.assertEqual(rows[0]["number"], 1)
+        # Same /player/view link can contain multiple separately tagged nodes.
+        same_link = actual_pfl_html().replace(
+            'Борячук <a href="/player/view/67000">Андрій Васильович</a>',
+            '<a href="/player/view/67000"><span>Борячук</span>'
+            '<span>Андрій Васильович</span></a>',
+        )
+        self.assertEqual(
+            parse_official_roster(same_link)[0]["name"],
+            "Борячук Андрій Васильович",
+        )
         # Surname can be its own HTML text node, before the linked given name.
         split = actual_pfl_html().replace(
             "Футболіст: Борячук ",
@@ -105,18 +115,14 @@ class PflRegisteredRosterTest(TestCase):
             "Борячук Андрій Васильович",
         )
 
-    def test_player_positions_follow_visitor_language(self):
-        with override("ru"):
-            self.assertEqual(_pfl_localized_position("Півзахисник"),
-                             "Полузащитник")
-        with override("en"):
-            self.assertEqual(_pfl_localized_position("Півзахисник"),
-                             "Midfielder")
-            self.assertEqual(_pfl_localized_position("Нападник"),
-                             "Forward")
-        with override("uk"):
-            self.assertEqual(_pfl_localized_position("Півзахисник"),
-                             "Півзахисник")
+    def test_player_positions_are_universal_codes_in_all_languages(self):
+        for language in ("ru", "en", "uk"):
+            with override(language):
+                self.assertEqual(_pfl_localized_position("Півзахисник"), "MF")
+                self.assertEqual(_pfl_localized_position("Воротар"), "GK")
+                self.assertEqual(_pfl_localized_position("Захисник"), "DF")
+                self.assertEqual(_pfl_localized_position("Нападник"), "FW")
+
 
     def test_squad_css_is_single_column_with_visible_text(self):
         css = (Path(settings.BASE_DIR) /
@@ -178,7 +184,7 @@ class PflRegisteredRosterTest(TestCase):
         self.assertEqual(_import_public_rosters(section)["updated"], 1)
         self.team.refresh_from_db()
         self.assertEqual(_pfl_registered_squad(self.team)[0]["name"],
-                         "Борячук Андрій Васильович")
+                         "Борячук Андрій")
 
     def test_parser_retains_native_player_ids_and_numbers(self):
         squad = parse_official_roster(fake_pfl_html())
