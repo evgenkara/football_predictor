@@ -3,7 +3,7 @@
 **Status:** GitHub development only. Does not deploy collectors or change product/model serving.
 
 **Scope:** API-Football v3 and BSD Football v2 (not BSD's other sports).
-**Retrospective date filter:** 2026-10-01 onwards (UTC for BSD).
+**Retrospective date filter:** 2026-10-01 onwards (UTC for both sources). The running collector automatically seeds all dates since the cutoff on startup and extends the source-date window at each UTC midnight; no manual daily seeding required.
 
 ## Why this replaces narrow collectors
 
