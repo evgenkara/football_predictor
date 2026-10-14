@@ -260,7 +260,7 @@ def _repair_from_saved_raw(provider, mapping):
     return repaired
 
 
-def collect(apply=False):
+def collect(apply=False, *, repair_only=False):
     provider = Provider.objects.filter(slug=PROVIDER).first()
     if provider is None or provider.is_enabled:
         return {"status": "PFL_STAGING_GATE", "http": 0}
@@ -296,6 +296,8 @@ def collect(apply=False):
     outcome = {"http": 0, "saved": 0, "failed": 0, "players": 0,
                "mapped": len(mapped), "daily_remaining": remaining,
                "repaired_offline": _repair_from_saved_raw(provider, mapped)}
+    if repair_only:
+        return outcome
     for index, row in enumerate(due):
         if index:
             time.sleep(0.75)  # Respect the official site's public endpoint.
@@ -419,8 +421,12 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
+        parser.add_argument("--repair-only", action="store_true",
+                            help="Reparse saved RAW; absolutely no provider HTTP")
 
     def handle(self, *args, **options):
         self.stdout.write(
-            "PFL CLUB ROSTERS: " + repr(collect(apply=options["apply"]))
+            "PFL CLUB ROSTERS: " + repr(collect(
+                apply=options["apply"], repair_only=options["repair_only"]
+            ))
         )
