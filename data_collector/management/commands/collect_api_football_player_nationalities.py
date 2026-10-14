@@ -180,7 +180,9 @@ def collect(*, apply=False, max_requests=8, mode="auto", season=2026):
         provider=provider, scope_key__startswith="nationality:",
         started_at__gte=now - ATTEMPT_COOLDOWN,
     )
-    completed = set(recent.values_list("scope_key", flat=True))
+    # No-HTTP quota pauses are not a completed player/season observation.
+    cooldown = recent.exclude(status="failed", request_count=0)
+    completed = set(cooldown.values_list("scope_key", flat=True))
     today = ProviderFetchRun.objects.filter(
         provider=provider, scope_key__startswith="nationality:",
         started_at__gte=now - timedelta(hours=24),
@@ -235,7 +237,7 @@ def collect(*, apply=False, max_requests=8, mode="auto", season=2026):
                     if ProviderFetchRun.objects.filter(
                         provider=provider, scope_key=scope,
                         started_at__gte=now - ATTEMPT_COOLDOWN,
-                    ).exists():
+                    ).exclude(status="failed", request_count=0).exists():
                         continue
                     run = ProviderFetchRun.objects.create(
                         provider=provider, capability="player_identity",
