@@ -33,6 +33,7 @@ from predictions.models import (
 
 
 SCHEMA_VERSION = 5
+ARCHIVE_DELIVERY_SCHEMA_VERSION = 6  # opt-in: old VPS importer must reject
 MODEL_VERSION = "magicscore_1x2_v0.9.1"
 SNAPSHOT_LABEL = "PROSPECTIVE"
 
@@ -962,8 +963,8 @@ def build_product_payload(
         "rows": _public_pfl_logo_rows(matches, extra_team_ids=pfl_extra_ids),
     }
 
-    # Optional source-native extension. Existing schema-v5 product readers
-    # remain compatible; site records receive all new source JSON keys.
+    # Opt-in schema v6: old VPS importer MUST reject instead of silently
+    # claiming success without importing source-native JSON.
     if archive_after_id is not None:
         from provider_data.product_delivery import (
             SECTION, export_provider_batch,
@@ -971,7 +972,10 @@ def build_product_payload(
         sections[SECTION] = export_provider_batch(after_id=archive_after_id)
 
     return {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": (
+            ARCHIVE_DELIVERY_SCHEMA_VERSION
+            if archive_after_id is not None else SCHEMA_VERSION
+        ),
         "model_version": MODEL_VERSION,
         "generated_at": now,
         "window": {
@@ -1271,10 +1275,15 @@ def read_product_payload(input_path):
     ) as handle:
         payload = json.load(handle)
 
-    if payload.get("schema_version") != SCHEMA_VERSION:
+    if payload.get("schema_version") not in (
+        SCHEMA_VERSION, ARCHIVE_DELIVERY_SCHEMA_VERSION,
+    ):
         raise RuntimeError(
             "Unsupported product sync schema version"
         )
+    if (payload.get("schema_version") == ARCHIVE_DELIVERY_SCHEMA_VERSION
+            and "provider_data.ProductEntity" not in payload.get("sections", {})):
+        raise RuntimeError("Archive delivery schema requires provider entity section")
 
     if payload.get("model_version") != MODEL_VERSION:
         raise RuntimeError(
@@ -1579,6 +1588,9 @@ def import_product_payload(
         {},
     )
 
+    if (payload.get("schema_version") == ARCHIVE_DELIVERY_SCHEMA_VERSION
+            and "provider_data.ProductEntity" not in sections):
+        raise RuntimeError("Archive provider section required for schema v6")
     results = {}
 
     with transaction.atomic():
