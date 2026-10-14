@@ -85,7 +85,7 @@ def _refresh_seconds(provider, endpoint, params):
         if endpoint in ("/leagues", "/leagues/seasons", "/countries"):
             return 86400
     if provider.slug == "bsd_football":
-        if endpoint == "/events/live/":
+        if endpoint in ("/events/live/", "/fixtures/changes/"):
             return 60
         if endpoint in ("/odds/", "/predictions/"):
             return 3600
