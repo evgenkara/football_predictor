@@ -26,7 +26,7 @@ from provider_data.archive_plan import API_BASE, BSD_BASE, expand
 
 
 RECEIPT_HEADERS = frozenset({
-    "content-type", "date", "etag", "last-modified",
+    "content-type", "date", "etag", "last-modified", "location",
     "retry-after", "cache-control", "x-cache-status",
     "ratelimit", "ratelimit-policy",
     "x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset",
@@ -45,7 +45,10 @@ def _transport(provider, endpoint, params, *, timeout=45):
         key = os.getenv("BSD_API_KEY")
         if not key:
             raise RuntimeError("BSD_API_KEY not configured")
-        url = ("https://sports.bzzoiro.com/openapi.json"
+        # The official BSD docs point to /api/schema/. The former
+        # /openapi.json was a 302 redirect which our archival GET deliberately
+        # did not follow, leaving the OpenAPI discovery task blocked.
+        url = ("https://sports.bzzoiro.com/api/schema/"
                if endpoint == "/__openapi__"
                else BSD_BASE + endpoint)
         headers = {"Authorization": "Token " + key}
@@ -231,9 +234,13 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 counters["blocked"] += 1
                 counters["status"] = f"PROVIDER_{status}"
             elif status in (403, 404, 400):
-                # Unauthorized endpoint, missing resource or invalid request
-                # is preserved as received, not retried indefinitely.
+                # Preserve denied and missing endpoints as durable evidence.
+                # Paid BSD bookmaker best-price data returns 403 on free plans.
                 task.status = "blocked"
+                task.last_error = (
+                    "HTTP_403_ACCESS_DENIED" if status == 403
+                    else f"HTTP_{status}"
+                )
                 counters["blocked"] += 1
             elif status is None or status >= 500:
                 task.status = "retry"
@@ -248,7 +255,11 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                     and bool(parsed.get("errors"))
                 )
                 if api_error:
+                    # API-Sports can return HTTP 200 with application-level
+                    # errors. Never call that an HTTP error or mark it done.
+                    # Preserve the full JSON inside the immutable receipt.
                     task.status = "blocked"
+                    task.last_error = "API_APPLICATION_ERROR_HTTP_200"
                     counters["blocked"] += 1
                 else:
                     try:
@@ -277,6 +288,10 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                         counters["failed"] += 1
             else:
                 task.status = "blocked"
+                task.last_error = (
+                    f"HTTP_REDIRECT_{status}" if status in (301, 302, 303, 307, 308)
+                    else f"HTTP_{status}"
+                )
                 counters["blocked"] += 1
             task.last_observed_at = receipt.observed_at
             task.last_http_status = status
