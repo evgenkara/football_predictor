@@ -470,12 +470,56 @@ def _import_public_rosters(section):
             unchanged+=1
             continue
         if previous_stamp == row["captured_at"]:
-            # A previously retained PFL HTML may be reparsed to restore
-            # missing surnames. Its original capture time must NOT change;
-            # allow a content correction from the same trusted v5 source.
-            if (provider != "pfl_official"
-                    or existing.get("players") == players):
-                unchanged+=1
+            # API/BSD cannot replace same-capture identities, but can gain
+            # strictly missing nationality or approved first-party photo
+            # fields. This upgrades existing VPS rosters immediately, without
+            # pretending a historical snapshot was collected again.
+            if provider != "pfl_official":
+                expected_native = (
+                    existing.get("team_api_id") if provider == "api_football"
+                    else existing.get("team_external_id")
+                )
+                old_players = existing.get("players")
+                if (str(expected_native or "") != native
+                        or not isinstance(old_players, list)
+                        or len(old_players) != len(players)
+                        or any(
+                            not isinstance(old, dict)
+                            or str(old.get("id")) != str(new.get("id"))
+                            or old.get("name") != new.get("name")
+                            for old, new in zip(old_players, players)
+                        )):
+                    unchanged += 1
+                    continue
+                enhanced = []
+                enhanced_any = False
+                for old, new in zip(old_players, players):
+                    entry = dict(old)
+                    if not entry.get("nationality") and new.get("nationality"):
+                        entry["nationality"] = new["nationality"]
+                        enhanced_any = True
+                    if (provider == "api_football"
+                            and not entry.get("photo") and new.get("photo")):
+                        from web.services.media import player_photo_url
+                        entry["photo"] = player_photo_url(
+                            entry.get("id"), new["photo"]
+                        )
+                        enhanced_any = True
+                    enhanced.append(entry)
+                if enhanced_any:
+                    updated_roster = dict(existing)
+                    updated_roster["players"] = enhanced
+                    raw[dest] = updated_roster
+                    team.raw_data = raw
+                    team.save(update_fields=["raw_data"])
+                    saved += 1
+                else:
+                    unchanged += 1
+                continue
+            # Original PFL repair: same observed HTML may be re-parsed to
+            # restore missing surnames or add its explicit citizenship.
+            if existing.get("players") == players:
+                unchanged += 1
                 continue
         if provider in ("bsd_football","pfl_official"):
             raw[dest]={
