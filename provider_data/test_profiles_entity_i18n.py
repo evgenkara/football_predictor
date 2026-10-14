@@ -184,6 +184,35 @@ class DisplayNameLocaleTests(TestCase):
         club.refresh_from_db()
         self.assertEqual(club.name, "Liverpool")
 
+    def test_position_terms_are_translated_semantically_not_as_surnames(self):
+        template = Template(
+            "{% load entity_names %}"
+            "{{ striker|player_position_i18n }} / "
+            "{{ keeper|player_position_i18n }} / "
+            "{{ defender|player_position_i18n }} / "
+            "{{ midfielder|player_position_i18n }}"
+        )
+        context = Context({
+            "striker": "Striker", "keeper": "GK",
+            "defender": "Defender", "midfielder": "MF",
+        })
+        for lang, labels in (
+            ("ru", "Нападающий / Вратарь / Защитник / Полузащитник"),
+            ("uk", "Нападник / Воротар / Захисник / Півзахисник"),
+            ("en", "Forward / Goalkeeper / Defender / Midfielder"),
+        ):
+            with self.subTest(lang=lang), override(lang):
+                self.assertEqual(template.render(context), labels)
+
+    def test_unknown_position_is_not_guessed(self):
+        with override("ru"):
+            self.assertEqual(
+                Template(
+                    "{% load entity_names %}{{ role|player_position_i18n }}"
+                ).render(Context({"role": "Sweeper Keeper?"})),
+                "Sweeper Keeper?",
+            )
+
     def test_unlisted_names_are_only_transliterated_not_entity_guessed(self):
         with override("ru"):
             self.assertEqual(
