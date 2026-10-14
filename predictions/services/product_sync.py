@@ -161,7 +161,10 @@ def _live_clock_rows(matches):
         })
     return rows
 
+<<<<<<< ours
 
+=======
+>>>>>>> theirs
 def _canonical_dependency_sections(matches):
     team_ids = set(
         matches.values_list("home_team_id", flat=True)
@@ -248,6 +251,7 @@ def _empty_section(label, model):
 
 
 def _public_roster_rows(matches):
+<<<<<<< ours
     """Deliver only complete current verified club rosters, never raw JSON."""
     from datetime import datetime
     ids=set(matches.values_list("home_team_id",flat=True))
@@ -291,11 +295,23 @@ def _public_roster_rows(matches):
             native=str(api.get("team_api_id") or "")
             age_days=30
         else:
+=======
+    """Compact, confirmed BSD rosters only. Do not export Team.raw_data."""
+    ids=set(matches.values_list("home_team_id",flat=True))
+    ids.update(matches.values_list("away_team_id",flat=True))
+    result=[]
+    for team_id, raw in Team.objects.filter(pk__in=ids).values_list(
+        "pk", "raw_data"
+    ).iterator(chunk_size=200):
+        roster=(raw or {}).get("bsd_current_squad") or {}
+        if not isinstance(roster,dict) or roster.get("identity_verified") is not True:
+>>>>>>> theirs
             continue
         players=roster.get("players")
         captured=roster.get("captured_at")
         if not isinstance(captured,str) or not isinstance(players,list):
             continue
+<<<<<<< ours
         if not native.isdigit() or not 11<=len(players)<=100:
             continue
         try:
@@ -312,6 +328,15 @@ def _public_roster_rows(matches):
             if str(row["id"]) in seen or not str(row.get("name") or "").strip():
                 break
             seen.add(str(row["id"]))
+=======
+        if not 11<=len(players)<=100:
+            continue
+        # A contractually small payload; no general raw dumps or secrets.
+        clean=[]
+        for row in players:
+            if not isinstance(row,dict) or not str(row.get("id") or "").isdigit():
+                break
+>>>>>>> theirs
             clean.append({
                 key:row.get(key) for key in (
                     "id","name","number","position","age",
@@ -321,14 +346,22 @@ def _public_roster_rows(matches):
         if len(clean)!=len(players):
             continue
         result.append({
+<<<<<<< ours
             "team_id":team_id, "captured_at":captured,
             "provider":provider, "external_team_id":native,
+=======
+            "team_id":team_id,
+            "captured_at":captured,
+            "provider":"bsd_football",
+            "external_team_id":str(roster.get("team_external_id") or ""),
+>>>>>>> theirs
             "players":clean,
         })
     return result
 
 
 def _import_public_rosters(section):
+<<<<<<< ours
     """Monotonic import of a whitelisted optional v5 section only."""
     if section is None:
         return {"source":0,"created":0,"updated":0,"unchanged":0}
@@ -342,20 +375,45 @@ def _import_public_rosters(section):
     saved=unchanged=0
     for row in rows:
         if not isinstance(row,dict) or set(row)!=set(columns):
+=======
+    """Monotonic, optional section compatible with product schema v5."""
+    if section is None:
+        return {"source":0,"created":0,"updated":0,"unchanged":0}
+    if not isinstance(section,dict) or section.get("fields") != [
+        "team_id","captured_at","provider","external_team_id","players"
+    ]:
+        raise RuntimeError("Invalid public roster section")
+    rows=section.get("rows")
+    if not isinstance(rows,list):
+        raise RuntimeError("Invalid public roster rows")
+    if len(rows)>10000:
+        raise RuntimeError("Roster payload exceeds safe limit")
+    seen=set()
+    saved=0
+    unchanged=0
+    for row in rows:
+        if not isinstance(row,dict) or set(row)!=set(section["fields"]):
+>>>>>>> theirs
             raise RuntimeError("Malformed product roster row")
         team_id=row["team_id"]
         if type(team_id) is not int or team_id in seen:
             raise RuntimeError("Duplicate or invalid product roster team")
         seen.add(team_id)
+<<<<<<< ours
         provider=row["provider"]
         native=str(row["external_team_id"])
         if provider not in ("bsd_football","api_football") or not native.isdigit():
             raise RuntimeError("Untrusted roster source")
+=======
+        if row["provider"]!="bsd_football" or not str(row["external_team_id"]).isdigit():
+            raise RuntimeError("Untrusted product roster source")
+>>>>>>> theirs
         stamp=datetime.fromisoformat(row["captured_at"])
         if timezone.is_naive(stamp):
             raise RuntimeError("Naive product roster timestamp")
         players=row["players"]
         if not isinstance(players,list) or not 11<=len(players)<=100:
+<<<<<<< ours
             raise RuntimeError("Invalid roster players")
         team=Team.objects.select_for_update().filter(pk=team_id).first()
         if team is None:
@@ -384,6 +442,26 @@ def _import_public_rosters(section):
                 "source":"api_football/players/squads",
                 "count":len(players),"players":players,
             }
+=======
+            raise RuntimeError("Invalid product roster players")
+        team=Team.objects.select_for_update().filter(pk=team_id).first()
+        if team is None:
+            raise RuntimeError("Roster points to absent team")
+        raw=dict(team.raw_data or {})
+        previous=raw.get("bsd_current_squad") or {}
+        if previous.get("captured_at") and previous["captured_at"]>=row["captured_at"]:
+            unchanged+=1
+            continue
+        raw["bsd_current_squad"]={
+            "provider":"bsd_football",
+            "team_external_id":row["external_team_id"],
+            "captured_at":row["captured_at"],
+            "identity_verified":True,
+            "source":"product_sync_verified_roster_v1",
+            "count":len(players),
+            "players":players,
+        }
+>>>>>>> theirs
         team.raw_data=raw
         team.save(update_fields=["raw_data"])
         saved+=1

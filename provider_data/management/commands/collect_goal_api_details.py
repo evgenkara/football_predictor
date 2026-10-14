@@ -359,8 +359,12 @@ class Command(BaseCommand):
 
         if external_id:
             link_qs = ProviderMatchLink.objects.filter(
+<<<<<<< ours
                 provider=provider,
                 is_safe=True,
+=======
+                provider=provider, is_safe=True,
+>>>>>>> theirs
                 external_match_id=str(external_id),
                 source_kickoff__isnull=False,
             )
