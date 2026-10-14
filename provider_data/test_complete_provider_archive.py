@@ -79,6 +79,37 @@ class CompleteArchiveTests(TestCase):
         self.assertEqual(gzip.decompress(bytes(receipt.raw_body_gzip)), original)
         self.assertEqual(receipt.observed_at.date(), timezone.now().date())
 
+    def test_complete_player_profile_is_queryable_as_jsonb(self):
+        from provider_data.archive_models import ProviderArchiveEntityObservation
+        enqueue(self.api, "/players/profiles", {"player": 276})
+        payload = {
+            "get": "players/profiles", "paging": {"current": 1, "total": 1},
+            "response": [{"player": {
+                "id": 276, "firstname": "Neymar",
+                "birth": {"place": "Mogi das Cruzes", "country": "Brazil"},
+                "nationality": "Brazil", "height": "175 cm",
+                "weight": "68 kg", "photo": "https://media.api-sports.io/football/players/276.png",
+                "unexpected_future_field": {"keep": True},
+            }}],
+        }
+        with patch.dict("os.environ", {"API_FOOTBALL_API_KEY": "test-only"}):
+            result = run(
+                self.api, max_requests=1, pause_seconds=0,
+                request_fn=lambda *a, **k: fake_http(
+                    200, json.dumps(payload).encode(),
+                ),
+            )
+        self.assertEqual(result["success"], 1)
+        item = ProviderArchiveEntityObservation.objects.get(
+            provider=self.api, entity_type="player", external_id="276",
+        )
+        self.assertEqual(item.data["player"]["height"], "175 cm")
+        self.assertEqual(item.data["player"]["weight"], "68 kg")
+        self.assertEqual(item.data["player"]["nationality"], "Brazil")
+        self.assertEqual(
+            item.data["player"]["unexpected_future_field"], {"keep": True},
+        )
+
     def test_provider_rate_limit_stops_but_saves_entire_error_reply(self):
         enqueue(self.bsd, "/leagues/", {"limit": 200, "offset": 0})
         enqueue(self.bsd, "/teams/", {"limit": 200, "offset": 0})
