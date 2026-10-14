@@ -250,6 +250,60 @@ def _empty_section(label, model):
     )
 
 
+def _saved_api_player_nationalities(native_ids, *, now):
+    """Recover explicit nationality from already stored API /players profiles.
+
+    Require the exact native team ID in each player's season-statistics row.
+    Ignore unrelated teams, namematches, legacy fixture-only data and missing
+    external payloads. This is a bounded offline read: HTTP=0.
+    """
+    from provider_data.models import ProviderRawSnapshot
+    from web.services.player_nationality import country_code
+
+    result = {}
+    if not native_ids:
+        return result
+    snapshots = (
+        ProviderRawSnapshot.objects.filter(
+            provider__slug="api_football",
+            endpoint="/players",
+            capability="historical_player_stats",
+            external_team_id__in=native_ids,
+            fetched_at__gte=now - timedelta(days=180),
+            fetched_at__lte=now,
+            semantic_status="success",
+        )
+        .order_by("-fetched_at", "-pk")
+        .values_list("external_team_id", "payload")[:3000]
+    )
+    for team_native, payload in snapshots.iterator(chunk_size=10):
+        rows = payload.get("response") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            player = row.get("player")
+            stats = row.get("statistics")
+            if not isinstance(player, dict) or not isinstance(stats, list):
+                continue
+            pid = player.get("id")
+            if not str(pid or "").isdigit():
+                continue
+            code = country_code(player.get("nationality"))
+            if not code:
+                continue
+            if not any(
+                isinstance(stat, dict)
+                and isinstance(stat.get("team"), dict)
+                and str(stat["team"].get("id")) == str(team_native)
+                for stat in stats
+            ):
+                continue
+            result.setdefault((str(team_native), str(pid)), code)
+    return result
+
+
 def _public_roster_rows(matches, *, extra_team_ids=()):
     """Deliver only complete current verified club rosters, never raw JSON."""
     from datetime import datetime
@@ -260,7 +314,11 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
         team_id__in=ids, provider="api_football"
     ).values_list("team_id","external_id"))
     now=timezone.now()
+    api_nationalities = _saved_api_player_nationalities(
+        set(api_id_by_team.values()), now=now,
+    )
     from web.services.media import player_photo_url
+    from web.services.player_nationality import country_code
 
     result=[]
     for team_id, raw in Team.objects.filter(pk__in=ids).values_list(
@@ -333,8 +391,17 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
             }
             if provider == "api_football":
                 # Strict first-party ID -> first-party media URL only.
+                # Explicit season profile citizenship needs same provider team.
                 # No image HTTP request and no BSD/PFL cross-provider guessing.
                 player["photo"] = player_photo_url(row["id"], row.get("photo"))
+                player["nationality"] = (
+                    country_code(row.get("nationality"))
+                    or api_nationalities.get((native, str(row["id"])), "")
+                )
+            else:
+                # PFL citizenship is parsed from its official page, BSD only
+                # from the provider's explicit player field.
+                player["nationality"] = country_code(row.get("nationality")) or ""
             clean.append(player)
         if len(clean)!=len(players):
             continue
@@ -377,6 +444,15 @@ def _import_public_rosters(section):
         players=row["players"]
         if not isinstance(players,list) or not 11<=len(players)<=100:
             raise RuntimeError("Invalid roster players")
+        # Reject untrusted arbitrary nationality strings on import. Older
+        # v5 payloads without a nationality field remain supported.
+        from web.services.player_nationality import country_code
+        for player in players:
+            if not isinstance(player,dict):
+                raise RuntimeError("Invalid roster player")
+            nationality = player.get("nationality")
+            if nationality and country_code(nationality) is None:
+                raise RuntimeError("Unknown roster nationality")
         team=Team.objects.select_for_update().filter(pk=team_id).first()
         if team is None:
             raise RuntimeError("Roster points to absent Team")
