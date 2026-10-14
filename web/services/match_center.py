@@ -1472,6 +1472,10 @@ def _build_standings(
                             .get("national") is True
                             if logo_identity else False
                         ),
+                        pfl_raw_data=(
+                            logo_identity.team.raw_data
+                            if logo_identity else None
+                        ),
                     )
                     or ""
                 ),
