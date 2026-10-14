@@ -23,6 +23,7 @@ from django.utils.dateparse import parse_datetime
 
 from provider_data.archive_models import ProviderArchiveReceipt, ProviderArchiveTask
 from provider_data.archive_plan import API_BASE, BSD_BASE, expand
+from provider_data.archive_budget import debit, observe, utc_midnight_tomorrow
 
 
 RECEIPT_HEADERS = frozenset({
@@ -193,6 +194,23 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
             task = _acquire(provider)
             if task is None:
                 break
+            allowed, reason = debit(task)
+            if not allowed:
+                task.status = "pending"
+                if reason in ("LIVE_DAILY_500", "UPSTREAM_DAILY_EMPTY"):
+                    task.not_before = utc_midnight_tomorrow()
+                else:
+                    task.not_before = timezone.now() + timedelta(minutes=2)
+                task.last_error = reason
+                task.save(update_fields=(
+                    "status", "not_before", "last_error", "updated_at",
+                ))
+                counters["status"] = reason
+                # A spent live allowance only affects live tasks; other
+                # historical requests should still use available quota.
+                if reason == "LIVE_DAILY_500":
+                    continue
+                break
             if pause_seconds:
                 time.sleep(pause_seconds)
             try:
@@ -209,6 +227,9 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                     "status", "not_before", "last_error", "updated_at",
                 ))
                 raise
+            # Reconcile real source daily remainder immediately, including
+            # errors and HTTP 429. The debit already included this attempt.
+            observe(receipt)
             status = receipt.http_status
             counters["requests"] += 1
             counters["receipts"] += 1
