@@ -96,6 +96,7 @@ def _logo_map(team_ids):
             raw_logo_url=api_data.get("logo"),
             country_code=team.country_code,
             is_national=api_data.get("national") is True,
+            pfl_raw_data=team.raw_data,
         )
 
     return result

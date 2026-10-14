@@ -272,6 +272,7 @@ call_command("makemigrations", check=True, dry_run=True)
 call_command(
     "test",
     "web", "api",
+    "provider_data.test_pfl_official_logos",
     "predictions.test_product_sync",
     "predictions.test_live_clock_transport",
     "predictions.test_match_analysis",

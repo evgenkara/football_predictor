@@ -316,6 +316,7 @@ def _attach_media(matches, tournaments):
             ),
             country_code=match.home_team.country_code,
             is_national=(match.home_team.raw_data or {}).get("api_football", {}).get("national") is True,
+            pfl_raw_data=match.home_team.raw_data,
         )
 
         match.away_logo_url = team_logo_url(
@@ -329,6 +330,7 @@ def _attach_media(matches, tournaments):
             ),
             country_code=match.away_team.country_code,
             is_national=(match.away_team.raw_data or {}).get("api_football", {}).get("national") is True,
+            pfl_raw_data=match.away_team.raw_data,
         )
 
         match.tournament_logo_url = tournament_logo_url(
@@ -830,6 +832,7 @@ def match_detail(request, match_id):
         ),
         country_code=match.home_team.country_code,
         is_national=(match.home_team.raw_data or {}).get("api_football", {}).get("national") is True,
+        pfl_raw_data=match.home_team.raw_data,
     )
 
     match.away_logo_url = team_logo_url(
@@ -843,6 +846,7 @@ def match_detail(request, match_id):
         ),
         country_code=match.away_team.country_code,
         is_national=(match.away_team.raw_data or {}).get("api_football", {}).get("national") is True,
+        pfl_raw_data=match.away_team.raw_data,
     )
 
     match.home_team_url = team_url(

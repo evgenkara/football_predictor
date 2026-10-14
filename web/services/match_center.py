@@ -1153,6 +1153,7 @@ def _build_canonical_standings(match, team_ids, empty):
                     raw_logo_url=api_data.get("logo"),
                     country_code=team.country_code,
                     is_national=api_data.get("national") is True,
+                    pfl_raw_data=team.raw_data,
                 ) or "",
                 **item,
                 "goal_diff": item["goals_for"] - item["goals_against"],
@@ -1471,6 +1472,10 @@ def _build_standings(
                             .get("national") is True
                             if logo_identity else False
                         ),
+                        pfl_raw_data=(
+                            logo_identity.team.raw_data
+                            if logo_identity else None
+                        ),
                     )
                     or ""
                 ),
@@ -1630,6 +1635,7 @@ def _build_knockout_bracket(match):
             raw_logo_url=api_data.get("logo"),
             country_code=team.country_code,
             is_national=api_data.get("national") is True,
+            pfl_raw_data=team.raw_data,
         )
 
     rounds = []
