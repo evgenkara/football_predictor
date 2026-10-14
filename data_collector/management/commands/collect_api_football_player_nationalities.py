@@ -23,7 +23,7 @@ from data_collector.api_football.quota import QuotaPaused
 from data_collector.management.commands.collect_api_football_team_squads import (
     configure_quota,
 )
-from football.models import ExternalTeamId, Team
+from football.models import ExternalTeamId, Match, RawMatchData, Team
 from provider_data.models import Provider, ProviderFetchRun, ProviderRawSnapshot
 from web.services.player_nationality import country_code
 
@@ -34,35 +34,96 @@ SQUAD_FRESHNESS = timedelta(days=35)
 
 
 def _candidates(now):
-    """Only an exact canonical->API-Football team link and its own player IDs."""
-    result = []
-    qs = ExternalTeamId.objects.filter(
+    """Verified API-Football players, including clubs lacking a full squad.
+
+    A native player ID is accepted ONLY inside a first-party API lineup whose
+    team.id matches the canonical ExternalTeamId for that exact match side.
+    No name matching or mixing external provider namespaces.
+    """
+    native_links = list(ExternalTeamId.objects.filter(
         provider="api_football",
-    ).select_related("team").order_by("team_id")
-    for link in qs.iterator(chunk_size=200):
+    ).select_related("team").order_by("team_id"))
+    by_team = {link.team_id: link for link in native_links
+               if str(link.external_id).isdigit()}
+    missing_by_team = {}
+
+    # Registered squad players (the original supported path).
+    for team_id, link in by_team.items():
         native = str(link.external_id)
-        raw = (link.team.raw_data or {}).get("api_football_current_squad") or {}
-        if str(raw.get("team_api_id") or "") != native or not native.isdigit():
+        data = (link.team.raw_data or {}).get("api_football_current_squad") or {}
+        if str(data.get("team_api_id") or "") != native:
             continue
         try:
-            stamp = timezone.datetime.fromisoformat(str(raw["captured_at"]))
+            stamp = timezone.datetime.fromisoformat(str(data["captured_at"]))
         except (ValueError, TypeError, KeyError):
             continue
         if timezone.is_naive(stamp) or not now - SQUAD_FRESHNESS <= stamp <= now:
             continue
-        players = raw.get("players")
+        players = data.get("players")
         if not isinstance(players, list) or len(players) < 11:
             continue
-        missing = [
-            str(p["id"]) for p in players
-            if isinstance(p, dict) and str(p.get("id") or "").isdigit()
+        missing_by_team[team_id] = {
+            str(p["id"]) for p in players if isinstance(p, dict)
+            and str(p.get("id") or "").isdigit()
             and not country_code(p.get("nationality"))
-        ]
-        if missing:
-            result.append((len(missing), link.team_id, native, missing))
-    # Yield maximum immediate benefit first.
-    return sorted(result, key=lambda row: (-row[0], row[1]))
+        }
 
+    # Matchday players are the important missing coverage: this path works
+    # even for all Bundesliga teams that have no registered /players/squads.
+    available_ids = set(by_team)
+    fixture_rows = Match.objects.filter(
+        start_timestamp__gte=now - timedelta(days=30),
+        start_timestamp__lte=now + timedelta(days=14),
+    ).values_list("pk", "home_team_id", "away_team_id")
+    fixture_teams = {
+        pk: (home, away) for pk, home, away in fixture_rows.iterator(chunk_size=500)
+        if home in available_ids or away in available_ids
+    }
+    raw_rows = RawMatchData.objects.filter(
+        match_id__in=fixture_teams,
+        provider="api_football",
+        data_type="lineups",
+    ).order_by("-fetched_at", "-pk").values_list("match_id", "data")[:6000]
+    for match_id, payload in raw_rows.iterator(chunk_size=50):
+        lineups = payload.get("response") if isinstance(payload, dict) else None
+        if not isinstance(lineups, list):
+            continue
+        for row in lineups:
+            if not isinstance(row, dict) or not isinstance(row.get("team"), dict):
+                continue
+            provider_team = str(row["team"].get("id") or "")
+            for team_id in fixture_teams[match_id]:
+                link = by_team.get(team_id)
+                if link is None or str(link.external_id) != provider_team:
+                    continue
+                raw = link.team.raw_data or {}
+                stored = raw.get("api_football_player_nationalities") or {}
+                codes = (
+                    stored.get("players") or {}
+                    if str(stored.get("team_api_id") or "") == provider_team
+                    else {}
+                )
+                missing = missing_by_team.setdefault(team_id, set())
+                for field in ("startXI", "substitutes"):
+                    for item in row.get(field) or []:
+                        player = item.get("player") if isinstance(item, dict) else None
+                        if not isinstance(player, dict):
+                            continue
+                        pid = str(player.get("id") or "")
+                        if pid.isdigit() and not country_code(
+                            player.get("nationality") or codes.get(pid)
+                        ):
+                            missing.add(pid)
+
+    result = []
+    for team_id, missing in missing_by_team.items():
+        if missing:
+            link = by_team[team_id]
+            result.append((
+                len(missing), team_id, str(link.external_id),
+                sorted(missing, key=int),
+            ))
+    return sorted(result, key=lambda row: (-row[0], row[1]))
 
 def _parse(payload, *, mode, native, requested_player=None):
     if not isinstance(payload, dict) or payload.get("errors"):
