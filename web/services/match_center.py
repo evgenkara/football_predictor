@@ -2200,35 +2200,8 @@ def build_match_live_state(match):
         ),
     }
 
-<<<<<<< ours
 # VERIFIED MULTISOURCE DETAILS v1: additive, source-labeled DB-only fallback.
 # Preserve the preexisting Match Center implementations and API precedence.
-=======
-
-# MAGICSCORE_PROMIEDOS_STATS_BRIDGE_PR14_V4
-# Additive adapter: preserves customized/local LIVE statistics routing.
-from web.services.magicscore_promiedos_stats_adapter import add_provider_fallback as _pr14_stats_fallback
-
-_pr14_original_build_match_center = build_match_center
-_pr14_original_build_match_live_state = build_match_live_state
-
-
-def build_match_center(match):
-    return _pr14_stats_fallback(
-        match, _pr14_original_build_match_center(match), _build_statistics,
-        _team_external_ids, _response, live=False,
-    )
-
-
-def build_match_live_state(match):
-    return _pr14_stats_fallback(
-        match, _pr14_original_build_match_live_state(match), _build_statistics,
-        _team_external_ids, _response, live=True,
-    )
-
-
-# VERIFIED MULTISOURCE DETAILS v1: preserve local customized Match Center.
->>>>>>> theirs
 from web.services.verified_multisource_fallback import (
     add_verified_fallback as _ms_multisource_fallback,
 )
