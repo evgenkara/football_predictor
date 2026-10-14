@@ -230,6 +230,15 @@ class CompleteArchiveTests(TestCase):
                      "/managers/", "/referees/", "/venues/",
                      "/transfers/", "/events/"):
             self.assertIn(name, endpoints)
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.bsd, endpoint="/events/",
+            params={"limit": 200, "offset": 0,
+                    "date_from": "2026-10-01"},
+        ).exists())
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            provider=self.bsd, endpoint="/events/",
+            params={"limit": 200, "offset": 0},
+        ).exists())
 
     def test_all_json_fields_and_original_bytes_are_preserved(self):
         original = b'{"player":{"id":276,"nationality":"Brazil","age":32,"height":"175 cm","weight":"68 kg","new_vendor_field":{"a":false}},"not_modified":null} '
@@ -452,6 +461,24 @@ class CompleteArchiveTests(TestCase):
         self.assertTrue(ProviderArchiveTask.objects.filter(
             provider=self.api, endpoint="/fixtures/players",
             params={"fixture": 4321},
+        ).exists())
+
+    def test_bsd_old_fixture_does_not_generate_new_detail_requests(self):
+        from provider_data.archive_plan import expand, task_key
+        task = ProviderArchiveTask.objects.create(
+            provider=self.bsd, endpoint="/events/",
+            params={"date_from": "2026-10-01", "limit": 200, "offset": 0},
+            request_hash=task_key("/events/", {
+                "date_from": "2026-10-01", "limit": 200, "offset": 0,
+            }),
+            source_since=date(2026, 10, 1),
+        )
+        created = expand(self.bsd, task, {"results": [{
+            "id": 99, "time": {"kickoff_at": "2026-09-30T20:00:00Z"},
+        }]})
+        self.assertEqual(created, 0)
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            provider=self.bsd, endpoint="/events/99/",
         ).exists())
 
     def test_bsd_event_expands_every_documented_subresource(self):
