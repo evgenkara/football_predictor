@@ -228,6 +228,10 @@ def _normalized(*, apply):
         "verify_free_soccer_odds_identity", apply=True, limit=300)
     results["free_odds"] = _run_command(
         "materialize_free_soccer_odds", apply=True, limit=30)
+    # Free official First / Second A / Second B league TV crests already
+    # exist in immutable standings RAW: no new calls to pfl.ua.
+    results["pfl_logos"] = _run_command(
+        "project_pfl_official_logos", apply=True)
     return results
 
 
