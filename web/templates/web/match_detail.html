@@ -439,13 +439,13 @@
                 <article class="mc2-lineup">
                     <h3>{{ match.home_team.name|team_name_i18n }}</h3>
                     {% for player in match_center.player_ratings.home %}
-                    <div class="mc2-stat"><div><strong>{{ player.rating|floatformat:1 }}</strong><span>{{ player.name|player_name_i18n }}{% if player.position %} · {{ player.position }}{% endif %}</span></div></div>
+                    <div class="mc2-stat"><div><strong>{{ player.rating|floatformat:1 }}</strong><span>{{ player.name|player_name_i18n }}{% if player.position %} · {{ player.position|player_position_i18n }}{% endif %}</span></div></div>
                     {% empty %}<p class="mc2-empty">{% translate "Оценки недоступны" %}</p>{% endfor %}
                 </article>
                 <article class="mc2-lineup">
                     <h3>{{ match.away_team.name|team_name_i18n }}</h3>
                     {% for player in match_center.player_ratings.away %}
-                    <div class="mc2-stat"><div><strong>{{ player.rating|floatformat:1 }}</strong><span>{{ player.name|player_name_i18n }}{% if player.position %} · {{ player.position }}{% endif %}</span></div></div>
+                    <div class="mc2-stat"><div><strong>{{ player.rating|floatformat:1 }}</strong><span>{{ player.name|player_name_i18n }}{% if player.position %} · {{ player.position|player_position_i18n }}{% endif %}</span></div></div>
                     {% empty %}<p class="mc2-empty">{% translate "Оценки недоступны" %}</p>{% endfor %}
                 </article>
             </div>
