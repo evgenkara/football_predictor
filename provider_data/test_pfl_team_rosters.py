@@ -1,6 +1,7 @@
 """Official PFL registered-roster end-to-end regression; zero external HTTP."""
 from datetime import timedelta
 from pathlib import Path
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 from django.conf import settings
@@ -10,7 +11,8 @@ from django.utils import timezone
 from django.utils.translation import override
 
 from football.models import Match, Season, Team, Tournament
-from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
+from provider_data.models import (Provider, ProviderEntityLink, ProviderMatchLink,
+                                  ProviderRawSnapshot)
 from provider_data.management.commands.collect_pfl_team_rosters import (
     MAX_PER_CYCLE, MAX_DAILY_HTTP, collect, corroborated_team,
     parse_official_roster,
@@ -95,6 +97,16 @@ class PflRegisteredRosterTest(TestCase):
         self.assertEqual(len(rows), 15)
         self.assertEqual(rows[0]["name"], "Борячук Андрій Васильович")
         self.assertEqual(rows[0]["number"], 1)
+        # Same /player/view link can contain multiple separately tagged nodes.
+        same_link = actual_pfl_html().replace(
+            'Борячук <a href="/player/view/67000">Андрій Васильович</a>',
+            '<a href="/player/view/67000"><span>Борячук</span>'
+            '<span>Андрій Васильович</span></a>',
+        )
+        self.assertEqual(
+            parse_official_roster(same_link)[0]["name"],
+            "Борячук Андрій Васильович",
+        )
         # Surname can be its own HTML text node, before the linked given name.
         split = actual_pfl_html().replace(
             "Футболіст: Борячук ",
@@ -105,18 +117,14 @@ class PflRegisteredRosterTest(TestCase):
             "Борячук Андрій Васильович",
         )
 
-    def test_player_positions_follow_visitor_language(self):
-        with override("ru"):
-            self.assertEqual(_pfl_localized_position("Півзахисник"),
-                             "Полузащитник")
-        with override("en"):
-            self.assertEqual(_pfl_localized_position("Півзахисник"),
-                             "Midfielder")
-            self.assertEqual(_pfl_localized_position("Нападник"),
-                             "Forward")
-        with override("uk"):
-            self.assertEqual(_pfl_localized_position("Півзахисник"),
-                             "Півзахисник")
+    def test_player_positions_are_universal_codes_in_all_languages(self):
+        for language in ("ru", "en", "uk"):
+            with override(language):
+                self.assertEqual(_pfl_localized_position("Півзахисник"), "MF")
+                self.assertEqual(_pfl_localized_position("Воротар"), "GK")
+                self.assertEqual(_pfl_localized_position("Захисник"), "DF")
+                self.assertEqual(_pfl_localized_position("Нападник"), "FW")
+
 
     def test_squad_css_is_single_column_with_visible_text(self):
         css = (Path(settings.BASE_DIR) /
@@ -154,7 +162,7 @@ class PflRegisteredRosterTest(TestCase):
         self.team.raw_data = {"pfl_official_current_squad": wrong}
         self.team.save(update_fields=["raw_data"])
         http.reset_mock()
-        repaired = collect(apply=True)
+        repaired = collect(apply=True, repair_only=True)
         self.assertEqual(repaired["http"], 0)  # Shared 72-hour cooldown
         self.assertEqual(repaired["repaired_offline"], 1)
         http.assert_not_called()
@@ -178,7 +186,34 @@ class PflRegisteredRosterTest(TestCase):
         self.assertEqual(_import_public_rosters(section)["updated"], 1)
         self.team.refresh_from_db()
         self.assertEqual(_pfl_registered_squad(self.team)[0]["name"],
-                         "Борячук Андрій Васильович")
+                         "Борячук Андрій")
+
+    @patch("provider_data.management.commands.collect_pfl_team_rosters.urlopen")
+    def test_failed_html_can_be_recovered_from_raw_without_http(self, http):
+        original = actual_pfl_html()
+        ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="player_identity",
+            phase="unknown", endpoint="/team/view/1170",
+            external_team_id="1170", semantic_status="error",
+            payload={"html": original}, http_status=200,
+            fetched_at=timezone.now(),
+            collector_version="pfl_registered_roster_v2",
+        )
+        result = collect(apply=True, repair_only=True)
+        self.assertEqual(result["http"], 0)
+        self.assertEqual(result["repaired_offline"], 1)
+        http.assert_not_called()
+        self.team.refresh_from_db()
+        self.assertEqual(
+            _pfl_registered_squad(self.team)[0]["name"],
+            "Борячук Андрій",
+        )
+
+    def test_second_league_both_groups_present(self):
+        from provider_data.management.commands.collect_pfl_official import ENDPOINTS
+        for subgroup in ("2a", "2b"):
+            self.assertIn("/calendar-json/" + subgroup, ENDPOINTS)
+            self.assertIn("/standing-json-tv/" + subgroup, ENDPOINTS)
 
     def test_parser_retains_native_player_ids_and_numbers(self):
         squad = parse_official_roster(fake_pfl_html())
@@ -194,6 +229,18 @@ class PflRegisteredRosterTest(TestCase):
             parse_official_roster(fake_pfl_html().replace(
                 "/player/view/50001", "/player/view/50000"
             ))
+
+    @patch("provider_data.management.commands.collect_pfl_team_rosters.urlopen")
+    def test_provider_refusal_is_reported_and_stops_requests(self, http):
+        http.side_effect = HTTPError(
+            "https://pfl.ua/team/view/1170", 403, "forbidden", None, None,
+        )
+        result = collect(apply=True)
+        self.assertEqual(result["saved"], 0)
+        self.assertEqual(result["http"], 1)
+        self.assertEqual(result["failure_types"], {"HTTP_403": 1})
+        http.assert_called_once()
+        self.assertFalse(Team.objects.get(pk=self.team.pk).raw_data)
 
     def test_identity_needs_two_coherent_exact_match_links(self):
         self.assertTrue(corroborated_team(self.provider, self.link))

@@ -268,15 +268,27 @@ _PFL_POSITION_LABELS = {
 
 
 def _pfl_localized_position(value):
-    """PFL positions in UI language, independent of native Ukrainian RAW."""
+    """Display short universal football role codes, regardless of UI locale."""
     original = str(value or "").strip()
     key = _PFL_POSITION_CODES.get(original.casefold())
-    if not key:
-        return original
-    locale = (get_language() or "ru").split("-", 1)[0].lower()
-    return _PFL_POSITION_LABELS.get(
-        locale, _PFL_POSITION_LABELS["ru"]
-    )[key]
+    return {
+        "goalkeeper": "GK",
+        "defender": "DF",
+        "midfielder": "MF",
+        "forward": "FW",
+    }.get(key, original)
+
+
+def _pfl_display_name(value):
+    """Hide Ukrainian patronymics without modifying full official RAW names."""
+    full = " ".join(str(value or "").split())
+    parts = full.split()
+    if len(parts) >= 3 and re.search(
+        r"(?:ович|евич|йович|євич|івна|ївна|евна|євна|овна)$",
+        parts[-1], re.IGNORECASE,
+    ):
+        return " ".join(parts[:-1])
+    return full
 
 
 def _pfl_registered_squad(team):
@@ -310,7 +322,7 @@ def _pfl_registered_squad(team):
         seen.add(native_id)
         squad.append({
             "id": native_id,
-            "name": name,
+            "name": _pfl_display_name(name),
             "number": row.get("number"),
             "position": _pfl_localized_position(row.get("position")),
             "photo": None,

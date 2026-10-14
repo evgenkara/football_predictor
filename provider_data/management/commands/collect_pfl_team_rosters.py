@@ -75,85 +75,90 @@ def _field(tokens, start, stop, label):
 
 
 def parse_official_roster(html: str) -> list[dict]:
-    """Extract PFL-linked native player IDs, never infer IDs from names."""
+    """Read complete native PFL registration rows, including split link text.
+
+    The real site splits player surname and given name/patronymic into
+    separate HTML text nodes, sometimes inside the SAME player anchor.
+    Read each 'Футболіст:' field as a whole rather than treating the final
+    linked text node as the complete name.
+    """
     page = _PageText()
     page.feed(html)
     tokens = page.tokens
     head = next((i for i, (value, _) in enumerate(tokens)
                  if value.casefold() == "склад команди"), -1)
     if head < 0:
-        raise ValueError("PFL team page has no registered-squad heading")
+        raise ValueError("PFL roster heading missing")
     end = next((i for i in range(head + 1, len(tokens))
                 if tokens[i][0].casefold() in (
                     "картки футболіста", "матчі команди",
                 )), len(tokens))
     players = []
     seen = set()
-    for i in range(head + 1, end):
-        anchor_name, href = tokens[i]
-        match = PLAYER_LINK.search(href or "")
-        if not match:
-            continue
-        # Real PFL HTML splits a name: "Футболіст: <SURNAME>" is a
-        # text node immediately before <a>NAME PATRONYMIC</a>.
-        # The old parser took only anchor_name and lost every surname.
-        prefix = None
-        for j in range(i - 1, max(head, i - 7) - 1, -1):
-            token = tokens[j][0]
-            found = re.search(r"футболіст\s*:\s*(.*)", token, re.IGNORECASE)
-            if found:
-                leading = found.group(1).strip()
-                # PFL can split the surname into an additional text node.
-                between = [tokens[k][0] for k in range(j + 1, i)
-                           if not tokens[k][1]]
-                prefix = " ".join([leading, *between]).strip()
-                break
-            if token.casefold().startswith(("номер:", "дата народження:")):
-                break
-        if prefix is None:
-            continue
-        # Two tokens inside the PFL link may be just given name/patronymic.
-        # Never silently publish them as a complete club registration name.
-        if not prefix and len(anchor_name.split()) < 3:
-            raise ValueError("PFL surname unavailable for linked player")
-        full_name = " ".join((prefix, anchor_name)).strip()
-        # Sometimes the source puts the whole name inside the link;
-        # do not duplicate a surname in that alternative structure.
-        if prefix and anchor_name.casefold().startswith(prefix.casefold() + " "):
-            full_name = anchor_name.strip()
-        if (len(full_name.split()) < 2 or len(full_name) > 160
-                or not re.search(r"[^\W\d_]", full_name, flags=re.UNICODE)):
-            continue
-        native_id = match.group(1)
+    row_labels = [
+        i for i in range(head + 1, end)
+        if re.match(r"^футболіст\s*:", tokens[i][0], re.IGNORECASE)
+    ]
+    if not row_labels:
+        raise ValueError("PFL player registration fields missing")
+    for idx, start in enumerate(row_labels):
+        boundary = row_labels[idx + 1] if idx + 1 < len(row_labels) else end
+        # Registration attributes before the next player belong to this row.
+        before_next = next(
+            (j for j in range(start + 1, boundary)
+             if re.match(r"^номер\s*:", tokens[j][0], re.IGNORECASE)),
+            boundary,
+        )
+        stop_name = next(
+            (j for j in range(start + 1, before_next)
+             if re.match(r"^(дата народження|громадянство|амплуа|жовті|червоні)\s*:",
+                         tokens[j][0], re.IGNORECASE)),
+            before_next,
+        )
+        label_tail = tokens[start][0].split(":", 1)[-1].strip()
+        name_parts = ([label_tail] if label_tail else []) + [
+            tokens[j][0] for j in range(start + 1, stop_name)
+            if tokens[j][0].strip()
+        ]
+        full_name = " ".join(" ".join(name_parts).split())
+        links = {
+            found.group(1)
+            for j in range(start, stop_name)
+            if (found := PLAYER_LINK.search(tokens[j][1] or ""))
+        }
+        if len(links) != 1:
+            raise ValueError("PFL registration player ID missing or ambiguous")
+        native_id = next(iter(links))
         if native_id in seen:
-            raise ValueError("Duplicate PFL player ID on current roster")
+            raise ValueError("Duplicate PFL registration ID")
         seen.add(native_id)
-        # Detail list: Номер / Футболіст / Дата народження / Амплуа.
-        previous_start = max(head, i - 14)
-        preceding_number = ""
-        for j in range(i - 1, previous_start - 1, -1):
-            if "номер:" in tokens[j][0].casefold():
-                preceding_number = _field(tokens, j, min(i, j + 2), "Номер:")
+        # Actual PFL profile records generally contain the full Ukrainian
+        # surname + name + patronymic. Never accept an isolated two-token
+        # first-name/patronymic when the surname has gone missing.
+        if (len(full_name.split()) < 2 or len(full_name) > 160
+                or not re.search(r"[^\W\d_]", full_name, re.UNICODE)):
+            raise ValueError("PFL registration has incomplete name")
+        if (len(full_name.split()) == 2 and
+                re.search(r"(?:ович|евич|йович|івна|ївна|евна|овна)$",
+                          full_name.split()[-1], re.IGNORECASE)):
+            raise ValueError("PFL surname missing before patronymic")
+        number = None
+        for j in range(start - 1, max(head, start - 7), -1):
+            if re.match(r"^номер\s*:", tokens[j][0], re.IGNORECASE):
+                value = _field(tokens, j, min(start, j + 2), "Номер:")
+                if value.isdigit() and 0 <= int(value) <= 99:
+                    number = int(value)
                 break
-        stop = min(end, i + 16)
-        for j in range(i + 1, stop):
-            if "номер:" in tokens[j][0].casefold():
-                stop = j
-                break
-        role = _field(tokens, i + 1, stop, "Амплуа:")
+        role = _field(tokens, stop_name, before_next, "Амплуа:")
         if role and not any(x in role.casefold() for x in ROLE_NAMES):
             role = ""
-        number = (int(preceding_number) if preceding_number.isdigit()
-                  and 0 <= int(preceding_number) <= 99 else None)
         players.append({
             "id": native_id, "name": full_name,
-            "number": number, "position": role[:48],
-            "age": None,
+            "number": number, "position": role[:48], "age": None,
         })
     if not 11 <= len(players) <= 100:
         raise ValueError("PFL roster incomplete or HTML layout changed")
     return players
-
 
 def corroborated_team(provider, row):
     """No fuzzy matching: PFL team ID and at least two consistent fixtures."""
@@ -189,16 +194,17 @@ def corroborated_team(provider, row):
 
 
 def _repair_from_saved_raw(provider, mapping):
-    """Reparse old official PFL HTML with full surnames, without HTTP.
+    """Recover complete official PFL names or previously rejected pages, HTTP=0.
 
-    Preserve original capture time and only replace records when newer RAW
-    is not superseded by a more recent official capture.
+    Reparse immutable official HTML, preserve old capture times, and use
+    native team identities corroborated by two independent fixture links.
     """
     repaired = 0
     snapshots = ProviderRawSnapshot.objects.filter(
         provider=provider,
         collector_version__startswith="pfl_registered_roster_",
-        semantic_status="success",
+        semantic_status__in=("success", "error"),
+        fetched_at__gte=timezone.now() - timedelta(days=14),
     ).order_by("-fetched_at", "-pk")
     seen = set()
     for snap in snapshots.iterator(chunk_size=40):
@@ -206,7 +212,6 @@ def _repair_from_saved_raw(provider, mapping):
         row = mapping.get(native)
         if row is None or native in seen:
             continue
-        seen.add(native)
         source = snap.payload if isinstance(snap.payload, dict) else {}
         html = source.get("html")
         if not isinstance(html, str) or not html:
@@ -215,6 +220,7 @@ def _repair_from_saved_raw(provider, mapping):
             players = parse_official_roster(html)
         except ValueError:
             continue
+        seen.add(native)
         with transaction.atomic():
             team = Team.objects.select_for_update().filter(
                 pk=row.canonical_object_id
@@ -225,31 +231,36 @@ def _repair_from_saved_raw(provider, mapping):
             old = data.get("pfl_official_current_squad") or {}
             if not isinstance(old, dict):
                 old = {}
-            if str(old.get("team_external_id") or "") != native:
-                continue
-            captured_at = old.get("captured_at") or ""
-            try:
-                from datetime import datetime
-                old_at = datetime.fromisoformat(captured_at)
-                if (old_at.tzinfo is None
-                        or old_at > snap.fetched_at + timedelta(minutes=10)):
+            if old:
+                if str(old.get("team_external_id") or "") != native:
                     continue
-            except (TypeError, ValueError):
-                continue
-            if old.get("players") == players:
-                continue
-            updated = dict(old)
-            updated["players"] = players
-            updated["count"] = len(players)
-            # Original capture time stays unchanged: this is parsing repair.
-            data["pfl_official_current_squad"] = updated
+                try:
+                    from datetime import datetime
+                    stamp = datetime.fromisoformat(str(old["captured_at"]))
+                    if (stamp.tzinfo is None
+                            or stamp > snap.fetched_at + timedelta(minutes=10)):
+                        continue
+                except (KeyError, TypeError, ValueError):
+                    continue
+                captured = old["captured_at"]
+                if old.get("players") == players:
+                    continue
+            else:
+                # Reprocessing a failed parse is not a fresh observation.
+                captured = snap.fetched_at.isoformat()
+            data["pfl_official_current_squad"] = {
+                "provider": PROVIDER, "team_external_id": native,
+                "captured_at": captured, "identity_verified": True,
+                "source": "pfl.ua/team/view", "count": len(players),
+                "players": players,
+            }
             team.raw_data = data
             team.save(update_fields=["raw_data"])
             repaired += 1
     return repaired
 
 
-def collect(apply=False):
+def collect(apply=False, *, repair_only=False):
     provider = Provider.objects.filter(slug=PROVIDER).first()
     if provider is None or provider.is_enabled:
         return {"status": "PFL_STAGING_GATE", "http": 0}
@@ -285,6 +296,12 @@ def collect(apply=False):
     outcome = {"http": 0, "saved": 0, "failed": 0, "players": 0,
                "mapped": len(mapped), "daily_remaining": remaining,
                "repaired_offline": _repair_from_saved_raw(provider, mapped)}
+    if repair_only:
+        return outcome
+    # One absent PFL team page must not prevent collecting either Second
+    # League group. Stop immediately for provider bans/network trouble, and
+    # after two incompatible HTML pages in one cycle.
+    parse_failures = 0
     for index, row in enumerate(due):
         if index:
             time.sleep(0.75)  # Respect the official site's public endpoint.
@@ -325,8 +342,13 @@ def collect(apply=False):
                 html = body.decode("utf-8")
             players = parse_official_roster(html)
         except (HTTPError, URLError, OSError, ValueError, UnicodeError) as exc:
-            error = type(exc).__name__
+            error = (
+                f"HTTP_{exc.code}" if isinstance(exc, HTTPError)
+                else type(exc).__name__
+            )
             players = []
+            outcome.setdefault("failure_types", {}).setdefault(error, 0)
+            outcome["failure_types"][error] += 1
         stamp = timezone.now()
         with transaction.atomic():
             run.status = "success" if players else "failed"
@@ -373,9 +395,34 @@ def collect(apply=False):
                 outcome["players"] += len(players)
             else:
                 outcome["failed"] += 1
-        # A blocked or malformed upstream page must not trigger further
-        # immediate requests to the same official host in this cycle.
+                # Keep a successful HTTP response even when its layout cannot
+                # be parsed: an immutable RAW receipt permits offline repair.
+                if html is not None:
+                    raw = html.encode("utf-8")
+                    ProviderRawSnapshot.objects.create(
+                        provider=provider, fetch_run=run,
+                        capability="player_identity", phase="unknown",
+                        endpoint=path, request_key="pfl:roster:" + native,
+                        external_team_id=native, fetched_at=stamp,
+                        http_status=200, semantic_status="error",
+                        payload={"html": html}, payload_size_bytes=len(raw),
+                        content_sha256=hashlib.sha256(raw).hexdigest(),
+                        collector_version="pfl_registered_roster_v2",
+                        schema_version="public_html_v1",
+                        metadata={"model_eligible": False,
+                                  "parse_rejected": True,
+                                  "error_type": error},
+                    )
         if not players:
+            if error == "ValueError":
+                parse_failures += 1
+                if parse_failures >= 2:
+                    break
+                continue
+            if error == "HTTP_404":
+                continue
+            # 401 / 403 / 429, server errors, timeouts, unexpected
+            # network faults -> stop immediately to protect the source.
             break
     return outcome
 
@@ -385,8 +432,12 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
+        parser.add_argument("--repair-only", action="store_true",
+                            help="Reparse saved RAW; absolutely no provider HTTP")
 
     def handle(self, *args, **options):
         self.stdout.write(
-            "PFL CLUB ROSTERS: " + repr(collect(apply=options["apply"]))
+            "PFL CLUB ROSTERS: " + repr(collect(
+                apply=options["apply"], repair_only=options["repair_only"]
+            ))
         )
