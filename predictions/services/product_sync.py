@@ -329,6 +329,45 @@ def _saved_api_player_nationalities(native_ids, *, now):
             code = country_code(player.get("nationality"))
             if code:
                 result.setdefault(("__profile__", str(pid)), code)
+    # /players (season statistics) also exposes a stable API-native player ID.
+    # Nationality belongs to that PERSON, not the club where he played.
+    # We can reuse verified historical season observations for a transferred
+    # player, but reject any snapshot whose stated team disagrees with its
+    # provider-native request identity. No name-based or ID-fuzzy linking.
+    global_season_snapshots = ProviderRawSnapshot.objects.filter(
+        provider__slug="api_football",
+        endpoint="/players",
+        semantic_status="success",
+        capability__in=("historical_player_stats", "player_identity"),
+        fetched_at__gte=now - timedelta(days=365),
+        fetched_at__lte=now,
+    ).order_by("-fetched_at", "-pk").values_list(
+        "external_team_id", "payload",
+    )[:10000]
+    for native, payload in global_season_snapshots.iterator(chunk_size=20):
+        if not str(native or "").isdigit():
+            continue
+        rows = payload.get("response") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            continue
+        for entry in rows:
+            if not isinstance(entry, dict):
+                continue
+            player = entry.get("player")
+            stats = entry.get("statistics")
+            if not isinstance(player, dict) or not isinstance(stats, list):
+                continue
+            pid = player.get("id")
+            code = country_code(player.get("nationality"))
+            if not str(pid or "").isdigit() or not code:
+                continue
+            if any(
+                isinstance(stat, dict)
+                and isinstance(stat.get("team"), dict)
+                and str(stat["team"].get("id") or "") == str(native)
+                for stat in stats
+            ):
+                result.setdefault(("__profile__", str(pid)), code)
     return result
 
 
