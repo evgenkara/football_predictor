@@ -33,7 +33,7 @@ class Command(BaseCommand):
         parser.add_argument("--run", action="store_true")
         parser.add_argument("--status", action="store_true")
         parser.add_argument("--repair-known-blocks", action="store_true",
-                            help="Requeue only the old BSD 302 schema task; keep all receipts.")
+                            help="Reconcile obsolete endpoint/cadence tasks; preserve existing receipts.")
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--since", default=START_DATE.isoformat())
         parser.add_argument("--through", default=None)
@@ -106,6 +106,24 @@ class Command(BaseCommand):
                 ProviderArchiveTask.objects.filter(
                     provider=provider, endpoint="/events/live/",
                 ).update(refresh_seconds=600, priority=0)
+                global_events = ProviderArchiveTask.objects.filter(
+                    provider=provider, endpoint="/events/",
+                    status__in=("pending", "retry"),
+                    params__has_key="limit",
+                    params__has_key="offset",
+                )
+                for key in ("date_from", "date_to", "season_id",
+                            "league_id", "team_id", "status", "live"):
+                    global_events = global_events.exclude(
+                        **{"params__has_key": key}
+                    )
+                no_date = global_events.update(
+                    status="skipped",
+                    last_error="REPLACED_BY_OCTOBER_FIRST_DATE_FILTERED_EVENT_LIST",
+                )
+                self.stdout.write(
+                    f"{slug}: UNBOUNDED_OLD_EVENT_PAGES_SKIPPED={no_date}"
+                )
                 updated = ProviderArchiveTask.objects.filter(
                     provider=provider, endpoint="/__openapi__", params={},
                     status="blocked", last_http_status=302,
