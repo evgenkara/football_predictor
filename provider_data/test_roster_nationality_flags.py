@@ -41,7 +41,7 @@ class VerifiedNationalityFlagsTests(TestCase):
         self.assertEqual(nationality_flag("Brazil"), "🇧🇷")
         self.assertEqual(nationality_flag("IT"), "🇮🇹")
         self.assertEqual(nationality_flag("Unknown"), "")
-        self.assertEqual(nationality_flag("England"), "")
+        self.assertTrue(nationality_flag("England").startswith("🏴"))
         self.assertEqual(nationality_flag(None), "")
         self.assertEqual(nationality_flag(""), "")
 
