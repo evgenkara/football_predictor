@@ -253,6 +253,62 @@ def collect_once(*,apply=False):
             "players":len(squad["players"]) if squad else 0}
 
 
+def replay_saved_squads(*, days=30):
+    """Project already downloaded API-Football /players/squads, HTTP=0.
+
+    Raw snapshot identity and semantic success are required; never overwrite
+    a more recent team observation or transport other provider player IDs.
+    """
+    now = timezone.now()
+    snapshots = ProviderRawSnapshot.objects.filter(
+        provider__slug="api_football",
+        endpoint="/players/squads",
+        semantic_status="success",
+        fetched_at__gte=now-timedelta(days=days),
+        fetched_at__lte=now,
+    ).order_by("-fetched_at", "-pk").values_list(
+        "external_team_id", "fetched_at", "payload",
+    )[:5000]
+    native_to_id = {}
+    for pk, external in ExternalTeamId.objects.filter(
+        provider="api_football",
+    ).values_list("team_id", "external_id"):
+        native_to_id.setdefault(str(external), pk)
+    done = set()
+    saved = 0
+    player_count = 0
+    for native, stamp, payload in snapshots.iterator(chunk_size=25):
+        native = str(native)
+        if native in done:
+            continue
+        done.add(native)
+        team_id = native_to_id.get(native)
+        if not team_id:
+            continue
+        with transaction.atomic():
+            team = Team.objects.select_for_update().get(pk=team_id)
+            existing = (team.raw_data or {}).get("api_football_current_squad") or {}
+            try:
+                previous = timezone.datetime.fromisoformat(
+                    str(existing.get("captured_at") or "")
+                )
+            except (ValueError, TypeError):
+                previous = None
+            if previous is not None and timezone.is_aware(previous) and previous >= stamp:
+                continue
+            projected = _project(team, native, payload, stamp)
+            if not projected:
+                continue
+            raw = dict(team.raw_data or {})
+            raw["api_football_current_squad"] = projected
+            team.raw_data = raw
+            team.save(update_fields=["raw_data"])
+            saved += 1
+            player_count += len(projected["players"])
+    return {"teams_recovered": saved, "players_recovered": player_count,
+            "http": 0}
+
+
 def collect_many(*, apply=False, max_requests=1):
     """Fill more clubs per run without creating any new quota path.
 
@@ -263,6 +319,7 @@ def collect_many(*, apply=False, max_requests=1):
         raise ValueError("max_requests must be 1..20")
     if not apply:
         return collect_once(apply=False)
+    repaired = replay_saved_squads()
     outcomes = []
     http = 0
     saved = 0
@@ -286,6 +343,7 @@ def collect_many(*, apply=False, max_requests=1):
         "requests": http,
         "teams_saved": saved,
         "players_saved": players,
+        "offline_recovery": repaired,
         "attempts": len(outcomes),
     }
 
