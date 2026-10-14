@@ -142,6 +142,7 @@ class Command(BaseCommand):
                 result = run(
                     provider, max_requests=options["max_requests"],
                     pause_seconds=options["request_interval"],
+                    auto_seed=True,
                 )
                 self.stdout.write(f"{slug}: RUN {result}")
             if options["status"] or options["run"]:
