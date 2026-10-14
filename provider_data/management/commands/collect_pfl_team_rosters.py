@@ -113,11 +113,13 @@ def _gallery_photos(page, head, end, players):
                 player_id = str(owners[0]["id"])
                 matched.setdefault(player_id, set()).add(src)
                 break
-    return {
-        native_id: next(iter(urls))
-        for native_id, urls in matched.items()
-        if len(urls) == 1
-    }
+    # A shared gallery placeholder is not a real per-player portrait.
+    single = {pid: next(iter(urls)) for pid, urls in matched.items()
+              if len(urls) == 1}
+    usage = {}
+    for url in single.values():
+        usage[url] = usage.get(url, 0) + 1
+    return {pid: url for pid, url in single.items() if usage[url] == 1}
 
 
 def parse_official_roster(html: str) -> list[dict]:
