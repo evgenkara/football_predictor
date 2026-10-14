@@ -266,6 +266,10 @@ def collect(*, apply=False, max_requests=8, mode="auto", season=2026):
                 "http": bulk["http"] + detail["http"],
                 "attempted": bulk["attempted"] + detail["attempted"],
                 "players_updated": bulk["players_updated"] + detail["players_updated"],
+                "profiles_with_nationality": (
+                    bulk["profiles_with_nationality"]
+                    + detail["profiles_with_nationality"]
+                ),
                 "bulk": bulk, "profiles": detail,
             }
         return dict(bulk, mode="auto")
@@ -276,7 +280,7 @@ def collect(*, apply=False, max_requests=8, mode="auto", season=2026):
     status = {"mode": mode, "teams_missing": len(candidates),
               "missing_players": sum(n for n, *_ in candidates),
               "attempted": 0, "http": 0, "players_updated": 0,
-              "raw_recovered": 0}
+              "profiles_with_nationality": 0, "raw_recovered": 0}
     if not apply:
         return status
     saved_provider = Provider.objects.filter(slug="api_football").first()
@@ -407,6 +411,9 @@ def collect(*, apply=False, max_requests=8, mode="auto", season=2026):
                 found, total, count = _parse(
                     payload, mode=mode, native=native, requested_player=pid,
                 )
+                # Match-only players cannot be written to a full roster,
+                # but their saved RAW profiles are delivered by Product Sync.
+                status["profiles_with_nationality"] += len(found)
                 if mode == "team" and isinstance(payload, dict):
                     known_total = total if count else page
                 stamp = timezone.now()
