@@ -32,6 +32,8 @@ class Command(BaseCommand):
         parser.add_argument("--seed", action="store_true")
         parser.add_argument("--run", action="store_true")
         parser.add_argument("--status", action="store_true")
+        parser.add_argument("--repair-known-blocks", action="store_true",
+                            help="Requeue only the old BSD 302 schema task; keep all receipts.")
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--since", default=START_DATE.isoformat())
         parser.add_argument("--through", default=None)
@@ -39,7 +41,7 @@ class Command(BaseCommand):
         parser.add_argument("--request-interval", type=float, default=0.5)
 
     def handle(self, *args, **options):
-        if not any(options[k] for k in ("seed", "run", "status")):
+        if not any(options[k] for k in ("seed", "run", "status", "repair_known_blocks")):
             raise CommandError("Choose --seed, --run or --status")
         try:
             since = date.fromisoformat(options["since"])
@@ -51,7 +53,7 @@ class Command(BaseCommand):
             raise CommandError("Archiving starts 2026-10-01")
         if options["max_requests"] < 0:
             raise CommandError("max-requests must be nonnegative")
-        if (options["seed"] or options["run"]) and not options["apply"]:
+        if (options["seed"] or options["run"] or options["repair_known_blocks"]) and not options["apply"]:
             self.stdout.write(
                 "DRY RUN: no HTTP, no DB writes. Use --apply to seed/run."
             )
@@ -66,6 +68,18 @@ class Command(BaseCommand):
                     raise CommandError(f"Provider {slug} not registered")
                 provider = Provider.objects.create(
                     slug=slug, name=slug.replace("_", " ").title(),
+                )
+            if options["repair_known_blocks"] and slug == "bsd_football":
+                updated = ProviderArchiveTask.objects.filter(
+                    provider=provider, endpoint="/__openapi__", params={},
+                    status="blocked", last_http_status=302,
+                ).update(
+                    status="pending", not_before=timezone.now(),
+                    last_error="",
+                )
+                self.stdout.write(
+                    f"{slug}: REQUEUED_SCHEMA_302={updated}; "
+                    "BSD 403 and API application errors remain blocked."
                 )
             if options["seed"]:
                 added = seed(provider, start=since, end=through)
