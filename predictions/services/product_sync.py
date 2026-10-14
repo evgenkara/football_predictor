@@ -23,6 +23,8 @@ from football.models import (
     Tournament,
     TournamentStandings,
 )
+from web.services.media import official_pfl_logo_source
+
 from predictions.models import (
     ApiFootballOddsSnapshot,
     MagicscorePredictionSnapshot,
@@ -432,8 +434,10 @@ def _valid_pfl_logo_row(row, *, now=None):
     url = row["logo_url"]
     if not isinstance(group, str) or not isinstance(url, str):
         return False
-    match = PFL_LOGO_PATTERN.fullmatch(url)
-    if not match or match.groups() != (group, native):
+    # Exact native-ID+group+URL allowlist includes the one verified
+    # official Atlet Kyiv club-page image; all other PFL logos retain
+    # their original strict TV path validation.
+    if official_pfl_logo_source(group, native, url) is None:
         return False
     try:
         stamp = datetime.fromisoformat(row["captured_at"])
@@ -457,7 +461,8 @@ def _public_pfl_logo_rows(matches):
         if not isinstance(logo, dict) or logo.get("identity_verified") is not True:
             continue
         group = logo.get("group")
-        if logo.get("source") != "/standing-json-tv/" + str(group):
+        if logo.get("source") != official_pfl_logo_source(
+                group, logo.get("team_external_id"), logo.get("url")):
             continue
         row = {
             "team_id": pk, "provider": "pfl_official",
@@ -505,7 +510,9 @@ def _import_public_pfl_logos(section):
             "group": row["group"],
             "captured_at": row["captured_at"],
             "identity_verified": True,
-            "source": "/standing-json-tv/" + row["group"],
+            "source": official_pfl_logo_source(
+                row["group"], row["external_team_id"], row["logo_url"]
+            ),
         }
         if previous == content:
             unchanged += 1

@@ -160,6 +160,27 @@ def resolve_team_logo(
     )
 
 
+# Verified from the official PFL team page /team/view/1577.
+# The 2B TV-standings crest is not the usable club artwork for Atlet Kyiv.
+# Keep this as a single native-ID exception, never fuzzy-match by name.
+PFL_OFFICIAL_CLUB_LOGO_EXCEPTIONS = {
+    ("2b", "1577"): "https://pfl.ua/uploads/2507/iOcb2Z6mZGlM0TkexcqdWZBuPPXwWTCq.png",
+}
+
+
+def official_pfl_logo_source(group, native_id, url):
+    """Proof that a URL is the specific official PFL asset for this native ID."""
+    group, native_id = str(group), str(native_id)
+    if group not in ("1", "2a", "2b") or not native_id.isdecimal():
+        return None
+    if url == f"https://pfl.ua/upload/tv/{group}/{native_id}.png":
+        return "/standing-json-tv/" + group
+    special = PFL_OFFICIAL_CLUB_LOGO_EXCEPTIONS.get((group, native_id))
+    if special and url == special:
+        return "/team/view/" + native_id
+    return None
+
+
 def trusted_pfl_team_logo(raw_data):
     """Only exact official PFL TV logo URL with corroborated native team ID."""
     if not isinstance(raw_data, dict):
@@ -175,10 +196,7 @@ def trusted_pfl_team_logo(raw_data):
     url = str(logo.get("url") or "")
     if group not in ("1", "2a", "2b") or not team.isdecimal():
         return None
-    if source != "/standing-json-tv/" + group:
-        return None
-    expected = f"https://pfl.ua/upload/tv/{group}/{team}.png"
-    if url != expected:
+    if source != official_pfl_logo_source(group, team, url):
         return None
     return url
 
