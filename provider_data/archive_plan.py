@@ -243,8 +243,8 @@ def expand(provider, task, payload):
                         add(ep, args, kind="league_season", rid=lid)
                     add("/players", {"league": lid, "season": year,
                                      "page": 1}, kind="league_season", rid=lid)
-                    add("/referees", {"league": lid, "season": year},
-                        kind="league_season", rid=lid)
+                    # No API-Football /referees resource exists. The referee
+                    # is provided as fixture.referee; BSD has referee detail.
         if endpoint == "/teams":
             for row in rows:
                 team = row.get("team") if isinstance(row, dict) else None
@@ -282,9 +282,8 @@ def expand(provider, task, payload):
                 if home and away:
                     add("/fixtures/headtohead", {"h2h": f"{home}-{away}"},
                         kind="team_pair", rid=fid)
-                ref = str(fixture.get("referee") or "").strip()
-                if ref:
-                    add("/referees", {"name": ref}, kind="referee_name")
+                # Referee strings already live inside fixture JSON; never
+                # fabricate a provider referee-ID lookup from their names.
                 venue_id = _id(fixture.get("venue"), "id")
                 if venue_id:
                     add("/venues", {"id": venue_id}, kind="venue", rid=venue_id)
