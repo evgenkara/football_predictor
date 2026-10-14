@@ -260,6 +260,8 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
         team_id__in=ids, provider="api_football"
     ).values_list("team_id","external_id"))
     now=timezone.now()
+    from web.services.media import player_photo_url
+
     result=[]
     for team_id, raw in Team.objects.filter(pk__in=ids).values_list(
         "pk","raw_data"
@@ -288,11 +290,11 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
             roster=pfl
             native=str(pfl.get("team_external_id") or "")
             age_days=14
-        elif usable(bsd,14) and bsd.get("identity_verified") is True:
+        elif usable(bsd,12) and bsd.get("identity_verified") is True:
             provider="bsd_football"
             roster=bsd
             native=str(bsd.get("team_external_id") or "")
-            age_days=14
+            age_days=12
         elif (usable(api,30)
               and str(api.get("team_api_id") or "")
               ==str(api_id_by_team.get(team_id) or "")
@@ -323,12 +325,17 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
             if str(row["id"]) in seen or not str(row.get("name") or "").strip():
                 break
             seen.add(str(row["id"]))
-            clean.append({
+            player = {
                 key:row.get(key) for key in (
                     "id","name","number","position","age",
                     "availability","injury_type","injury_expected_return",
                 )
-            })
+            }
+            if provider == "api_football":
+                # Strict first-party ID -> first-party media URL only.
+                # No image HTTP request and no BSD/PFL cross-provider guessing.
+                player["photo"] = player_photo_url(row["id"], row.get("photo"))
+            clean.append(player)
         if len(clean)!=len(players):
             continue
         result.append({
@@ -766,11 +773,30 @@ def build_product_payload(
     # Match-window filtering must not make a verified club crest disappear.
     # Keep the fixture/prediction/raw populations unchanged.
     pfl_extra_ids = _extra_verified_pfl_logo_team_ids(now=now)
-    _add_verified_pfl_club_dependencies(sections, pfl_extra_ids)
+
+    # Product Match Center stays at 3d/14d, but club pages must retain
+    # verified squads for active teams with no fixture in that small window.
+    # This is strictly offline and transports only whitelisted player fields.
+    active_ids = set()
+    active_matches = Match.objects.filter(
+        start_timestamp__gte=now - timedelta(days=90),
+        start_timestamp__lte=now + timedelta(days=45),
+    ).values_list("home_team_id", "away_team_id")
+    for home, away in active_matches.iterator(chunk_size=1000):
+        active_ids.add(home)
+        active_ids.add(away)
+    roster_rows = _public_roster_rows(
+        matches, extra_team_ids=active_ids | pfl_extra_ids,
+    )
+    # Out-of-window squad teams need Team/ExternalTeamId dependencies on VPS.
+    # Reuse the existing narrow, RAW-excluding dependency transfer.
+    _add_verified_pfl_club_dependencies(
+        sections, pfl_extra_ids | {row["team_id"] for row in roster_rows},
+    )
 
     sections["web.TeamRoster"] = {
         "fields":["team_id","captured_at","provider","external_team_id","players"],
-        "rows":_public_roster_rows(matches, extra_team_ids=pfl_extra_ids),
+        "rows":roster_rows,
     }
 
     sections["web.TeamLogo"] = {
