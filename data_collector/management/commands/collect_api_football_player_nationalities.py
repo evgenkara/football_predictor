@@ -103,6 +103,10 @@ def _save_player_codes(team_id, native, found):
     if not found:
         return 0
     with transaction.atomic():
+        if not ExternalTeamId.objects.filter(
+            team_id=team_id, provider="api_football", external_id=native,
+        ).exists():
+            return 0
         team = Team.objects.select_for_update().get(pk=team_id)
         raw = dict(team.raw_data or {})
         squad = raw.get("api_football_current_squad")
@@ -131,13 +135,34 @@ def _save_player_codes(team_id, native, found):
         return updated
 
 
-def collect(*, apply=False, max_requests=8, mode="team", season=2026):
-    if mode not in ("team", "profile"):
+def collect(*, apply=False, max_requests=8, mode="auto", season=2026):
+    if mode not in ("auto", "team", "profile"):
         raise ValueError("Unsupported mode")
     if not 0 <= max_requests <= 30:
         raise ValueError("max_requests must be between 0 and 30")
     if not 2020 <= season <= 2100:
         raise ValueError("Invalid season")
+    # One opt-in invocation first uses 20-player team pages, then spends
+    # only the remaining explicit budget on missing player profiles.
+    if mode == "auto" and apply and max_requests:
+        bulk = collect(apply=True, max_requests=max_requests, mode="team",
+                       season=season)
+        remaining = max(0, max_requests - bulk["attempted"])
+        if remaining and bulk.get("status") not in (
+            "QUOTA_PAUSED", "DAILY_CAP", "KEY_MISSING", "PROVIDER_UNAVAILABLE",
+        ):
+            detail = collect(apply=True, max_requests=remaining,
+                             mode="profile", season=season)
+            return {
+                "mode": "auto",
+                "http": bulk["http"] + detail["http"],
+                "attempted": bulk["attempted"] + detail["attempted"],
+                "players_updated": bulk["players_updated"] + detail["players_updated"],
+                "bulk": bulk, "profiles": detail,
+            }
+        return dict(bulk, mode="auto")
+    if mode == "auto":
+        mode = "team"
     now = timezone.now()
     candidates = _candidates(now)
     status = {"mode": mode, "teams_missing": len(candidates),
@@ -189,6 +214,16 @@ def collect(*, apply=False, max_requests=8, mode="team", season=2026):
                     1,
                 ) for pid in missing]
             known_total = 5
+            if mode == "team":
+                saved_first = ProviderRawSnapshot.objects.filter(
+                    provider=provider,
+                    request_key=f"nationality:team:{native}:{season}:1",
+                    endpoint="/players",
+                ).order_by("-fetched_at", "-pk").values_list("payload", flat=True).first()
+                if isinstance(saved_first, dict):
+                    _saved, known_total, _count = _parse(
+                        saved_first, mode="team", native=native,
+                    )
             for scope, endpoint, params, pid, page in requests:
                 if status["attempted"] >= budget:
                     break
@@ -274,7 +309,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--max-requests", type=int, default=8)
-        parser.add_argument("--mode", choices=("team", "profile"), default="team")
+        parser.add_argument("--mode", choices=("auto", "team", "profile"), default="auto")
         parser.add_argument("--season", type=int, default=2026)
 
     def handle(self, *args, **options):
