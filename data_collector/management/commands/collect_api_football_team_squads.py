@@ -2,7 +2,7 @@
 
 No migration: native JSON remains append-only in ProviderRawSnapshot; compact
 validated list is projected into Team.raw_data so existing Product Sync exports
-it. Max 8 new requests/day; 1 per hub cycle; 7-day freshness. Never consumes
+it. Max 20 requests/day; 1 per hub cycle; 21-day freshness. Never consumes
 outside the existing shared match_center quota ledger.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ from data_collector.api_football.client import ApiFootballClient
 from data_collector.api_football.quota import QuotaPaused, DailyQuota
 
 DAILY_CAP = 20  # shared 650/day match_center pool still enforces hard quota
-FRESH_DAYS = 7
+FRESH_DAYS = 21  # preserve scarce requests for new clubs; product accepts <=30d
 
 
 def configure_quota():
@@ -51,38 +51,63 @@ def configure_quota():
 
 
 def team_candidates(now):
-    fixtures=Match.objects.filter(
-        start_timestamp__gte=now-timedelta(days=14),
-        start_timestamp__lte=now+timedelta(days=21),
-    ).order_by("start_timestamp").values_list("home_team_id","away_team_id")[:1000]
-    ids=set()
-    for h,a in fixtures:
-        ids.add(h)
-        ids.add(a)
+    """Prefer upcoming teams; never repeatedly select a failed 24h attempt.
+
+    Use the same active-club horizon as the website inventory. No provider
+    HTTP, no extra quota: one match scan and the existing shared ledger.
+    """
+    fixtures = Match.objects.filter(
+        start_timestamp__gte=now - timedelta(days=90),
+        start_timestamp__lte=now + timedelta(days=45),
+    ).values_list("home_team_id", "away_team_id", "start_timestamp")
+    ids = set()
+    next_kickoff = {}
+    for home, away, kickoff in fixtures.iterator(chunk_size=1000):
+        for team_id in (home, away):
+            ids.add(team_id)
+            if kickoff >= now and (
+                team_id not in next_kickoff or kickoff < next_kickoff[team_id]
+            ):
+                next_kickoff[team_id] = kickoff
     if not ids:
         return []
-    links=list(ExternalTeamId.objects.filter(
+    # A failed/empty HTTP response does not update the team's squad timestamp.
+    # Exclude its scope here, or the same oldest candidate blocks every tick.
+    attempted = set(ProviderFetchRun.objects.filter(
+        scope_key__startswith="team_squad:",
+        started_at__gte=now - timedelta(hours=24),
+    ).values_list("scope_key", flat=True))
+    links = ExternalTeamId.objects.filter(
         team_id__in=ids, provider="api_football",
-    ).select_related("team"))
-    ranked=[]
-    for link in links:
+    ).select_related("team")
+    ranked = []
+    for link in links.iterator(chunk_size=250):
         try:
-            ext=int(link.external_id)
-            if ext<=0:
+            ext = int(link.external_id)
+            if ext <= 0:
                 continue
         except (TypeError, ValueError):
             continue
-        native=(link.team.raw_data or {}).get("api_football_current_squad") or {}
+        if f"team_squad:{ext}" in attempted:
+            continue
+        native = (link.team.raw_data or {}).get("api_football_current_squad") or {}
         try:
             fetched = timezone.datetime.fromisoformat(native["captured_at"])
             if fetched.tzinfo is None:
                 fetched = None
         except (KeyError, TypeError, ValueError):
             fetched = None
-        if fetched and fetched.tzinfo and fetched >= now-timedelta(days=FRESH_DAYS):
+        if fetched and fetched >= now - timedelta(days=FRESH_DAYS):
             continue
-        ranked.append((fetched or now-timedelta(days=36500), link.team_id, ext))
-    return sorted(ranked,key=lambda row:(row[0],row[1]))
+        # Future fixture is more valuable to visitors; oldest missing/stale
+        # squads go first within that tier. Sorting is stable by team ID.
+        priority = (
+            0 if link.team_id in next_kickoff else 1,
+            fetched or now - timedelta(days=36500),
+            next_kickoff.get(link.team_id, now + timedelta(days=365)),
+        )
+        ranked.append((priority, link.team_id, ext))
+    return sorted(ranked, key=lambda row: (row[0], row[1]))
 
 
 def _project(team,ext,response,now):
