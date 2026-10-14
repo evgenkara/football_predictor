@@ -151,6 +151,11 @@ def seed(provider, *, start=START_DATE, end=None):
             params = {"limit": 200, "offset": 0} if endpoint not in (
                 "/events/live/", "/bookmakers/",
             ) else {}
+            if endpoint == "/events/":
+                # The unfiltered global event catalogue includes fixtures
+                # older than the user-defined Oct-1 historical boundary.
+                # BSD documents date_from for /events/.
+                params["date_from"] = start.isoformat()
             count += enqueue(
                 provider, endpoint, params,
                 priority=0 if endpoint == "/events/live/" else 10,
