@@ -149,6 +149,48 @@ class CompleteArchiveTests(TestCase):
                 provider=self.bsd, endpoint=ep,
             ).exists(), ep)
 
+    def test_openapi_new_endpoint_is_discovered_without_hardcoded_parser(self):
+        from provider_data.archive_models import ProviderArchiveReceipt
+        schema = {
+            "openapi": "3.1.0",
+            "paths": {
+                "/api/v2/teams/{id}/new-vendor-stat/": {
+                    "get": {"parameters": [{
+                        "name": "id", "in": "path", "required": True,
+                    }]},
+                },
+                "/api/v2/new-global-reference/": {
+                    "get": {"parameters": []},
+                },
+            },
+        }
+        openapi_task = ProviderArchiveTask.objects.create(
+            provider=self.bsd, endpoint="/__openapi__", params={},
+            request_hash=task_key("/__openapi__", {}),
+        )
+        import hashlib
+        raw = json.dumps(schema).encode()
+        ProviderArchiveReceipt.objects.create(
+            provider=self.bsd, task=openapi_task,
+            endpoint="/__openapi__", params={}, http_status=200,
+            raw_body_gzip=gzip.compress(raw),
+            raw_body_size=len(raw),
+            raw_sha256=hashlib.sha256(raw).hexdigest(),
+            payload_json_valid=True,
+        )
+        self.assertGreater(expand(self.bsd, openapi_task, schema), 0)
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.bsd, endpoint="/new-global-reference/",
+        ).exists())
+        teams_task = ProviderArchiveTask.objects.create(
+            provider=self.bsd, endpoint="/teams/", params={"limit": 200, "offset": 0},
+            request_hash=task_key("/teams/", {"limit": 200, "offset": 0}),
+        )
+        expand(self.bsd, teams_task, {"results": [{"id": 755}]})
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.bsd, endpoint="/teams/755/new-vendor-stat/",
+        ).exists())
+
     def test_bsd_next_page_keeps_all_query_filters(self):
         task = ProviderArchiveTask.objects.create(
             provider=self.bsd, endpoint="/events/",
