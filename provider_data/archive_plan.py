@@ -62,6 +62,32 @@ def task_key(endpoint, params):
     return hashlib.sha256(body).hexdigest()
 
 
+def _refresh_seconds(provider, endpoint, params):
+    """Live/current provider facts are revisited; old date windows are not."""
+    today = timezone.now().date().isoformat()
+    if provider.slug == "api_football":
+        if endpoint == "/fixtures" and params.get("live") == "all":
+            return 60
+        if endpoint == "/fixtures" and params.get("date") == today:
+            return 300
+        if endpoint == "/odds/live":
+            return 60
+        if endpoint == "/odds":
+            return 3600
+        if endpoint in ("/leagues", "/leagues/seasons", "/countries"):
+            return 86400
+    if provider.slug == "bsd_football":
+        if endpoint == "/events/live/":
+            return 60
+        if endpoint in ("/odds/", "/predictions/"):
+            return 3600
+        if endpoint in ("/leagues/", "/coverage/", "/__openapi__"):
+            return 86400
+        if endpoint == "/events/" and params.get("date_to") == today:
+            return 300
+    return 0
+
+
 def enqueue(provider, endpoint, params=None, *, priority=100,
             source_since=START_DATE, kind="", resource_id=""):
     """Safe deduplication by provider-native GET path + exact parameters."""
@@ -75,6 +101,7 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
         provider=provider, request_hash=key,
         defaults={
             "endpoint": endpoint, "params": params, "priority": priority,
+            "refresh_seconds": _refresh_seconds(provider, endpoint, params),
             "source_since": source_since, "resource_kind": kind,
             "resource_id": str(resource_id or ""),
         },
