@@ -76,7 +76,6 @@ def squad_from_response(payload, *, team_external_id, captured_at):
             "photo": str(player.get("photo") or player.get("photo_url") or ""),
             "nationality": country_code(
                 player.get("nationality") or player.get("citizenship")
-                or player.get("country")
             ) or "",
             "availability": str(row.get("availability") or ""),
             "injury_type": str(row.get("injury_type") or ""),
