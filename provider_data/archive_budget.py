@@ -1,0 +1,223 @@
+"""Actual upstream daily allowance, plus one shared 500-request live cap.
+
+The upstream's response headers are authoritative. Legacy API-Football
+collectors can share their pre-existing quota ledger when explicitly enabled
+by the LOCAL systemd unit; tests never touch that file.
+
+Each request is debited before network transport (including timeouts).
+HTTP 429 is still honored by the archival runner; this is NOT a substitute
+for the provider's enforced account limits.
+"""
+from __future__ import annotations
+
+import os
+import re
+from contextlib import contextmanager
+from datetime import datetime, time, timedelta, timezone as utc
+
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from provider_data.archive_models import ProviderArchiveDayUsage, ProviderArchiveReceipt
+
+LIVE_DAILY_MAX = 500
+# One combined pool: 250 possible live requests protected at EACH provider.
+# Near UTC rollover, unspent reservation is released to finish backfill.
+LIVE_HEADROOM_PER_PROVIDER = 250
+
+
+def is_live(task):
+    if task.provider.slug == "api_football":
+        return (
+            (task.endpoint == "/fixtures" and bool(task.params.get("live")))
+            or task.endpoint == "/odds/live"
+        )
+    if task.provider.slug == "bsd_football":
+        return task.endpoint in ("/events/live/", "/fixtures/changes/")
+    return False
+
+
+def utc_midnight_tomorrow(now=None):
+    now = now or timezone.now()
+    tomorrow = now.astimezone(utc.utc).date() + timedelta(days=1)
+    return datetime.combine(tomorrow, time(0, 0), tzinfo=utc.utc)
+
+
+def parse_upstream_headers(slug, headers):
+    """Parse vendor-reported daily remaining, not per-minute burst limits."""
+    h = {str(k).lower(): str(v) for k, v in (headers or {}).items()}
+    if slug == "api_football":
+        keys = ("x-ratelimit-requests-limit", "x-ratelimit-requests-remaining")
+        try:
+            total = int(h[keys[0]]) if keys[0] in h else None
+            left = int(h[keys[1]]) if keys[1] in h else None
+        except (ValueError, TypeError):
+            return None, None
+    elif slug == "bsd_football":
+        total = left = None
+        # BSD advertises daily quota as RateLimit: "football";r=7450;t=...
+        value = h.get("ratelimit", "")
+        match = re.search(r"(?:^|;)\s*r\s*=\s*(\d+)", value)
+        if match:
+            left = int(match.group(1))
+        if not match and h.get("x-ratelimit-remaining", "").isdigit():
+            left = int(h["x-ratelimit-remaining"])
+        if h.get("x-ratelimit-limit", "").isdigit():
+            total = int(h["x-ratelimit-limit"])
+    else:
+        return None, None
+    if left is not None and not 0 <= left <= 10_000_000:
+        left = None
+    if total is not None and not 0 < total <= 10_000_000:
+        total = None
+    return total, left
+
+
+def _already_archived_live(day, *, provider=None):
+    q = ProviderArchiveReceipt.objects.filter(
+        observed_at__date=day,
+    ).filter(
+        Q(task__provider__slug="api_football",
+          task__endpoint="/fixtures", task__params__live="all")
+        | Q(task__provider__slug="api_football",
+            task__endpoint="/odds/live")
+        | Q(task__provider__slug="bsd_football",
+            task__endpoint="/events/live/")
+        | Q(task__provider__slug="bsd_football",
+            task__endpoint="/fixtures/changes/")
+    )
+    if provider is not None:
+        q = q.filter(provider=provider)
+    return q.count()
+
+
+def _existing_provider_usage(provider, day):
+    observations = ProviderArchiveReceipt.objects.filter(
+        provider=provider,
+        observed_at__date=day,
+    ).order_by("-observed_at").values_list("response_headers", flat=True)[:40]
+    limit = remaining = None
+    for h in observations:
+        a, b = parse_upstream_headers(provider.slug, h)
+        if b is not None:
+            limit, remaining = a, b
+            break
+    requests = ProviderArchiveReceipt.objects.filter(
+        provider=provider, observed_at__date=day,
+    ).count()
+    return requests, remaining, limit
+
+
+def _get_locked(scope, day, provider=None):
+    """Safe create then row-lock: concurrent provider services share live_all."""
+    defaults = {}
+    if scope == "live_all":
+        defaults["requests"] = _already_archived_live(day)
+    elif provider is not None:
+        n, left, total = _existing_provider_usage(provider, day)
+        defaults.update(
+            requests=n, live_requests=_already_archived_live(day, provider=provider),
+            upstream_limit=total, upstream_remaining=left,
+        )
+    obj, _ = ProviderArchiveDayUsage.objects.get_or_create(
+        day=day, scope=scope, defaults=defaults,
+    )
+    return ProviderArchiveDayUsage.objects.select_for_update().get(pk=obj.pk)
+
+
+@contextmanager
+def _shared_legacy_ledger(slug):
+    """Optional local-only lock protecting the SAME API key as old collectors."""
+    if (slug != "api_football"
+            or os.environ.get("MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER") != "1"):
+        yield None
+        return
+    from data_collector.api_football.quota import DailyQuota
+    ledger_path = os.environ.get("API_FOOTBALL_QUOTA_LEDGER")
+    if not ledger_path:
+        raise RuntimeError("API_FOOTBALL_QUOTA_LEDGER required for shared mode")
+    ledger = DailyQuota(
+        ledger_path, "match_center", {"match_center": 0},
+    )
+    with ledger.state() as state:
+        yield state
+
+
+def debit(task):
+    """Atomic, pre-HTTP debit. Return (allowed, reason) with no network."""
+    now = timezone.now()
+    day = now.astimezone(utc.utc).date()
+    live = is_live(task)
+    with _shared_legacy_ledger(task.provider.slug) as legacy:
+        with transaction.atomic():
+            # Lock global live first, provider second; stable lock order.
+            global_live = _get_locked("live_all", day) if live else None
+            usage = _get_locked(task.provider.slug, day, provider=task.provider)
+            if live and global_live.requests >= LIVE_DAILY_MAX:
+                return False, "LIVE_DAILY_500"
+            # Protect a combined 500 of the two provider quotas for live.
+            protected = max(0, LIVE_HEADROOM_PER_PROVIDER-usage.live_requests)
+            if now.astimezone(utc.utc).hour == 23 and now.minute >= 50:
+                protected = 0  # spend otherwise-unused remainder before reset
+            if usage.upstream_remaining is not None:
+                if usage.upstream_remaining <= 0:
+                    return False, "UPSTREAM_DAILY_EMPTY"
+                if not live and usage.upstream_remaining <= protected:
+                    return False, "LIVE_RESERVE"
+            if legacy is not None:
+                ledger_left = legacy["remaining"]
+                if ledger_left <= 0:
+                    return False, "UPSTREAM_DAILY_EMPTY"
+                if not live and ledger_left <= protected:
+                    return False, "LIVE_RESERVE"
+            usage.requests += 1
+            if live:
+                usage.live_requests += 1
+                global_live.requests += 1
+                global_live.save(update_fields=("requests", "updated_at"))
+            if usage.upstream_remaining is not None:
+                usage.upstream_remaining -= 1
+            usage.save(update_fields=(
+                "requests", "live_requests", "upstream_remaining", "updated_at",
+            ))
+            if legacy is not None:
+                legacy["remaining"] -= 1
+                used = legacy["used"]
+                used["full_archive"] = used.get("full_archive", 0) + 1
+            return True, "OK"
+
+
+def observe(receipt):
+    """Reconcile vendor-reported daily remainder into both quota trackers."""
+    now = receipt.observed_at
+    day = now.astimezone(utc.utc).date()
+    limit, left = parse_upstream_headers(
+        receipt.provider.slug, receipt.response_headers,
+    )
+    if left is None:
+        return
+    with _shared_legacy_ledger(receipt.provider.slug) as legacy:
+        with transaction.atomic():
+            usage = _get_locked(receipt.provider.slug, day,
+                                provider=receipt.provider)
+            # Real HTTP response is more authoritative than local estimates.
+            usage.upstream_remaining = left
+            usage.upstream_limit = limit or usage.upstream_limit
+            usage.source_observed_at = now
+            usage.save(update_fields=(
+                "upstream_remaining", "upstream_limit",
+                "source_observed_at", "updated_at",
+            ))
+            if legacy is not None:
+                # In particular, do not trigger DailyQuota.observe's
+                # >250 discrepancy hold from our own intentional backfill.
+                legacy["remaining"] = min(legacy["remaining"], left)
+
+
+def daily_status():
+    day = timezone.now().astimezone(utc.utc).date()
+    return list(ProviderArchiveDayUsage.objects.filter(day=day).values(
+        "scope", "requests", "live_requests",
+        "upstream_limit", "upstream_remaining", "source_observed_at",
+    ).order_by("scope"))
