@@ -81,7 +81,9 @@ def _refresh_seconds(provider, endpoint, params):
         if endpoint == "/odds/live":
             return 60
         if endpoint == "/odds":
-            return 3600
+            # Historical settled fixtures must not poll every hour forever.
+            # Existing M20 handles time-series pre-match snapshots separately.
+            return 0
         if endpoint in ("/leagues", "/leagues/seasons", "/countries"):
             return 86400
     if provider.slug == "bsd_football":
@@ -137,7 +139,7 @@ def seed(provider, *, start=START_DATE, end=None):
             day += timedelta(days=1)
         count += enqueue(
             provider, "/fixtures", {"live": "all"},
-            priority=20, source_since=start, kind="live",
+            priority=0, source_since=start, kind="live",
         )
     elif provider.slug == "bsd_football":
         for endpoint in BSD_LIST:
@@ -147,7 +149,8 @@ def seed(provider, *, start=START_DATE, end=None):
             ) else {}
             count += enqueue(
                 provider, endpoint, params,
-                priority=10, source_since=start, kind="index",
+                priority=0 if endpoint == "/events/live/" else 10,
+                source_since=start, kind="index",
             )
         day = start
         while day <= end:
@@ -274,8 +277,39 @@ def expand(provider, task, payload):
                 fid = _id(fixture, "id")
                 if not fid:
                     continue
+                # Historical match data is in scope starting 2026-10-01.
+                # Do not waste live/odds capacity on fixtures already settled
+                # or on pre-Oct-1 matches returned by season-wide listings.
+                from datetime import datetime, timezone as dt_timezone
+                stamp = fixture.get("date")
+                kickoff = None
+                if isinstance(stamp, str):
+                    try:
+                        kickoff = datetime.fromisoformat(
+                            stamp.replace("Z", "+00:00")
+                        )
+                    except ValueError:
+                        pass
+                if kickoff is not None and kickoff.tzinfo is not None:
+                    if kickoff.date() < since:
+                        continue
+                status = fixture.get("status") or {}
+                short = str(status.get("short") or "").upper() if isinstance(status, dict) else ""
+                live_states = {"1H", "HT", "2H", "ET", "BT", "P", "INT", "LIVE"}
+                live_now = short in live_states
+                from django.utils import timezone as dj_timezone
+                recent_enough_for_odds = (
+                    kickoff is not None and kickoff.tzinfo is not None
+                    and kickoff >= dj_timezone.now() - timedelta(days=7)
+                )
                 for ep in API_FIXTURE_RESOURCES:
-                    add(ep, {"fixture": fid}, kind="fixture", rid=fid)
+                    if ep == "/odds/live" and not live_now:
+                        continue
+                    if ep == "/odds" and not recent_enough_for_odds:
+                        continue
+                    add(ep, {"fixture": fid},
+                        priority=0 if ep == "/odds/live" else 50,
+                        kind="fixture", rid=fid)
                 teams = row.get("teams") or {}
                 home = _id(teams.get("home"), "id")
                 away = _id(teams.get("away"), "id")
