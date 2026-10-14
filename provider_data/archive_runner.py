@@ -19,6 +19,7 @@ from email.utils import parsedate_to_datetime
 import requests
 from django.db import connection, transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from provider_data.archive_models import ProviderArchiveReceipt, ProviderArchiveTask
 from provider_data.archive_plan import API_BASE, BSD_BASE, expand
@@ -179,6 +180,11 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
         "success": 0, "blocked": 0, "failed": 0,
         "status": "COMPLETE",
     }
+    hold = (provider.metadata or {}).get("full_archive_hold_until")
+    held_until = parse_datetime(hold) if isinstance(hold, str) else None
+    if held_until is not None and held_until > timezone.now():
+        counters["status"] = "PROVIDER_429_COOLDOWN"
+        return counters
     with requests.Session() as session:
         while max_requests == 0 or counters["requests"] < max_requests:
             task = _acquire(provider)
@@ -208,6 +214,17 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 delay = _retry_delay(receipt.response_headers)
                 task.status = "retry"
                 task.not_before = timezone.now() + timedelta(seconds=delay)
+                # Shared provider cooldown across ALL archive commands/jobs.
+                # Avoid pounding a provider with the next queue item after 429.
+                with transaction.atomic():
+                    from provider_data.models import Provider
+                    locked = Provider.objects.select_for_update().get(
+                        pk=provider.pk,
+                    )
+                    meta = dict(locked.metadata or {})
+                    meta["full_archive_hold_until"] = task.not_before.isoformat()
+                    locked.metadata = meta
+                    locked.save(update_fields=("metadata", "updated_at"))
                 counters["status"] = "PROVIDER_429"
             elif status in (401, 402):
                 task.status = "blocked"
