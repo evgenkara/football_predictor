@@ -1,0 +1,267 @@
+"""Run independently metered-by-provider, full-byte archival observations.
+
+No Magicscore daily caps, quota shares, reserves, per-team caps or API-Sports
+DailyQuota ledger. Only provider HTTP 429/Retry-After, real entitlement
+failures, short pacing and explicit operator stop are respected.
+
+Requires --apply. No production product or prediction/model writes.
+"""
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+import os
+import time
+from datetime import timedelta
+from email.utils import parsedate_to_datetime
+
+import requests
+from django.db import connection, transaction
+from django.utils import timezone
+
+from provider_data.archive_models import ProviderArchiveReceipt, ProviderArchiveTask
+from provider_data.archive_plan import API_BASE, BSD_BASE, expand
+
+
+RECEIPT_HEADERS = frozenset({
+    "content-type", "date", "etag", "last-modified",
+    "retry-after", "cache-control", "x-cache-status",
+    "ratelimit", "ratelimit-policy",
+    "x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset",
+    "x-ratelimit-requests-limit", "x-ratelimit-requests-remaining",
+})
+
+
+def _transport(provider, endpoint, params, *, timeout=45):
+    if provider.slug == "api_football":
+        key = os.getenv("API_FOOTBALL_API_KEY")
+        if not key:
+            raise RuntimeError("API_FOOTBALL_API_KEY not configured")
+        url = API_BASE + endpoint
+        headers = {"x-apisports-key": key}
+    elif provider.slug == "bsd_football":
+        key = os.getenv("BSD_API_KEY")
+        if not key:
+            raise RuntimeError("BSD_API_KEY not configured")
+        url = ("https://sports.bzzoiro.com/openapi.json"
+               if endpoint == "/__openapi__"
+               else BSD_BASE + endpoint)
+        headers = {"Authorization": "Token " + key}
+    else:
+        raise RuntimeError("Unapproved archive provider")
+    headers.update({
+        "Accept": "application/json",
+        "User-Agent": "Magicscore-Complete-Archive/1.0",
+    })
+    return url, headers
+
+
+def _retry_delay(headers, *, default=3600):
+    raw = (headers.get("retry-after") or headers.get("Retry-After")
+           or "").strip()
+    if raw.isdigit():
+        return max(30, int(raw))
+    try:
+        moment = parsedate_to_datetime(raw)
+        if moment.tzinfo is not None:
+            return max(30, int((moment - timezone.now()).total_seconds()))
+    except (ValueError, TypeError, OverflowError):
+        pass
+    return default
+
+
+def _acquire(provider):
+    now = timezone.now()
+    with transaction.atomic():
+        # Interrupted local process must not strand its cursor forever.
+        ProviderArchiveTask.objects.filter(
+            provider=provider, status="running",
+            updated_at__lt=now - timedelta(minutes=10),
+        ).update(status="pending", not_before=now)
+        qs = ProviderArchiveTask.objects.filter(
+            provider=provider, status__in=("pending", "retry"),
+            not_before__lte=now,
+        ).order_by("priority", "not_before", "pk")
+        if connection.features.has_select_for_update_skip_locked:
+            qs = qs.select_for_update(skip_locked=True)
+        elif connection.features.has_select_for_update:
+            qs = qs.select_for_update()
+        task = qs.first()
+        if task is None:
+            return None
+        task.status = "running"
+        task.attempts += 1
+        task.save(update_fields=("status", "attempts", "updated_at"))
+        return task
+
+
+def _archive_response(task, body, http_status, response_headers,
+                      elapsed_ms, transport_error=""):
+    """Atomic durable receipt BEFORE expansion or cursor success marking."""
+    try:
+        parsed = json.loads(body) if body else None
+        json_ok = bool(body) and isinstance(parsed, (dict, list))
+    except (UnicodeDecodeError, ValueError):
+        parsed = None
+        json_ok = False
+    headers = {
+        str(k).lower(): str(v)
+        for k, v in (response_headers or {}).items()
+        if str(k).lower() in RECEIPT_HEADERS
+    }
+    return ProviderArchiveReceipt.objects.create(
+        task=task, provider=task.provider,
+        endpoint=task.endpoint, params=task.params,
+        http_status=http_status,
+        observed_at=timezone.now(),
+        raw_body_gzip=gzip.compress(body, compresslevel=6, mtime=0),
+        raw_body_size=len(body),
+        raw_sha256=hashlib.sha256(body).hexdigest(),
+        content_type=str(headers.get("content-type") or "")[:120],
+        response_headers=headers,
+        elapsed_ms=max(0, int(elapsed_ms)),
+        transport_error=transport_error[:2000],
+        payload_json_valid=json_ok,
+        source_date_from=task.source_since,
+        provenance={
+            "captured_by": "provider_full_archive_v1",
+            "temporal_semantics": "received_now_not_historical_snapshot",
+            "resource_kind": task.resource_kind,
+            "resource_id": task.resource_id,
+        },
+    ), parsed if json_ok else None
+
+
+def capture(task, *, session=None, timeout=45, request_fn=None):
+    """One GET + one immutable row. Never read or mutate canonical models."""
+    url, headers = _transport(task.provider, task.endpoint, task.params,
+                              timeout=timeout)
+    started = time.monotonic()
+    response = None
+    error = ""
+    try:
+        if request_fn is None:
+            session = session or requests.Session()
+            response = session.get(
+                url, headers=headers,
+                params=task.params, timeout=timeout, allow_redirects=False,
+            )
+        else:
+            response = request_fn(
+                url, headers=headers, params=task.params,
+                timeout=timeout, allow_redirects=False,
+            )
+    except requests.RequestException as exc:
+        error = type(exc).__name__ + ": " + str(exc)[:400]
+    elapsed = int((time.monotonic() - started) * 1000)
+    body = bytes(response.content) if response is not None else b""
+    status = response.status_code if response is not None else None
+    raw_headers = dict(response.headers) if response is not None else {}
+    receipt, parsed = _archive_response(
+        task, body, status, raw_headers, elapsed, error,
+    )
+    return receipt, parsed
+
+
+def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
+        request_fn=None):
+    """max_requests=0 means no artificial request cap (explicit --apply only)."""
+    if max_requests < 0 or not 0 <= pause_seconds <= 60:
+        raise ValueError("Invalid archive runner options")
+    if provider.slug not in ("api_football", "bsd_football"):
+        raise ValueError("Unsupported provider")
+    # Fail closed BEFORE advancing cursors when the key is not configured.
+    _transport(provider, "/__check__", {}, timeout=timeout)
+    counters = {
+        "provider": provider.slug, "requests": 0,
+        "receipts": 0, "expanded_tasks": 0,
+        "success": 0, "blocked": 0, "failed": 0,
+        "status": "COMPLETE",
+    }
+    with requests.Session() as session:
+        while max_requests == 0 or counters["requests"] < max_requests:
+            task = _acquire(provider)
+            if task is None:
+                break
+            if pause_seconds:
+                time.sleep(pause_seconds)
+            try:
+                receipt, parsed = capture(
+                    task, session=session, timeout=timeout,
+                    request_fn=request_fn,
+                )
+            except Exception as exc:
+                # A storage failure MUST NOT mark a request as observed.
+                task.status = "retry"
+                task.not_before = timezone.now() + timedelta(minutes=5)
+                task.last_error = "archive_write_failed:" + type(exc).__name__
+                task.save(update_fields=(
+                    "status", "not_before", "last_error", "updated_at",
+                ))
+                raise
+            status = receipt.http_status
+            counters["requests"] += 1
+            counters["receipts"] += 1
+            if status == 429:
+                # This is the provider's limit, never an internal quota.
+                delay = _retry_delay(receipt.response_headers)
+                task.status = "retry"
+                task.not_before = timezone.now() + timedelta(seconds=delay)
+                counters["status"] = "PROVIDER_429"
+            elif status in (401, 402):
+                task.status = "blocked"
+                counters["blocked"] += 1
+                counters["status"] = f"PROVIDER_{status}"
+            elif status in (403, 404, 400):
+                # Unauthorized endpoint, missing resource or invalid request
+                # is preserved as received, not retried indefinitely.
+                task.status = "blocked"
+                counters["blocked"] += 1
+            elif status is None or status >= 500:
+                task.status = "retry"
+                task.not_before = timezone.now() + timedelta(
+                    seconds=min(3600, 30 * (2 ** min(task.attempts, 7)))
+                )
+                counters["failed"] += 1
+            elif 200 <= status < 300:
+                api_error = (
+                    provider.slug == "api_football"
+                    and isinstance(parsed, dict)
+                    and bool(parsed.get("errors"))
+                )
+                if api_error:
+                    task.status = "blocked"
+                    counters["blocked"] += 1
+                else:
+                    try:
+                        if parsed is not None:
+                            counters["expanded_tasks"] += expand(
+                                provider, task, parsed,
+                            )
+                        task.status = "done"
+                        counters["success"] += 1
+                    except Exception as exc:
+                        task.status = "retry"
+                        task.not_before = timezone.now() + timedelta(minutes=5)
+                        task.last_error = (
+                            "expansion_failed:" + type(exc).__name__
+                        )
+                        counters["failed"] += 1
+            else:
+                task.status = "blocked"
+                counters["blocked"] += 1
+            task.last_observed_at = receipt.observed_at
+            task.last_http_status = status
+            task.last_error = (
+                task.last_error
+                or receipt.transport_error
+                or (f"HTTP_{status}" if task.status == "blocked" else "")
+            )
+            task.save(update_fields=(
+                "status", "not_before", "last_observed_at",
+                "last_http_status", "last_error", "updated_at",
+            ))
+            if status in (429, 401, 402):
+                break
+    return counters
