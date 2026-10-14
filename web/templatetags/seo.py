@@ -10,6 +10,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
 from web.services.team_center import team_url
+from web.templatetags.entity_names import localize_entity_name
 
 
 register = template.Library()
@@ -124,8 +125,8 @@ def seo_meta(context):
         match = context.get("match")
 
         if match is not None:
-            home = match.home_team.name
-            away = match.away_team.name
+            home = localize_entity_name(match.home_team, "team")
+            away = localize_entity_name(match.away_team, "team")
 
             title = _(
                 "%(home)s — %(away)s: прогноз, "
@@ -155,7 +156,7 @@ def seo_meta(context):
                 "%(team)s: матчи, результаты "
                 "и статистика | Magicscore"
             ) % {
-                "team": team.name,
+                "team": localize_entity_name(team, "team"),
             }
 
             description = _(
@@ -163,7 +164,7 @@ def seo_meta(context):
                 "результаты и футбольная аналитика "
                 "Magicscore."
             ) % {
-                "team": team.name,
+                "team": localize_entity_name(team, "team"),
             }
 
     elif route_name == "privacy-policy":
