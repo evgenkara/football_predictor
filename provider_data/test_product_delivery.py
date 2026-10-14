@@ -1,0 +1,178 @@
+"""HTTP=0 source-native Product Sync v6 integration and safety tests."""
+import copy
+import hashlib
+import json
+from datetime import timedelta
+
+from django.contrib.contenttypes.models import ContentType
+from django.test import TestCase
+from django.utils import timezone
+
+from football.models import Team
+from predictions.services.product_sync import (
+    MODEL_ORDER, _field_names, import_product_payload,
+)
+from provider_data.archive_models import (
+    ProviderArchiveEntityObservation, ProviderArchiveReceipt,
+    ProviderArchiveTask,
+)
+from provider_data.models import Provider, ProviderEntityLink
+from provider_data.product_delivery import (
+    SECTION, export_provider_batch, import_provider_batch,
+)
+from provider_data.product_models import ProviderProductEntity
+
+
+class ProviderProductDeliveryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.provider = Provider.objects.create(
+            slug="api_football", name="API-Football",
+        )
+        cls.task = ProviderArchiveTask.objects.create(
+            provider=cls.provider, endpoint="/players/profiles",
+            params={"player": 701},
+            request_hash="a" * 64,
+        )
+
+    def observation(self, *, native_id="701", data=None, when=None):
+        data = data or {
+            "player": {"id": int(native_id), "height": "181 cm",
+                       "weight": "79 kg", "nationality": "Ukraine"},
+            "new_future_field": {"unknown": [1, None, False]},
+        }
+        when = when or timezone.now()
+        raw = json.dumps(data).encode()
+        receipt = ProviderArchiveReceipt.objects.create(
+            task=self.task,
+            provider=self.provider,
+            endpoint="/players/profiles",
+            params={"player": int(native_id)},
+            http_status=200,
+            raw_sha256=hashlib.sha256(raw).hexdigest(),
+            raw_body_gzip=b"",
+            observed_at=when,
+        )
+        return ProviderArchiveEntityObservation.objects.create(
+            provider=self.provider,
+            receipt=receipt,
+            entity_type="player",
+            external_id=native_id,
+            source_pointer="/response/0",
+            observed_at=when,
+            data=data,
+        )
+
+    def test_source_json_survives_v6_product_round_trip(self):
+        obs = self.observation()
+        section = export_provider_batch(after_id=0)
+        self.assertEqual(section["through_id"], obs.pk)
+        self.assertEqual(len(section["rows"]), 1)
+        self.assertEqual(section["rows"][0]["canonical_id"], None)
+        result = import_provider_batch(section)
+        self.assertEqual(result["created"], 1)
+        row = ProviderProductEntity.objects.get()
+        self.assertEqual(row.data, obs.data)
+        self.assertEqual(row.data["new_future_field"]["unknown"], [1, None, False])
+        self.assertEqual(row.external_id, "701")
+        self.assertEqual(row.raw_sha256, obs.receipt.raw_sha256)
+        self.assertEqual(row.source_receipt_id, obs.receipt_id)
+        self.assertEqual(import_provider_batch(section)["created"], 0)
+        self.assertEqual(ProviderProductEntity.objects.count(), 1)
+
+    def test_monotonic_latest_updates_not_reverse(self):
+        original = self.observation()
+        batch1 = export_provider_batch(after_id=0)
+        import_provider_batch(batch1)
+        newer = self.observation(
+            data={"player": {"id": 701, "weight": "80 kg"}, "vendor_new": True},
+            when=original.observed_at + timedelta(minutes=5),
+        )
+        batch2 = export_provider_batch(after_id=original.pk)
+        self.assertEqual(batch2["through_id"], newer.pk)
+        self.assertEqual(import_provider_batch(batch2)["updated"], 1)
+        self.assertTrue(ProviderProductEntity.objects.get().data["vendor_new"])
+        self.assertEqual(import_provider_batch(batch1)["updated"], 0)
+        self.assertEqual(ProviderProductEntity.objects.count(), 1)
+
+    def test_cursor_pages_do_not_advance_without_import(self):
+        one = self.observation(native_id="701")
+        two = self.observation(native_id="702")
+        page = export_provider_batch(after_id=0, limit=1)
+        self.assertEqual(page["through_id"], one.pk)
+        self.assertTrue(page["has_more"])
+        self.assertEqual(ProviderProductEntity.objects.count(), 0)
+        again = export_provider_batch(after_id=0, limit=1)
+        self.assertEqual(page, again)
+        page2 = export_provider_batch(after_id=page["through_id"], limit=1)
+        self.assertEqual(page2["through_id"], two.pk)
+        self.assertFalse(page2["has_more"])
+
+    def test_tampering_aborts_transaction_no_partial_rows(self):
+        self.observation(native_id="701")
+        self.observation(native_id="702")
+        page = export_provider_batch(after_id=0)
+        page["rows"][1]["data"]["new_future_field"] = {"bad": True}
+        page["rows"][1]["identity_hash"] = "x" * 64
+        with self.assertRaises(RuntimeError):
+            import_provider_batch(page)
+        self.assertEqual(ProviderProductEntity.objects.count(), 0)
+
+    def test_no_fabricated_canonical_id_and_verified_link_only(self):
+        team = Team.objects.create(name="Verified Football Club")
+        ProviderEntityLink.objects.create(
+            provider=self.provider, entity_type="team",
+            external_id="45", external_name="Verified Football Club",
+            canonical_content_type=ContentType.objects.get_for_model(Team),
+            canonical_object_id=team.pk, is_verified=True,
+            decision="accepted",
+        )
+        task = ProviderArchiveTask.objects.create(
+            provider=self.provider, endpoint="/teams",
+            request_hash="b" * 64,
+        )
+        raw = b'{"team":{"id":45},"venue":{"id":100}}'
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.provider, task=task, endpoint="/teams",
+            raw_sha256=hashlib.sha256(raw).hexdigest(),
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.provider, receipt=receipt,
+            entity_type="team", external_id="45",
+            source_pointer="/response/0", data={"team": {"id": 45}},
+        )
+        page = export_provider_batch(after_id=0)
+        verified = next(r for r in page["rows"] if r["entity_type"] == "team")
+        self.assertEqual(verified["canonical_model"], "football.team")
+        self.assertEqual(verified["canonical_id"], team.pk)
+        player = next(r for r in page["rows"] if r["entity_type"] == "player") if any(
+            r["entity_type"] == "player" for r in page["rows"]
+        ) else None
+        self.assertIsNone(player)
+
+    def test_native_section_v6_imports_in_existing_atomic_product_sync(self):
+        obs = self.observation()
+        section = export_provider_batch(after_id=0)
+        sections = {
+            label: {"fields": _field_names(label, model), "rows": []}
+            for label, model in MODEL_ORDER
+        }
+        sections[SECTION] = section
+        payload = {"schema_version": 6, "sections": sections}
+        results = import_product_payload(payload, dry_run=True)
+        self.assertEqual(results[SECTION]["created"], 1)
+        self.assertEqual(ProviderProductEntity.objects.count(), 0)
+        results = import_product_payload(payload)
+        self.assertEqual(results[SECTION]["created"], 1)
+        self.assertEqual(ProviderProductEntity.objects.get().source_observation_id,
+                         obs.pk)
+        self.assertEqual(import_product_payload(payload)[SECTION]["created"], 0)
+
+    def test_v6_payload_requires_native_section(self):
+        sections = {
+            label: {"fields": _field_names(label, model), "rows": []}
+            for label, model in MODEL_ORDER
+        }
+        with self.assertRaises(RuntimeError):
+            import_product_payload({"schema_version": 6, "sections": sections})
+        self.assertEqual(ProviderProductEntity.objects.count(), 0)
