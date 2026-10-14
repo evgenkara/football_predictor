@@ -1702,4 +1702,5 @@ from .archive_models import (  # noqa: E402,F401
     ProviderArchiveTask,
     ProviderArchiveReceipt,
     ProviderArchiveEntityObservation,
+    ProviderArchiveDayUsage,
 )
