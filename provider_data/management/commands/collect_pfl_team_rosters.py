@@ -102,7 +102,11 @@ def parse_official_roster(html: str) -> list[dict]:
             token = tokens[j][0]
             found = re.search(r"футболіст\s*:\s*(.*)", token, re.IGNORECASE)
             if found:
-                prefix = found.group(1).strip()
+                leading = found.group(1).strip()
+                # PFL can split the surname into an additional text node.
+                between = [tokens[k][0] for k in range(j + 1, i)
+                           if not tokens[k][1]]
+                prefix = " ".join([leading, *between]).strip()
                 break
             if token.casefold().startswith(("номер:", "дата народження:")):
                 break
@@ -220,7 +224,13 @@ def _repair_from_saved_raw(provider, mapping):
             if str(old.get("team_external_id") or "") != native:
                 continue
             captured_at = old.get("captured_at") or ""
-            if captured_at > snap.fetched_at.isoformat():
+            try:
+                from datetime import datetime
+                old_at = datetime.fromisoformat(captured_at)
+                if (old_at.tzinfo is None
+                        or old_at > snap.fetched_at + timedelta(minutes=10)):
+                    continue
+            except (TypeError, ValueError):
                 continue
             if old.get("players") == players:
                 continue
