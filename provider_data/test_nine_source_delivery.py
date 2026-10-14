@@ -121,6 +121,38 @@ class NineSourceDeliveryTests(TestCase):
         replay=run_once(apply=True)
         self.assertEqual(replay.get("quotes_inserted",0),0)
 
+    def test_generic_verified_flag_is_not_independent_source_proof(self):
+        link = self.link(self.propline)
+        link.is_verified = True
+        link.save(update_fields=["is_verified"])
+        self.assertIsNone(verified_match(self.propline.id, self.sample_odds()[0]))
+
+    def test_unresolved_raw_queue_rotates_without_repeated_http(self):
+        from provider_data.models import ProviderSnapshotProcessing
+
+        self.link(self.propline)
+        for ago in (2, 1):
+            ProviderRawSnapshot.objects.create(
+                provider=self.propline, capability="odds",
+                semantic_status="success",
+                fetched_at=self.now - timedelta(minutes=ago),
+                payload=self.sample_odds(),
+            )
+        first = run_once(apply=True, limit=1)
+        self.assertEqual(first["snapshots"], 1)
+        self.assertEqual(first["pending_snapshots"], 1)
+        second = run_once(apply=True, limit=1)
+        self.assertEqual(second["snapshots"], 1)
+        self.assertEqual(second["pending_snapshots"], 1)
+        self.assertEqual(
+            ProviderSnapshotProcessing.objects.filter(
+                metadata__free_soccer_odds_pending_events_v2=1,
+            ).count(), 2,
+        )
+        self.assertEqual(
+            CanonicalOddsQuote.objects.filter(provider="propline").count(), 0,
+        )
+
     def test_partial_raw_replay_adds_later_verified_event_without_duplicates(self):
         # One immutable league RAW snapshot can contain 100+ native events.
         # Confirming the first must not discard a second event forever.
