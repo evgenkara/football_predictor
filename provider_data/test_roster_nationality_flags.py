@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.test import TestCase
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.translation import override
 
 from football.models import ExternalTeamId, Match, Season, Team, Tournament
 from predictions.services.product_sync import _import_public_rosters, _public_roster_rows
@@ -183,7 +184,7 @@ class VerifiedNationalityFlagsTests(TestCase):
         self.assertEqual(starters[0]["nationality_flag"], "🇺🇦")
         self.assertEqual(starters[1]["nationality_flag"], "")
         self.assertEqual(subs[0]["nationality_flag"], "🇫🇷")
-        html = render_to_string("web/includes/match_lineup.html", {
+        context = {
             "team_name": "Test FC",
             "lineup": {
                 "team": "Test FC",
@@ -192,8 +193,19 @@ class VerifiedNationalityFlagsTests(TestCase):
                 "subs": subs,
                 "substitutions": [],
             },
-        })
-        self.assertIn("🇺🇦", html)
-        self.assertIn("🇫🇷", html)
-        self.assertIn("Striker", html)
-        self.assertIn("Keeper", html)
+        }
+        for language, striker, keeper in (
+            ("ru", "Стрикер", "Кипер"),
+            ("uk", "Стрікер", "Кіпер"),
+            ("en", "Striker", "Keeper"),
+        ):
+            with self.subTest(language=language), override(language):
+                html = render_to_string("web/includes/match_lineup.html", context)
+                self.assertIn("🇺🇦", html)
+                self.assertIn("🇫🇷", html)
+                self.assertIn(striker, html)
+                self.assertIn(keeper, html)
+        # Only HTML display is localized; verified native player identities
+        # and source spelling remain unchanged in our football records.
+        self.assertEqual(starters[0]["name"], "Striker")
+        self.assertEqual(subs[0]["name"], "Keeper")
