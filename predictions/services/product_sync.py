@@ -267,7 +267,7 @@ def _saved_api_player_nationalities(native_ids, *, now):
         ProviderRawSnapshot.objects.filter(
             provider__slug="api_football",
             endpoint="/players",
-            capability="historical_player_stats",
+            capability__in=("historical_player_stats", "player_identity"),
             external_team_id__in=native_ids,
             fetched_at__gte=now - timedelta(days=180),
             fetched_at__lte=now,
