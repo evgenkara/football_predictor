@@ -135,6 +135,37 @@ def _save_player_codes(team_id, native, found):
         return updated
 
 
+def _replay_saved_raw(provider, now):
+    """Recover nationalities from our already paid API-Football observations."""
+    updated = 0
+    for _count, team_id, native, missing in _candidates(now):
+        codes = {}
+        for payload in ProviderRawSnapshot.objects.filter(
+            provider=provider, endpoint="/players",
+            external_team_id=native, semantic_status="success",
+            fetched_at__gte=now - timedelta(days=365),
+        ).order_by("-fetched_at", "-pk").values_list("payload", flat=True)[:120].iterator(
+            chunk_size=20
+        ):
+            found, _total, _n = _parse(payload, mode="team", native=native)
+            for pid in missing:
+                if pid in found:
+                    codes.setdefault(pid, found[pid])
+        for payload in ProviderRawSnapshot.objects.filter(
+            provider=provider, endpoint="/players/profiles",
+            external_player_id__in=missing, semantic_status="success",
+            fetched_at__gte=now - timedelta(days=365),
+        ).order_by("-fetched_at", "-pk").values_list("payload", flat=True)[:200].iterator(
+            chunk_size=20
+        ):
+            found, _total, _n = _parse(payload, mode="profile", native=native)
+            for pid in missing:
+                if pid in found:
+                    codes.setdefault(pid, found[pid])
+        updated += _save_player_codes(team_id, native, codes)
+    return updated
+
+
 def collect(*, apply=False, max_requests=8, mode="auto", season=2026):
     if mode not in ("auto", "team", "profile"):
         raise ValueError("Unsupported mode")
@@ -167,9 +198,22 @@ def collect(*, apply=False, max_requests=8, mode="auto", season=2026):
     candidates = _candidates(now)
     status = {"mode": mode, "teams_missing": len(candidates),
               "missing_players": sum(n for n, *_ in candidates),
-              "attempted": 0, "http": 0, "players_updated": 0}
-    if not apply or not max_requests:
+              "attempted": 0, "http": 0, "players_updated": 0,
+              "raw_recovered": 0}
+    if not apply:
         return status
+    saved_provider = Provider.objects.filter(slug="api_football").first()
+    if saved_provider is not None:
+        recovered = _replay_saved_raw(saved_provider, now)
+        status["raw_recovered"] = recovered
+        status["players_updated"] += recovered
+        candidates = _candidates(now)
+        status["teams_missing"] = len(candidates)
+        status["missing_players"] = sum(n for n, *_ in candidates)
+    if not max_requests:
+        return dict(status, status="RAW_REPLAY_ONLY")
+    if not candidates:
+        return dict(status, status="FULLY_RESOLVED")
     gate = configure_quota()
     if gate != "READY":
         return dict(status, status=gate)
@@ -217,9 +261,13 @@ def collect(*, apply=False, max_requests=8, mode="auto", season=2026):
                 ) for pid in missing]
             known_total = 5
             if mode == "team":
+                # Existing enrich:players receipts are the same paid API page.
                 saved_first = ProviderRawSnapshot.objects.filter(
                     provider=provider,
-                    request_key=f"nationality:team:{native}:{season}:1",
+                    request_key__in=(
+                        f"nationality:team:{native}:{season}:1",
+                        f"enrich:players:{native}:{season}:p1",
+                    ),
                     endpoint="/players",
                 ).order_by("-fetched_at", "-pk").values_list("payload", flat=True).first()
                 if isinstance(saved_first, dict):
@@ -233,6 +281,25 @@ def collect(*, apply=False, max_requests=8, mode="auto", season=2026):
                     break
                 if scope in completed:
                     continue
+                if mode == "team":
+                    old_scope = f"enrich:players:{native}:{season}:p{page}"
+                    raw_existing = ProviderRawSnapshot.objects.filter(
+                        provider=provider,
+                        endpoint="/players",
+                        request_key__in=(scope, old_scope),
+                        fetched_at__gte=now - timedelta(days=365),
+                    ).order_by("-fetched_at", "-pk").values_list(
+                        "payload", flat=True,
+                    ).first()
+                    if isinstance(raw_existing, dict):
+                        found, known_total, _n = _parse(
+                            raw_existing, mode="team", native=native,
+                        )
+                        status["players_updated"] += _save_player_codes(
+                            team_id, native, found,
+                        )
+                        completed.add(scope)
+                        continue
                 with transaction.atomic():
                     if ProviderFetchRun.objects.filter(
                         provider=provider, scope_key=scope,
