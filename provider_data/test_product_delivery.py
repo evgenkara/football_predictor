@@ -139,7 +139,8 @@ class ProviderProductDeliveryTests(TestCase):
         ProviderArchiveEntityObservation.objects.create(
             provider=self.provider, receipt=receipt,
             entity_type="team", external_id="45",
-            source_pointer="/response/0", data={"team": {"id": 45}},
+            source_pointer="/response/0", observed_at=timezone.now(),
+            data={"team": {"id": 45}},
         )
         page = export_provider_batch(after_id=0)
         verified = next(r for r in page["rows"] if r["entity_type"] == "team")
