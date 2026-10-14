@@ -278,7 +278,13 @@ def _public_roster_rows(matches):
                         and now-timedelta(days=days)<=stamp<=now
                         and isinstance(data.get("players"),list)
                         and 11<=len(data["players"])<=100)
-        if usable(bsd,14) and bsd.get("identity_verified") is True:
+        if (usable(pfl,14) and pfl.get("identity_verified") is True
+                and pfl.get("source") == "pfl.ua/team/view"):
+            provider="pfl_official"
+            roster=pfl
+            native=str(pfl.get("team_external_id") or "")
+            age_days=14
+        elif usable(bsd,14) and bsd.get("identity_verified") is True:
             provider="bsd_football"
             roster=bsd
             native=str(bsd.get("team_external_id") or "")
@@ -291,12 +297,6 @@ def _public_roster_rows(matches):
             roster=api
             native=str(api.get("team_api_id") or "")
             age_days=30
-        elif (usable(pfl,14) and pfl.get("identity_verified") is True
-              and pfl.get("source") == "pfl.ua/team/view"):
-            provider="pfl_official"
-            roster=pfl
-            native=str(pfl.get("team_external_id") or "")
-            age_days=14
         else:
             continue
         players=roster.get("players")
