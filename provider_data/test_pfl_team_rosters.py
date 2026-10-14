@@ -10,7 +10,8 @@ from django.utils import timezone
 from django.utils.translation import override
 
 from football.models import Match, Season, Team, Tournament
-from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
+from provider_data.models import (Provider, ProviderEntityLink, ProviderMatchLink,
+                                  ProviderRawSnapshot)
 from provider_data.management.commands.collect_pfl_team_rosters import (
     MAX_PER_CYCLE, MAX_DAILY_HTTP, collect, corroborated_team,
     parse_official_roster,
@@ -160,7 +161,7 @@ class PflRegisteredRosterTest(TestCase):
         self.team.raw_data = {"pfl_official_current_squad": wrong}
         self.team.save(update_fields=["raw_data"])
         http.reset_mock()
-        repaired = collect(apply=True)
+        repaired = collect(apply=True, repair_only=True)
         self.assertEqual(repaired["http"], 0)  # Shared 72-hour cooldown
         self.assertEqual(repaired["repaired_offline"], 1)
         http.assert_not_called()
@@ -185,6 +186,33 @@ class PflRegisteredRosterTest(TestCase):
         self.team.refresh_from_db()
         self.assertEqual(_pfl_registered_squad(self.team)[0]["name"],
                          "Борячук Андрій")
+
+    @patch("provider_data.management.commands.collect_pfl_team_rosters.urlopen")
+    def test_failed_html_can_be_recovered_from_raw_without_http(self, http):
+        original = actual_pfl_html()
+        ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="player_identity",
+            phase="unknown", endpoint="/team/view/1170",
+            external_team_id="1170", semantic_status="error",
+            payload={"html": original}, http_status=200,
+            fetched_at=timezone.now(),
+            collector_version="pfl_registered_roster_v2",
+        )
+        result = collect(apply=True, repair_only=True)
+        self.assertEqual(result["http"], 0)
+        self.assertEqual(result["repaired_offline"], 1)
+        http.assert_not_called()
+        self.team.refresh_from_db()
+        self.assertEqual(
+            _pfl_registered_squad(self.team)[0]["name"],
+            "Борячук Андрій",
+        )
+
+    def test_second_league_both_groups_present(self):
+        from provider_data.management.commands.collect_pfl_official import ENDPOINTS
+        for subgroup in ("2a", "2b"):
+            self.assertIn("/calendar-json/" + subgroup, ENDPOINTS)
+            self.assertIn("/standing-json-tv/" + subgroup, ENDPOINTS)
 
     def test_parser_retains_native_player_ids_and_numbers(self):
         squad = parse_official_roster(fake_pfl_html())
