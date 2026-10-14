@@ -260,7 +260,13 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                             counters["expanded_tasks"] += expand(
                                 provider, task, parsed,
                             )
-                        task.status = "done"
+                        if task.refresh_seconds:
+                            task.status = "pending"
+                            task.not_before = timezone.now() + timedelta(
+                                seconds=task.refresh_seconds
+                            )
+                        else:
+                            task.status = "done"
                         counters["success"] += 1
                     except Exception as exc:
                         task.status = "retry"
