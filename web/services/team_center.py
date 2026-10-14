@@ -126,7 +126,6 @@ def _provider_team_row(rows, team, external_id):
     return None
 
 
-<<<<<<< ours
 def _official_registered_squad(team):
     """Prefer a current weekly club roster over historical matchday lineups."""
     from datetime import datetime, timedelta
@@ -212,8 +211,6 @@ def _attach_latest_match_ratings(team, squad):
     return squad
 
 
-=======
->>>>>>> theirs
 def _bsd_registered_squad(team):
     """Show only a verified and recent current squad; old XI is fallback."""
     from datetime import datetime, timedelta
@@ -256,12 +253,9 @@ def _build_team_squad(team, reference_match):
     bsd_squad=_bsd_registered_squad(team)
     if bsd_squad:
         return bsd_squad
-<<<<<<< ours
     api_squad = _official_registered_squad(team)
     if api_squad:
         return _attach_latest_match_ratings(team, api_squad)
-=======
->>>>>>> theirs
     if reference_match is None:
         return []
 
@@ -635,10 +629,6 @@ def build_team_center(team):
         ],
         "squad": squad,
         "squad_available": bool(squad),
-<<<<<<< ours
         "squad_is_registered": bool(_bsd_registered_squad(team) or _official_registered_squad(team)),
         "team_form": _finished_team_form(team,now=now),
-=======
-        "squad_is_registered": bool(_bsd_registered_squad(team)),
->>>>>>> theirs
     }
