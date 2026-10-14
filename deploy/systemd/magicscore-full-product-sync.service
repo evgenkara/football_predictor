@@ -1,0 +1,21 @@
+[Unit]
+Description=Magicscore full schema-v5 club roster and match Product Sync
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor_delivery
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/data/projects/football_predictor/.env
+ExecStart=/bin/bash /data/projects/football_predictor_delivery/scripts/magicscore_full_product_from_delivery.sh
+TimeoutStartSec=900
+MemoryMax=1600M
+MemorySwapMax=512M
+CPUQuota=70%
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal
