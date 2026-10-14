@@ -182,14 +182,23 @@ class DisplayNameLocaleTests(TestCase):
         club.refresh_from_db()
         self.assertEqual(club.name, "Liverpool")
 
-    def test_unknown_names_are_preserved_and_not_machine_guessed(self):
+    def test_unlisted_names_are_only_transliterated_not_entity_guessed(self):
+        with override("ru"):
+            self.assertEqual(
+                localize_entity_name("Karakum", "team"), "Каракум",
+            )
+        with override("uk"):
+            self.assertEqual(
+                localize_entity_name("Karakum", "team"), "Каракум",
+            )
+        with override("en"):
+            self.assertEqual(
+                localize_entity_name("Іван Петренко", "player"),
+                "Ivan Petrenko",
+            )
         for lang in ("ru", "uk", "en"):
             with override(lang):
                 self.assertEqual(
-                    localize_entity_name("Unknown Club 1888", "team"),
-                    "Unknown Club 1888",
-                )
-                self.assertEqual(
-                    localize_entity_name("Тестовий Гравець", "player"),
-                    "Тестовий Гравець",
+                    localize_entity_name("北京国安", "team"),
+                    "北京国安",
                 )
