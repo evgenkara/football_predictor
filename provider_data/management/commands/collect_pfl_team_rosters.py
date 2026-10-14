@@ -298,6 +298,10 @@ def collect(apply=False, *, repair_only=False):
                "repaired_offline": _repair_from_saved_raw(provider, mapped)}
     if repair_only:
         return outcome
+    # One absent PFL team page must not prevent collecting either Second
+    # League group. Stop immediately for provider bans/network trouble, and
+    # after two incompatible HTML pages in one cycle.
+    parse_failures = 0
     for index, row in enumerate(due):
         if index:
             time.sleep(0.75)  # Respect the official site's public endpoint.
@@ -409,9 +413,16 @@ def collect(apply=False, *, repair_only=False):
                                   "parse_rejected": True,
                                   "error_type": error},
                     )
-        # A blocked or malformed upstream page must not trigger further
-        # immediate requests to the same official host in this cycle.
         if not players:
+            if error == "ValueError":
+                parse_failures += 1
+                if parse_failures >= 2:
+                    break
+                continue
+            if error == "HTTP_404":
+                continue
+            # 401 / 403 / 429, server errors, timeouts, unexpected
+            # network faults -> stop immediately to protect the source.
             break
     return outcome
 
