@@ -11,6 +11,22 @@ KEY=/home/karabass/.ssh/magicscore_product_sync
 HOST=173.212.235.213
 REMOTE="/var/lib/magicscore-sync/inbox/product.json.gz"
 LOCK=/tmp/magicscore-product-sync.lock
+# Keep delivery off until the schema-v6 importer and 0009 migration are
+# installed on VPS. Old schema-v5 importers reject extension payloads.
+ARCHIVE_DELIVERY="${MAGICSCORE_PROVIDER_DELIVERY_V1:-0}"
+CURSOR_FILE="$BASE/artifacts/provider_product_delivery/v1.cursor"
+ARCHIVE_ARGS=()
+if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
+    cursor=0
+    if [[ -f "$CURSOR_FILE" ]]; then
+        cursor="$(cat "$CURSOR_FILE")"
+    fi
+    [[ "$cursor" =~ ^(0|[1-9][0-9]*)$ ]] || {
+        echo "Invalid provider delivery cursor" >&2
+        exit 1
+    }
+    ARCHIVE_ARGS=(--archive-after-id "$cursor")
+fi
 
 test -x "$PY"
 test -r "$KEY"
@@ -29,13 +45,20 @@ tmp="$(mktemp /tmp/magicscore-roster-product.XXXXXX.json.gz)"
 trap 'rm -f "$tmp"' EXIT
 cd "$WT"
 "$PY" -B manage.py export_magicscore_product \
-    --output "$tmp" --past-days 3 --future-days 14
+    --output "$tmp" --past-days 3 --future-days 14 \
+    "${ARCHIVE_ARGS[@]}"
 
-"$PY" - "$tmp" <<'PY'
+"$PY" - "$tmp" "$ARCHIVE_DELIVERY" <<'PY'
 import gzip, json, sys
 with gzip.open(sys.argv[1], "rt", encoding="utf-8") as f:
     p = json.load(f)
-assert p.get("schema_version") == 5
+assert p.get("schema_version") == (6 if sys.argv[2] == "1" else 5)
+if sys.argv[2] == "1":
+    a = p["sections"].get("provider_data.ProductEntity")
+    assert a is not None and a["through_id"] >= a["after_id"]
+    print("PROVIDER DELIVERY: observations=%d cursor=%d..%d" % (
+        len(a["rows"]), a["after_id"], a["through_id"],
+    ))
 assert p.get("kind") != "live_delta_v1"
 sections = p["sections"]
 matches = sections["football.Match"]["rows"]
@@ -56,4 +79,27 @@ rsync -az --chmod=F640 \
 ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
     "magicsync@$HOST" \
     'sudo /usr/bin/systemctl start magicscore-product-import.service'
-echo "FULL PRODUCT V5: TRANSFERRED AND IMPORT STARTED"
+
+# systemctl start of the ONESHOT importer returns nonzero on import failure.
+# IMPORTANT: never advance local cursor at rsync time; only after successful
+# remote import. Schema v6 forces outdated VPS importers to fail closed.
+if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
+    next="$("$PY" - "$tmp" <<'PY'
+import gzip, json, sys
+with gzip.open(sys.argv[1], "rt", encoding="utf-8") as f:
+    p = json.load(f)
+if p.get("schema_version") != 6:
+    raise SystemExit("Invalid provider delivery acknowledgment")
+s = p["sections"]["provider_data.ProductEntity"]
+assert isinstance(s["through_id"], int) and s["through_id"] >= s["after_id"]
+print(s["through_id"])
+PY
+)"
+    mkdir -p "$(dirname "$CURSOR_FILE")"
+    pointer="$(mktemp "${CURSOR_FILE}.XXXXXX")"
+    printf '%s\n' "$next" > "$pointer"
+    chmod 600 "$pointer"
+    mv -f "$pointer" "$CURSOR_FILE"
+    echo "PROVIDER DELIVERY: IMPORTED; COMMITTED CURSOR=$next"
+fi
+echo "FULL PRODUCT: TRANSFERRED AND IMPORT COMPLETED"
