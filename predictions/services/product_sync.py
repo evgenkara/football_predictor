@@ -332,6 +332,149 @@ def _saved_api_player_nationalities(native_ids, *, now):
     return result
 
 
+def _public_api_player_nationality_rows(matches, *, roster_rows=()):
+    """Transport verified player citizenship independently of full club rosters.
+
+    Only an exact API-native player ID from an API match lineup or a verified
+    API-Football club squad may join an existing /players profile. This gives
+    Match Center flags even when /players/squads is unavailable for a club.
+    No provider HTTP, no provider RAW sent to the site.
+    """
+    from collections import defaultdict
+    from web.services.player_nationality import country_code
+
+    match_rows = list(matches.values_list("pk", "home_team_id", "away_team_id"))
+    ids = {tid for _, h, a in match_rows for tid in (h, a)}
+    if not ids:
+        return []
+    native_by_team = dict(ExternalTeamId.objects.filter(
+        provider="api_football", team_id__in=ids,
+    ).values_list("team_id", "external_id"))
+    relevant_natives = {str(v) for v in native_by_team.values()}
+    known = defaultdict(dict)
+
+    def accept(team_id, native_id, player_id, raw_code=None):
+        if (str(native_by_team.get(team_id) or "") != str(native_id)
+                or not str(player_id or "").isdigit()):
+            return
+        key = str(player_id)
+        code = country_code(raw_code)
+        if code:
+            known[team_id][key] = code
+        else:
+            known[team_id].setdefault(key, "")
+
+    for roster in roster_rows:
+        if roster.get("provider") != "api_football":
+            continue
+        tid = roster["team_id"]
+        native = roster["external_team_id"]
+        for player in roster.get("players") or []:
+            accept(tid, native, player.get("id"), player.get("nationality"))
+
+    # Original provider lineups only: do not treat BSD/PFL IDs as API IDs.
+    game_teams = {pk: (h, a) for pk, h, a in match_rows}
+    raws = RawMatchData.objects.filter(
+        match_id__in=game_teams, provider="api_football",
+        data_type="lineups",
+    ).order_by("-fetched_at", "-pk").values_list("match_id", "data")
+    for match_id, raw in raws.iterator(chunk_size=100):
+        rows = raw.get("response") if isinstance(raw, dict) else None
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            provider_team = row.get("team") or {}
+            if not isinstance(provider_team, dict):
+                continue
+            native = str(provider_team.get("id") or "")
+            for tid in game_teams[match_id]:
+                if str(native_by_team.get(tid) or "") != native:
+                    continue
+                for field in ("startXI", "substitutes"):
+                    for entry in row.get(field) or []:
+                        player = entry.get("player") if isinstance(entry, dict) else None
+                        if isinstance(player, dict):
+                            accept(tid, native, player.get("id"),
+                                   player.get("nationality"))
+
+    if not known:
+        return []
+    codes = _saved_api_player_nationalities(relevant_natives, now=timezone.now())
+    output = []
+    for tid, players in sorted(known.items()):
+        native = str(native_by_team[tid])
+        normalized = []
+        for pid, observed in sorted(players.items(), key=lambda x: int(x[0])):
+            code = observed or codes.get((native, pid)) or codes.get(("__profile__", pid))
+            if code:
+                normalized.append({"id": int(pid), "nationality": code})
+        if normalized:
+            output.append({
+                "team_id": tid, "external_team_id": native,
+                "players": normalized,
+            })
+    return output
+
+
+def _import_api_player_nationalities(section):
+    """Merge whitelisted citizenship into API-linked canonical team metadata."""
+    columns = ["team_id", "external_team_id", "players"]
+    if section is None:
+        return {"source": 0, "updated": 0}
+    if (not isinstance(section, dict)
+            or section.get("fields") != columns
+            or not isinstance(section.get("rows"), list)
+            or len(section["rows"]) > 20000):
+        raise RuntimeError("Invalid player nationality transport")
+    from web.services.player_nationality import country_code
+    rows = section["rows"]
+    seen = set()
+    updated = 0
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != set(columns):
+            raise RuntimeError("Malformed player nationality team")
+        team_id = row["team_id"]
+        native = str(row["external_team_id"])
+        players = row["players"]
+        if (type(team_id) is not int or team_id <= 0
+                or team_id in seen or not native.isdigit()
+                or not isinstance(players, list) or len(players) > 150):
+            raise RuntimeError("Invalid player nationality identity")
+        seen.add(team_id)
+        if not ExternalTeamId.objects.filter(
+            provider="api_football", team_id=team_id, external_id=native,
+        ).exists():
+            raise RuntimeError("Unverified nationality team identity")
+        received = {}
+        for player in players:
+            if not isinstance(player, dict) or set(player) != {"id", "nationality"}:
+                raise RuntimeError("Untrusted nationality player")
+            pid = player["id"]
+            code = player["nationality"]
+            if (type(pid) is not int or pid <= 0 or str(pid) in received
+                    or country_code(code) != code):
+                raise RuntimeError("Invalid provider player nationality")
+            received[str(pid)] = code
+        team = Team.objects.select_for_update().get(pk=team_id)
+        raw = dict(team.raw_data or {})
+        stored = raw.get("api_football_player_nationalities") or {}
+        # Existing IDs from a different provider-native team are not reused.
+        prior = dict(stored.get("players") or {}) if (
+            str(stored.get("team_api_id") or "") == native
+        ) else {}
+        merged = {**prior, **received}
+        if merged != prior or str(stored.get("team_api_id")) != native:
+            raw["api_football_player_nationalities"] = {
+                "team_api_id": native, "players": merged,
+            }
+            team.raw_data = raw
+            team.save(update_fields=["raw_data"])
+            updated += 1
+    return {"source": len(rows), "updated": updated}
+
+
 def _public_roster_rows(matches, *, extra_team_ids=()):
     """Deliver only complete current verified club rosters, never raw JSON."""
     from datetime import datetime
@@ -954,6 +1097,13 @@ def build_product_payload(
     sections["web.TeamRoster"] = {
         "fields":["team_id","captured_at","provider","external_team_id","players"],
         "rows":roster_rows,
+    }
+
+    sections["web.PlayerNationality"] = {
+        "fields": ["team_id", "external_team_id", "players"],
+        "rows": _public_api_player_nationality_rows(
+            matches, roster_rows=roster_rows,
+        ),
     }
 
     sections["web.TeamLogo"] = {
@@ -1588,6 +1738,9 @@ def import_product_payload(
 
         results["web.TeamRoster"] = _import_public_rosters(
             sections.get("web.TeamRoster")
+        )
+        results["web.PlayerNationality"] = _import_api_player_nationalities(
+            sections.get("web.PlayerNationality")
         )
         results["web.TeamLogo"] = _import_public_pfl_logos(
             sections.get("web.TeamLogo")
