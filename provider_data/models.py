@@ -1695,3 +1695,7 @@ class ProviderLineupPlayerObservation(models.Model):
                 name="pdf_plpo_player_match_idx",
             ),
         ]
+
+
+# Independent full-fidelity HTTP archive (no coupling to normalized models).
+from .archive_models import ProviderArchiveTask, ProviderArchiveReceipt  # noqa: E402,F401
