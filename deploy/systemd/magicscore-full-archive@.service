@@ -1,0 +1,27 @@
+[Unit]
+Description=Magicscore complete RAW HTTP archive for %i (API-Football / BSD)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=karabass
+WorkingDirectory=/data/projects/football_predictor_full_archive
+EnvironmentFile=/data/projects/football_predictor/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py collect_provider_full_archive --provider %i --run --apply --max-requests 0 --request-interval 0.5
+Restart=always
+RestartSec=60
+TimeoutStartSec=0
+MemoryMax=2G
+TasksMax=48
+CPUQuota=75%
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
