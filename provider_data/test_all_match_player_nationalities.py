@@ -1,7 +1,8 @@
 """One complete native-ID test: provider RAW -> Product Sync -> Match Center."""
 from datetime import timedelta
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
+from unittest.mock import patch
 from django.utils import timezone
 
 from football.models import ExternalTeamId, Match, RawMatchData, Season, Team, Tournament
@@ -165,3 +166,35 @@ class VerifiedMatchdayNationalityTransportTests(TestCase):
             self.home.raw_data["api_football_player_nationalities"]["players"],
             {"276": "br", "277": "fr"},
         )
+
+
+class SquadBatchQuotaGuardTests(SimpleTestCase):
+    def test_multiple_successful_squads_and_stop_on_quota_pause(self):
+        from data_collector.management.commands.collect_api_football_team_squads import collect_many
+        with patch(
+            "data_collector.management.commands.collect_api_football_team_squads.collect_once",
+            side_effect=[
+                {"status": "SAVED", "http": 1, "players": 26},
+                {"status": "SAVED", "http": 1, "players": 29},
+                {"status": "QUOTA_PAUSED", "http": 0},
+            ],
+        ) as once:
+            result = collect_many(apply=True, max_requests=12)
+        self.assertEqual(once.call_count, 3)
+        self.assertEqual(result["teams_saved"], 2)
+        self.assertEqual(result["players_saved"], 55)
+        self.assertEqual(result["requests"], 2)
+        self.assertEqual(result["status"], "QUOTA_PAUSED")
+
+    def test_batch_preview_is_zero_http_and_invalid_cap_rejected(self):
+        from data_collector.management.commands.collect_api_football_team_squads import collect_many
+        with patch(
+            "data_collector.management.commands.collect_api_football_team_squads.collect_once",
+            return_value={"status": "DUE", "team_id": 1, "http": 0},
+        ) as once:
+            self.assertEqual(
+                collect_many(apply=False, max_requests=12)["status"], "DUE",
+            )
+        self.assertEqual(once.call_count, 1)
+        with self.assertRaises(ValueError):
+            collect_many(apply=True, max_requests=21)
