@@ -130,7 +130,7 @@ _COUNTRIES.update({
 
 _TO_CODE = {}
 for _code, _names in _COUNTRIES.items():
-    _TO_CODE[_code] = _code
+    _TO_CODE[_clean(_code)] = _code
     for _name in _names.split("|"):
         _TO_CODE[_clean(_name)] = _code
 
