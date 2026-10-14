@@ -79,7 +79,9 @@ def _active_team_keys(now):
     result=[]
     for team_id,ext in ExternalTeamId.objects.filter(
         team_id__in=ids,provider="api_football",
-    ).order_by("team_id").values_list("team_id","external_id")[:160]:
+    ).order_by("team_id").values_list(
+        "team_id", "external_id"
+    ).iterator(chunk_size=200):
         if str(ext).isdigit() and int(ext)>0:
             result.append((team_id,int(ext)))
     return result
@@ -119,10 +121,11 @@ def select_work(now=None):
         return ("NO_TEAMS",None)
     # Previous [:16] selected the same lowest canonical IDs on EVERY run,
     # excluding almost all clubs from /players season profiles indefinitely.
-    # Rotate a stable 16-club window daily without multiplying per-run SQL.
+    # Rotate a stable 16-club window HOURLY; no permanently excluded IDs.
+    # A whole-day rotation would starve leagues when there are many clubs.
     window = 16
     batches = (len(teams) + window - 1) // window
-    offset = (now.date().toordinal() % batches) * window
+    offset = ((now.date().toordinal() * 24 + now.hour) % batches) * window
     teams = teams[offset:offset + window]
     # Within the selected cohort, preserve established capability fairness.
     candidates=[]
