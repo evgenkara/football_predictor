@@ -40,12 +40,14 @@ assert p.get("kind") != "live_delta_v1"
 sections = p["sections"]
 matches = sections["football.Match"]["rows"]
 squads = sections["web.TeamRoster"]["rows"]
+logos = sections.get("web.TeamLogo", {}).get("rows", [])
 if len(matches) < 20:
     raise SystemExit("FULL PRODUCT: suspiciously small match population")
 print("FULL PRODUCT: matches=%s rosters=%s PFL_rosters=%s" % (
     len(matches), len(squads),
     sum(r["provider"] == "pfl_official" for r in squads),
 ))
+print("FULL PRODUCT: verified PFL club logos=%s" % len(logos))
 PY
 
 rsync -az --chmod=F640 \
