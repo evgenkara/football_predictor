@@ -199,7 +199,23 @@ def _save_player_codes(team_id, native, found):
 def _replay_saved_raw(provider, now):
     """Recover nationalities from our already paid API-Football observations."""
     updated = 0
-    for _count, team_id, native, missing in _candidates(now):
+    # Team.raw_data's complete squads are the only place this routine writes.
+    # Match-only players are carried directly from saved RAW by Product Sync,
+    # so avoid O(active_clubs × provider snapshots) no-op SQL queries.
+    candidates = _candidates(now)
+    ids = {team_id for _, team_id, _, _ in candidates}
+    squad_teams = {
+        pk for pk, raw in Team.objects.filter(pk__in=ids).values_list(
+            "pk", "raw_data"
+        )
+        if isinstance(raw, dict)
+        and isinstance(
+            (raw.get("api_football_current_squad") or {}).get("players"), list
+        )
+    }
+    for _count, team_id, native, missing in candidates:
+        if team_id not in squad_teams:
+            continue
         codes = {}
         for payload in ProviderRawSnapshot.objects.filter(
             provider=provider, endpoint="/players",
