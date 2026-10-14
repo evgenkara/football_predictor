@@ -74,9 +74,15 @@ def parse_upstream_headers(slug, headers):
     return total, left
 
 
+def _utc_day_bounds(day):
+    lo = datetime.combine(day, time(0, 0), tzinfo=utc.utc)
+    return lo, lo + timedelta(days=1)
+
+
 def _already_archived_live(day, *, provider=None):
+    lo, hi = _utc_day_bounds(day)
     q = ProviderArchiveReceipt.objects.filter(
-        observed_at__date=day,
+        observed_at__gte=lo, observed_at__lt=hi,
     ).filter(
         Q(task__provider__slug="api_football",
           task__endpoint="/fixtures", task__params__live="all")
@@ -93,9 +99,9 @@ def _already_archived_live(day, *, provider=None):
 
 
 def _existing_provider_usage(provider, day):
+    lo, hi = _utc_day_bounds(day)
     observations = ProviderArchiveReceipt.objects.filter(
-        provider=provider,
-        observed_at__date=day,
+        provider=provider, observed_at__gte=lo, observed_at__lt=hi,
     ).order_by("-observed_at").values_list("response_headers", flat=True)[:40]
     limit = remaining = None
     for h in observations:
@@ -104,13 +110,18 @@ def _existing_provider_usage(provider, day):
             limit, remaining = a, b
             break
     requests = ProviderArchiveReceipt.objects.filter(
-        provider=provider, observed_at__date=day,
+        provider=provider, observed_at__gte=lo, observed_at__lt=hi,
     ).count()
     return requests, remaining, limit
 
 
 def _get_locked(scope, day, provider=None):
     """Safe create then row-lock: concurrent provider services share live_all."""
+    cached = ProviderArchiveDayUsage.objects.select_for_update().filter(
+        day=day, scope=scope,
+    ).first()
+    if cached is not None:
+        return cached
     defaults = {}
     if scope == "live_all":
         defaults["requests"] = _already_archived_live(day)
