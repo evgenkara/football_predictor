@@ -176,7 +176,10 @@ def debit(task):
                     return False, "UPSTREAM_DAILY_EMPTY"
                 if not live and usage.upstream_remaining <= protected:
                     return False, "LIVE_RESERVE"
-            if legacy is not None:
+            if legacy is not None and usage.upstream_remaining is None:
+                # Until the first vendor header, the legacy ledger is a
+                # conservative fallback. Once observed, the provider itself
+                # is the authoritative counter (the old ledger can lag).
                 ledger_left = legacy["remaining"]
                 if ledger_left <= 0:
                     return False, "UPSTREAM_DAILY_EMPTY"
@@ -193,7 +196,7 @@ def debit(task):
                 "requests", "live_requests", "upstream_remaining", "updated_at",
             ))
             if legacy is not None:
-                legacy["remaining"] -= 1
+                legacy["remaining"] = max(0, legacy["remaining"] - 1)
                 used = legacy["used"]
                 used["full_archive"] = used.get("full_archive", 0) + 1
             return True, "OK"
