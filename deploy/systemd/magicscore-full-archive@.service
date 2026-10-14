@@ -9,6 +9,10 @@ User=karabass
 WorkingDirectory=/data/projects/football_predictor_full_archive
 EnvironmentFile=/data/projects/football_predictor/.env
 Environment=PYTHONUNBUFFERED=1
+# Share the pre-existing API-Football account ledger with legacy collectors.
+# The archive itself is governed by actual provider headers + 500 global live.
+Environment=API_FOOTBALL_QUOTA_LEDGER=/data/projects/football_predictor/logs/api_football_quota.json
+Environment=MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER=1
 ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py collect_provider_full_archive --provider %i --run --apply --max-requests 0 --request-interval 0.5
 Restart=always
 RestartSec=60
