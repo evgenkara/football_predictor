@@ -34,6 +34,135 @@ class CompleteArchiveTests(TestCase):
             slug="bsd_football", name="BSD",
         )
 
+    def test_actual_daily_headers_and_utc_live_allowance(self):
+        from provider_data.archive_budget import (
+            LIVE_DAILY_MAX, parse_upstream_headers, utc_midnight_tomorrow,
+        )
+        from datetime import datetime, timezone as UTC
+        self.assertEqual(LIVE_DAILY_MAX, 500)
+        self.assertEqual(
+            parse_upstream_headers("api_football", {
+                "X-RateLimit-Requests-Limit": "7500",
+                "X-RateLimit-Requests-Remaining": "3176",
+                "X-RateLimit-Remaining": "44",
+            }),
+            (7500, 3176),  # NOT the per-minute 44
+        )
+        self.assertEqual(
+            parse_upstream_headers("bsd_football", {
+                "RateLimit": '"football";r=7450;t=3600',
+            }), (None, 7450),
+        )
+        self.assertEqual(
+            utc_midnight_tomorrow(
+                datetime(2026, 10, 14, 23, 50, tzinfo=UTC.utc),
+            ).isoformat(), "2026-10-15T00:00:00+00:00",
+        )
+
+    def test_nonlive_uses_only_actual_remainder_after_live_reserve(self):
+        from provider_data.archive_models import ProviderArchiveDayUsage
+        enqueue(self.api, "/leagues", {})
+        historical = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/leagues",
+        )
+        ProviderArchiveDayUsage.objects.create(
+            day=timezone.now().date(), scope="api_football",
+            requests=100, upstream_remaining=250, upstream_limit=7500,
+        )
+        with patch.dict("os.environ", {
+            "API_FOOTBALL_API_KEY": "test-only",
+            "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "0",
+        }):
+            paused = run(
+                self.api, max_requests=1, pause_seconds=0,
+                request_fn=lambda *a, **k: self.fail(
+                    "Backfill must not spend the protected live headroom"
+                ),
+            )
+        self.assertEqual(paused["status"], "LIVE_RESERVE")
+        self.assertEqual(paused["requests"], 0)
+        historical.refresh_from_db()
+        self.assertEqual(historical.status, "pending")
+
+        enqueue(self.api, "/fixtures", {"live": "all"}, priority=0)
+        with patch.dict("os.environ", {
+            "API_FOOTBALL_API_KEY": "test-only",
+            "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "0",
+        }):
+            live = run(
+                self.api, max_requests=1, pause_seconds=0,
+                request_fn=lambda *a, **k: fake_http(
+                    200, b'{"response":[],"errors":[]}',
+                    {"x-ratelimit-requests-limit": "7500",
+                     "x-ratelimit-requests-remaining": "249"},
+                ),
+            )
+        self.assertEqual(live["success"], 1)
+        self.assertEqual(ProviderArchiveDayUsage.objects.get(
+            scope="live_all",
+        ).requests, 1)
+
+    def test_live_cap_500_is_shared_between_providers(self):
+        from provider_data.archive_models import ProviderArchiveDayUsage
+        ProviderArchiveDayUsage.objects.create(
+            scope="live_all", day=timezone.now().date(), requests=500,
+        )
+        enqueue(self.api, "/fixtures", {"live": "all"}, priority=0)
+        enqueue(self.bsd, "/events/live/", priority=0)
+        for provider, key in (
+            (self.api, "API_FOOTBALL_API_KEY"),
+            (self.bsd, "BSD_API_KEY"),
+        ):
+            with patch.dict("os.environ", {
+                key: "test-only",
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "0",
+            }):
+                result = run(
+                    provider, max_requests=1, pause_seconds=0,
+                    request_fn=lambda *a, **k: self.fail(
+                        "No live HTTP is permitted after 500 attempts"
+                    ),
+                )
+            self.assertEqual(result["status"], "LIVE_DAILY_500")
+            self.assertEqual(result["requests"], 0)
+        self.assertEqual(ProviderArchiveReceipt.objects.count(), 0)
+
+    def test_api_referees_are_never_scheduled_and_old_tasks_skipped(self):
+        from io import StringIO
+        from django.core.management import call_command
+        fixture_task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/leagues", params={},
+            request_hash=task_key("/leagues", {}),
+        )
+        expand(self.api, fixture_task, {"response": [{
+            "league": {"id": 39}, "seasons": [{"year": 2026}],
+        }]})
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/referees",
+        ).exists())
+        invalid = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/referees",
+            params={"league": 39, "season": 2026},
+            request_hash=task_key(
+                "/referees", {"league": 39, "season": 2026},
+            ),
+        )
+        stale_live = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/odds/live", params={"fixture": 8},
+            request_hash=task_key("/odds/live", {"fixture": 8}),
+            refresh_seconds=60,
+        )
+        out = StringIO()
+        call_command(
+            "collect_provider_full_archive", "--provider", "api_football",
+            "--repair-known-blocks", "--apply", stdout=out,
+        )
+        invalid.refresh_from_db()
+        stale_live.refresh_from_db()
+        self.assertEqual(invalid.status, "skipped")
+        self.assertEqual(stale_live.status, "skipped")
+        self.assertIn("INVALID_REFEREE_SKIPPED=1", out.getvalue())
+
     def test_october_first_backfill_dates_are_deterministic(self):
         self.assertGreater(seed(
             self.api, start=START_DATE, end=date(2026, 10, 2),
