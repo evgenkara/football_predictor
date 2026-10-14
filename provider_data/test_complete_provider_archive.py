@@ -130,6 +130,25 @@ class CompleteArchiveTests(TestCase):
         task = ProviderArchiveTask.objects.get(status="retry")
         self.assertGreater(task.not_before, timezone.now())
 
+    def test_live_task_is_rescheduled_and_every_observation_is_new(self):
+        enqueue(self.api, "/fixtures", {"live": "all"})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+        )
+        self.assertEqual(task.refresh_seconds, 60)
+        with patch.dict("os.environ", {"API_FOOTBALL_API_KEY": "test-only"}):
+            first = run(
+                self.api, max_requests=1, pause_seconds=0,
+                request_fn=lambda *a, **k: fake_http(
+                    200, b'{"get":"fixtures","errors":[],"response":[]}',
+                ),
+            )
+        self.assertEqual(first["success"], 1)
+        task.refresh_from_db()
+        self.assertEqual(task.status, "pending")
+        self.assertGreater(task.not_before, timezone.now())
+        self.assertEqual(ProviderArchiveReceipt.objects.count(), 1)
+
     def test_api_pages_and_entities_are_discovered_without_field_loss(self):
         task = ProviderArchiveTask.objects.create(
             provider=self.api, endpoint="/players",
