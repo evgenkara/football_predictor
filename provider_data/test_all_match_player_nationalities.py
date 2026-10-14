@@ -115,6 +115,26 @@ class VerifiedMatchdayNationalityTransportTests(TestCase):
         )
         self.assertEqual(rows, [])
 
+    def test_verified_previous_team_profile_follows_unique_player_id(self):
+        provider = Provider.objects.create(
+            slug="api_football", name="API-Football",
+        )
+        ProviderRawSnapshot.objects.create(
+            provider=provider, endpoint="/players",
+            semantic_status="success", capability="historical_player_stats",
+            fetched_at=self.now, external_team_id="999",
+            payload={"response": [{
+                "player": {"id": 276, "nationality": "Brazil"},
+                "statistics": [{"team": {"id": 999}}],
+            }]},
+        )
+        result = _public_api_player_nationality_rows(
+            Match.objects.filter(pk=self.match.pk),
+        )
+        self.assertEqual(result[0]["players"], [{
+            "id": 276, "nationality": "br",
+        }])
+
     def test_cannot_import_player_code_to_unverified_club(self):
         from django.core.exceptions import ObjectDoesNotExist
         section = {
