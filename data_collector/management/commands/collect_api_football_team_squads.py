@@ -273,7 +273,12 @@ def replay_saved_squads(*, days=30):
     for pk, external in ExternalTeamId.objects.filter(
         provider="api_football",
     ).values_list("team_id", "external_id"):
-        native_to_id.setdefault(str(external), pk)
+        native = str(external)
+        if native in native_to_id:
+            # Never guess which canonical club owns a duplicated native ID.
+            native_to_id[native] = None
+        else:
+            native_to_id[native] = pk
     done = set()
     saved = 0
     player_count = 0
