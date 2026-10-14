@@ -68,6 +68,43 @@ class Migration(migrations.Migration):
                 )),
             ],
         ),
+        migrations.CreateModel(
+            name="ProviderArchiveEntityObservation",
+            fields=[
+                ("id", models.BigAutoField(
+                    auto_created=True, primary_key=True,
+                    serialize=False, verbose_name="ID",
+                )),
+                ("entity_type", models.CharField(db_index=True, max_length=40)),
+                ("external_id", models.CharField(db_index=True, max_length=128)),
+                ("source_pointer", models.CharField(max_length=255)),
+                ("observed_at", models.DateTimeField(db_index=True)),
+                ("data", models.JSONField(default=dict)),
+                ("provider", models.ForeignKey(
+                    on_delete=django.db.models.deletion.PROTECT,
+                    related_name="archive_entities", to="provider_data.provider",
+                )),
+                ("receipt", models.ForeignKey(
+                    on_delete=django.db.models.deletion.PROTECT,
+                    related_name="entity_observations",
+                    to="provider_data.providerarchivereceipt",
+                )),
+            ],
+        ),
+        migrations.AddConstraint(
+            model_name="providerarchiveentityobservation",
+            constraint=models.UniqueConstraint(
+                fields=("receipt", "entity_type", "external_id", "source_pointer"),
+                name="uniq_arch_entity_receipt",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="providerarchiveentityobservation",
+            index=models.Index(
+                fields=("provider", "entity_type", "external_id", "observed_at"),
+                name="arch_entity_lookup_idx",
+            ),
+        ),
         migrations.AddConstraint(
             model_name="providerarchivetask",
             constraint=models.UniqueConstraint(
