@@ -61,6 +61,43 @@ class GoalApiIndependentIdentityTests(TestCase):
         )
         self.assertEqual(verify(apply=True).get("verified_links", 0), 0)
 
+    def test_provable_fixture_not_starved_by_newer_unverifiable_links(self):
+        second_home = Team.objects.create(name="Unverified East")
+        second_away = Team.objects.create(name="Unverified West")
+        other = Match.objects.create(
+            tournament=self.match.tournament, season=self.match.season,
+            home_team=second_home, away_team=second_away,
+            start_timestamp=self.now - timedelta(minutes=10),
+            status="finished", home_score=0, away_score=0,
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.provider, match=other,
+            external_match_id="goal-no-api-confirmation",
+            external_home_team_id="33", external_away_team_id="44",
+            external_home_name=second_home.name,
+            external_away_name=second_away.name,
+            source_kickoff=other.start_timestamp,
+            is_safe=True, is_verified=False,
+            evidence={
+                "resolver_version": "goal_exact_v1",
+                "apiId": 998877,
+            },
+        )
+        # One slot must go to the actual independently provable fixture,
+        # not the newer link whose API-Football ID is absent.
+        out = verify(apply=True, limit=1)
+        self.assertEqual(out["candidates"], 1)
+        self.assertEqual(out["verified_links"], 1)
+        self.link.refresh_from_db()
+        self.assertTrue(self.link.is_verified)
+
+    def test_string_json_api_id_matches_independent_text_id(self):
+        evidence = dict(self.link.evidence)
+        evidence["apiId"] = "123456"
+        self.link.evidence = evidence
+        self.link.save(update_fields=["evidence"])
+        self.assertEqual(verify(apply=True, limit=1)["verified_links"], 1)
+
     def test_missing_independent_api_football_id_remains_blocked(self):
         evidence = dict(self.link.evidence)
         evidence["apiId"] = 999999
