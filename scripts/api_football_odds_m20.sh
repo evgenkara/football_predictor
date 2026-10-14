@@ -57,9 +57,12 @@ then
 fi
 
 # >>> MARKET_EDGE_M20_HOOK_V1 (read-only, no API) >>>
-# Attach passive research to the existing M20 collector cycle; no new timer.
-# Research failures must never cause the collector unit to fail.
-if [[ -f "$PROJECT/artifacts/model_arena/market_edge_lab_v1/freeze.json" ]]; then
+# Optional local-only research hook; never run automatically just because
+# a stale artifact and an untracked research script happen to exist.
+# Enable explicitly via MAGICSCORE_MARKET_EDGE_HOOK_ENABLED=1.
+# Research failures must never cause the M20 collector unit to fail.
+if [[ "${MAGICSCORE_MARKET_EDGE_HOOK_ENABLED:-0}" == "1" \
+   && -f "$PROJECT/artifacts/model_arena/market_edge_lab_v1/freeze.json" ]]; then
     if [[ -f "$PROJECT/scripts/magicscore_market_edge_v1.py" ]]; then
         for market_edge_action in capture settle; do
             if ! OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONPATH="$PROJECT" \
