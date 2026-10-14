@@ -22,7 +22,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from provider_data.archive_models import ProviderArchiveReceipt, ProviderArchiveTask
-from provider_data.archive_plan import API_BASE, BSD_BASE, expand
+from provider_data.archive_plan import API_BASE, BSD_BASE, START_DATE, expand, seed
 from provider_data.archive_budget import debit, observe, utc_midnight_tomorrow
 
 
@@ -170,7 +170,7 @@ def capture(task, *, session=None, timeout=45, request_fn=None):
 
 
 def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
-        request_fn=None):
+        request_fn=None, auto_seed=False):
     """max_requests=0 means no artificial request cap (explicit --apply only)."""
     if max_requests < 0 or not 0 <= pause_seconds <= 60:
         raise ValueError("Invalid archive runner options")
@@ -184,6 +184,11 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
         "success": 0, "blocked": 0, "failed": 0,
         "status": "COMPLETE",
     }
+    seed_day = timezone.now().date()
+    if auto_seed:
+        # Idempotent recovery of every day since the requested 2026-10-01
+        # even if the collector had been stopped or provider 429-paused.
+        seed(provider, start=START_DATE, end=seed_day)
     hold = (provider.metadata or {}).get("full_archive_hold_until")
     held_until = parse_datetime(hold) if isinstance(hold, str) else None
     if held_until is not None and held_until > timezone.now():
@@ -191,6 +196,12 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
         return counters
     with requests.Session() as session:
         while max_requests == 0 or counters["requests"] < max_requests:
+            if auto_seed:
+                now_day = timezone.now().date()
+                if now_day > seed_day:
+                    seed(provider, start=seed_day + timedelta(days=1),
+                         end=now_day)
+                    seed_day = now_day
             task = _acquire(provider)
             if task is None:
                 break
