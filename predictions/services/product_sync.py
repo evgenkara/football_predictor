@@ -263,6 +263,7 @@ def _public_roster_rows(matches):
         fields=raw if isinstance(raw,dict) else {}
         bsd=fields.get("bsd_current_squad") or {}
         api=fields.get("api_football_current_squad") or {}
+        pfl=fields.get("pfl_official_current_squad") or {}
         provider=""
         native=""
         roster={}
@@ -290,6 +291,12 @@ def _public_roster_rows(matches):
             roster=api
             native=str(api.get("team_api_id") or "")
             age_days=30
+        elif (usable(pfl,14) and pfl.get("identity_verified") is True
+              and pfl.get("source") == "pfl.ua/team/view"):
+            provider="pfl_official"
+            roster=pfl
+            native=str(pfl.get("team_external_id") or "")
+            age_days=14
         else:
             continue
         players=roster.get("players")
@@ -349,7 +356,7 @@ def _import_public_rosters(section):
         seen.add(team_id)
         provider=row["provider"]
         native=str(row["external_team_id"])
-        if provider not in ("bsd_football","api_football") or not native.isdigit():
+        if provider not in ("bsd_football","api_football","pfl_official") or not native.isdigit():
             raise RuntimeError("Untrusted roster source")
         stamp=datetime.fromisoformat(row["captured_at"])
         if timezone.is_naive(stamp):
@@ -365,17 +372,19 @@ def _import_public_rosters(section):
         ).exists():
             raise RuntimeError("API team roster identity mismatch")
         raw=dict(team.raw_data or {})
-        dest=("bsd_current_squad" if provider=="bsd_football"
-              else "api_football_current_squad")
+        dest={"bsd_football":"bsd_current_squad",
+              "api_football":"api_football_current_squad",
+              "pfl_official":"pfl_official_current_squad"}[provider]
         existing=raw.get(dest) or {}
         if existing.get("captured_at") and existing["captured_at"]>=row["captured_at"]:
             unchanged+=1
             continue
-        if provider=="bsd_football":
+        if provider in ("bsd_football","pfl_official"):
             raw[dest]={
                 "provider":provider,"team_external_id":native,
                 "captured_at":row["captured_at"],"identity_verified":True,
-                "source":"product_sync_verified_roster_v2",
+                "source":("pfl.ua/team/view" if provider=="pfl_official"
+                          else "product_sync_verified_roster_v2"),
                 "count":len(players),"players":players,
             }
         else:
