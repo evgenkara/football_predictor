@@ -12,6 +12,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -202,7 +203,9 @@ def run_once(*, apply=False, limit=30, now=None):
     ).exclude(
         processing__metadata__free_soccer_odds_version=VERSION,
     ).select_related("provider").order_by(
-        "processing__metadata__free_soccer_odds_checked_v2",
+        F("processing__metadata__free_soccer_odds_checked_v2").asc(
+            nulls_first=True,
+        ),
         "-fetched_at", "-pk",
     )[:limit])
     counts = Counter()
