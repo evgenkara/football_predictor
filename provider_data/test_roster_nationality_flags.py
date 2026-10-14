@@ -119,9 +119,12 @@ class VerifiedNationalityFlagsTests(TestCase):
         self.home.refresh_from_db()
         squad = _official_registered_squad(self.home)
         self.assertEqual(len(squad), 11)
-        self.assertEqual(squad[0]["nationality_flag"], "🇺🇦")
-        self.assertEqual(squad[1]["nationality_flag"], "🇫🇷")
-        self.assertEqual(squad[2]["nationality_flag"], "")
+        # Team Center sorts by position/number/name, not the provider order.
+        # Verify nationality against the immutable provider player ID.
+        by_id = {int(player["id"]): player for player in squad}
+        self.assertEqual(by_id[10001]["nationality_flag"], "🇺🇦")
+        self.assertEqual(by_id[10002]["nationality_flag"], "🇫🇷")
+        self.assertEqual(by_id[10003]["nationality_flag"], "")
 
     def test_provider_native_bsd_and_pfl_citizenship(self):
         bsd_players = [
@@ -181,6 +184,7 @@ class VerifiedNationalityFlagsTests(TestCase):
         self.assertEqual(starters[1]["nationality_flag"], "")
         self.assertEqual(subs[0]["nationality_flag"], "🇫🇷")
         html = render_to_string("web/includes/match_lineup.html", {
+            "team_name": "Test FC",
             "lineup": {
                 "team": "Test FC",
                 "formation": "4-3-3",
