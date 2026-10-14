@@ -171,11 +171,11 @@ class VerifiedNationalityFlagsTests(TestCase):
     def test_starting_subs_render_only_exact_known_flags(self):
         rows = {
             "startXI": [
-                {"player": {"id": 10001, "name": "Striker", "number": 9}},
-                {"player": {"id": 10003, "name": "No Match", "number": 10}},
+                {"player": {"id": 10001, "name": "Sample Forward", "number": 9, "pos": "Striker"}},
+                {"player": {"id": 10003, "name": "No Match", "number": 10, "pos": ""}},
             ],
             "substitutes": [
-                {"player": {"id": 10002, "name": "Keeper", "number": 1}},
+                {"player": {"id": 10002, "name": "Sample Goalkeeper", "number": 1, "pos": "Goalkeeper"}},
             ],
         }
         nationalities = {"10001": "ua", "10002": "fr"}
@@ -194,18 +194,20 @@ class VerifiedNationalityFlagsTests(TestCase):
                 "substitutions": [],
             },
         }
-        for language, striker, keeper in (
-            ("ru", "Стрикер", "Кипер"),
-            ("uk", "Стрікер", "Кіпер"),
-            ("en", "Striker", "Keeper"),
+        for language, forward, goalkeeper in (
+            ("ru", "Нападающий", "Вратарь"),
+            ("uk", "Нападник", "Воротар"),
+            ("en", "Forward", "Goalkeeper"),
         ):
             with self.subTest(language=language), override(language):
                 html = render_to_string("web/includes/match_lineup.html", context)
                 self.assertIn("🇺🇦", html)
                 self.assertIn("🇫🇷", html)
-                self.assertIn(striker, html)
-                self.assertIn(keeper, html)
+                self.assertIn(forward, html)
+                self.assertIn(goalkeeper, html)
         # Only HTML display is localized; verified native player identities
         # and source spelling remain unchanged in our football records.
-        self.assertEqual(starters[0]["name"], "Striker")
-        self.assertEqual(subs[0]["name"], "Keeper")
+        self.assertEqual(starters[0]["name"], "Sample Forward")
+        self.assertEqual(starters[0]["pos"], "Striker")
+        self.assertEqual(subs[0]["name"], "Sample Goalkeeper")
+        self.assertEqual(subs[0]["pos"], "Goalkeeper")
