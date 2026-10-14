@@ -20,6 +20,7 @@ class ProviderArchiveTask(models.Model):
     resource_kind = models.CharField(max_length=40, blank=True)
     resource_id = models.CharField(max_length=128, blank=True)
     priority = models.IntegerField(default=100)
+    refresh_seconds = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=16, default="pending", db_index=True)
     attempts = models.PositiveIntegerField(default=0)
     not_before = models.DateTimeField(default=timezone.now, db_index=True)
