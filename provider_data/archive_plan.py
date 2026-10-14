@@ -46,7 +46,7 @@ BSD_VENUE_RESOURCES = ("competitions",)
 BSD_CHANNEL_RESOURCES = ("broadcasts",)
 API_FIXTURE_RESOURCES = (
     "/fixtures/events", "/fixtures/lineups", "/fixtures/statistics",
-    "/fixtures/players", "/predictions", "/odds", "/odds/live", "/injuries",
+    "/fixtures/players", "/predictions", "/odds", "/injuries",
 )
 
 
@@ -75,11 +75,11 @@ def _refresh_seconds(provider, endpoint, params):
     today = timezone.now().date().isoformat()
     if provider.slug == "api_football":
         if endpoint == "/fixtures" and params.get("live") == "all":
-            return 60
+            return 600
         if endpoint == "/fixtures" and params.get("date") == today:
             return 300
         if endpoint == "/odds/live":
-            return 60
+            return 600
         if endpoint == "/odds":
             # Historical settled fixtures must not poll every hour forever.
             # Existing M20 handles time-series pre-match snapshots separately.
@@ -88,7 +88,7 @@ def _refresh_seconds(provider, endpoint, params):
             return 86400
     if provider.slug == "bsd_football":
         if endpoint in ("/events/live/", "/fixtures/changes/"):
-            return 60
+            return 600
         if endpoint in ("/odds/", "/predictions/"):
             return 3600
         if endpoint in ("/leagues/", "/coverage/", "/__openapi__"):
