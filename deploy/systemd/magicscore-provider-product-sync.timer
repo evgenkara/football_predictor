@@ -1,0 +1,11 @@
+[Unit]
+Description=Deliver bounded native API-Football and BSD JSON batches every ten minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/10:00
+Persistent=true
+AccuracySec=60s
+Unit=magicscore-provider-product-sync.service
+
+[Install]
+WantedBy=timers.target
