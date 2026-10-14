@@ -1,20 +1,25 @@
 """Official PFL registered-roster end-to-end regression; zero external HTTP."""
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.test import TestCase
 from django.utils import timezone
+from django.utils.translation import override
 
 from football.models import Match, Season, Team, Tournament
 from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
 from provider_data.management.commands.collect_pfl_team_rosters import (
-    collect, corroborated_team, parse_official_roster,
+    MAX_PER_CYCLE, MAX_DAILY_HTTP, collect, corroborated_team,
+    parse_official_roster,
 )
 from predictions.services.product_sync import (
     _import_public_rosters, _public_roster_rows,
 )
-from web.services.team_center import _pfl_registered_squad, _build_team_squad
+from web.services.team_center import (_pfl_localized_position,
+    _pfl_registered_squad, _build_team_squad)
 
 
 def fake_pfl_html(count=12):
@@ -30,6 +35,23 @@ def fake_pfl_html(count=12):
     return ("<html><body><h3>Нива (Тернопіль)</h3>"
             "<h4>Склад команди</h4>"
             + "".join(players) + "<h4>Картки футболіста</h4></body></html>")
+
+
+def actual_pfl_html(count=15):
+    """PFL layout: surname text before an anchor holding name/patronymic."""
+    chunks = []
+    for i in range(count):
+        surname = "Борячук" if i == 0 else f"Прізвище{i}"
+        chunks.append(
+            f'<div>Номер:{i + 1}</div>'
+            f'<div>Футболіст: {surname} '
+            f'<a href="/player/view/{67000+i}">'
+            f'Андрій Васильович</a></div>'
+            '<div>Дата народження:23.04.96</div>'
+            '<div>Амплуа:Нападник</div>'
+        )
+    return "<h3>Склад команди</h3>" + "".join(chunks) + \
+           "<h4>Картки футболіста</h4>"
 
 
 class PflRegisteredRosterTest(TestCase):
@@ -67,6 +89,96 @@ class PflRegisteredRosterTest(TestCase):
             decision="accepted", confidence=1.0,
             evidence={"automated_audit": True},
         )
+
+    def test_real_pfl_split_surname_is_included(self):
+        rows = parse_official_roster(actual_pfl_html())
+        self.assertEqual(len(rows), 15)
+        self.assertEqual(rows[0]["name"], "Борячук Андрій Васильович")
+        self.assertEqual(rows[0]["number"], 1)
+        # Surname can be its own HTML text node, before the linked given name.
+        split = actual_pfl_html().replace(
+            "Футболіст: Борячук ",
+            "Футболіст: <span>Борячук</span> ",
+        )
+        self.assertEqual(
+            parse_official_roster(split)[0]["name"],
+            "Борячук Андрій Васильович",
+        )
+
+    def test_player_positions_follow_visitor_language(self):
+        with override("ru"):
+            self.assertEqual(_pfl_localized_position("Півзахисник"),
+                             "Полузащитник")
+        with override("en"):
+            self.assertEqual(_pfl_localized_position("Півзахисник"),
+                             "Midfielder")
+            self.assertEqual(_pfl_localized_position("Нападник"),
+                             "Forward")
+        with override("uk"):
+            self.assertEqual(_pfl_localized_position("Півзахисник"),
+                             "Півзахисник")
+
+    def test_squad_css_is_single_column_with_visible_text(self):
+        css = (Path(settings.BASE_DIR) /
+               "web/static/web/magicscore-premium.css").read_text()
+        start = css.index("/* Team Center squad: full-width")
+        end = css.index("/* ==========================================================", start)
+        rules = css[start:end]
+        self.assertIn("grid-template-columns: minmax(0, 1fr)", rules)
+        self.assertNotIn("grid-template-columns: repeat(2,", rules)
+        self.assertIn("overflow-wrap: anywhere", rules)
+        self.assertIn("white-space: normal", rules)
+
+    def test_bounded_backfill(self):
+        self.assertEqual(MAX_PER_CYCLE, 8)
+        self.assertLessEqual(MAX_DAILY_HTTP, 40)
+
+    @patch("provider_data.management.commands.collect_pfl_team_rosters.urlopen")
+    def test_repair_old_saved_html_offline_and_sync_same_timestamp(self, http):
+        class Response:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return None
+            def read(self, limit): return actual_pfl_html().encode()
+        http.return_value = Response()
+        self.assertEqual(collect(apply=True)["saved"], 1)
+        self.team.refresh_from_db()
+        original = self.team.raw_data["pfl_official_current_squad"]
+        original_stamp = original["captured_at"]
+        # Simulate the old parser output already delivered to the VPS.
+        wrong = dict(original)
+        wrong["players"] = [
+            {**p, "name": "Андрій Васильович"}
+            for p in original["players"]
+        ]
+        self.team.raw_data = {"pfl_official_current_squad": wrong}
+        self.team.save(update_fields=["raw_data"])
+        http.reset_mock()
+        repaired = collect(apply=True)
+        self.assertEqual(repaired["http"], 0)  # Shared 72-hour cooldown
+        self.assertEqual(repaired["repaired_offline"], 1)
+        http.assert_not_called()
+        self.team.refresh_from_db()
+        updated = self.team.raw_data["pfl_official_current_squad"]
+        self.assertEqual(updated["captured_at"], original_stamp)
+        self.assertEqual(updated["players"][0]["name"],
+                         "Борячук Андрій Васильович")
+
+        exported = _public_roster_rows(
+            Match.objects.filter(pk__in=[f.pk for f in self.fixtures]))
+        self.assertEqual(exported[0]["provider"], "pfl_official")
+        # VPS has same timestamp but incomplete player names:
+        self.team.raw_data = {"pfl_official_current_squad": wrong}
+        self.team.save(update_fields=["raw_data"])
+        section = {
+            "fields": ["team_id", "captured_at", "provider",
+                       "external_team_id", "players"],
+            "rows": exported,
+        }
+        self.assertEqual(_import_public_rosters(section)["updated"], 1)
+        self.team.refresh_from_db()
+        self.assertEqual(_pfl_registered_squad(self.team)[0]["name"],
+                         "Борячук Андрій Васильович")
 
     def test_parser_retains_native_player_ids_and_numbers(self):
         squad = parse_official_roster(fake_pfl_html())

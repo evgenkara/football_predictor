@@ -4,12 +4,13 @@ Public team pages /team/view/<native ID> contain registrations, not starting XIs
 Use only the existing PFL->canonical team mapping corroborated by >=2 exact
 canonical fixture links. The PFL provider stays DISABLED for its staging-only
 six-feed collector; this opt-in command is independent and fail-closed.
-At most 3 requests per cycle, 23-hour retry spacing per club, no model writes.
+At most 8 requests per cycle, 72-hour retry spacing and 40/day cap; no model writes.
 """
 from __future__ import annotations
 
 import hashlib
 import re
+import time
 from datetime import timedelta
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
@@ -28,9 +29,10 @@ from provider_data.models import (
 )
 
 PROVIDER = "pfl_official"
-MAX_PER_CYCLE = 3
+MAX_PER_CYCLE = 8
+MAX_DAILY_HTTP = 40
 MAX_HTML = 1_200_000
-RETRY_HOURS = 23
+RETRY_HOURS = 72
 PLAYER_LINK = re.compile(r"(?:^|/)player/view/([1-9][0-9]*)(?:[/?#]|$)")
 ROLE_NAMES = ("воротар", "захисник", "півзахисник", "нападник")
 
@@ -88,12 +90,39 @@ def parse_official_roster(html: str) -> list[dict]:
     players = []
     seen = set()
     for i in range(head + 1, end):
-        name, href = tokens[i]
+        anchor_name, href = tokens[i]
         match = PLAYER_LINK.search(href or "")
-        if not match or not re.search(r"\S+\s+\S+", name):
+        if not match:
             continue
-        previous = " ".join(tokens[j][0] for j in range(max(head, i - 5), i))
-        if "футболіст:" not in previous.casefold():
+        # Real PFL HTML splits a name: "Футболіст: <SURNAME>" is a
+        # text node immediately before <a>NAME PATRONYMIC</a>.
+        # The old parser took only anchor_name and lost every surname.
+        prefix = None
+        for j in range(i - 1, max(head, i - 7) - 1, -1):
+            token = tokens[j][0]
+            found = re.search(r"футболіст\s*:\s*(.*)", token, re.IGNORECASE)
+            if found:
+                leading = found.group(1).strip()
+                # PFL can split the surname into an additional text node.
+                between = [tokens[k][0] for k in range(j + 1, i)
+                           if not tokens[k][1]]
+                prefix = " ".join([leading, *between]).strip()
+                break
+            if token.casefold().startswith(("номер:", "дата народження:")):
+                break
+        if prefix is None:
+            continue
+        # Two tokens inside the PFL link may be just given name/patronymic.
+        # Never silently publish them as a complete club registration name.
+        if not prefix and len(anchor_name.split()) < 3:
+            raise ValueError("PFL surname unavailable for linked player")
+        full_name = " ".join((prefix, anchor_name)).strip()
+        # Sometimes the source puts the whole name inside the link;
+        # do not duplicate a surname in that alternative structure.
+        if prefix and anchor_name.casefold().startswith(prefix.casefold() + " "):
+            full_name = anchor_name.strip()
+        if (len(full_name.split()) < 2 or len(full_name) > 160
+                or not re.search(r"[^\W\d_]", full_name, flags=re.UNICODE)):
             continue
         native_id = match.group(1)
         if native_id in seen:
@@ -117,7 +146,7 @@ def parse_official_roster(html: str) -> list[dict]:
         number = (int(preceding_number) if preceding_number.isdigit()
                   and 0 <= int(preceding_number) <= 99 else None)
         players.append({
-            "id": native_id, "name": name.strip()[:160],
+            "id": native_id, "name": full_name,
             "number": number, "position": role[:48],
             "age": None,
         })
@@ -159,6 +188,67 @@ def corroborated_team(provider, row):
     return False
 
 
+def _repair_from_saved_raw(provider, mapping):
+    """Reparse old official PFL HTML with full surnames, without HTTP.
+
+    Preserve original capture time and only replace records when newer RAW
+    is not superseded by a more recent official capture.
+    """
+    repaired = 0
+    snapshots = ProviderRawSnapshot.objects.filter(
+        provider=provider,
+        collector_version__startswith="pfl_registered_roster_",
+        semantic_status="success",
+    ).order_by("-fetched_at", "-pk")
+    seen = set()
+    for snap in snapshots.iterator(chunk_size=40):
+        native = snap.external_team_id
+        row = mapping.get(native)
+        if row is None or native in seen:
+            continue
+        seen.add(native)
+        source = snap.payload if isinstance(snap.payload, dict) else {}
+        html = source.get("html")
+        if not isinstance(html, str) or not html:
+            continue
+        try:
+            players = parse_official_roster(html)
+        except ValueError:
+            continue
+        with transaction.atomic():
+            team = Team.objects.select_for_update().filter(
+                pk=row.canonical_object_id
+            ).first()
+            if team is None:
+                continue
+            data = dict(team.raw_data or {})
+            old = data.get("pfl_official_current_squad") or {}
+            if not isinstance(old, dict):
+                old = {}
+            if str(old.get("team_external_id") or "") != native:
+                continue
+            captured_at = old.get("captured_at") or ""
+            try:
+                from datetime import datetime
+                old_at = datetime.fromisoformat(captured_at)
+                if (old_at.tzinfo is None
+                        or old_at > snap.fetched_at + timedelta(minutes=10)):
+                    continue
+            except (TypeError, ValueError):
+                continue
+            if old.get("players") == players:
+                continue
+            updated = dict(old)
+            updated["players"] = players
+            updated["count"] = len(players)
+            # Original capture time stays unchanged: this is parsing repair.
+            data["pfl_official_current_squad"] = updated
+            team.raw_data = data
+            team.save(update_fields=["raw_data"])
+            repaired += 1
+    return repaired
+
+
 def collect(apply=False):
     provider = Provider.objects.filter(slug=PROVIDER).first()
     if provider is None or provider.is_enabled:
@@ -170,31 +260,47 @@ def collect(apply=False):
         decision="accepted",
     ).order_by("external_id")
     now = timezone.now()
+    # Only strict exact-identity matches can be collected or repaired.
+    mapped = {row.external_id: row for row in rows
+              if corroborated_team(provider, row)}
+    used_today = ProviderFetchRun.objects.filter(
+        provider=provider, scope_key__startswith="pfl:roster:",
+        started_at__gte=now - timedelta(hours=24),
+    ).count()
+    remaining = max(0, MAX_DAILY_HTTP - used_today)
+    limit = min(MAX_PER_CYCLE, remaining)
     due = []
-    for row in rows:
-        if not corroborated_team(provider, row):
-            continue
+    for native, row in mapped.items():
         if ProviderFetchRun.objects.filter(
-            provider=provider, scope_key="pfl:roster:" + row.external_id,
+            provider=provider, scope_key="pfl:roster:" + native,
             started_at__gte=now - timedelta(hours=RETRY_HOURS),
         ).exists():
             continue
-        due.append(row)
-        if len(due) >= MAX_PER_CYCLE:
-            break
+        if len(due) < limit:
+            due.append(row)
     if not apply:
         return {"status": "DUE" if due else "COOLDOWN_OR_UNVERIFIED",
-                "due_now": len(due), "http": 0}
-    outcome = {"http": 0, "saved": 0, "failed": 0, "players": 0}
-    for row in due:
+                "mapped": len(mapped), "due_now": len(due),
+                "daily_remaining": remaining, "http": 0}
+    outcome = {"http": 0, "saved": 0, "failed": 0, "players": 0,
+               "mapped": len(mapped), "daily_remaining": remaining,
+               "repaired_offline": _repair_from_saved_raw(provider, mapped)}
+    for index, row in enumerate(due):
+        if index:
+            time.sleep(0.75)  # Respect the official site's public endpoint.
         native = row.external_id
         path = "/team/view/" + native
         with transaction.atomic():
             locked = Provider.objects.select_for_update().get(pk=provider.pk)
-            if ProviderFetchRun.objects.filter(
+            current = timezone.now()
+            if (ProviderFetchRun.objects.filter(
                 provider=locked, scope_key="pfl:roster:" + native,
-                started_at__gte=timezone.now() - timedelta(hours=RETRY_HOURS),
-            ).exists():
+                started_at__gte=current - timedelta(hours=RETRY_HOURS),
+            ).exists()
+                or ProviderFetchRun.objects.filter(
+                    provider=locked, scope_key__startswith="pfl:roster:",
+                    started_at__gte=current - timedelta(hours=24),
+                ).count() >= MAX_DAILY_HTTP):
                 continue
             run = ProviderFetchRun.objects.create(
                 provider=locked, capability="player_identity",

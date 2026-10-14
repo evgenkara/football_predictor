@@ -5528,58 +5528,98 @@ body.global-search-open {
 
 /* === TEAM CENTER MOBILE — ALIGN TEAM NAME WITH LOGO END === */
 
-/* Team Center squad, backed only by stored provider match data. */
+/* Team Center squad: full-width readable club registration on every viewport. */
 .team-squad-note {
-    padding: 13px 18px;
-    border-bottom: 1px solid rgba(255,255,255,.045);
-    color: rgba(255,255,255,.42);
-    font-size: 10px;
-    line-height: 1.5;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    color: rgba(255,255,255,.62);
+    font-size: 12px;
+    line-height: 1.55;
 }
-
 .team-squad-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 1px;
-    background: rgba(255,255,255,.045);
+    min-width: 0;
+    background: rgba(255,255,255,.065);
 }
-
 .team-squad-player {
     display: grid;
-    grid-template-columns: 38px 28px minmax(0, 1fr) 24px;
+    grid-template-columns: 42px 34px minmax(0, 1fr);
     grid-template-rows: auto auto;
     align-items: center;
-    gap: 2px 8px;
+    column-gap: 12px;
+    row-gap: 3px;
     min-width: 0;
-    min-height: 58px;
-    padding: 8px 14px;
+    min-height: 76px;
+    padding: 11px 16px;
     background: #121617;
 }
-
 .team-squad-photo {
-    grid-row: 1 / 3;
+    grid-column: 1;
+    grid-row: 1 / span 2;
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     overflow: hidden;
-    border: 1px solid rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.10);
     border-radius: 50%;
     background: rgba(200,255,46,.055);
 }
-
 .team-squad-photo img { width: 100%; height: 100%; object-fit: cover; }
-.team-squad-photo i { color: rgba(200,255,46,.72); font-size: 11px; font-style: normal; font-weight: 800; }
-.team-squad-number { grid-row: 1 / 3; color: rgba(255,255,255,.38); font-size: 10px; }
-.team-squad-player strong { min-width: 0; overflow: hidden; color: rgba(255,255,255,.88); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.team-squad-player small { grid-column: 4; grid-row: 1 / 3; color: var(--lime); font-size: 9px; font-weight: 800; text-align: right; }
-.team-squad-player em { min-width: 0; overflow: hidden; color: rgba(255,255,255,.34); font-size: 8px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
-
+.team-squad-photo i { color: rgba(200,255,46,.72); font-size: 13px; font-style: normal; font-weight: 800; }
+.team-squad-number {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    color: var(--lime);
+    font-size: 13px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+.team-squad-player strong {
+    grid-column: 3;
+    grid-row: 1;
+    min-width: 0;
+    color: rgba(255,255,255,.94);
+    font-size: 14px;
+    line-height: 1.45;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+}
+.team-squad-player small {
+    grid-column: 3;
+    grid-row: 2;
+    color: rgba(255,255,255,.68);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: left;
+    white-space: normal;
+}
+.team-squad-player em {
+    grid-column: 3;
+    min-width: 0;
+    color: rgba(255,255,255,.68);
+    font-size: 11px;
+    line-height: 1.4;
+    font-style: normal;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 @media (max-width: 700px) {
     .team-center-tabs { overflow-x: auto; }
     .team-center-tab { flex: 0 0 auto; }
-    .team-squad-grid { grid-template-columns: 1fr; }
-    .team-squad-player { padding-inline: 10px; }
+    .team-squad-grid { grid-template-columns: minmax(0,1fr); }
+    .team-squad-player {
+        grid-template-columns: 38px 28px minmax(0,1fr);
+        column-gap: 9px;
+        padding: 10px 12px;
+    }
+    .team-squad-photo { width: 36px; height: 36px; }
+    .team-squad-player strong { font-size: 13px; }
+    .team-squad-player small { font-size: 12px; }
 }
 
 

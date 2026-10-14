@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep full Magicscore club rosters synchronized to VPS every 6 hours
+
+[Timer]
+OnCalendar=*-*-* 02,08,14,20:53:00
+Persistent=true
+AccuracySec=90s
+Unit=magicscore-full-product-sync.service
+
+[Install]
+WantedBy=timers.target
