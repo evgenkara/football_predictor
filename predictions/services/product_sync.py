@@ -759,6 +759,7 @@ def build_product_payload(
     past_days=3,
     future_days=14,
     now=None,
+    archive_after_id=None,
 ):
     now = now or timezone.now()
 
@@ -960,6 +961,14 @@ def build_product_payload(
         "fields": PFL_LOGO_FIELDS,
         "rows": _public_pfl_logo_rows(matches, extra_team_ids=pfl_extra_ids),
     }
+
+    # Optional source-native extension. Existing schema-v5 product readers
+    # remain compatible; site records receive all new source JSON keys.
+    if archive_after_id is not None:
+        from provider_data.product_delivery import (
+            SECTION, export_provider_batch,
+        )
+        sections[SECTION] = export_provider_batch(after_id=archive_after_id)
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -1595,6 +1604,13 @@ def import_product_payload(
         results["web.LiveClock"] = _import_live_clock(
             sections.get("web.LiveClock")
         )
+        # Import native provider JSON within this SAME product transaction:
+        # any validation error rolls back canonical and archive projections.
+        if "provider_data.ProductEntity" in sections:
+            from provider_data.product_delivery import (
+                SECTION, import_provider_batch,
+            )
+            results[SECTION] = import_provider_batch(sections[SECTION])
         _reset_sequences()
 
         if dry_run:
