@@ -133,11 +133,20 @@ def project_archive_entities(receipt, payload):
             for i, row in enumerate(rows):
                 if not isinstance(row, dict):
                     continue
-                rid = _item_id(row, "id", "event_id",
-                               f"{kind}_id", "player_id")
-                if not rid and len(path) >= 2 and path[1].isdigit():
+                if len(path) >= 2 and path[1].isdigit():
+                    # /teams/755/squad/ contains player IDs in its rows;
+                    # the resource owner is team 755, NOT the player.
                     rid = path[1]
-                add(kind, rid, row, f"/results/{i}")
+                    row_kind = (
+                        kind + "_" + path[2]
+                        if len(path) >= 3 and path[2]
+                        else kind
+                    )[:40]
+                else:
+                    rid = _item_id(row, "id", "event_id",
+                                   f"{kind}_id", "player_id")
+                    row_kind = kind
+                add(row_kind, rid, row, f"/results/{i}")
 
     if entries:
         ProviderArchiveEntityObservation.objects.bulk_create(
