@@ -113,7 +113,7 @@ def official_pfl_player_photo_url(raw_url):
         or parsed.netloc not in ("pfl.ua", "www.pfl.ua")
         or parsed.query or parsed.fragment or parsed.params
         or not re.fullmatch(
-            r"/uploads/[0-9]{4}/[A-Za-z0-9._-]+\\.(?:jpe?g|png|webp)",
+            r"/uploads/[0-9]{4}/[A-Za-z0-9._-]+\.(?:jpe?g|png|webp)",
             parsed.path, re.IGNORECASE,
         )
     ):
