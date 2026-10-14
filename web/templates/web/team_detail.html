@@ -429,7 +429,7 @@
             </div>
 
             {% if squad_available %}
-                <div class="team-squad-note">{% if squad_is_registered %}{% translate "Актуальный состав клуба из независимого проверенного источника BSD. Статусы доступности могут изменяться." %}{% else %}{% translate "Игроки из последних доступных заявок и протоколов матчей. Полный зарегистрированный состав пока не получен." %}{% endif %}</div>
+                <div class="team-squad-note">{% if squad_source == "pfl_official" %}{% translate "Заявка клуба по данным официальной ПФЛ Украины. Это состав команды, а не стартовые одиннадцать на матч." %}{% elif squad_source == "api_football" %}{% translate "Текущий зарегистрированный состав клуба по данным API-Football." %}{% elif squad_is_registered %}{% translate "Актуальный состав клуба из независимого проверенного источника BSD. Статусы доступности могут изменяться." %}{% else %}{% translate "Игроки из последних доступных заявок и протоколов матчей. Полный зарегистрированный состав пока не получен." %}{% endif %}</div>
                 <div class="team-squad-grid">
                     {% for player in squad %}
                         <article class="team-squad-player">
