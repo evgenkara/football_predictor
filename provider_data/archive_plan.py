@@ -55,9 +55,17 @@ def _value(value):
 
 
 def task_key(endpoint, params):
+    # Query-string 200 and "200" are the SAME provider HTTP request.
+    # Normalize only its hash, never the stored original request parameters.
+    normalized = {
+        str(k): (
+            "true" if v is True else "false" if v is False else str(v)
+        )
+        for k, v in params.items() if v is not None
+    }
     body = json.dumps(
-        [endpoint, params], sort_keys=True, ensure_ascii=False,
-        separators=(",", ":"), default=str,
+        [endpoint, normalized], sort_keys=True, ensure_ascii=False,
+        separators=(",", ":"),
     ).encode("utf-8")
     return hashlib.sha256(body).hexdigest()
 
