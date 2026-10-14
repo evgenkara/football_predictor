@@ -79,3 +79,34 @@ class ProviderArchiveReceipt(models.Model):
     def json(self):
         import json
         return json.loads(self.body_bytes())
+
+
+class ProviderArchiveEntityObservation(models.Model):
+    """Searchable JSON projection: all source attributes, never a fixed schema.
+
+    This index is additive. The authoritative response is still the wire
+    receipt. Club/player/referee/venue values stay provider-native.
+    """
+    provider = models.ForeignKey(
+        "provider_data.Provider", on_delete=models.PROTECT,
+        related_name="archive_entities",
+    )
+    receipt = models.ForeignKey(
+        ProviderArchiveReceipt, on_delete=models.PROTECT,
+        related_name="entity_observations",
+    )
+    entity_type = models.CharField(max_length=40, db_index=True)
+    external_id = models.CharField(max_length=128, db_index=True)
+    source_pointer = models.CharField(max_length=255)
+    observed_at = models.DateTimeField(db_index=True)
+    data = models.JSONField(default=dict)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=("receipt", "entity_type", "external_id", "source_pointer"),
+            name="uniq_arch_entity_receipt",
+        )]
+        indexes = [models.Index(
+            fields=("provider", "entity_type", "external_id", "observed_at"),
+            name="arch_entity_lookup_idx",
+        )]
