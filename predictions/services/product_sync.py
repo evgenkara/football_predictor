@@ -354,7 +354,9 @@ def _import_public_rosters(section):
     if not isinstance(section,dict) or section.get("fields")!=columns:
         raise RuntimeError("Invalid public roster section")
     rows=section.get("rows")
-    if not isinstance(rows,list) or len(rows)>10000:
+    # Site currently contains >12k canonical clubs; future roster coverage
+    # must not silently turn a healthy full Product Sync into a failed import.
+    if not isinstance(rows,list) or len(rows)>20000:
         raise RuntimeError("Invalid public roster rows")
     seen=set()
     saved=unchanged=0
