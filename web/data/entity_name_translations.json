@@ -436,6 +436,612 @@
         "Верес Рівне",
         "Veres Rivne",
         "Верес Рівне"
+      ],
+      [
+        "Bournemouth",
+        "Борнмут",
+        "Борнмут",
+        "Bournemouth"
+      ],
+      [
+        "Brentford",
+        "Брентфорд",
+        "Брентфорд",
+        "Brentford"
+      ],
+      [
+        "Fulham",
+        "Фулхэм",
+        "Фулгем",
+        "Fulham"
+      ],
+      [
+        "Crystal Palace",
+        "Кристал Пэлас",
+        "Крістал Пелас",
+        "Crystal Palace"
+      ],
+      [
+        "Burnley",
+        "Бернли",
+        "Бернлі",
+        "Burnley"
+      ],
+      [
+        "Sunderland",
+        "Сандерленд",
+        "Сандерленд",
+        "Sunderland"
+      ],
+      [
+        "Leicester City",
+        "Лестер Сити",
+        "Лестер Сіті",
+        "Leicester City"
+      ],
+      [
+        "Southampton",
+        "Саутгемптон",
+        "Саутгемптон",
+        "Southampton"
+      ],
+      [
+        "Ipswich Town",
+        "Ипсвич Таун",
+        "Іпсвіч Таун",
+        "Ipswich Town"
+      ],
+      [
+        "Sheffield United",
+        "Шеффилд Юнайтед",
+        "Шеффілд Юнайтед",
+        "Sheffield United"
+      ],
+      [
+        "Norwich City",
+        "Норвич Сити",
+        "Норвіч Сіті",
+        "Norwich City"
+      ],
+      [
+        "Blackburn Rovers",
+        "Блэкберн Роверс",
+        "Блекберн Роверз",
+        "Blackburn Rovers"
+      ],
+      [
+        "Middlesbrough",
+        "Мидлсбро",
+        "Мідлсбро",
+        "Middlesbrough"
+      ],
+      [
+        "Watford",
+        "Уотфорд",
+        "Вотфорд",
+        "Watford"
+      ],
+      [
+        "West Bromwich Albion",
+        "Вест Бромвич Альбион",
+        "Вест Бромвіч Альбіон",
+        "West Bromwich Albion"
+      ],
+      [
+        "Stoke City",
+        "Сток Сити",
+        "Сток Сіті",
+        "Stoke City"
+      ],
+      [
+        "Coventry City",
+        "Ковентри Сити",
+        "Ковентрі Сіті",
+        "Coventry City"
+      ],
+      [
+        "Swansea City",
+        "Суонси Сити",
+        "Свонсі Сіті",
+        "Swansea City"
+      ],
+      [
+        "Cardiff City",
+        "Кардифф Сити",
+        "Кардіфф Сіті",
+        "Cardiff City"
+      ],
+      [
+        "Girona",
+        "Жирона",
+        "Жирона",
+        "Girona"
+      ],
+      [
+        "Celta Vigo",
+        "Сельта",
+        "Сельта",
+        "Celta Vigo"
+      ],
+      [
+        "Osasuna",
+        "Осасуна",
+        "Осасуна",
+        "Osasuna"
+      ],
+      [
+        "Espanyol",
+        "Эспаньол",
+        "Еспаньйол",
+        "Espanyol"
+      ],
+      [
+        "Getafe",
+        "Хетафе",
+        "Хетафе",
+        "Getafe"
+      ],
+      [
+        "Mallorca",
+        "Мальорка",
+        "Мальорка",
+        "Mallorca"
+      ],
+      [
+        "Rayo Vallecano",
+        "Райо Вальекано",
+        "Райо Вальєкано",
+        "Rayo Vallecano"
+      ],
+      [
+        "Alaves",
+        "Алавес",
+        "Алавес",
+        "Alaves"
+      ],
+      [
+        "Levante",
+        "Леванте",
+        "Леванте",
+        "Levante"
+      ],
+      [
+        "Elche",
+        "Эльче",
+        "Ельче",
+        "Elche"
+      ],
+      [
+        "Oviedo",
+        "Овьедо",
+        "Ов'єдо",
+        "Oviedo"
+      ],
+      [
+        "Granada",
+        "Гранада",
+        "Гранада",
+        "Granada"
+      ],
+      [
+        "Las Palmas",
+        "Лас-Пальмас",
+        "Лас-Пальмас",
+        "Las Palmas"
+      ],
+      [
+        "Valladolid",
+        "Вальядолид",
+        "Вальядолід",
+        "Valladolid"
+      ],
+      [
+        "Cadiz",
+        "Кадис",
+        "Кадіс",
+        "Cadiz"
+      ],
+      [
+        "Eibar",
+        "Эйбар",
+        "Ейбар",
+        "Eibar"
+      ],
+      [
+        "Bologna",
+        "Болонья",
+        "Болонья",
+        "Bologna"
+      ],
+      [
+        "Torino",
+        "Торино",
+        "Торіно",
+        "Torino"
+      ],
+      [
+        "Genoa",
+        "Дженоа",
+        "Дженоа",
+        "Genoa"
+      ],
+      [
+        "Sassuolo",
+        "Сассуоло",
+        "Сассуоло",
+        "Sassuolo"
+      ],
+      [
+        "Udinese",
+        "Удинезе",
+        "Удінезе",
+        "Udinese"
+      ],
+      [
+        "Cagliari",
+        "Кальяри",
+        "Кальярі",
+        "Cagliari"
+      ],
+      [
+        "Lecce",
+        "Лечче",
+        "Лечче",
+        "Lecce"
+      ],
+      [
+        "Parma",
+        "Парма",
+        "Парма",
+        "Parma"
+      ],
+      [
+        "Pisa",
+        "Пиза",
+        "Піза",
+        "Pisa"
+      ],
+      [
+        "Cremonese",
+        "Кремонезе",
+        "Кремонезе",
+        "Cremonese"
+      ],
+      [
+        "Hellas Verona",
+        "Верона",
+        "Верона",
+        "Hellas Verona"
+      ],
+      [
+        "Como",
+        "Комо",
+        "Комо",
+        "Como"
+      ],
+      [
+        "Empoli",
+        "Эмполи",
+        "Емполі",
+        "Empoli"
+      ],
+      [
+        "Sampdoria",
+        "Сампдория",
+        "Сампдорія",
+        "Sampdoria"
+      ],
+      [
+        "Palermo",
+        "Палермо",
+        "Палермо",
+        "Palermo"
+      ],
+      [
+        "Spezia",
+        "Специя",
+        "Спеція",
+        "Spezia"
+      ],
+      [
+        "Venezia",
+        "Венеция",
+        "Венеція",
+        "Venezia"
+      ],
+      [
+        "Monza",
+        "Монца",
+        "Монца",
+        "Monza"
+      ],
+      [
+        "Union Berlin",
+        "Унион Берлин",
+        "Уніон Берлін",
+        "Union Berlin"
+      ],
+      [
+        "SC Freiburg",
+        "Фрайбург",
+        "Фрайбург",
+        "SC Freiburg"
+      ],
+      [
+        "FC Augsburg",
+        "Аугсбург",
+        "Аугсбург",
+        "FC Augsburg"
+      ],
+      [
+        "Mainz 05",
+        "Майнц",
+        "Майнц",
+        "Mainz 05"
+      ],
+      [
+        "TSG Hoffenheim",
+        "Хоффенхайм",
+        "Гоффенгайм",
+        "TSG Hoffenheim"
+      ],
+      [
+        "1. FC Köln",
+        "Кёльн",
+        "Кельн",
+        "1. FC Köln"
+      ],
+      [
+        "Hamburger SV",
+        "Гамбург",
+        "Гамбург",
+        "Hamburger SV"
+      ],
+      [
+        "Heidenheim",
+        "Хайденхайм",
+        "Гайденгайм",
+        "Heidenheim"
+      ],
+      [
+        "St. Pauli",
+        "Санкт-Паули",
+        "Санкт-Паулі",
+        "St. Pauli"
+      ],
+      [
+        "Holstein Kiel",
+        "Хольштайн Киль",
+        "Гольштайн Кіль",
+        "Holstein Kiel"
+      ],
+      [
+        "VfL Bochum",
+        "Бохум",
+        "Бохум",
+        "VfL Bochum"
+      ],
+      [
+        "Hertha Berlin",
+        "Герта Берлин",
+        "Герта Берлін",
+        "Hertha Berlin"
+      ],
+      [
+        "Schalke 04",
+        "Шальке 04",
+        "Шальке 04",
+        "Schalke 04"
+      ],
+      [
+        "Fortuna Düsseldorf",
+        "Фортуна Дюссельдорф",
+        "Фортуна Дюссельдорф",
+        "Fortuna Düsseldorf"
+      ],
+      [
+        "Hannover 96",
+        "Ганновер 96",
+        "Ганновер 96",
+        "Hannover 96"
+      ],
+      [
+        "Darmstadt 98",
+        "Дармштадт 98",
+        "Дармштадт 98",
+        "Darmstadt 98"
+      ],
+      [
+        "Nürnberg",
+        "Нюрнберг",
+        "Нюрнберг",
+        "Nürnberg"
+      ],
+      [
+        "Karlsruher SC",
+        "Карлсруэ",
+        "Карлсруе",
+        "Karlsruher SC"
+      ],
+      [
+        "Rennes",
+        "Ренн",
+        "Ренн",
+        "Rennes"
+      ],
+      [
+        "Nantes",
+        "Нант",
+        "Нант",
+        "Nantes"
+      ],
+      [
+        "Toulouse",
+        "Тулуза",
+        "Тулуза",
+        "Toulouse"
+      ],
+      [
+        "Strasbourg",
+        "Страсбур",
+        "Страсбур",
+        "Strasbourg"
+      ],
+      [
+        "Brest",
+        "Брест",
+        "Брест",
+        "Brest"
+      ],
+      [
+        "Auxerre",
+        "Осер",
+        "Осер",
+        "Auxerre"
+      ],
+      [
+        "Angers",
+        "Анже",
+        "Анже",
+        "Angers"
+      ],
+      [
+        "Le Havre",
+        "Гавр",
+        "Гавр",
+        "Le Havre"
+      ],
+      [
+        "Metz",
+        "Мец",
+        "Мец",
+        "Metz"
+      ],
+      [
+        "Lorient",
+        "Лорьян",
+        "Лор'ян",
+        "Lorient"
+      ],
+      [
+        "Paris FC",
+        "Париж",
+        "Париж",
+        "Paris FC"
+      ],
+      [
+        "Montpellier",
+        "Монпелье",
+        "Монпельє",
+        "Montpellier"
+      ],
+      [
+        "Reims",
+        "Реймс",
+        "Реймс",
+        "Reims"
+      ],
+      [
+        "Saint-Etienne",
+        "Сент-Этьен",
+        "Сент-Етьєн",
+        "Saint-Etienne"
+      ],
+      [
+        "Clermont Foot",
+        "Клермон",
+        "Клермон",
+        "Clermont Foot"
+      ],
+      [
+        "Zorya Luhansk",
+        "Заря Луганск",
+        "Зоря Луганськ",
+        "Zorya Luhansk"
+      ],
+      [
+        "Rukh Lviv",
+        "Рух Львов",
+        "Рух Львів",
+        "Rukh Lviv"
+      ],
+      [
+        "Kolos Kovalivka",
+        "Колос Ковалевка",
+        "Колос Ковалівка",
+        "Kolos Kovalivka"
+      ],
+      [
+        "Metalist 1925 Kharkiv",
+        "Металлист 1925 Харьков",
+        "Металіст 1925 Харків",
+        "Metalist 1925 Kharkiv"
+      ],
+      [
+        "Epitsentr Kamianets-Podilskyi",
+        "Эпицентр Каменец-Подольский",
+        "Епіцентр Кам'янець-Подільський",
+        "Epitsentr Kamianets-Podilskyi"
+      ],
+      [
+        "Kudrivka",
+        "Кудровка",
+        "Кудрівка",
+        "Kudrivka"
+      ],
+      [
+        "Dnipro-1",
+        "Днепр-1",
+        "Дніпро-1",
+        "Dnipro-1"
+      ],
+      [
+        "Vorskla Poltava",
+        "Ворскла Полтава",
+        "Ворскла Полтава",
+        "Vorskla Poltava"
+      ],
+      [
+        "Chornomorets Odesa",
+        "Черноморец Одесса",
+        "Чорноморець Одеса",
+        "Chornomorets Odesa"
+      ],
+      [
+        "Inhulets Petrove",
+        "Ингулец Петрово",
+        "Інгулець Петрове",
+        "Inhulets Petrove"
+      ],
+      [
+        "Livyi Bereh Kyiv",
+        "Левый Берег Киев",
+        "Лівий Берег Київ",
+        "Livyi Bereh Kyiv"
+      ],
+      [
+        "Bukovyna Chernivtsi",
+        "Буковина Черновцы",
+        "Буковина Чернівці",
+        "Bukovyna Chernivtsi"
+      ],
+      [
+        "Nyva Ternopil",
+        "Нива Тернополь",
+        "Нива Тернопіль",
+        "Nyva Ternopil"
+      ],
+      [
+        "Ahrobiznes Volochysk",
+        "Агробизнес Волочиск",
+        "Агробізнес Волочиськ",
+        "Ahrobiznes Volochysk"
+      ],
+      [
+        "Prykarpattia Ivano-Frankivsk",
+        "Прикарпатье Ивано-Франковск",
+        "Прикарпаття Івано-Франківськ",
+        "Prykarpattia Ivano-Frankivsk"
       ]
     ],
     "tournament": [
@@ -556,6 +1162,174 @@
         "Чемпіонат світу",
         "World Cup",
         "FIFA World Cup"
+      ],
+      [
+        "2. Bundesliga",
+        "Вторая Бундеслига",
+        "Друга Бундесліга",
+        "2. Bundesliga"
+      ],
+      [
+        "3. Liga",
+        "Третья лига",
+        "Третя ліга",
+        "3. Liga"
+      ],
+      [
+        "Regionalliga",
+        "Региональная лига",
+        "Регіональна ліга",
+        "Regionalliga"
+      ],
+      [
+        "Championship",
+        "Чемпионшип",
+        "Чемпіоншип",
+        "Championship"
+      ],
+      [
+        "League One",
+        "Лига 1",
+        "Ліга 1",
+        "League One"
+      ],
+      [
+        "League Two",
+        "Лига 2",
+        "Ліга 2",
+        "League Two"
+      ],
+      [
+        "National League",
+        "Национальная лига",
+        "Національна ліга",
+        "National League"
+      ],
+      [
+        "Eredivisie",
+        "Эредивизи",
+        "Ередивізі",
+        "Eredivisie"
+      ],
+      [
+        "Primeira Liga",
+        "Примейра Лига",
+        "Прімейра-ліга",
+        "Primeira Liga"
+      ],
+      [
+        "Belgian Pro League",
+        "Чемпионат Бельгии",
+        "Чемпіонат Бельгії",
+        "Belgian Pro League"
+      ],
+      [
+        "Scottish Premiership",
+        "Шотландская Премьер-лига",
+        "Шотландська Прем'єр-ліга",
+        "Scottish Premiership"
+      ],
+      [
+        "Super Lig",
+        "Суперлига Турции",
+        "Суперліга Туреччини",
+        "Super Lig"
+      ],
+      [
+        "Super League",
+        "Суперлига",
+        "Суперліга",
+        "Super League"
+      ],
+      [
+        "Ekstraklasa",
+        "Экстракласса",
+        "Екстракляса",
+        "Ekstraklasa"
+      ],
+      [
+        "Czech First League",
+        "Первая лига Чехии",
+        "Перша ліга Чехії",
+        "Czech First League"
+      ],
+      [
+        "Austrian Bundesliga",
+        "Австрийская Бундеслига",
+        "Австрійська Бундесліга",
+        "Austrian Bundesliga"
+      ],
+      [
+        "Swiss Super League",
+        "Суперлига Швейцарии",
+        "Суперліга Швейцарії",
+        "Swiss Super League"
+      ],
+      [
+        "Ukrainian Cup",
+        "Кубок Украины",
+        "Кубок України",
+        "Ukrainian Cup"
+      ],
+      [
+        "English Community Shield",
+        "Суперкубок Англии",
+        "Суперкубок Англії",
+        "English Community Shield"
+      ],
+      [
+        "UEFA Super Cup",
+        "Суперкубок УЕФА",
+        "Суперкубок УЄФА",
+        "UEFA Super Cup"
+      ],
+      [
+        "FIFA Club World Cup",
+        "Клубный чемпионат мира",
+        "Клубний чемпіонат світу",
+        "FIFA Club World Cup"
+      ],
+      [
+        "Copa Libertadores",
+        "Кубок Либертадорес",
+        "Кубок Лібертадорес",
+        "Copa Libertadores"
+      ],
+      [
+        "Copa Sudamericana",
+        "Южноамериканский кубок",
+        "Південноамериканський кубок",
+        "Copa Sudamericana"
+      ],
+      [
+        "AFC Champions League",
+        "Лига чемпионов АФК",
+        "Ліга чемпіонів АФК",
+        "AFC Champions League"
+      ],
+      [
+        "AFC Asian Cup",
+        "Кубок Азии",
+        "Кубок Азії",
+        "AFC Asian Cup"
+      ],
+      [
+        "African Cup of Nations",
+        "Кубок африканских наций",
+        "Кубок африканських націй",
+        "African Cup of Nations"
+      ],
+      [
+        "Copa America",
+        "Кубок Америки",
+        "Кубок Америки",
+        "Copa America"
+      ],
+      [
+        "Euro Championship",
+        "Чемпионат Европы",
+        "Чемпіонат Європи",
+        "Euro Championship"
       ]
     ],
     "player": [
