@@ -12,6 +12,7 @@ from provider_data.models import (Provider, ProviderEntityLink,
 from provider_data.management.commands.project_pfl_official_logos import project
 from predictions.services.product_sync import (
     PFL_LOGO_FIELDS, _import_public_pfl_logos, _public_pfl_logo_rows,
+    build_product_payload,
 )
 from web.services.media import team_logo_url, trusted_pfl_team_logo
 from web.services.team_center import team_logo
@@ -197,6 +198,65 @@ class OfficialPflTeamLogoTests(TestCase):
                 _import_public_pfl_logos({
                     "fields": PFL_LOGO_FIELDS, "rows": [row],
                 })
+
+    def test_atlet_logo_survives_full_sync_without_matches_in_window(self):
+        # This is the exact production failure: Atletico has a verified
+        # official crest, but no upcoming fixture within the full-sync window.
+        for link in ProviderMatchLink.objects.filter(provider=self.provider):
+            link.external_away_team_id = "1577"
+            link.save(update_fields=["external_away_team_id"])
+        ProviderEntityLink.objects.create(
+            provider=self.provider, entity_type="team",
+            external_id="1577", external_name="Атлет (Київ)",
+            canonical_content_type=ContentType.objects.get_for_model(Team),
+            canonical_object_id=self.away.pk,
+            decision="accepted", confidence=1.0,
+            evidence={"automated_audit": True},
+        )
+        ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="standings",
+            endpoint="/standing-json-tv/2b", semantic_status="success",
+            fetched_at=self.now,
+            payload=[
+                {"teamId": native,
+                 "logo": f"https://pfl.ua/upload/tv/2b/{native}.png"}
+                for native in (1577, 1600, 1601, 1602, 1603)
+            ],
+        )
+        self.assertEqual(project(apply=True)["matched"], 2)
+
+        for match in self.matches:
+            match.start_timestamp = self.now + timedelta(days=50)
+            match.save(update_fields=["start_timestamp"])
+        excluded_team = Team.objects.create(name="Outside Product Universe")
+
+        payload = build_product_payload(
+            now=self.now, past_days=3, future_days=14,
+        )
+        sections = payload["sections"]
+        self.assertEqual(sections["football.Match"]["rows"], [])
+        self.assertEqual(sections["football.RawMatchData"]["rows"], [])
+        team_ids = {row["id"] for row in sections["football.Team"]["rows"]}
+        self.assertIn(self.away.pk, team_ids)
+        self.assertIn(self.home.pk, team_ids)
+        self.assertNotIn(excluded_team.pk, team_ids)
+        # Team raw provider data must not leak into public product export.
+        self.assertNotIn("raw_data", sections["football.Team"]["fields"])
+
+        logos = sections["web.TeamLogo"]["rows"]
+        atlet = [r for r in logos if r["external_team_id"] == "1577"]
+        self.assertEqual(len(atlet), 1)
+        self.assertEqual(atlet[0]["team_id"], self.away.pk)
+        self.assertEqual(
+            atlet[0]["logo_url"],
+            "https://pfl.ua/uploads/2507/"
+            "iOcb2Z6mZGlM0TkexcqdWZBuPPXwWTCq.png",
+        )
+        self.assertEqual(
+            _import_public_pfl_logos({
+                "fields": PFL_LOGO_FIELDS, "rows": atlet,
+            })["source"], 1,
+        )
 
     def test_both_second_league_groups_supported(self):
         from provider_data.management.commands.project_pfl_official_logos import (
