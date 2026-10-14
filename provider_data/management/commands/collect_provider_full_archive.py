@@ -1,0 +1,92 @@
+"""Full provider HTTP archive since 2026-10-01, opt-in, resumable.
+
+Examples:
+  python manage.py collect_provider_full_archive --provider all --seed --apply
+  python manage.py collect_provider_full_archive --provider api_football --run --apply
+  python manage.py collect_provider_full_archive --provider bsd_football --run --apply
+  python manage.py collect_provider_full_archive --provider all --status
+
+No internal Magicscore request quotas. --max-requests 0 means no software
+request cap; provider HTTP 429/401/402 still stops automatically.
+"""
+from datetime import date
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db.models import Count, Sum
+from django.utils import timezone
+
+from provider_data.archive_models import ProviderArchiveReceipt, ProviderArchiveTask
+from provider_data.archive_plan import START_DATE, seed
+from provider_data.archive_runner import run
+from provider_data.models import Provider
+
+
+class Command(BaseCommand):
+    help = "Capture entire API-Football and BSD REST replies, all fields and bytes."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--provider", choices=("api_football", "bsd_football", "all"),
+            default="all",
+        )
+        parser.add_argument("--seed", action="store_true")
+        parser.add_argument("--run", action="store_true")
+        parser.add_argument("--status", action="store_true")
+        parser.add_argument("--apply", action="store_true")
+        parser.add_argument("--since", default=START_DATE.isoformat())
+        parser.add_argument("--through", default=None)
+        parser.add_argument("--max-requests", type=int, default=0)
+        parser.add_argument("--request-interval", type=float, default=0.5)
+
+    def handle(self, *args, **options):
+        if not any(options[k] for k in ("seed", "run", "status")):
+            raise CommandError("Choose --seed, --run or --status")
+        try:
+            since = date.fromisoformat(options["since"])
+            through = (date.fromisoformat(options["through"])
+                       if options["through"] else timezone.now().date())
+        except ValueError as exc:
+            raise CommandError("Invalid ISO date") from exc
+        if since < START_DATE or through < since:
+            raise CommandError("Archiving starts 2026-10-01")
+        if options["max_requests"] < 0:
+            raise CommandError("max-requests must be nonnegative")
+        if (options["seed"] or options["run"]) and not options["apply"]:
+            self.stdout.write(
+                "DRY RUN: no HTTP, no DB writes. Use --apply to seed/run."
+            )
+            return
+        slugs = (("api_football", "bsd_football")
+                 if options["provider"] == "all"
+                 else (options["provider"],))
+        for slug in slugs:
+            provider = Provider.objects.filter(slug=slug).first()
+            if provider is None:
+                if not options["apply"]:
+                    raise CommandError(f"Provider {slug} not registered")
+                provider = Provider.objects.create(
+                    slug=slug, name=slug.replace("_", " ").title(),
+                )
+            if options["seed"]:
+                added = seed(provider, start=since, end=through)
+                self.stdout.write(f"{slug}: ENQUEUED {added}")
+            if options["run"]:
+                result = run(
+                    provider, max_requests=options["max_requests"],
+                    pause_seconds=options["request_interval"],
+                )
+                self.stdout.write(f"{slug}: RUN {result}")
+            if options["status"] or options["run"]:
+                states = list(
+                    ProviderArchiveTask.objects.filter(provider=provider)
+                    .values("status").annotate(n=Count("id"))
+                    .order_by("status")
+                )
+                stored = ProviderArchiveReceipt.objects.filter(
+                    provider=provider,
+                ).aggregate(
+                    rows=Count("id"), raw_bytes=Sum("raw_body_size"),
+                )
+                self.stdout.write(
+                    f"{slug}: STATUS tasks={states} archive={stored}"
+                )
