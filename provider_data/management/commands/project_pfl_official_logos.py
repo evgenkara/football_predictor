@@ -16,6 +16,10 @@ from django.utils import timezone
 from football.models import Team
 from provider_data.models import Provider, ProviderEntityLink, ProviderRawSnapshot
 from provider_data.management.commands.collect_pfl_team_rosters import corroborated_team
+from web.services.media import (
+    PFL_OFFICIAL_CLUB_LOGO_EXCEPTIONS,
+    official_pfl_logo_source,
+)
 
 GROUPS = ("1", "2a", "2b")
 LOGO_RE = re.compile(
@@ -59,10 +63,19 @@ def _validated_rows(provider, now):
             if team_id in native:
                 native[team_id] = None
             else:
+                # Only PFL ID=1577 uses a verified crest from its
+                # official club page; it still must appear in the current
+                # 2B standings and pass exact canonical fixture identity.
+                selected = PFL_OFFICIAL_CLUB_LOGO_EXCEPTIONS.get(
+                    (group, team_id), logo
+                )
                 native[team_id] = {
-                    "url": logo,
+                    "url": selected,
                     "group": group,
                     "captured_at": snap.fetched_at.isoformat(),
+                    "source": official_pfl_logo_source(
+                        group, team_id, selected
+                    ),
                 }
     return {k: v for k, v in native.items() if v is not None}
 
@@ -117,7 +130,7 @@ def project(*, apply=False):
                 "group": info["group"],
                 "captured_at": info["captured_at"],
                 "identity_verified": True,
-                "source": "/standing-json-tv/" + info["group"],
+                "source": info["source"],
             }
             if previous == logo:
                 outcome["unchanged"] += 1
