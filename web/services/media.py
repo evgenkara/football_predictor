@@ -1,4 +1,5 @@
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote, urlparse
@@ -159,6 +160,29 @@ def resolve_team_logo(
     )
 
 
+def trusted_pfl_team_logo(raw_data):
+    """Only exact official PFL TV logo URL with corroborated native team ID."""
+    if not isinstance(raw_data, dict):
+        return None
+    logo = raw_data.get("pfl_official_logo")
+    if (not isinstance(logo, dict)
+            or logo.get("provider") != "pfl_official"
+            or logo.get("identity_verified") is not True):
+        return None
+    team = str(logo.get("team_external_id") or "")
+    group = str(logo.get("group") or "")
+    source = str(logo.get("source") or "")
+    url = str(logo.get("url") or "")
+    if group not in ("1", "2a", "2b") or not team.isdecimal():
+        return None
+    if source != "/standing-json-tv/" + group:
+        return None
+    expected = f"https://pfl.ua/upload/tv/{group}/{team}.png"
+    if url != expected:
+        return None
+    return url
+
+
 def team_logo_url(
     external_id,
     *,
@@ -166,12 +190,21 @@ def team_logo_url(
     raw_logo_url=None,
     country_code=None,
     is_national=False,
+    pfl_raw_data=None,
 ):
     resolution = resolve_team_logo(
         external_id,
         team_id=team_id,
         raw_logo_url=raw_logo_url,
     )
+    # Preserve verified hosted assets; do not replace them with third-party
+    # network images. For unverified API-Football media and missing IDs, use
+    # a proven official PFL team crest instead of an unreliable placeholder.
+    if resolution.status == "verified_hosted" and resolution.url:
+        return resolution.url
+    official_pfl = trusted_pfl_team_logo(pfl_raw_data)
+    if official_pfl:
+        return official_pfl
     if resolution.url:
         return resolution.url
     if is_national and len(str(country_code or "").strip()) == 2:
