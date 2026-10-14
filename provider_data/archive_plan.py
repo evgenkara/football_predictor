@@ -25,7 +25,7 @@ BSD_BASE = "https://sports.bzzoiro.com/api/v2"
 API_STATIC = (
     "/timezone", "/countries", "/leagues", "/leagues/seasons",
     "/teams/countries", "/odds/bets", "/odds/bookmakers",
-    "/odds/live/bets", "/odds/live/bookmakers",
+    "/odds/live/bets", "/odds/mapping", "/odds/live",
 )
 BSD_LIST = (
     "/leagues/", "/teams/", "/players/", "/managers/", "/referees/",
