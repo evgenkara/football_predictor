@@ -1,0 +1,252 @@
+"""Display-only entity localization; never modify canonical match/team/player IDs.
+
+Reviewed catalog is versioned and shipped with the web release. Unknown names
+stay in provider spelling rather than being mistransliterated or guessed.
+"""
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
+
+from django import template
+from django.utils.translation import get_language
+
+register = template.Library()
+
+LANGUAGES = {"ru": 0, "uk": 1, "en": 2}
+CATALOG = Path(__file__).resolve().parent.parent / "data" / "entity_name_translations.json"
+
+
+def _key(value):
+    return " ".join(str(value or "").strip().casefold().split())
+
+
+@lru_cache(maxsize=1)
+def _indexed_catalog():
+    data = json.loads(CATALOG.read_text(encoding="utf-8"))
+    if data.get("version") != 1:
+        raise ValueError("Unsupported entity translation catalog")
+    indexed = {}
+    for kind, rows in data["kind"].items():
+        mapping = {}
+        for row in rows:
+            if not isinstance(row, list) or len(row) < 4:
+                raise ValueError("Malformed entity locale row")
+            translated = tuple(row[1:4])
+            for alias in [row[0], *row[4:], *translated]:
+                key = _key(alias)
+                if not key:
+                    continue
+                # Never pick an arbitrary winner when two clubs share an alias.
+                existing = mapping.get(key)
+                if existing is not None and existing != translated:
+                    mapping[key] = None
+                elif key not in mapping:
+                    mapping[key] = translated
+        indexed[kind] = mapping
+    return indexed
+
+
+# Fallback is strictly a phonetic display transliteration, not a source
+# translation or an identity match. Reviewed catalog spellings always win.
+_CYRILLIC = re.compile(r"[А-Яа-яЁёІіЇїЄєҐґ]+")
+_LATIN = re.compile(r"[A-Za-zÀ-ÿĀ-ž]+")
+_RU_ROMAN = dict(zip(
+    "абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+    ("a","b","v","g","d","e","yo","zh","z","i","y","k","l","m",
+     "n","o","p","r","s","t","u","f","kh","ts","ch","sh",
+     "shch","","y","","e","yu","ya"),
+))
+_UK_ROMAN = dict(zip(
+    "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
+    ("a","b","v","h","g","d","e","ie","zh","z","y","i",
+     "i","i","k","l","m","n","o","p","r","s","t","u",
+     "f","kh","ts","ch","sh","shch","","iu","ia"),
+))
+_INITIAL_UK = {"є":"ye", "ї":"yi", "й":"y", "ю":"yu", "я":"ya"}
+_LATIN_DIACRITIC = str.maketrans({
+    "ł":"l", "ø":"o", "æ":"ae", "œ":"oe", "ß":"ss",
+    "đ":"d", "þ":"th", "ð":"d",
+})
+_ROMAN_DIGRAPHS = (
+    ("shch", "щ"), ("tsch", "ч"), ("dzh", "дж"),
+    ("sch", "ш"), ("zh", "ж"), ("kh", "х"),
+    ("tch", "ч"), ("sh", "ш"), ("ch", "ч"),
+    ("ts", "ц"), ("ph", "ф"), ("th", "т"),
+    ("ck", "к"), ("qu", "кв"), ("yu", "ю"),
+    ("ya", "я"), ("yo", "ё"), ("ye", "е"),
+    ("ee", "и"), ("oo", "у"),
+)
+_RU_LETTERS = dict(zip(
+    "abcdefghijklmnopqrstuvwxyz",
+    ("а","б","к","д","е","ф","г","х","и","дж","к","л",
+     "м","н","о","п","к","р","с","т","у","в","в","кс","и","з"),
+))
+_UK_LETTERS = dict(_RU_LETTERS, i="і", y="і")
+_SPECIAL_TERMS = {
+    "ru": {"fc": "ФК", "cf": "ФК", "sc": "СК"},
+    "uk": {"fc": "ФК", "cf": "ФК", "sc": "СК"},
+}
+_TOURNAMENT_TERMS = {
+    "ru": {"league":"Лига", "cup":"Кубок", "division":"Дивизион",
+           "championship":"Чемпионат", "premier":"Премьер",
+           "super":"Супер", "national":"Национальная",
+           "women":"Женщины", "youth":"Молодёжная"},
+    "uk": {"league":"Ліга", "cup":"Кубок", "division":"Дивізіон",
+           "championship":"Чемпіонат", "premier":"Прем'єр",
+           "super":"Супер", "national":"Національна",
+           "women":"Жінки", "youth":"Молодіжна"},
+}
+
+
+def _romanize_word(match):
+    source = match.group()
+    is_ukrainian = bool(re.search(r"[іїєґ]", source.casefold()))
+    table = _UK_ROMAN if is_ukrainian else _RU_ROMAN
+    converted = []
+    for index, char in enumerate(source.casefold()):
+        piece = (
+            _INITIAL_UK.get(char, table.get(char, char))
+            if is_ukrainian and index == 0 else table.get(char, char)
+        )
+        converted.append(piece)
+    result = "".join(converted)
+    if source.isupper():
+        return result.upper()
+    return result.capitalize() if source[0].isupper() else result
+
+
+def _cyrillicize_word(match, language, kind):
+    source = match.group()
+    word = unicodedata.normalize(
+        "NFKD", source.casefold().translate(_LATIN_DIACRITIC),
+    )
+    word = "".join(ch for ch in word if not unicodedata.combining(ch))
+    if kind == "tournament" and word in _TOURNAMENT_TERMS[language]:
+        return _TOURNAMENT_TERMS[language][word]
+    if word in _SPECIAL_TERMS[language]:
+        return _SPECIAL_TERMS[language][word]
+    if source.isupper() and len(source) <= 4:
+        return source
+    table = _RU_LETTERS if language == "ru" else _UK_LETTERS
+    parts, i = [], 0
+    while i < len(word):
+        replacement = None
+        for latin, cyr in _ROMAN_DIGRAPHS:
+            if word.startswith(latin, i):
+                replacement = cyr
+                if language == "uk" and latin == "ee":
+                    replacement = "і"
+                if language == "uk" and latin == "yo":
+                    replacement = "йо"
+                break
+        if replacement:
+            parts.append(replacement)
+            i += len(latin)
+        else:
+            parts.append(table.get(word[i], word[i]))
+            i += 1
+    result = "".join(parts)
+    return result.capitalize() if source[0].isupper() else result
+
+
+def _phonetic_fallback(source, kind, language):
+    # Only transliterate the writing system; leave unknown scripts untouched.
+    if language == "en":
+        return _CYRILLIC.sub(_romanize_word, source)
+    if language in ("ru", "uk"):
+        return _LATIN.sub(lambda m: _cyrillicize_word(m, language, kind), source)
+    return source
+
+
+def localize_entity_name(value, kind, language=None):
+    name = getattr(value, "name", value)
+    if not isinstance(name, str):
+        return "" if name is None else str(name)
+    lang = str(language or get_language() or "ru").split("-", 1)[0].lower()
+    index = LANGUAGES.get(lang)
+    if index is None:
+        return name
+    translations = _indexed_catalog().get(kind, {}).get(_key(name))
+    if translations:
+        return translations[index] or name
+    return _phonetic_fallback(name, kind, lang)
+
+
+@register.filter
+def team_name_i18n(value):
+    return localize_entity_name(value, "team")
+
+
+@register.filter
+def tournament_name_i18n(value):
+    return localize_entity_name(value, "tournament")
+
+
+# Football positions describe a player's role, not the player's identity.
+# They require semantic localization rather than phonetic transliteration.
+_POSITION_VARIANTS = {
+    "goalkeeper": ("goalkeeper", "keeper", "g", "gk", "вр", "вратарь", "воротар"),
+    "defender": ("defender", "defence", "defense", "d", "df", "def",
+                 "cb", "lb", "rb", "lwb", "rwb", "защитник", "захисник"),
+    "midfielder": ("midfielder", "midfield", "m", "mf", "mid",
+                   "cm", "cdm", "cam", "lm", "rm", "полузащитник", "півзахисник"),
+    "forward": ("forward", "striker", "attacker", "attack", "f", "fw",
+                "st", "cf", "lw", "rw", "нападающий", "нападник"),
+}
+_POSITION_LABELS = {
+    "ru": {
+        "goalkeeper": "Вратарь", "defender": "Защитник",
+        "midfielder": "Полузащитник", "forward": "Нападающий",
+    },
+    "uk": {
+        "goalkeeper": "Воротар", "defender": "Захисник",
+        "midfielder": "Півзахисник", "forward": "Нападник",
+    },
+    "en": {
+        "goalkeeper": "Goalkeeper", "defender": "Defender",
+        "midfielder": "Midfielder", "forward": "Forward",
+    },
+}
+_POSITION_KEYS = {
+    alias: position
+    for position, aliases in _POSITION_VARIANTS.items()
+    for alias in aliases
+}
+
+
+@register.filter
+def player_position_i18n(value):
+    """Translate exact known football roles; do not touch unknown provider data."""
+    source = str(value or "").strip()
+    if not source:
+        return source
+    language = str(get_language() or "ru").split("-", 1)[0].lower()
+    role = _POSITION_KEYS.get(_key(source))
+    return _POSITION_LABELS.get(language, {}).get(role, source)
+
+
+@register.filter
+def player_name_i18n(value):
+    return localize_entity_name(value, "player")
+
+
+@register.filter
+def nationality_name_i18n(value):
+    """Display readable country names, never bare ISO codes in player tooltips."""
+    from web.services.localization import country_name
+    from web.services.player_nationality import _COUNTRIES, country_code
+
+    code = country_code(value)
+    if not code:
+        return value or ""
+    if code == "gb-nir":
+        source = "Northern-Ireland"
+    elif code in ("gb-eng", "gb-sct", "gb-wls"):
+        source = {"gb-eng": "England", "gb-sct": "Scotland", "gb-wls": "Wales"}[code]
+    else:
+        source = _COUNTRIES[code].split("|", 1)[0].title()
+    return country_name(source) or source

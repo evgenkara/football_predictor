@@ -267,7 +267,7 @@ def _saved_api_player_nationalities(native_ids, *, now):
         ProviderRawSnapshot.objects.filter(
             provider__slug="api_football",
             endpoint="/players",
-            capability="historical_player_stats",
+            capability__in=("historical_player_stats", "player_identity"),
             external_team_id__in=native_ids,
             fetched_at__gte=now - timedelta(days=180),
             fetched_at__lte=now,
@@ -301,6 +301,34 @@ def _saved_api_player_nationalities(native_ids, *, now):
             ):
                 continue
             result.setdefault((str(team_native), str(pid)), code)
+    # The official /players/profiles endpoint has nationality WITHOUT
+    # statistics[].team. API-Football player IDs are globally stable; bind
+    # only when the same native player ID is present in a verified roster.
+    # No HTTP, no team/name guessing, and no dependency on current season.
+    profile_snapshots = (
+        ProviderRawSnapshot.objects.filter(
+            provider__slug="api_football",
+            endpoint__in=("/players/profiles", "players/profiles"),
+            semantic_status="success",
+            fetched_at__gte=now - timedelta(days=365),
+            fetched_at__lte=now,
+        ).order_by("-fetched_at", "-pk")
+        .values_list("payload")[:12000]
+    )
+    for (payload,) in profile_snapshots.iterator(chunk_size=50):
+        rows = payload.get("response") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            player = row.get("player") if isinstance(row, dict) else None
+            if not isinstance(player, dict):
+                continue
+            pid = player.get("id")
+            if not str(pid or "").isdigit():
+                continue
+            code = country_code(player.get("nationality"))
+            if code:
+                result.setdefault(("__profile__", str(pid)), code)
     return result
 
 
@@ -397,6 +425,7 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
                 player["nationality"] = (
                     country_code(row.get("nationality"))
                     or api_nationalities.get((native, str(row["id"])), "")
+                    or api_nationalities.get(("__profile__", str(row["id"])), "")
                 )
             else:
                 # PFL citizenship is parsed from its official page, BSD only

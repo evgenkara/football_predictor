@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.test import TestCase
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.translation import override
 
 from football.models import ExternalTeamId, Match, Season, Team, Tournament
 from predictions.services.product_sync import _import_public_rosters, _public_roster_rows
@@ -41,7 +42,7 @@ class VerifiedNationalityFlagsTests(TestCase):
         self.assertEqual(nationality_flag("Brazil"), "🇧🇷")
         self.assertEqual(nationality_flag("IT"), "🇮🇹")
         self.assertEqual(nationality_flag("Unknown"), "")
-        self.assertEqual(nationality_flag("England"), "")
+        self.assertTrue(nationality_flag("England").startswith("🏴"))
         self.assertEqual(nationality_flag(None), "")
         self.assertEqual(nationality_flag(""), "")
 
@@ -170,11 +171,11 @@ class VerifiedNationalityFlagsTests(TestCase):
     def test_starting_subs_render_only_exact_known_flags(self):
         rows = {
             "startXI": [
-                {"player": {"id": 10001, "name": "Striker", "number": 9}},
-                {"player": {"id": 10003, "name": "No Match", "number": 10}},
+                {"player": {"id": 10001, "name": "Sample Forward", "number": 9, "pos": "Striker"}},
+                {"player": {"id": 10003, "name": "No Match", "number": 10, "pos": ""}},
             ],
             "substitutes": [
-                {"player": {"id": 10002, "name": "Keeper", "number": 1}},
+                {"player": {"id": 10002, "name": "Sample Goalkeeper", "number": 1, "pos": "Goalkeeper"}},
             ],
         }
         nationalities = {"10001": "ua", "10002": "fr"}
@@ -183,7 +184,7 @@ class VerifiedNationalityFlagsTests(TestCase):
         self.assertEqual(starters[0]["nationality_flag"], "🇺🇦")
         self.assertEqual(starters[1]["nationality_flag"], "")
         self.assertEqual(subs[0]["nationality_flag"], "🇫🇷")
-        html = render_to_string("web/includes/match_lineup.html", {
+        context = {
             "team_name": "Test FC",
             "lineup": {
                 "team": "Test FC",
@@ -192,8 +193,21 @@ class VerifiedNationalityFlagsTests(TestCase):
                 "subs": subs,
                 "substitutions": [],
             },
-        })
-        self.assertIn("🇺🇦", html)
-        self.assertIn("🇫🇷", html)
-        self.assertIn("Striker", html)
-        self.assertIn("Keeper", html)
+        }
+        for language, forward, goalkeeper in (
+            ("ru", "Нападающий", "Вратарь"),
+            ("uk", "Нападник", "Воротар"),
+            ("en", "Forward", "Goalkeeper"),
+        ):
+            with self.subTest(language=language), override(language):
+                html = render_to_string("web/includes/match_lineup.html", context)
+                self.assertIn("🇺🇦", html)
+                self.assertIn("🇫🇷", html)
+                self.assertIn(forward, html)
+                self.assertIn(goalkeeper, html)
+        # Only HTML display is localized; verified native player identities
+        # and source spelling remain unchanged in our football records.
+        self.assertEqual(starters[0]["name"], "Sample Forward")
+        self.assertEqual(starters[0]["pos"], "Striker")
+        self.assertEqual(subs[0]["name"], "Sample Goalkeeper")
+        self.assertEqual(subs[0]["pos"], "Goalkeeper")

@@ -118,9 +118,19 @@ def _clean(value):
     return " ".join(re.sub(r"[._-]+", " ", value).split())
 
 
+# API-Football reports some constituent football associations as nationality.
+# England / Scotland / Wales have Unicode subdivision flags; Northern
+# Ireland has no generally supported standalone flag and uses the UK flag.
+_COUNTRIES.update({
+    "gb-eng": "england|english",
+    "gb-sct": "scotland|scottish",
+    "gb-wls": "wales|welsh",
+    "gb-nir": "northern ireland",
+})
+
 _TO_CODE = {}
 for _code, _names in _COUNTRIES.items():
-    _TO_CODE[_code] = _code
+    _TO_CODE[_clean(_code)] = _code
     for _name in _names.split("|"):
         _TO_CODE[_clean(_name)] = _code
 
@@ -135,4 +145,9 @@ def nationality_flag(value):
     code = country_code(value)
     if not code:
         return ""
+    if code in ("gb-eng", "gb-sct", "gb-wls"):
+        suffix = code.split("-", 1)[1]
+        return "🏴" + "".join(chr(0xE0000 + ord(ch)) for ch in "gb" + suffix) + chr(0xE007F)
+    if code == "gb-nir":
+        return "🇬🇧"
     return "".join(chr(127397 + ord(ch)) for ch in code.upper())

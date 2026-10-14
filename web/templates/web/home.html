@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load static magicscore i18n %}
+{% load static magicscore i18n entity_names %}
 
 {% block title %}{% translate "MagicScore — Матчи и прогнозы" %}{% endblock %}
 {% block body_class %}product2-home-page{% endblock %}
@@ -64,14 +64,14 @@
                     <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}&amp;tournament={{ tournament.id }}" class="p2-competition-row{% if selected_tournament == tournament.id|stringformat:'s' %} is-active{% endif %}" data-tournament-row data-tournament-id="{{ tournament.id }}" {% if selected_tournament == tournament.id|stringformat:'s' %}aria-current="page"{% endif %}>
                         <span class="p2-competition-logo" aria-hidden="true">
                             {% if tournament.web_logo_url %}
-                                <img src="{{ tournament.web_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ tournament.web_display_name|slice:":1" }}</span>
+                                <img src="{{ tournament.web_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ tournament.web_display_name|tournament_name_i18n|slice:":1" }}</span>
                             {% elif tournament.web_flag_url %}
-                                <img src="{{ tournament.web_flag_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ tournament.web_display_name|slice:":1" }}</span>
+                                <img src="{{ tournament.web_flag_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ tournament.web_display_name|tournament_name_i18n|slice:":1" }}</span>
                             {% else %}
-                                <span>{{ tournament.web_display_name|slice:":1" }}</span>
+                                <span>{{ tournament.web_display_name|tournament_name_i18n|slice:":1" }}</span>
                             {% endif %}
                         </span>
-                        <span title="{{ tournament.web_display_title }}">{{ tournament.web_display_name }}</span>
+                        <span title="{{ tournament.web_display_title }}">{{ tournament.web_display_name|tournament_name_i18n }}</span>
                         <b>{{ tournament.web_match_count }}</b>
                     </a>
                 {% endfor %}
@@ -82,7 +82,7 @@
             <header class="p2-feed-header">
                 <div data-tournament-list>
                     <p class="p2-section-kicker">{% translate "Расписание" %}</p>
-                    <h1 id="matches-title">{% if selected_tournament_obj %}{{ selected_tournament_obj.web_display_name }}{% else %}{% translate "Матчи" %}{% endif %}</h1>
+                    <h1 id="matches-title">{% if selected_tournament_obj %}{{ selected_tournament_obj.web_display_name|tournament_name_i18n }}{% else %}{% translate "Матчи" %}{% endif %}</h1>
                 </div>
                 <div class="p2-feed-summary" aria-label="{% translate 'Статусы матчей' %}">
                     {% if counts.live %}<span class="is-live">{{ counts.live }} LIVE</span>{% endif %}
@@ -92,7 +92,7 @@
             </header>
 
             <details class="p2-mobile-filter">
-                <summary><span aria-hidden="true">◎</span><span>{% if selected_tournament_obj %}{{ selected_tournament_obj.web_display_name }}{% else %}{% translate "Все турниры" %}{% endif %}</span><b>{{ counts.all }}</b></summary>
+                <summary><span aria-hidden="true">◎</span><span>{% if selected_tournament_obj %}{{ selected_tournament_obj.web_display_name|tournament_name_i18n }}{% else %}{% translate "Все турниры" %}{% endif %}</span><b>{{ counts.all }}</b></summary>
                 <div>
                     <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}">{% translate "Все турниры" %}</a>
                     {% for tournament in tournaments %}
@@ -164,14 +164,14 @@
                                 <span class="p2-league-identity">
                                     <span class="p2-league-logo" aria-hidden="true">
                                         {% if group.logo_url %}
-                                            <img src="{{ group.logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ group.display_name|slice:":1" }}</span>
+                                            <img src="{{ group.logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ group.display_name|tournament_name_i18n|slice:":1" }}</span>
                                         {% elif group.flag_url %}
-                                            <img src="{{ group.flag_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ group.display_name|slice:":1" }}</span>
+                                            <img src="{{ group.flag_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ group.display_name|tournament_name_i18n|slice:":1" }}</span>
                                         {% else %}
-                                            <span>{{ group.display_name|slice:":1" }}</span>
+                                            <span>{{ group.display_name|tournament_name_i18n|slice:":1" }}</span>
                                         {% endif %}
                                     </span>
-                                    <span><small>{% if group.region_name %}{{ group.region_name }}{% else %}{% translate "Турнир" %}{% endif %}</small><strong>{{ group.display_name }}</strong></span>
+                                    <span><small>{% if group.region_name %}{{ group.region_name }}{% else %}{% translate "Турнир" %}{% endif %}</small><strong>{{ group.display_name|tournament_name_i18n }}</strong></span>
                                 </span>
                                 <span class="p2-league-meta">
                                     {% if group.live_count %}<span class="p2-live-dot">{{ group.live_count }} LIVE</span>{% endif %}
@@ -183,7 +183,7 @@
 
                         <div class="p2-league-matches" id="league-matches-{{ group.tournament.id }}" hidden>
                             {% for match in group.matches %}
-                                <a class="p2-match-card state-{{ match.web_state }}{% if match.web_has_favorite %} has-favorite{% endif %}" href="{% url 'web:match-detail' match.id %}" aria-label="{{ match.home_team.name }} — {{ match.away_team.name }}" data-match-id="{{ match.id }}" data-has-prediction="{% if match.web_prediction %}true{% else %}false{% endif %}">
+                                <a class="p2-match-card state-{{ match.web_state }}{% if match.web_has_favorite %} has-favorite{% endif %}" href="{% url 'web:match-detail' match.id %}" aria-label="{{ match.home_team.name|team_name_i18n }} — {{ match.away_team.name|team_name_i18n }}" data-match-id="{{ match.id }}" data-has-prediction="{% if match.web_prediction %}true{% else %}false{% endif %}">
                                     <div class="p2-match-time">
                                         <time datetime="{{ match.start_timestamp|date:'c' }}">{{ match.start_timestamp|date:"H:i" }}</time>
                                         {% if match.web_state == "live" %}<span class="p2-status p2-status--live">{{ match.web_status_label|default:"LIVE" }}</span>
@@ -194,14 +194,14 @@
 
                                     <div class="p2-match-teams">
                                         <div class="p2-team-row">
-                                            <span class="p2-team-logo" aria-hidden="true">{% if match.home_logo_url %}<img src="{{ match.home_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="team-logo-fallback" hidden>{{ match.home_team.name|slice:":1" }}</span>{% else %}<span class="team-logo-fallback">{{ match.home_team.name|slice:":1" }}</span>{% endif %}</span>
-                                            <strong>{{ match.home_team.name }}</strong>
+                                            <span class="p2-team-logo" aria-hidden="true">{% if match.home_logo_url %}<img src="{{ match.home_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="team-logo-fallback" hidden>{{ match.home_team.name|team_name_i18n|slice:":1" }}</span>{% else %}<span class="team-logo-fallback">{{ match.home_team.name|team_name_i18n|slice:":1" }}</span>{% endif %}</span>
+                                            <strong>{{ match.home_team.name|team_name_i18n }}</strong>
                                             {% if match.web_home_is_favorite %}<span class="team-favorite" aria-label="{% translate 'Избранная команда' %}">★</span>{% endif %}
                                             {% if match.home_score != None %}<b class="p2-team-score">{{ match.home_score }}</b>{% endif %}
                                         </div>
                                         <div class="p2-team-row">
-                                            <span class="p2-team-logo" aria-hidden="true">{% if match.away_logo_url %}<img src="{{ match.away_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="team-logo-fallback" hidden>{{ match.away_team.name|slice:":1" }}</span>{% else %}<span class="team-logo-fallback">{{ match.away_team.name|slice:":1" }}</span>{% endif %}</span>
-                                            <strong>{{ match.away_team.name }}</strong>
+                                            <span class="p2-team-logo" aria-hidden="true">{% if match.away_logo_url %}<img src="{{ match.away_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="team-logo-fallback" hidden>{{ match.away_team.name|team_name_i18n|slice:":1" }}</span>{% else %}<span class="team-logo-fallback">{{ match.away_team.name|team_name_i18n|slice:":1" }}</span>{% endif %}</span>
+                                            <strong>{{ match.away_team.name|team_name_i18n }}</strong>
                                             {% if match.web_away_is_favorite %}<span class="team-favorite" aria-label="{% translate 'Избранная команда' %}">★</span>{% endif %}
                                             {% if match.away_score != None %}<b class="p2-team-score">{{ match.away_score }}</b>{% endif %}
                                         </div>
