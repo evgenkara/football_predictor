@@ -101,6 +101,16 @@ class VerifiedNationalityFlagsTests(TestCase):
             ],
             "rows": section_rows,
         }
+        # Simulate a previously synced roster with identical capture time:
+        # verified nationality/photo must be added without changing the
+        # original timestamp, player identity or player count.
+        initial_stamp = self.home.raw_data["api_football_current_squad"]["captured_at"]
+        self.assertEqual(_import_public_rosters(section)["updated"], 1)
+        self.home.refresh_from_db()
+        upgraded = self.home.raw_data["api_football_current_squad"]
+        self.assertEqual(upgraded["captured_at"], initial_stamp)
+        self.assertEqual(upgraded["players"][0]["nationality"], "ua")
+        self.assertEqual(upgraded["players"][0]["id"], 10001)
         self.assertEqual(_import_public_rosters(section)["unchanged"], 1)
         # Mimic a clean VPS: the original local RAW is not on the site.
         self.home.raw_data = {}
