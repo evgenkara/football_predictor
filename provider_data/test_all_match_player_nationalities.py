@@ -88,6 +88,37 @@ class VerifiedMatchdayNationalityTransportTests(TestCase):
             "",
         )
 
+    def test_saved_squad_raw_can_restore_club_without_http(self):
+        from data_collector.management.commands.collect_api_football_team_squads import replay_saved_squads
+        provider = Provider.objects.create(
+            slug="api_football", name="API-Football",
+        )
+        squad_players = [
+            {"id": 5000 + n, "name": f"Player {n}", "number": n + 1,
+             "position": "Defender", "photo": ""}
+            for n in range(11)
+        ]
+        ProviderRawSnapshot.objects.create(
+            provider=provider, endpoint="/players/squads",
+            external_team_id="109", semantic_status="success",
+            capability="player_identity", fetched_at=self.now,
+            payload={"response": [{
+                "team": {"id": 109}, "players": squad_players,
+            }]},
+        )
+        with patch(
+            "data_collector.management.commands.collect_api_football_team_squads.ApiFootballClient",
+            side_effect=AssertionError("Raw replay must not call HTTP"),
+        ):
+            result = replay_saved_squads()
+        self.assertEqual(result["http"], 0)
+        self.assertEqual(result["teams_recovered"], 1)
+        self.assertEqual(result["players_recovered"], 11)
+        self.home.refresh_from_db()
+        self.assertEqual(len(
+            self.home.raw_data["api_football_current_squad"]["players"]
+        ), 11)
+
     def test_matchday_candidates_exist_without_registered_squads(self):
         from data_collector.management.commands.collect_api_football_player_nationalities import _candidates
         candidates = _candidates(self.now)
