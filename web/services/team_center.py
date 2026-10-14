@@ -249,7 +249,54 @@ def _bsd_registered_squad(team):
     return result if len(result)>=11 else []
 
 
+def _pfl_registered_squad(team):
+    """Official PFL club registration, separate from any match starting XI."""
+    from datetime import datetime, timedelta
+    data = (team.raw_data or {}).get("pfl_official_current_squad") or {}
+    if (not isinstance(data, dict)
+            or data.get("identity_verified") is not True
+            or data.get("source") != "pfl.ua/team/view"
+            or not str(data.get("team_external_id") or "").isdigit()):
+        return []
+    try:
+        captured = datetime.fromisoformat(str(data["captured_at"]))
+    except (TypeError, ValueError, KeyError):
+        return []
+    if (captured.tzinfo is None or
+            not timezone.now()-timedelta(days=14) <= captured <= timezone.now()):
+        return []
+    rows = data.get("players")
+    if not isinstance(rows, list) or not 11 <= len(rows) <= 100:
+        return []
+    seen = set()
+    squad = []
+    for row in rows:
+        if not isinstance(row, dict):
+            return []
+        name = str(row.get("name") or "").strip()
+        native_id = str(row.get("id") or "")
+        if not native_id.isdigit() or not name or native_id in seen:
+            return []
+        seen.add(native_id)
+        squad.append({
+            "id": native_id,
+            "name": name,
+            "number": row.get("number"),
+            "position": row.get("position") or "",
+            "photo": None,
+            "age": row.get("age"),
+            "starts": 0,
+            "substitute_appearances": 0,
+            "last_role": "",
+            "last_rating": None,
+        })
+    return squad
+
+
 def _build_team_squad(team, reference_match):
+    pfl_squad = _pfl_registered_squad(team)
+    if pfl_squad:
+        return pfl_squad
     bsd_squad=_bsd_registered_squad(team)
     if bsd_squad:
         return bsd_squad
@@ -629,6 +676,9 @@ def build_team_center(team):
         ],
         "squad": squad,
         "squad_available": bool(squad),
-        "squad_is_registered": bool(_bsd_registered_squad(team) or _official_registered_squad(team)),
+        "squad_is_registered": bool(_bsd_registered_squad(team) or _official_registered_squad(team) or _pfl_registered_squad(team)),
+        "squad_source": ("pfl_official" if _pfl_registered_squad(team) else
+                         "bsd_football" if _bsd_registered_squad(team) else
+                         "api_football" if _official_registered_squad(team) else "match_history"),
         "team_form": _finished_team_form(team,now=now),
     }
