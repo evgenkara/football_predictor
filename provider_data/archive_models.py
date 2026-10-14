@@ -111,3 +111,24 @@ class ProviderArchiveEntityObservation(models.Model):
             fields=("provider", "entity_type", "external_id", "observed_at"),
             name="arch_entity_lookup_idx",
         )]
+
+
+class ProviderArchiveDayUsage(models.Model):
+    """Atomic UTC-day charges for archive requests and shared live ceiling.
+
+    scope='live_all' protects the combined 500/day live allowance across
+    both providers. Each provider has its own observed upstream remaining.
+    These are actual attempted HTTP requests, including timeouts and 429.
+    """
+    day = models.DateField(db_index=True)
+    scope = models.CharField(max_length=40)
+    requests = models.PositiveIntegerField(default=0)
+    upstream_limit = models.PositiveIntegerField(null=True, blank=True)
+    upstream_remaining = models.PositiveIntegerField(null=True, blank=True)
+    source_observed_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=("day", "scope"), name="uniq_arch_day_scope",
+        )]
