@@ -169,6 +169,37 @@ class ProviderProductDeliveryTests(TestCase):
                          obs.pk)
         self.assertEqual(import_product_payload(payload)[SECTION]["created"], 0)
 
+    def test_lightweight_delta_requires_no_canonical_product_rows(self):
+        from predictions.services.product_sync import (
+            build_provider_archive_delta_payload,
+            read_product_payload, write_product_payload,
+        )
+        import tempfile
+        from pathlib import Path
+
+        obs = self.observation()
+        payload = build_provider_archive_delta_payload(after_id=0)
+        self.assertEqual(payload["schema_version"], 6)
+        self.assertEqual(payload["kind"], "provider_archive_delta_v1")
+        self.assertEqual(set(payload["sections"]), {SECTION})
+        with tempfile.TemporaryDirectory() as dirname:
+            destination = Path(dirname) / "provider_delta.json.gz"
+            write_product_payload(payload, destination)
+            decoded = read_product_payload(destination)
+        first = import_product_payload(decoded)
+        self.assertEqual(first[SECTION]["created"], 1)
+        self.assertEqual(first[SECTION]["through_id"], obs.pk)
+        self.assertEqual(import_product_payload(decoded)[SECTION]["created"], 0)
+        self.assertEqual(ProviderProductEntity.objects.count(), 1)
+
+    def test_unknown_source_field_tampering_is_rejected(self):
+        self.observation()
+        batch = export_provider_batch(after_id=0)
+        batch["rows"][0]["data"]["modified_in_transit"] = 123
+        with self.assertRaisesRegex(RuntimeError, "modified during delivery"):
+            import_provider_batch(batch)
+        self.assertEqual(ProviderProductEntity.objects.count(), 0)
+
     def test_v6_payload_requires_native_section(self):
         sections = {
             label: {"fields": _field_names(label, model), "rows": []}
