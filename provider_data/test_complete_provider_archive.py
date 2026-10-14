@@ -51,6 +51,17 @@ class CompleteArchiveTests(TestCase):
             self.api, start=START_DATE, end=date(2026, 10, 2),
         ), 0)
 
+    def test_invalid_api_live_bookmaker_endpoint_is_never_seeded(self):
+        from provider_data.archive_runner import _transport
+        from provider_data.archive_plan import API_STATIC
+        self.assertNotIn("/odds/live/bookmakers", API_STATIC)
+        self.assertIn("/odds/live/bets", API_STATIC)
+        self.assertIn("/odds/mapping", API_STATIC)
+        with patch.dict("os.environ", {"BSD_API_KEY": "test-only"}):
+            url, headers = _transport(self.bsd, "/__openapi__", {})
+        self.assertEqual(url, "https://sports.bzzoiro.com/api/schema/")
+        self.assertTrue(headers["Authorization"].startswith("Token "))
+
     def test_bsd_catalog_and_date_seeding(self):
         seed(self.bsd, start=START_DATE, end=START_DATE)
         endpoints = set(ProviderArchiveTask.objects.filter(
@@ -148,6 +159,39 @@ class CompleteArchiveTests(TestCase):
         self.assertEqual(task.status, "pending")
         self.assertGreater(task.not_before, timezone.now())
         self.assertEqual(ProviderArchiveReceipt.objects.count(), 1)
+
+    def test_api_http_200_application_error_is_archived_and_classified(self):
+        enqueue(self.api, "/odds/live/bookmakers", {})
+        body = b'{"get":"odds/live/bookmakers","errors":{"endpoint":"Invalid endpoint."},"response":[]}'
+        with patch.dict("os.environ", {"API_FOOTBALL_API_KEY": "test-only"}):
+            result = run(
+                self.api, max_requests=1, pause_seconds=0,
+                request_fn=lambda *a, **k: fake_http(200, body),
+            )
+        task = ProviderArchiveTask.objects.get(provider=self.api)
+        self.assertEqual(result["blocked"], 1)
+        self.assertEqual(task.status, "blocked")
+        self.assertEqual(task.last_http_status, 200)
+        self.assertEqual(task.last_error, "API_APPLICATION_ERROR_HTTP_200")
+        self.assertEqual(
+            ProviderArchiveReceipt.objects.get().body_bytes(), body,
+        )
+
+    def test_bsd_paid_odds_forbidden_preserved_not_retried(self):
+        enqueue(self.bsd, "/odds/best/", {"limit": 200, "offset": 0})
+        body = b'{"detail":"Available with Football Unlimited"}'
+        with patch.dict("os.environ", {"BSD_API_KEY": "test-only"}):
+            result = run(
+                self.bsd, max_requests=1, pause_seconds=0,
+                request_fn=lambda *a, **k: fake_http(403, body),
+            )
+        self.assertEqual(result["blocked"], 1)
+        task = ProviderArchiveTask.objects.get(provider=self.bsd)
+        self.assertEqual(task.status, "blocked")
+        self.assertEqual(task.last_error, "HTTP_403_ACCESS_DENIED")
+        self.assertEqual(
+            ProviderArchiveReceipt.objects.get().body_bytes(), body,
+        )
 
     def test_api_pages_and_entities_are_discovered_without_field_loss(self):
         task = ProviderArchiveTask.objects.create(
