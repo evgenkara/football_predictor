@@ -389,6 +389,41 @@ class CompleteArchiveTests(TestCase):
             params={"player": 276},
         ).exists())
 
+    def test_pre_october_matches_are_not_expanded_and_finished_fixtures_are_not_live(self):
+        enqueue(self.api, "/fixtures", {"date": "2026-10-01"})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+        )
+        expanded = expand(self.api, task, {"response": [{
+            "fixture": {
+                "id": 4320, "date": "2026-09-30T19:00:00+00:00",
+                "status": {"short": "FT"},
+            }, "teams": {"home": {"id": 9}, "away": {"id": 10}},
+        }]})
+        self.assertEqual(expanded, 0)
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/fixtures/lineups",
+        ).exists())
+        expanded = expand(self.api, task, {"response": [{
+            "fixture": {
+                "id": 4321, "date": "2026-10-02T19:00:00+00:00",
+                "status": {"short": "FT"},
+            }, "teams": {"home": {"id": 9}, "away": {"id": 10}},
+        }]})
+        self.assertGreater(expanded, 0)
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/odds/live",
+            params={"fixture": 4321},
+        ).exists())
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/odds",
+            params={"fixture": 4321},
+        ).exists())
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/fixtures/players",
+            params={"fixture": 4321},
+        ).exists())
+
     def test_bsd_event_expands_every_documented_subresource(self):
         task = ProviderArchiveTask.objects.create(
             provider=self.bsd, endpoint="/events/",
