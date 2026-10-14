@@ -136,7 +136,14 @@ def _classify(site_row, local_roster, stored, raw_evidence, matchday):
         return "ROSTER_RAW_INCOMPLETE_OR_REJECTED", 5
     if matchday:
         return "MATCHDAY_RAW_ONLY_NOT_REGISTERED_ROSTER", 6
-    return "NO_ROSTER_RAW_FOUND", 7
+    return "NO_CURRENT_ROSTER_RAW_FOUND_180D", 7
+
+
+def _corroborated_pfl(link):
+    from provider_data.management.commands.collect_pfl_team_rosters import (
+        corroborated_team,
+    )
+    return corroborated_team(link.provider, link)
 
 
 def run_inventory(site_state, *, output_dir, now=None):
@@ -176,7 +183,8 @@ def run_inventory(site_state, *, output_dir, now=None):
             (link.provider.slug == "bsd_football" and link.is_verified)
             or (link.provider.slug == "pfl_official" and
                 link.confidence == 1.0 and
-                (link.evidence or {}).get("automated_audit"))
+                (link.evidence or {}).get("automated_audit") and
+                _corroborated_pfl(link))
             or (link.provider.slug not in ("bsd_football", "pfl_official")
                 and link.is_verified)
         ):
@@ -233,8 +241,9 @@ def run_inventory(site_state, *, output_dir, now=None):
     selected = {pk for values in snap_choices.values()
                 for pk, _, _ in values}
     snaps = {}
-    for i in range(0, len(selected), 200):
-        batch = list(selected)[i:i + 200]
+    selected_ids = sorted(selected)
+    for i in range(0, len(selected_ids), 200):
+        batch = selected_ids[i:i + 200]
         snaps.update(ProviderRawSnapshot.objects.in_bulk(batch))
 
     evidence = defaultdict(list)
@@ -283,6 +292,8 @@ def run_inventory(site_state, *, output_dir, now=None):
         )
         if t is None:
             diagnosis, priority = "LOCAL_CANONICAL_TEAM_MISSING", 0
+        elif scan_limited and diagnosis == "NO_CURRENT_ROSTER_RAW_FOUND_180D":
+            diagnosis = "RAW_SCAN_INCOMPLETE_RETRY_WITH_TIGHTER_SCOPE"
         record = {
             "priority": priority,
             "team_id": pk,
