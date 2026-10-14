@@ -360,6 +360,8 @@ class Command(BaseCommand):
                            os.getenv("MAGICSCORE_PROMIEDOS_LIVE_ENABLED")=="1"
                            else "CONSENT_GATE_OFF"),
             "pfl_official": _pfl(now, apply=applying),
+            "pfl_registered_rosters": _run_command(
+                "collect_pfl_team_rosters", apply=applying),
             "jleague_official": _jleague(now, apply=applying),
             "the_odds_api": ("SEPARATE_ODDS_TIMER" if opts["skip_free_odds"]
                              else _run_command(
