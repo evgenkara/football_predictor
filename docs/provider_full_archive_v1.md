@@ -13,7 +13,7 @@ provides profiles, seasons, fixture players, transfers, referees and venues
 outside that projection. Full-fidelity ingestion must never depend on
 canonical IDs, a fixed serializer or current product coverage.
 
-## Tables (new provider_data migration 0007)
+## Tables (provider_data migrations 0007–0008)
 
 1. `ProviderArchiveTask`: durable provider-native GET path + complete
    parameters, SHA256 identity, priority, entity ID, Oct-1 source scope,
@@ -28,7 +28,8 @@ canonical IDs, a fixed serializer or current product coverage.
    complete source-native player/team/league/venue/referee/coach/event
    objects, linked to original receipt, provider-native ID and observation
    time. No field whitelist; source keys remain unchanged.
-4. Existing `ProviderRawSnapshot` and normalized data remain untouched.
+4. `ProviderArchiveDayUsage`: UTC-day counters for actual archive HTTP attempts, source-reported daily remaining/limit, and the combined live allowance of 500 GETs/day across both providers.
+5. Existing `ProviderRawSnapshot` and normalized data remain untouched.
    Prior observations are not rewritten or misrepresented as newly observed.
 
 No fabricated October 1 observation timestamp is written for backfilled data.
@@ -43,7 +44,7 @@ not saved before today cannot be recovered from today's API replies.
 * Reference: timezone, countries, leagues, league seasons, team countries,
   bookmaker lists, bet lists.
 * League/season: teams, standings, fixtures, fixture rounds, injuries,
-  player leaderboards, referee searches, full paginated player populations.
+  player leaderboards, referee strings in match records, full paginated player populations. API-Football has no `/referees` endpoint.
 * Clubs and people: team squads, team statistics, season player profiles,
   coach career, venues, transfers, trophies, sidelined, height, weight,
   nationality, photos as source URLs, injuries.
@@ -66,7 +67,7 @@ not saved before today cannot be recovered from today's API replies.
   Polymarket, model prediction, metadata, availability, TV and social.
 * League seasons/standings/scorers/assists/cards/fouls/best XI/venues.
 * Global transfers ledger and routes.
-* Dynamic **`/openapi.json`** is archived. Any undocumented parameter-free
+* Dynamic **`/api/schema/`** is archived. Any undocumented parameter-free
   GET route is queued automatically; known path-template endpoints can be
   instantiated from exact entity IDs. Required query parameters still
   require a supported value rather than a guessed request.
@@ -87,8 +88,9 @@ python -B manage.py collect_provider_full_archive --provider api_football --run 
 ```
 
 `--apply` is mandatory to enqueue or issue network requests.
-`--max-requests 0` has no Magicscore per-run cap. The default inter-request
-spacing of 0.5s is a concurrency/load safeguard, **not a daily quota**.
+`--max-requests 0` has no artificial archive backfill cap. The **real upstream daily remaining** is parsed from API-Football `x-ratelimit-requests-remaining` and BSD's `RateLimit` header. A global **500 attempted live requests per UTC day** is shared across API-Football and BSD archive workers; 250 potential live requests are protected in each provider account until 23:50 UTC, when unused headroom is released to backfill. The default spacing 0.5s also respects upstream rate/burst rules.
+
+API-Football's existing local quota ledger is synchronized by the installed local systemd unit (including archive charges) to avoid starving or freezing legacy collectors. In-process tests never use that live file.
 When a provider returns HTTP 429, every call's raw response is saved and
 the provider is globally held until Retry-After. Access-denied endpoints
 remain recorded as 401/402/403, not silently treated as success. No attempt
@@ -100,10 +102,11 @@ should replace production jobs only after successful integration tests.
 
 ## Operational and scientific limitations
 
+* Historical fixture expansion is limited to **kickoffs on/after 2026-10-01**. Related season/player biographies may contain older context, but should not be treated as historic live observations.
 * Retrospective match details may still be obtainable from October 1,
   but **historic intra-match live odds and previous price changes generally
   cannot be reconstructed** if never captured. API-Football's pre-match odds
-  have a seven-day look-back; live odds retain no history.
+  have a seven-day look-back; live odds retain no history. Expired odds and per-fixture historical live-odds polling are excluded; global live odds and live fixtures refresh every 600 seconds.
 * A provider may return an empty result or deny an endpoint by league,
   feature coverage, plan or HTTP status. Store that receipt, report its
   status, and do not invent missing values.
