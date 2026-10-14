@@ -59,6 +59,36 @@ class CompleteArchiveTests(TestCase):
             ).isoformat(), "2026-10-15T00:00:00+00:00",
         )
 
+    def test_api_archive_charges_the_existing_legacy_ledger_once(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        enqueue(self.api, "/countries", {})
+        with tempfile.TemporaryDirectory() as dirname:
+            ledger = Path(dirname) / "provider_quota.json"
+            ledger.write_text(json.dumps({
+                "day": datetime.now(UTC.utc).date().isoformat(),
+                "remaining": 1200, "used": {},
+            }))
+            with patch.dict("os.environ", {
+                "API_FOOTBALL_API_KEY": "test-only",
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+            }):
+                result = run(
+                    self.api, max_requests=1, pause_seconds=0,
+                    request_fn=lambda *a, **k: fake_http(
+                        200, b'{"response":[],"errors":[]}',
+                        {"x-ratelimit-requests-limit": "7500",
+                         "x-ratelimit-requests-remaining": "1199"},
+                    ),
+                )
+            state = json.loads(ledger.read_text())
+            self.assertEqual(result["requests"], 1)
+            self.assertEqual(state["used"]["full_archive"], 1)
+            self.assertEqual(state["remaining"], 1199)
+            self.assertNotIn("quota_header_hold", state)
+
     def test_nonlive_uses_only_actual_remainder_after_live_reserve(self):
         from provider_data.archive_models import ProviderArchiveDayUsage
         enqueue(self.api, "/leagues", {})
