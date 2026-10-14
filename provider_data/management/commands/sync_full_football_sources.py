@@ -216,6 +216,10 @@ def _normalized(*, apply):
         limit=40, no_project=True)
     results["promiedos"] = _run_command(
         "project_promiedos_match_statistics", apply=True)
+    # Unlock already stored GOAL details only with independent exact
+    # API-Football fixture-ID corroboration. Zero provider requests.
+    results["goal_identity"] = _run_command(
+        "verify_goal_api_identity", apply=True, limit=200)
     results["multisource"] = _run_command(
         "project_verified_multisource_details", apply=True)
     results["beton_altenar"] = _run_command(
