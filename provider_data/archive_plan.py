@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import date, timedelta
 from urllib.parse import parse_qs, urlparse
 
@@ -142,7 +143,7 @@ def _rows(payload):
         return payload
     if not isinstance(payload, dict):
         return []
-    for name in ("response", "results", "data", "items"):
+    for name in ("response", "results", "data", "items", "seasons", "players", "matches", "events"):
         rows = payload.get(name)
         if isinstance(rows, list):
             return rows
@@ -205,6 +206,8 @@ def expand(provider, task, payload):
                         "/players/topyellowcards", "/players/topredcards",
                     ):
                         add(ep, args, kind="league_season", rid=lid)
+                    add("/players", {"league": lid, "season": year,
+                                     "page": 1}, kind="league_season", rid=lid)
                     add("/referees", {"league": lid, "season": year},
                         kind="league_season", rid=lid)
         if endpoint == "/teams":
@@ -288,6 +291,32 @@ def expand(provider, task, payload):
                         add(ep, {"id" if ep == "/coachs" else "coach": cid},
                             kind="coach", rid=cid)
     elif provider.slug == "bsd_football":
+        # Machine-readable BSD OpenAPI is the endpoint catalog of record.
+        # Add every parameterless documented GET automatically, even if a
+        # future BSD release introduces a previously unknown resource.
+        if endpoint == "/__openapi__" and isinstance(payload, dict):
+            paths = payload.get("paths") or {}
+            if isinstance(paths, dict):
+                for spec_path, operations in paths.items():
+                    if (not isinstance(spec_path, str)
+                            or not spec_path.startswith("/api/v2/")
+                            or not isinstance(operations, dict)
+                            or not isinstance(operations.get("get"), dict)):
+                        continue
+                    if "{" in spec_path or "}" in spec_path:
+                        continue
+                    parameters = (
+                        (operations.get("parameters") or [])
+                        + (operations["get"].get("parameters") or [])
+                    )
+                    required_query = any(
+                        isinstance(p, dict) and p.get("in") == "query"
+                        and p.get("required")
+                        for p in parameters
+                    )
+                    if not required_query:
+                        add(spec_path[len("/api/v2"):], kind="openapi_get",
+                            priority=30)
         if isinstance(payload, dict):
             # BSD count/next/offset pagination; no arbitrary page cap.
             nxt = payload.get("next")
