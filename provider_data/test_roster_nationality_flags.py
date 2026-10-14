@@ -181,4 +181,5 @@ class VerifiedNationalityFlagsTests(TestCase):
         })
         self.assertIn("🇺🇦", html)
         self.assertIn("🇫🇷", html)
-        self.assertIn("Стартовый состав", html)
+        self.assertIn("Striker", html)
+        self.assertIn("Keeper", html)
