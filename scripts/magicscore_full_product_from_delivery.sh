@@ -33,7 +33,7 @@ cd "$WT"
 
 "$PY" - "$tmp" <<'PY'
 import gzip, json, sys
-with gzip.open(sys.argv[1], encoding="utf-8") as f:
+with gzip.open(sys.argv[1], "rt", encoding="utf-8") as f:
     p = json.load(f)
 assert p.get("schema_version") == 5
 assert p.get("kind") != "live_delta_v1"
