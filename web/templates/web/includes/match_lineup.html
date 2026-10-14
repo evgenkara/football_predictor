@@ -8,13 +8,13 @@
         {% if lineup.coach %}<p class="mc2-coach">{% translate "Тренер" %} <strong>{{ lineup.coach }}</strong></p>{% endif %}
         <h3>{% translate "Стартовый состав" %}</h3>
         {% for player in lineup.start %}
-            <div class="mc2-player"><i class="mc2-player-avatar">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>{{ player.name|slice:":1" }}</b>{% else %}<b>{{ player.name|slice:":1" }}</b>{% endif %}</i><span>{{ player.number|default_if_none:"—" }}</span><strong>{{ player.name }}</strong><small>{{ player.pos }}</small></div>
+            <div class="mc2-player"><i class="mc2-player-avatar">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>{{ player.name|slice:":1" }}</b>{% else %}<b>{{ player.name|slice:":1" }}</b>{% endif %}</i><span>{{ player.number|default_if_none:"—" }}</span><strong>{{ player.name }}{% if player.nationality_flag %} <span class="ms-player-flag" role="img" title="{{ player.nationality }}" aria-label="{% translate 'Гражданство' %}: {{ player.nationality }}">{{ player.nationality_flag }}</span>{% endif %}</strong><small>{{ player.pos }}</small></div>
         {% empty %}
             <p class="mc2-mini-empty">{% translate "Не опубликован" %}</p>
         {% endfor %}
         {% if lineup.subs %}
             <h3>{% translate "Запасные" %}</h3>
-            {% for player in lineup.subs %}<div class="mc2-player is-sub"><i class="mc2-player-avatar">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>{{ player.name|slice:":1" }}</b>{% else %}<b>{{ player.name|slice:":1" }}</b>{% endif %}</i><span>{{ player.number|default_if_none:"—" }}</span><strong>{{ player.name }}</strong><small>{{ player.pos }}</small></div>{% endfor %}
+            {% for player in lineup.subs %}<div class="mc2-player is-sub"><i class="mc2-player-avatar">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>{{ player.name|slice:":1" }}</b>{% else %}<b>{{ player.name|slice:":1" }}</b>{% endif %}</i><span>{{ player.number|default_if_none:"—" }}</span><strong>{{ player.name }}{% if player.nationality_flag %} <span class="ms-player-flag" role="img" title="{{ player.nationality }}" aria-label="{% translate 'Гражданство' %}: {{ player.nationality }}">{{ player.nationality_flag }}</span>{% endif %}</strong><small>{{ player.pos }}</small></div>{% endfor %}
         {% endif %}
         {% if lineup.substitutions %}
             <h3>{% translate "Замены" %}</h3>

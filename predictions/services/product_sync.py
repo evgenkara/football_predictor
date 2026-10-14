@@ -250,6 +250,60 @@ def _empty_section(label, model):
     )
 
 
+def _saved_api_player_nationalities(native_ids, *, now):
+    """Recover explicit nationality from already stored API /players profiles.
+
+    Require the exact native team ID in each player's season-statistics row.
+    Ignore unrelated teams, namematches, legacy fixture-only data and missing
+    external payloads. This is a bounded offline read: HTTP=0.
+    """
+    from provider_data.models import ProviderRawSnapshot
+    from web.services.player_nationality import country_code
+
+    result = {}
+    if not native_ids:
+        return result
+    snapshots = (
+        ProviderRawSnapshot.objects.filter(
+            provider__slug="api_football",
+            endpoint="/players",
+            capability="historical_player_stats",
+            external_team_id__in=native_ids,
+            fetched_at__gte=now - timedelta(days=180),
+            fetched_at__lte=now,
+            semantic_status="success",
+        )
+        .order_by("-fetched_at", "-pk")
+        .values_list("external_team_id", "payload")[:3000]
+    )
+    for team_native, payload in snapshots.iterator(chunk_size=10):
+        rows = payload.get("response") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            player = row.get("player")
+            stats = row.get("statistics")
+            if not isinstance(player, dict) or not isinstance(stats, list):
+                continue
+            pid = player.get("id")
+            if not str(pid or "").isdigit():
+                continue
+            code = country_code(player.get("nationality"))
+            if not code:
+                continue
+            if not any(
+                isinstance(stat, dict)
+                and isinstance(stat.get("team"), dict)
+                and str(stat["team"].get("id")) == str(team_native)
+                for stat in stats
+            ):
+                continue
+            result.setdefault((str(team_native), str(pid)), code)
+    return result
+
+
 def _public_roster_rows(matches, *, extra_team_ids=()):
     """Deliver only complete current verified club rosters, never raw JSON."""
     from datetime import datetime
@@ -260,6 +314,12 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
         team_id__in=ids, provider="api_football"
     ).values_list("team_id","external_id"))
     now=timezone.now()
+    api_nationalities = _saved_api_player_nationalities(
+        set(api_id_by_team.values()), now=now,
+    )
+    from web.services.media import player_photo_url
+    from web.services.player_nationality import country_code
+
     result=[]
     for team_id, raw in Team.objects.filter(pk__in=ids).values_list(
         "pk","raw_data"
@@ -288,11 +348,11 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
             roster=pfl
             native=str(pfl.get("team_external_id") or "")
             age_days=14
-        elif usable(bsd,14) and bsd.get("identity_verified") is True:
+        elif usable(bsd,12) and bsd.get("identity_verified") is True:
             provider="bsd_football"
             roster=bsd
             native=str(bsd.get("team_external_id") or "")
-            age_days=14
+            age_days=12
         elif (usable(api,30)
               and str(api.get("team_api_id") or "")
               ==str(api_id_by_team.get(team_id) or "")
@@ -323,12 +383,26 @@ def _public_roster_rows(matches, *, extra_team_ids=()):
             if str(row["id"]) in seen or not str(row.get("name") or "").strip():
                 break
             seen.add(str(row["id"]))
-            clean.append({
+            player = {
                 key:row.get(key) for key in (
                     "id","name","number","position","age",
                     "availability","injury_type","injury_expected_return",
                 )
-            })
+            }
+            if provider == "api_football":
+                # Strict first-party ID -> first-party media URL only.
+                # Explicit season profile citizenship needs same provider team.
+                # No image HTTP request and no BSD/PFL cross-provider guessing.
+                player["photo"] = player_photo_url(row["id"], row.get("photo"))
+                player["nationality"] = (
+                    country_code(row.get("nationality"))
+                    or api_nationalities.get((native, str(row["id"])), "")
+                )
+            else:
+                # PFL citizenship is parsed from its official page, BSD only
+                # from the provider's explicit player field.
+                player["nationality"] = country_code(row.get("nationality")) or ""
+            clean.append(player)
         if len(clean)!=len(players):
             continue
         result.append({
@@ -347,7 +421,9 @@ def _import_public_rosters(section):
     if not isinstance(section,dict) or section.get("fields")!=columns:
         raise RuntimeError("Invalid public roster section")
     rows=section.get("rows")
-    if not isinstance(rows,list) or len(rows)>10000:
+    # Site currently contains >12k canonical clubs; future roster coverage
+    # must not silently turn a healthy full Product Sync into a failed import.
+    if not isinstance(rows,list) or len(rows)>20000:
         raise RuntimeError("Invalid public roster rows")
     seen=set()
     saved=unchanged=0
@@ -368,6 +444,15 @@ def _import_public_rosters(section):
         players=row["players"]
         if not isinstance(players,list) or not 11<=len(players)<=100:
             raise RuntimeError("Invalid roster players")
+        # Reject untrusted arbitrary nationality strings on import. Older
+        # v5 payloads without a nationality field remain supported.
+        from web.services.player_nationality import country_code
+        for player in players:
+            if not isinstance(player,dict):
+                raise RuntimeError("Invalid roster player")
+            nationality = player.get("nationality")
+            if nationality and country_code(nationality) is None:
+                raise RuntimeError("Unknown roster nationality")
         team=Team.objects.select_for_update().filter(pk=team_id).first()
         if team is None:
             raise RuntimeError("Roster points to absent Team")
@@ -385,12 +470,56 @@ def _import_public_rosters(section):
             unchanged+=1
             continue
         if previous_stamp == row["captured_at"]:
-            # A previously retained PFL HTML may be reparsed to restore
-            # missing surnames. Its original capture time must NOT change;
-            # allow a content correction from the same trusted v5 source.
-            if (provider != "pfl_official"
-                    or existing.get("players") == players):
-                unchanged+=1
+            # API/BSD cannot replace same-capture identities, but can gain
+            # strictly missing nationality or approved first-party photo
+            # fields. This upgrades existing VPS rosters immediately, without
+            # pretending a historical snapshot was collected again.
+            if provider != "pfl_official":
+                expected_native = (
+                    existing.get("team_api_id") if provider == "api_football"
+                    else existing.get("team_external_id")
+                )
+                old_players = existing.get("players")
+                if (str(expected_native or "") != native
+                        or not isinstance(old_players, list)
+                        or len(old_players) != len(players)
+                        or any(
+                            not isinstance(old, dict)
+                            or str(old.get("id")) != str(new.get("id"))
+                            or old.get("name") != new.get("name")
+                            for old, new in zip(old_players, players)
+                        )):
+                    unchanged += 1
+                    continue
+                enhanced = []
+                enhanced_any = False
+                for old, new in zip(old_players, players):
+                    entry = dict(old)
+                    if not entry.get("nationality") and new.get("nationality"):
+                        entry["nationality"] = new["nationality"]
+                        enhanced_any = True
+                    if (provider == "api_football"
+                            and not entry.get("photo") and new.get("photo")):
+                        from web.services.media import player_photo_url
+                        entry["photo"] = player_photo_url(
+                            entry.get("id"), new["photo"]
+                        )
+                        enhanced_any = True
+                    enhanced.append(entry)
+                if enhanced_any:
+                    updated_roster = dict(existing)
+                    updated_roster["players"] = enhanced
+                    raw[dest] = updated_roster
+                    team.raw_data = raw
+                    team.save(update_fields=["raw_data"])
+                    saved += 1
+                else:
+                    unchanged += 1
+                continue
+            # Original PFL repair: same observed HTML may be re-parsed to
+            # restore missing surnames or add its explicit citizenship.
+            if existing.get("players") == players:
+                unchanged += 1
                 continue
         if provider in ("bsd_football","pfl_official"):
             raw[dest]={
@@ -766,11 +895,30 @@ def build_product_payload(
     # Match-window filtering must not make a verified club crest disappear.
     # Keep the fixture/prediction/raw populations unchanged.
     pfl_extra_ids = _extra_verified_pfl_logo_team_ids(now=now)
-    _add_verified_pfl_club_dependencies(sections, pfl_extra_ids)
+
+    # Product Match Center stays at 3d/14d, but club pages must retain
+    # verified squads for active teams with no fixture in that small window.
+    # This is strictly offline and transports only whitelisted player fields.
+    active_ids = set()
+    active_matches = Match.objects.filter(
+        start_timestamp__gte=now - timedelta(days=90),
+        start_timestamp__lte=now + timedelta(days=45),
+    ).values_list("home_team_id", "away_team_id")
+    for home, away in active_matches.iterator(chunk_size=1000):
+        active_ids.add(home)
+        active_ids.add(away)
+    roster_rows = _public_roster_rows(
+        matches, extra_team_ids=active_ids | pfl_extra_ids,
+    )
+    # Out-of-window squad teams need Team/ExternalTeamId dependencies on VPS.
+    # Reuse the existing narrow, RAW-excluding dependency transfer.
+    _add_verified_pfl_club_dependencies(
+        sections, pfl_extra_ids | {row["team_id"] for row in roster_rows},
+    )
 
     sections["web.TeamRoster"] = {
         "fields":["team_id","captured_at","provider","external_team_id","players"],
-        "rows":_public_roster_rows(matches, extra_team_ids=pfl_extra_ids),
+        "rows":roster_rows,
     }
 
     sections["web.TeamLogo"] = {

@@ -17,6 +17,7 @@ from football.models import (
     TournamentStandings,
 )
 from web.services.media import player_photo_url, team_logo_url
+from web.services.player_nationality import country_code, nationality_flag
 
 
 API_FOOTBALL = "api_football"
@@ -572,7 +573,7 @@ def _player_photo_map(rows):
     return result
 
 
-def _player_list(row, key, photos=None):
+def _player_list(row, key, photos=None, nationalities=None):
     if not row:
         return []
 
@@ -598,6 +599,12 @@ def _player_list(row, key, photos=None):
                     ("name", str(player_name).strip().casefold())
                 )
 
+        # Exact API player ID within the same verified club roster.
+        # No name-based nationality matching or club-country inference.
+        citizenship = (
+            country_code(player.get("nationality"))
+            or (nationalities or {}).get(str(player_id), "")
+        )
         result.append(
             {
                 "id": player_id,
@@ -606,6 +613,8 @@ def _player_list(row, key, photos=None):
                 "pos": player.get("pos") or "",
                 "grid": player.get("grid") or "",
                 "photo": photo,
+                "nationality": citizenship,
+                "nationality_flag": nationality_flag(citizenship),
             }
         )
 
@@ -1003,6 +1012,7 @@ def _build_lineup(
     team_ids,
     event_rows,
     photos,
+    nationalities=None,
 ):
     row = _team_row(
         rows,
@@ -1021,6 +1031,7 @@ def _build_lineup(
         row,
         "startXI",
         photos,
+        nationalities,
     )
 
     return {
@@ -1033,6 +1044,7 @@ def _build_lineup(
             row,
             "substitutes",
             photos,
+            nationalities,
         ),
         "substitutions": _lineup_substitutions(
             event_rows,
@@ -1910,6 +1922,20 @@ def build_match_center(match):
         _response(raws["players"])
     )
 
+    # Existing product-synced API-Football rosters already carry source
+    # citizenship; match lineups only carry IDs/names in most responses.
+    # Use only the exact same-provider player ID on the exact canonical team.
+    from web.services.team_center import _official_registered_squad
+    home_nationalities = {
+        str(p["id"]): p["nationality"]
+        for p in _official_registered_squad(match.home_team)
+        if p.get("nationality") and p.get("id") is not None
+    }
+    away_nationalities = {
+        str(p["id"]): p["nationality"]
+        for p in _official_registered_squad(match.away_team)
+        if p.get("nationality") and p.get("id") is not None
+    }
     home_lineup = _build_lineup(
         lineup_rows,
         "home",
@@ -1917,6 +1943,7 @@ def build_match_center(match):
         team_ids,
         event_rows,
         player_photos,
+        home_nationalities,
     )
 
     away_lineup = _build_lineup(
@@ -1926,6 +1953,7 @@ def build_match_center(match):
         team_ids,
         event_rows,
         player_photos,
+        away_nationalities,
     )
 
     fetched = [

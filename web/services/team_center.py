@@ -14,6 +14,7 @@ from football.models import (
 )
 
 from web.services.media import player_photo_url, team_logo_url
+from web.services.player_nationality import country_code, nationality_flag
 from web.services.tournaments import tournament_presentation
 
 
@@ -159,6 +160,8 @@ def _official_registered_squad(team):
             "id":p["id"],"name":str(p.get("name") or "").strip(),
             "number":p.get("number"),"position":p.get("position") or "",
             "photo":player_photo_url(p["id"],p.get("photo")),
+            "nationality": country_code(p.get("nationality")) or "",
+            "nationality_flag": nationality_flag(p.get("nationality")),
             "age":p.get("age"),"starts":0,
             "substitute_appearances":0,"last_role":"",
             "last_rating":None,
@@ -243,6 +246,8 @@ def _bsd_registered_squad(team):
             "position":item.get("position") or "",
             "photo":None,  # BSD photos require independent image entitlement.
             "age":item.get("age"),
+            "nationality": country_code(item.get("nationality")) or "",
+            "nationality_flag": nationality_flag(item.get("nationality")),
             "starts":0,"substitute_appearances":0,"last_role":"",
             "availability":item.get("availability") or "",
             "injury_type":item.get("injury_type") or "",
@@ -328,6 +333,8 @@ def _pfl_registered_squad(team):
             "position": _pfl_localized_position(row.get("position")),
             "photo": None,
             "age": row.get("age"),
+            "nationality": country_code(row.get("nationality")) or "",
+            "nationality_flag": nationality_flag(row.get("nationality")),
             "starts": 0,
             "substitute_appearances": 0,
             "last_role": "",
@@ -389,6 +396,8 @@ def _build_team_squad(team, reference_match):
                 "number": number,
                 "position": position or "",
                 "photo": photo,
+                "nationality": country_code(player.get("nationality")) or "",
+                "nationality_flag": nationality_flag(player.get("nationality")),
                 "starts": 0,
                 "substitute_appearances": 0,
                 "last_role": role or "",
@@ -400,6 +409,9 @@ def _build_team_squad(team, reference_match):
             entry["position"] = position
         if not entry["photo"] and photo:
             entry["photo"] = photo
+        if not entry["nationality_flag"] and nationality_flag(player.get("nationality")):
+            entry["nationality"] = country_code(player.get("nationality")) or ""
+            entry["nationality_flag"] = nationality_flag(player.get("nationality"))
         if not entry["last_role"] and role:
             entry["last_role"] = role
         if role == "starter":

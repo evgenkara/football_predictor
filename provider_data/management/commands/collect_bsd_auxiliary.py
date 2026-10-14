@@ -52,6 +52,8 @@ def _rows(payload):
     return []
 
 
+from web.services.player_nationality import country_code
+
 def squad_from_response(payload, *, team_external_id, captured_at):
     """No guessed players, no static roster from a prior matchday XI."""
     rows = _rows(payload)
@@ -72,6 +74,9 @@ def squad_from_response(payload, *, team_external_id, captured_at):
             "position": str(player.get("position") or ""),
             "age": player.get("age"),
             "photo": str(player.get("photo") or player.get("photo_url") or ""),
+            "nationality": country_code(
+                player.get("nationality") or player.get("citizenship")
+            ) or "",
             "availability": str(row.get("availability") or ""),
             "injury_type": str(row.get("injury_type") or ""),
             "injury_expected_return": row.get("injury_expected_return"),

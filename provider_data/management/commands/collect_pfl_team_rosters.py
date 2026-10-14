@@ -23,6 +23,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from football.models import Team
+from web.services.player_nationality import country_code
 from provider_data.models import (
     Provider, ProviderEntityLink, ProviderFetchRun,
     ProviderMatchLink, ProviderRawSnapshot, ProviderSnapshotCapability,
@@ -152,9 +153,13 @@ def parse_official_roster(html: str) -> list[dict]:
         role = _field(tokens, stop_name, before_next, "Амплуа:")
         if role and not any(x in role.casefold() for x in ROLE_NAMES):
             role = ""
+        # Only the explicit Громадянство (citizenship) field qualifies.
+        # Team nationality or league country is never an acceptable proxy.
+        citizen = _field(tokens, start, boundary, "Громадянство:")
         players.append({
             "id": native_id, "name": full_name,
             "number": number, "position": role[:48], "age": None,
+            "nationality": country_code(citizen) or "",
         })
     if not 11 <= len(players) <= 100:
         raise ValueError("PFL roster incomplete or HTML layout changed")
