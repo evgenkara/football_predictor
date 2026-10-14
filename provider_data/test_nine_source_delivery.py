@@ -121,6 +121,80 @@ class NineSourceDeliveryTests(TestCase):
         replay=run_once(apply=True)
         self.assertEqual(replay.get("quotes_inserted",0),0)
 
+    def test_partial_raw_replay_adds_later_verified_event_without_duplicates(self):
+        # One immutable league RAW snapshot can contain 100+ native events.
+        # Confirming the first must not discard a second event forever.
+        from provider_data.models import ProviderSnapshotProcessing
+
+        self.link(self.propline)
+        self.link(self.odds)
+        self.assertEqual(verify(apply=True)["verified_links"], 2)
+
+        home2 = Team.objects.create(name="Gamma FC")
+        away2 = Team.objects.create(name="Delta Town")
+        match2 = Match.objects.create(
+            tournament=self.league, season=self.season,
+            home_team=home2, away_team=away2,
+            status="scheduled",
+            start_timestamp=self.now + timedelta(hours=6),
+        )
+        row2 = dict(self.sample_odds()[0])
+        row2.update({
+            "id": "9989", "home_team": home2.name,
+            "away_team": away2.name,
+            "commence_time": match2.start_timestamp.isoformat(),
+            "bookmakers": [{
+                "key": "pinnacle", "markets": [{
+                    "key": "h2h", "outcomes": [
+                        {"name": home2.name, "price": 2.0},
+                        {"name": "Draw", "price": 3.3},
+                        {"name": away2.name, "price": 3.9},
+                    ],
+                }],
+            }],
+        })
+        ProviderMatchLink.objects.create(
+            provider=self.propline, match=match2,
+            external_match_id="9989",
+            source_kickoff=match2.start_timestamp,
+            external_home_name=home2.name,
+            external_away_name=away2.name,
+            is_safe=True, is_verified=False,
+            evidence={"method": "exact_names_time_120s"},
+        )
+        snap = ProviderRawSnapshot.objects.create(
+            provider=self.propline, capability="odds",
+            semantic_status="success", fetched_at=self.now,
+            payload=[self.sample_odds()[0], row2],
+        )
+        first = run_once(apply=True)
+        self.assertEqual(first["quotes_inserted"], 7)
+        self.assertEqual(first["pending_snapshots"], 1)
+        progress = ProviderSnapshotProcessing.objects.get(snapshot=snap)
+        self.assertNotEqual(
+            progress.metadata.get("free_soccer_odds_version"),
+            "free_soccer_odds_v2",
+        )
+
+        ProviderMatchLink.objects.create(
+            provider=self.odds, match=match2,
+            external_match_id="9989",
+            source_kickoff=match2.start_timestamp,
+            external_home_name=home2.name,
+            external_away_name=away2.name,
+            is_safe=True, is_verified=False,
+            evidence={"method": "exact_names_time_120s"},
+        )
+        self.assertEqual(verify(apply=True)["verified_links"], 2)
+        second = run_once(apply=True)
+        self.assertEqual(second["quotes_inserted"], 3)
+        self.assertEqual(second["fully_processed"], 1)
+        self.assertEqual(
+            CanonicalOddsQuote.objects.filter(provider="propline").count(), 10,
+        )
+        third = run_once(apply=True)
+        self.assertEqual(third.get("quotes_inserted", 0), 0)
+
     def test_single_provider_never_auto_verifies_or_produces_odds(self):
         self.link(self.propline)
         self.assertEqual(verify(apply=True).get("verified_links", 0), 0)
