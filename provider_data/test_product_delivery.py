@@ -134,6 +134,7 @@ class ProviderProductDeliveryTests(TestCase):
         raw = b'{"team":{"id":45},"venue":{"id":100}}'
         receipt = ProviderArchiveReceipt.objects.create(
             provider=self.provider, task=task, endpoint="/teams",
+            http_status=200,
             raw_sha256=hashlib.sha256(raw).hexdigest(),
         )
         ProviderArchiveEntityObservation.objects.create(
