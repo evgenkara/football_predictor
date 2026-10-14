@@ -112,6 +112,10 @@ def parse_official_roster(html: str) -> list[dict]:
                 break
         if prefix is None:
             continue
+        # Two tokens inside the PFL link may be just given name/patronymic.
+        # Never silently publish them as a complete club registration name.
+        if not prefix and len(anchor_name.split()) < 3:
+            raise ValueError("PFL surname unavailable for linked player")
         full_name = " ".join((prefix, anchor_name)).strip()
         # Sometimes the source puts the whole name inside the link;
         # do not duplicate a surname in that alternative structure.
