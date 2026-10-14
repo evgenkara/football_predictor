@@ -172,6 +172,9 @@ class SquadBatchQuotaGuardTests(SimpleTestCase):
     def test_multiple_successful_squads_and_stop_on_quota_pause(self):
         from data_collector.management.commands.collect_api_football_team_squads import collect_many
         with patch(
+            "data_collector.management.commands.collect_api_football_team_squads.replay_saved_squads",
+            return_value={"teams_recovered": 0, "players_recovered": 0, "http": 0},
+        ), patch(
             "data_collector.management.commands.collect_api_football_team_squads.collect_once",
             side_effect=[
                 {"status": "SAVED", "http": 1, "players": 26},
