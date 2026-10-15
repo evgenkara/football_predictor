@@ -74,12 +74,15 @@ def _parents():
         grouped[_key(name)].append(row)
     safe = {}
     for key, rows in grouped.items():
-        unique = {
-            (r["ru"], r["uk"], r.get("country_code") or "")
-            for r in rows
+        locales = {(r["ru"], r["uk"]) for r in rows}
+        countries = {
+            str(r.get("country_code") or "").upper()
+            for r in rows if r.get("country_code")
         }
-        if len(unique) == 1:
-            safe[key] = rows[0]
+        # The same original club can have legacy ID rows without a country.
+        # Trust its one known country; never resolve mixed-country homonyms.
+        if len(locales) == 1 and len(countries) == 1:
+            safe[key] = next(r for r in rows if r.get("country_code"))
     return safe
 
 
