@@ -13,7 +13,7 @@ from web.services.team_center import (
 )
 from web.services.tournaments import tournament_presentation
 from web.templatetags.entity_names import (
-    curated_team_search_aliases, identity_team_search_ids, team_name_i18n,
+    curated_team_search_aliases, identity_team_search_records, team_name_i18n,
 )
 
 
@@ -56,9 +56,18 @@ def _team_candidates(query):
     ]
 
     reviewed = curated_team_search_aliases(query)
-    reviewed_ids = identity_team_search_ids(query)
+    # The same PK can identify a different club in a test or imported DB.
+    # Every ID search candidate must match its reviewed identity signature.
+    reviewed_id_query = Q(pk__in=())
+    for team_id, canonical_name, country, gender in identity_team_search_records(query):
+        reviewed_id_query |= (
+            Q(pk=team_id)
+            & Q(name__iexact=canonical_name)
+            & Q(country_code__iexact=country)
+            & Q(gender__iexact=gender)
+        )
     whole = (
-        Q(pk__in=reviewed_ids)
+        reviewed_id_query
         | Q(name__icontains=query)
         | Q(short_name__icontains=query)
         | Q(name__in=reviewed)
