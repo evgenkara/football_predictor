@@ -41,6 +41,7 @@ def team_detail(
         "recent",
         "upcoming",
         "lineups",
+        "details",
     }:
         tab = "recent"
 
