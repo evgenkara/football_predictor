@@ -1,0 +1,161 @@
+"""End-to-end identity-keyed RU/UK/EN localization using local PostgreSQL teams.
+
+All provider HTTP mocked by omission: the code reads only Team and
+ExternalTeamId. No mutations to football models.
+"""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from django.core.management.base import CommandError
+from django.test import TestCase
+from django.urls import reverse
+from django.utils.translation import override
+
+from football.models import ExternalTeamId, Team
+from web.management.commands.team_locale_catalog import (
+    _read_json, _write_json, build_verified_overrides, export_roster,
+)
+from web.templatetags.entity_names import (
+    _team_id_catalog, identity_team_search_ids, team_name_i18n,
+)
+
+
+class TeamIdentityLocaleTests(TestCase):
+    def setUp(self):
+        self.club = Team.objects.create(
+            name="Rangers", country_code="GB", gender="men",
+        )
+        self.other = Team.objects.create(
+            name="Rangers", country_code="US", gender="men",
+        )
+        ExternalTeamId.objects.create(
+            team=self.club, provider="api_football", external_id="123456",
+        )
+        self.originals = {
+            x.pk: x.name for x in (self.club, self.other)
+        }
+
+    def _approved_roster(self):
+        roster = export_roster()
+        self.assertEqual(roster["total_teams"], 2)
+        self.assertEqual(roster["coverage"]["same_name_multiple_teams"], 2)
+        rows = {r["team_id"]: r for r in roster["teams"]}
+        self.assertEqual(
+            rows[self.club.pk]["verified_provider_ids"],
+            {"api_football": "123456"},
+        )
+        self.assertFalse(rows[self.club.pk]["approved"])
+        row = rows[self.club.pk]
+        row.update({
+            "ru": "Рейнджерс (Шотландия)",
+            "uk": "Рейнджерс (Шотландія)",
+            "en": "Rangers (Scotland)",
+            "approved": True,
+        })
+        return roster
+
+    def test_export_covers_every_database_team_without_guessing_duplicate_names(self):
+        roster = self._approved_roster()
+        second = next(
+            row for row in roster["teams"] if row["team_id"] == self.other.pk
+        )
+        self.assertEqual(second["ru"], "")
+        self.assertEqual(second["uk"], "")
+        self.assertFalse(second["approved"])
+
+    def test_approved_team_override_picks_exact_id_without_db_name_changes(self):
+        roster = self._approved_roster()
+        validated = build_verified_overrides(roster)
+        self.assertEqual(len(validated["teams"]), 1)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "team_locale_overrides.json"
+            _write_json(path, validated)
+            with patch("web.templatetags.entity_names.TEAM_ID_CATALOG", path):
+                _team_id_catalog.cache_clear()
+                try:
+                    for lang, expected in (
+                        ("ru", "Рейнджерс (Шотландия)"),
+                        ("uk", "Рейнджерс (Шотландія)"),
+                        ("en", "Rangers (Scotland)"),
+                    ):
+                        with self.subTest(lang=lang), override(lang):
+                            self.assertEqual(team_name_i18n(self.club), expected)
+                    self.assertEqual(
+                        identity_team_search_ids("Шотланд"),
+                        (self.club.pk,),
+                    )
+                    # A club with another ID cannot borrow the reviewed row.
+                    with override("uk"):
+                        self.assertNotEqual(
+                            team_name_i18n(self.other),
+                            "Рейнджерс (Шотландія)",
+                        )
+                finally:
+                    _team_id_catalog.cache_clear()
+        for club in (self.club, self.other):
+            club.refresh_from_db()
+            self.assertEqual(club.name, self.originals[club.pk])
+
+    def test_identity_drift_fails_closed(self):
+        reviewed = build_verified_overrides(self._approved_roster())
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "team_locale_overrides.json"
+            _write_json(path, reviewed)
+            self.club.country_code = "US"
+            with patch("web.templatetags.entity_names.TEAM_ID_CATALOG", path):
+                _team_id_catalog.cache_clear()
+                try:
+                    with override("ru"):
+                        self.assertEqual(team_name_i18n(self.club), "Rangers")
+                finally:
+                    _team_id_catalog.cache_clear()
+
+    def test_modified_provider_link_is_rejected_before_publication(self):
+        roster = self._approved_roster()
+        row = next(r for r in roster["teams"] if r["approved"])
+        row["verified_provider_ids"]["api_football"] = "77777"
+        with self.assertRaisesRegex(CommandError, "identity changed"):
+            build_verified_overrides(roster)
+
+    def test_unapproved_and_incomplete_rows_are_never_published(self):
+        roster = self._approved_roster()
+        row = next(r for r in roster["teams"] if r["approved"])
+        row["uk"] = ""
+        with self.assertRaisesRegex(CommandError, "missing approved uk"):
+            build_verified_overrides(roster)
+        row["approved"] = False
+        self.assertEqual(build_verified_overrides(roster)["teams"], [])
+
+    def test_export_json_gzip_roundtrip(self):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "teams.json.gz"
+            _write_json(path, export_roster())
+            loaded = _read_json(path)
+            self.assertEqual(loaded["total_teams"], 2)
+            self.assertEqual(len(loaded["teams"]), 2)
+
+    def test_search_api_finds_approved_cyrillic_id_override(self):
+        validated = build_verified_overrides(self._approved_roster())
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "team_locale_overrides.json"
+            _write_json(path, validated)
+            with patch("web.templatetags.entity_names.TEAM_ID_CATALOG", path):
+                _team_id_catalog.cache_clear()
+                try:
+                    with override("uk"):
+                        response = self.client.get(
+                            reverse("web:search-api"),
+                            {"q": "Рейнджерс (Шотландія)"},
+                            HTTP_ACCEPT_LANGUAGE="uk",
+                        )
+                    self.assertEqual(response.status_code, 200)
+                    rows = response.json()["teams"]
+                    self.assertTrue(any(
+                        r["id"] == self.club.pk
+                        and r["name"] == "Рейнджерс (Шотландія)"
+                        for r in rows
+                    ))
+                finally:
+                    _team_id_catalog.cache_clear()
