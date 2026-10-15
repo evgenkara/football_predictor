@@ -29,7 +29,7 @@ class PublishedTeamLocaleManifestTests(TestCase):
         manifest = json.loads(TEAM_ID_CATALOG.read_text(encoding="utf-8"))
         rows = manifest["teams"]
         self.assertEqual(manifest["version"], 1)
-        self.assertGreaterEqual(len(rows), 835)
+        self.assertGreaterEqual(len(rows), 1075)
         self.assertEqual(len({r["team_id"] for r in rows}), len(rows))
         for row in rows:
             self.assertGreater(row["team_id"], 0)
@@ -54,6 +54,33 @@ class PublishedTeamLocaleManifestTests(TestCase):
                 self.assertEqual(team_name_i18n(team), ru)
             with self.subTest(team=pk), override("uk"):
                 self.assertEqual(team_name_i18n(team), uk)
+
+    def test_240_active_club_labels_retain_native_provider_ids(self):
+        from web.templatetags.entity_names import TEAM_ID_CATALOG
+        manifest = json.loads(TEAM_ID_CATALOG.read_text(encoding="utf-8"))
+        rows = [r for r in manifest["teams"] if r.get("verified_provider_ids", {}).get("api_football")]
+        self.assertGreaterEqual(len(rows), 240)
+        self.assertEqual(len({r["team_id"] for r in rows}), len(rows))
+        for row in rows:
+            self.assertTrue(row["canonical_name"].strip())
+            self.assertTrue(str(row["verified_provider_ids"]["api_football"]).isdigit())
+
+    def test_batch2_conventional_and_youth_names_render(self):
+        from types import SimpleNamespace
+
+        examples = (
+            (3036, "Atletico Torque", "Монтевидео Сити Торке", "Монтевідео Сіті Торке"),
+            (449, "Leicester", "Лестер", "Лестер"),
+            (465, "Boca Juniors", "Бока Хуниорс", "Бока Хуніорс"),
+            (10318, "Germany U17 W", "Германия U17 Ж", "Німеччина U17 Ж"),
+            (12086, "Puerto Rico W U17", "Пуэрто-Рико U17 Ж", "Пуерто-Рико U17 Ж"),
+        )
+        for team_id, name, ru, uk in examples:
+            obj = SimpleNamespace(pk=team_id, name=name, country_code="", gender="")
+            with self.subTest(pk=team_id), override("ru"):
+                self.assertEqual(team_name_i18n(obj), ru)
+            with self.subTest(pk=team_id), override("uk"):
+                self.assertEqual(team_name_i18n(obj), uk)
 
     def test_female_clubs_use_same_short_suffix_in_both_languages(self):
         from web.templatetags.entity_names import TEAM_ID_CATALOG
