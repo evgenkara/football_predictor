@@ -1,0 +1,22 @@
+[Unit]
+Description=Magicscore source-native provider data -> existing Product Sync importer
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor_delivery
+EnvironmentFile=-/data/projects/football_predictor/.env
+Environment=MAGICSCORE_PROVIDER_DELIVERY_V1=1
+ExecStart=/bin/bash /data/projects/football_predictor_delivery/scripts/magicscore_provider_archive_push.sh
+TimeoutStartSec=600
+MemoryMax=1200M
+MemorySwapMax=384M
+CPUQuota=65%
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+UMask=0077
+StandardOutput=journal
+StandardError=journal

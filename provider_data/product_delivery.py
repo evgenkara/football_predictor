@@ -1,0 +1,284 @@
+"""Offline source-native archive -> existing Product Sync v5 extension.
+
+No provider HTTP. Export is a bounded cursor page; import is idempotent and
+monotonic. The web DB stores latest JSON per provider/entity/endpoint.
+The collector DB retains original immutable HTTP history indefinitely.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import date, timezone as utc
+
+from django.db import transaction
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+
+from provider_data.product_models import ProviderProductEntity
+
+
+SECTION = "provider_data.ProductEntity"
+FIELDS = [
+    "identity_hash", "provider_slug", "entity_type", "external_id",
+    "source_endpoint", "source_pointer",
+    "source_observation_id", "source_receipt_id",
+    "observed_at", "raw_sha256", "data", "data_sha256",
+    "canonical_model", "canonical_id",
+]
+FIRST_DATE = date(2026, 10, 1)
+MAX_ROWS = 300
+MAX_BYTES = 12_000_000
+
+
+def data_sha256(data):
+    return hashlib.sha256(json.dumps(
+        data, sort_keys=True, ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")).hexdigest()
+
+
+def identity_hash(slug, kind, native_id, endpoint):
+    raw = json.dumps(
+        [slug, kind, str(native_id), endpoint],
+        ensure_ascii=False, separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _confirmed_identity(obs):
+    """Only exact previously accepted provider links; no fuzzy name pairing."""
+    from provider_data.models import (
+        ProviderEntityLink, ProviderMatchLink,
+    )
+    from django.contrib.contenttypes.models import ContentType
+
+    if obs.entity_type == "match":
+        match = ProviderMatchLink.objects.filter(
+            provider_id=obs.provider_id,
+            external_match_id=obs.external_id,
+            is_verified=True, is_safe=True,
+        ).values_list("match_id", flat=True).first()
+        if match:
+            return "football.match", match
+
+    link = ProviderEntityLink.objects.filter(
+        provider_id=obs.provider_id,
+        entity_type=obs.entity_type,
+        external_id=obs.external_id,
+        is_verified=True,
+        decision="accepted",
+        canonical_object_id__isnull=False,
+        canonical_content_type__isnull=False,
+    ).select_related("canonical_content_type").first()
+    if not link:
+        return "", None
+    ct = link.canonical_content_type
+    if (ct.app_label, ct.model) not in {
+        ("football", "match"), ("football", "team"),
+        ("football", "tournament"), ("football", "season"),
+    }:
+        return "", None
+    return f"{ct.app_label}.{ct.model}", link.canonical_object_id
+
+
+def export_provider_batch(*, after_id, limit=MAX_ROWS,
+                          max_bytes=MAX_BYTES):
+    """Read the next source observation IDs in order; no stored cursor side effects.
+
+    The caller persists the through_id only after the remote Product Sync
+    importer acknowledges success. A retry re-exports exactly the same range.
+    """
+    from provider_data.archive_models import ProviderArchiveEntityObservation
+
+    if type(after_id) is not int or after_id < 0:
+        raise ValueError("Archive cursor must be a nonnegative integer")
+    if type(limit) is not int or not 1 <= limit <= MAX_ROWS:
+        raise ValueError("Archive row limit out of bounds")
+    if type(max_bytes) is not int or not 1024 <= max_bytes <= MAX_BYTES:
+        raise ValueError("Archive payload limit out of bounds")
+
+    # Observations are only created from HTTP 2xx parsed source payloads.
+    queryset = (
+        ProviderArchiveEntityObservation.objects
+        .filter(
+            id__gt=after_id, observed_at__date__gte=FIRST_DATE,
+            receipt__http_status__gte=200, receipt__http_status__lt=300,
+        )
+        .select_related("provider", "receipt")
+        .order_by("id")
+    )
+    items = list(queryset[:limit + 1])
+    rows, total_bytes = [], 0
+    for obs in items[:limit]:
+        model, canonical_id = _confirmed_identity(obs)
+        row = {
+            "identity_hash": identity_hash(
+                obs.provider.slug, obs.entity_type, obs.external_id,
+                obs.receipt.endpoint,
+            ),
+            "provider_slug": obs.provider.slug,
+            "entity_type": obs.entity_type,
+            "external_id": obs.external_id,
+            "source_endpoint": obs.receipt.endpoint,
+            "source_pointer": obs.source_pointer,
+            "source_observation_id": obs.pk,
+            "source_receipt_id": obs.receipt_id,
+            "observed_at": obs.observed_at.isoformat(),
+            "raw_sha256": obs.receipt.raw_sha256,
+            "data": obs.data,
+            "data_sha256": data_sha256(obs.data),
+            "canonical_model": model,
+            "canonical_id": canonical_id,
+        }
+        row_size = len(json.dumps(
+            row, separators=(",", ":"), ensure_ascii=False,
+        ).encode("utf-8"))
+        if total_bytes + row_size > max_bytes:
+            if not rows:
+                raise RuntimeError(
+                    f"Archive observation {obs.pk} exceeds delivery max_bytes"
+                )
+            break
+        total_bytes += row_size
+        rows.append(row)
+
+    through_id = rows[-1]["source_observation_id"] if rows else after_id
+    return {
+        "fields": FIELDS,
+        "after_id": after_id,
+        "through_id": through_id,
+        "has_more": bool(len(items) > len(rows)),
+        "rows": rows,
+    }
+
+
+def _validate(section):
+    if section is None:
+        return None
+    if not isinstance(section, dict) or section.get("fields") != FIELDS:
+        raise RuntimeError("Invalid provider product section schema")
+    after_id = section.get("after_id")
+    through_id = section.get("through_id")
+    rows = section.get("rows")
+    if (type(after_id) is not int or after_id < 0
+            or type(through_id) is not int or through_id < after_id
+            or not isinstance(rows, list) or len(rows) > MAX_ROWS):
+        raise RuntimeError("Invalid provider product cursor/size")
+    if not rows and through_id != after_id:
+        raise RuntimeError("Empty provider section advanced cursor")
+    if rows and rows[-1].get("source_observation_id") != through_id:
+        raise RuntimeError("Unacknowledged provider cursor range")
+
+    result, last_id = {}, after_id
+    size = 0
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != set(FIELDS):
+            raise RuntimeError("Malformed provider product row")
+        for name, max_length in (
+            ("identity_hash", 64), ("provider_slug", 64),
+            ("entity_type", 40), ("external_id", 128),
+            ("source_endpoint", 500), ("source_pointer", 255),
+            ("canonical_model", 80), ("raw_sha256", 64),
+            ("data_sha256", 64),
+        ):
+            if not isinstance(row[name], str) or len(row[name]) > max_length:
+                raise RuntimeError("Invalid provider field " + name)
+        if not all(row[n] for n in (
+            "identity_hash", "provider_slug", "entity_type", "external_id",
+            "source_endpoint", "raw_sha256",
+        )):
+            raise RuntimeError("Missing provider-native identity")
+        if (len(row["identity_hash"]) != 64
+                or row["identity_hash"] != identity_hash(
+                    row["provider_slug"], row["entity_type"],
+                    row["external_id"], row["source_endpoint"],
+                )):
+            raise RuntimeError("Provider entity identity checksum mismatch")
+        try:
+            int(row["raw_sha256"], 16)
+        except ValueError as exc:
+            raise RuntimeError("Invalid source hash") from exc
+        if len(row["raw_sha256"]) != 64:
+            raise RuntimeError("Invalid source hash length")
+        oid, rid = row["source_observation_id"], row["source_receipt_id"]
+        if (type(oid) is not int or oid <= last_id
+                or type(rid) is not int or rid <= 0
+                or oid > through_id):
+            raise RuntimeError("Out-of-order provider observation IDs")
+        last_id = oid
+        if not isinstance(row["data"], dict):
+            raise RuntimeError("Provider source-native JSON must be an object")
+        if row["data_sha256"] != data_sha256(row["data"]):
+            raise RuntimeError("Provider JSON was modified during delivery")
+        if row["canonical_model"]:
+            if row["canonical_model"] not in (
+                "football.match", "football.team", "football.tournament",
+                "football.season",
+            ) or type(row["canonical_id"]) is not int or row["canonical_id"] <= 0:
+                raise RuntimeError("Untrusted canonical linkage")
+        elif row["canonical_id"] is not None:
+            raise RuntimeError("Unverified canonical ID")
+        when = parse_datetime(row["observed_at"])
+        if when is None or timezone.is_naive(when):
+            raise RuntimeError("Invalid provider receipt observation time")
+        if when.astimezone(utc.utc).date() < FIRST_DATE:
+            raise RuntimeError("Provider observation predates October 1")
+        size += len(json.dumps(
+            row, separators=(",", ":"), ensure_ascii=False,
+        ).encode("utf-8"))
+        if size > MAX_BYTES:
+            raise RuntimeError("Provider delivery exceeds byte budget")
+        result[row["identity_hash"]] = (row, when)
+    return result
+
+
+def import_provider_batch(section):
+    """VPS local DB only. Caller holds main Product Sync transaction/lock."""
+    validated = _validate(section)
+    if validated is None:
+        return {"source": 0, "created": 0, "updated": 0, "unchanged": 0,
+                "through_id": None}
+
+    # A batch may include several snapshots of one entity. Latest wins.
+    hashes = list(validated)
+    existing = {
+        obj.identity_hash: obj
+        for obj in ProviderProductEntity.objects.select_for_update().filter(
+            identity_hash__in=hashes,
+        )
+    }
+    creates, changes = [], []
+    for key, (row, when) in validated.items():
+        attrs = {
+            name: row[name] for name in FIELDS
+            if name not in ("identity_hash", "observed_at", "data_sha256")
+        }
+        attrs["observed_at"] = when
+        old = existing.get(key)
+        if old is None:
+            creates.append(ProviderProductEntity(identity_hash=key, **attrs))
+            continue
+        if (
+            old.observed_at, old.source_observation_id,
+        ) >= (when, row["source_observation_id"]):
+            continue
+        for name, value in attrs.items():
+            setattr(old, name, value)
+        changes.append(old)
+
+    if creates:
+        ProviderProductEntity.objects.bulk_create(creates, batch_size=100)
+    if changes:
+        ProviderProductEntity.objects.bulk_update(
+            changes, fields=[
+                f for f in FIELDS if f not in ("identity_hash", "data_sha256")
+            ], batch_size=100,
+        )
+    count = len(section["rows"])
+    return {
+        "source": count,
+        "created": len(creates),
+        "updated": len(changes),
+        "unchanged": count - len(creates) - len(changes),
+        "through_id": section["through_id"],
+    }

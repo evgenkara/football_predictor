@@ -158,6 +158,8 @@ def permitted(name):
                 # Pure model definitions required by Django ORM/migrations.
                 # Archive HTTP clients and orchestration remain EXCLUDED.
                 "provider_data/archive_models.py",
+                "provider_data/product_models.py",
+                "provider_data/product_delivery.py",
             }
             or (len(p.parts) >= 2 and p.parts[1] == "migrations")
         )

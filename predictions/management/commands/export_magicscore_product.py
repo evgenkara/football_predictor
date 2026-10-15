@@ -24,10 +24,16 @@ class Command(BaseCommand):
             type=int,
             default=14,
         )
+        parser.add_argument(
+            "--archive-after-id", type=int, default=None,
+            help="Optional receipt-index cursor for bounded provider-native JSON delivery.",
+        )
+
     def handle(self, *args, **options):
         payload = build_product_payload(
             past_days=options["past_days"],
             future_days=options["future_days"],
+            archive_after_id=options["archive_after_id"],
         )
 
         write_product_payload(

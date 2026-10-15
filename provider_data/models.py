@@ -1704,3 +1704,6 @@ from .archive_models import (  # noqa: E402,F401
     ProviderArchiveEntityObservation,
     ProviderArchiveDayUsage,
 )
+
+# Website-side, source-native product projection (no provider HTTP on VPS).
+from .product_models import ProviderProductEntity
