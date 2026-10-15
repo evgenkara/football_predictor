@@ -396,6 +396,13 @@ def team_native_activity(team, squad, squad_source):
             })
     transfers.sort(key=lambda x: x["date"], reverse=True)
     injuries.sort(key=lambda x: x["date"], reverse=True)
+    # The source player identity was validated above; a public link also
+    # requires a real saved profile, never a guessed URL or cross-provider ID.
+    related = transfers[:18] + injuries[:12]
+    available = published_player_ids([row["player_id"] for row in related])
+    for row in related:
+        if str(row["player_id"]) in available:
+            row["profile_url"] = player_url(row["player_id"])
     return {
         "coaches": coaches[:5],
         "transfers": transfers[:18],

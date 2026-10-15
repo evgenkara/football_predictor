@@ -197,6 +197,7 @@ class NativeFootballProductTests(TestCase):
         self.assertContains(html, "Prior FC")
         self.assertContains(html, "Knee problem")
         self.assertContains(html, "Member 701")
+        self.assertContains(html, player_url(701))
 
         api = self.client.get(
             reverse("api_v1:team-detail", args=(self.team.pk,))
