@@ -18,19 +18,19 @@
       {% else %}<span>{{ player.name|slice:":1" }}</span>{% endif %}
     </div>
     <div class="pc-hero-main">
-      <p class="pc-eyebrow">PLAYER CENTER <span>·</span> API-FOOTBALL</p>
+      <p class="pc-eyebrow">{% translate "Профиль игрока" %} <span>·</span> API-FOOTBALL</p>
       <h1>{{ player.name }}</h1>
       <div class="pc-identifiers">
         {% if player.position %}<span class="pc-position">{{ player.position|player_position_i18n }}</span>{% endif %}
         {% if player.number != None %}<span>№ {{ player.number }}</span>{% endif %}
-        {% if player.nationality %}<span>{{ player.nationality }}</span>{% endif %}
-        {% if latest_season %}<span>{{ latest_season.team }} · {{ latest_season.season|default_if_none:"—" }}</span>{% endif %}
+        {% if player.nationality %}<span>{% if player.nationality_flag %}<span class="ms-player-flag" role="img" aria-label="{% translate 'Гражданство' %}: {{ player.nationality|nationality_name_i18n }}">{{ player.nationality_flag }}</span> {% endif %}{{ player.nationality|nationality_name_i18n }}</span>{% endif %}
+        {% if latest_season %}<span>{{ latest_season.team|team_name_i18n }} · {{ latest_season.season|default_if_none:"—" }}</span>{% endif %}
       </div>
       <div class="pc-bio">
         {% if player.birth_date %}<div><small>{% translate "Дата рождения" %}</small><strong>{{ player.birth_date }}</strong></div>{% endif %}
         {% if player.age != None %}<div><small>{% translate "Возраст" %}</small><strong>{{ player.age }}</strong></div>{% endif %}
         {% if player.birth_place %}<div><small>{% translate "Место рождения" %}</small><strong>{{ player.birth_place }}</strong></div>{% endif %}
-        {% if player.birth_country %}<div><small>{% translate "Страна рождения" %}</small><strong>{{ player.birth_country }}</strong></div>{% endif %}
+        {% if player.birth_country %}<div><small>{% translate "Страна рождения" %}</small><strong>{{ player.birth_country|nationality_name_i18n }}</strong></div>{% endif %}
         {% if player.height %}<div><small>{% translate "Рост" %}</small><strong>{{ player.height }}</strong></div>{% endif %}
         {% if player.weight %}<div><small>{% translate "Вес" %}</small><strong>{{ player.weight }}</strong></div>{% endif %}
       </div>
@@ -46,7 +46,7 @@
 
   {% if latest_season %}
   <section class="pc-snapshot" aria-label="{% translate 'Последний доступный сезон' %}">
-    <div class="pc-snapshot-header"><span>{% translate "Последний доступный сезон" %}</span><small>{{ latest_season.league }} · {{ latest_season.season|default_if_none:"—" }}</small></div>
+    <div class="pc-snapshot-header"><span>{% translate "Последний доступный сезон" %}</span><small>{{ latest_season.league|tournament_name_i18n }} · {{ latest_season.season|default_if_none:"—" }}</small></div>
     <div class="pc-snapshot-values">
       <div><strong>{{ latest_season.appearances|default_if_none:"—" }}</strong><span>{% translate "Матчи" %}</span></div>
       <div><strong>{{ latest_season.minutes|default_if_none:"—" }}</strong><span>{% translate "Минуты" %}</span></div>
@@ -58,7 +58,7 @@
   {% endif %}
 
   <section id="pc-statistics" class="pc-panel">
-    <div class="pc-section-title"><div><p>PERFORMANCE</p><h2>{% translate "Статистика по сезонам" %}</h2></div><small>{% translate "Только подтверждённые показатели" %}</small></div>
+    <div class="pc-section-title"><div><p>{% translate "Результативность" %}</p><h2>{% translate "Статистика по сезонам" %}</h2></div><small>{% translate "Только подтверждённые показатели" %}</small></div>
     {% if statistics %}
     <div class="pc-table-scroll">
       <table class="pc-table">
@@ -69,7 +69,7 @@
         {% for stat in statistics %}
           <tr>
             <td>{{ stat.season|default_if_none:"—" }}</td>
-            <td class="pc-club"><strong>{{ stat.team }}</strong><small>{{ stat.league }}</small></td>
+            <td class="pc-club"><strong>{{ stat.team|team_name_i18n }}</strong><small>{{ stat.league|tournament_name_i18n }}</small></td>
             <td>{{ stat.appearances|default_if_none:"—" }}</td>
             <td>{{ stat.minutes|default_if_none:"—" }}</td>
             <td>{{ stat.goals|default_if_none:"—" }}</td>
@@ -105,17 +105,17 @@
 
   <div class="pc-columns">
     <section id="pc-career" class="pc-panel">
-      <div class="pc-section-title"><div><p>CAREER</p><h2>{% translate "Клубы в карьере" %}</h2></div></div>
+      <div class="pc-section-title"><div><p>{% translate "Карьера" %}</p><h2>{% translate "Клубы в карьере" %}</h2></div></div>
       {% for club in career_clubs %}
-        <div class="pc-career-row"><strong>{{ club.name }}</strong>
+        <div class="pc-career-row"><strong>{{ club.name|team_name_i18n }}</strong>
         <span>{% if club.evidence == "season" %}{% translate "Сезон" %} {{ club.season|default_if_none:"—" }}{% else %}{% translate "По истории переходов" %}{% endif %}</span></div>
       {% empty %}<p class="pc-empty">{% translate "Подтверждённой клубной истории пока нет." %}</p>{% endfor %}
     </section>
     <section id="pc-transfers" class="pc-panel">
-      <div class="pc-section-title"><div><p>TRANSFER LOG</p><h2>{% translate "История переходов" %}</h2></div></div>
+      <div class="pc-section-title"><div><p>{% translate "Хронология переходов" %}</p><h2>{% translate "История переходов" %}</h2></div></div>
       {% for change in transfers %}
         <div class="pc-timeline"><time>{{ change.date }}</time>
-          <strong>{{ change.from_team }} <span aria-hidden="true">→</span> {{ change.to_team }}</strong>
+          <strong>{{ change.from_team|team_name_i18n }} <span aria-hidden="true">→</span> {{ change.to_team|team_name_i18n }}</strong>
           {% if change.type %}<small>{{ change.type }}</small>{% endif %}
         </div>
       {% empty %}<p class="pc-empty">{% translate "История переходов пока отсутствует." %}</p>{% endfor %}
@@ -123,12 +123,12 @@
   </div>
 
   <section id="pc-injuries" class="pc-panel">
-    <div class="pc-section-title"><div><p>HISTORY</p><h2>{% translate "Зарегистрированные травмы" %}</h2></div></div>
+    <div class="pc-section-title"><div><p>{% translate "История" %}</p><h2>{% translate "Зарегистрированные травмы" %}</h2></div></div>
     <p class="pc-disclaimer">{% translate "Архивные записи о пропуске матчей. Не являются подтверждением текущей травмы." %}</p>
     {% for item in injury_reports %}
       <div class="pc-injury"><time>{{ item.date }}</time>
         <strong>{{ item.reason|default:item.type|default:"—" }}</strong>
-        {% if item.team %}<span>{{ item.team }}</span>{% endif %}
+        {% if item.team %}<span>{{ item.team|team_name_i18n }}</span>{% endif %}
       </div>
     {% empty %}<p class="pc-empty">{% translate "Записей пока нет." %}</p>{% endfor %}
   </section>
