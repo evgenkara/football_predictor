@@ -133,6 +133,13 @@ def build_active_locale_delivery(*, now=None, past_days=30, future_days=60):
     teams = Team.objects.filter(pk__in=stats).only(
         "id", "name", "country_code", "gender"
     )
+    links = defaultdict(dict)
+    for team_id, provider, native_id in (
+        ExternalTeamId.objects.filter(team_id__in=stats)
+        .values_list("team_id", "provider", "external_id")
+        .iterator(chunk_size=2000)
+    ):
+        links[team_id][provider] = native_id
     manifest = _team_id_catalog()
     catalog = _indexed_catalog()["team"]
     parent_by_name = _parents()
@@ -165,6 +172,7 @@ def build_active_locale_delivery(*, now=None, past_days=30, future_days=60):
             "canonical_name": team.name,
             "country_code": team.country_code or "",
             "gender": team.gender or "",
+            "verified_provider_ids": links.get(team.pk, {}),
             "status": kind,
             "fixtures": weight["fixtures"],
             "upcoming": weight["upcoming"],
