@@ -447,7 +447,7 @@
             <h3>{% translate "Переходы игроков" %}</h3>
             <div class="team-match-list">
                 {% for change in native_activity.transfers %}
-                    <article class="team-squad-player"><strong>{{ change.from_team }} → {{ change.to_team }}</strong><small>{{ change.date }}{% if change.type %} · {{ change.type }}{% endif %}</small></article>
+                    <article class="team-squad-player"><strong>{{ change.player_name }}: {{ change.from_team }} → {{ change.to_team }}</strong><small>{{ change.date }}{% if change.type %} · {{ change.type }}{% endif %}</small></article>
                 {% empty %}
                     <div class="team-center-empty">{% translate "Подтверждённые переходы пока не доставлены." %}</div>
                 {% endfor %}
@@ -456,7 +456,7 @@
             <h3>{% translate "Сообщения о травмах по матчам" %}</h3>
             <div class="team-match-list">
                 {% for item in native_activity.injury_reports %}
-                    <article class="team-squad-player"><strong>{{ item.reason|default:item.type|default:"—" }}</strong><small>{{ item.date }}{% if item.team %} · {{ item.team }}{% endif %}</small></article>
+                    <article class="team-squad-player"><strong>{{ item.player_name }}: {{ item.reason|default:item.type|default:"—" }}</strong><small>{{ item.date }}{% if item.team %} · {{ item.team }}{% endif %}</small></article>
                 {% empty %}
                     <div class="team-center-empty">{% translate "Сведений о травмах по доступным протоколам нет." %}</div>
                 {% endfor %}
