@@ -5,6 +5,7 @@ from web.services.localization import (
     europe_name,
     favorite_name,
 )
+from web.templatetags.entity_names import tournament_name_i18n
 
 
 
@@ -145,7 +146,7 @@ def tournament_presentation(
         else:
             region = country_name("World")
 
-        name = tournament.name
+        name = tournament_name_i18n(tournament.name)
 
         # API-Football often marks UEFA competitions as World.
         # For product presentation they belong under Europe.
