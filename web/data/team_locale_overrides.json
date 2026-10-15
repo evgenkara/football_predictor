@@ -2033,6 +2033,210 @@
       }
     },
     {
+      "team_id": 563,
+      "canonical_name": "CS Afumati",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЧС Афумаць",
+      "uk": "ЧС Афумаць",
+      "en": "CS Afumați",
+      "verified_provider_ids": {
+        "api_football": "2608"
+      }
+    },
+    {
+      "team_id": 564,
+      "canonical_name": "Unirea Slobozia",
+      "country_code": "",
+      "gender": "",
+      "ru": "Униреа 04 Слобозия",
+      "uk": "Уніря 04 Слобозія",
+      "en": "AFC Unirea 04 Slobozia",
+      "verified_provider_ids": {
+        "api_football": "6916"
+      }
+    },
+    {
+      "team_id": 565,
+      "canonical_name": "Cetatea Suceava",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЧСМ Четатя 1932 Сучава",
+      "uk": "ЧСМ Четатя 1932 Сучава",
+      "en": "CSM Cetatea 1932 Suceava",
+      "verified_provider_ids": {
+        "api_football": "26674"
+      }
+    },
+    {
+      "team_id": 566,
+      "canonical_name": "Popești-Leordeni",
+      "country_code": "",
+      "gender": "",
+      "ru": "Попешть-Леордень",
+      "uk": "Попешть-Леордень",
+      "en": "SC Popești-Leordeni",
+      "verified_provider_ids": {
+        "api_football": "6891"
+      }
+    },
+    {
+      "team_id": 567,
+      "canonical_name": "Dumbrăviţa",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЧСК Думбрэвица",
+      "uk": "ЧСК Думбревіца",
+      "en": "CSC Dumbrăvița",
+      "verified_provider_ids": {
+        "api_football": "7469"
+      }
+    },
+    {
+      "team_id": 568,
+      "canonical_name": "CSM Ramnicu Valcea",
+      "country_code": "",
+      "gender": "",
+      "ru": "СКМ Рымнику-Вылча",
+      "uk": "СКМ Римніку-Вилча",
+      "en": "SCM Râmnicu Vâlcea",
+      "verified_provider_ids": {
+        "api_football": "2616"
+      }
+    },
+    {
+      "team_id": 569,
+      "canonical_name": "CS Dinamo București",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЧС Динамо Бухарест",
+      "uk": "ЧС Динамо Бухарест",
+      "en": "CS Dinamo București",
+      "verified_provider_ids": {
+        "api_football": "19170"
+      }
+    },
+    {
+      "team_id": 570,
+      "canonical_name": "Viitorul Şelimbăr",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЧСК 1599 Шелимбэр",
+      "uk": "ЧСК 1599 Шелімбер",
+      "en": "CSC 1599 Șelimbăr",
+      "verified_provider_ids": {
+        "api_football": "6927"
+      }
+    },
+    {
+      "team_id": 571,
+      "canonical_name": "CSM Reşiţa",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЧСМ Решица",
+      "uk": "ЧСМ Решіца",
+      "en": "CSM Reșița",
+      "verified_provider_ids": {
+        "api_football": "6229"
+      }
+    },
+    {
+      "team_id": 572,
+      "canonical_name": "CSA Steaua Bucureşti",
+      "country_code": "",
+      "gender": "",
+      "ru": "Стяуа Бухарест",
+      "uk": "Стяуа Бухарест",
+      "en": "Steaua București",
+      "verified_provider_ids": {
+        "api_football": "7466"
+      }
+    },
+    {
+      "team_id": 573,
+      "canonical_name": "Bihor Oradea",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бихор Орадя",
+      "uk": "Біхор Орадя",
+      "en": "FC Bihor Oradea",
+      "verified_provider_ids": {
+        "api_football": "20033"
+      }
+    },
+    {
+      "team_id": 574,
+      "canonical_name": "Ştefăneşti",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЧСЛ Штефэнештий-де-Жос",
+      "uk": "ЧСЛ Штефенештій-де-Жос",
+      "en": "CSL Ștefăneștii de Jos",
+      "verified_provider_ids": {
+        "api_football": "21686"
+      }
+    },
+    {
+      "team_id": 575,
+      "canonical_name": "Metaloglobus",
+      "country_code": "",
+      "gender": "",
+      "ru": "Металоглобус Бухарест",
+      "uk": "Металоглобус Бухарест",
+      "en": "FC Metaloglobus București",
+      "verified_provider_ids": {
+        "api_football": "2604"
+      }
+    },
+    {
+      "team_id": 576,
+      "canonical_name": "Concordia",
+      "country_code": "",
+      "gender": "",
+      "ru": "Конкордия Кьяжна",
+      "uk": "Конкордія К'яжна",
+      "en": "Concordia Chiajna",
+      "verified_provider_ids": {
+        "api_football": "2580"
+      }
+    },
+    {
+      "team_id": 577,
+      "canonical_name": "Metalul Buzău",
+      "country_code": "",
+      "gender": "",
+      "ru": "Металул Бузэу",
+      "uk": "Металул Бузеу",
+      "en": "AFC Metalul Buzău",
+      "verified_provider_ids": {
+        "api_football": "6875"
+      }
+    },
+    {
+      "team_id": 578,
+      "canonical_name": "Chindia Targoviste",
+      "country_code": "",
+      "gender": "",
+      "ru": "Киндия Тырговиште",
+      "uk": "Кіндія Тирговіште",
+      "en": "AFC Chindia Târgoviște",
+      "verified_provider_ids": {
+        "api_football": "2586"
+      }
+    },
+    {
+      "team_id": 583,
+      "canonical_name": "Gloria Bistriţa",
+      "country_code": "",
+      "gender": "",
+      "ru": "Глория Бистрица",
+      "uk": "Глорія Бистриця",
+      "en": "Gloria Bistrița",
+      "verified_provider_ids": {
+        "api_football": "22824"
+      }
+    },
+    {
       "team_id": 589,
       "canonical_name": "Brandýs nad Labem",
       "country_code": "",
@@ -2798,6 +3002,30 @@
       "en": "Nottingham Forest U18"
     },
     {
+      "team_id": 823,
+      "canonical_name": "Radomiak Radom",
+      "country_code": "",
+      "gender": "",
+      "ru": "Радомяк Радом",
+      "uk": "Радомяк Радом",
+      "en": "Radomiak Radom",
+      "verified_provider_ids": {
+        "api_football": "4248"
+      }
+    },
+    {
+      "team_id": 824,
+      "canonical_name": "Cracovia Krakow",
+      "country_code": "",
+      "gender": "",
+      "ru": "Краковия",
+      "uk": "Краковія",
+      "en": "Cracovia",
+      "verified_provider_ids": {
+        "api_football": "350"
+      }
+    },
+    {
       "team_id": 841,
       "canonical_name": "Podillya Khmelnytskyi",
       "country_code": "",
@@ -3410,6 +3638,18 @@
       }
     },
     {
+      "team_id": 1193,
+      "canonical_name": "Motor Lublin",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мотор Люблин",
+      "uk": "Мотор Люблін",
+      "en": "Motor Lublin",
+      "verified_provider_ids": {
+        "api_football": "14562"
+      }
+    },
+    {
       "team_id": 1219,
       "canonical_name": "Hammarby W",
       "country_code": "",
@@ -3563,6 +3803,30 @@
       }
     },
     {
+      "team_id": 1255,
+      "canonical_name": "Csikszereda",
+      "country_code": "",
+      "gender": "",
+      "ru": "Чиксереда Меркуря-Чук",
+      "uk": "Чіксереда Меркуря-Чук",
+      "en": "Csikszereda Miercurea Ciuc",
+      "verified_provider_ids": {
+        "api_football": "6230"
+      }
+    },
+    {
+      "team_id": 1256,
+      "canonical_name": "CFR 1907 Cluj",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЧФР 1907 Клуж",
+      "uk": "ЧФР 1907 Клуж",
+      "en": "CFR 1907 Cluj",
+      "verified_provider_ids": {
+        "api_football": "2246"
+      }
+    },
+    {
       "team_id": 1277,
       "canonical_name": "Flamengo U20",
       "country_code": "",
@@ -3642,6 +3906,78 @@
       "ru": "Гоу Эхед Иглз U21",
       "uk": "Гоу Ехед Іглз U21",
       "en": "Go Ahead Eagles U21"
+    },
+    {
+      "team_id": 1382,
+      "canonical_name": "Pogoń Siedlce",
+      "country_code": "",
+      "gender": "",
+      "ru": "Погонь Седльце",
+      "uk": "Погонь Сєдльце",
+      "en": "Pogoń Siedlce",
+      "verified_provider_ids": {
+        "api_football": "6947"
+      }
+    },
+    {
+      "team_id": 1383,
+      "canonical_name": "Stal Mielec",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сталь Мелец",
+      "uk": "Сталь Мелець",
+      "en": "Stal Mielec",
+      "verified_provider_ids": {
+        "api_football": "3493"
+      }
+    },
+    {
+      "team_id": 1384,
+      "canonical_name": "Polonia Warszawa",
+      "country_code": "",
+      "gender": "",
+      "ru": "Полония Варшава",
+      "uk": "Полонія Варшава",
+      "en": "Polonia Warszawa",
+      "verified_provider_ids": {
+        "api_football": "16239"
+      }
+    },
+    {
+      "team_id": 1385,
+      "canonical_name": "Lechia Gdansk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лехия Гданьск",
+      "uk": "Лехія Гданськ",
+      "en": "Lechia Gdańsk",
+      "verified_provider_ids": {
+        "api_football": "343"
+      }
+    },
+    {
+      "team_id": 1386,
+      "canonical_name": "Puszcza Niepołomice",
+      "country_code": "",
+      "gender": "",
+      "ru": "Пуща Неполомице",
+      "uk": "Пуща Неполоміце",
+      "en": "Puszcza Niepołomice",
+      "verified_provider_ids": {
+        "api_football": "3490"
+      }
+    },
+    {
+      "team_id": 1387,
+      "canonical_name": "Podbeskidzie",
+      "country_code": "",
+      "gender": "",
+      "ru": "Подбескидзе Бельско-Бяла",
+      "uk": "Подбескідзе Бельсько-Бяла",
+      "en": "Podbeskidzie Bielsko-Biała",
+      "verified_provider_ids": {
+        "api_football": "3489"
+      }
     },
     {
       "team_id": 1393,
@@ -5750,6 +6086,54 @@
       "en": "Lens"
     },
     {
+      "team_id": 2381,
+      "canonical_name": "Wisla Krakow",
+      "country_code": "",
+      "gender": "",
+      "ru": "Висла Краков",
+      "uk": "Вісла Краків",
+      "en": "Wisła Kraków",
+      "verified_provider_ids": {
+        "api_football": "338"
+      }
+    },
+    {
+      "team_id": 2382,
+      "canonical_name": "Wieczysta Kraków",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вечиста Краков",
+      "uk": "Вечиста Краків",
+      "en": "Wieczysta Kraków",
+      "verified_provider_ids": {
+        "api_football": "17115"
+      }
+    },
+    {
+      "team_id": 2387,
+      "canonical_name": "Arges Pitesti",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арджеш Питешти",
+      "uk": "Арджеш Пітешті",
+      "en": "FC Argeș Pitești",
+      "verified_provider_ids": {
+        "api_football": "2592"
+      }
+    },
+    {
+      "team_id": 2388,
+      "canonical_name": "Sepsi OSK Sfantu Gheorghe",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сепси ОСК",
+      "uk": "Сепсі ОСК",
+      "en": "Sepsi OSK Sfântu Gheorghe",
+      "verified_provider_ids": {
+        "api_football": "2585"
+      }
+    },
+    {
       "team_id": 2407,
       "canonical_name": "Benfica U19",
       "country_code": "",
@@ -6095,6 +6479,30 @@
       }
     },
     {
+      "team_id": 2866,
+      "canonical_name": "Zaglebie Lubin",
+      "country_code": "",
+      "gender": "",
+      "ru": "Заглембе Любин",
+      "uk": "Заглембє Любін",
+      "en": "Zagłębie Lubin",
+      "verified_provider_ids": {
+        "api_football": "345"
+      }
+    },
+    {
+      "team_id": 2867,
+      "canonical_name": "Pogon Szczecin",
+      "country_code": "",
+      "gender": "",
+      "ru": "Погонь Щецин",
+      "uk": "Погонь Щецин",
+      "en": "Pogoń Szczecin",
+      "verified_provider_ids": {
+        "api_football": "348"
+      }
+    },
+    {
       "team_id": 2877,
       "canonical_name": "FC Basel 1893",
       "country_code": "",
@@ -6102,6 +6510,30 @@
       "ru": "Базель",
       "uk": "Базель",
       "en": "FC Basel 1893"
+    },
+    {
+      "team_id": 2878,
+      "canonical_name": "Corvinul Hunedoara",
+      "country_code": "",
+      "gender": "",
+      "ru": "Корвинул Хунедоара",
+      "uk": "Корвінул Хунедоара",
+      "en": "Corvinul Hunedoara",
+      "verified_provider_ids": {
+        "api_football": "20034"
+      }
+    },
+    {
+      "team_id": 2879,
+      "canonical_name": "Dinamo Bucuresti",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо Бухарест",
+      "uk": "Динамо Бухарест",
+      "en": "Dinamo București",
+      "verified_provider_ids": {
+        "api_football": "635"
+      }
     },
     {
       "team_id": 2882,
@@ -6698,6 +7130,30 @@
       }
     },
     {
+      "team_id": 3309,
+      "canonical_name": "FC Politehnica Timisoara",
+      "country_code": "",
+      "gender": "",
+      "ru": "Политехника Тимишоара",
+      "uk": "Політехніка Тімішоара",
+      "en": "Politehnica Timișoara",
+      "verified_provider_ids": {
+        "api_football": "2606"
+      }
+    },
+    {
+      "team_id": 3310,
+      "canonical_name": "ASA Targu Mures",
+      "country_code": "",
+      "gender": "",
+      "ru": "АСА Тыргу-Муреш",
+      "uk": "АСА Тиргу-Муреш",
+      "en": "AFC ASA Târgu Mureș",
+      "verified_provider_ids": {
+        "api_football": "2590"
+      }
+    },
+    {
       "team_id": 3321,
       "canonical_name": "Ural II",
       "country_code": "",
@@ -7229,6 +7685,30 @@
       }
     },
     {
+      "team_id": 3475,
+      "canonical_name": "Miedz Legnica",
+      "country_code": "",
+      "gender": "",
+      "ru": "Медзь Легница",
+      "uk": "Медзь Легниця",
+      "en": "Miedź Legnica",
+      "verified_provider_ids": {
+        "api_football": "335"
+      }
+    },
+    {
+      "team_id": 3476,
+      "canonical_name": "Warta Poznań",
+      "country_code": "",
+      "gender": "",
+      "ru": "Варта Познань",
+      "uk": "Варта Познань",
+      "en": "Warta Poznań",
+      "verified_provider_ids": {
+        "api_football": "3496"
+      }
+    },
+    {
       "team_id": 3482,
       "canonical_name": "Gamle Oslo",
       "country_code": "",
@@ -7547,6 +8027,30 @@
       "en": "Heerenveen"
     },
     {
+      "team_id": 3710,
+      "canonical_name": "Arka Gdynia",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арка Гдыня",
+      "uk": "Арка Гдиня",
+      "en": "Arka Gdynia",
+      "verified_provider_ids": {
+        "api_football": "344"
+      }
+    },
+    {
+      "team_id": 3711,
+      "canonical_name": "Polonia Bytom",
+      "country_code": "",
+      "gender": "",
+      "ru": "Полония Бытом",
+      "uk": "Полонія Битом",
+      "en": "Polonia Bytom",
+      "verified_provider_ids": {
+        "api_football": "12835"
+      }
+    },
+    {
       "team_id": 3714,
       "canonical_name": "LNZ Cherkasy",
       "country_code": "",
@@ -7652,6 +8156,30 @@
       "en": "AFC Wimbledon",
       "verified_provider_ids": {
         "api_football": "1333"
+      }
+    },
+    {
+      "team_id": 3782,
+      "canonical_name": "Farul Constanta",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фарул Констанца",
+      "uk": "Фарул Констанца",
+      "en": "Farul Constanța",
+      "verified_provider_ids": {
+        "api_football": "2596"
+      }
+    },
+    {
+      "team_id": 3783,
+      "canonical_name": "FC Botosani",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ботошани",
+      "uk": "Ботошані",
+      "en": "FC Botoșani",
+      "verified_provider_ids": {
+        "api_football": "2581"
       }
     },
     {
@@ -8444,6 +8972,42 @@
       "en": "Rennes"
     },
     {
+      "team_id": 4301,
+      "canonical_name": "Chrobry Głogów",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хробры Глогув",
+      "uk": "Хробри Глогув",
+      "en": "Chrobry Głogów",
+      "verified_provider_ids": {
+        "api_football": "3483"
+      }
+    },
+    {
+      "team_id": 4302,
+      "canonical_name": "Ruch Chorzów",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рух Хожув",
+      "uk": "Рух Хожув",
+      "en": "Ruch Chorzów",
+      "verified_provider_ids": {
+        "api_football": "6953"
+      }
+    },
+    {
+      "team_id": 4306,
+      "canonical_name": "GKS Katowice",
+      "country_code": "",
+      "gender": "",
+      "ru": "ГКС Катовице",
+      "uk": "ГКС Катовіце",
+      "en": "GKS Katowice",
+      "verified_provider_ids": {
+        "api_football": "3484"
+      }
+    },
+    {
       "team_id": 4328,
       "canonical_name": "Újpest II",
       "country_code": "",
@@ -8801,6 +9365,30 @@
       "en": "Slavia Praha"
     },
     {
+      "team_id": 4662,
+      "canonical_name": "FCSB",
+      "country_code": "",
+      "gender": "",
+      "ru": "ФКСБ",
+      "uk": "ФКСБ",
+      "en": "FCSB",
+      "verified_provider_ids": {
+        "api_football": "559"
+      }
+    },
+    {
+      "team_id": 4663,
+      "canonical_name": "Uta Arad",
+      "country_code": "",
+      "gender": "",
+      "ru": "УТА Арад",
+      "uk": "УТА Арад",
+      "en": "UTA Arad",
+      "verified_provider_ids": {
+        "api_football": "2589"
+      }
+    },
+    {
       "team_id": 4667,
       "canonical_name": "Olympiakos Piraeus",
       "country_code": "",
@@ -8859,6 +9447,30 @@
       "ru": "Черно Море",
       "uk": "Черно Море",
       "en": "Cherno More Varna"
+    },
+    {
+      "team_id": 4706,
+      "canonical_name": "Widzew Łódź",
+      "country_code": "",
+      "gender": "",
+      "ru": "Видзев Лодзь",
+      "uk": "Відзев Лодзь",
+      "en": "Widzew Łódź",
+      "verified_provider_ids": {
+        "api_football": "6962"
+      }
+    },
+    {
+      "team_id": 4707,
+      "canonical_name": "Lech Poznan",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лех Познань",
+      "uk": "Лех Познань",
+      "en": "Lech Poznań",
+      "verified_provider_ids": {
+        "api_football": "347"
+      }
     },
     {
       "team_id": 4730,
@@ -9635,6 +10247,30 @@
       "en": "Sporting Braga U23"
     },
     {
+      "team_id": 5146,
+      "canonical_name": "FC Bacau",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бакэу",
+      "uk": "Бакеу",
+      "en": "FC Bacău",
+      "verified_provider_ids": {
+        "api_football": "22000"
+      }
+    },
+    {
+      "team_id": 5147,
+      "canonical_name": "Slatina",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЧСМ Слатина",
+      "uk": "ЧСМ Слатіна",
+      "en": "CSM Slatina",
+      "verified_provider_ids": {
+        "api_football": "6898"
+      }
+    },
+    {
       "team_id": 5149,
       "canonical_name": "Wiliete",
       "country_code": "",
@@ -9807,6 +10443,30 @@
       "ru": "Реал Сосьедад II",
       "uk": "Реал Сосьєдад II",
       "en": "Real Sociedad II"
+    },
+    {
+      "team_id": 5284,
+      "canonical_name": "Rapid",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рапид Бухарест",
+      "uk": "Рапід Бухарест",
+      "en": "Rapid București",
+      "verified_provider_ids": {
+        "api_football": "6231"
+      }
+    },
+    {
+      "team_id": 5285,
+      "canonical_name": "Universitatea Craiova",
+      "country_code": "",
+      "gender": "",
+      "ru": "Университатя Крайова",
+      "uk": "Університатя Крайова",
+      "en": "Universitatea Craiova",
+      "verified_provider_ids": {
+        "api_football": "632"
+      }
     },
     {
       "team_id": 5296,
@@ -10085,6 +10745,30 @@
       }
     },
     {
+      "team_id": 5552,
+      "canonical_name": "FC Voluntari",
+      "country_code": "",
+      "gender": "",
+      "ru": "Волунтари",
+      "uk": "Волунтарі",
+      "en": "FC Voluntari",
+      "verified_provider_ids": {
+        "api_football": "2578"
+      }
+    },
+    {
+      "team_id": 5553,
+      "canonical_name": "Oţelul",
+      "country_code": "",
+      "gender": "",
+      "ru": "Оцелул Галац",
+      "uk": "Оцелул Галац",
+      "en": "Oțelul Galați",
+      "verified_provider_ids": {
+        "api_football": "6886"
+      }
+    },
+    {
       "team_id": 5560,
       "canonical_name": "Parma U20",
       "country_code": "",
@@ -10283,6 +10967,54 @@
       }
     },
     {
+      "team_id": 5662,
+      "canonical_name": "Wisla Plock",
+      "country_code": "",
+      "gender": "",
+      "ru": "Висла Плоцк",
+      "uk": "Вісла Плоцьк",
+      "en": "Wisła Płock",
+      "verified_provider_ids": {
+        "api_football": "341"
+      }
+    },
+    {
+      "team_id": 5663,
+      "canonical_name": "Korona Kielce",
+      "country_code": "",
+      "gender": "",
+      "ru": "Корона Кельце",
+      "uk": "Корона Кельце",
+      "en": "Korona Kielce",
+      "verified_provider_ids": {
+        "api_football": "346"
+      }
+    },
+    {
+      "team_id": 5666,
+      "canonical_name": "Unia Skierniewice",
+      "country_code": "",
+      "gender": "",
+      "ru": "Уния Скерневице",
+      "uk": "Унія Скерневіце",
+      "en": "Unia Skierniewice",
+      "verified_provider_ids": {
+        "api_football": "6961"
+      }
+    },
+    {
+      "team_id": 5667,
+      "canonical_name": "Stal Rzeszów",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сталь Жешув",
+      "uk": "Сталь Жешув",
+      "en": "Stal Rzeszów",
+      "verified_provider_ids": {
+        "api_football": "6957"
+      }
+    },
+    {
       "team_id": 5672,
       "canonical_name": "Pohronie",
       "country_code": "",
@@ -10292,6 +11024,30 @@
       "en": "Pohronie",
       "verified_provider_ids": {
         "api_football": "4134"
+      }
+    },
+    {
+      "team_id": 5706,
+      "canonical_name": "Pogoń Grod. Mazowiecki",
+      "country_code": "",
+      "gender": "",
+      "ru": "Погонь Гродзиск-Мазовецкий",
+      "uk": "Погонь Гродзіськ-Мазовецький",
+      "en": "Pogoń Grodzisk Mazowiecki",
+      "verified_provider_ids": {
+        "api_football": "14750"
+      }
+    },
+    {
+      "team_id": 5707,
+      "canonical_name": "Nieciecza",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брук-Бет Термалика Нечеча",
+      "uk": "Брук-Бет Термаліка Нечеча",
+      "en": "Bruk-Bet Termalica Nieciecza",
+      "verified_provider_ids": {
+        "api_football": "3487"
       }
     },
     {
@@ -10442,6 +11198,30 @@
       "en": "KRC Genk II"
     },
     {
+      "team_id": 5950,
+      "canonical_name": "Universitatea Cluj",
+      "country_code": "",
+      "gender": "",
+      "ru": "Университатя Клуж",
+      "uk": "Університатя Клуж",
+      "en": "Universitatea Cluj",
+      "verified_provider_ids": {
+        "api_football": "2599"
+      }
+    },
+    {
+      "team_id": 5951,
+      "canonical_name": "Petrolul Ploiesti",
+      "country_code": "",
+      "gender": "",
+      "ru": "Петролул Плоешти",
+      "uk": "Петролул Плоєшті",
+      "en": "Petrolul Ploiești",
+      "verified_provider_ids": {
+        "api_football": "2598"
+      }
+    },
+    {
       "team_id": 5960,
       "canonical_name": "Atlante U21",
       "country_code": "",
@@ -10550,6 +11330,30 @@
       "en": "Lokomotiv Plovdiv"
     },
     {
+      "team_id": 5995,
+      "canonical_name": "Legia Warszawa",
+      "country_code": "",
+      "gender": "",
+      "ru": "Легия Варшава",
+      "uk": "Легія Варшава",
+      "en": "Legia Warszawa",
+      "verified_provider_ids": {
+        "api_football": "339"
+      }
+    },
+    {
+      "team_id": 5996,
+      "canonical_name": "Slask Wroclaw",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шлёнск Вроцлав",
+      "uk": "Шльонськ Вроцлав",
+      "en": "Śląsk Wrocław",
+      "verified_provider_ids": {
+        "api_football": "337"
+      }
+    },
+    {
       "team_id": 5997,
       "canonical_name": "Dunfermline",
       "country_code": "",
@@ -10638,6 +11442,30 @@
       "ru": "Пари Сен-Жермен",
       "uk": "Парі Сен-Жермен",
       "en": "Paris Saint-Germain"
+    },
+    {
+      "team_id": 6047,
+      "canonical_name": "Odra Opole",
+      "country_code": "",
+      "gender": "",
+      "ru": "Одра Ополе",
+      "uk": "Одра Ополе",
+      "en": "Odra Opole",
+      "verified_provider_ids": {
+        "api_football": "3488"
+      }
+    },
+    {
+      "team_id": 6048,
+      "canonical_name": "ŁKS Łódź",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЛКС Лодзь",
+      "uk": "ЛКС Лодзь",
+      "en": "ŁKS Łódź",
+      "verified_provider_ids": {
+        "api_football": "3498"
+      }
     },
     {
       "team_id": 6049,
@@ -11630,6 +12458,18 @@
       "en": "East Bengal II",
       "verified_provider_ids": {
         "api_football": "21137"
+      }
+    },
+    {
+      "team_id": 7436,
+      "canonical_name": "AFC Hermannstadt",
+      "country_code": "",
+      "gender": "",
+      "ru": "Херманштадт",
+      "uk": "Германштадт",
+      "en": "AFC Hermannstadt",
+      "verified_provider_ids": {
+        "api_football": "2579"
       }
     },
     {
