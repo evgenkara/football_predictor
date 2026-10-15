@@ -266,7 +266,15 @@ class RecentSyncQuotaRegressionTests(TestCase):
         self.assertEqual(Season.objects.count(), 1)
         self.assertEqual(Match.objects.count(), 1)
         self.assertEqual(ExternalMatchId.objects.count(), 1)
-        self.assertEqual(RawMatchData.objects.count(), 5)
+        # An empty detail list is not a real subresource observation.
+        # Preserve the fixture and an explicitly observed empty events
+        # timeline; do not fabricate empty stats, lineups or player rows.
+        raw_types = set(RawMatchData.objects.values_list("data_type", flat=True))
+        self.assertEqual(
+            raw_types,
+            {RawMatchData.DataType.FIXTURE, RawMatchData.DataType.EVENT},
+        )
+        self.assertEqual(RawMatchData.objects.count(), 2)
         self.assertIn("Detailed saved:      1", first_output)
         self.assertIn("Detailed saved:      0", second_output)
 
