@@ -20,6 +20,8 @@ Place **each confirmed setting** into the existing local
 API_FOOTBALL_DAILY_LIMIT=75000
 MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX=2500
 MAGICSCORE_BSD_UNLIMITED=1
+MAGICSCORE_ARCHIVE_LIVE_DETAILS=1
+MAGICSCORE_ARCHIVE_HISTORY_EARLIEST=2020-01-01
 ```
 
 API-Football: setting 75k does not mint quota. On every UTC reset the legacy
@@ -33,13 +35,41 @@ this flag the prior free-tier daily counter is ignored, but HTTP 429,
 Retry-After, auth errors, API burst limits and permission errors still stop
 collection. Previously blocked 403 endpoints are not automatically requeued.
 
-Live: 2,500/day is the **shared archive live-request cap** across
-API-Football and BSD, with up to 2,500 of API-Football upstream capacity
-protected from nonlive *archive* requests. Do not confuse this with all live
-traffic: existing legacy collection consumers (M20, other odds, fixtures)
-retain their own budgets and are still charged against the same
-API-Football provider account. The setting does not increase polling
-frequency or mandate using the full reserved allowance.
+Live: 2,500/day is a **combined cap on live HTTP calls made by this
+archive across API-Football and BSD**, not a guarantee that every match
+will receive all detail polls. Up to 2,500 API-Football calls are protected
+from nonlive archive requests, but existing consumers (M20, other odds,
+fixtures) keep their own budgets within the real account quota.
+
+With `MAGICSCORE_ARCHIVE_LIVE_DETAILS=1`: active match score, minute and
+status come from the global live endpoints every **120 seconds**; per-match
+events, lineups, player/team statistics and BSD incidents are refreshed
+every **600 seconds** when provider data is available. After the fixture
+disappears from a successful live list, its detail tasks get one final
+non-repeating fetch. Global API-Football live odds are still included in
+the shared archive-live counter. The live budget is a ceiling; at large
+concurrency it does **not** guarantee full per-match refresh for all events.
+
+Calendar: seed **today + 14 future days**, with daily refresh for future
+days and five-minute refresh for the current date. On archived date tasks,
+current day is processed before past dates; historical fixture
+discovery runs from newest to oldest and takes precedence over the huge
+general entity-detail backlog.
+
+History: the already-captured Oct-1+ receipts are never deleted or given
+false historic observation times. The optional
+`MAGICSCORE_ARCHIVE_HISTORY_EARLIEST=2020-01-01` extends the calendar
+backwards in 7-date chunks per hour or archive-worker restart. This may
+be lowered further to 2000-01-01 later if source coverage and storage
+permit, without rewriting existing results.
+
+Complete data: every successful HTTP response is preserved byte-for-byte
+in the **local** immutable gzip-RAW archive, even if the website has no
+UI for it. An endpoint can be absent, empty or forbidden by the provider.
+`ProviderArchiveEntityObservation` indexes only recognized native
+entities; Product Sync v6 transmits those indexed entity observations
+to VPS. **This does not yet guarantee that every RAW endpoint is displayed
+or fully replicated to VPS.**
 
 ## Operators: one release gate and switch
 
@@ -49,7 +79,10 @@ frequency or mandate using the full reserved allowance.
    BSD paid endpoints are actually accessible, without trying to bypass 403.
 3. Check capacity on the workstation (particularly PostgreSQL data disk)
    before enabling unlimited backfill. Millions of RAW receipts and JSONB
-   observations can occupy substantial storage.
+   observations can occupy substantial storage. The upgraded archive worker
+   fails closed when root or project volume falls below 10 GiB or 5% free.
+   The PostgreSQL data directory must be checked separately if it is on
+   a third filesystem.
 4. Only then add the flags to the local environment and restart the **local
    full-archive units**, without restarting the website or clearing cursors.
 5. Monitor `collect_provider_full_archive --provider all --status`, the
