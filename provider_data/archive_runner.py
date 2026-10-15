@@ -29,6 +29,7 @@ from provider_data.archive_plan import (
     seed_future_calendar, seed_older_history, reprioritize_date_backlog,
 )
 from provider_data.archive_budget import debit, observe, utc_midnight_tomorrow
+from provider_data.archive_pacing import wait_bsd_archive_slot
 
 
 RECEIPT_HEADERS = frozenset({
@@ -248,6 +249,25 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
             task = _acquire(provider)
             if task is None:
                 break
+            if provider.slug == "bsd_football":
+                # Concurrent workers must respect a 429 cooldown published
+                # by any other worker, not only the startup snapshot.
+                from provider_data.models import Provider
+                metadata = (
+                    Provider.objects.filter(pk=provider.pk)
+                    .values_list("metadata", flat=True).first() or {}
+                )
+                shared_hold = metadata.get("full_archive_hold_until")
+                shared_until = (
+                    parse_datetime(shared_hold)
+                    if isinstance(shared_hold, str) else None
+                )
+                if shared_until is not None and shared_until > timezone.now():
+                    task.status = "pending"
+                    task.not_before = shared_until
+                    task.save(update_fields=("status", "not_before", "updated_at"))
+                    counters["status"] = "PROVIDER_429_COOLDOWN"
+                    break
             allowed, reason = debit(task)
             if not allowed:
                 task.status = "pending"
@@ -268,6 +288,11 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
             if pause_seconds:
                 time.sleep(pause_seconds)
             try:
+                if provider.slug == "bsd_football" and request_fn is None:
+                    # Cross-process start-time budget. Never pace synthetic
+                    # requests used by offline tests, and never change API
+                    # Football traffic or its shared quota ledger.
+                    wait_bsd_archive_slot()
                 receipt, parsed = capture(
                     task, session=session, timeout=timeout,
                     request_fn=request_fn,
