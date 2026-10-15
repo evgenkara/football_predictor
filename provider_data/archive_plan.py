@@ -71,7 +71,9 @@ def _date_priority(day, *, today=None):
         return 5
     if day == today:
         return 6
-    return 20 + (today - day).days
+    # Always process historical date discoveries before the huge entity
+    # detail queue (priority >= 50); older days are enqueued newest-first.
+    return 20 + min(29, (today - day).days)
 
 
 def _live_details_enabled():
