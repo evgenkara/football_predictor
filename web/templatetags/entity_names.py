@@ -281,6 +281,11 @@ def localize_entity_name(value, kind, language=None):
     translations = _indexed_catalog().get(kind, {}).get(_key(name))
     if translations:
         return translations[index] or name
+    if kind == "team":
+        # Football clubs are proper names, not strings to transliterate.
+        # "Hamburger" must never become a made-up Russian/English form.
+        # Publish a verified RU/UK/EN name or preserve the original.
+        return name
     return _phonetic_fallback(name, kind, lang)
 
 
