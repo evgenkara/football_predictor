@@ -73,18 +73,30 @@ def _identity_team_localization(value, name, language):
     return record[language]
 
 
-def identity_team_search_ids(query, *, limit=120):
-    """Canonical Team PKs for approved multilingual names; no fuzzy matching."""
+def identity_team_search_records(query, *, limit=120):
+    """ID + identity signature for reviewed multilingual search matches."""
     key = _key(query)
     if len(key) < 2:
         return ()
     result = []
     for team_id, record in _team_id_catalog().items():
         if any(key in _key(record[lang]) for lang in ("ru", "uk", "en")):
-            result.append(team_id)
+            result.append((
+                team_id,
+                record["canonical_name"],
+                record.get("country_code") or "",
+                record.get("gender") or "",
+            ))
             if len(result) > limit:
                 return ()
     return tuple(result)
+
+
+def identity_team_search_ids(query, *, limit=120):
+    """Stable ID list for approved names, with no fuzzy identity matching."""
+    return tuple(
+        row[0] for row in identity_team_search_records(query, limit=limit)
+    )
 
 
 
