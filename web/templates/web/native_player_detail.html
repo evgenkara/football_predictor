@@ -1,0 +1,70 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+
+{% block title %}{{ player.name }} — Magicscore{% endblock %}
+
+{% block content %}
+<div class="team-center shell">
+    <section class="team-center-hero">
+        <div class="team-center-identity">
+            <div class="team-center-kicker">PLAYER CENTER · API-Football</div>
+            <h1>{{ player.name }}</h1>
+            <div class="team-center-meta">
+                {% if player.nationality %}<span>{{ player.nationality }}</span>{% endif %}
+                {% if player.age %}<span>{{ player.age }} {% translate "лет" %}</span>{% endif %}
+                {% if player.height %}<span>{{ player.height }}</span>{% endif %}
+                {% if player.weight %}<span>{{ player.weight }}</span>{% endif %}
+                {% if player.birth_date %}<span>{{ player.birth_date }}</span>{% endif %}
+            </div>
+        </div>
+    </section>
+    <section class="team-center-panel">
+        <div class="team-center-panel-head">{% translate "Статистика по сезонам" %}</div>
+        {% if statistics %}
+            <div style="overflow-x:auto">
+                <table style="width:100%;text-align:left;border-spacing:0 .6rem">
+                    <thead><tr>
+                        <th>{% translate "Сезон" %}</th><th>{% translate "Команда" %}</th>
+                        <th>{% translate "Турнир" %}</th><th>{% translate "Игры" %}</th>
+                        <th>{% translate "Минуты" %}</th><th>{% translate "Голы" %}</th>
+                        <th>{% translate "Передачи" %}</th>
+                    </tr></thead>
+                    <tbody>{% for stat in statistics %}
+                        <tr>
+                            <td>{{ stat.season|default_if_none:"—" }}</td>
+                            <td>{{ stat.team }}</td><td>{{ stat.league }}</td>
+                            <td>{{ stat.appearances|default_if_none:"—" }}</td>
+                            <td>{{ stat.minutes|default_if_none:"—" }}</td>
+                            <td>{{ stat.goals|default_if_none:"—" }}</td>
+                            <td>{{ stat.assists|default_if_none:"—" }}</td>
+                        </tr>
+                    {% endfor %}</tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="team-center-empty">{% translate "Сезонная статистика пока не доставлена." %}</div>
+        {% endif %}
+
+        <div class="team-center-panel-head">{% translate "История переходов" %}</div>
+        {% for change in transfers %}
+            <article class="team-squad-player">
+                <strong>{{ change.from_team }} → {{ change.to_team }}</strong>
+                <small>{{ change.date }}{% if change.type %} · {{ change.type }}{% endif %}</small>
+            </article>
+        {% empty %}
+            <div class="team-center-empty">{% translate "История переходов пока отсутствует." %}</div>
+        {% endfor %}
+
+        <div class="team-center-panel-head">{% translate "Сообщения о травмах" %}</div>
+        <p class="team-squad-note">{% translate "Показана история по опубликованным протоколам, а не текущий медицинский статус игрока." %}</p>
+        {% for item in injury_reports %}
+            <article class="team-squad-player">
+                <strong>{{ item.reason|default:item.type|default:"—" }}</strong>
+                <small>{{ item.date }}{% if item.team %} · {{ item.team }}{% endif %}</small>
+            </article>
+        {% empty %}
+            <div class="team-center-empty">{% translate "Записей о травмах пока нет." %}</div>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}
