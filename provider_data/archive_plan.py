@@ -359,30 +359,52 @@ def seed_older_history(provider, *, today=None, max_days=7):
 
 
 def reprioritize_date_backlog(provider, *, today=None):
-    """Reorder existing Oct-1+ date tasks without deleting cursors or receipts."""
+    """Latest-first calendar, with no endless polling after a date expires."""
     today = today or _utc_today()
+    now = timezone.now()
     qs = ProviderArchiveTask.objects.filter(
         provider=provider, resource_kind="date",
-        status__in=("pending", "retry"),
-    ).only("id", "priority", "resource_id")
+        status__in=("pending", "retry", "done"),
+    ).only(
+        "id", "priority", "resource_id", "refresh_seconds",
+        "status", "not_before", "endpoint", "params",
+    )
     changed = []
+    fields = ("priority", "refresh_seconds", "status", "not_before")
     for task in qs.iterator(chunk_size=500):
         try:
             day = date.fromisoformat(task.resource_id)
         except (TypeError, ValueError):
             continue
+        dirty = False
         new_priority = _date_priority(day, today=today)
         if task.priority != new_priority:
             task.priority = new_priority
+            dirty = True
+        # Future listings once/day, current listing every five minutes,
+        # past dates exactly one final time, then stop.
+        interval = _refresh_seconds(
+            provider, task.endpoint, task.params,
+        )
+        if task.refresh_seconds != interval:
+            was_refreshing = bool(task.refresh_seconds)
+            task.refresh_seconds = interval
+            dirty = True
+            if task.status == "done" and interval:
+                task.status = "pending"
+                task.not_before = now
+            elif was_refreshing and task.status == "pending":
+                task.not_before = now
+        if dirty:
             changed.append(task)
             if len(changed) >= 250:
                 ProviderArchiveTask.objects.bulk_update(
-                    changed, ("priority",), batch_size=250,
+                    changed, fields, batch_size=250,
                 )
                 changed.clear()
     if changed:
         ProviderArchiveTask.objects.bulk_update(
-            changed, ("priority",), batch_size=250,
+            changed, fields, batch_size=250,
         )
 
 
