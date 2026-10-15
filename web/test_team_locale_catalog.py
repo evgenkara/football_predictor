@@ -22,6 +22,34 @@ from web.templatetags.entity_names import (
 )
 
 
+class FootballNameQualityTests(TestCase):
+    def test_hamburger_is_hamburg_not_burger_by_real_identity(self):
+        from types import SimpleNamespace
+
+        teams = (
+            (106, "Hamburger SV", "DE", "M", "Гамбург", "Гамбург"),
+            (2646, "Hamburger SV", "", "", "Гамбург", "Гамбург"),
+            (3635, "Hamburger SV II", "", "", "Гамбург II", "Гамбург II"),
+            (688, "Hamburger SV U19", "", "", "Гамбург U19", "Гамбург U19"),
+            (1144, "Hamburger SV W", "", "", "Гамбург (жен.)", "Гамбург (жін.)"),
+        )
+        for pk, name, country, gender, ru, uk in teams:
+            team = SimpleNamespace(pk=pk, name=name,
+                                   country_code=country, gender=gender)
+            for lang, expected in (("ru", ru), ("uk", uk)):
+                with self.subTest(pk=pk, lang=lang), override(lang):
+                    self.assertEqual(team_name_i18n(team), expected)
+                    self.assertNotIn("бургер", team_name_i18n(team).casefold())
+
+    def test_unreviewed_club_is_not_machine_transliterated(self):
+        from web.templatetags.entity_names import localize_entity_name
+
+        for lang, name in (("en", "Невідомий футбольний клуб"),
+                           ("ru", "Unknown Football Club"),
+                           ("uk", "Unknown Football Club")):
+            self.assertEqual(localize_entity_name(name, "team", lang), name)
+
+
 class TeamIdentityLocaleTests(TestCase):
     def setUp(self):
         self.club = Team.objects.create(
