@@ -478,10 +478,17 @@ def team_detail(request, team_id):
         if match_center["standings"]["available"]:
             standings = match_center["standings"]
 
+    from web.services.native_player_sections import team_native_activity
+    native_activity = team_native_activity(
+        team, team_center["squad"], team_center["squad_source"],
+    )
+
     return Response(
         {
             "schema_version": 1,
             "generated_at": _generated_at(),
+            **({"native_activity": native_activity}
+               if any(native_activity.values()) else {}),
             "team": {
                 "id": team.pk,
                 "name": team.name,
@@ -500,6 +507,33 @@ def team_detail(request, team_id):
             "standings": standings,
         }
     )
+
+
+@api_view(["GET"])
+@localized_api_view
+def native_player_detail(request, player_id):
+    """Exact API-Football player ID. Same data and empty-state as public web."""
+    from web.services.native_player_sections import player_profile
+
+    data = player_profile(player_id)
+    if data is None:
+        return Response(
+            {"error": {"code": "not_found", "message": "player not found"}},
+            status=404,
+        )
+    return Response({
+        "schema_version": 1,
+        "generated_at": _generated_at(),
+        "source": "api_football",
+        "player": data["player"],
+        "statistics": data["statistics"],
+        "transfers": data["transfers"],
+        "injury_reports": data["injury_reports"],
+        "observed_at": (
+            data["observed_at"].isoformat()
+            if data["observed_at"] is not None else None
+        ),
+    })
 
 
 @api_view(["GET"])
