@@ -111,6 +111,6 @@ class ActiveTeamLocaleTests(TestCase):
                 report = json.load(f)
             approved = json.loads(manifest.read_text(encoding="utf-8"))
             self.assertEqual(report["summary"]["derived"], 2)
-            self.assertEqual(len(approved["teams"]), 720)
+            self.assertEqual(len(approved["teams"]), len(_team_id_catalog()) + 2)
         self.assertEqual(Team.objects.count(), existing_teams)
         self.assertEqual(Match.objects.count(), existing_matches)
