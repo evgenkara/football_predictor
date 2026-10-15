@@ -139,6 +139,11 @@ urlpatterns = [
         name="team-detail",
     ),
     path(
+        "players/api-football/<int:player_id>/",
+        native_player_detail,
+        name="native-player",
+    ),
+    path(
         "",
         home,
         name="home",
