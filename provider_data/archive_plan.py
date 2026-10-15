@@ -19,6 +19,7 @@ from provider_data.archive_models import ProviderArchiveTask
 
 
 START_DATE = date(2026, 10, 1)
+MIN_HISTORY_DATE = date(2000, 1, 1)
 API_BASE = "https://v3.football.api-sports.io"
 BSD_BASE = "https://sports.bzzoiro.com/api/v2"
 
@@ -204,8 +205,8 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
 
 def seed(provider, *, start=START_DATE, end=None):
     end = end or _utc_today()
-    if start < START_DATE or end < start:
-        raise ValueError("Historical archive starts 2026-10-01")
+    if start < MIN_HISTORY_DATE or end < start:
+        raise ValueError("Historical archive dates must be >= 2000-01-01")
     count = 0
     if provider.slug == "api_football":
         for endpoint in API_STATIC:
@@ -287,6 +288,51 @@ def seed_future_calendar(provider, *, today=None, days=FUTURE_CALENDAR_DAYS):
                     "limit": 200, "offset": 0,
                 },
                 priority=_date_priority(day, today=today),
+                kind="date", resource_id=str(day),
+            )
+    return total
+
+
+def seed_older_history(provider, *, today=None, max_days=7):
+    """Add a bounded backwards date slice; no new polling of old live odds.
+
+    Uses existing queued dates as a durable cursor, no new model/migration.
+    Default historical floor stays 2026-10-01 until paid-mode opt-in.
+    """
+    raw = os.getenv("MAGICSCORE_ARCHIVE_HISTORY_EARLIEST", START_DATE.isoformat())
+    try:
+        target = date.fromisoformat(raw)
+    except ValueError as exc:
+        raise ValueError("Invalid archive history earliest date") from exc
+    if not MIN_HISTORY_DATE <= target <= START_DATE:
+        raise ValueError("History earliest date must be 2000-01-01..2026-10-01")
+    first = ProviderArchiveTask.objects.filter(
+        provider=provider, resource_kind="date",
+    ).order_by("resource_id").values_list("resource_id", flat=True).first()
+    try:
+        lowest = date.fromisoformat(first) if first else START_DATE
+    except ValueError:
+        lowest = START_DATE
+    if lowest <= target:
+        return 0
+    total = 0
+    end = lowest - timedelta(days=1)
+    start = max(target, end - timedelta(days=max_days - 1))
+    for offset in range((end - start).days + 1):
+        day = end - timedelta(days=offset)
+        if provider.slug == "api_football":
+            total += enqueue(
+                provider, "/fixtures", {"date": day.isoformat()},
+                priority=_date_priority(day, today=today), source_since=day,
+                kind="date", resource_id=str(day),
+            )
+        elif provider.slug == "bsd_football":
+            total += enqueue(
+                provider, "/events/", {
+                    "date_from": str(day), "date_to": str(day),
+                    "limit": 200, "offset": 0,
+                },
+                priority=_date_priority(day, today=today), source_since=day,
                 kind="date", resource_id=str(day),
             )
     return total
