@@ -275,6 +275,45 @@ class CompleteArchiveTests(TestCase):
                 params={"date": (_utc_today() + timedelta(days=90)).isoformat()},
             ).exists())
 
+    def test_live_stats_retries_early_404_once_never_403(self):
+        enqueue(self.api, "/fixtures/statistics", {"fixture": 7021},
+                kind="fixture", resource_id=7021)
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures/statistics",
+        )
+        task.status, task.last_http_status = "blocked", 404
+        task.save(update_fields=("status", "last_http_status"))
+        with patch.dict("os.environ", {
+            "MAGICSCORE_ARCHIVE_LIVE_DETAILS": "1",
+        }):
+            enqueue(
+                self.api, "/fixtures/statistics", {"fixture": 7021},
+                resource_id=7021, live_detail=True,
+            )
+            task.refresh_from_db()
+            self.assertEqual(task.status, "pending")
+            self.assertEqual(task.resource_kind, "live_detail")
+            task.status, task.last_http_status = "blocked", 404
+            task.save(update_fields=("status", "last_http_status"))
+            enqueue(
+                self.api, "/fixtures/statistics", {"fixture": 7021},
+                resource_id=7021, live_detail=True,
+            )
+            task.refresh_from_db()
+            self.assertEqual(task.status, "blocked")
+
+            enqueue(self.api, "/fixtures/events", {"fixture": 7022},
+                    kind="fixture", resource_id=7022)
+            forbidden = ProviderArchiveTask.objects.get(
+                provider=self.api, endpoint="/fixtures/events",
+            )
+            forbidden.status, forbidden.last_http_status = "blocked", 403
+            forbidden.save(update_fields=("status", "last_http_status"))
+            enqueue(self.api, "/fixtures/events", {"fixture": 7022},
+                    resource_id=7022, live_detail=True)
+            forbidden.refresh_from_db()
+            self.assertEqual(forbidden.status, "blocked")
+
     def test_api_archive_charges_the_existing_legacy_ledger_once(self):
         import tempfile
         from pathlib import Path
