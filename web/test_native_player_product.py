@@ -171,6 +171,46 @@ class NativeFootballProductTests(TestCase):
             [],
         )
 
+    def test_club_history_tab_and_android_activity_are_real(self):
+        self.create_player_sources()
+        self.add("coach", 5010, "/coachs", {
+            "id": 5010, "name": "Coach One",
+            "team": {"id": 501, "name": "Verified Club"},
+        })
+        self.team.raw_data = {
+            "api_football_current_squad": {
+                "team_api_id": "501",
+                "captured_at": timezone.now().isoformat(),
+                "players": [
+                    {"id": pid, "name": "Member %d" % pid,
+                     "number": i, "position": "Midfielder"}
+                    for i, pid in enumerate(range(701, 712), 1)
+                ],
+            },
+        }
+        self.team.save(update_fields=["raw_data"])
+
+        html = self.client.get(team_url(self.team) + "?tab=details")
+        self.assertEqual(html.status_code, 200)
+        self.assertContains(html, "Coach One")
+        self.assertContains(html, "Prior FC")
+        self.assertContains(html, "Knee problem")
+        self.assertContains(html, "Member 701")
+
+        api = self.client.get(
+            reverse("api_v1:team-detail", args=(self.team.pk,))
+        )
+        self.assertEqual(api.status_code, 200)
+        self.assertEqual(
+            api.json()["native_activity"]["coaches"][0]["name"],
+            "Coach One",
+        )
+        old = self.client.get(
+            reverse("api_v1:team-detail", args=(self.other.pk,))
+        )
+        self.assertEqual(old.status_code, 200)
+        self.assertNotIn("native_activity", old.json())
+
     def test_match_period_scores_exact_canonical_only(self):
         self.add("match", 9001, "/fixtures", {
             "fixture": {"id": 9001},
