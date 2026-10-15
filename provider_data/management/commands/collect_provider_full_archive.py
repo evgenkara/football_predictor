@@ -16,7 +16,7 @@ from django.db.models import Count, Sum
 from django.utils import timezone
 
 from provider_data.archive_models import ProviderArchiveReceipt, ProviderArchiveTask
-from provider_data.archive_plan import START_DATE, seed
+from provider_data.archive_plan import START_DATE, MIN_HISTORY_DATE, seed
 from provider_data.archive_runner import run
 from provider_data.models import Provider
 
@@ -49,8 +49,8 @@ class Command(BaseCommand):
                        if options["through"] else timezone.now().date())
         except ValueError as exc:
             raise CommandError("Invalid ISO date") from exc
-        if since < START_DATE or through < since:
-            raise CommandError("Archiving starts 2026-10-01")
+        if since < MIN_HISTORY_DATE or through < since:
+            raise CommandError("Historical archiving starts at 2000-01-01")
         if options["max_requests"] < 0:
             raise CommandError("max-requests must be nonnegative")
         if (options["seed"] or options["run"] or options["repair_known_blocks"]) and not options["apply"]:
