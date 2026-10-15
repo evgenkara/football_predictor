@@ -22,7 +22,10 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from provider_data.archive_models import ProviderArchiveReceipt, ProviderArchiveTask
-from provider_data.archive_plan import API_BASE, BSD_BASE, START_DATE, expand, seed
+from provider_data.archive_plan import (
+    API_BASE, BSD_BASE, START_DATE, expand, seed,
+    seed_future_calendar, seed_older_history, reprioritize_date_backlog,
+)
 from provider_data.archive_budget import debit, observe, utc_midnight_tomorrow
 
 
@@ -184,6 +187,8 @@ def _seed_through_today(provider, today):
     # Recheck the current day even when its seed previously succeeded:
     # this also picks up new static catalogue endpoints after upgrades.
     seed(provider, start=min(first_missing, today), end=today)
+    seed_future_calendar(provider, today=today)
+    reprioritize_date_backlog(provider, today=today)
 
 
 def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
@@ -202,10 +207,12 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
         "status": "COMPLETE",
     }
     seed_day = timezone.now().date()
+    last_backward_seed = time.monotonic()
     if auto_seed:
-        # Idempotent recovery of every day since the requested 2026-10-01
-        # even if the collector had been stopped or provider 429-paused.
+        # Today's live/calendar first, existing Oct backlog newest-first,
+        # then add older historical days in small durable chunks.
         _seed_through_today(provider, seed_day)
+        seed_older_history(provider, today=seed_day)
     hold = (provider.metadata or {}).get("full_archive_hold_until")
     held_until = parse_datetime(hold) if isinstance(hold, str) else None
     if held_until is not None and held_until > timezone.now():
@@ -218,6 +225,9 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 if now_day > seed_day:
                     _seed_through_today(provider, now_day)
                     seed_day = now_day
+                if time.monotonic() - last_backward_seed >= 3600:
+                    seed_older_history(provider, today=now_day)
+                    last_backward_seed = time.monotonic()
             task = _acquire(provider)
             if task is None:
                 break
