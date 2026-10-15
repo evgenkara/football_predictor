@@ -2325,7 +2325,8 @@ def build_match_center(match):
     ratings = _verified_match_player_ratings(match)
     center["player_ratings"] = ratings
     center["has_player_ratings"] = bool(ratings["home"] or ratings["away"])
-    return center
+    from web.services.provider_product_enrichment import fill_match_venue_referee
+    return fill_match_venue_referee(match, center)
 
 
 def build_match_live_state(match):
