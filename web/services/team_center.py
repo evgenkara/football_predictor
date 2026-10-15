@@ -727,6 +727,15 @@ def build_team_center(team):
     )
     if squad_source == "api_football":
         squad = enrich_official_api_squad(squad)
+        from web.services.native_player_sections import (
+            player_url, published_player_ids,
+        )
+        verified_profile_ids = published_player_ids(
+            [p.get("id") for p in squad]
+        )
+        for player in squad:
+            if str(player.get("id")) in verified_profile_ids:
+                player["profile_url"] = player_url(player["id"])
     stadium = team_stadium(team)
 
     return {
