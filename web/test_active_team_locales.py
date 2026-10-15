@@ -12,6 +12,7 @@ from football.models import Match, Season, Team, Tournament
 from web.management.commands.expand_active_team_locales import (
     _derive_squad, _parents, build_active_locale_delivery,
 )
+from web.templatetags.entity_names import _team_id_catalog
 
 
 class ActiveTeamLocaleTests(TestCase):
@@ -71,14 +72,29 @@ class ActiveTeamLocaleTests(TestCase):
         ids = {row["team_id"] for row in data["priority_teams"]}
         self.assertNotIn(self.inactive.pk, ids)
         self.assertIn(self.unknown.pk, ids)
-        proposals = {
+        # The new manifest deliberately preserves all 718 original
+        # production translations. A test DB may reuse their integer PKs,
+        # so assert NEW additions, not absence from the full manifest.
+        published = _team_id_catalog()
+        additions = {
             row["team_id"]: row
             for row in data["new_manifest"]["teams"]
+            if row["team_id"] not in published
         }
-        self.assertEqual(proposals[self.women.pk]["ru"], "Гамбург Ж")
-        self.assertEqual(proposals[self.u21.pk]["ru"], "Гамбург U21")
-        self.assertNotIn(self.wrong_country.pk, proposals)
-        self.assertNotIn(self.unknown.pk, proposals)
+        self.assertEqual(additions[self.women.pk]["ru"], "Гамбург Ж")
+        self.assertEqual(additions[self.u21.pk]["ru"], "Гамбург U21")
+        self.assertNotIn(self.wrong_country.pk, additions)
+        self.assertNotIn(self.unknown.pk, additions)
+
+        active = {row["team_id"]: row for row in data["priority_teams"]}
+        self.assertEqual(active[self.wrong_country.pk]["status"], "identity_conflict")
+        self.assertIsNone(active[self.wrong_country.pk]["proposed"])
+        self.assertEqual(
+            published[self.wrong_country.pk]["canonical_name"], "Real Madrid"
+        )
+        self.assertEqual(
+            data["summary"]["identity_conflict"], 2
+        )
 
     def test_management_command_export_and_approved_manifest_are_read_only(self):
         existing_teams = Team.objects.count()
