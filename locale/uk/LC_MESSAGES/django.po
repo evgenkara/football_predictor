@@ -1424,3 +1424,273 @@ msgstr "Джерело:"
 #: web/templates/web/native_player_detail.html
 msgid "Недоступные показатели не вычисляются и не подменяются оценками модели."
 msgstr "Недоступні показники не обчислюються і не замінюються оцінками моделі."
+
+#: web/templates/web/\nmsgid "Перейти к основному содержанию"
+msgstr "Перейти до основного вмісту"
+
+#: web/templates/web/\nmsgid "Поиск команд и матчей"
+msgstr "Пошук команд і матчів"
+
+#: web/templates/web/\nmsgid "Турниры"
+msgstr "Турніри"
+
+#: web/templates/web/\nmsgid "Фильтр турниров"
+msgstr "Фільтр турнірів"
+
+#: web/templates/web/\nmsgid "Все матчи"
+msgstr "Усі матчі"
+
+#: web/templates/web/\nmsgid "Расписание"
+msgstr "Розклад"
+
+#: web/templates/web/\nmsgid "предст."
+msgstr "майбутні"
+
+#: web/templates/web/\nmsgid "Все турниры"
+msgstr "Усі турніри"
+
+#: web/templates/web/\nmsgid "Предыдущий день"
+msgstr "Попередній день"
+
+#: web/templates/web/\nmsgid "Следующий день"
+msgstr "Наступний день"
+
+#: web/templates/web/\nmsgid "Турнир"
+msgstr "Турнір"
+
+#: web/templates/web/\nmsgid "Матч"
+msgstr "Матч"
+
+#: web/templates/web/\nmsgid "Вероятности Magicscore"
+msgstr "Імовірності Magicscore"
+
+#: web/templates/web/\nmsgid "Вероятности пока недоступны"
+msgstr "Імовірності поки недоступні"
+
+#: web/templates/web/\nmsgid "Magicscore insights"
+msgstr "Аналітика Magicscore"
+
+#: web/templates/web/\nmsgid "Больше контекста. Меньше шума."
+msgstr "Більше контексту. Менше шуму."
+
+#: web/templates/web/\nmsgid "Управляйте планом и доступными возможностями в едином аккаунте."
+msgstr "Керуйте тарифом і доступними можливостями в єдиному акаунті."
+
+#: web/templates/web/\nmsgid "Открыть Premium"
+msgstr "Переглянути Premium"
+
+#: web/templates/web/\nmsgid "Magicscore для Android"
+msgstr "Magicscore для Android"
+
+#: web/templates/web/\nmsgid "Скоро"
+msgstr "Незабаром"
+
+#: web/templates/web/\nmsgid "НАИБОЛЕЕ ВЕРОЯТНЫЙ ИСХОД"
+msgstr "НАЙІМОВІРНІШИЙ РЕЗУЛЬТАТ"
+
+#: web/templates/web/\nmsgid "Модель Magicscore"
+msgstr "Модель Magicscore"
+
+#: web/templates/web/\nmsgid "Букмекерский рынок"
+msgstr "Букмекерський ринок"
+
+#: web/templates/web/\nmsgid "Исход"
+msgstr "Результат"
+
+#: web/templates/web/\nmsgid "Загрузка вероятностей…"
+msgstr "Завантаження ймовірностей…"
+
+#: web/templates/web/\nmsgid "Достоверные вероятности для сравнения недоступны"
+msgstr "Надійні ймовірності для порівняння недоступні"
+
+#: web/templates/web/\nmsgid "Не удалось загрузить данные"
+msgstr "Не вдалося завантажити дані"
+
+#: web/templates/web/\nmsgid "Букмекеров"
+msgstr "Букмекерів"
+
+#: web/templates/web/\nmsgid "Сравнить вероятности с рынком"
+msgstr "Порівняти ймовірності з ринком"
+
+#: web/templates/web/\nmsgid "Оценка букмекеров не является прогнозом Magicscore и не означает рекомендацию для ставки."
+msgstr "Оцінки букмекерів не є прогнозами Magicscore чи рекомендаціями щодо ставок."
+
+#: web/templates/web/\nmsgid "Для сравнения вероятностей требуется JavaScript."
+msgstr "Для порівняння ймовірностей потрібен JavaScript."
+
+#: web/templates/web/\nmsgid "Сетка"
+msgstr "Сітка"
+
+#: web/templates/web/\nmsgid "Счёт по периодам"
+msgstr "Рахунок за періодами"
+
+#: web/templates/web/\nmsgid "Перерыв"
+msgstr "Перерва"
+
+#: web/templates/web/\nmsgid "Дополнительное время"
+msgstr "Додатковий час"
+
+#: web/templates/web/\nmsgid "Серия пенальти"
+msgstr "Серія пенальті"
+
+#: web/templates/web/\nmsgid "ПОСЛЕ МАТЧА"
+msgstr "ПІСЛЯ МАТЧУ"
+
+#: web/templates/web/\nmsgid "Оценки игроков"
+msgstr "Оцінки гравців"
+
+#: web/templates/web/\nmsgid "Оценки недоступны"
+msgstr "Оцінки недоступні"
+
+#: web/templates/web/\nmsgid "Тактическая схема обеих команд"
+msgstr "Тактичні схеми обох команд"
+
+#: web/templates/web/\nmsgid "Турнирная сетка"
+msgstr "Турнірна сітка"
+
+#: web/templates/web/\nmsgid "Сетка плей-офф"
+msgstr "Сітка плей-оф"
+
+#: web/templates/web/\nmsgid "По сыгранным матчам"
+msgstr "За зіграними матчами"
+
+#: web/templates/web/\nmsgid "Стадион"
+msgstr "Стадіон"
+
+#: web/templates/web/\nmsgid "Вместимость"
+msgstr "Місткість"
+
+#: web/templates/web/\nmsgid "Клуб и история"
+msgstr "Клуб та історія"
+
+#: web/templates/web/\nmsgid "Форма команды"
+msgstr "Форма команди"
+
+#: web/templates/web/\nmsgid "Форма за последние 12 месяцев"
+msgstr "Форма за останні 12 місяців"
+
+#: web/templates/web/\nmsgid "Дома"
+msgstr "Вдома"
+
+#: web/templates/web/\nmsgid "В гостях"
+msgstr "У гостях"
+
+#: web/templates/web/\nmsgid "По месяцам: дома и в гостях"
+msgstr "За місяцями: вдома та в гостях"
+
+#: web/templates/web/\nmsgid "Месяц"
+msgstr "Місяць"
+
+#: web/templates/web/\nmsgid "Всего"
+msgstr "Усього"
+
+#: web/templates/web/\nmsgid "Гости"
+msgstr "У гостях"
+
+#: web/templates/web/\nmsgid "Тренеры и история клуба"
+msgstr "Тренери та історія клубу"
+
+#: web/templates/web/\nmsgid "Информация из опубликованных записей API-Football. Исторические травмы не означают, что игрок травмирован сейчас."
+msgstr "Інформація з опублікованих записів API-Football. Минулі травми не означають, що гравець травмований зараз."
+
+#: web/templates/web/\nmsgid "Тренеры"
+msgstr "Тренери"
+
+#: web/templates/web/\nmsgid "Пока нет подтверждённых сведений о тренерах."
+msgstr "Поки немає підтверджених відомостей про тренерів."
+
+#: web/templates/web/\nmsgid "Переходы игроков"
+msgstr "Переходи гравців"
+
+#: web/templates/web/\nmsgid "Подтверждённые переходы пока не доставлены."
+msgstr "Підтверджені переходи поки недоступні."
+
+#: web/templates/web/\nmsgid "Сообщения о травмах по матчам"
+msgstr "Повідомлення про травми за матчами"
+
+#: web/templates/web/\nmsgid "Сведений о травмах по доступным протоколам нет."
+msgstr "У доступних протоколах немає відомостей про травми."
+
+#: web/templates/web/\nmsgid "Состав команды"
+msgstr "Склад команди"
+
+#: web/templates/web/\nmsgid "Заявка клуба по данным официальной ПФЛ Украины. Это состав команды, а не стартовые одиннадцать на матч."
+msgstr "Заявка клубу за даними офіційної ПФЛ України. Це склад команди, а не стартові одинадцять на матч."
+
+#: web/templates/web/\nmsgid "Текущий зарегистрированный состав клуба по данным API-Football."
+msgstr "Поточний зареєстрований склад клубу за даними API-Football."
+
+#: web/templates/web/\nmsgid "Актуальный состав клуба из независимого проверенного источника BSD. Статусы доступности могут изменяться."
+msgstr "Актуальний склад клубу з незалежного перевіреного джерела BSD. Статуси доступності можуть змінюватися."
+
+#: web/templates/web/\nmsgid "Игроки из последних доступных заявок и протоколов матчей. Полный зарегистрированный состав пока не получен."
+msgstr "Гравці з останніх доступних заявок і протоколів матчів. Повний зареєстрований склад поки не отримано."
+
+#: web/templates/web/\nmsgid "Травма"
+msgstr "Травма"
+
+#: web/templates/web/\nmsgid "Дисквалификация"
+msgstr "Дискваліфікація"
+
+#: web/templates/web/\nmsgid "Под вопросом"
+msgstr "Під питанням"
+
+#: web/templates/web/\nmsgid "Последний матч: старт"
+msgstr "Останній матч: у старті"
+
+#: web/templates/web/\nmsgid "Последний матч: запас"
+msgstr "Останній матч: у запасі"
+
+#: web/templates/web/\nmsgid "Источник пока не опубликовал состав команды."
+msgstr "Джерело поки не опублікувало склад команди."
+
+#: web/templates/web/\nmsgid "Один тариф действует для продуктового аккаунта Magicscore во всех клиентах."
+msgstr "Один тариф діє для вашого акаунта Magicscore в усіх клієнтах."
+
+#: web/templates/web/\nmsgid "Ваш тариф и доступ будут синхронизированы между Web, Telegram и мобильным приложением."
+msgstr "Ваш тариф і доступ синхронізуються між сайтом, Telegram і мобільним застосунком."
+
+#: web/templates/web/\nmsgid "Добавленные команды будут появляться здесь и получать приоритет в списке матчей."
+msgstr "Додані команди з'являтимуться тут і матимуть пріоритет у списку матчів."
+
+#: web/templates/web/\nmsgid "Футбольная аналитическая платформа. Матчи, вероятности и аналитика в одном продукте."
+msgstr "Футбольна аналітична платформа. Матчі, імовірності та аналітика в одному продукті."
+
+#: web/templates/web/\nmsgid "Вероятности являются аналитическими оценками и не гарантируют результат."
+msgstr "Імовірності є аналітичними оцінками та не гарантують результату."
+
+#: web/templates/web/\nmsgid "Платформа"
+msgstr "Платформа"
+
+#: web/templates/web/\nmsgid "Продукт"
+msgstr "Продукт"
+
+#: web/templates/web/\nmsgid "ПРОДУКТ"
+msgstr "ПРОДУКТ"
+
+#: web/templates/web/\nmsgid "Football Intelligence"
+msgstr "Футбольна аналітика"
+
+#: web/templates/web/\nmsgid "Premium Analytics"
+msgstr "Преміум-аналітика"
+
+#: web/templates/web/\nmsgid "Product API"
+msgstr "API продукту"
+
+#: web/templates/web/\nmsgid "Правовая информация"
+msgstr "Правова інформація"
+
+#: web/templates/web/\nmsgid "LEGAL"
+msgstr "ПРАВОВА ІНФОРМАЦІЯ"
+
+#: web/templates/web/\nmsgid "Публичная футбольная информация, вероятностные модели и аналитическая подача."
+msgstr "Публічні футбольні дані, ймовірнісні моделі та аналітична подача."
+
+#: web/templates/web/\nmsgid "Замены"
+msgstr "Заміни"
+
+#: web/templates/web/\nmsgid "Вышел"
+msgstr "Вийшов"
+
+#: web/templates/web/\nmsgid "Ушёл"
+msgstr "Пішов"
