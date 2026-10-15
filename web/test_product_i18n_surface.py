@@ -25,11 +25,31 @@ TEMPLATES = ROOT / "web" / "templates" / "web"
 TRANSLATE = re.compile(
     r'{%\s*(?:trans|translate)\s+["\']([^"\']+)["\']'
 )
-PO_ENTRY = re.compile(
-    r'^msgid ("(?:\\.|[^"\\])*")\nmsgstr ("(?:\\.|[^"\\])*")',
-    re.MULTILINE,
-)
+def po_catalog(path):
+    """Read gettext messages, including multiline msgids, without hiding duplicates."""
+    entries = {}
+    for block in path.read_text(encoding="utf-8").split("\n\n"):
+        lines = block.splitlines()
 
+        def read_message(prefix):
+            for index, line in enumerate(lines):
+                if not line.startswith(prefix):
+                    continue
+                chunks = [json.loads(line[len(prefix):])]
+                for following in lines[index + 1:]:
+                    if not following.startswith('"'):
+                        break
+                    chunks.append(json.loads(following))
+                return "".join(chunks)
+            return None
+
+        msgid = read_message("msgid ")
+        if not msgid:
+            continue
+        if msgid in entries:
+            raise AssertionError(f"Duplicate gettext msgid: {msgid!r}")
+        entries[msgid] = read_message("msgstr ") or ""
+    return entries
 
 class ProductLocaleCoverageTests(SimpleTestCase):
     def test_all_static_template_labels_have_real_ru_uk_en_translations(self):
@@ -39,14 +59,21 @@ class ProductLocaleCoverageTests(SimpleTestCase):
         self.assertGreaterEqual(len(keys), 250)
         for lang in ("en", "uk"):
             path = ROOT / "locale" / lang / "LC_MESSAGES" / "django.po"
-            entries = {}
-            for match in PO_ENTRY.finditer(path.read_text(encoding="utf-8")):
-                msgid, value = json.loads(match.group(1)), json.loads(match.group(2))
-                if msgid in entries:
-                    self.fail(f"{lang}: duplicate msgid {msgid!r}")
-                entries[msgid] = value
+            entries = po_catalog(path)
             missing = sorted(k for k in keys if not entries.get(k))
             self.assertFalse(missing, f"{lang}: untranslated template labels: {missing}")
+
+    def test_folded_gettext_ids_are_checked_for_duplicates(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            file = Path(directory) / "test.po"
+            file.write_text(
+                'msgid ""\n"Folded "\n"message"\nmsgstr "Done"\n\n'
+                'msgid "Folded message"\nmsgstr "Duplicate"\n',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(AssertionError, "Duplicate gettext"):
+                po_catalog(file)
 
     def test_curated_european_and_ukrainian_team_names(self):
         # Regression specifically covers teams previously absent from catalog.
