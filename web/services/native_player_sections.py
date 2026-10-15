@@ -28,9 +28,16 @@ def _numbers(value):
 
 
 def _source_player(row, native_id):
+    """Strictly provider-native identity, including archived squad-only rows."""
     if not isinstance(row.data, dict):
         return None
-    p = row.data.get("player")
+    # Archive /players/squads indexes each player as the direct JSON object,
+    # unlike /players and /players/profiles which wrap it in {"player": ...}.
+    p = (
+        row.data if row.source_endpoint == "/players/squads"
+        and row.entity_type == "player"
+        else row.data.get("player")
+    )
     return p if _native(p, native_id) else None
 
 
@@ -55,7 +62,9 @@ def published_player_ids(ids):
     found = set()
     for row in (ProviderProductEntity.objects.filter(
         provider_slug="api_football", entity_type="player",
-        source_endpoint__in=("/players/profiles", "/players"),
+        source_endpoint__in=(
+            "/players/profiles", "/players", "/players/squads",
+        ),
         external_id__in=native_ids,
     ).only("external_id", "data").iterator(chunk_size=100)):
         if _source_player(row, row.external_id) and _text(row.data["player"].get("name")):
@@ -119,7 +128,10 @@ def player_profile(native_id):
     from web.services.player_nationality import nationality_flag
 
     native = str(native_id)
-    rows = list(_player_rows(native, "player", ("/players/profiles", "/players"))[:80])
+    rows = list(_player_rows(
+        native, "player",
+        ("/players/profiles", "/players", "/players/squads"),
+    )[:80])
     verified = [
         (row, _source_player(row, native))
         for row in rows
@@ -128,8 +140,10 @@ def player_profile(native_id):
     if not verified:
         return None
 
-    # Profile endpoint has priority; latest observation wins inside that endpoint.
-    verified.sort(key=lambda item: item[0].source_endpoint != "/players/profiles")
+    # Detailed profile wins over statistics and a published squad-only card.
+    # Stable sort preserves latest observation within one endpoint.
+    priority = {"/players/profiles": 0, "/players": 1, "/players/squads": 2}
+    verified.sort(key=lambda item: priority.get(item[0].source_endpoint, 99))
     primary_row, primary = verified[0]
     players = [player for _, player in verified]
 
@@ -227,6 +241,11 @@ def player_profile(native_id):
         profile["number"] = latest["number"]
     if not profile["position"]:
         profile["position"] = pick("position", 40)
+    if profile["number"] is None:
+        profile["number"] = next(
+            (_numbers(p.get("number")) for p in players
+             if _numbers(p.get("number")) is not None), None,
+        )
 
     transfers = player_transfers(native_id, limit=30)
     return {
