@@ -218,8 +218,11 @@ def debit(task):
                 usage.live_requests += 1
                 global_live.requests += 1
                 global_live.save(update_fields=("requests", "updated_at"))
-            if usage.upstream_remaining is not None:
+            if quota_known:
                 usage.upstream_remaining -= 1
+            elif task.provider.slug == "bsd_football" and bsd_unlimited():
+                # Drop a stale finite free-tier counter on paid cutover.
+                usage.upstream_remaining = None
             usage.save(update_fields=(
                 "requests", "live_requests", "upstream_remaining", "updated_at",
             ))
