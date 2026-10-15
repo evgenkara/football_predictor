@@ -105,3 +105,26 @@ or fully replicated to VPS.**
 
 These are not ETA promises. Archive expansion creates more tasks. Product
 Sync transports native entity observations independently every ten minutes.
+
+## Paid tier activation while previously blocked by LIVE_RESERVE
+
+An existing free-plan `upstream_limit=7500`, `upstream_remaining=248`
+is legitimate and must never be reset manually. The one-shot `/status`
+entitlement probe is permitted through the live reserve **only** while:
+the operator enabled `API_FOOTBALL_DAILY_LIMIT=75000`,
+the last real observed limit was 7500 with positive remaining, the
+shared quota ledger has no anomaly hold, and it is an empty-parameter
+`/status` request. It is still charged and persisted as a full RAW
+`ProviderArchiveReceipt`. If the provider still reports 7500, archive
+backfill remains paused. A previously blocked `/fixtures?live=all`
+is **not** automatically cleared or retried; inspect its HTTP/status
+and application-level error separately.
+
+API-Football Ultra's documented rate is 450 requests/minute, about 7.5/s
+per account. The local API archival service is paced at one request per
+1.2 seconds (about 50/minute), plus existing active collectors on the
+same account. BSD Unlimited lifts daily limits but imposes a per-IP
+25/s burst cap on cached endpoints; keep the current archive pacing
+at one request per 0.5 seconds (~2/s). On provider 429, always honor
+Retry-After. Speed settings are local systemd per-instance overrides,
+not edits to `api_football_odds_m20.sh`.
