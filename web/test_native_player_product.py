@@ -175,7 +175,12 @@ class NativeFootballProductTests(TestCase):
             next(p for p in center["squad"] if p["id"] == 702)["profile_url"],
             player_url(702),
         )
-        self.assertContains(self.client.get(team_url(self.team)), player_url(702))
+        # The squad is rendered only on the lineups tab, not the default
+        # recent-matches tab.
+        self.assertContains(
+            self.client.get(team_url(self.team) + "?tab=lineups"),
+            player_url(702),
+        )
 
         # This exact native player can also be opened from a real API
         # match lineup, not only from a registered team squad.
