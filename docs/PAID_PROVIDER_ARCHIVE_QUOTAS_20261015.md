@@ -21,6 +21,7 @@ API_FOOTBALL_DAILY_LIMIT=75000
 MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX=2500
 MAGICSCORE_BSD_UNLIMITED=1
 MAGICSCORE_ARCHIVE_LIVE_DETAILS=1
+MAGICSCORE_ARCHIVE_FUTURE_DAYS=90
 MAGICSCORE_ARCHIVE_HISTORY_EARLIEST=2020-01-01
 ```
 
@@ -50,7 +51,8 @@ non-repeating fetch. Global API-Football live odds are still included in
 the shared archive-live counter. The live budget is a ceiling; at large
 concurrency it does **not** guarantee full per-match refresh for all events.
 
-Calendar: seed **today + 14 future days**, with daily refresh for future
+Calendar: seed **today + 14 future days** by default, or **90 days** with
+`MAGICSCORE_ARCHIVE_FUTURE_DAYS=90`; with daily refresh for future
 days and five-minute refresh for the current date. On archived date tasks,
 current day is processed before past dates; historical fixture
 discovery runs from newest to oldest and takes precedence over the huge
