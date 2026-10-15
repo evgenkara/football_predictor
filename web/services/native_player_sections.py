@@ -116,6 +116,7 @@ def player_profile(native_id):
         return None
     from django.utils import timezone
     from web.services.media import player_photo_url
+    from web.services.player_nationality import nationality_flag
 
     native = str(native_id)
     rows = list(_player_rows(native, "player", ("/players/profiles", "/players"))[:80])
@@ -152,7 +153,9 @@ def player_profile(native_id):
     profile = {
         "id": native_id, "name": pick("name"),
         "firstname": pick("firstname"), "lastname": pick("lastname"),
-        "nationality": pick("nationality"), "age": age,
+        "nationality": pick("nationality"),
+        "nationality_flag": nationality_flag(pick("nationality")),
+        "age": age,
         "birth_date": birthday.isoformat() if birthday else "",
         "birth_place": birth("place"), "birth_country": birth("country"),
         "height": pick("height", 32), "weight": pick("weight", 32),
