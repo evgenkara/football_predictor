@@ -101,6 +101,41 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(data["player"]["id"], 701)
         self.assertEqual(data["statistics"][0]["minutes"], 1500)
 
+    def test_player_profile_flag_and_localized_career_clubs(self):
+        from django.utils.translation import override
+        self.add("player", 7401, "/players/profiles", {
+            "player": {"id": 7401, "name": "Verified Footballer",
+                       "nationality": "Ukraine"},
+        })
+        self.add("player", 7401, "/players", {
+            "player": {"id": 7401, "name": "Verified Footballer"},
+            "statistics": [{
+                "team": {"id": 529, "name": "Barcelona"},
+                "league": {"id": 140, "name": "La Liga", "season": 2026},
+                "games": {"appearences": 15, "minutes": 1200},
+            }],
+        })
+        context = player_profile(7401)
+        self.assertEqual(context["player"]["nationality_flag"], "🇺🇦")
+        with override("ru"):
+            page = self.client.get(
+                player_url(7401), HTTP_ACCEPT_LANGUAGE="ru",
+            )
+            self.assertEqual(page.status_code, 200)
+            self.assertContains(page, "🇺🇦")
+            self.assertContains(page, "Барселона")
+            self.assertContains(page, "Ла Лига")
+        with override("uk"):
+            page = self.client.get(
+                player_url(7401), HTTP_ACCEPT_LANGUAGE="uk",
+            )
+            self.assertContains(page, "Ла Ліга")
+        with override("en"):
+            page = self.client.get(
+                player_url(7401), HTTP_ACCEPT_LANGUAGE="en",
+            )
+            self.assertContains(page, "Barcelona")
+
     def test_missing_player_returns_404_not_empty_fabrication(self):
         self.assertEqual(
             self.client.get(reverse("api_v1:native-player-detail", args=(999,))).status_code,
