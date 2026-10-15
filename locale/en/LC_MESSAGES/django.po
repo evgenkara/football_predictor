@@ -827,7 +827,7 @@ msgstr "No previous meetings"
 
 #: web/templates/web/match_detail.html:146
 msgid "В базе пока нет завершённых очных матчей этих команд."
-msgstr ""
+msgstr "There are no completed head-to-head matches between these teams in our database yet."
 "There are no completed head-to-head matches between these teams in the "
 "database yet."
 
@@ -1067,7 +1067,7 @@ msgstr ""
 #: web/templatetags/seo.py:148
 #, python-format
 msgid "%(home)s — %(away)s: прогноз, вероятности и статистика | Magicscore"
-msgstr ""
+msgstr "%(home)s — %(away)s: prediction, probabilities and statistics | Magicscore"
 "%(home)s — %(away)s: prediction, probabilities and statistics | Magicscore"
 
 #: web/templatetags/seo.py:156
@@ -1104,7 +1104,7 @@ msgstr "Cookie Policy | Magicscore"
 
 #: web/templatetags/seo.py:201
 msgid "Информация об использовании Cookies и Google Analytics на Magicscore."
-msgstr ""
+msgstr "Information about the use of cookies and Google Analytics on Magicscore."
 "Information about the use of Cookies and Google Analytics on Magicscore."
 
 #: web/templatetags/seo.py:207
@@ -1688,3 +1688,23 @@ msgstr "On"
 
 #: web/templates/web/\nmsgid "Ушёл"
 msgstr "Off"
+
+#: web/templates/web/
+msgid "Страница команды"
+msgstr "Team center"
+
+#: web/templates/web/
+msgid "Политика сайта"
+msgstr "Site policy"
+
+#: web/templates/web/
+msgid "Файлы cookie"
+msgstr "Cookies"
+
+#: web/templates/web/
+msgid "Условия использования"
+msgstr "Terms of use"
+
+#: web/templates/web/
+msgid "Реклама"
+msgstr "Advertisement"
