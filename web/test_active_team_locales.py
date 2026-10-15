@@ -20,19 +20,27 @@ class ActiveTeamLocaleTests(TestCase):
     def setUpTestData(cls):
         cls.tournament = Tournament.objects.create(name="Test League", country_code="DE")
         cls.season = Season.objects.create(tournament=cls.tournament, name="2026")
+        # Test data must not reuse live Team PKs from the growing catalog.
+        # Reserve disjoint IDs dynamically, so later curated batches cannot
+        # turn unrelated fixtures into apparent "identity_conflict" records.
+        fixture_base = max(_team_id_catalog(), default=0) + 100_000
         cls.parent = Team.objects.create(
             pk=106, name="Hamburger SV", country_code="DE", gender="M"
         )
         cls.u21 = Team.objects.create(
+            pk=fixture_base + 1,
             name="Hamburger SV U21", country_code="DE", gender="M"
         )
         cls.women = Team.objects.create(
+            pk=fixture_base + 2,
             name="Hamburger SV Women", country_code="DE", gender="W"
         )
         cls.wrong_country = Team.objects.create(
+            pk=fixture_base + 3,
             name="Hamburger SV U19", country_code="US", gender="M"
         )
         cls.unknown = Team.objects.create(
+            pk=fixture_base + 4,
             name="Unlisted Football Town 903", country_code="DE"
         )
         when = timezone.now() + timedelta(days=3)
@@ -47,6 +55,7 @@ class ActiveTeamLocaleTests(TestCase):
                 start_timestamp=when, status="scheduled",
             )
         cls.inactive = Team.objects.create(
+            pk=fixture_base + 5,
             name="Unlisted Nonplaying Club", country_code="DE"
         )
 
@@ -72,9 +81,8 @@ class ActiveTeamLocaleTests(TestCase):
         ids = {row["team_id"] for row in data["priority_teams"]}
         self.assertNotIn(self.inactive.pk, ids)
         self.assertIn(self.unknown.pk, ids)
-        # The new manifest deliberately preserves all 718 original
-        # production translations. A test DB may reuse their integer PKs,
-        # so assert NEW additions, not absence from the full manifest.
+        # Preserve all published entries and assert only new derived IDs.
+        # The fixture IDs are disjoint from the current growing catalog.
         published = _team_id_catalog()
         additions = {
             row["team_id"]: row
@@ -87,14 +95,35 @@ class ActiveTeamLocaleTests(TestCase):
         self.assertNotIn(self.unknown.pk, additions)
 
         active = {row["team_id"]: row for row in data["priority_teams"]}
-        self.assertEqual(active[self.wrong_country.pk]["status"], "identity_conflict")
+        self.assertEqual(active[self.wrong_country.pk]["status"], "untranslated")
         self.assertIsNone(active[self.wrong_country.pk]["proposed"])
-        self.assertEqual(
-            published[self.wrong_country.pk]["canonical_name"], "Real Madrid"
+        self.assertEqual(data["summary"]["identity_conflict"], 0)
+        self.assertEqual(data["summary"]["reviewed"], 1)
+        self.assertEqual(data["summary"]["untranslated"], 2)
+
+    def test_actual_stale_id_stays_untranslated_and_preserves_catalog(self):
+        # Intentionally reuse a real catalog PK with an unrelated team that
+        # would otherwise have a safely derivable women's/squad name.
+        collision = Team.objects.create(
+            pk=3, name="Hamburger SV U19", country_code="DE", gender="M"
         )
-        self.assertEqual(
-            data["summary"]["identity_conflict"], 2
+        Match.objects.create(
+            home_team=collision, away_team=self.parent,
+            tournament=self.tournament, season=self.season,
+            start_timestamp=timezone.now() + timedelta(days=2),
+            status="scheduled",
         )
+        data = build_active_locale_delivery()
+        rows = {r["team_id"]: r for r in data["priority_teams"]}
+        self.assertEqual(rows[collision.pk]["status"], "identity_conflict")
+        self.assertIsNone(rows[collision.pk]["proposed"])
+        self.assertEqual(data["summary"]["identity_conflict"], 1)
+        approved = {
+            row["team_id"]: row
+            for row in data["new_manifest"]["teams"]
+        }
+        self.assertEqual(approved[3]["canonical_name"], "Real Madrid")
+        self.assertEqual(approved[3]["ru"], "Реал Мадрид")
 
     def test_management_command_export_and_approved_manifest_are_read_only(self):
         existing_teams = Team.objects.count()
