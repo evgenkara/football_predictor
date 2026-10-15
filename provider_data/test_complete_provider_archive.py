@@ -89,6 +89,132 @@ class CompleteArchiveTests(TestCase):
             self.assertEqual(state["remaining"], 1199)
             self.assertNotIn("quota_header_hold", state)
 
+    def test_paid_api_plan_requires_real_header_to_upgrade_shared_ledger(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        from data_collector.api_football.quota import DailyQuota
+
+        enqueue(self.api, "/countries", {})
+        with tempfile.TemporaryDirectory() as dirname:
+            ledger = Path(dirname) / "provider_quota.json"
+            old_day = (datetime.now(UTC.utc) - timedelta(days=1)).date().isoformat()
+            ledger.write_text(json.dumps({
+                "day": old_day, "remaining": 15, "used": {},
+            }))
+            env = {
+                "API_FOOTBALL_API_KEY": "test-only",
+                "API_FOOTBALL_DAILY_LIMIT": "75000",
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+            }
+            with patch.dict("os.environ", env):
+                # Configuration alone must NOT grant 75,000 calls.
+                with DailyQuota(ledger, "odds", {"odds": 500}).state() as state:
+                    self.assertEqual(state["remaining"], 7500)
+                result = run(
+                    self.api, max_requests=1, pause_seconds=0,
+                    request_fn=lambda *a, **k: fake_http(
+                        200, b'{"response":[],"errors":[]}',
+                        {"x-ratelimit-requests-limit": "75000",
+                         "x-ratelimit-requests-remaining": "73999"},
+                    ),
+                )
+                with DailyQuota(ledger, "odds", {"odds": 500}).state() as state:
+                    self.assertEqual(state["remaining"], 73999)
+                    self.assertEqual(state["confirmed_api_limit"], 75000)
+            self.assertEqual(result["success"], 1)
+            self.assertEqual(json.loads(ledger.read_text())["used"]["full_archive"], 1)
+
+    def test_paid_plan_not_promoted_by_old_provider_header(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+
+        enqueue(self.api, "/countries", {})
+        with tempfile.TemporaryDirectory() as dirname:
+            ledger = Path(dirname) / "provider_quota.json"
+            ledger.write_text(json.dumps({
+                "day": datetime.now(UTC.utc).date().isoformat(),
+                "remaining": 100, "used": {},
+            }))
+            with patch.dict("os.environ", {
+                "API_FOOTBALL_API_KEY": "test-only",
+                "API_FOOTBALL_DAILY_LIMIT": "75000",
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+            }):
+                run(
+                    self.api, max_requests=1, pause_seconds=0,
+                    request_fn=lambda *a, **k: fake_http(
+                        200, b'{"response":[],"errors":[]}',
+                        {"x-ratelimit-requests-limit": "7500",
+                         "x-ratelimit-requests-remaining": "99"},
+                    ),
+                )
+            state = json.loads(ledger.read_text())
+            self.assertEqual(state["remaining"], 99)
+            self.assertNotIn("confirmed_api_limit", state)
+
+    def test_paid_live_cap_reserves_2500_within_verified_api_quota(self):
+        from provider_data.archive_models import ProviderArchiveDayUsage
+
+        ProviderArchiveDayUsage.objects.create(
+            day=timezone.now().date(), scope="live_all", requests=500,
+        )
+        ProviderArchiveDayUsage.objects.create(
+            day=timezone.now().date(), scope="api_football",
+            upstream_limit=75000, upstream_remaining=2500,
+        )
+        enqueue(self.api, "/fixtures", {"live": "all"}, priority=0)
+        enqueue(self.api, "/countries", {}, priority=50)
+        with patch.dict("os.environ", {
+            "API_FOOTBALL_API_KEY": "test-only",
+            "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "2500",
+            "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "0",
+        }):
+            run_result = run(
+                self.api, max_requests=1, pause_seconds=0,
+                request_fn=lambda *a, **k: fake_http(
+                    200, b'{"response":[],"errors":[]}',
+                    {"x-ratelimit-requests-limit": "75000",
+                     "x-ratelimit-requests-remaining": "2499"},
+                ),
+            )
+            self.assertEqual(run_result["success"], 1)
+            # Only paid live traffic can touch the reserved 2,500.
+            from provider_data.archive_budget import debit
+            history = ProviderArchiveTask.objects.get(endpoint="/countries")
+            allowed, reason = debit(history)
+            self.assertFalse(allowed)
+            self.assertEqual(reason, "LIVE_RESERVE")
+        self.assertEqual(ProviderArchiveDayUsage.objects.get(
+            scope="live_all",
+        ).requests, 501)
+
+    def test_bsd_unlimited_ignores_old_free_tier_day_counter(self):
+        from provider_data.archive_models import ProviderArchiveDayUsage
+
+        ProviderArchiveDayUsage.objects.create(
+            day=timezone.now().date(), scope="bsd_football",
+            upstream_remaining=0,
+        )
+        enqueue(self.bsd, "/leagues/", {})
+        with patch.dict("os.environ", {
+            "BSD_API_KEY": "test-only",
+            "MAGICSCORE_BSD_UNLIMITED": "1",
+        }):
+            result = run(
+                self.bsd, max_requests=1, pause_seconds=0,
+                request_fn=lambda *a, **k: fake_http(
+                    200, b'{"results":[],"next":null}',
+                ),
+            )
+        self.assertEqual(result["success"], 1)
+        self.assertIsNone(ProviderArchiveDayUsage.objects.get(
+            scope="bsd_football",
+        ).upstream_remaining)
+
     def test_nonlive_uses_only_actual_remainder_after_live_reserve(self):
         from provider_data.archive_models import ProviderArchiveDayUsage
         enqueue(self.api, "/leagues", {})
