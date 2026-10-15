@@ -290,10 +290,13 @@ class NativeFootballProductTests(TestCase):
         page = self.client.get(player_url(701))
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "Kyiv")
-        self.assertContains(page, "7.34")
-        self.assertContains(page, "Midfielder")
+        # RU pages localize decimal separators and position names.
+        # Keep the Android JSON contract source-native and numeric.
+        self.assertContains(page, "7,34")
+        self.assertContains(page, "Полузащитник")
         api = self.client.get(reverse("api_v1:native-player-detail", args=(701,)))
         self.assertEqual(api.json()["statistics"][0]["rating"], 7.34)
+        self.assertEqual(api.json()["player"]["position"], "Midfielder")
 
     def test_rejects_forged_player_biography_and_invalid_rating(self):
         self.add("player", 701, "/players/profiles", {
