@@ -119,6 +119,41 @@ def _derive_squad(team, parents):
     return None
 
 
+def _reviewed_name_is_identity_safe(team, known_by_name, parents):
+    """Do not treat a name-only alias as verified against a conflicting team.
+
+    A name may be reviewed but describe another club/country. The catalog
+    has no reliable native ID for name-only aliases, so contradictory
+    country/gender or senior-club identities must fail closed.
+    """
+    name = _key(team.name)
+    country = str(team.country_code or "").upper()
+    gender = str(team.gender or "").casefold()
+    for record in known_by_name.get(name, ()):
+        stored_country = str(record.get("country_code") or "").upper()
+        stored_gender = str(record.get("gender") or "").casefold()
+        if country and stored_country and country != stored_country:
+            return False
+        if gender and stored_gender and gender != stored_gender:
+            return False
+
+    # Reviewed youth/reserve/women's names can be homonymous. The adult
+    # parent's published country is stronger than the bare alias spelling.
+    for pattern, marker in SQUADS:
+        match = pattern.fullmatch(team.name.strip())
+        if match is None:
+            continue
+        parent = parents.get(_key(match["base"]))
+        if parent is not None:
+            parent_country = str(parent.get("country_code") or "").upper()
+            if country and parent_country and country != parent_country:
+                return False
+        if marker == "Ж" and gender in {"m", "male", "men"}:
+            return False
+        break
+    return True
+
+
 def build_active_locale_delivery(*, now=None, past_days=30, future_days=60):
     now = now or timezone.now()
     stats, match_count = _active_matches(
@@ -143,6 +178,9 @@ def build_active_locale_delivery(*, now=None, past_days=30, future_days=60):
     manifest = _team_id_catalog()
     catalog = _indexed_catalog()["team"]
     parent_by_name = _parents()
+    reviewed_by_name = defaultdict(list)
+    for record in manifest.values():
+        reviewed_by_name[_key(record["canonical_name"])].append(record)
     status = Counter()
     priority = []
     additions = []
@@ -158,7 +196,12 @@ def build_active_locale_delivery(*, now=None, past_days=30, future_days=60):
                 "reviewed_id" if _published_match(team, reviewed_id)
                 else "identity_conflict"
             )
-        elif catalog.get(_key(team.name)) is not None:
+        elif (
+            catalog.get(_key(team.name)) is not None
+            and _reviewed_name_is_identity_safe(
+                team, reviewed_by_name, parent_by_name
+            )
+        ):
             kind = "reviewed_name"
         else:
             candidate = _derive_squad(team, parent_by_name)
