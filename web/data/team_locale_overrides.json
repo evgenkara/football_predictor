@@ -1,4 +1,59 @@
 {
   "version": 1,
-  "teams": []
+  "teams": [
+    {
+      "team_id": 106,
+      "canonical_name": "Hamburger SV",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Гамбург",
+      "uk": "Гамбург",
+      "en": "Hamburger SV"
+    },
+    {
+      "team_id": 688,
+      "canonical_name": "Hamburger SV U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гамбург U19",
+      "uk": "Гамбург U19",
+      "en": "Hamburger SV U19"
+    },
+    {
+      "team_id": 1144,
+      "canonical_name": "Hamburger SV W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гамбург (жен.)",
+      "uk": "Гамбург (жін.)",
+      "en": "Hamburger SV W"
+    },
+    {
+      "team_id": 2646,
+      "canonical_name": "Hamburger SV",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гамбург",
+      "uk": "Гамбург",
+      "en": "Hamburger SV"
+    },
+    {
+      "team_id": 3635,
+      "canonical_name": "Hamburger SV II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гамбург II",
+      "uk": "Гамбург II",
+      "en": "Hamburger SV II"
+    },
+    {
+      "team_id": 16085,
+      "canonical_name": "Hamburger SV III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гамбург III",
+      "uk": "Гамбург III",
+      "en": "Hamburger SV III"
+    }
+  ]
 }
