@@ -12,6 +12,9 @@ from web.services.team_center import (
     team_url,
 )
 from web.services.tournaments import tournament_presentation
+from web.templatetags.entity_names import (
+    curated_team_search_aliases, team_name_i18n,
+)
 
 
 def _normalized(value):
@@ -52,9 +55,12 @@ def _team_candidates(query):
         if len(token) >= 2
     ]
 
+    reviewed = curated_team_search_aliases(query)
     whole = (
         Q(name__icontains=query)
         | Q(short_name__icontains=query)
+        | Q(name__in=reviewed)
+        | Q(short_name__in=reviewed)
     )
 
     token_query = Q()
@@ -90,9 +96,9 @@ def _team_candidates(query):
 
     teams.sort(
         key=lambda team: (
-            _name_rank(
-                team.name,
-                query,
+            min(
+                _name_rank(team.name, query),
+                _name_rank(team_name_i18n(team), query),
             ),
             team.name.casefold(),
         )
@@ -127,7 +133,8 @@ def search_api(request):
         team_results.append(
             {
                 "id": team.pk,
-                "name": team.name,
+                "name": team_name_i18n(team),
+                "canonical_name": team.name,
                 "country": (
                     team.country_code
                     or ""
@@ -207,12 +214,8 @@ def search_api(request):
             matches.append(
                 {
                     "id": match.pk,
-                    "home": (
-                        match.home_team.name
-                    ),
-                    "away": (
-                        match.away_team.name
-                    ),
+                    "home": team_name_i18n(match.home_team),
+                    "away": team_name_i18n(match.away_team),
                     "tournament": tournament,
                     "kickoff": (
                         match.start_timestamp
