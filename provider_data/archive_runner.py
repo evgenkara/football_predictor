@@ -224,7 +224,7 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
             allowed, reason = debit(task)
             if not allowed:
                 task.status = "pending"
-                if reason in ("LIVE_DAILY_500", "UPSTREAM_DAILY_EMPTY"):
+                if reason.startswith("LIVE_DAILY_") or reason == "UPSTREAM_DAILY_EMPTY":
                     task.not_before = utc_midnight_tomorrow()
                 else:
                     task.not_before = timezone.now() + timedelta(minutes=2)
@@ -235,7 +235,7 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 counters["status"] = reason
                 # A spent live allowance only affects live tasks; other
                 # historical requests should still use available quota.
-                if reason == "LIVE_DAILY_500":
+                if reason.startswith("LIVE_DAILY_"):
                     continue
                 break
             if pause_seconds:
