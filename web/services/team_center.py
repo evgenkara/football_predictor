@@ -715,6 +715,20 @@ def build_team_center(team):
         reference_match,
     )
 
+    from web.services.provider_product_enrichment import (
+        enrich_official_api_squad, team_stadium,
+    )
+    # Never cross-match PFL/BSD player IDs with API-Football IDs.
+    squad_source = (
+        "pfl_official" if _pfl_registered_squad(team) else
+        "bsd_football" if _bsd_registered_squad(team) else
+        "api_football" if _official_registered_squad(team) else
+        "match_history"
+    )
+    if squad_source == "api_football":
+        squad = enrich_official_api_squad(squad)
+    stadium = team_stadium(team)
+
     return {
         "team": team,
         "team_logo": logos.get(
@@ -743,8 +757,7 @@ def build_team_center(team):
         "squad": squad,
         "squad_available": bool(squad),
         "squad_is_registered": bool(_bsd_registered_squad(team) or _official_registered_squad(team) or _pfl_registered_squad(team)),
-        "squad_source": ("pfl_official" if _pfl_registered_squad(team) else
-                         "bsd_football" if _bsd_registered_squad(team) else
-                         "api_football" if _official_registered_squad(team) else "match_history"),
+        "squad_source": squad_source,
+        "stadium": stadium,
         "team_form": _finished_team_form(team,now=now),
     }
