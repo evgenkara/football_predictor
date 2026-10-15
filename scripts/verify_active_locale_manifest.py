@@ -44,7 +44,7 @@ def verify(source, manifest):
         for lang in ("ru", "uk", "en"):
             if not isinstance(row.get(lang), str) or not row[lang].strip():
                 raise ValueError(f"Incomplete locale {team_id}: {lang}")
-        if re.search(r"(?: W| Women| Ladies| W U\\d\\d)$", row["canonical_name"]):
+        if re.search(r"(?: W| Women| Ladies| W U\d\d)$", row["canonical_name"]):
             if not (row["ru"].endswith(" Ж") and row["uk"].endswith(" Ж")):
                 raise ValueError(f"Bad female suffix: {team_id}")
         verified.append(team_id)
