@@ -314,6 +314,26 @@ class CompleteArchiveTests(TestCase):
             forbidden.refresh_from_db()
             self.assertEqual(forbidden.status, "blocked")
 
+    def test_paid_match_live_budget_excludes_live_bookmaker_odds(self):
+        from provider_data.archive_budget import is_live
+        enqueue(self.api, "/odds/live", {})
+        enqueue(self.api, "/fixtures", {"live": "all"})
+        odds = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/odds/live",
+        )
+        match = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+        )
+        with patch.dict("os.environ", {
+            "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "2500",
+        }):
+            self.assertFalse(is_live(odds))
+            self.assertTrue(is_live(match))
+        with patch.dict("os.environ", {
+            "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+        }):
+            self.assertTrue(is_live(odds))
+
     def test_api_archive_charges_the_existing_legacy_ledger_once(self):
         import tempfile
         from pathlib import Path
