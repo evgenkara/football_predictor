@@ -2009,6 +2009,30 @@
       "en": "Necaxa"
     },
     {
+      "team_id": 499,
+      "canonical_name": "SKA Khabarovsk II",
+      "country_code": "",
+      "gender": "",
+      "ru": "СКА-Хабаровск-2",
+      "uk": "СКА-Хабаровськ-2",
+      "en": "SKA Khabarovsk II",
+      "verified_provider_ids": {
+        "api_football": "17721"
+      }
+    },
+    {
+      "team_id": 500,
+      "canonical_name": "Arsenal Tula II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арсенал-2 Тула",
+      "uk": "Арсенал-2 Тула",
+      "en": "Arsenal Tula II",
+      "verified_provider_ids": {
+        "api_football": "17720"
+      }
+    },
+    {
       "team_id": 589,
       "canonical_name": "Brandýs nad Labem",
       "country_code": "",
@@ -2180,6 +2204,54 @@
       "en": "Lazio U20"
     },
     {
+      "team_id": 669,
+      "canonical_name": "UCSA",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЮКСА",
+      "uk": "ЮКСА",
+      "en": "UCSA",
+      "verified_provider_ids": {
+        "api_football": "21957"
+      }
+    },
+    {
+      "team_id": 670,
+      "canonical_name": "Inhulets",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ингулец",
+      "uk": "Інгулець",
+      "en": "Inhulets",
+      "verified_provider_ids": {
+        "api_football": "3625"
+      }
+    },
+    {
+      "team_id": 671,
+      "canonical_name": "Trostianets",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тростянец",
+      "uk": "Тростянець",
+      "en": "Trostianets",
+      "verified_provider_ids": {
+        "api_football": "17167"
+      }
+    },
+    {
+      "team_id": 672,
+      "canonical_name": "Karbon Cherkasy",
+      "country_code": "",
+      "gender": "",
+      "ru": "Карбон Черкассы",
+      "uk": "Карбон Черкаси",
+      "en": "Karbon Cherkasy",
+      "verified_provider_ids": {
+        "api_football": "26451"
+      }
+    },
+    {
       "team_id": 676,
       "canonical_name": "MTK Budapest II",
       "country_code": "",
@@ -2282,6 +2354,30 @@
       }
     },
     {
+      "team_id": 717,
+      "canonical_name": "Lozova",
+      "country_code": "",
+      "gender": "",
+      "ru": "Авангард Лозовая",
+      "uk": "Авангард Лозова",
+      "en": "Avanhard Lozova",
+      "verified_provider_ids": {
+        "api_football": "26758"
+      }
+    },
+    {
+      "team_id": 718,
+      "canonical_name": "Atlet",
+      "country_code": "",
+      "gender": "",
+      "ru": "Атлет Киев",
+      "uk": "Атлет Київ",
+      "en": "Atlet Kyiv",
+      "verified_provider_ids": {
+        "api_football": "26187"
+      }
+    },
+    {
       "team_id": 723,
       "canonical_name": "Kataller Toyama",
       "country_code": "",
@@ -2303,6 +2399,30 @@
       "en": "Fujieda MYFC",
       "verified_provider_ids": {
         "api_football": "4317"
+      }
+    },
+    {
+      "team_id": 747,
+      "canonical_name": "Avangard Kursk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Авангард Курск",
+      "uk": "Авангард Курськ",
+      "en": "Avangard Kursk",
+      "verified_provider_ids": {
+        "api_football": "2009"
+      }
+    },
+    {
+      "team_id": 748,
+      "canonical_name": "Rodina Moskva III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Родина-3",
+      "uk": "Родіна-3",
+      "en": "Rodina Moskva III",
+      "verified_provider_ids": {
+        "api_football": "19448"
       }
     },
     {
@@ -2411,6 +2531,30 @@
       }
     },
     {
+      "team_id": 765,
+      "canonical_name": "Kudrivka",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кудровка",
+      "uk": "Кудрівка",
+      "en": "Kudrivka",
+      "verified_provider_ids": {
+        "api_football": "21953"
+      }
+    },
+    {
+      "team_id": 766,
+      "canonical_name": "Epitsentr Dunayivtsi",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эпицентр",
+      "uk": "Епіцентр",
+      "en": "Epitsentr",
+      "verified_provider_ids": {
+        "api_football": "14434"
+      }
+    },
+    {
       "team_id": 782,
       "canonical_name": "Sevilla W",
       "country_code": "",
@@ -2427,6 +2571,30 @@
       "ru": "Реал Сосьедад Ж",
       "uk": "Реал Сосьєдад Ж",
       "en": "Real Sociedad W"
+    },
+    {
+      "team_id": 789,
+      "canonical_name": "Rebel",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ребел Киев",
+      "uk": "Ребел Київ",
+      "en": "Rebel Kyiv",
+      "verified_provider_ids": {
+        "api_football": "26190"
+      }
+    },
+    {
+      "team_id": 790,
+      "canonical_name": "Metalurh Zaporizhya",
+      "country_code": "",
+      "gender": "",
+      "ru": "Металлург Запорожье",
+      "uk": "Металург Запоріжжя",
+      "en": "Metalurh Zaporizhzhia",
+      "verified_provider_ids": {
+        "api_football": "5627"
+      }
     },
     {
       "team_id": 792,
@@ -2630,6 +2798,30 @@
       "en": "Nottingham Forest U18"
     },
     {
+      "team_id": 841,
+      "canonical_name": "Podillya Khmelnytskyi",
+      "country_code": "",
+      "gender": "",
+      "ru": "Подолье",
+      "uk": "Поділля",
+      "en": "Podillya",
+      "verified_provider_ids": {
+        "api_football": "6495"
+      }
+    },
+    {
+      "team_id": 842,
+      "canonical_name": "Dinaz Vyshhorod",
+      "country_code": "",
+      "gender": "",
+      "ru": "Диназ",
+      "uk": "Діназ",
+      "en": "Dinaz",
+      "verified_provider_ids": {
+        "api_football": "6487"
+      }
+    },
+    {
       "team_id": 848,
       "canonical_name": "Karlsruher SC U19",
       "country_code": "",
@@ -2657,6 +2849,30 @@
       "en": "Brentford U18"
     },
     {
+      "team_id": 853,
+      "canonical_name": "Polissya II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Полесье-2",
+      "uk": "Полісся-2",
+      "en": "Polissya-2",
+      "verified_provider_ids": {
+        "api_football": "24589"
+      }
+    },
+    {
+      "team_id": 854,
+      "canonical_name": "Prykarpattia",
+      "country_code": "",
+      "gender": "",
+      "ru": "Прикарпатье-Благо",
+      "uk": "Прикарпаття-Благо",
+      "en": "Prykarpattia-Blago",
+      "verified_provider_ids": {
+        "api_football": "3631"
+      }
+    },
+    {
       "team_id": 865,
       "canonical_name": "Angelholms FF",
       "country_code": "",
@@ -2666,6 +2882,66 @@
       "en": "Angelholms FF",
       "verified_provider_ids": {
         "api_football": "2168"
+      }
+    },
+    {
+      "team_id": 908,
+      "canonical_name": "Volna",
+      "country_code": "",
+      "gender": "",
+      "ru": "Волна",
+      "uk": "Волна",
+      "en": "Volna",
+      "verified_provider_ids": {
+        "api_football": "3395"
+      }
+    },
+    {
+      "team_id": 911,
+      "canonical_name": "Iskra Smolensk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Искра",
+      "uk": "Іскра",
+      "en": "Iskra Smolensk",
+      "verified_provider_ids": {
+        "api_football": "27645"
+      }
+    },
+    {
+      "team_id": 912,
+      "canonical_name": "Baltika II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Балтика-2",
+      "uk": "Балтика-2",
+      "en": "Baltika II",
+      "verified_provider_ids": {
+        "api_football": "25868"
+      }
+    },
+    {
+      "team_id": 913,
+      "canonical_name": "Zvezda St. Petersburg",
+      "country_code": "",
+      "gender": "",
+      "ru": "Звезда",
+      "uk": "Звєзда",
+      "en": "Zvezda St. Petersburg",
+      "verified_provider_ids": {
+        "api_football": "6840"
+      }
+    },
+    {
+      "team_id": 914,
+      "canonical_name": "Torpedo Vladimir",
+      "country_code": "",
+      "gender": "",
+      "ru": "Торпедо-Владимир",
+      "uk": "Торпедо-Владимир",
+      "en": "Torpedo Vladimir",
+      "verified_provider_ids": {
+        "api_football": "6830"
       }
     },
     {
@@ -2825,6 +3101,30 @@
       }
     },
     {
+      "team_id": 989,
+      "canonical_name": "Bratslav Vinnytsia",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брацлав",
+      "uk": "Брацлав",
+      "en": "Bratslav",
+      "verified_provider_ids": {
+        "api_football": "28006"
+      }
+    },
+    {
+      "team_id": 990,
+      "canonical_name": "Nyva Vinnytsya",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нива Винница",
+      "uk": "Нива Вінниця",
+      "en": "Nyva Vinnytsia",
+      "verified_provider_ids": {
+        "api_football": "6494"
+      }
+    },
+    {
       "team_id": 995,
       "canonical_name": "Middlesbrough U18",
       "country_code": "",
@@ -2889,6 +3189,30 @@
       "ru": "Реймс",
       "uk": "Реймс",
       "en": "Reims"
+    },
+    {
+      "team_id": 1039,
+      "canonical_name": "Fakel",
+      "country_code": "",
+      "gender": "",
+      "ru": "Факел",
+      "uk": "Факел",
+      "en": "Fakel",
+      "verified_provider_ids": {
+        "api_football": "1993"
+      }
+    },
+    {
+      "team_id": 1040,
+      "canonical_name": "Zenit",
+      "country_code": "",
+      "gender": "",
+      "ru": "Зенит",
+      "uk": "Зеніт",
+      "en": "Zenit",
+      "verified_provider_ids": {
+        "api_football": "596"
+      }
     },
     {
       "team_id": 1041,
@@ -3038,6 +3362,54 @@
       "en": "Hamburger SV W"
     },
     {
+      "team_id": 1165,
+      "canonical_name": "Livyi Bereh",
+      "country_code": "",
+      "gender": "",
+      "ru": "Левый Берег",
+      "uk": "Лівий Берег",
+      "en": "Livyi Bereh",
+      "verified_provider_ids": {
+        "api_football": "17162"
+      }
+    },
+    {
+      "team_id": 1166,
+      "canonical_name": "Karpaty",
+      "country_code": "",
+      "gender": "",
+      "ru": "Карпаты",
+      "uk": "Карпати",
+      "en": "Karpaty",
+      "verified_provider_ids": {
+        "api_football": "3617"
+      }
+    },
+    {
+      "team_id": 1171,
+      "canonical_name": "Oleksandria",
+      "country_code": "",
+      "gender": "",
+      "ru": "Александрия",
+      "uk": "Олександрія",
+      "en": "Oleksandriya",
+      "verified_provider_ids": {
+        "api_football": "3619"
+      }
+    },
+    {
+      "team_id": 1172,
+      "canonical_name": "Chernihiv",
+      "country_code": "",
+      "gender": "",
+      "ru": "Чернигов",
+      "uk": "Чернігів",
+      "en": "Chernihiv",
+      "verified_provider_ids": {
+        "api_football": "14433"
+      }
+    },
+    {
       "team_id": 1219,
       "canonical_name": "Hammarby W",
       "country_code": "",
@@ -3059,6 +3431,138 @@
       "en": "Malmö FF W"
     },
     {
+      "team_id": 1241,
+      "canonical_name": "Sevastopol",
+      "country_code": "",
+      "gender": "",
+      "ru": "Севастополь",
+      "uk": "Севастополь",
+      "en": "Sevastopol",
+      "verified_provider_ids": {
+        "api_football": "13240"
+      }
+    },
+    {
+      "team_id": 1242,
+      "canonical_name": "Spartak Nalchik",
+      "country_code": "",
+      "gender": "",
+      "ru": "Спартак-Нальчик",
+      "uk": "Спартак-Нальчик",
+      "en": "Spartak Nalchik",
+      "verified_provider_ids": {
+        "api_football": "2002"
+      }
+    },
+    {
+      "team_id": 1243,
+      "canonical_name": "Kyzyltash",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кызылташ",
+      "uk": "Кизилташ",
+      "en": "Kyzyltash",
+      "verified_provider_ids": {
+        "api_football": "17680"
+      }
+    },
+    {
+      "team_id": 1244,
+      "canonical_name": "Nart Cherkessk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нарт",
+      "uk": "Нарт",
+      "en": "Nart Cherkessk",
+      "verified_provider_ids": {
+        "api_football": "23315"
+      }
+    },
+    {
+      "team_id": 1245,
+      "canonical_name": "Rubin Yalta",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рубин Ялта",
+      "uk": "Рубін Ялта",
+      "en": "Rubin Yalta",
+      "verified_provider_ids": {
+        "api_football": "17682"
+      }
+    },
+    {
+      "team_id": 1246,
+      "canonical_name": "Druzhba",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дружба",
+      "uk": "Дружба",
+      "en": "Druzhba",
+      "verified_provider_ids": {
+        "api_football": "6798"
+      }
+    },
+    {
+      "team_id": 1247,
+      "canonical_name": "Lugansk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Заря",
+      "uk": "Зоря",
+      "en": "Lugansk",
+      "verified_provider_ids": {
+        "api_football": "27647"
+      }
+    },
+    {
+      "team_id": 1248,
+      "canonical_name": "Astrakhan",
+      "country_code": "",
+      "gender": "",
+      "ru": "Астрахань",
+      "uk": "Астрахань",
+      "en": "Astrakhan",
+      "verified_provider_ids": {
+        "api_football": "21540"
+      }
+    },
+    {
+      "team_id": 1250,
+      "canonical_name": "Angust Nazran",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ангушт",
+      "uk": "Ангушт",
+      "en": "Angust Nazran",
+      "verified_provider_ids": {
+        "api_football": "23314"
+      }
+    },
+    {
+      "team_id": 1251,
+      "canonical_name": "Shumbrat",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шумбрат",
+      "uk": "Шумбрат",
+      "en": "Shumbrat",
+      "verified_provider_ids": {
+        "api_football": "26148"
+      }
+    },
+    {
+      "team_id": 1252,
+      "canonical_name": "Zenit Penza",
+      "country_code": "",
+      "gender": "",
+      "ru": "Зенит Пенза",
+      "uk": "Зеніт Пенза",
+      "en": "Zenit Penza",
+      "verified_provider_ids": {
+        "api_football": "16866"
+      }
+    },
+    {
       "team_id": 1277,
       "canonical_name": "Flamengo U20",
       "country_code": "",
@@ -3068,6 +3572,66 @@
       "en": "Flamengo U20",
       "verified_provider_ids": {
         "api_football": "11054"
+      }
+    },
+    {
+      "team_id": 1283,
+      "canonical_name": "Leningradets",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ленинградец",
+      "uk": "Ленінградець",
+      "en": "Leningradets",
+      "verified_provider_ids": {
+        "api_football": "6811"
+      }
+    },
+    {
+      "team_id": 1284,
+      "canonical_name": "KAMAZ",
+      "country_code": "",
+      "gender": "",
+      "ru": "КАМАЗ Набережные Челны",
+      "uk": "КАМАЗ Набережні Челни",
+      "en": "KAMAZ",
+      "verified_provider_ids": {
+        "api_football": "6801"
+      }
+    },
+    {
+      "team_id": 1309,
+      "canonical_name": "Ruh Lviv",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рух Львов",
+      "uk": "Рух Львів",
+      "en": "Rukh Lviv",
+      "verified_provider_ids": {
+        "api_football": "3632"
+      }
+    },
+    {
+      "team_id": 1310,
+      "canonical_name": "Dnister Zalishchyky",
+      "country_code": "",
+      "gender": "",
+      "ru": "Днестр",
+      "uk": "Дністер",
+      "en": "Dnister",
+      "verified_provider_ids": {
+        "api_football": "28007"
+      }
+    },
+    {
+      "team_id": 1333,
+      "canonical_name": "Cosmos",
+      "country_code": "",
+      "gender": "",
+      "ru": "Космос",
+      "uk": "Космос",
+      "en": "Cosmos",
+      "verified_provider_ids": {
+        "api_football": "5298"
       }
     },
     {
@@ -3185,6 +3749,30 @@
       "en": "Tvååker",
       "verified_provider_ids": {
         "api_football": "6703"
+      }
+    },
+    {
+      "team_id": 1474,
+      "canonical_name": "Shahter Taganrog",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шахтер",
+      "uk": "Шахтар",
+      "en": "Shahter Taganrog",
+      "verified_provider_ids": {
+        "api_football": "27648"
+      }
+    },
+    {
+      "team_id": 1475,
+      "canonical_name": "Dynamo Makhachkala II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо-2 Махачкала",
+      "uk": "Динамо-2 Махачкала",
+      "en": "Dynamo Makhachkala II",
+      "verified_provider_ids": {
+        "api_football": "21853"
       }
     },
     {
@@ -3777,6 +4365,54 @@
       "ru": "Ньюри Сити",
       "uk": "Ньюрі Сіті",
       "en": "Newry City AFC"
+    },
+    {
+      "team_id": 1636,
+      "canonical_name": "Arsenal Tula",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арсенал Тула",
+      "uk": "Арсенал Тула",
+      "en": "Arsenal Tula",
+      "verified_provider_ids": {
+        "api_football": "1077"
+      }
+    },
+    {
+      "team_id": 1637,
+      "canonical_name": "Ural",
+      "country_code": "",
+      "gender": "",
+      "ru": "Урал",
+      "uk": "Урал",
+      "en": "Ural",
+      "verified_provider_ids": {
+        "api_football": "1084"
+      }
+    },
+    {
+      "team_id": 1638,
+      "canonical_name": "Tekstilshchik",
+      "country_code": "",
+      "gender": "",
+      "ru": "Текстильщик Иваново",
+      "uk": "Текстильщик Іваново",
+      "en": "Tekstilshchik",
+      "verified_provider_ids": {
+        "api_football": "3984"
+      }
+    },
+    {
+      "team_id": 1639,
+      "canonical_name": "Veles",
+      "country_code": "",
+      "gender": "",
+      "ru": "Велес",
+      "uk": "Велес",
+      "en": "Veles",
+      "verified_provider_ids": {
+        "api_football": "6833"
+      }
     },
     {
       "team_id": 1808,
@@ -4682,6 +5318,30 @@
       }
     },
     {
+      "team_id": 2014,
+      "canonical_name": "FC Krasnodar",
+      "country_code": "",
+      "gender": "",
+      "ru": "Краснодар",
+      "uk": "Краснодар",
+      "en": "FC Krasnodar",
+      "verified_provider_ids": {
+        "api_football": "621"
+      }
+    },
+    {
+      "team_id": 2015,
+      "canonical_name": "FC Rostov",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ростов",
+      "uk": "Ростов",
+      "en": "FC Rostov",
+      "verified_provider_ids": {
+        "api_football": "779"
+      }
+    },
+    {
       "team_id": 2048,
       "canonical_name": "Arouca",
       "country_code": "",
@@ -4710,6 +5370,102 @@
       "ru": "Комо U20",
       "uk": "Комо U20",
       "en": "Como U20"
+    },
+    {
+      "team_id": 2116,
+      "canonical_name": "Rostov II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ростов-2",
+      "uk": "Ростов-2",
+      "en": "Rostov II",
+      "verified_provider_ids": {
+        "api_football": "23316"
+      }
+    },
+    {
+      "team_id": 2117,
+      "canonical_name": "Pobeda",
+      "country_code": "",
+      "gender": "",
+      "ru": "Победа Хасавюрт",
+      "uk": "Победа Хасав'юрт",
+      "en": "Pobeda",
+      "verified_provider_ids": {
+        "api_football": "22171"
+      }
+    },
+    {
+      "team_id": 2118,
+      "canonical_name": "FK Chayka 2",
+      "country_code": "",
+      "gender": "",
+      "ru": "Чайка-М",
+      "uk": "Чайка-М",
+      "en": "FK Chayka 2",
+      "verified_provider_ids": {
+        "api_football": "27644"
+      }
+    },
+    {
+      "team_id": 2119,
+      "canonical_name": "Izberbash",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нефтяник",
+      "uk": "Нефтяник",
+      "en": "Izberbash",
+      "verified_provider_ids": {
+        "api_football": "27646"
+      }
+    },
+    {
+      "team_id": 2120,
+      "canonical_name": "Rotor-2",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ротор-2",
+      "uk": "Ротор-2",
+      "en": "Rotor-2",
+      "verified_provider_ids": {
+        "api_football": "12840"
+      }
+    },
+    {
+      "team_id": 2121,
+      "canonical_name": "Kvant",
+      "country_code": "",
+      "gender": "",
+      "ru": "Квант",
+      "uk": "Квант",
+      "en": "Kvant",
+      "verified_provider_ids": {
+        "api_football": "6807"
+      }
+    },
+    {
+      "team_id": 2122,
+      "canonical_name": "FK Spartak Tambov",
+      "country_code": "",
+      "gender": "",
+      "ru": "Спартак Тамбов",
+      "uk": "Спартак Тамбов",
+      "en": "FK Spartak Tambov",
+      "verified_provider_ids": {
+        "api_football": "19451"
+      }
+    },
+    {
+      "team_id": 2123,
+      "canonical_name": "Metallurg Lipetsk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Металлург Липецк",
+      "uk": "Металург Липецьк",
+      "en": "Metallurg Lipetsk",
+      "verified_provider_ids": {
+        "api_football": "6815"
+      }
     },
     {
       "team_id": 2129,
@@ -4743,6 +5499,18 @@
       "ru": "Шахтер Донецк",
       "uk": "Шахтар Донецьк",
       "en": "Shakhtar Donetsk"
+    },
+    {
+      "team_id": 2171,
+      "canonical_name": "Polessya",
+      "country_code": "",
+      "gender": "",
+      "ru": "Полесье",
+      "uk": "Полісся",
+      "en": "Polissya",
+      "verified_provider_ids": {
+        "api_football": "6496"
+      }
     },
     {
       "team_id": 2194,
@@ -5160,6 +5928,54 @@
       "ru": "Хапоэль Беэр-Шева",
       "uk": "Хапоель Беер-Шева",
       "en": "Hapoel Beer Sheva"
+    },
+    {
+      "team_id": 2681,
+      "canonical_name": "Akhmat",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ахмат",
+      "uk": "Ахмат",
+      "en": "Akhmat",
+      "verified_provider_ids": {
+        "api_football": "1085"
+      }
+    },
+    {
+      "team_id": 2682,
+      "canonical_name": "Krylia Sovetov",
+      "country_code": "",
+      "gender": "",
+      "ru": "Крылья Советов",
+      "uk": "Крилья Совєтов",
+      "en": "Krylia Sovetov",
+      "verified_provider_ids": {
+        "api_football": "1079"
+      }
+    },
+    {
+      "team_id": 2683,
+      "canonical_name": "Lokomotiv",
+      "country_code": "",
+      "gender": "",
+      "ru": "Локомотив Москва",
+      "uk": "Локомотив Москва",
+      "en": "Lokomotiv",
+      "verified_provider_ids": {
+        "api_football": "597"
+      }
+    },
+    {
+      "team_id": 2684,
+      "canonical_name": "Dynamo",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо Москва",
+      "uk": "Динамо Москва",
+      "en": "Dynamo",
+      "verified_provider_ids": {
+        "api_football": "1088"
+      }
     },
     {
       "team_id": 2687,
@@ -5834,6 +6650,78 @@
       }
     },
     {
+      "team_id": 3293,
+      "canonical_name": "Ska-khabarovsk",
+      "country_code": "",
+      "gender": "",
+      "ru": "СКА-Хабаровск",
+      "uk": "СКА-Хабаровськ",
+      "en": "Ska-khabarovsk",
+      "verified_provider_ids": {
+        "api_football": "1087"
+      }
+    },
+    {
+      "team_id": 3294,
+      "canonical_name": "Torpedo Moskva",
+      "country_code": "",
+      "gender": "",
+      "ru": "Торпедо Москва",
+      "uk": "Торпедо Москва",
+      "en": "Torpedo Moskva",
+      "verified_provider_ids": {
+        "api_football": "3985"
+      }
+    },
+    {
+      "team_id": 3307,
+      "canonical_name": "Dinamo Vladivostok",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо-Владивосток",
+      "uk": "Динамо-Владивосток",
+      "en": "Dinamo Vladivostok",
+      "verified_provider_ids": {
+        "api_football": "16856"
+      }
+    },
+    {
+      "team_id": 3308,
+      "canonical_name": "Mashuk-KMV",
+      "country_code": "",
+      "gender": "",
+      "ru": "Машук-КМВ",
+      "uk": "Машук-КМВ",
+      "en": "Mashuk-KMV",
+      "verified_provider_ids": {
+        "api_football": "6814"
+      }
+    },
+    {
+      "team_id": 3321,
+      "canonical_name": "Ural II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Урал-2",
+      "uk": "Урал-2",
+      "en": "Ural II",
+      "verified_provider_ids": {
+        "api_football": "12887"
+      }
+    },
+    {
+      "team_id": 3322,
+      "canonical_name": "Rubin Kazan 2",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рубин-2",
+      "uk": "Рубін-2",
+      "en": "Rubin Kazan 2",
+      "verified_provider_ids": {
+        "api_football": "21032"
+      }
+    },
+    {
       "team_id": 3325,
       "canonical_name": "Baník Sokolov",
       "country_code": "",
@@ -6029,6 +6917,54 @@
       "en": "Lecce U20"
     },
     {
+      "team_id": 3377,
+      "canonical_name": "Enisey",
+      "country_code": "",
+      "gender": "",
+      "ru": "Енисей Красноярск",
+      "uk": "Єнісей Красноярськ",
+      "en": "Enisey",
+      "verified_provider_ids": {
+        "api_football": "1089"
+      }
+    },
+    {
+      "team_id": 3378,
+      "canonical_name": "Shinnik Yaroslavl",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шинник Ярославль",
+      "uk": "Шинник Ярославль",
+      "en": "Shinnik Yaroslavl",
+      "verified_provider_ids": {
+        "api_football": "1998"
+      }
+    },
+    {
+      "team_id": 3379,
+      "canonical_name": "Oleksandria II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Александрия-2",
+      "uk": "Олександрія-2",
+      "en": "Oleksandriya-2",
+      "verified_provider_ids": {
+        "api_football": "24588"
+      }
+    },
+    {
+      "team_id": 3380,
+      "canonical_name": "Penuel",
+      "country_code": "",
+      "gender": "",
+      "ru": "Пенуэл Кривой Рог",
+      "uk": "Пенуел Кривий Ріг",
+      "en": "Penuel Kryvyi Rih",
+      "verified_provider_ids": {
+        "api_football": "26189"
+      }
+    },
+    {
       "team_id": 3395,
       "canonical_name": "Werder Bremen U19",
       "country_code": "",
@@ -6131,6 +7067,30 @@
       }
     },
     {
+      "team_id": 3429,
+      "canonical_name": "Chornomorets",
+      "country_code": "",
+      "gender": "",
+      "ru": "Черноморец",
+      "uk": "Чорноморець",
+      "en": "Chornomorets",
+      "verified_provider_ids": {
+        "api_football": "3615"
+      }
+    },
+    {
+      "team_id": 3430,
+      "canonical_name": "Kryvbas KR",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кривбасс",
+      "uk": "Кривбас",
+      "en": "Kryvbas",
+      "verified_provider_ids": {
+        "api_football": "6489"
+      }
+    },
+    {
       "team_id": 3433,
       "canonical_name": "Athletic Club W",
       "country_code": "",
@@ -6147,6 +7107,54 @@
       "ru": "Бенфика B",
       "uk": "Бенфіка B",
       "en": "Benfica B"
+    },
+    {
+      "team_id": 3439,
+      "canonical_name": "Probiy Horodenka",
+      "country_code": "",
+      "gender": "",
+      "ru": "Пробий",
+      "uk": "Пробій",
+      "en": "Probiy",
+      "verified_provider_ids": {
+        "api_football": "24568"
+      }
+    },
+    {
+      "team_id": 3440,
+      "canonical_name": "Viktoriya Mykolaivka",
+      "country_code": "",
+      "gender": "",
+      "ru": "Виктория",
+      "uk": "Вікторія",
+      "en": "Viktoriya",
+      "verified_provider_ids": {
+        "api_football": "13223"
+      }
+    },
+    {
+      "team_id": 3441,
+      "canonical_name": "Novosibirsk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сибирь",
+      "uk": "Сибір",
+      "en": "Novosibirsk",
+      "verified_provider_ids": {
+        "api_football": "6819"
+      }
+    },
+    {
+      "team_id": 3442,
+      "canonical_name": "Dinamo Kirov",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо Киров",
+      "uk": "Динамо Кіров",
+      "en": "Dinamo Kirov",
+      "verified_provider_ids": {
+        "api_football": "21538"
+      }
     },
     {
       "team_id": 3444,
@@ -6183,6 +7191,30 @@
       "ru": "Герта Берлин U19",
       "uk": "Герта Берлін U19",
       "en": "Hertha BSC U19"
+    },
+    {
+      "team_id": 3457,
+      "canonical_name": "Pobeda Nizhniy Novgorod",
+      "country_code": "",
+      "gender": "",
+      "ru": "Победа Нижний Новгород",
+      "uk": "Победа Нижній Новгород",
+      "en": "Pobeda Nizhniy Novgorod",
+      "verified_provider_ids": {
+        "api_football": "27651"
+      }
+    },
+    {
+      "team_id": 3458,
+      "canonical_name": "Akron II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Акрон-2",
+      "uk": "Акрон-2",
+      "en": "Akron II",
+      "verified_provider_ids": {
+        "api_football": "21535"
+      }
     },
     {
       "team_id": 3469,
@@ -6254,6 +7286,54 @@
       "en": "Aberdeen"
     },
     {
+      "team_id": 3533,
+      "canonical_name": "Kaluga",
+      "country_code": "",
+      "gender": "",
+      "ru": "Калуга",
+      "uk": "Калуга",
+      "en": "Kaluga",
+      "verified_provider_ids": {
+        "api_football": "6802"
+      }
+    },
+    {
+      "team_id": 3534,
+      "canonical_name": "Alaniya Vladikavkaz",
+      "country_code": "",
+      "gender": "",
+      "ru": "Алания",
+      "uk": "Аланія",
+      "en": "Alaniya Vladikavkaz",
+      "verified_provider_ids": {
+        "api_football": "6787"
+      }
+    },
+    {
+      "team_id": 3539,
+      "canonical_name": "KDV",
+      "country_code": "",
+      "gender": "",
+      "ru": "КДВ",
+      "uk": "КДВ",
+      "en": "KDV",
+      "verified_provider_ids": {
+        "api_football": "25867"
+      }
+    },
+    {
+      "team_id": 3540,
+      "canonical_name": "Krylya Sovetov II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Крылья Советов-2",
+      "uk": "Крилья Совєтов-2",
+      "en": "Krylya Sovetov II",
+      "verified_provider_ids": {
+        "api_football": "14140"
+      }
+    },
+    {
       "team_id": 3546,
       "canonical_name": "FC Levadia Tallinn",
       "country_code": "",
@@ -6273,6 +7353,18 @@
       "ru": "Гент",
       "uk": "Гент",
       "en": "Gent"
+    },
+    {
+      "team_id": 3563,
+      "canonical_name": "Metal Kharkiv",
+      "country_code": "",
+      "gender": "",
+      "ru": "Металлист",
+      "uk": "Металіст",
+      "en": "Metalist",
+      "verified_provider_ids": {
+        "api_football": "14437"
+      }
     },
     {
       "team_id": 3564,
@@ -6305,6 +7397,18 @@
       "en": "Istiqlol"
     },
     {
+      "team_id": 3598,
+      "canonical_name": "Orel",
+      "country_code": "",
+      "gender": "",
+      "ru": "Орел",
+      "uk": "Орел",
+      "en": "Orel",
+      "verified_provider_ids": {
+        "api_football": "23318"
+      }
+    },
+    {
       "team_id": 3603,
       "canonical_name": "Aarhus Fremad",
       "country_code": "",
@@ -6326,6 +7430,54 @@
       "en": "FC Lugano",
       "verified_provider_ids": {
         "api_football": "606"
+      }
+    },
+    {
+      "team_id": 3607,
+      "canonical_name": "Rodina Moskva",
+      "country_code": "",
+      "gender": "",
+      "ru": "Родина Москва",
+      "uk": "Родіна Москва",
+      "en": "Rodina Moskva",
+      "verified_provider_ids": {
+        "api_football": "6822"
+      }
+    },
+    {
+      "team_id": 3608,
+      "canonical_name": "Baltika",
+      "country_code": "",
+      "gender": "",
+      "ru": "Балтика",
+      "uk": "Балтика",
+      "en": "Baltika",
+      "verified_provider_ids": {
+        "api_football": "2006"
+      }
+    },
+    {
+      "team_id": 3633,
+      "canonical_name": "Amkar",
+      "country_code": "",
+      "gender": "",
+      "ru": "Амкар",
+      "uk": "Амкар",
+      "en": "Amkar",
+      "verified_provider_ids": {
+        "api_football": "1076"
+      }
+    },
+    {
+      "team_id": 3634,
+      "canonical_name": "Zenit 2",
+      "country_code": "",
+      "gender": "",
+      "ru": "Зенит-2",
+      "uk": "Зеніт-2",
+      "en": "Zenit 2",
+      "verified_provider_ids": {
+        "api_football": "2005"
       }
     },
     {
@@ -6446,6 +7598,30 @@
       }
     },
     {
+      "team_id": 3766,
+      "canonical_name": "Tver",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тверь",
+      "uk": "Твер",
+      "en": "Tver",
+      "verified_provider_ids": {
+        "api_football": "14120"
+      }
+    },
+    {
+      "team_id": 3767,
+      "canonical_name": "Yenisey II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Енисей-2",
+      "uk": "Єнісей-2",
+      "en": "Yenisey II",
+      "verified_provider_ids": {
+        "api_football": "17724"
+      }
+    },
+    {
       "team_id": 3768,
       "canonical_name": "Sogdiana",
       "country_code": "",
@@ -6500,6 +7676,54 @@
       "en": "Young Boys II"
     },
     {
+      "team_id": 3842,
+      "canonical_name": "Dinamo Bryansk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо-Брянск",
+      "uk": "Динамо-Брянськ",
+      "en": "Dinamo Bryansk",
+      "verified_provider_ids": {
+        "api_football": "6795"
+      }
+    },
+    {
+      "team_id": 3843,
+      "canonical_name": "Volgar Astrakhan",
+      "country_code": "",
+      "gender": "",
+      "ru": "Волгарь",
+      "uk": "Волгар",
+      "en": "Volgar Astrakhan",
+      "verified_provider_ids": {
+        "api_football": "2004"
+      }
+    },
+    {
+      "team_id": 3844,
+      "canonical_name": "Tyumen",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тюмень",
+      "uk": "Тюмень",
+      "en": "Tyumen",
+      "verified_provider_ids": {
+        "api_football": "2000"
+      }
+    },
+    {
+      "team_id": 3845,
+      "canonical_name": "Irtysh Omsk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Иртыш Омск",
+      "uk": "Іртиш Омськ",
+      "en": "Irtysh Omsk",
+      "verified_provider_ids": {
+        "api_football": "665"
+      }
+    },
+    {
       "team_id": 3847,
       "canonical_name": "Landsberg",
       "country_code": "",
@@ -6521,6 +7745,54 @@
       "en": "Ahal"
     },
     {
+      "team_id": 3904,
+      "canonical_name": "Izhevsk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ижевск",
+      "uk": "Іжевськ",
+      "en": "Izhevsk",
+      "verified_provider_ids": {
+        "api_football": "27650"
+      }
+    },
+    {
+      "team_id": 3905,
+      "canonical_name": "Nosta",
+      "country_code": "",
+      "gender": "",
+      "ru": "Носта",
+      "uk": "Носта",
+      "en": "Nosta",
+      "verified_provider_ids": {
+        "api_football": "6818"
+      }
+    },
+    {
+      "team_id": 3906,
+      "canonical_name": "Orenburg II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Оренбург-2",
+      "uk": "Оренбург-2",
+      "en": "Orenburg II",
+      "verified_provider_ids": {
+        "api_football": "14141"
+      }
+    },
+    {
+      "team_id": 3907,
+      "canonical_name": "Chelyabinsk II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Челябинск-2",
+      "uk": "Челябінськ-2",
+      "en": "Chelyabinsk II",
+      "verified_provider_ids": {
+        "api_football": "25866"
+      }
+    },
+    {
       "team_id": 3909,
       "canonical_name": "Miramar",
       "country_code": "",
@@ -6530,6 +7802,30 @@
       "en": "Miramar",
       "verified_provider_ids": {
         "api_football": "2373"
+      }
+    },
+    {
+      "team_id": 3914,
+      "canonical_name": "Luki-Energiya",
+      "country_code": "",
+      "gender": "",
+      "ru": "Луки-Энергия",
+      "uk": "Луки-Енергія",
+      "en": "Luki-Energiya",
+      "verified_provider_ids": {
+        "api_football": "6812"
+      }
+    },
+    {
+      "team_id": 3915,
+      "canonical_name": "Irkutsk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Иркутск",
+      "uk": "Іркутськ",
+      "en": "Irkutsk",
+      "verified_provider_ids": {
+        "api_football": "21539"
       }
     },
     {
@@ -6549,6 +7845,30 @@
       "ru": "Вердер",
       "uk": "Вердер",
       "en": "Werder Bremen"
+    },
+    {
+      "team_id": 3926,
+      "canonical_name": "Kulykiv",
+      "country_code": "",
+      "gender": "",
+      "ru": "Куликов-Белка",
+      "uk": "Куликів-Білка",
+      "en": "Kulykiv-Bilka",
+      "verified_provider_ids": {
+        "api_football": "24566"
+      }
+    },
+    {
+      "team_id": 3927,
+      "canonical_name": "Ahrobiznes Volochysk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Агробизнес",
+      "uk": "Агробізнес",
+      "en": "Ahrobiznes",
+      "verified_provider_ids": {
+        "api_football": "3620"
+      }
     },
     {
       "team_id": 3928,
@@ -6647,6 +7967,30 @@
       }
     },
     {
+      "team_id": 4030,
+      "canonical_name": "Dinamo Stavropol",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо Ставрополь",
+      "uk": "Динамо Ставрополь",
+      "en": "Dinamo Stavropol",
+      "verified_provider_ids": {
+        "api_football": "6796"
+      }
+    },
+    {
+      "team_id": 4031,
+      "canonical_name": "Torpedo Miass",
+      "country_code": "",
+      "gender": "",
+      "ru": "Торпедо Миасс",
+      "uk": "Торпедо Міас",
+      "en": "Torpedo Miass",
+      "verified_provider_ids": {
+        "api_football": "16864"
+      }
+    },
+    {
       "team_id": 4050,
       "canonical_name": "Bayer Leverkusen W",
       "country_code": "",
@@ -6681,6 +8025,30 @@
       "ru": "Тун",
       "uk": "Тун",
       "en": "FC Thun"
+    },
+    {
+      "team_id": 4088,
+      "canonical_name": "Spartak Moscow",
+      "country_code": "",
+      "gender": "",
+      "ru": "Спартак Москва",
+      "uk": "Спартак Москва",
+      "en": "Spartak Moscow",
+      "verified_provider_ids": {
+        "api_football": "558"
+      }
+    },
+    {
+      "team_id": 4089,
+      "canonical_name": "FC Orenburg",
+      "country_code": "",
+      "gender": "",
+      "ru": "Оренбург",
+      "uk": "Оренбург",
+      "en": "FC Orenburg",
+      "verified_provider_ids": {
+        "api_football": "1080"
+      }
     },
     {
       "team_id": 4126,
@@ -6744,6 +8112,90 @@
       "ru": "Рауфосс",
       "uk": "Рауфосс",
       "en": "Raufoss"
+    },
+    {
+      "team_id": 4186,
+      "canonical_name": "Cherepovets",
+      "country_code": "",
+      "gender": "",
+      "ru": "Череповец",
+      "uk": "Череповець",
+      "en": "Cherepovets",
+      "verified_provider_ids": {
+        "api_football": "24450"
+      }
+    },
+    {
+      "team_id": 4188,
+      "canonical_name": "Murom",
+      "country_code": "",
+      "gender": "",
+      "ru": "Муром",
+      "uk": "Муром",
+      "en": "Murom",
+      "verified_provider_ids": {
+        "api_football": "6817"
+      }
+    },
+    {
+      "team_id": 4189,
+      "canonical_name": "Dinamo Vologda",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо-Вологда",
+      "uk": "Динамо-Вологда",
+      "en": "Dinamo Vologda",
+      "verified_provider_ids": {
+        "api_football": "19447"
+      }
+    },
+    {
+      "team_id": 4190,
+      "canonical_name": "Spartak Moscow 2",
+      "country_code": "",
+      "gender": "",
+      "ru": "Спартак-2",
+      "uk": "Спартак-2",
+      "en": "Spartak Moscow 2",
+      "verified_provider_ids": {
+        "api_football": "2003"
+      }
+    },
+    {
+      "team_id": 4191,
+      "canonical_name": "Chertanovo Moscow",
+      "country_code": "",
+      "gender": "",
+      "ru": "Чертаново",
+      "uk": "Чертаново",
+      "en": "Chertanovo Moscow",
+      "verified_provider_ids": {
+        "api_football": "2014"
+      }
+    },
+    {
+      "team_id": 4192,
+      "canonical_name": "Strogino",
+      "country_code": "",
+      "gender": "",
+      "ru": "Строгино",
+      "uk": "Строгіно",
+      "en": "Strogino",
+      "verified_provider_ids": {
+        "api_football": "6829"
+      }
+    },
+    {
+      "team_id": 4193,
+      "canonical_name": "Saturn Ramenskoye",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сатурн Раменское",
+      "uk": "Сатурн Раменське",
+      "en": "Saturn Ramenskoye",
+      "verified_provider_ids": {
+        "api_football": "6827"
+      }
     },
     {
       "team_id": 4194,
@@ -6824,6 +8276,18 @@
       "en": "Zorya Luhansk"
     },
     {
+      "team_id": 4231,
+      "canonical_name": "FC Kharkiv",
+      "country_code": "",
+      "gender": "",
+      "ru": "Харьков",
+      "uk": "Харків",
+      "en": "FC Kharkiv",
+      "verified_provider_ids": {
+        "api_football": "3628"
+      }
+    },
+    {
       "team_id": 4245,
       "canonical_name": "Deportivo Alavés W",
       "country_code": "",
@@ -6840,6 +8304,54 @@
       "ru": "Валенсия Ж",
       "uk": "Валенсія Ж",
       "en": "Valencia W"
+    },
+    {
+      "team_id": 4249,
+      "canonical_name": "FC Sochi",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сочи",
+      "uk": "Сочі",
+      "en": "FC Sochi",
+      "verified_provider_ids": {
+        "api_football": "2012"
+      }
+    },
+    {
+      "team_id": 4250,
+      "canonical_name": "Chelyabinsk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Челябинск",
+      "uk": "Челябінськ",
+      "en": "Chelyabinsk",
+      "verified_provider_ids": {
+        "api_football": "6790"
+      }
+    },
+    {
+      "team_id": 4251,
+      "canonical_name": "Rodina Moskva II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Родина-2",
+      "uk": "Родіна-2",
+      "en": "Rodina Moskva II",
+      "verified_provider_ids": {
+        "api_football": "19453"
+      }
+    },
+    {
+      "team_id": 4252,
+      "canonical_name": "FK Sokol Saratov",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сокол Саратов",
+      "uk": "Сокол Саратов",
+      "en": "FK Sokol Saratov",
+      "verified_provider_ids": {
+        "api_football": "1995"
+      }
     },
     {
       "team_id": 4258,
@@ -6896,6 +8408,30 @@
       "en": "Akademik Svishtov",
       "verified_provider_ids": {
         "api_football": "8518"
+      }
+    },
+    {
+      "team_id": 4287,
+      "canonical_name": "Khimik Dzerzhinsk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Химик Дзержинск",
+      "uk": "Хімік Дзержинськ",
+      "en": "Khimik Dzerzhinsk",
+      "verified_provider_ids": {
+        "api_football": "16858"
+      }
+    },
+    {
+      "team_id": 4288,
+      "canonical_name": "Dinamo Barnaul",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо-Барнаул",
+      "uk": "Динамо-Барнаул",
+      "en": "Dinamo Barnaul",
+      "verified_provider_ids": {
+        "api_football": "6794"
       }
     },
     {
@@ -7121,6 +8657,30 @@
       "en": "Ferencvarosi TC"
     },
     {
+      "team_id": 4545,
+      "canonical_name": "Rubin",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рубин",
+      "uk": "Рубін",
+      "en": "Rubin",
+      "verified_provider_ids": {
+        "api_football": "1083"
+      }
+    },
+    {
+      "team_id": 4546,
+      "canonical_name": "Dinamo Makhachkala",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо Махачкала",
+      "uk": "Динамо Махачкала",
+      "en": "Dinamo Makhachkala",
+      "verified_provider_ids": {
+        "api_football": "6813"
+      }
+    },
+    {
       "team_id": 4548,
       "canonical_name": "Austria Vienna",
       "country_code": "",
@@ -7128,6 +8688,30 @@
       "ru": "Аустрия Вена",
       "uk": "Аустрія Відень",
       "en": "Austria Vienna"
+    },
+    {
+      "team_id": 4563,
+      "canonical_name": "Nizhny Novgorod",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нижний Новгород",
+      "uk": "Нижній Новгород",
+      "en": "Nizhny Novgorod",
+      "verified_provider_ids": {
+        "api_football": "2011"
+      }
+    },
+    {
+      "team_id": 4564,
+      "canonical_name": "Volga Ulyanovsk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Волга Ульяновск",
+      "uk": "Волга Ульяновськ",
+      "en": "Volga Ulyanovsk",
+      "verified_provider_ids": {
+        "api_football": "6834"
+      }
     },
     {
       "team_id": 4566,
@@ -8102,6 +9686,30 @@
       "en": "FC Iberia 1999"
     },
     {
+      "team_id": 5164,
+      "canonical_name": "Bukovyna",
+      "country_code": "",
+      "gender": "",
+      "ru": "Буковина",
+      "uk": "Буковина",
+      "en": "Bukovyna",
+      "verified_provider_ids": {
+        "api_football": "6486"
+      }
+    },
+    {
+      "team_id": 5165,
+      "canonical_name": "Dynamo Kyiv",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо Киев",
+      "uk": "Динамо Київ",
+      "en": "Dynamo Kyiv",
+      "verified_provider_ids": {
+        "api_football": "572"
+      }
+    },
+    {
       "team_id": 5191,
       "canonical_name": "Molde II",
       "country_code": "",
@@ -8127,6 +9735,30 @@
       "ru": "Хайдук Сплит",
       "uk": "Хайдук Спліт",
       "en": "HNK Hajduk Split"
+    },
+    {
+      "team_id": 5238,
+      "canonical_name": "Spartak Kostroma",
+      "country_code": "",
+      "gender": "",
+      "ru": "Спартак Кострома",
+      "uk": "Спартак Кострома",
+      "en": "Spartak Kostroma",
+      "verified_provider_ids": {
+        "api_football": "19449"
+      }
+    },
+    {
+      "team_id": 5239,
+      "canonical_name": "Rotor Volgograd",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ротор Волгоград",
+      "uk": "Ротор Волгоград",
+      "en": "Rotor Volgograd",
+      "verified_provider_ids": {
+        "api_football": "2010"
+      }
     },
     {
       "team_id": 5241,
@@ -8339,6 +9971,30 @@
       "en": "Getafe II"
     },
     {
+      "team_id": 5418,
+      "canonical_name": "Lokomotiv Kyiv",
+      "country_code": "",
+      "gender": "",
+      "ru": "Локомотив Киев",
+      "uk": "Локомотив Київ",
+      "en": "Lokomotiv Kyiv",
+      "verified_provider_ids": {
+        "api_football": "21954"
+      }
+    },
+    {
+      "team_id": 5419,
+      "canonical_name": "Yarud Mariupol'",
+      "country_code": "",
+      "gender": "",
+      "ru": "Феникс-Мариуполь",
+      "uk": "Фенікс-Маріуполь",
+      "en": "Feniks-Mariupol",
+      "verified_provider_ids": {
+        "api_football": "14441"
+      }
+    },
+    {
       "team_id": 5442,
       "canonical_name": "Kolos Kovalivka II",
       "country_code": "",
@@ -8346,6 +10002,18 @@
       "ru": "Колос Ковалёвка II",
       "uk": "Колос Ковалівка II",
       "en": "Kolos Kovalivka II"
+    },
+    {
+      "team_id": 5443,
+      "canonical_name": "SK Poltava",
+      "country_code": "",
+      "gender": "",
+      "ru": "Полтава",
+      "uk": "Полтава",
+      "en": "Poltava",
+      "verified_provider_ids": {
+        "api_football": "17165"
+      }
     },
     {
       "team_id": 5464,
@@ -8357,13 +10025,64 @@
       "en": "Kolos Kovalivka"
     },
     {
+      "team_id": 5465,
+      "canonical_name": "Obolon'-Brovar",
+      "country_code": "",
+      "gender": "",
+      "ru": "Оболонь",
+      "uk": "Оболонь",
+      "en": "Obolon",
+      "verified_provider_ids": {
+        "api_football": "3630"
+      }
+    },
+    {
       "team_id": 5478,
       "canonical_name": "Nyva Ternopil II",
       "country_code": "",
       "gender": "",
-      "ru": "Нива Тернополь II",
-      "uk": "Нива Тернопіль II",
-      "en": "Nyva Ternopil II"
+      "ru": "Самбир-Нива-2",
+      "uk": "Самбір-Нива-2",
+      "en": "Sambir-Nyva-2",
+      "verified_provider_ids": {
+        "api_football": "24587"
+      }
+    },
+    {
+      "team_id": 5479,
+      "canonical_name": "Skala 1911 Stryi",
+      "country_code": "",
+      "gender": "",
+      "ru": "Скала 1911",
+      "uk": "Скала 1911",
+      "en": "Skala 1911",
+      "verified_provider_ids": {
+        "api_football": "21956"
+      }
+    },
+    {
+      "team_id": 5550,
+      "canonical_name": "Akron",
+      "country_code": "",
+      "gender": "",
+      "ru": "Акрон",
+      "uk": "Акрон",
+      "en": "Akron",
+      "verified_provider_ids": {
+        "api_football": "6786"
+      }
+    },
+    {
+      "team_id": 5551,
+      "canonical_name": "CSKA Moscow",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЦСКА Москва",
+      "uk": "ЦСКА Москва",
+      "en": "CSKA Moscow",
+      "verified_provider_ids": {
+        "api_football": "555"
+      }
     },
     {
       "team_id": 5560,
@@ -8540,6 +10259,30 @@
       }
     },
     {
+      "team_id": 5658,
+      "canonical_name": "Ryazan",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рязань",
+      "uk": "Рязань",
+      "en": "Ryazan",
+      "verified_provider_ids": {
+        "api_football": "6823"
+      }
+    },
+    {
+      "team_id": 5659,
+      "canonical_name": "Salyut-Belgorod",
+      "country_code": "",
+      "gender": "",
+      "ru": "Салют Белгород",
+      "uk": "Салют Бєлгород",
+      "en": "Salyut-Belgorod",
+      "verified_provider_ids": {
+        "api_football": "6826"
+      }
+    },
+    {
       "team_id": 5672,
       "canonical_name": "Pohronie",
       "country_code": "",
@@ -8559,6 +10302,30 @@
       "ru": "Бохум",
       "uk": "Бохум",
       "en": "VfL Bochum"
+    },
+    {
+      "team_id": 5726,
+      "canonical_name": "FK Neftekhimik",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нефтехимик Нижнекамск",
+      "uk": "Нефтехімік Нижньокамськ",
+      "en": "FK Neftekhimik",
+      "verified_provider_ids": {
+        "api_football": "2001"
+      }
+    },
+    {
+      "team_id": 5727,
+      "canonical_name": "FC UFA",
+      "country_code": "",
+      "gender": "",
+      "ru": "Уфа",
+      "uk": "Уфа",
+      "en": "FC UFA",
+      "verified_provider_ids": {
+        "api_football": "1078"
+      }
     },
     {
       "team_id": 5731,
@@ -9302,6 +11069,18 @@
       "en": "Racing Santander II"
     },
     {
+      "team_id": 6384,
+      "canonical_name": "Dinamo St. Petersburg",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо-СПб",
+      "uk": "Динамо-СПб",
+      "en": "Dinamo St. Petersburg",
+      "verified_provider_ids": {
+        "api_football": "17725"
+      }
+    },
+    {
       "team_id": 6394,
       "canonical_name": "Botafogo U20",
       "country_code": "",
@@ -9587,6 +11366,30 @@
       "en": "Heerenveen W"
     },
     {
+      "team_id": 6732,
+      "canonical_name": "Vilkhivtsi",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вильховцы",
+      "uk": "Вільхівці",
+      "en": "Vilkhivtsi",
+      "verified_provider_ids": {
+        "api_football": "24570"
+      }
+    },
+    {
+      "team_id": 6747,
+      "canonical_name": "Dinamo Moskva II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо-2 Москва",
+      "uk": "Динамо-2 Москва",
+      "en": "Dinamo Moskva II",
+      "verified_provider_ids": {
+        "api_football": "14139"
+      }
+    },
+    {
       "team_id": 6763,
       "canonical_name": "Twente W",
       "country_code": "",
@@ -9738,6 +11541,18 @@
       "ru": "Престон Норт Энд U21",
       "uk": "Престон Норт-Енд U21",
       "en": "Preston North End U21"
+    },
+    {
+      "team_id": 7251,
+      "canonical_name": "SC Poltava 2",
+      "country_code": "",
+      "gender": "",
+      "ru": "Полтава-2",
+      "uk": "Полтава-2",
+      "en": "Poltava-2",
+      "verified_provider_ids": {
+        "api_football": "28008"
+      }
     },
     {
       "team_id": 7254,
