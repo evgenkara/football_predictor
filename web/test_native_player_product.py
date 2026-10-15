@@ -136,6 +136,72 @@ class NativeFootballProductTests(TestCase):
             )
             self.assertContains(page, "Barcelona")
 
+    def test_squad_only_player_has_real_profile_and_team_link(self):
+        self.add("player", 702, "/players/squads", {
+            "id": 702, "name": "Squad Only Player",
+            "age": 23, "number": 17, "position": "Defender",
+            "nationality": "Ukraine",
+        })
+        self.assertEqual(published_player_ids([702, 999]), {"702"})
+        profile = player_profile(702)
+        self.assertEqual(profile["player"]["name"], "Squad Only Player")
+        self.assertEqual(profile["player"]["number"], 17)
+        self.assertEqual(profile["player"]["position"], "Defender")
+        self.assertEqual(profile["player"]["nationality_flag"], "🇺🇦")
+        self.assertEqual(profile["statistics"], [])
+        self.assertEqual(self.client.get(player_url(702)).status_code, 200)
+        response = self.client.get(
+            reverse("api_v1:native-player-detail", args=(702,))
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["player"]["id"], 702)
+
+        # The canonical club roster already has this exact API player ID.
+        self.team.raw_data = {
+            "api_football_current_squad": {
+                "team_api_id": "501",
+                "captured_at": timezone.now().isoformat(),
+                "players": [
+                    {"id": pid, "name": "Squad Only Player" if pid == 702
+                     else f"Member {pid}", "number": i,
+                     "position": "Defender"}
+                    for i, pid in enumerate(range(701, 712), 1)
+                ],
+            },
+        }
+        self.team.save(update_fields=["raw_data"])
+        center = build_team_center(self.team)
+        self.assertEqual(
+            next(p for p in center["squad"] if p["id"] == 702)["profile_url"],
+            player_url(702),
+        )
+        self.assertContains(self.client.get(team_url(self.team)), player_url(702))
+
+    def test_squad_only_provider_native_id_is_not_misidentified(self):
+        self.add("player", 704, "/players/squads", {
+            "id": 999, "name": "Wrong ID",
+        })
+        self.add("player", 705, "/players/squads", {
+            "id": 705, "name": "Untrusted BSD",
+        }, provider="bsd_football")
+        self.assertEqual(published_player_ids([704, 705]), set())
+        self.assertEqual(self.client.get(player_url(704)).status_code, 404)
+        self.assertEqual(self.client.get(player_url(705)).status_code, 404)
+
+    def test_detailed_profile_is_preferred_to_squad_fallback(self):
+        self.add("player", 706, "/players/profiles", {
+            "player": {"id": 706, "name": "Detailed Identity",
+                       "nationality": "Spain"},
+        })
+        self.add("player", 706, "/players/squads", {
+            "id": 706, "name": "Wrong Older Display Name",
+            "position": "Midfielder", "number": 10,
+        })
+        profile = player_profile(706)
+        self.assertEqual(profile["player"]["name"], "Detailed Identity")
+        self.assertEqual(profile["player"]["position"], "Midfielder")
+        self.assertEqual(profile["player"]["number"], 10)
+
     def test_missing_player_returns_404_not_empty_fabrication(self):
         self.assertEqual(
             self.client.get(reverse("api_v1:native-player-detail", args=(999,))).status_code,
