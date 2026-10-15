@@ -177,6 +177,24 @@ class NativeFootballProductTests(TestCase):
         )
         self.assertContains(self.client.get(team_url(self.team)), player_url(702))
 
+        # This exact native player can also be opened from a real API
+        # match lineup, not only from a registered team squad.
+        lineup = {
+            "home_lineup": {
+                "api_player_ids": True,
+                "start": [{"id": 702, "name": "Squad Only Player"}],
+                "subs": [],
+            },
+            "away_lineup": {"api_player_ids": False, "start": [], "subs": []},
+            "player_ratings": {"home": [], "away": []},
+            "shared_pitch_players": [],
+        }
+        populated = _add_verified_player_links(lineup)
+        self.assertEqual(
+            populated["home_lineup"]["start"][0]["profile_url"],
+            player_url(702),
+        )
+
     def test_squad_only_provider_native_id_is_not_misidentified(self):
         self.add("player", 704, "/players/squads", {
             "id": 999, "name": "Wrong ID",
