@@ -1712,26 +1712,6 @@ msgid "Источник пока не опубликовал состав ком
 msgstr "The source has not published the squad yet."
 
 #: web/templates/web/
-msgid "Один тариф действует для продуктового аккаунта Magicscore во всех клиентах."
-msgstr "One subscription applies to your Magicscore account across all clients."
-
-#: web/templates/web/
-msgid "Ваш тариф и доступ будут синхронизированы между Web, Telegram и мобильным приложением."
-msgstr "Your plan and access are synchronized across the website, Telegram and mobile app."
-
-#: web/templates/web/
-msgid "Добавленные команды будут появляться здесь и получать приоритет в списке матчей."
-msgstr "Teams you add appear here and receive priority in your match list."
-
-#: web/templates/web/
-msgid "Футбольная аналитическая платформа. Матчи, вероятности и аналитика в одном продукте."
-msgstr "Football intelligence platform. Matches, probabilities and analysis in one product."
-
-#: web/templates/web/
-msgid "Вероятности являются аналитическими оценками и не гарантируют результат."
-msgstr "Probabilities are analytical estimates and do not guarantee an outcome."
-
-#: web/templates/web/
 msgid "Платформа"
 msgstr "Platform"
 
