@@ -18,6 +18,7 @@ from .seo_views import (
 
 from .views import home, match_detail, match_live_state
 from .team_views import team_detail
+from .native_player_views import native_player_detail
 from .search_views import search_api
 from .tiktok_views import (
     tiktok_account_callback,
