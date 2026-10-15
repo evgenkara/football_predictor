@@ -201,6 +201,46 @@ class CompleteArchiveTests(TestCase):
         self.assertEqual(result["status"], "DISK_LOW")
         self.assertEqual(ProviderArchiveReceipt.objects.count(), 0)
 
+    def test_future_schedule_skips_unavailable_details_until_kickoff(self):
+        from provider_data.archive_plan import _utc_today
+        enqueue(self.api, "/fixtures", {"date": _utc_today().isoformat()})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+        )
+        future_row = {"fixture": {
+            "id": 100500,
+            "date": (_utc_today() + timedelta(days=1)).isoformat()
+            + "T12:00:00+00:00",
+            "status": {"short": "NS"},
+        }, "teams": {
+            "home": {"id": 4}, "away": {"id": 5},
+        }}
+        expand(self.api, task, {"response": [future_row]})
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/fixtures/statistics",
+            params={"fixture": 100500},
+        ).exists())
+        future_row["fixture"]["date"] = (
+            _utc_today() - timedelta(days=1)
+        ).isoformat() + "T12:00:00+00:00"
+        future_row["fixture"]["status"]["short"] = "FT"
+        expand(self.api, task, {"response": [future_row]})
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/fixtures/statistics",
+            params={"fixture": 100500},
+        ).exists())
+
+    def test_paid_calendar_can_seed_full_90_days(self):
+        from provider_data.archive_plan import seed_future_calendar, _utc_today
+        with patch.dict("os.environ", {
+            "MAGICSCORE_ARCHIVE_FUTURE_DAYS": "90",
+        }):
+            self.assertEqual(seed_future_calendar(self.api), 90)
+            self.assertTrue(ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/fixtures",
+                params={"date": (_utc_today() + timedelta(days=90)).isoformat()},
+            ).exists())
+
     def test_api_archive_charges_the_existing_legacy_ledger_once(self):
         import tempfile
         from pathlib import Path
