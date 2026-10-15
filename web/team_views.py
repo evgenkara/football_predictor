@@ -46,6 +46,11 @@ def team_detail(
         tab = "recent"
 
     context["active_tab"] = tab
+    if tab == "details":
+        from web.services.native_player_sections import team_native_activity
+        context["native_activity"] = team_native_activity(
+            team, context["squad"], context["squad_source"],
+        )
 
     return render(
         request,
