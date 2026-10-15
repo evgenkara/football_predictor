@@ -56,14 +56,19 @@ def _identity_team_localization(value, name, language):
     record = _team_id_catalog().get(team_id)
     if record is None:
         return None
+    if _key(record["canonical_name"]) != _key(name):
+        # Test databases, other environments and import reseeding can reuse
+        # the same integer PK for a *different* club. In that case the
+        # ID-specific record is irrelevant; try the unambiguous name catalog.
+        return None
     if (
-        _key(record["canonical_name"]) != _key(name)
-        or str(record.get("country_code") or "").upper()
+        str(record.get("country_code") or "").upper()
         != str(getattr(value, "country_code", "") or "").upper()
         or str(record.get("gender") or "").casefold()
         != str(getattr(value, "gender", "") or "").casefold()
     ):
-        # The team changed identity; do NOT re-use its old translations.
+        # Same name but changed country/gender: do not borrow a translation
+        # from another club with an ambiguous name.
         return name
     return record[language]
 
