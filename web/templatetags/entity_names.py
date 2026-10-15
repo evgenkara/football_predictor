@@ -51,6 +51,45 @@ def _indexed_catalog():
     return indexed
 
 
+
+@lru_cache(maxsize=1)
+def _curated_team_search_index():
+    """Pure reviewed-name search index. Never resolve a club by fuzzy ID."""
+    rows = json.loads(CATALOG.read_text(encoding="utf-8"))["kind"]["team"]
+    safe = _indexed_catalog()["team"]
+    index = []
+    for row in rows:
+        canonical = tuple(dict.fromkeys(str(value).strip() for value in
+            [row[0], *row[1:]] if value))
+        translations = tuple(row[1:4])
+        # Ambiguous aliases are never eligible for automatic expansion.
+        searchable = tuple(
+            _key(alias) for alias in canonical
+            if safe.get(_key(alias)) == translations
+        )
+        if searchable:
+            index.append((canonical, searchable))
+    return tuple(index)
+
+
+def curated_team_search_aliases(query, *, limit=120):
+    """Names from reviewed entries whose RU/UK/EN spelling matches query.
+
+    Used by the site search to find canonical Team rows using an alternate
+    display language. No DB writes, provider HTTP, or generated translations.
+    """
+    key = _key(query)
+    if len(key) < 2:
+        return ()
+    result = set()
+    for names, aliases in _curated_team_search_index():
+        if any(key in alias for alias in aliases):
+            result.update(names)
+            if len(result) > limit:
+                return ()  # Broad query: do not build unbounded SQL IN.
+    return tuple(sorted(result))
+
+
 # Fallback is strictly a phonetic display transliteration, not a source
 # translation or an identity match. Reviewed catalog spellings always win.
 _CYRILLIC = re.compile(r"[А-Яа-яЁёІіЇїЄєҐґ]+")
