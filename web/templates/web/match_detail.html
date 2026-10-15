@@ -393,6 +393,22 @@
     </nav>
 
     <div class="mc2-content">
+        {% if match_center.period_scores %}
+        <section class="mc2-section" aria-label="{% translate 'Счёт по периодам' %}">
+            <header class="mc2-section-head"><div><p>API-Football</p><h2>{% translate "Счёт по периодам" %}</h2></div></header>
+            <div class="mc2-stats">
+                {% if match_center.period_scores.halftime %}
+                    <div class="mc2-stat"><div><strong>{{ match_center.period_scores.halftime.home }} : {{ match_center.period_scores.halftime.away }}</strong><span>{% translate "Перерыв" %}</span></div></div>
+                {% endif %}
+                {% if match_center.period_scores.extratime %}
+                    <div class="mc2-stat"><div><strong>{{ match_center.period_scores.extratime.home }} : {{ match_center.period_scores.extratime.away }}</strong><span>{% translate "Дополнительное время" %}</span></div></div>
+                {% endif %}
+                {% if match_center.period_scores.penalty %}
+                    <div class="mc2-stat"><div><strong>{{ match_center.period_scores.penalty.home }} : {{ match_center.period_scores.penalty.away }}</strong><span>{% translate "Серия пенальти" %}</span></div></div>
+                {% endif %}
+            </div>
+        </section>
+        {% endif %}
         <section id="overview" class="mc2-section" data-mc-panel="events" aria-labelledby="overview-title">
             <header class="mc2-section-head"><div><p>{% translate "ХОД МАТЧА" %}</p><h2 id="overview-title">{% translate "Обзор и события" %}</h2></div>{% if match_center.referee %}<span>{% translate "Судья" %}: {{ match_center.referee }}</span>{% endif %}</header>
             <div class="mc2-event-sides" aria-hidden="true"><span>{{ match.home_team.name|team_name_i18n }}</span><span>{% translate "Минута" %}</span><span>{{ match.away_team.name|team_name_i18n }}</span></div>
