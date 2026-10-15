@@ -492,6 +492,86 @@ class CompleteArchiveTests(TestCase):
             scope="bsd_football",
         ).upstream_remaining)
 
+    def test_paid_status_verification_works_inside_old_live_reserve(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        from provider_data.archive_models import ProviderArchiveDayUsage
+        from provider_data.archive_budget import debit
+
+        enqueue(self.api, "/status", {}, priority=-10)
+        enqueue(self.api, "/countries", {}, priority=10)
+        status = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/status",
+        )
+        countries = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/countries",
+        )
+        ProviderArchiveDayUsage.objects.create(
+            scope="api_football", day=datetime.now(UTC.utc).date(),
+            requests=6909, upstream_limit=7500, upstream_remaining=248,
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = Path(directory) / "api_football_quota.json"
+            ledger.write_text(json.dumps({
+                "day": datetime.now(UTC.utc).date().isoformat(),
+                "remaining": 0, "used": {},
+            }))
+            with patch.dict("os.environ", {
+                "API_FOOTBALL_API_KEY": "test-only",
+                "API_FOOTBALL_DAILY_LIMIT": "75000",
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+                "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "2500",
+            }):
+                self.assertEqual(debit(countries), (False, "LIVE_RESERVE"))
+                response = run(
+                    self.api, max_requests=1, pause_seconds=0,
+                    request_fn=lambda *a, **k: fake_http(
+                        200, b'{"get":"status","errors":[],"response":{}}',
+                        {"x-ratelimit-requests-limit": "75000",
+                         "x-ratelimit-requests-remaining": "74999",
+                         "x-ratelimit-limit": "450",
+                         "x-ratelimit-remaining": "449"},
+                    ),
+                )
+                self.assertEqual(response["success"], 1)
+                self.assertEqual(response["requests"], 1)
+                self.assertEqual(
+                    ProviderArchiveDayUsage.objects.get(
+                        scope="api_football",
+                    ).upstream_limit, 75000,
+                )
+                # Historical requests are unblocked only by verified header.
+                self.assertEqual(debit(countries), (True, "OK"))
+            self.assertEqual(
+                json.loads(ledger.read_text())["confirmed_api_limit"], 75000,
+            )
+        self.assertEqual(
+            ProviderArchiveReceipt.objects.get(
+                task=status,
+            ).body_bytes(), b'{"get":"status","errors":[],"response":{}}',
+        )
+
+    def test_old_plan_status_cannot_override_paid_live_reserve(self):
+        from provider_data.archive_models import ProviderArchiveDayUsage
+        from provider_data.archive_budget import debit
+
+        enqueue(self.api, "/status", {})
+        status = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/status",
+        )
+        ProviderArchiveDayUsage.objects.create(
+            scope="api_football", day=timezone.now().date(),
+            upstream_limit=7500, upstream_remaining=248,
+        )
+        with patch.dict("os.environ", {
+            "API_FOOTBALL_DAILY_LIMIT": "7500",
+            "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "2500",
+            "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "0",
+        }):
+            self.assertEqual(debit(status), (False, "LIVE_RESERVE"))
+
     def test_nonlive_uses_only_actual_remainder_after_live_reserve(self):
         from provider_data.archive_models import ProviderArchiveDayUsage
         enqueue(self.api, "/leagues", {})
