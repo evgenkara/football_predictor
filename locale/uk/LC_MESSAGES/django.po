@@ -738,7 +738,7 @@ msgstr "Прогноз поки недоступний"
 
 #: web/templates/web/match_detail.html:104
 msgid "Матч остаётся доступен со всей опубликованной футбольной информацией."
-msgstr ""
+msgstr "Матч залишається доступним з усією опублікованою футбольною інформацією."
 "Матч залишається доступним з усією опублікованою футбольною інформацією."
 
 #: web/templates/web/match_detail.html:108
@@ -1694,3 +1694,23 @@ msgstr "Вийшов"
 
 #: web/templates/web/\nmsgid "Ушёл"
 msgstr "Пішов"
+
+#: web/templates/web/
+msgid "Страница команды"
+msgstr "Сторінка команди"
+
+#: web/templates/web/
+msgid "Политика сайта"
+msgstr "Політика сайту"
+
+#: web/templates/web/
+msgid "Файлы cookie"
+msgstr "Файли cookie"
+
+#: web/templates/web/
+msgid "Условия использования"
+msgstr "Умови використання"
+
+#: web/templates/web/
+msgid "Реклама"
+msgstr "Реклама"
