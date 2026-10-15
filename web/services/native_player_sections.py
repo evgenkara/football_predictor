@@ -239,15 +239,71 @@ def team_native_activity(team, squad, squad_source):
             })
     transfers, injuries = [], []
     if squad_source == "api_football":
-        ids = sorted({
-            int(p["id"]) for p in squad if isinstance(p, dict)
+        # Two indexed bulk reads, not 2N SQL queries on every club page.
+        players = {
+            str(p["id"]): _text(p.get("name"))
+            for p in squad if isinstance(p, dict)
             and str(p.get("id") or "").isdigit() and int(p["id"]) > 0
-        })[:100]
-        for pid in ids:
-            for tr in player_transfers(pid, team_native_id=native_id):
-                transfers.append(dict(tr, player_id=pid))
-            for injury in player_injury_reports(pid, team_native_id=native_id):
-                injuries.append(dict(injury, player_id=pid))
+        }
+        ids = sorted(players)[:100]
+        seen_transfers, seen_injuries = set(), set()
+        for row in (ProviderProductEntity.objects.filter(
+            provider_slug="api_football", entity_type="transfer_history",
+            source_endpoint="/transfers", external_id__in=ids,
+        ).order_by("-observed_at", "-source_observation_id")[:1500]):
+            if not _source_player(row, row.external_id):
+                continue
+            for event in row.data.get("transfers") or []:
+                if not isinstance(event, dict):
+                    continue
+                teams = event.get("teams")
+                if not isinstance(teams, dict):
+                    continue
+                origin, dest = teams.get("out"), teams.get("in")
+                if not isinstance(origin, dict) or not isinstance(dest, dict):
+                    continue
+                if not (_native(origin, native_id) or _native(dest, native_id)):
+                    continue
+                date = _text(event.get("date"), 20)
+                origin_name, dest_name = _text(origin.get("name")), _text(dest.get("name"))
+                key = (row.external_id, date, str(origin.get("id")), str(dest.get("id")))
+                if not date or not origin_name or not dest_name or key in seen_transfers:
+                    continue
+                seen_transfers.add(key)
+                transfers.append({
+                    "player_id": int(row.external_id),
+                    "player_name": players[row.external_id],
+                    "date": date, "from_team": origin_name,
+                    "to_team": dest_name,
+                    "type": _text(event.get("type"), 80),
+                    "source": SOURCE,
+                })
+
+        for row in (ProviderProductEntity.objects.filter(
+            provider_slug="api_football", entity_type="injury",
+            source_endpoint="/injuries", external_id__in=ids,
+        ).order_by("-observed_at", "-source_observation_id")[:1500]):
+            if not _source_player(row, row.external_id):
+                continue
+            team_data = row.data.get("team")
+            if not _native(team_data, native_id):
+                continue
+            fixture = row.data.get("fixture")
+            fixture = fixture if isinstance(fixture, dict) else {}
+            event_date = _text(fixture.get("date"), 35)
+            reason = _text(row.data.get("reason"))
+            key = (row.external_id, str(fixture.get("id")), event_date, reason)
+            if key in seen_injuries:
+                continue
+            seen_injuries.add(key)
+            injuries.append({
+                "player_id": int(row.external_id),
+                "player_name": players[row.external_id],
+                "date": event_date or row.observed_at.date().isoformat(),
+                "reason": reason, "type": _text(row.data.get("type")),
+                "team": _text(team_data.get("name")),
+                "source": SOURCE,
+            })
     transfers.sort(key=lambda x: x["date"], reverse=True)
     injuries.sort(key=lambda x: x["date"], reverse=True)
     return {
