@@ -59,6 +59,112 @@ class CompleteArchiveTests(TestCase):
             ).isoformat(), "2026-10-15T00:00:00+00:00",
         )
 
+    def test_calendar_is_future_first_then_today_then_recent_history(self):
+        from provider_data.archive_plan import (
+            _utc_today, seed_future_calendar, reprioritize_date_backlog,
+        )
+        from django.utils import timezone as tz
+        today = _utc_today()
+        beginning = today - timedelta(days=3)
+        seed(self.api, start=beginning, end=today)
+        created = seed_future_calendar(self.api, today=today)
+        self.assertEqual(created, 14)
+        self.assertEqual(seed_future_calendar(self.api, today=today), 0)
+        # Oldest date tasks may already have been enqueued by an old collector.
+        ProviderArchiveTask.objects.filter(
+            provider=self.api, resource_kind="date",
+            params__date=beginning.isoformat(),
+        ).update(priority=20)
+        reprioritize_date_backlog(self.api, today=today)
+        day_priority = {
+            obj.resource_id: obj.priority for obj in
+            ProviderArchiveTask.objects.filter(
+                provider=self.api, resource_kind="date",
+            )
+        }
+        self.assertEqual(day_priority[str(today + timedelta(days=1))], 5)
+        self.assertEqual(day_priority[str(today)], 6)
+        self.assertEqual(day_priority[str(today - timedelta(days=1))], 21)
+        self.assertEqual(day_priority[str(beginning)], 23)
+
+    def test_backward_history_seeds_without_overwriting_october_or_reseeding(self):
+        from provider_data.archive_plan import (
+            seed_older_history, _utc_today,
+        )
+        seed(self.api, start=START_DATE, end=_utc_today())
+        with patch.dict("os.environ", {
+            "MAGICSCORE_ARCHIVE_HISTORY_EARLIEST": "2026-09-01",
+        }):
+            self.assertEqual(seed_older_history(self.api), 7)
+            self.assertEqual(seed_older_history(self.api), 7)
+        day = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+            params={"date": "2026-09-30"},
+        )
+        self.assertEqual(day.source_since, date(2026, 9, 30))
+        self.assertEqual(day.resource_kind, "date")
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.api, params={"date": "2026-10-01"},
+        ).exists())
+
+    def test_api_live_fixture_refreshes_real_details_and_expires(self):
+        from provider_data.archive_plan import _utc_today
+        from provider_data.archive_budget import is_live
+        enqueue(self.api, "/fixtures", {"live": "all"}, priority=0)
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+        )
+        row = {"fixture": {
+            "id": 99101, "date": _utc_today().isoformat() + "T12:00:00+00:00",
+            "status": {"short": "1H"},
+        }, "teams": {
+            "home": {"id": 4}, "away": {"id": 5},
+        }}
+        with patch.dict("os.environ", {
+            "MAGICSCORE_ARCHIVE_LIVE_DETAILS": "1",
+        }):
+            expand(self.api, task, {"response": [row]})
+            details = list(ProviderArchiveTask.objects.filter(
+                provider=self.api, resource_kind="live_detail",
+                resource_id="99101",
+            ))
+            self.assertEqual(
+                {item.endpoint for item in details}, {
+                    "/fixtures/events", "/fixtures/lineups",
+                    "/fixtures/statistics", "/fixtures/players",
+                },
+            )
+            self.assertTrue(all(x.priority == 2 for x in details))
+            self.assertTrue(all(x.refresh_seconds == 600 for x in details))
+            self.assertTrue(all(is_live(x) for x in details))
+            expand(self.api, task, {"response": []})
+            for item in details:
+                item.refresh_from_db()
+                self.assertEqual(item.refresh_seconds, 0)
+                self.assertFalse(is_live(item))
+
+    def test_bsd_live_event_polls_match_stats_and_finishes(self):
+        from provider_data.archive_budget import is_live
+        enqueue(self.bsd, "/events/live/", {}, priority=0)
+        task = ProviderArchiveTask.objects.get(
+            provider=self.bsd, endpoint="/events/live/",
+        )
+        with patch.dict("os.environ", {
+            "MAGICSCORE_ARCHIVE_LIVE_DETAILS": "1",
+        }):
+            expand(self.bsd, task, {"results": [{"id": 99102}]})
+            details = list(ProviderArchiveTask.objects.filter(
+                provider=self.bsd, resource_kind="live_detail",
+                resource_id="99102",
+            ))
+            self.assertEqual(len(details), 5)
+            self.assertTrue(all(is_live(x) for x in details))
+            expand(self.bsd, task, {"results": []})
+            self.assertEqual(ProviderArchiveTask.objects.filter(
+                provider=self.bsd, resource_kind="live_detail",
+                refresh_seconds=0, resource_id="99102",
+            ).count(), 5)
+
     def test_api_archive_charges_the_existing_legacy_ledger_once(self):
         import tempfile
         from pathlib import Path
