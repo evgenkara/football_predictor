@@ -555,6 +555,15 @@ def expand(provider, task, payload):
                     and kickoff >= dj_timezone.now() - timedelta(days=7)
                 )
                 for ep in API_FIXTURE_RESOURCES:
+                    # Do not spend quota on empty matchday statistics months
+                    # before kickoff. Live/current/settled pages enqueue them.
+                    if (ep in API_LIVE_DETAIL_RESOURCES
+                            and not live_now and (
+                                short in ("NS", "TBD", "PST", "CANC", "ABD")
+                                or (kickoff is not None
+                                    and kickoff > dj_timezone.now())
+                            )):
+                        continue
                     if ep == "/odds/live" and not live_now:
                         continue
                     if ep == "/odds" and not recent_enough_for_odds:
