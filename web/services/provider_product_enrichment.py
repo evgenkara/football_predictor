@@ -155,3 +155,31 @@ def fill_match_venue_referee(match, center):
         if isinstance(value, str) and value.strip():
             center["referee"] = value.strip()[:160]
     return center
+
+
+def match_period_scores(match):
+    """Published half-time/extra-time scores only for verified canonical fixture."""
+    obj = _latest_verified(
+        model="football.match", pk=match.pk, kind="match",
+        provider="api_football", endpoint="/fixtures",
+    )
+    if obj is None or not isinstance(obj.data, dict):
+        return {}
+    fixture = obj.data.get("fixture")
+    if (not isinstance(fixture, dict)
+            or str(fixture.get("id") or "") != obj.external_id):
+        return {}
+    score = obj.data.get("score")
+    if not isinstance(score, dict):
+        return {}
+
+    result = {}
+    for period in ("halftime", "extratime", "penalty"):
+        values = score.get(period)
+        if not isinstance(values, dict):
+            continue
+        home, away = values.get("home"), values.get("away")
+        if (type(home) is int and type(away) is int
+                and 0 <= home <= 30 and 0 <= away <= 30):
+            result[period] = {"home": home, "away": away}
+    return result
