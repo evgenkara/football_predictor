@@ -48,6 +48,20 @@ class LocalizedClubSearchTests(TestCase):
         teams = self.search("Unverified Club 9000", "ru")
         self.assertEqual(teams[0]["name"], "Unverified Club 9000")
 
+    def test_android_api_retains_canonical_name_and_adds_display_name(self):
+        from api.v1.serializers import serialize_team
+
+        for lang, expected in (
+            ("ru", "Ливерпуль"),
+            ("uk", "Ліверпуль"),
+            ("en", "Liverpool"),
+        ):
+            with self.subTest(lang=lang), override(lang):
+                item = serialize_team(self.liverpool)
+                self.assertEqual(item["id"], self.liverpool.pk)
+                self.assertEqual(item["name"], "Liverpool")
+                self.assertEqual(item["display_name"], expected)
+
     def test_short_query_and_unknown_names_do_not_expand_without_review(self):
         self.assertEqual(curated_team_search_aliases("x"), ())
         self.assertEqual(curated_team_search_aliases("imaginary football club"), ())
