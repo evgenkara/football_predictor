@@ -22,6 +22,36 @@ from web.templatetags.entity_names import (
 )
 
 
+class PublishedTeamLocaleManifestTests(TestCase):
+    def test_published_718_clubs_have_unique_ids_and_complete_locales(self):
+        from web.templatetags.entity_names import TEAM_ID_CATALOG
+
+        manifest = json.loads(TEAM_ID_CATALOG.read_text(encoding="utf-8"))
+        rows = manifest["teams"]
+        self.assertEqual(manifest["version"], 1)
+        self.assertEqual(len(rows), 718)
+        self.assertEqual(len({r["team_id"] for r in rows}), len(rows))
+        for row in rows:
+            self.assertGreater(row["team_id"], 0)
+            for key in ("canonical_name", "ru", "uk", "en"):
+                self.assertTrue(str(row[key]).strip(), (row["team_id"], key))
+            self.assertNotIn("(жен.)", row["ru"])
+            self.assertNotIn("(жін.)", row["uk"])
+
+    def test_female_clubs_use_same_short_suffix_in_both_languages(self):
+        from web.templatetags.entity_names import TEAM_ID_CATALOG
+
+        rows = json.loads(TEAM_ID_CATALOG.read_text(encoding="utf-8"))["teams"]
+        female = [
+            row for row in rows
+            if row["canonical_name"].endswith((" W", " Women", " Ladies"))
+        ]
+        self.assertGreaterEqual(len(female), 90)
+        for row in female:
+            self.assertTrue(row["ru"].endswith(" Ж"), row)
+            self.assertTrue(row["uk"].endswith(" Ж"), row)
+
+
 class FootballNameQualityTests(TestCase):
     def test_hamburger_is_hamburg_not_burger_by_real_identity(self):
         from types import SimpleNamespace
