@@ -107,7 +107,7 @@ def _refresh_seconds(provider, endpoint, params):
     today = _utc_today().isoformat()
     if provider.slug == "api_football":
         if endpoint == "/fixtures" and params.get("live") == "all":
-            return 600
+            return 120 if _live_details_enabled() else 600
         if endpoint == "/fixtures" and params.get("date"):
             return 300 if params["date"] == today else (
                 86400 if str(params["date"]) > today else 0
@@ -122,7 +122,7 @@ def _refresh_seconds(provider, endpoint, params):
             return 86400
     if provider.slug == "bsd_football":
         if endpoint in ("/events/live/", "/fixtures/changes/"):
-            return 600
+            return 120 if _live_details_enabled() else 600
         if endpoint in ("/odds/", "/predictions/"):
             return 3600
         if endpoint in ("/leagues/", "/coverage/", "/__openapi__"):
@@ -183,6 +183,17 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
                 obj.status = "pending"
                 obj.not_before = timezone.now()
                 updates.extend(("status", "not_before"))
+        elif endpoint in ("/events/live/", "/fixtures/changes/") or (
+            endpoint == "/fixtures" and params.get("live") == "all"
+        ):
+            if obj.refresh_seconds != frequency:
+                obj.refresh_seconds = frequency
+                updates.append("refresh_seconds")
+                if obj.status == "done":
+                    obj.status = "pending"
+                    updates.append("status")
+                obj.not_before = timezone.now()
+                updates.append("not_before")
         elif kind == "date":
             # Existing future/current calendar pages must be refreshed when
             # their due date arrives, not remain permanently marked done.
