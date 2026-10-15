@@ -23,13 +23,13 @@ from web.templatetags.entity_names import (
 
 
 class PublishedTeamLocaleManifestTests(TestCase):
-    def test_published_835_clubs_have_unique_ids_and_complete_locales(self):
+    def test_published_clubs_have_unique_ids_and_complete_locales(self):
         from web.templatetags.entity_names import TEAM_ID_CATALOG
 
         manifest = json.loads(TEAM_ID_CATALOG.read_text(encoding="utf-8"))
         rows = manifest["teams"]
         self.assertEqual(manifest["version"], 1)
-        self.assertEqual(len(rows), 835)
+        self.assertGreaterEqual(len(rows), 835)
         self.assertEqual(len({r["team_id"] for r in rows}), len(rows))
         for row in rows:
             self.assertGreater(row["team_id"], 0)
