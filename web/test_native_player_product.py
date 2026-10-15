@@ -1,0 +1,205 @@
+"""Real public player, club and match views over delivered JSON; HTTP=0."""
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from football.models import ExternalTeamId, Match, Season, Team, Tournament
+from provider_data.product_delivery import identity_hash
+from provider_data.product_models import ProviderProductEntity
+from web.services.native_player_sections import (
+    player_profile, published_player_ids, player_url,
+    team_native_activity,
+)
+from web.services.provider_product_enrichment import match_period_scores
+from web.services.team_center import build_team_center, team_url
+
+
+class NativeFootballProductTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.team = Team.objects.create(name="Verified Club", slug="verified-club")
+        cls.other = Team.objects.create(name="Other Club", slug="other-club")
+        cls.tournament = Tournament.objects.create(name="Verified League")
+        cls.season = Season.objects.create(
+            tournament=cls.tournament, name="2026/27",
+        )
+        cls.match = Match.objects.create(
+            home_team=cls.team, away_team=cls.other,
+            tournament=cls.tournament, season=cls.season,
+            start_timestamp=timezone.now(), status="finished",
+            home_score=2, away_score=1,
+        )
+        ExternalTeamId.objects.create(
+            team=cls.team, provider="api_football", external_id="501",
+        )
+
+    def add(self, kind, pid, endpoint, data, *,
+            provider="api_football", model="", cid=None):
+        return ProviderProductEntity.objects.create(
+            identity_hash=identity_hash(provider, kind, pid, endpoint),
+            provider_slug=provider, entity_type=kind, external_id=str(pid),
+            source_endpoint=endpoint, source_pointer="/response/0",
+            source_observation_id=101, source_receipt_id=101,
+            observed_at=timezone.now(), raw_sha256="a" * 64,
+            data=data, canonical_model=model, canonical_id=cid,
+        )
+
+    def create_player_sources(self):
+        self.add("player", 701, "/players/profiles", {
+            "player": {"id": 701, "name": "Verified Player",
+                       "nationality": "Ukraine", "height": "182 cm",
+                       "weight": "76 kg", "age": 25},
+        })
+        self.add("player", 701, "/players", {
+            "player": {"id": 701, "name": "Verified Player"},
+            "statistics": [{
+                "team": {"id": 501, "name": "Verified Club"},
+                "league": {"id": 300, "name": "Verified League", "season": 2026},
+                "games": {"appearences": 20, "minutes": 1500},
+                "goals": {"total": 6, "assists": 3},
+                "cards": {"yellow": 1},
+            }],
+        })
+        self.add("transfer_history", 701, "/transfers", {
+            "player": {"id": 701, "name": "Verified Player"},
+            "transfers": [{
+                "date": "2026-08-12", "type": "Free",
+                "teams": {
+                    "out": {"id": 499, "name": "Prior FC"},
+                    "in": {"id": 501, "name": "Verified Club"},
+                },
+            }],
+        })
+        self.add("injury", 701, "/injuries", {
+            "player": {"id": 701, "name": "Verified Player"},
+            "team": {"id": 501, "name": "Verified Club"},
+            "fixture": {"id": 802, "date": "2026-10-04"},
+            "type": "Missing Fixture", "reason": "Knee problem",
+        })
+
+    def test_player_detail_html_and_android_json(self):
+        self.create_player_sources()
+        profile = player_profile(701)
+        self.assertEqual(profile["player"]["name"], "Verified Player")
+        self.assertEqual(profile["player"]["height"], "182 cm")
+        self.assertEqual(profile["statistics"][0]["goals"], 6)
+        self.assertEqual(profile["statistics"][0]["assists"], 3)
+        self.assertEqual(profile["transfers"][0]["to_team"], "Verified Club")
+        self.assertEqual(profile["injury_reports"][0]["date"], "2026-10-04")
+
+        html = self.client.get(player_url(701))
+        self.assertEqual(html.status_code, 200)
+        self.assertContains(html, "Verified Player")
+        self.assertContains(html, "Prior FC")
+        self.assertContains(html, "Knee problem")
+
+        api = self.client.get(reverse("api_v1:native-player-detail", args=(701,)))
+        self.assertEqual(api.status_code, 200)
+        data = api.json()
+        self.assertEqual(data["source"], "api_football")
+        self.assertEqual(data["player"]["id"], 701)
+        self.assertEqual(data["statistics"][0]["minutes"], 1500)
+
+    def test_missing_player_returns_404_not_empty_fabrication(self):
+        self.assertEqual(
+            self.client.get(reverse("api_v1:native-player-detail", args=(999,))).status_code,
+            404,
+        )
+        self.assertEqual(self.client.get(player_url(999)).status_code, 404)
+        self.assertIsNone(player_profile(999))
+
+    def test_external_provider_id_not_a_player_match(self):
+        self.add("player", 701, "/players/profiles", {
+            "player": {"id": 701, "name": "BSD Player"},
+        }, provider="bsd_football")
+        self.assertIsNone(player_profile(701))
+        self.assertEqual(published_player_ids([701]), set())
+
+    def test_mismatched_native_identity_not_public(self):
+        self.add("player", 701, "/players/profiles", {
+            "player": {"id": 702, "name": "Wrong Player"},
+        })
+        self.assertIsNone(player_profile(701))
+        self.assertEqual(published_player_ids([701]), set())
+
+    def test_verified_official_roster_links_to_existing_profile(self):
+        self.create_player_sources()
+        self.team.raw_data = {
+            "api_football_current_squad": {
+                "team_api_id": "501",
+                "captured_at": timezone.now().isoformat(),
+                "players": [{
+                    "id": pid, "name": "Verified Player" if pid == 701
+                    else "Member %d" % pid,
+                    "number": i, "position": "Midfielder",
+                } for i, pid in enumerate(range(701, 712), 1)],
+            },
+        }
+        self.team.save(update_fields=["raw_data"])
+        center = build_team_center(self.team)
+        self.assertEqual(center["squad_source"], "api_football")
+        first = next(p for p in center["squad"] if p["id"] == 701)
+        self.assertEqual(first["profile_url"], player_url(701))
+        self.assertNotIn(
+            "profile_url",
+            next(p for p in center["squad"] if p["id"] == 702),
+        )
+        page = self.client.get(team_url(self.team) + "?tab=lineups")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, player_url(701))
+
+    def test_club_activity_coach_transfers_and_dated_injuries(self):
+        self.create_player_sources()
+        self.add("coach", 5010, "/coachs", {
+            "id": 5010, "name": "Coach One",
+            "team": {"id": 501, "name": "Verified Club"},
+        })
+        result = team_native_activity(
+            self.team, [{"id": 701, "name": "Verified Player"}],
+            "api_football",
+        )
+        self.assertEqual(result["coaches"][0]["name"], "Coach One")
+        self.assertEqual(result["transfers"][0]["player_name"], "Verified Player")
+        self.assertEqual(result["injury_reports"][0]["reason"], "Knee problem")
+        self.assertEqual(result["injury_reports"][0]["date"], "2026-10-04")
+        self.assertEqual(
+            team_native_activity(self.other, [{"id": 701}], "api_football"),
+            {"coaches": [], "transfers": [], "injury_reports": []},
+        )
+        self.assertEqual(
+            team_native_activity(self.team, [{"id": 701}], "bsd_football")["transfers"],
+            [],
+        )
+
+    def test_match_period_scores_exact_canonical_only(self):
+        self.add("match", 9001, "/fixtures", {
+            "fixture": {"id": 9001},
+            "score": {"halftime": {"home": 1, "away": 0},
+                      "penalty": {"home": None, "away": None}},
+        }, model="football.match", cid=self.match.pk)
+        self.assertEqual(
+            match_period_scores(self.match)["halftime"], {"home": 1, "away": 0},
+        )
+        self.assertNotIn("penalty", match_period_scores(self.match))
+
+        api = self.client.get(reverse("api_v1:match-detail", args=(self.match.pk,)))
+        self.assertEqual(api.status_code, 200)
+        self.assertEqual(
+            api.json()["sections"]["period_scores"]["halftime"],
+            {"home": 1, "away": 0},
+        )
+        html = self.client.get(reverse("web:match-detail", args=(self.match.pk,)))
+        self.assertEqual(html.status_code, 200)
+        self.assertContains(html, "1 : 0")
+
+    def test_mismatched_fixture_not_disclosed(self):
+        self.add("match", 9001, "/fixtures", {
+            "fixture": {"id": 9002},
+            "score": {"halftime": {"home": 2, "away": 2}},
+        }, model="football.match", cid=self.match.pk)
+        self.assertEqual(match_period_scores(self.match), {})
+        api = self.client.get(reverse("api_v1:match-detail", args=(self.match.pk,)))
+        self.assertEqual(
+            set(api.json()["sections"]),
+            {"statistics", "lineups", "events", "h2h", "standings"},
+        )
