@@ -279,7 +279,7 @@
                 <span class="account-state-dot" aria-hidden="true"></span>
                 <span>{{ request.user.get_username|default:profile_label }}</span>
             {% else %}
-                <span class="account-state-label">Log in</span>
+                <span class="account-state-label">{% translate "Войти" %}</span>
             {% endif %}
         </a>
 
