@@ -83,7 +83,8 @@
         "Вулверхэмптон",
         "Вулвергемптон",
         "Wolverhampton",
-        "Wolves"
+        "Wolves",
+        "Wolverhampton Wanderers"
       ],
       [
         "Nottingham Forest",
@@ -927,7 +928,9 @@
         "Brest",
         "Брест",
         "Брест",
-        "Brest"
+        "Brest",
+        "Stade Brestois 29",
+        "Stade Brestois"
       ],
       [
         "Montpellier",
@@ -1378,6 +1381,254 @@
         "Гамбург III",
         "Гамбург III",
         "Hamburger SV III"
+      ],
+      [
+        "Charlton Athletic",
+        "Чарльтон Атлетик",
+        "Чарльтон Атлетік",
+        "Charlton Athletic",
+        "Charlton"
+      ],
+      [
+        "Millwall",
+        "Миллуолл",
+        "Міллволл",
+        "Millwall"
+      ],
+      [
+        "Lincoln City",
+        "Линкольн Сити",
+        "Лінкольн Сіті",
+        "Lincoln City",
+        "Lincoln"
+      ],
+      [
+        "Bolton Wanderers",
+        "Болтон Уондерерс",
+        "Болтон Вондерерз",
+        "Bolton Wanderers",
+        "Bolton"
+      ],
+      [
+        "AD Ceuta FC",
+        "Сеута",
+        "Сеута",
+        "AD Ceuta FC",
+        "Ceuta"
+      ],
+      [
+        "Burgos CF",
+        "Бургос",
+        "Бургос",
+        "Burgos CF",
+        "Burgos"
+      ],
+      [
+        "SV Elversberg",
+        "Эльверсберг",
+        "Ельверсберг",
+        "SV Elversberg",
+        "Elversberg"
+      ],
+      [
+        "Energie Cottbus",
+        "Энерги Котбус",
+        "Енергі Котбус",
+        "Energie Cottbus",
+        "FC Energie Cottbus"
+      ],
+      [
+        "Le Mans",
+        "Ле-Ман",
+        "Ле-Ман",
+        "Le Mans",
+        "Le Mans FC"
+      ],
+      [
+        "Troyes",
+        "Труа",
+        "Труа",
+        "Troyes",
+        "ESTAC Troyes"
+      ],
+      [
+        "Red Star FC",
+        "Ред Стар",
+        "Ред Стар",
+        "Red Star FC",
+        "Red Star"
+      ],
+      [
+        "Nancy",
+        "Нанси",
+        "Нансі",
+        "Nancy",
+        "AS Nancy Lorraine"
+      ],
+      [
+        "Annecy",
+        "Анси",
+        "Ансі",
+        "Annecy",
+        "FC Annecy"
+      ],
+      [
+        "Dijon",
+        "Дижон",
+        "Діжон",
+        "Dijon",
+        "Dijon FCO"
+      ],
+      [
+        "Pau",
+        "По",
+        "По",
+        "Pau",
+        "Pau FC"
+      ],
+      [
+        "Sochaux",
+        "Сошо",
+        "Сошо",
+        "Sochaux",
+        "FC Sochaux-Montbéliard"
+      ],
+      [
+        "Dunkerque",
+        "Дюнкерк",
+        "Дюнкерк",
+        "Dunkerque",
+        "USL Dunkerque"
+      ],
+      [
+        "Guingamp",
+        "Генгам",
+        "Генгам",
+        "Guingamp",
+        "EA Guingamp"
+      ],
+      [
+        "Grenoble",
+        "Гренобль",
+        "Гренобль",
+        "Grenoble",
+        "Grenoble Foot 38"
+      ],
+      [
+        "Rodez",
+        "Родез",
+        "Родез",
+        "Rodez",
+        "Rodez AF"
+      ],
+      [
+        "Clermont Foot",
+        "Клермон",
+        "Клермон",
+        "Clermont Foot",
+        "Clermont Foot 63"
+      ],
+      [
+        "Boulogne",
+        "Булонь",
+        "Булонь",
+        "Boulogne",
+        "US Boulogne"
+      ],
+      [
+        "Laval",
+        "Лаваль",
+        "Лаваль",
+        "Laval",
+        "Stade Lavallois"
+      ],
+      [
+        "Frosinone",
+        "Фрозиноне",
+        "Фрозіноне",
+        "Frosinone"
+      ],
+      [
+        "Monza",
+        "Монца",
+        "Монца",
+        "Monza"
+      ],
+      [
+        "Mantova",
+        "Мантова",
+        "Мантова",
+        "Mantova"
+      ],
+      [
+        "Südtirol",
+        "Зюдтироль",
+        "Зюдтіроль",
+        "Südtirol",
+        "Sudtirol",
+        "FC Südtirol"
+      ],
+      [
+        "Ascoli",
+        "Асколи",
+        "Асколі",
+        "Ascoli"
+      ],
+      [
+        "Avellino",
+        "Авеллино",
+        "Авелліно",
+        "Avellino"
+      ],
+      [
+        "Cesena",
+        "Чезена",
+        "Чезена",
+        "Cesena"
+      ],
+      [
+        "Padova",
+        "Падова",
+        "Падова",
+        "Padova"
+      ],
+      [
+        "Arezzo",
+        "Ареццо",
+        "Ареццо",
+        "Arezzo"
+      ],
+      [
+        "Virtus Entella",
+        "Виртус Энтелла",
+        "Віртус Ентелла",
+        "Virtus Entella",
+        "V. Entella"
+      ],
+      [
+        "Vicenza",
+        "Виченца",
+        "Віченца",
+        "Vicenza",
+        "L.R. Vicenza"
+      ],
+      [
+        "Carrarese",
+        "Каррарезе",
+        "Каррарезе",
+        "Carrarese"
+      ],
+      [
+        "Catanzaro",
+        "Катандзаро",
+        "Катандзаро",
+        "Catanzaro"
+      ],
+      [
+        "Juve Stabia",
+        "Юве Стабия",
+        "Юве Стабія",
+        "Juve Stabia"
       ]
     ],
     "tournament": [
