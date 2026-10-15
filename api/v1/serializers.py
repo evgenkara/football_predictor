@@ -302,7 +302,7 @@ def serialize_sections(match_center):
             "away": match_center["away_lineup"],
         }
 
-    return {
+    result = {
         "statistics": match_center["statistics"],
         "lineups": lineups,
         "events": events,
@@ -313,3 +313,6 @@ def serialize_sections(match_center):
             else None
         ),
     }
+    if match_center.get("period_scores"):
+        result["period_scores"] = match_center["period_scores"]
+    return result
