@@ -101,6 +101,33 @@ class ActiveTeamLocaleTests(TestCase):
         self.assertEqual(data["summary"]["reviewed"], 1)
         self.assertEqual(data["summary"]["untranslated"], 2)
 
+    def test_name_only_locale_checks_country_and_gender_identity(self):
+        # A club with the right name and verified parent country may use a
+        # reviewed name-only spelling; a homonym elsewhere must not.
+        base = max(_team_id_catalog(), default=0) + 200_000
+        germany = Team.objects.create(
+            pk=base + 1, name="Hamburger SV U19",
+            country_code="DE", gender="M",
+        )
+        wrong_gender = Team.objects.create(
+            pk=base + 2, name="Hamburger SV",
+            country_code="DE", gender="W",
+        )
+        for away in (germany, wrong_gender):
+            Match.objects.create(
+                home_team=self.parent, away_team=away,
+                tournament=self.tournament, season=self.season,
+                start_timestamp=timezone.now() + timedelta(days=4),
+                status="scheduled",
+            )
+        rows = {
+            row["team_id"]: row
+            for row in build_active_locale_delivery()["priority_teams"]
+        }
+        self.assertEqual(rows[germany.pk]["status"], "reviewed_name")
+        self.assertEqual(rows[self.wrong_country.pk]["status"], "untranslated")
+        self.assertEqual(rows[wrong_gender.pk]["status"], "untranslated")
+
     def test_actual_stale_id_stays_untranslated_and_preserves_catalog(self):
         # Intentionally reuse a real catalog PK with an unrelated team that
         # would otherwise have a safely derivable women's/squad name.
