@@ -20,6 +20,69 @@ register = template.Library()
 LANGUAGES = {"ru": 0, "uk": 1, "en": 2}
 CATALOG = Path(__file__).resolve().parent.parent / "data" / "entity_name_translations.json"
 
+TEAM_ID_CATALOG = (
+    Path(__file__).resolve().parent.parent / "data" / "team_locale_overrides.json"
+)
+
+
+@lru_cache(maxsize=1)
+def _team_id_catalog():
+    """Approved locales bound to canonical Team PK + identity signature.
+
+    No database work during template rendering; stale signatures are ignored.
+    """
+    document = json.loads(TEAM_ID_CATALOG.read_text(encoding="utf-8"))
+    if document.get("version") != 1:
+        raise ValueError("Unsupported team locale override version")
+    indexed = {}
+    for row in document.get("teams", []):
+        team_id = row.get("team_id")
+        if not isinstance(team_id, int) or team_id <= 0 or team_id in indexed:
+            raise ValueError("Invalid/duplicate canonical team locale ID")
+        if any(
+            not isinstance(row.get(k), str) or not row[k].strip()
+            for k in ("canonical_name", "ru", "uk", "en")
+        ):
+            raise ValueError("Unreviewed or incomplete team locale entry")
+        indexed[team_id] = row
+    return indexed
+
+
+def _identity_team_localization(value, name, language):
+    """Resolve only if the reviewed row still belongs to THIS team identity."""
+    team_id = getattr(value, "pk", None)
+    if not isinstance(team_id, int) or team_id <= 0:
+        return None
+    record = _team_id_catalog().get(team_id)
+    if record is None:
+        return None
+    if (
+        _key(record["canonical_name"]) != _key(name)
+        or str(record.get("country_code") or "").upper()
+        != str(getattr(value, "country_code", "") or "").upper()
+        or str(record.get("gender") or "").casefold()
+        != str(getattr(value, "gender", "") or "").casefold()
+    ):
+        # The team changed identity; do NOT re-use its old translations.
+        return name
+    return record[language]
+
+
+def identity_team_search_ids(query, *, limit=120):
+    """Canonical Team PKs for approved multilingual names; no fuzzy matching."""
+    key = _key(query)
+    if len(key) < 2:
+        return ()
+    result = []
+    for team_id, record in _team_id_catalog().items():
+        if any(key in _key(record[lang]) for lang in ("ru", "uk", "en")):
+            result.append(team_id)
+            if len(result) > limit:
+                return ()
+    return tuple(result)
+
+
+
 
 def _key(value):
     return " ".join(str(value or "").strip().casefold().split())
@@ -211,6 +274,10 @@ def localize_entity_name(value, kind, language=None):
     index = LANGUAGES.get(lang)
     if index is None:
         return name
+    if kind == "team":
+        verified = _identity_team_localization(value, name, lang)
+        if verified is not None:
+            return verified
     translations = _indexed_catalog().get(kind, {}).get(_key(name))
     if translations:
         return translations[index] or name
