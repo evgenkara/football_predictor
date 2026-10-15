@@ -59,7 +59,7 @@ def _team_candidates(query):
     reviewed_ids = identity_team_search_ids(query)
     whole = (
         Q(pk__in=reviewed_ids)
-        Q(name__icontains=query)
+        | Q(name__icontains=query)
         | Q(short_name__icontains=query)
         | Q(name__in=reviewed)
         | Q(short_name__in=reviewed)
@@ -89,6 +89,7 @@ def _team_candidates(query):
             "slug",
             "short_name",
             "country_code",
+            "gender",
             "raw_data",
         )
         .distinct()[:50]
