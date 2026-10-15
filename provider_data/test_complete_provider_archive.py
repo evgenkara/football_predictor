@@ -271,6 +271,7 @@ class CompleteArchiveTests(TestCase):
         ):
             with patch.dict("os.environ", {
                 key: "test-only",
+                "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
                 "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "0",
             }):
                 result = run(
