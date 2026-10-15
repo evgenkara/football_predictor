@@ -1198,3 +1198,223 @@ msgstr "Add league to favorites"
 #: web/templates/web/home.html
 msgid "Удалить турнир из избранного"
 msgstr "Remove league from favorites"
+
+#: web/templates/web/native_player_detail.html
+msgid "Навигация"
+msgstr "Navigation"
+
+#: web/templates/web/native_player_detail.html
+msgid "Профиль игрока"
+msgstr "Player profile"
+
+#: web/templates/web/native_player_detail.html
+msgid "Гражданство"
+msgstr "Nationality"
+
+#: web/templates/web/native_player_detail.html
+msgid "Дата рождения"
+msgstr "Date of birth"
+
+#: web/templates/web/native_player_detail.html
+msgid "Возраст"
+msgstr "Age"
+
+#: web/templates/web/native_player_detail.html
+msgid "Место рождения"
+msgstr "Place of birth"
+
+#: web/templates/web/native_player_detail.html
+msgid "Страна рождения"
+msgstr "Country of birth"
+
+#: web/templates/web/native_player_detail.html
+msgid "Рост"
+msgstr "Height"
+
+#: web/templates/web/native_player_detail.html
+msgid "Вес"
+msgstr "Weight"
+
+#: web/templates/web/native_player_detail.html
+msgid "Разделы профиля"
+msgstr "Profile sections"
+
+#: web/templates/web/native_player_detail.html
+msgid "Клубы"
+msgstr "Clubs"
+
+#: web/templates/web/native_player_detail.html
+msgid "Переходы"
+msgstr "Transfers"
+
+#: web/templates/web/native_player_detail.html
+msgid "Травмы"
+msgstr "Injuries"
+
+#: web/templates/web/native_player_detail.html
+msgid "Последний доступный сезон"
+msgstr "Latest available season"
+
+#: web/templates/web/native_player_detail.html
+msgid "Минуты"
+msgstr "Minutes"
+
+#: web/templates/web/native_player_detail.html
+msgid "Голы"
+msgstr "Goals"
+
+#: web/templates/web/native_player_detail.html
+msgid "Оценка"
+msgstr "Rating"
+
+#: web/templates/web/native_player_detail.html
+msgid "Результативность"
+msgstr "Performance"
+
+#: web/templates/web/native_player_detail.html
+msgid "Статистика по сезонам"
+msgstr "Season statistics"
+
+#: web/templates/web/native_player_detail.html
+msgid "Только подтверждённые показатели"
+msgstr "Verified statistics only"
+
+#: web/templates/web/native_player_detail.html
+msgid "Сезон"
+msgstr "Season"
+
+#: web/templates/web/native_player_detail.html
+msgid "Клуб / турнир"
+msgstr "Club / competition"
+
+#: web/templates/web/native_player_detail.html
+msgid "Игры"
+msgstr "Appearances"
+
+#: web/templates/web/native_player_detail.html
+msgid "Мин."
+msgstr "Min."
+
+#: web/templates/web/native_player_detail.html
+msgid "Ассисты"
+msgstr "Assists"
+
+#: web/templates/web/native_player_detail.html
+msgid "Детали"
+msgstr "Details"
+
+#: web/templates/web/native_player_detail.html
+msgid "Подробнее"
+msgstr "Details"
+
+#: web/templates/web/native_player_detail.html
+msgid "Амплуа"
+msgstr "Position"
+
+#: web/templates/web/native_player_detail.html
+msgid "Выходы в старте"
+msgstr "Starting appearances"
+
+#: web/templates/web/native_player_detail.html
+msgid "Удары / в створ"
+msgstr "Shots / on target"
+
+#: web/templates/web/native_player_detail.html
+msgid "Пасы / ключевые"
+msgstr "Passes / key passes"
+
+#: web/templates/web/native_player_detail.html
+msgid "Точность пасов"
+msgstr "Pass accuracy"
+
+#: web/templates/web/native_player_detail.html
+msgid "Отборы / перехваты"
+msgstr "Tackles / interceptions"
+
+#: web/templates/web/native_player_detail.html
+msgid "Блоки"
+msgstr "Blocks"
+
+#: web/templates/web/native_player_detail.html
+msgid "Единоборства / выиграно"
+msgstr "Duels / won"
+
+#: web/templates/web/native_player_detail.html
+msgid "Обводки / успешные"
+msgstr "Dribbles / successful"
+
+#: web/templates/web/native_player_detail.html
+msgid "Фолы / заработаны"
+msgstr "Fouls / fouls drawn"
+
+#: web/templates/web/native_player_detail.html
+msgid "Выходы / замены"
+msgstr "Substituted on / off"
+
+#: web/templates/web/native_player_detail.html
+msgid "На скамейке"
+msgstr "Bench appearances"
+
+#: web/templates/web/native_player_detail.html
+msgid "Пропущено / сейвы"
+msgstr "Goals conceded / saves"
+
+#: web/templates/web/native_player_detail.html
+msgid "Пенальти: голы / промахи / сейвы"
+msgstr "Penalties: scored / missed / saved"
+
+#: web/templates/web/native_player_detail.html
+msgid "Статистика пока не доставлена."
+msgstr "Statistics are not available yet."
+
+#: web/templates/web/native_player_detail.html
+msgid "Карьера"
+msgstr "Career"
+
+#: web/templates/web/native_player_detail.html
+msgid "Клубы в карьере"
+msgstr "Career clubs"
+
+#: web/templates/web/native_player_detail.html
+msgid "По истории переходов"
+msgstr "Based on transfer history"
+
+#: web/templates/web/native_player_detail.html
+msgid "Подтверждённой клубной истории пока нет."
+msgstr "Verified club history is not available yet."
+
+#: web/templates/web/native_player_detail.html
+msgid "Хронология переходов"
+msgstr "Transfer timeline"
+
+#: web/templates/web/native_player_detail.html
+msgid "История переходов"
+msgstr "Transfer history"
+
+#: web/templates/web/native_player_detail.html
+msgid "История переходов пока отсутствует."
+msgstr "Transfer history is not available yet."
+
+#: web/templates/web/native_player_detail.html
+msgid "История"
+msgstr "History"
+
+#: web/templates/web/native_player_detail.html
+msgid "Зарегистрированные травмы"
+msgstr "Recorded injuries"
+
+#: web/templates/web/native_player_detail.html
+msgid "Архивные записи о пропуске матчей. Не являются подтверждением текущей травмы."
+msgstr "Historical match-absence reports. They do not confirm a current injury."
+
+#: web/templates/web/native_player_detail.html
+msgid "Записей пока нет."
+msgstr "No records available yet."
+
+#: web/templates/web/native_player_detail.html
+msgid "Источник:"
+msgstr "Source:"
+
+#: web/templates/web/native_player_detail.html
+msgid "Недоступные показатели не вычисляются и не подменяются оценками модели."
+msgstr "Unavailable metrics are not estimated or replaced with model predictions."
