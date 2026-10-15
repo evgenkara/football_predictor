@@ -6,9 +6,11 @@ import gzip
 import json
 from datetime import date, timedelta
 from unittest.mock import patch
+from tempfile import TemporaryDirectory
+import os
 
 import requests
-from django.test import TestCase
+from django.test import TestCase, SimpleTestCase
 from django.utils import timezone
 
 from provider_data.archive_models import ProviderArchiveTask, ProviderArchiveReceipt
@@ -23,6 +25,43 @@ def fake_http(status, body, headers=None):
     response._content = body
     response.headers.update(headers or {"Content-Type": "application/json"})
     return response
+
+
+class BSDArchivePacingTests(SimpleTestCase):
+    def test_shared_slot_spacing_and_monotonic_reboot(self):
+        """Repeated processes reserve starts at least 0.51s apart."""
+        from pathlib import Path
+        from provider_data.archive_pacing import (
+            INTERVAL_SECONDS, wait_bsd_archive_slot,
+        )
+
+        clock = {"now": 500.0}
+        sleeps = []
+
+        def sleep(seconds):
+            sleeps.append(seconds)
+            clock["now"] += seconds
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "bsd-pacer.state"
+            with patch.dict(os.environ, {
+                "MAGICSCORE_BSD_ARCHIVE_PACER_FILE": str(path),
+            }), patch("provider_data.archive_pacing.time.monotonic",
+                       side_effect=lambda: clock["now"]), patch(
+                    "provider_data.archive_pacing.time.sleep",
+                    side_effect=sleep):
+                wait_bsd_archive_slot()
+                self.assertEqual(float(path.read_text()), 500.0)
+                wait_bsd_archive_slot()
+                self.assertGreaterEqual(clock["now"] - 500.0,
+                                        INTERVAL_SECONDS - 1e-8)
+                self.assertEqual(len(sleeps), 1)
+
+                # No sleep after the monotonic clock resets across reboot.
+                clock["now"] = 2.0
+                wait_bsd_archive_slot()
+                self.assertEqual(float(path.read_text()), 2.0)
+                self.assertEqual(len(sleeps), 1)
 
 
 class CompleteArchiveTests(TestCase):
