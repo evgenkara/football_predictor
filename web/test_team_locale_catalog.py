@@ -31,7 +31,7 @@ class FootballNameQualityTests(TestCase):
             (2646, "Hamburger SV", "", "", "Гамбург", "Гамбург"),
             (3635, "Hamburger SV II", "", "", "Гамбург II", "Гамбург II"),
             (688, "Hamburger SV U19", "", "", "Гамбург U19", "Гамбург U19"),
-            (1144, "Hamburger SV W", "", "", "Гамбург (жен.)", "Гамбург (жін.)"),
+            (1144, "Hamburger SV W", "", "", "Гамбург Ж", "Гамбург Ж"),
         )
         for pk, name, country, gender, ru, uk in teams:
             team = SimpleNamespace(pk=pk, name=name,
