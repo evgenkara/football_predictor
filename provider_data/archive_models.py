@@ -35,10 +35,21 @@ class ProviderArchiveTask(models.Model):
             fields=("provider", "request_hash"),
             name="uniq_provider_archive_request",
         )]
-        indexes = [models.Index(
-            fields=("provider", "status", "not_before", "priority"),
-            name="provider_archive_due_idx",
-        )]
+        indexes = [
+            models.Index(
+                fields=("provider", "status", "not_before", "priority"),
+                name="provider_archive_due_idx",
+            ),
+            # Matches _acquire(): WHERE provider + pending/retry,
+            # ORDER BY priority, not_before, pk LIMIT 1.
+            # An unfiltered (provider,status,not_before,priority) index
+            # forces a full-table scan and top-N sort at million-row scale.
+            models.Index(
+                fields=("provider", "priority", "not_before", "id"),
+                name="provider_arch_pick_idx",
+                condition=models.Q(status__in=("pending", "retry")),
+            ),
+        ]
 
 
 class ProviderArchiveReceipt(models.Model):
