@@ -39,6 +39,8 @@ class Command(BaseCommand):
         parser.add_argument("--through", default=None)
         parser.add_argument("--max-requests", type=int, default=0)
         parser.add_argument("--request-interval", type=float, default=0.5)
+        parser.add_argument("--no-auto-seed", action="store_true",
+                            help="Additional workers: consume queue without repeating the primary worker seeding.")
 
     def handle(self, *args, **options):
         if not any(options[k] for k in ("seed", "run", "status", "repair_known_blocks")):
@@ -141,7 +143,7 @@ class Command(BaseCommand):
                 result = run(
                     provider, max_requests=options["max_requests"],
                     pause_seconds=options["request_interval"],
-                    auto_seed=True,
+                    auto_seed=not options["no_auto_seed"],
                 )
                 self.stdout.write(f"{slug}: RUN {result}")
             if options["status"] or options["run"]:
