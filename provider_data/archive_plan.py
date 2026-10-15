@@ -158,7 +158,15 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
             "resource_id": str(resource_id or ""),
         },
     )
-    if not created and obj.status not in ("blocked", "running", "skipped"):
+    retry_early_404_in_live = (
+        live_detail and obj.status == "blocked"
+        and obj.last_http_status in (400, 404)
+        and obj.resource_kind != "live_detail"
+    )
+    if not created and (
+        obj.status not in ("blocked", "running", "skipped")
+        or retry_early_404_in_live
+    ):
         updates = []
         if live_detail and _live_details_enabled():
             # Upgrade previously collected standard detail once, but keep
