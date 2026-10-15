@@ -46,7 +46,7 @@ def is_live(task):
     if task.provider.slug == "api_football":
         return (
             (task.endpoint == "/fixtures" and bool(task.params.get("live")))
-            or task.endpoint == "/odds/live"
+            or (task.endpoint == "/odds/live" and live_daily_max() == 500)
             or (task.resource_kind == "live_detail"
                 and task.refresh_seconds > 0)
         )
@@ -100,19 +100,23 @@ def _utc_day_bounds(day):
 
 def _already_archived_live(day, *, provider=None):
     lo, hi = _utc_day_bounds(day)
-    q = ProviderArchiveReceipt.objects.filter(
-        observed_at__gte=lo, observed_at__lt=hi,
-    ).filter(
+    live_filter = (
         Q(task__provider__slug="api_football",
           task__endpoint="/fixtures", task__params__live="all")
-        | Q(task__provider__slug="api_football",
-            task__endpoint="/odds/live")
         | Q(task__provider__slug="bsd_football",
             task__endpoint="/events/live/")
         | Q(task__provider__slug="bsd_football",
             task__endpoint="/fixtures/changes/")
         | Q(task__resource_kind="live_detail")
     )
+    # In paid mode the 2,500 live-match allocation excludes live
+    # bookmaker odds; these draw from the remaining general allowance.
+    if live_daily_max() == 500:
+        live_filter |= Q(task__provider__slug="api_football",
+                         task__endpoint="/odds/live")
+    q = ProviderArchiveReceipt.objects.filter(
+        observed_at__gte=lo, observed_at__lt=hi,
+    ).filter(live_filter)
     if provider is not None:
         q = q.filter(provider=provider)
     return q.count()
