@@ -1419,274 +1419,364 @@ msgstr "Source:"
 msgid "Недоступные показатели не вычисляются и не подменяются оценками модели."
 msgstr "Unavailable metrics are not estimated or replaced with model predictions."
 
-#: web/templates/web/\nmsgid "Перейти к основному содержанию"
+#: web/templates/web/
+msgid "Перейти к основному содержанию"
 msgstr "Skip to main content"
 
-#: web/templates/web/\nmsgid "Поиск команд и матчей"
+#: web/templates/web/
+msgid "Поиск команд и матчей"
 msgstr "Search teams and matches"
 
-#: web/templates/web/\nmsgid "Турниры"
+#: web/templates/web/
+msgid "Турниры"
 msgstr "Competitions"
 
-#: web/templates/web/\nmsgid "Фильтр турниров"
+#: web/templates/web/
+msgid "Фильтр турниров"
 msgstr "Filter competitions"
 
-#: web/templates/web/\nmsgid "Все матчи"
+#: web/templates/web/
+msgid "Все матчи"
 msgstr "All matches"
 
-#: web/templates/web/\nmsgid "Расписание"
+#: web/templates/web/
+msgid "Расписание"
 msgstr "Fixtures"
 
-#: web/templates/web/\nmsgid "предст."
+#: web/templates/web/
+msgid "предст."
 msgstr "upcoming"
 
-#: web/templates/web/\nmsgid "Все турниры"
+#: web/templates/web/
+msgid "Все турниры"
 msgstr "All competitions"
 
-#: web/templates/web/\nmsgid "Предыдущий день"
+#: web/templates/web/
+msgid "Предыдущий день"
 msgstr "Previous day"
 
-#: web/templates/web/\nmsgid "Следующий день"
+#: web/templates/web/
+msgid "Следующий день"
 msgstr "Next day"
 
-#: web/templates/web/\nmsgid "Турнир"
+#: web/templates/web/
+msgid "Турнир"
 msgstr "Competition"
 
-#: web/templates/web/\nmsgid "Матч"
+#: web/templates/web/
+msgid "Матч"
 msgstr "Match"
 
-#: web/templates/web/\nmsgid "Вероятности Magicscore"
+#: web/templates/web/
+msgid "Вероятности Magicscore"
 msgstr "Magicscore probabilities"
 
-#: web/templates/web/\nmsgid "Вероятности пока недоступны"
+#: web/templates/web/
+msgid "Вероятности пока недоступны"
 msgstr "Probabilities are not available yet"
 
-#: web/templates/web/\nmsgid "Magicscore insights"
+#: web/templates/web/
+msgid "Magicscore insights"
 msgstr "Magicscore insights"
 
-#: web/templates/web/\nmsgid "Больше контекста. Меньше шума."
+#: web/templates/web/
+msgid "Больше контекста. Меньше шума."
 msgstr "More context. Less noise."
 
-#: web/templates/web/\nmsgid "Управляйте планом и доступными возможностями в едином аккаунте."
+#: web/templates/web/
+msgid "Управляйте планом и доступными возможностями в едином аккаунте."
 msgstr "Manage your plan and features from one account."
 
-#: web/templates/web/\nmsgid "Открыть Premium"
+#: web/templates/web/
+msgid "Открыть Premium"
 msgstr "Explore Premium"
 
-#: web/templates/web/\nmsgid "Magicscore для Android"
+#: web/templates/web/
+msgid "Magicscore для Android"
 msgstr "Magicscore for Android"
 
-#: web/templates/web/\nmsgid "Скоро"
+#: web/templates/web/
+msgid "Скоро"
 msgstr "Coming soon"
 
-#: web/templates/web/\nmsgid "НАИБОЛЕЕ ВЕРОЯТНЫЙ ИСХОД"
+#: web/templates/web/
+msgid "НАИБОЛЕЕ ВЕРОЯТНЫЙ ИСХОД"
 msgstr "MOST LIKELY OUTCOME"
 
-#: web/templates/web/\nmsgid "Модель Magicscore"
+#: web/templates/web/
+msgid "Модель Magicscore"
 msgstr "Magicscore model"
 
-#: web/templates/web/\nmsgid "Букмекерский рынок"
+#: web/templates/web/
+msgid "Букмекерский рынок"
 msgstr "Bookmaker market"
 
-#: web/templates/web/\nmsgid "Исход"
+#: web/templates/web/
+msgid "Исход"
 msgstr "Outcome"
 
-#: web/templates/web/\nmsgid "Загрузка вероятностей…"
+#: web/templates/web/
+msgid "Загрузка вероятностей…"
 msgstr "Loading probabilities…"
 
-#: web/templates/web/\nmsgid "Достоверные вероятности для сравнения недоступны"
+#: web/templates/web/
+msgid "Достоверные вероятности для сравнения недоступны"
 msgstr "Reliable comparison probabilities are unavailable"
 
-#: web/templates/web/\nmsgid "Не удалось загрузить данные"
+#: web/templates/web/
+msgid "Не удалось загрузить данные"
 msgstr "Unable to load data"
 
-#: web/templates/web/\nmsgid "Букмекеров"
+#: web/templates/web/
+msgid "Букмекеров"
 msgstr "Bookmakers"
 
-#: web/templates/web/\nmsgid "Сравнить вероятности с рынком"
+#: web/templates/web/
+msgid "Сравнить вероятности с рынком"
 msgstr "Compare probabilities with the market"
 
-#: web/templates/web/\nmsgid "Оценка букмекеров не является прогнозом Magicscore и не означает рекомендацию для ставки."
+#: web/templates/web/
+msgid "Оценка букмекеров не является прогнозом Magicscore и не означает рекомендацию для ставки."
 msgstr "Bookmaker estimates are not Magicscore predictions or betting recommendations."
 
-#: web/templates/web/\nmsgid "Для сравнения вероятностей требуется JavaScript."
+#: web/templates/web/
+msgid "Для сравнения вероятностей требуется JavaScript."
 msgstr "JavaScript is required to compare probabilities."
 
-#: web/templates/web/\nmsgid "Сетка"
+#: web/templates/web/
+msgid "Сетка"
 msgstr "Bracket"
 
-#: web/templates/web/\nmsgid "Счёт по периодам"
+#: web/templates/web/
+msgid "Счёт по периодам"
 msgstr "Score by period"
 
-#: web/templates/web/\nmsgid "Перерыв"
+#: web/templates/web/
+msgid "Перерыв"
 msgstr "Half-time"
 
-#: web/templates/web/\nmsgid "Дополнительное время"
+#: web/templates/web/
+msgid "Дополнительное время"
 msgstr "Extra time"
 
-#: web/templates/web/\nmsgid "Серия пенальти"
+#: web/templates/web/
+msgid "Серия пенальти"
 msgstr "Penalty shootout"
 
-#: web/templates/web/\nmsgid "ПОСЛЕ МАТЧА"
+#: web/templates/web/
+msgid "ПОСЛЕ МАТЧА"
 msgstr "AFTER THE MATCH"
 
-#: web/templates/web/\nmsgid "Оценки игроков"
+#: web/templates/web/
+msgid "Оценки игроков"
 msgstr "Player ratings"
 
-#: web/templates/web/\nmsgid "Оценки недоступны"
+#: web/templates/web/
+msgid "Оценки недоступны"
 msgstr "Ratings unavailable"
 
-#: web/templates/web/\nmsgid "Тактическая схема обеих команд"
+#: web/templates/web/
+msgid "Тактическая схема обеих команд"
 msgstr "Both teams' tactical formations"
 
-#: web/templates/web/\nmsgid "Турнирная сетка"
+#: web/templates/web/
+msgid "Турнирная сетка"
 msgstr "Competition bracket"
 
-#: web/templates/web/\nmsgid "Сетка плей-офф"
+#: web/templates/web/
+msgid "Сетка плей-офф"
 msgstr "Playoff bracket"
 
-#: web/templates/web/\nmsgid "По сыгранным матчам"
+#: web/templates/web/
+msgid "По сыгранным матчам"
 msgstr "Based on completed matches"
 
-#: web/templates/web/\nmsgid "Стадион"
+#: web/templates/web/
+msgid "Стадион"
 msgstr "Stadium"
 
-#: web/templates/web/\nmsgid "Вместимость"
+#: web/templates/web/
+msgid "Вместимость"
 msgstr "Capacity"
 
-#: web/templates/web/\nmsgid "Клуб и история"
+#: web/templates/web/
+msgid "Клуб и история"
 msgstr "Club and history"
 
-#: web/templates/web/\nmsgid "Форма команды"
+#: web/templates/web/
+msgid "Форма команды"
 msgstr "Team form"
 
-#: web/templates/web/\nmsgid "Форма за последние 12 месяцев"
+#: web/templates/web/
+msgid "Форма за последние 12 месяцев"
 msgstr "Form over the past 12 months"
 
-#: web/templates/web/\nmsgid "Дома"
+#: web/templates/web/
+msgid "Дома"
 msgstr "At home"
 
-#: web/templates/web/\nmsgid "В гостях"
+#: web/templates/web/
+msgid "В гостях"
 msgstr "Away"
 
-#: web/templates/web/\nmsgid "По месяцам: дома и в гостях"
+#: web/templates/web/
+msgid "По месяцам: дома и в гостях"
 msgstr "By month: home and away"
 
-#: web/templates/web/\nmsgid "Месяц"
+#: web/templates/web/
+msgid "Месяц"
 msgstr "Month"
 
-#: web/templates/web/\nmsgid "Всего"
+#: web/templates/web/
+msgid "Всего"
 msgstr "Total"
 
-#: web/templates/web/\nmsgid "Гости"
+#: web/templates/web/
+msgid "Гости"
 msgstr "Away"
 
-#: web/templates/web/\nmsgid "Тренеры и история клуба"
+#: web/templates/web/
+msgid "Тренеры и история клуба"
 msgstr "Coaches and club history"
 
-#: web/templates/web/\nmsgid "Информация из опубликованных записей API-Football. Исторические травмы не означают, что игрок травмирован сейчас."
+#: web/templates/web/
+msgid "Информация из опубликованных записей API-Football. Исторические травмы не означают, что игрок травмирован сейчас."
 msgstr "Information from published API-Football records. Past injuries do not mean a player is currently injured."
 
-#: web/templates/web/\nmsgid "Тренеры"
+#: web/templates/web/
+msgid "Тренеры"
 msgstr "Coaches"
 
-#: web/templates/web/\nmsgid "Пока нет подтверждённых сведений о тренерах."
+#: web/templates/web/
+msgid "Пока нет подтверждённых сведений о тренерах."
 msgstr "No verified coach information yet."
 
-#: web/templates/web/\nmsgid "Переходы игроков"
+#: web/templates/web/
+msgid "Переходы игроков"
 msgstr "Player transfers"
 
-#: web/templates/web/\nmsgid "Подтверждённые переходы пока не доставлены."
+#: web/templates/web/
+msgid "Подтверждённые переходы пока не доставлены."
 msgstr "Verified transfers are not available yet."
 
-#: web/templates/web/\nmsgid "Сообщения о травмах по матчам"
+#: web/templates/web/
+msgid "Сообщения о травмах по матчам"
 msgstr "Match injury reports"
 
-#: web/templates/web/\nmsgid "Сведений о травмах по доступным протоколам нет."
+#: web/templates/web/
+msgid "Сведений о травмах по доступным протоколам нет."
 msgstr "No injury records in available match reports."
 
-#: web/templates/web/\nmsgid "Состав команды"
+#: web/templates/web/
+msgid "Состав команды"
 msgstr "Team squad"
 
-#: web/templates/web/\nmsgid "Заявка клуба по данным официальной ПФЛ Украины. Это состав команды, а не стартовые одиннадцать на матч."
+#: web/templates/web/
+msgid "Заявка клуба по данным официальной ПФЛ Украины. Это состав команды, а не стартовые одиннадцать на матч."
 msgstr "Club roster from the official Ukrainian PFL. This is a squad list, not a match starting eleven."
 
-#: web/templates/web/\nmsgid "Текущий зарегистрированный состав клуба по данным API-Football."
+#: web/templates/web/
+msgid "Текущий зарегистрированный состав клуба по данным API-Football."
 msgstr "Current registered club squad from API-Football."
 
-#: web/templates/web/\nmsgid "Актуальный состав клуба из независимого проверенного источника BSD. Статусы доступности могут изменяться."
+#: web/templates/web/
+msgid "Актуальный состав клуба из независимого проверенного источника BSD. Статусы доступности могут изменяться."
 msgstr "Current club squad from an independently verified BSD source. Player availability may change."
 
-#: web/templates/web/\nmsgid "Игроки из последних доступных заявок и протоколов матчей. Полный зарегистрированный состав пока не получен."
+#: web/templates/web/
+msgid "Игроки из последних доступных заявок и протоколов матчей. Полный зарегистрированный состав пока не получен."
 msgstr "Players from the latest available rosters and match reports. The full registered squad is not yet available."
 
-#: web/templates/web/\nmsgid "Травма"
+#: web/templates/web/
+msgid "Травма"
 msgstr "Injury"
 
-#: web/templates/web/\nmsgid "Дисквалификация"
+#: web/templates/web/
+msgid "Дисквалификация"
 msgstr "Suspension"
 
-#: web/templates/web/\nmsgid "Под вопросом"
+#: web/templates/web/
+msgid "Под вопросом"
 msgstr "Doubtful"
 
-#: web/templates/web/\nmsgid "Последний матч: старт"
+#: web/templates/web/
+msgid "Последний матч: старт"
 msgstr "Last match: starter"
 
-#: web/templates/web/\nmsgid "Последний матч: запас"
+#: web/templates/web/
+msgid "Последний матч: запас"
 msgstr "Last match: substitute"
 
-#: web/templates/web/\nmsgid "Источник пока не опубликовал состав команды."
+#: web/templates/web/
+msgid "Источник пока не опубликовал состав команды."
 msgstr "The source has not published the squad yet."
 
-#: web/templates/web/\nmsgid "Один тариф действует для продуктового аккаунта Magicscore во всех клиентах."
+#: web/templates/web/
+msgid "Один тариф действует для продуктового аккаунта Magicscore во всех клиентах."
 msgstr "One subscription applies to your Magicscore account across all clients."
 
-#: web/templates/web/\nmsgid "Ваш тариф и доступ будут синхронизированы между Web, Telegram и мобильным приложением."
+#: web/templates/web/
+msgid "Ваш тариф и доступ будут синхронизированы между Web, Telegram и мобильным приложением."
 msgstr "Your plan and access are synchronized across the website, Telegram and mobile app."
 
-#: web/templates/web/\nmsgid "Добавленные команды будут появляться здесь и получать приоритет в списке матчей."
+#: web/templates/web/
+msgid "Добавленные команды будут появляться здесь и получать приоритет в списке матчей."
 msgstr "Teams you add appear here and receive priority in your match list."
 
-#: web/templates/web/\nmsgid "Футбольная аналитическая платформа. Матчи, вероятности и аналитика в одном продукте."
+#: web/templates/web/
+msgid "Футбольная аналитическая платформа. Матчи, вероятности и аналитика в одном продукте."
 msgstr "Football intelligence platform. Matches, probabilities and analysis in one product."
 
-#: web/templates/web/\nmsgid "Вероятности являются аналитическими оценками и не гарантируют результат."
+#: web/templates/web/
+msgid "Вероятности являются аналитическими оценками и не гарантируют результат."
 msgstr "Probabilities are analytical estimates and do not guarantee an outcome."
 
-#: web/templates/web/\nmsgid "Платформа"
+#: web/templates/web/
+msgid "Платформа"
 msgstr "Platform"
 
-#: web/templates/web/\nmsgid "Продукт"
+#: web/templates/web/
+msgid "Продукт"
 msgstr "Product"
 
-#: web/templates/web/\nmsgid "ПРОДУКТ"
+#: web/templates/web/
+msgid "ПРОДУКТ"
 msgstr "PRODUCT"
 
-#: web/templates/web/\nmsgid "Football Intelligence"
+#: web/templates/web/
+msgid "Football Intelligence"
 msgstr "Football Intelligence"
 
-#: web/templates/web/\nmsgid "Premium Analytics"
+#: web/templates/web/
+msgid "Premium Analytics"
 msgstr "Premium Analytics"
 
-#: web/templates/web/\nmsgid "Product API"
+#: web/templates/web/
+msgid "Product API"
 msgstr "Product API"
 
-#: web/templates/web/\nmsgid "Правовая информация"
+#: web/templates/web/
+msgid "Правовая информация"
 msgstr "Legal information"
 
-#: web/templates/web/\nmsgid "LEGAL"
+#: web/templates/web/
+msgid "LEGAL"
 msgstr "LEGAL"
 
-#: web/templates/web/\nmsgid "Публичная футбольная информация, вероятностные модели и аналитическая подача."
+#: web/templates/web/
+msgid "Публичная футбольная информация, вероятностные модели и аналитическая подача."
 msgstr "Public football data, probability models and analytical presentation."
 
-#: web/templates/web/\nmsgid "Замены"
+#: web/templates/web/
+msgid "Замены"
 msgstr "Substitutions"
 
-#: web/templates/web/\nmsgid "Вышел"
+#: web/templates/web/
+msgid "Вышел"
 msgstr "On"
 
-#: web/templates/web/\nmsgid "Ушёл"
+#: web/templates/web/
+msgid "Ушёл"
 msgstr "Off"
 
 #: web/templates/web/
