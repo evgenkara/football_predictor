@@ -12,11 +12,13 @@ import gzip
 import hashlib
 import json
 import os
+import shutil
 import time
 from datetime import date, timedelta
 from email.utils import parsedate_to_datetime
 
 import requests
+from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -172,6 +174,15 @@ def capture(task, *, session=None, timeout=45, request_fn=None):
     return receipt, parsed
 
 
+def _disk_safe_for_archive():
+    """Protect both PostgreSQL's likely root volume and project RAW disk."""
+    for path in ("/", str(settings.BASE_DIR)):
+        usage = shutil.disk_usage(path)
+        if usage.free < max(10 * 1024**3, usage.total // 20):
+            return False
+    return True
+
+
 def _seed_through_today(provider, today):
     """Roll forward without rescanning every October date on each restart."""
     last = ProviderArchiveTask.objects.filter(
@@ -220,6 +231,12 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
         return counters
     with requests.Session() as session:
         while max_requests == 0 or counters["requests"] < max_requests:
+            # No real HTTP while the workstation/DB may be out of space.
+            # Fake test HTTP is intentionally independent of host storage.
+            if (request_fn is None and counters["requests"] % 100 == 0
+                    and not _disk_safe_for_archive()):
+                counters["status"] = "DISK_LOW"
+                break
             if auto_seed:
                 now_day = timezone.now().date()
                 if now_day > seed_day:
