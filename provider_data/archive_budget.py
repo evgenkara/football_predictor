@@ -1,4 +1,4 @@
-"""Actual upstream daily allowance, plus one shared 500-request live cap.
+"""Actual upstream daily allowance, plus one configurable shared live cap.
 
 The upstream's response headers are authoritative. Legacy API-Football
 collectors can share their pre-existing quota ledger when explicitly enabled
@@ -21,10 +21,25 @@ from django.utils import timezone
 
 from provider_data.archive_models import ProviderArchiveDayUsage, ProviderArchiveReceipt
 
-LIVE_DAILY_MAX = 500
-# One combined pool: 250 possible live requests protected at EACH provider.
-# Near UTC rollover, unspent reservation is released to finish backfill.
-LIVE_HEADROOM_PER_PROVIDER = 250
+LIVE_DAILY_MAX = 500  # safe free-plan default
+LIVE_HEADROOM_PER_PROVIDER = 250  # safe free-plan default
+
+
+def live_daily_max():
+    """Opt-in archive live budget, not a mandate to generate extra requests."""
+    raw = os.getenv("MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX", "500")
+    if raw not in ("500", "2000", "2500", "3000"):
+        raise ValueError("Archive live cap must be 500, 2000, 2500 or 3000")
+    return int(raw)
+
+
+def bsd_unlimited():
+    """Operator-controlled paid entitlement; HTTP 429 still stops the runner."""
+    raw = os.getenv("MAGICSCORE_BSD_UNLIMITED", "0")
+    if raw not in ("0", "1"):
+        raise ValueError("MAGICSCORE_BSD_UNLIMITED must be 0 or 1")
+    return raw == "1"
+
 
 
 def is_live(task):
@@ -165,13 +180,26 @@ def debit(task):
             # Lock global live first, provider second; stable lock order.
             global_live = _get_locked("live_all", day) if live else None
             usage = _get_locked(task.provider.slug, day, provider=task.provider)
-            if live and global_live.requests >= LIVE_DAILY_MAX:
-                return False, "LIVE_DAILY_500"
-            # Protect a combined 500 of the two provider quotas for live.
-            protected = max(0, LIVE_HEADROOM_PER_PROVIDER-usage.live_requests)
+            cap = live_daily_max()
+            if live and global_live.requests >= cap:
+                return False, f"LIVE_DAILY_{cap}"
+            # On the paid API tier keep an account-level pool of live quota
+            # unused by archive backfill. BSD Unlimited needs no day reserve.
+            reserve = (
+                cap if task.provider.slug == "api_football" and cap > 500
+                else 0 if task.provider.slug == "bsd_football" and bsd_unlimited()
+                else LIVE_HEADROOM_PER_PROVIDER
+            )
+            protected = max(0, reserve - usage.live_requests)
             if now.astimezone(utc.utc).hour == 23 and now.minute >= 50:
                 protected = 0  # spend otherwise-unused remainder before reset
-            if usage.upstream_remaining is not None:
+            # Paid BSD no longer has a fixed daily allowance. A free-tier
+            # header saved earlier today must not trap the new entitlement.
+            # Never bypass a 429/Retry-After, enforced in archive_runner.
+            quota_known = not (
+                task.provider.slug == "bsd_football" and bsd_unlimited()
+            ) and usage.upstream_remaining is not None
+            if quota_known:
                 if usage.upstream_remaining <= 0:
                     return False, "UPSTREAM_DAILY_EMPTY"
                 if not live and usage.upstream_remaining <= protected:
@@ -224,9 +252,18 @@ def observe(receipt):
                 "source_observed_at", "updated_at",
             ))
             if legacy is not None:
-                # In particular, do not trigger DailyQuota.observe's
-                # >250 discrepancy hold from our own intentional backfill.
-                legacy["remaining"] = min(legacy["remaining"], left)
+                # Do not increase the shared ledger merely because an
+                # operator configured 75k. Promote it once per UTC day only
+                # after the account itself reports the exact paid allowance.
+                from data_collector.api_football.quota import configured_daily_limit
+                if (limit == 75000
+                        and configured_daily_limit() == 75000
+                        and legacy.get("confirmed_api_limit") != 75000):
+                    legacy["remaining"] = left
+                    legacy["confirmed_api_limit"] = 75000
+                else:
+                    # Avoid DailyQuota.observe's >250 divergence hold.
+                    legacy["remaining"] = min(legacy["remaining"], left)
 
 
 def daily_status():
