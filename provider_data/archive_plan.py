@@ -186,10 +186,14 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
             if obj.priority != priority:
                 obj.priority = priority
                 updates.append("priority")
-            if frequency and not obj.refresh_seconds:
+            if obj.refresh_seconds != frequency:
+                old_frequency = obj.refresh_seconds
                 obj.refresh_seconds = frequency
                 updates.append("refresh_seconds")
-                if obj.status == "done":
+                if frequency and (
+                    obj.status == "done"
+                    or old_frequency > frequency
+                ):
                     obj.status = "pending"
                     obj.not_before = timezone.now()
                     updates.extend(("status", "not_before"))
@@ -314,6 +318,20 @@ def reprioritize_date_backlog(provider, *, today=None):
         ProviderArchiveTask.objects.bulk_update(
             changed, ("priority",), batch_size=250,
         )
+
+
+def expire_live_details(provider, active_native_ids):
+    """After a current live listing, allow one final nonlive detail fetch.
+
+    Avoid endless polling of finished fixtures; never discard saved RAW.
+    Running tasks are intentionally not interrupted.
+    """
+    ProviderArchiveTask.objects.filter(
+        provider=provider, resource_kind="live_detail",
+        status__in=("pending", "retry"), refresh_seconds__gt=0,
+    ).exclude(resource_id__in=[str(x) for x in active_native_ids]).update(
+        refresh_seconds=0, priority=8, not_before=timezone.now(),
+    )
 
 
 def _rows(payload):
@@ -498,6 +516,15 @@ def expand(provider, task, payload):
                 venue_id = _id(fixture.get("venue"), "id")
                 if venue_id:
                     add("/venues", {"id": venue_id}, kind="venue", rid=venue_id)
+        if (endpoint == "/fixtures" and task.params.get("live") == "all"
+                and _live_details_enabled()):
+            expire_live_details(
+                provider, [
+                    _id(row.get("fixture"), "id")
+                    for row in rows if isinstance(row, dict)
+                    and _id(row.get("fixture"), "id")
+                ],
+            )
         if endpoint in ("/players", "/players/squads",
                         "/fixtures/lineups", "/fixtures/players"):
             for row in rows:
@@ -665,10 +692,27 @@ def expand(provider, task, payload):
                         add(f"/leagues/{league_id}/top/{stat}/",
                             {"season_id": sid}, kind="season", rid=sid)
         if endpoint == "/events/live/":
+            active_ids = []
             for row in _rows(payload):
                 fid = _id(row, "id", "event_id")
                 if fid:
-                    add(f"/events/{fid}/", kind="event", rid=fid)
+                    active_ids.append(fid)
+                    if _live_details_enabled():
+                        created += enqueue(
+                            provider, f"/events/{fid}/",
+                            source_since=since, kind="live_detail",
+                            resource_id=fid, live_detail=True,
+                        )
+                        for part in BSD_LIVE_DETAIL_RESOURCES:
+                            created += enqueue(
+                                provider, f"/events/{fid}/{part}/",
+                                source_since=since, kind="live_detail",
+                                resource_id=fid, live_detail=True,
+                            )
+                    else:
+                        add(f"/events/{fid}/", kind="event", rid=fid)
+            if _live_details_enabled():
+                expire_live_details(provider, active_ids)
         if endpoint == "/worldcup/squads/":
             for row in _rows(payload):
                 tid = _id(row, "team_id", "id")
