@@ -136,7 +136,7 @@ class CompleteArchiveTests(TestCase):
             ledger = Path(dirname) / "provider_quota.json"
             ledger.write_text(json.dumps({
                 "day": datetime.now(UTC.utc).date().isoformat(),
-                "remaining": 100, "used": {},
+                "remaining": 1000, "used": {},
             }))
             with patch.dict("os.environ", {
                 "API_FOOTBALL_API_KEY": "test-only",
@@ -149,11 +149,11 @@ class CompleteArchiveTests(TestCase):
                     request_fn=lambda *a, **k: fake_http(
                         200, b'{"response":[],"errors":[]}',
                         {"x-ratelimit-requests-limit": "7500",
-                         "x-ratelimit-requests-remaining": "99"},
+                         "x-ratelimit-requests-remaining": "999"},
                     ),
                 )
             state = json.loads(ledger.read_text())
-            self.assertEqual(state["remaining"], 99)
+            self.assertEqual(state["remaining"], 999)
             self.assertNotIn("confirmed_api_limit", state)
 
     def test_paid_live_cap_reserves_2500_within_verified_api_quota(self):
