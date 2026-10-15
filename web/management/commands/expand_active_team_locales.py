@@ -149,16 +149,19 @@ def build_active_locale_delivery(*, now=None, past_days=30, future_days=60):
 
     for team in teams.iterator(chunk_size=1500):
         reviewed_id = manifest.get(team.pk)
-        if reviewed_id is not None and _published_match(team, reviewed_id):
-            kind = "reviewed_id"
+        candidate = None
+        if reviewed_id is not None:
+            # A PK can be reused by a different database or after re-import.
+            # Never count a mismatched stored identity as an active club
+            # translation (and never publish a proposed replacement for it).
+            kind = (
+                "reviewed_id" if _published_match(team, reviewed_id)
+                else "identity_conflict"
+            )
         elif catalog.get(_key(team.name)) is not None:
             kind = "reviewed_name"
         else:
-            # Refuse automatic suffix derivation for a stale ID collision.
-            candidate = (
-                None if reviewed_id is not None
-                else _derive_squad(team, parent_by_name)
-            )
+            candidate = _derive_squad(team, parent_by_name)
             if candidate is not None:
                 kind = "derived_suffix"
                 additions.append(candidate)
@@ -184,7 +187,7 @@ def build_active_locale_delivery(*, now=None, past_days=30, future_days=60):
         })
 
     priority.sort(key=lambda x: (
-        x["status"] != "untranslated",
+        x["status"] not in {"untranslated", "identity_conflict"},
         -int(x["upcoming"] > 0),
         -x["upcoming"],
         -x["fixtures"],
@@ -196,7 +199,8 @@ def build_active_locale_delivery(*, now=None, past_days=30, future_days=60):
         "active_teams": len(stats),
         "reviewed": status["reviewed_id"] + status["reviewed_name"],
         "derived": status["derived_suffix"],
-        "untranslated": status["untranslated"],
+        "untranslated": status["untranslated"] + status["identity_conflict"],
+        "identity_conflict": status["identity_conflict"],
     }
     additions.sort(key=lambda x: x["team_id"])
     current_rows = list(manifest.values())
