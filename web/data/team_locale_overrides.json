@@ -2009,6 +2009,42 @@
       "en": "Necaxa"
     },
     {
+      "team_id": 589,
+      "canonical_name": "Brandýs nad Labem",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брандис-над-Лабем",
+      "uk": "Брандіс-над-Лабем",
+      "en": "Brandýs nad Labem",
+      "verified_provider_ids": {
+        "api_football": "7278"
+      }
+    },
+    {
+      "team_id": 594,
+      "canonical_name": "Ostrov",
+      "country_code": "",
+      "gender": "",
+      "ru": "Остров",
+      "uk": "Остров",
+      "en": "Ostrov",
+      "verified_provider_ids": {
+        "api_football": "7328"
+      }
+    },
+    {
+      "team_id": 605,
+      "canonical_name": "Horní Ředice",
+      "country_code": "",
+      "gender": "",
+      "ru": "Горни-Ржедице",
+      "uk": "Горні-Ржедіце",
+      "en": "Horní Ředice",
+      "verified_provider_ids": {
+        "api_football": "24191"
+      }
+    },
+    {
       "team_id": 643,
       "canonical_name": "Kamatamare Sanuki",
       "country_code": "",
@@ -2621,6 +2657,18 @@
       "en": "Brentford U18"
     },
     {
+      "team_id": 865,
+      "canonical_name": "Angelholms FF",
+      "country_code": "",
+      "gender": "",
+      "ru": "Энгельхольм",
+      "uk": "Енгельгольм",
+      "en": "Angelholms FF",
+      "verified_provider_ids": {
+        "api_football": "2168"
+      }
+    },
+    {
       "team_id": 949,
       "canonical_name": "Bayern München U19",
       "country_code": "",
@@ -2888,6 +2936,30 @@
       }
     },
     {
+      "team_id": 1100,
+      "canonical_name": "Eltersdorf",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эльтерсдорф",
+      "uk": "Ельтерсдорф",
+      "en": "Eltersdorf",
+      "verified_provider_ids": {
+        "api_football": "12762"
+      }
+    },
+    {
+      "team_id": 1101,
+      "canonical_name": "Buchbach",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бухбах",
+      "uk": "Бухбах",
+      "en": "Buchbach",
+      "verified_provider_ids": {
+        "api_football": "9326"
+      }
+    },
+    {
       "team_id": 1108,
       "canonical_name": "Bayern München II",
       "country_code": "",
@@ -2895,6 +2967,18 @@
       "ru": "Бавария II",
       "uk": "Баварія II",
       "en": "Bayern München II"
+    },
+    {
+      "team_id": 1109,
+      "canonical_name": "Memmingen",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мемминген",
+      "uk": "Меммінген",
+      "en": "Memmingen",
+      "verified_provider_ids": {
+        "api_football": "9331"
+      }
     },
     {
       "team_id": 1113,
@@ -2931,6 +3015,18 @@
       "ru": "Боруссия Дортмунд II",
       "uk": "Боруссія Дортмунд II",
       "en": "Borussia Dortmund II"
+    },
+    {
+      "team_id": 1140,
+      "canonical_name": "Wiedenbrück",
+      "country_code": "",
+      "gender": "",
+      "ru": "Виденбрюк",
+      "uk": "Віденбрюк",
+      "en": "Wiedenbrück",
+      "verified_provider_ids": {
+        "api_football": "12897"
+      }
     },
     {
       "team_id": 1144,
@@ -3056,6 +3152,18 @@
       "en": "Arsenal U18"
     },
     {
+      "team_id": 1440,
+      "canonical_name": "Rosengård",
+      "country_code": "",
+      "gender": "",
+      "ru": "Розенгорд",
+      "uk": "Розенгорд",
+      "en": "Rosengård",
+      "verified_provider_ids": {
+        "api_football": "6694"
+      }
+    },
+    {
       "team_id": 1441,
       "canonical_name": "Trollhättan",
       "country_code": "",
@@ -3065,6 +3173,18 @@
       "en": "Trollhättan",
       "verified_provider_ids": {
         "api_football": "6702"
+      }
+    },
+    {
+      "team_id": 1442,
+      "canonical_name": "Tvååker",
+      "country_code": "",
+      "gender": "",
+      "ru": "Твоокер",
+      "uk": "Твоокер",
+      "en": "Tvååker",
+      "verified_provider_ids": {
+        "api_football": "6703"
       }
     },
     {
@@ -3108,6 +3228,18 @@
       "ru": "Партик Тисл",
       "uk": "Партік Тісл",
       "en": "Partick"
+    },
+    {
+      "team_id": 1522,
+      "canonical_name": "Airdrie United",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эйрдри Юнайтед",
+      "uk": "Ейрдрі Юнайтед",
+      "en": "Airdrie United",
+      "verified_provider_ids": {
+        "api_football": "4668"
+      }
     },
     {
       "team_id": 1523,
@@ -3794,6 +3926,18 @@
       }
     },
     {
+      "team_id": 1858,
+      "canonical_name": "Carshalton Athletic",
+      "country_code": "",
+      "gender": "",
+      "ru": "Каршолтон Атлетик",
+      "uk": "Каршолтон Атлетік",
+      "en": "Carshalton Athletic",
+      "verified_provider_ids": {
+        "api_football": "7707"
+      }
+    },
+    {
       "team_id": 1859,
       "canonical_name": "Brentwood Town",
       "country_code": "",
@@ -3830,6 +3974,30 @@
       }
     },
     {
+      "team_id": 1862,
+      "canonical_name": "Dulwich Hamlet",
+      "country_code": "",
+      "gender": "",
+      "ru": "Далвич Хэмлет",
+      "uk": "Далвіч Гамлет",
+      "en": "Dulwich Hamlet",
+      "verified_provider_ids": {
+        "api_football": "8149"
+      }
+    },
+    {
+      "team_id": 1863,
+      "canonical_name": "Three Bridges",
+      "country_code": "",
+      "gender": "",
+      "ru": "Три Бриджес",
+      "uk": "Три Бріджес",
+      "en": "Three Bridges",
+      "verified_provider_ids": {
+        "api_football": "7676"
+      }
+    },
+    {
       "team_id": 1864,
       "canonical_name": "Eastbourne Borough",
       "country_code": "",
@@ -3839,6 +4007,18 @@
       "en": "Eastbourne Borough",
       "verified_provider_ids": {
         "api_football": "4704"
+      }
+    },
+    {
+      "team_id": 1865,
+      "canonical_name": "Leatherhead",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лезерхед",
+      "uk": "Лезергед",
+      "en": "Leatherhead",
+      "verified_provider_ids": {
+        "api_football": "4696"
       }
     },
     {
@@ -3887,6 +4067,18 @@
       "en": "Welling United"
     },
     {
+      "team_id": 1874,
+      "canonical_name": "Whyteleafe",
+      "country_code": "",
+      "gender": "",
+      "ru": "Уайтлиф",
+      "uk": "Вайтліф",
+      "en": "Whyteleafe",
+      "verified_provider_ids": {
+        "api_football": "7262"
+      }
+    },
+    {
       "team_id": 1875,
       "canonical_name": "Cheshunt",
       "country_code": "",
@@ -3896,6 +4088,18 @@
       "en": "Cheshunt",
       "verified_provider_ids": {
         "api_football": "7708"
+      }
+    },
+    {
+      "team_id": 1876,
+      "canonical_name": "Alfreton Town",
+      "country_code": "",
+      "gender": "",
+      "ru": "Алфретон Таун",
+      "uk": "Алфретон Таун",
+      "en": "Alfreton Town",
+      "verified_provider_ids": {
+        "api_football": "4677"
       }
     },
     {
@@ -3920,6 +4124,18 @@
       "en": "Bury"
     },
     {
+      "team_id": 1884,
+      "canonical_name": "Quorn",
+      "country_code": "",
+      "gender": "",
+      "ru": "Куорн",
+      "uk": "Куорн",
+      "en": "Quorn",
+      "verified_provider_ids": {
+        "api_football": "8903"
+      }
+    },
+    {
       "team_id": 1885,
       "canonical_name": "Whitby Town",
       "country_code": "",
@@ -3941,6 +4157,30 @@
       "en": "United of Manchester"
     },
     {
+      "team_id": 1888,
+      "canonical_name": "Warrington Town",
+      "country_code": "",
+      "gender": "",
+      "ru": "Уоррингтон Таун",
+      "uk": "Воррінгтон Таун",
+      "en": "Warrington Town",
+      "verified_provider_ids": {
+        "api_football": "7756"
+      }
+    },
+    {
+      "team_id": 1891,
+      "canonical_name": "Leek Town",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лик Таун",
+      "uk": "Лік Таун",
+      "en": "Leek Town",
+      "verified_provider_ids": {
+        "api_football": "7239"
+      }
+    },
+    {
       "team_id": 1892,
       "canonical_name": "Alvechurch",
       "country_code": "",
@@ -3950,6 +4190,18 @@
       "en": "Alvechurch",
       "verified_provider_ids": {
         "api_football": "7692"
+      }
+    },
+    {
+      "team_id": 1893,
+      "canonical_name": "Racing Club Warwick",
+      "country_code": "",
+      "gender": "",
+      "ru": "Расинг Клуб Уорик",
+      "uk": "Расінг Клуб Ворік",
+      "en": "Racing Club Warwick",
+      "verified_provider_ids": {
+        "api_football": "8904"
       }
     },
     {
@@ -4025,6 +4277,18 @@
       }
     },
     {
+      "team_id": 1900,
+      "canonical_name": "Hitchin Town",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хитчин Таун",
+      "uk": "Гітчін Таун",
+      "en": "Hitchin Town",
+      "verified_provider_ids": {
+        "api_football": "4682"
+      }
+    },
+    {
       "team_id": 1902,
       "canonical_name": "Leamington",
       "country_code": "",
@@ -4094,6 +4358,30 @@
       }
     },
     {
+      "team_id": 1908,
+      "canonical_name": "Stamford",
+      "country_code": "",
+      "gender": "",
+      "ru": "Стэмфорд",
+      "uk": "Стемфорд",
+      "en": "Stamford",
+      "verified_provider_ids": {
+        "api_football": "4709"
+      }
+    },
+    {
+      "team_id": 1909,
+      "canonical_name": "Rushall Olympic",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рашолл Олимпик",
+      "uk": "Рашолл Олімпік",
+      "en": "Rushall Olympic",
+      "verified_provider_ids": {
+        "api_football": "7743"
+      }
+    },
+    {
       "team_id": 1910,
       "canonical_name": "Stratford Town",
       "country_code": "",
@@ -4139,6 +4427,18 @@
       }
     },
     {
+      "team_id": 1914,
+      "canonical_name": "Bracknell Town",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бракнелл Таун",
+      "uk": "Бракнелл Таун",
+      "en": "Bracknell Town",
+      "verified_provider_ids": {
+        "api_football": "7619"
+      }
+    },
+    {
       "team_id": 1915,
       "canonical_name": "Sholing",
       "country_code": "",
@@ -4160,6 +4460,18 @@
       "en": "Chertsey Town",
       "verified_provider_ids": {
         "api_football": "7627"
+      }
+    },
+    {
+      "team_id": 1917,
+      "canonical_name": "Frome Town",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фрум Таун",
+      "uk": "Фрум Таун",
+      "en": "Frome Town",
+      "verified_provider_ids": {
+        "api_football": "7226"
       }
     },
     {
@@ -4187,6 +4499,18 @@
       }
     },
     {
+      "team_id": 1920,
+      "canonical_name": "Evesham United",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ившем Юнайтед",
+      "uk": "Івшем Юнайтед",
+      "en": "Evesham United",
+      "verified_provider_ids": {
+        "api_football": "7640"
+      }
+    },
+    {
       "team_id": 1921,
       "canonical_name": "Plymouth Parkway",
       "country_code": "",
@@ -4211,6 +4535,18 @@
       }
     },
     {
+      "team_id": 1923,
+      "canonical_name": "Malvern Town",
+      "country_code": "",
+      "gender": "",
+      "ru": "Малверн Таун",
+      "uk": "Малверн Таун",
+      "en": "Malvern Town",
+      "verified_provider_ids": {
+        "api_football": "8870"
+      }
+    },
+    {
       "team_id": 1924,
       "canonical_name": "Hanwell Town",
       "country_code": "",
@@ -4220,6 +4556,30 @@
       "en": "Hanwell Town",
       "verified_provider_ids": {
         "api_football": "7645"
+      }
+    },
+    {
+      "team_id": 1925,
+      "canonical_name": "Chichester City",
+      "country_code": "",
+      "gender": "",
+      "ru": "Чичестер Сити",
+      "uk": "Чічестер Сіті",
+      "en": "Chichester City",
+      "verified_provider_ids": {
+        "api_football": "7628"
+      }
+    },
+    {
+      "team_id": 1926,
+      "canonical_name": "Havant & Wville",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хавант энд Уотерлувилл",
+      "uk": "Гавант енд Вотерлувілл",
+      "en": "Havant & Wville",
+      "verified_provider_ids": {
+        "api_football": "1843"
       }
     },
     {
@@ -4250,6 +4610,18 @@
       "en": "Yate Town",
       "verified_provider_ids": {
         "api_football": "7762"
+      }
+    },
+    {
+      "team_id": 1930,
+      "canonical_name": "Taunton Town",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тонтон Таун",
+      "uk": "Тонтон Таун",
+      "en": "Taunton Town",
+      "verified_provider_ids": {
+        "api_football": "4711"
       }
     },
     {
@@ -4295,6 +4667,18 @@
       "en": "Danubio",
       "verified_provider_ids": {
         "api_football": "2352"
+      }
+    },
+    {
+      "team_id": 2010,
+      "canonical_name": "Baník Lehota p.Vtáčnikom",
+      "country_code": "",
+      "gender": "",
+      "ru": "Баник Легота-под-Втачником",
+      "uk": "Банік Легота-під-Втачніком",
+      "en": "Baník Lehota p.Vtáčnikom",
+      "verified_provider_ids": {
+        "api_football": "14942"
       }
     },
     {
@@ -4409,6 +4793,174 @@
       "en": "Spartak Plovdiv",
       "verified_provider_ids": {
         "api_football": "14568"
+      }
+    },
+    {
+      "team_id": 2284,
+      "canonical_name": "Leotar",
+      "country_code": "",
+      "gender": "",
+      "ru": "Леотар",
+      "uk": "Леотар",
+      "en": "Leotar",
+      "verified_provider_ids": {
+        "api_football": "3370"
+      }
+    },
+    {
+      "team_id": 2285,
+      "canonical_name": "Laktaši",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лакташи",
+      "uk": "Лакташі",
+      "en": "Laktaši",
+      "verified_provider_ids": {
+        "api_football": "19562"
+      }
+    },
+    {
+      "team_id": 2288,
+      "canonical_name": "Famos Vojkovići",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фамос Войковичи",
+      "uk": "Фамос Войковичі",
+      "en": "Famos Vojkovići",
+      "verified_provider_ids": {
+        "api_football": "19561"
+      }
+    },
+    {
+      "team_id": 2320,
+      "canonical_name": "Odorheiu Secuiesc",
+      "country_code": "",
+      "gender": "",
+      "ru": "Одорхею-Секуеск",
+      "uk": "Одоргею-Секуеськ",
+      "en": "Odorheiu Secuiesc",
+      "verified_provider_ids": {
+        "api_football": "6883"
+      }
+    },
+    {
+      "team_id": 2322,
+      "canonical_name": "Sepsi II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сепси II",
+      "uk": "Сепсі II",
+      "en": "Sepsi II",
+      "verified_provider_ids": {
+        "api_football": "16294"
+      }
+    },
+    {
+      "team_id": 2328,
+      "canonical_name": "Inter Sibiu",
+      "country_code": "",
+      "gender": "",
+      "ru": "Интер Сибиу",
+      "uk": "Інтер Сібіу",
+      "en": "Inter Sibiu",
+      "verified_provider_ids": {
+        "api_football": "26845"
+      }
+    },
+    {
+      "team_id": 2330,
+      "canonical_name": "Urban Titu",
+      "country_code": "",
+      "gender": "",
+      "ru": "Урбан Титу",
+      "uk": "Урбан Тіту",
+      "en": "Urban Titu",
+      "verified_provider_ids": {
+        "api_football": "24379"
+      }
+    },
+    {
+      "team_id": 2334,
+      "canonical_name": "Viitorul Corbeanca",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вииторул Корбянка",
+      "uk": "Вііторул Корбянка",
+      "en": "Viitorul Corbeanca",
+      "verified_provider_ids": {
+        "api_football": "28324"
+      }
+    },
+    {
+      "team_id": 2344,
+      "canonical_name": "LPS HD Clinceni",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЛПС ХД Клинчени",
+      "uk": "ЛПС ХД Клінчень",
+      "en": "LPS HD Clinceni",
+      "verified_provider_ids": {
+        "api_football": "23382"
+      }
+    },
+    {
+      "team_id": 2351,
+      "canonical_name": "Minerul Lupeni",
+      "country_code": "",
+      "gender": "",
+      "ru": "Минерул Лупень",
+      "uk": "Мінерул Лупень",
+      "en": "Minerul Lupeni",
+      "verified_provider_ids": {
+        "api_football": "24371"
+      }
+    },
+    {
+      "team_id": 2358,
+      "canonical_name": "Universitatea Alba Iulia",
+      "country_code": "",
+      "gender": "",
+      "ru": "Университатя Алба-Юлия",
+      "uk": "Універсітатя Алба-Юлія",
+      "en": "Universitatea Alba Iulia",
+      "verified_provider_ids": {
+        "api_football": "14596"
+      }
+    },
+    {
+      "team_id": 2364,
+      "canonical_name": "Unirea Dej",
+      "country_code": "",
+      "gender": "",
+      "ru": "Униреа Деж",
+      "uk": "Уніря Деж",
+      "en": "Unirea Dej",
+      "verified_provider_ids": {
+        "api_football": "6914"
+      }
+    },
+    {
+      "team_id": 2368,
+      "canonical_name": "Academica Recea",
+      "country_code": "",
+      "gender": "",
+      "ru": "Академика Реча",
+      "uk": "Академіка Реча",
+      "en": "Academica Recea",
+      "verified_provider_ids": {
+        "api_football": "21662"
+      }
+    },
+    {
+      "team_id": 2374,
+      "canonical_name": "Al Fujairah SC",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аль-Фуджайра",
+      "uk": "Аль-Фуджейра",
+      "en": "Al Fujairah SC",
+      "verified_provider_ids": {
+        "api_football": "2880"
       }
     },
     {
@@ -4571,6 +5123,18 @@
       }
     },
     {
+      "team_id": 2640,
+      "canonical_name": "East Kilbride",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ист-Килбрайд",
+      "uk": "Іст-Кілбрайд",
+      "en": "East Kilbride",
+      "verified_provider_ids": {
+        "api_football": "6765"
+      }
+    },
+    {
       "team_id": 2646,
       "canonical_name": "Hamburger SV",
       "country_code": "",
@@ -4650,6 +5214,18 @@
       "ru": "Сампдория",
       "uk": "Сампдорія",
       "en": "Sampdoria"
+    },
+    {
+      "team_id": 2718,
+      "canonical_name": "Sutjeska Foča",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сутьеска Фоча",
+      "uk": "Сутьєска Фоча",
+      "en": "Sutjeska Foča",
+      "verified_provider_ids": {
+        "api_football": "4285"
+      }
     },
     {
       "team_id": 2739,
@@ -4850,6 +5426,18 @@
       }
     },
     {
+      "team_id": 3052,
+      "canonical_name": "Internacional Palmira",
+      "country_code": "",
+      "gender": "",
+      "ru": "Интернасьональ Пальмира",
+      "uk": "Інтернасьйональ Пальміра",
+      "en": "Internacional Palmira",
+      "verified_provider_ids": {
+        "api_football": "23326"
+      }
+    },
+    {
       "team_id": 3064,
       "canonical_name": "CD Marathon",
       "country_code": "",
@@ -4931,6 +5519,18 @@
       "en": "Sao Paulo",
       "verified_provider_ids": {
         "api_football": "126"
+      }
+    },
+    {
+      "team_id": 3105,
+      "canonical_name": "Brooklyn",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бруклин",
+      "uk": "Бруклін",
+      "en": "Brooklyn",
+      "verified_provider_ids": {
+        "api_football": "27252"
       }
     },
     {
@@ -5171,6 +5771,18 @@
       }
     },
     {
+      "team_id": 3215,
+      "canonical_name": "Alianza",
+      "country_code": "",
+      "gender": "",
+      "ru": "Альянса",
+      "uk": "Альянса",
+      "en": "Alianza",
+      "verified_provider_ids": {
+        "api_football": "4299"
+      }
+    },
+    {
       "team_id": 3220,
       "canonical_name": "Puebla",
       "country_code": "",
@@ -5222,6 +5834,18 @@
       }
     },
     {
+      "team_id": 3325,
+      "canonical_name": "Baník Sokolov",
+      "country_code": "",
+      "gender": "",
+      "ru": "Баник Соколов",
+      "uk": "Банік Соколов",
+      "en": "Baník Sokolov",
+      "verified_provider_ids": {
+        "api_football": "3721"
+      }
+    },
+    {
       "team_id": 3344,
       "canonical_name": "Liptovský Mikuláš",
       "country_code": "",
@@ -5243,6 +5867,18 @@
       "en": "Sturm Graz II"
     },
     {
+      "team_id": 3357,
+      "canonical_name": "Kitakyushu",
+      "country_code": "",
+      "gender": "",
+      "ru": "Китакюсю",
+      "uk": "Кітакюсю",
+      "en": "Kitakyushu",
+      "verified_provider_ids": {
+        "api_football": "805"
+      }
+    },
+    {
       "team_id": 3358,
       "canonical_name": "Matsumoto Yamaga",
       "country_code": "",
@@ -5252,6 +5888,18 @@
       "en": "Matsumoto Yamaga",
       "verified_provider_ids": {
         "api_football": "304"
+      }
+    },
+    {
+      "team_id": 3360,
+      "canonical_name": "Thespakusatsu Gunma",
+      "country_code": "",
+      "gender": "",
+      "ru": "Теспакусацу Гумма",
+      "uk": "Теспакусацу Ґумма",
+      "en": "Thespakusatsu Gunma",
+      "verified_provider_ids": {
+        "api_football": "756"
       }
     },
     {
@@ -5549,6 +6197,18 @@
       }
     },
     {
+      "team_id": 3482,
+      "canonical_name": "Gamle Oslo",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гамле Осло",
+      "uk": "Гамле Осло",
+      "en": "Gamle Oslo",
+      "verified_provider_ids": {
+        "api_football": "18924"
+      }
+    },
+    {
       "team_id": 3494,
       "canonical_name": "Stockholm Internazionale",
       "country_code": "",
@@ -5570,6 +6230,18 @@
       "en": "FBK Karlstad",
       "verified_provider_ids": {
         "api_football": "12622"
+      }
+    },
+    {
+      "team_id": 3525,
+      "canonical_name": "Hvidovre",
+      "country_code": "",
+      "gender": "",
+      "ru": "Видовре",
+      "uk": "Відовре",
+      "en": "Hvidovre",
+      "verified_provider_ids": {
+        "api_football": "2072"
       }
     },
     {
@@ -5807,6 +6479,18 @@
       }
     },
     {
+      "team_id": 3784,
+      "canonical_name": "Teutonia Ottensen",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тевтония Оттензен",
+      "uk": "Тевтонія Оттензен",
+      "en": "Teutonia Ottensen",
+      "verified_provider_ids": {
+        "api_football": "12878"
+      }
+    },
+    {
       "team_id": 3788,
       "canonical_name": "Young Boys II",
       "country_code": "",
@@ -5835,6 +6519,18 @@
       "ru": "Ахал",
       "uk": "Ахал",
       "en": "Ahal"
+    },
+    {
+      "team_id": 3909,
+      "canonical_name": "Miramar",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мирамар",
+      "uk": "Мірамар",
+      "en": "Miramar",
+      "verified_provider_ids": {
+        "api_football": "2373"
+      }
     },
     {
       "team_id": 3922,
@@ -5882,6 +6578,18 @@
       "en": "Notodden",
       "verified_provider_ids": {
         "api_football": "2161"
+      }
+    },
+    {
+      "team_id": 3970,
+      "canonical_name": "Laholm",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лахольм",
+      "uk": "Лагольм",
+      "en": "Laholm",
+      "verified_provider_ids": {
+        "api_football": "12657"
       }
     },
     {
@@ -6056,6 +6764,18 @@
       "en": "Slovan Bratislava"
     },
     {
+      "team_id": 4198,
+      "canonical_name": "OFK Vršac",
+      "country_code": "",
+      "gender": "",
+      "ru": "ОФК Вршац",
+      "uk": "ОФК Вршац",
+      "en": "OFK Vršac",
+      "verified_provider_ids": {
+        "api_football": "12329"
+      }
+    },
+    {
       "team_id": 4204,
       "canonical_name": "Plzen",
       "country_code": "",
@@ -6143,6 +6863,18 @@
       "en": "Juarez U21",
       "verified_provider_ids": {
         "api_football": "26834"
+      }
+    },
+    {
+      "team_id": 4262,
+      "canonical_name": "FK Majevica Lopare",
+      "country_code": "",
+      "gender": "",
+      "ru": "Маевица Лопаре",
+      "uk": "Маєвиця Лопаре",
+      "en": "FK Majevica Lopare",
+      "verified_provider_ids": {
+        "api_football": "26989"
       }
     },
     {
@@ -6434,6 +7166,18 @@
       "en": "Atlético Madrid II"
     },
     {
+      "team_id": 4619,
+      "canonical_name": "Al Arabi",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аль-Араби",
+      "uk": "Аль-Арабі",
+      "en": "Al Arabi",
+      "verified_provider_ids": {
+        "api_football": "3532"
+      }
+    },
+    {
       "team_id": 4647,
       "canonical_name": "Twente",
       "country_code": "",
@@ -6500,6 +7244,18 @@
       "en": "Al-Qadisiyah FC",
       "verified_provider_ids": {
         "api_football": "2933"
+      }
+    },
+    {
+      "team_id": 4702,
+      "canonical_name": "ADT",
+      "country_code": "",
+      "gender": "",
+      "ru": "АДТ",
+      "uk": "АДТ",
+      "en": "ADT",
+      "verified_provider_ids": {
+        "api_football": "10492"
       }
     },
     {
@@ -6686,6 +7442,18 @@
       }
     },
     {
+      "team_id": 4789,
+      "canonical_name": "Aserri FC",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ассерри",
+      "uk": "Асеррі",
+      "en": "Aserri FC",
+      "verified_provider_ids": {
+        "api_football": "2056"
+      }
+    },
+    {
       "team_id": 4806,
       "canonical_name": "Gubbio",
       "country_code": "",
@@ -6851,6 +7619,18 @@
       "en": "St. Louis City",
       "verified_provider_ids": {
         "api_football": "20787"
+      }
+    },
+    {
+      "team_id": 4967,
+      "canonical_name": "Internacional de Bogota",
+      "country_code": "",
+      "gender": "",
+      "ru": "Интернасьональ де Богота",
+      "uk": "Інтернасьйональ де Богота",
+      "en": "Internacional de Bogota",
+      "verified_provider_ids": {
+        "api_football": "1134"
       }
     },
     {
@@ -7040,6 +7820,18 @@
       "en": "Birmingham City U21"
     },
     {
+      "team_id": 5036,
+      "canonical_name": "Airbus UK",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эйрбас ЮК",
+      "uk": "Ейрбас ЮК",
+      "en": "Airbus UK",
+      "verified_provider_ids": {
+        "api_football": "4909"
+      }
+    },
+    {
       "team_id": 5037,
       "canonical_name": "Holywell",
       "country_code": "",
@@ -7061,6 +7853,30 @@
       "en": "Cardiff MET",
       "verified_provider_ids": {
         "api_football": "353"
+      }
+    },
+    {
+      "team_id": 5040,
+      "canonical_name": "Briton Ferry",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бритон-Ферри",
+      "uk": "Брітон-Феррі",
+      "en": "Briton Ferry",
+      "verified_provider_ids": {
+        "api_football": "2201"
+      }
+    },
+    {
+      "team_id": 5042,
+      "canonical_name": "Cambrian & Clydach",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кембриан энд Клайдач",
+      "uk": "Кембріан енд Клайдач",
+      "en": "Cambrian & Clydach",
+      "verified_provider_ids": {
+        "api_football": "2202"
       }
     },
     {
@@ -7580,6 +8396,162 @@
       }
     },
     {
+      "team_id": 5576,
+      "canonical_name": "ACS Mediaş 2022",
+      "country_code": "",
+      "gender": "",
+      "ru": "АЧС Медиаш 2022",
+      "uk": "АЧС Медіаш 2022",
+      "en": "ACS Mediaş 2022",
+      "verified_provider_ids": {
+        "api_football": "22208"
+      }
+    },
+    {
+      "team_id": 5578,
+      "canonical_name": "ARO Muscelul Câmpulung",
+      "country_code": "",
+      "gender": "",
+      "ru": "АРО Мусчелул Кымпулунг",
+      "uk": "АРО Мусчелул Кимпулунг",
+      "en": "ARO Muscelul Câmpulung",
+      "verified_provider_ids": {
+        "api_football": "22202"
+      }
+    },
+    {
+      "team_id": 5585,
+      "canonical_name": "Progresul Draganesti",
+      "country_code": "",
+      "gender": "",
+      "ru": "Прогресул Дрэгэнешти",
+      "uk": "Прогресул Дреганешті",
+      "en": "Progresul Draganesti",
+      "verified_provider_ids": {
+        "api_football": "28331"
+      }
+    },
+    {
+      "team_id": 5586,
+      "canonical_name": "Dunarea Calarasi",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дунэря Кэлэраши",
+      "uk": "Дунеря Келераші",
+      "en": "Dunarea Calarasi",
+      "verified_provider_ids": {
+        "api_football": "2582"
+      }
+    },
+    {
+      "team_id": 5591,
+      "canonical_name": "Agricola Borcea",
+      "country_code": "",
+      "gender": "",
+      "ru": "Агрикола Борча",
+      "uk": "Агрікола Борча",
+      "en": "Agricola Borcea",
+      "verified_provider_ids": {
+        "api_football": "6841"
+      }
+    },
+    {
+      "team_id": 5592,
+      "canonical_name": "Axi Adunații-Copăceni",
+      "country_code": "",
+      "gender": "",
+      "ru": "Акси Адунаций-Копэчени",
+      "uk": "Аксі Адунацій-Копечень",
+      "en": "Axi Adunații-Copăceni",
+      "verified_provider_ids": {
+        "api_football": "24361"
+      }
+    },
+    {
+      "team_id": 5594,
+      "canonical_name": "Alexandria",
+      "country_code": "",
+      "gender": "",
+      "ru": "Александрия",
+      "uk": "Александрія",
+      "en": "Alexandria",
+      "verified_provider_ids": {
+        "api_football": "6842"
+      }
+    },
+    {
+      "team_id": 5596,
+      "canonical_name": "FCSB II",
+      "country_code": "",
+      "gender": "",
+      "ru": "ФКСБ II",
+      "uk": "ФКСБ II",
+      "en": "FCSB II",
+      "verified_provider_ids": {
+        "api_football": "16287"
+      }
+    },
+    {
+      "team_id": 5598,
+      "canonical_name": "CS Drobeta-Turnu Severin",
+      "country_code": "",
+      "gender": "",
+      "ru": "КС Дробета-Турну-Северин",
+      "uk": "КС Дробета-Турну-Северін",
+      "en": "CS Drobeta-Turnu Severin",
+      "verified_provider_ids": {
+        "api_football": "28322"
+      }
+    },
+    {
+      "team_id": 5600,
+      "canonical_name": "Filiaşi",
+      "country_code": "",
+      "gender": "",
+      "ru": "Филиаши",
+      "uk": "Філіаші",
+      "en": "Filiaşi",
+      "verified_provider_ids": {
+        "api_football": "6861"
+      }
+    },
+    {
+      "team_id": 5602,
+      "canonical_name": "Ghiroda şi Giarmata Vii",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гирода ши Джармата Вий",
+      "uk": "Гірода ші Джармата Вій",
+      "en": "Ghiroda şi Giarmata Vii",
+      "verified_provider_ids": {
+        "api_football": "6865"
+      }
+    },
+    {
+      "team_id": 5608,
+      "canonical_name": "Sănătatea Cluj",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сэнэтатя Клуж",
+      "uk": "Сенетатя Клуж",
+      "en": "Sănătatea Cluj",
+      "verified_provider_ids": {
+        "api_football": "6906"
+      }
+    },
+    {
+      "team_id": 5672,
+      "canonical_name": "Pohronie",
+      "country_code": "",
+      "gender": "",
+      "ru": "Погронье",
+      "uk": "Погроньє",
+      "en": "Pohronie",
+      "verified_provider_ids": {
+        "api_football": "4134"
+      }
+    },
+    {
       "team_id": 5722,
       "canonical_name": "VfL Bochum",
       "country_code": "",
@@ -7598,6 +8570,18 @@
       "en": "1899 Hoffenheim W"
     },
     {
+      "team_id": 5738,
+      "canonical_name": "Lund",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лунд",
+      "uk": "Лунд",
+      "en": "Lund",
+      "verified_provider_ids": {
+        "api_football": "6687"
+      }
+    },
+    {
       "team_id": 5772,
       "canonical_name": "Racing Santander",
       "country_code": "",
@@ -7605,6 +8589,18 @@
       "ru": "Расинг Сантандер",
       "uk": "Расінг Сантандер",
       "en": "Racing Santander"
+    },
+    {
+      "team_id": 5822,
+      "canonical_name": "Kalsdorf",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кальсдорф",
+      "uk": "Кальсдорф",
+      "en": "Kalsdorf",
+      "verified_provider_ids": {
+        "api_football": "4946"
+      }
     },
     {
       "team_id": 5846,
@@ -7625,6 +8621,30 @@
       "en": "ETSV Hamburg",
       "verified_provider_ids": {
         "api_football": "20851"
+      }
+    },
+    {
+      "team_id": 5875,
+      "canonical_name": "Krems / Rehberg",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кремс / Реберг",
+      "uk": "Кремс / Реберг",
+      "en": "Krems / Rehberg",
+      "verified_provider_ids": {
+        "api_football": "25119"
+      }
+    },
+    {
+      "team_id": 5878,
+      "canonical_name": "Traiskirchen",
+      "country_code": "",
+      "gender": "",
+      "ru": "Трайскирхен",
+      "uk": "Трайскірхен",
+      "en": "Traiskirchen",
+      "verified_provider_ids": {
+        "api_football": "4961"
       }
     },
     {
@@ -7871,6 +8891,18 @@
       "en": "Portadown"
     },
     {
+      "team_id": 6052,
+      "canonical_name": "Coleraine FC",
+      "country_code": "",
+      "gender": "",
+      "ru": "Колрейн",
+      "uk": "Колрейн",
+      "en": "Coleraine FC",
+      "verified_provider_ids": {
+        "api_football": "669"
+      }
+    },
+    {
       "team_id": 6055,
       "canonical_name": "Strabane Athletic",
       "country_code": "",
@@ -7943,6 +8975,18 @@
       }
     },
     {
+      "team_id": 6137,
+      "canonical_name": "Ind. Yumbo",
+      "country_code": "",
+      "gender": "",
+      "ru": "Индепендьенте Юмбо",
+      "uk": "Індепендьєнте Юмбо",
+      "en": "Ind. Yumbo",
+      "verified_provider_ids": {
+        "api_football": "27411"
+      }
+    },
+    {
       "team_id": 6138,
       "canonical_name": "Leones FC",
       "country_code": "",
@@ -8009,6 +9053,18 @@
       "en": "Sport Recife",
       "verified_provider_ids": {
         "api_football": "123"
+      }
+    },
+    {
+      "team_id": 6183,
+      "canonical_name": "Independiente Petrolero",
+      "country_code": "",
+      "gender": "",
+      "ru": "Индепендьенте Петролеро",
+      "uk": "Індепендьєнте Петролеро",
+      "en": "Independiente Petrolero",
+      "verified_provider_ids": {
+        "api_football": "15702"
       }
     },
     {
@@ -8114,6 +9170,18 @@
       }
     },
     {
+      "team_id": 6266,
+      "canonical_name": "Al-Rayyan SC",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аль-Райян",
+      "uk": "Аль-Райян",
+      "en": "Al-Rayyan SC",
+      "verified_provider_ids": {
+        "api_football": "2897"
+      }
+    },
+    {
       "team_id": 6271,
       "canonical_name": "Teleoptik",
       "country_code": "",
@@ -8189,6 +9257,30 @@
       "en": "Popayan",
       "verified_provider_ids": {
         "api_football": "1460"
+      }
+    },
+    {
+      "team_id": 6329,
+      "canonical_name": "Aurora",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аурора",
+      "uk": "Аурора",
+      "en": "Aurora",
+      "verified_provider_ids": {
+        "api_football": "3637"
+      }
+    },
+    {
+      "team_id": 6347,
+      "canonical_name": "Olimpik-Mobiuz",
+      "country_code": "",
+      "gender": "",
+      "ru": "Олимпик-Мобиуз",
+      "uk": "Олімпік-Мобіуз",
+      "en": "Olimpik-Mobiuz",
+      "verified_provider_ids": {
+        "api_football": "23309"
       }
     },
     {
@@ -8558,6 +9650,18 @@
       "en": "Molde W"
     },
     {
+      "team_id": 6896,
+      "canonical_name": "Asker",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аскер",
+      "uk": "Аскер",
+      "en": "Asker",
+      "verified_provider_ids": {
+        "api_football": "6967"
+      }
+    },
+    {
       "team_id": 6971,
       "canonical_name": "Venezia U19",
       "country_code": "",
@@ -8723,6 +9827,42 @@
       "en": "Goa"
     },
     {
+      "team_id": 7473,
+      "canonical_name": "Tainan City",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тайнань Сити",
+      "uk": "Тайнань Сіті",
+      "en": "Tainan City",
+      "verified_provider_ids": {
+        "api_football": "12543"
+      }
+    },
+    {
+      "team_id": 7475,
+      "canonical_name": "Hang Yuen",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хан Юань",
+      "uk": "Хан Юань",
+      "en": "Hang Yuen",
+      "verified_provider_ids": {
+        "api_football": "8028"
+      }
+    },
+    {
+      "team_id": 7476,
+      "canonical_name": "Fortis",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фортис",
+      "uk": "Фортіс",
+      "en": "Fortis",
+      "verified_provider_ids": {
+        "api_football": "20780"
+      }
+    },
+    {
       "team_id": 7481,
       "canonical_name": "Wathba",
       "country_code": "",
@@ -8732,6 +9872,18 @@
       "en": "Wathba",
       "verified_provider_ids": {
         "api_football": "9118"
+      }
+    },
+    {
+      "team_id": 7489,
+      "canonical_name": "Al Ittihad",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аль-Иттихад",
+      "uk": "Аль-Іттіхад",
+      "en": "Al Ittihad",
+      "verified_provider_ids": {
+        "api_football": "8019"
       }
     },
     {
@@ -8948,6 +10100,18 @@
       }
     },
     {
+      "team_id": 8395,
+      "canonical_name": "Welwalo Adigrat Uni",
+      "country_code": "",
+      "gender": "",
+      "ru": "Велвало Адиграт Юни",
+      "uk": "Велвало Адіграт Юні",
+      "en": "Welwalo Adigrat Uni",
+      "verified_provider_ids": {
+        "api_football": "4125"
+      }
+    },
+    {
       "team_id": 9150,
       "canonical_name": "Vorskla Poltava",
       "country_code": "",
@@ -9126,6 +10290,30 @@
       "ru": "Вильярреал III",
       "uk": "Вільярреал III",
       "en": "Villarreal III"
+    },
+    {
+      "team_id": 10063,
+      "canonical_name": "Brothers Union",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бразерс Юнион",
+      "uk": "Бразерс Юніон",
+      "en": "Brothers Union",
+      "verified_provider_ids": {
+        "api_football": "5013"
+      }
+    },
+    {
+      "team_id": 10065,
+      "canonical_name": "Rahmatgonj MFS",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рахматгондж МФС",
+      "uk": "Рахматгондж МФС",
+      "en": "Rahmatgonj MFS",
+      "verified_provider_ids": {
+        "api_football": "5017"
+      }
     },
     {
       "team_id": 10079,
@@ -10359,6 +11547,18 @@
       "ru": "Порту",
       "uk": "Порту",
       "en": "FC Porto"
+    },
+    {
+      "team_id": 13760,
+      "canonical_name": "Dragonas IDV W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Драгонас ИДВ Ж",
+      "uk": "Драгонас ІДВ Ж",
+      "en": "Dragonas IDV W",
+      "verified_provider_ids": {
+        "api_football": "20515"
+      }
     },
     {
       "team_id": 13770,
