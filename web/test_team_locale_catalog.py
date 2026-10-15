@@ -29,7 +29,7 @@ class PublishedTeamLocaleManifestTests(TestCase):
         manifest = json.loads(TEAM_ID_CATALOG.read_text(encoding="utf-8"))
         rows = manifest["teams"]
         self.assertEqual(manifest["version"], 1)
-        self.assertGreaterEqual(len(rows), 1075)
+        self.assertGreaterEqual(len(rows), 1176)
         self.assertEqual(len({r["team_id"] for r in rows}), len(rows))
         for row in rows:
             self.assertGreater(row["team_id"], 0)
@@ -81,6 +81,29 @@ class PublishedTeamLocaleManifestTests(TestCase):
                 self.assertEqual(team_name_i18n(obj), ru)
             with self.subTest(pk=team_id), override("uk"):
                 self.assertEqual(team_name_i18n(obj), uk)
+
+    def test_active_batch3_names_retain_provider_identity_and_football_spelling(self):
+        from types import SimpleNamespace
+
+        cases = (
+            (7819, "Recreativo Huelva", "Рекреативо Уэльва", "Рекреатіво Уельва", "9410"),
+            (3365, "Elfen Saitama W", "Эльфен Сайтама Ж", "Ельфен Сайтама Ж", "16946"),
+            (13770, "Club Nacional de Football W", "Насьональ Монтевидео Ж", "Насьйональ Монтевідео Ж", "22549"),
+            (1524, "Alloa Athletic", "Аллоа Атлетик", "Аллоа Атлетік", "1391"),
+            (4005, "Luton", "Лутон Таун", "Лутон Таун", "1359"),
+        )
+        catalog = _team_id_catalog()
+        for team_id, name, ru, uk, api_id in cases:
+            record = catalog[team_id]
+            self.assertEqual(record["canonical_name"], name)
+            self.assertEqual(record["verified_provider_ids"]["api_football"], api_id)
+            team = SimpleNamespace(
+                pk=team_id, name=name, country_code="", gender="",
+            )
+            with self.subTest(team_id=team_id), override("ru"):
+                self.assertEqual(team_name_i18n(team), ru)
+            with self.subTest(team_id=team_id), override("uk"):
+                self.assertEqual(team_name_i18n(team), uk)
 
     def test_female_clubs_use_same_short_suffix_in_both_languages(self):
         from web.templatetags.entity_names import TEAM_ID_CATALOG
