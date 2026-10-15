@@ -4,7 +4,7 @@
 {% block extra_css %}<link rel="stylesheet" href="{% static 'web/player-center.css' %}?v={{ static_v }}">{% endblock %}
 
 {% block title %}
-{{ team.name|team_name_i18n }} — MagicScore
+{{ team|team_name_i18n }} — MagicScore
 {% endblock %}
 
 {% block content %}
@@ -19,7 +19,7 @@
 
                 <img
                     src="{{ team_logo }}"
-                    alt="{{ team.name|team_name_i18n }}"
+                    alt="{{ team|team_name_i18n }}"
                     class="team-center-logo"
                     onerror="
                         this.style.display='none';
@@ -31,13 +31,13 @@
                     class="team-center-logo-fallback"
                     style="display:none"
                 >
-                    {{ team.name|team_name_i18n|slice:":1" }}
+                    {{ team|team_name_i18n|slice:":1" }}
                 </span>
 
             {% else %}
 
                 <span class="team-center-logo-fallback">
-                    {{ team.name|team_name_i18n|slice:":1" }}
+                    {{ team|team_name_i18n|slice:":1" }}
                 </span>
 
             {% endif %}
@@ -51,7 +51,7 @@
             </div>
 
             <h1>
-                {{ team.name|team_name_i18n }}
+                {{ team|team_name_i18n }}
             </h1>
 
             <div class="team-center-meta">
@@ -191,7 +191,7 @@
                             >
 
                                 <strong>
-                                    {{ row.home_team.name|team_name_i18n }}
+                                    {{ row.home_team|team_name_i18n }}
                                 </strong>
 
                                 <span class="team-match-logo-v2">
@@ -199,11 +199,11 @@
                                     {% if row.home_logo %}
                                         <img
                                             src="{{ row.home_logo }}"
-                                            alt="{{ row.home_team.name|team_name_i18n }}"
+                                            alt="{{ row.home_team|team_name_i18n }}"
                                         >
                                     {% else %}
                                         <span>
-                                            {{ row.home_team.name|team_name_i18n|slice:":1" }}
+                                            {{ row.home_team|team_name_i18n|slice:":1" }}
                                         </span>
                                     {% endif %}
 
@@ -248,18 +248,18 @@
                                     {% if row.away_logo %}
                                         <img
                                             src="{{ row.away_logo }}"
-                                            alt="{{ row.away_team.name|team_name_i18n }}"
+                                            alt="{{ row.away_team|team_name_i18n }}"
                                         >
                                     {% else %}
                                         <span>
-                                            {{ row.away_team.name|team_name_i18n|slice:":1" }}
+                                            {{ row.away_team|team_name_i18n|slice:":1" }}
                                         </span>
                                     {% endif %}
 
                                 </span>
 
                                 <strong>
-                                    {{ row.away_team.name|team_name_i18n }}
+                                    {{ row.away_team|team_name_i18n }}
                                 </strong>
 
                                 <span class="team-match-mobile-score">
@@ -347,7 +347,7 @@
                             >
 
                                 <strong>
-                                    {{ row.home_team.name|team_name_i18n }}
+                                    {{ row.home_team|team_name_i18n }}
                                 </strong>
 
                                 <span class="team-match-logo-v2">
@@ -355,15 +355,15 @@
                                     {% if row.home_logo %}
                                         <img
                                             src="{{ row.home_logo }}"
-                                            alt="{{ row.home_team.name|team_name_i18n }}"
+                                            alt="{{ row.home_team|team_name_i18n }}"
                                             loading="lazy"
                                             decoding="async"
                                             onerror="this.hidden=true;this.nextElementSibling.hidden=false"
                                         >
-                                        <span hidden>{{ row.home_team.name|team_name_i18n|slice:":1" }}</span>
+                                        <span hidden>{{ row.home_team|team_name_i18n|slice:":1" }}</span>
                                     {% else %}
                                         <span>
-                                            {{ row.home_team.name|team_name_i18n|slice:":1" }}
+                                            {{ row.home_team|team_name_i18n|slice:":1" }}
                                         </span>
                                     {% endif %}
 
@@ -396,22 +396,22 @@
                                     {% if row.away_logo %}
                                         <img
                                             src="{{ row.away_logo }}"
-                                            alt="{{ row.away_team.name|team_name_i18n }}"
+                                            alt="{{ row.away_team|team_name_i18n }}"
                                             loading="lazy"
                                             decoding="async"
                                             onerror="this.hidden=true;this.nextElementSibling.hidden=false"
                                         >
-                                        <span hidden>{{ row.away_team.name|team_name_i18n|slice:":1" }}</span>
+                                        <span hidden>{{ row.away_team|team_name_i18n|slice:":1" }}</span>
                                     {% else %}
                                         <span>
-                                            {{ row.away_team.name|team_name_i18n|slice:":1" }}
+                                            {{ row.away_team|team_name_i18n|slice:":1" }}
                                         </span>
                                     {% endif %}
 
                                 </span>
 
                                 <strong>
-                                    {{ row.away_team.name|team_name_i18n }}
+                                    {{ row.away_team|team_name_i18n }}
                                 </strong>
 
                                 <span class="team-match-mobile-score">
