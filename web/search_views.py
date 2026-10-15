@@ -13,7 +13,7 @@ from web.services.team_center import (
 )
 from web.services.tournaments import tournament_presentation
 from web.templatetags.entity_names import (
-    curated_team_search_aliases, team_name_i18n,
+    curated_team_search_aliases, identity_team_search_ids, team_name_i18n,
 )
 
 
@@ -56,7 +56,9 @@ def _team_candidates(query):
     ]
 
     reviewed = curated_team_search_aliases(query)
+    reviewed_ids = identity_team_search_ids(query)
     whole = (
+        Q(pk__in=reviewed_ids)
         Q(name__icontains=query)
         | Q(short_name__icontains=query)
         | Q(name__in=reviewed)
