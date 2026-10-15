@@ -12,6 +12,14 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 
+def configured_daily_limit():
+    """Operator may select 75k only after the provider entitlement is active."""
+    raw = os.getenv("API_FOOTBALL_DAILY_LIMIT", "7500")
+    if raw not in ("7500", "75000"):
+        raise ValueError("API_FOOTBALL_DAILY_LIMIT must be 7500 or 75000")
+    return int(raw)
+
+
 class QuotaPaused(Exception):
     def __init__(self, reason, remaining=None):
         self.reason = reason
@@ -22,12 +30,13 @@ class QuotaPaused(Exception):
 class DailyQuota:
     def __init__(self, path, consumer, limits):
         self.path = Path(path)
+        self.daily_limit = configured_daily_limit()
         self.consumer = consumer
         self.limits = limits
         if consumer not in limits or any(type(n) is not int or n < 0 for n in limits.values()):
             raise ValueError('Invalid quota consumer/budgets')
-        if sum(limits.values()) > 7000:
-            raise ValueError('Budgets exceed 7500 minus 500 safety margin')
+        if sum(limits.values()) > self.daily_limit - 500:
+            raise ValueError('Budgets exceed configured daily limit minus 500 safety margin')
 
     @classmethod
     def from_environment(cls):
@@ -49,7 +58,7 @@ class DailyQuota:
                 'day': day, 'remaining': 0, 'used': {}}
             if (not isinstance(state.get('used'), dict)
                     or type(state.get('remaining')) is not int
-                    or not 0 <= state['remaining'] <= 7500
+                    or not 0 <= state['remaining'] <= self.daily_limit
                     or any(type(v) is not int or v < 0 for v in state['used'].values())):
                 raise ValueError('Invalid quota ledger; refusing requests')
             if date.fromisoformat(state['day']).isoformat() != state['day']:
@@ -57,6 +66,8 @@ class DailyQuota:
             if state['day'] > day:
                 raise ValueError('Quota ledger is in the future')
             if state['day'] < day:
+                # Fail closed after UTC reset: archive confirms the paid plan
+                # from real HTTP headers before increasing this allowance.
                 state = {'day': day, 'remaining': 7500, 'used': {}}
             try:
                 yield state
@@ -114,7 +125,7 @@ class DailyQuota:
                 bad_type_or_range = (
                     type(remaining) is not int
                     or remaining < 0
-                    or remaining > 7500
+                    or remaining > self.daily_limit
                 )
                 unexplained_drop = (
                     not bad_type_or_range
