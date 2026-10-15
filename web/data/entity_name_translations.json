@@ -978,25 +978,29 @@
         "Celtic",
         "Селтик",
         "Селтік",
-        "Celtic"
+        "Celtic",
+        "Celtic FC"
       ],
       [
         "Rangers",
         "Рейнджерс",
         "Рейнджерс",
-        "Rangers"
+        "Rangers",
+        "Rangers FC"
       ],
       [
         "Aberdeen",
         "Абердин",
         "Абердін",
-        "Aberdeen"
+        "Aberdeen",
+        "Aberdeen FC"
       ],
       [
         "Hibernian",
         "Хиберниан",
         "Гіберніан",
-        "Hibernian"
+        "Hibernian",
+        "Hibernian FC"
       ],
       [
         "Heart of Midlothian",
@@ -1008,37 +1012,46 @@
         "Braga",
         "Брага",
         "Брага",
-        "Braga"
+        "Braga",
+        "SC Braga",
+        "Sporting Braga"
       ],
       [
         "Vitoria Guimaraes",
         "Витория Гимарайнш",
         "Віторія Гімарайнш",
-        "Vitoria Guimaraes"
+        "Vitoria Guimaraes",
+        "Vitória Guimarães",
+        "Vitória SC"
       ],
       [
         "Boavista",
         "Боавишта",
         "Боавішта",
-        "Boavista"
+        "Boavista",
+        "Boavista FC"
       ],
       [
         "Gil Vicente",
         "Жил Висенте",
         "Жіл Вісенте",
-        "Gil Vicente"
+        "Gil Vicente",
+        "Gil Vicente FC"
       ],
       [
         "Estoril",
         "Эшторил",
         "Ешторіл",
-        "Estoril"
+        "Estoril",
+        "GD Estoril Praia",
+        "Estoril Praia"
       ],
       [
         "Arouca",
         "Арока",
         "Арока",
-        "Arouca"
+        "Arouca",
+        "FC Arouca"
       ],
       [
         "Bodo/Glimt",
@@ -1092,49 +1105,61 @@
         "FC Basel 1893",
         "Базель",
         "Базель",
-        "FC Basel 1893"
+        "FC Basel 1893",
+        "FC Basel",
+        "Basel"
       ],
       [
         "Young Boys",
         "Янг Бойз",
         "Янг Бойз",
-        "Young Boys"
+        "Young Boys",
+        "BSC Young Boys"
       ],
       [
         "FC Zurich",
         "Цюрих",
         "Цюрих",
-        "FC Zurich"
+        "FC Zurich",
+        "FC Zürich"
       ],
       [
         "Servette",
         "Серветт",
         "Серветт",
-        "Servette"
+        "Servette",
+        "Servette FC"
       ],
       [
         "Sturm Graz",
         "Штурм Грац",
         "Штурм Грац",
-        "Sturm Graz"
+        "Sturm Graz",
+        "SK Sturm Graz"
       ],
       [
         "Red Bull Salzburg",
         "Ред Булл Зальцбург",
         "Ред Булл Зальцбург",
-        "Red Bull Salzburg"
+        "Red Bull Salzburg",
+        "FC Red Bull Salzburg",
+        "RB Salzburg"
       ],
       [
         "Rapid Vienna",
         "Рапид Вена",
         "Рапід Відень",
-        "Rapid Vienna"
+        "Rapid Vienna",
+        "SK Rapid Wien",
+        "Rapid Wien"
       ],
       [
         "Austria Vienna",
         "Аустрия Вена",
         "Аустрія Відень",
-        "Austria Vienna"
+        "Austria Vienna",
+        "FK Austria Wien",
+        "Austria Wien"
       ],
       [
         "Panathinaikos",
@@ -1164,19 +1189,24 @@
         "Galatasaray",
         "Галатасарай",
         "Галатасарай",
-        "Galatasaray"
+        "Galatasaray",
+        "Galatasaray SK"
       ],
       [
         "Fenerbahce",
         "Фенербахче",
         "Фенербахче",
-        "Fenerbahce"
+        "Fenerbahce",
+        "Fenerbahçe SK",
+        "Fenerbahçe"
       ],
       [
         "Besiktas",
         "Бешикташ",
         "Бешикташ",
-        "Besiktas"
+        "Besiktas",
+        "Beşiktaş JK",
+        "Beşiktaş"
       ],
       [
         "Trabzonspor",
@@ -1188,13 +1218,15 @@
         "Istanbul Basaksehir",
         "Истанбул Башакшехир",
         "Істанбул Башакшехір",
-        "Istanbul Basaksehir"
+        "Istanbul Basaksehir",
+        "İstanbul Başakşehir"
       ],
       [
         "Anderlecht",
         "Андерлехт",
         "Андерлехт",
-        "Anderlecht"
+        "Anderlecht",
+        "RSC Anderlecht"
       ],
       [
         "Club Brugge KV",
@@ -1206,25 +1238,31 @@
         "Gent",
         "Гент",
         "Гент",
-        "Gent"
+        "Gent",
+        "KAA Gent"
       ],
       [
         "Genk",
         "Генк",
         "Генк",
-        "Genk"
+        "Genk",
+        "KRC Genk"
       ],
       [
         "Standard Liege",
         "Стандард Льеж",
         "Стандард Льєж",
-        "Standard Liege"
+        "Standard Liege",
+        "Standard Liège",
+        "Standard de Liège"
       ],
       [
         "Antwerp",
         "Антверпен",
         "Антверпен",
-        "Antwerp"
+        "Antwerp",
+        "Royal Antwerp FC",
+        "Royal Antwerp"
       ],
       [
         "AZ Alkmaar",
@@ -1236,7 +1274,8 @@
         "Twente",
         "Твенте",
         "Твенте",
-        "Twente"
+        "Twente",
+        "FC Twente"
       ],
       [
         "FC Utrecht",
@@ -1248,7 +1287,9 @@
         "Heerenveen",
         "Херенвен",
         "Геренвен",
-        "Heerenveen"
+        "Heerenveen",
+        "SC Heerenveen",
+        "sc Heerenveen"
       ],
       [
         "NEC Nijmegen",
@@ -1629,6 +1670,1118 @@
         "Юве Стабия",
         "Юве Стабія",
         "Juve Stabia"
+      ],
+      [
+        "ADO Den Haag",
+        "АДО Ден Хааг",
+        "АДО Ден Гааг",
+        "ADO Den Haag",
+        "ADO"
+      ],
+      [
+        "Excelsior Rotterdam",
+        "Эксельсиор Роттердам",
+        "Ексельсіор Роттердам",
+        "Excelsior Rotterdam",
+        "Excelsior"
+      ],
+      [
+        "FC Groningen",
+        "Гронинген",
+        "Гронінген",
+        "FC Groningen",
+        "Groningen"
+      ],
+      [
+        "Fortuna Sittard",
+        "Фортуна Ситтард",
+        "Фортуна Сіттард",
+        "Fortuna Sittard"
+      ],
+      [
+        "PEC Zwolle",
+        "Зволле",
+        "Зволле",
+        "PEC Zwolle",
+        "Zwolle"
+      ],
+      [
+        "SC Cambuur",
+        "Камбюр",
+        "Камбюр",
+        "SC Cambuur",
+        "Cambuur"
+      ],
+      [
+        "Sparta Rotterdam",
+        "Спарта Роттердам",
+        "Спарта Роттердам",
+        "Sparta Rotterdam"
+      ],
+      [
+        "Telstar",
+        "Телстар",
+        "Телстар",
+        "Telstar",
+        "SC Telstar"
+      ],
+      [
+        "Willem II",
+        "Виллем II",
+        "Віллем II",
+        "Willem II"
+      ],
+      [
+        "Heracles Almelo",
+        "Хераклес Алмело",
+        "Гераклес Алмело",
+        "Heracles Almelo",
+        "Heracles"
+      ],
+      [
+        "Almere City",
+        "Алмере Сити",
+        "Алмере Сіті",
+        "Almere City",
+        "Almere City FC"
+      ],
+      [
+        "FC Dordrecht",
+        "Дордрехт",
+        "Дордрехт",
+        "FC Dordrecht",
+        "Dordrecht"
+      ],
+      [
+        "FC Eindhoven",
+        "Эйндховен",
+        "Ейндговен",
+        "FC Eindhoven"
+      ],
+      [
+        "FC Emmen",
+        "Эммен",
+        "Еммен",
+        "FC Emmen"
+      ],
+      [
+        "FC Den Bosch",
+        "Ден Босх",
+        "Ден Босх",
+        "FC Den Bosch",
+        "Den Bosch"
+      ],
+      [
+        "Helmond Sport",
+        "Хелмонд Спорт",
+        "Гелмонд Спорт",
+        "Helmond Sport"
+      ],
+      [
+        "MVV Maastricht",
+        "МВВ Маастрихт",
+        "МВВ Маастрихт",
+        "MVV Maastricht"
+      ],
+      [
+        "Roda JC",
+        "Рода",
+        "Рода",
+        "Roda JC",
+        "Roda JC Kerkrade"
+      ],
+      [
+        "De Graafschap",
+        "Де Графсхап",
+        "Де Графсхап",
+        "De Graafschap"
+      ],
+      [
+        "TOP Oss",
+        "ТОП Осс",
+        "ТОП Осс",
+        "TOP Oss"
+      ],
+      [
+        "VVV-Venlo",
+        "ВВВ-Венло",
+        "ВВВ-Венло",
+        "VVV-Venlo",
+        "VVV Venlo"
+      ],
+      [
+        "RKC Waalwijk",
+        "Валвейк",
+        "Валвейк",
+        "RKC Waalwijk"
+      ],
+      [
+        "Vitesse Arnhem",
+        "Витесс",
+        "Вітесс",
+        "Vitesse Arnhem",
+        "Vitesse"
+      ],
+      [
+        "NAC Breda",
+        "НАК Бреда",
+        "НАК Бреда",
+        "NAC Breda"
+      ],
+      [
+        "Jong Ajax",
+        "Йонг Аякс",
+        "Йонг Аякс",
+        "Jong Ajax"
+      ],
+      [
+        "Jong PSV",
+        "Йонг ПСВ",
+        "Йонг ПСВ",
+        "Jong PSV"
+      ],
+      [
+        "Jong AZ",
+        "Йонг АЗ",
+        "Йонг АЗ",
+        "Jong AZ"
+      ],
+      [
+        "Jong Utrecht",
+        "Йонг Утрехт",
+        "Йонг Утрехт",
+        "Jong Utrecht",
+        "Jong FC Utrecht"
+      ],
+      [
+        "FC Volendam",
+        "Волендам",
+        "Волендам",
+        "FC Volendam",
+        "Volendam"
+      ],
+      [
+        "FC Famalicão",
+        "Фамаликан",
+        "Фамалікан",
+        "FC Famalicão",
+        "Famalicao"
+      ],
+      [
+        "Casa Pia AC",
+        "Каза Пия",
+        "Каза Пія",
+        "Casa Pia AC",
+        "Casa Pia"
+      ],
+      [
+        "Moreirense FC",
+        "Морейренсе",
+        "Морейренсе",
+        "Moreirense FC",
+        "Moreirense"
+      ],
+      [
+        "Rio Ave FC",
+        "Риу Аве",
+        "Ріу Аве",
+        "Rio Ave FC",
+        "Rio Ave"
+      ],
+      [
+        "CD Santa Clara",
+        "Санта-Клара",
+        "Санта-Клара",
+        "CD Santa Clara",
+        "Santa Clara"
+      ],
+      [
+        "CD Nacional",
+        "Насьонал Мадейра",
+        "Насьйонал Мадейра",
+        "CD Nacional",
+        "Nacional Madeira"
+      ],
+      [
+        "CF Estrela da Amadora",
+        "Эштрела Амадора",
+        "Ештрела Амадора",
+        "CF Estrela da Amadora",
+        "Estrela Amadora"
+      ],
+      [
+        "FC Alverca",
+        "Алверка",
+        "Алверка",
+        "FC Alverca",
+        "Alverca"
+      ],
+      [
+        "Académico de Viseu",
+        "Академику Визеу",
+        "Академіку Візеу",
+        "Académico de Viseu",
+        "Academico Viseu"
+      ],
+      [
+        "CS Marítimo",
+        "Маритиму",
+        "Марітіму",
+        "CS Marítimo",
+        "Maritimo"
+      ],
+      [
+        "Paços de Ferreira",
+        "Пасуш де Феррейра",
+        "Пасуш де Феррейра",
+        "Paços de Ferreira",
+        "Pacos Ferreira"
+      ],
+      [
+        "União de Leiria",
+        "Униан Лейрия",
+        "Уніан Лейрія",
+        "União de Leiria",
+        "Uniao Leiria"
+      ],
+      [
+        "Leixões SC",
+        "Лейшойнш",
+        "Лейшойнш",
+        "Leixões SC",
+        "Leixoes"
+      ],
+      [
+        "GD Chaves",
+        "Шавиш",
+        "Шавеш",
+        "GD Chaves",
+        "Chaves"
+      ],
+      [
+        "CD Feirense",
+        "Фейренсе",
+        "Фейренсе",
+        "CD Feirense",
+        "Feirense"
+      ],
+      [
+        "FC Penafiel",
+        "Пенафиел",
+        "Пенафієл",
+        "FC Penafiel",
+        "Penafiel"
+      ],
+      [
+        "Portimonense SC",
+        "Портимоненсе",
+        "Портімоненсе",
+        "Portimonense SC",
+        "Portimonense"
+      ],
+      [
+        "FC Vizela",
+        "Визела",
+        "Візела",
+        "FC Vizela",
+        "Vizela"
+      ],
+      [
+        "SCU Torreense",
+        "Торреэнсе",
+        "Торреенсе",
+        "SCU Torreense",
+        "Torreense"
+      ],
+      [
+        "UD Oliveirense",
+        "Оливейренсе",
+        "Олівейренсе",
+        "UD Oliveirense",
+        "Oliveirense"
+      ],
+      [
+        "FC Felgueiras",
+        "Фелгейраш",
+        "Фелгейраш",
+        "FC Felgueiras",
+        "Felgueiras"
+      ],
+      [
+        "SL Benfica B",
+        "Бенфика Б",
+        "Бенфіка Б",
+        "SL Benfica B",
+        "Benfica B"
+      ],
+      [
+        "FC Porto B",
+        "Порту Б",
+        "Порту Б",
+        "FC Porto B",
+        "Porto B"
+      ],
+      [
+        "Sporting CP B",
+        "Спортинг Б",
+        "Спортінг Б",
+        "Sporting CP B",
+        "Sporting B"
+      ],
+      [
+        "SC Farense",
+        "Фаренсе",
+        "Фаренсе",
+        "SC Farense",
+        "Farense"
+      ],
+      [
+        "CD Mafra",
+        "Мафра",
+        "Мафра",
+        "CD Mafra",
+        "Mafra"
+      ],
+      [
+        "Cercle Brugge",
+        "Серкль Брюгге",
+        "Серкль Брюгге",
+        "Cercle Brugge",
+        "Cercle Bruges"
+      ],
+      [
+        "Royale Union Saint-Gilloise",
+        "Юнион Сент-Жиллуаз",
+        "Юніон Сент-Жилуаз",
+        "Royale Union Saint-Gilloise",
+        "Union Saint-Gilloise",
+        "Union SG"
+      ],
+      [
+        "KV Mechelen",
+        "Мехелен",
+        "Мехелен",
+        "KV Mechelen",
+        "Mechelen"
+      ],
+      [
+        "Sint-Truidense VV",
+        "Сент-Трюйден",
+        "Сент-Трейден",
+        "Sint-Truidense VV",
+        "STVV",
+        "Sint-Truiden"
+      ],
+      [
+        "OH Leuven",
+        "Ауд-Хеверле Лёвен",
+        "Ауд-Геверле Левен",
+        "OH Leuven",
+        "Oud-Heverlee Leuven"
+      ],
+      [
+        "KVC Westerlo",
+        "Вестерло",
+        "Вестерло",
+        "KVC Westerlo",
+        "Westerlo"
+      ],
+      [
+        "Sporting Charleroi",
+        "Шарлеруа",
+        "Шарлеруа",
+        "Sporting Charleroi",
+        "Sporting de Charleroi"
+      ],
+      [
+        "RAAL La Louvière",
+        "Ла-Лувьер",
+        "Ла-Лув'єр",
+        "RAAL La Louvière",
+        "RAAL La Louviere"
+      ],
+      [
+        "SV Zulte Waregem",
+        "Зюлте-Варегем",
+        "Зюлте-Варегем",
+        "SV Zulte Waregem",
+        "Zulte Waregem"
+      ],
+      [
+        "KV Kortrijk",
+        "Кортрейк",
+        "Кортрейк",
+        "KV Kortrijk",
+        "Kortrijk"
+      ],
+      [
+        "Lommel SK",
+        "Ломмел",
+        "Ломмел",
+        "Lommel SK",
+        "Lommel"
+      ],
+      [
+        "SK Beveren",
+        "Беверен",
+        "Беверен",
+        "SK Beveren",
+        "Beveren"
+      ],
+      [
+        "K Beerschot VA",
+        "Беерсхот",
+        "Беєрсхот",
+        "K Beerschot VA",
+        "Beerschot VA"
+      ],
+      [
+        "KAS Eupen",
+        "Эйпен",
+        "Ейпен",
+        "KAS Eupen",
+        "Eupen"
+      ],
+      [
+        "RFC Seraing",
+        "Серен",
+        "Серен",
+        "RFC Seraing",
+        "Seraing"
+      ],
+      [
+        "RWDM Brussels",
+        "Моленбек",
+        "Моленбек",
+        "RWDM Brussels",
+        "RWDM"
+      ],
+      [
+        "Lierse SK",
+        "Льерс",
+        "Льєрс",
+        "Lierse SK",
+        "Lierse"
+      ],
+      [
+        "KSC Lokeren",
+        "Локерен",
+        "Локерен",
+        "KSC Lokeren",
+        "Lokeren"
+      ],
+      [
+        "RFC Liège",
+        "Льеж",
+        "Льєж",
+        "RFC Liège",
+        "RFC Liege"
+      ],
+      [
+        "Patro Eisden",
+        "Патро Эйсден",
+        "Патро Ейсден",
+        "Patro Eisden"
+      ],
+      [
+        "Club NXT",
+        "Клуб НХТ",
+        "Клуб НХТ",
+        "Club NXT",
+        "Club Brugge NXT"
+      ],
+      [
+        "RSCA Futures",
+        "Андерлехт U23",
+        "Андерлехт U23",
+        "RSCA Futures"
+      ],
+      [
+        "Francs Borains",
+        "Франк Борайн",
+        "Франк Борайн",
+        "Francs Borains"
+      ],
+      [
+        "Olympic Charleroi",
+        "Олимпик Шарлеруа",
+        "Олімпік Шарлеруа",
+        "Olympic Charleroi",
+        "Olympic de Charleroi"
+      ],
+      [
+        "Motherwell FC",
+        "Мотеруэлл",
+        "Мотервелл",
+        "Motherwell FC",
+        "Motherwell"
+      ],
+      [
+        "Dundee FC",
+        "Данди",
+        "Данді",
+        "Dundee FC",
+        "Dundee"
+      ],
+      [
+        "Dundee United",
+        "Данди Юнайтед",
+        "Данді Юнайтед",
+        "Dundee United"
+      ],
+      [
+        "Falkirk FC",
+        "Фалкирк",
+        "Фолкерк",
+        "Falkirk FC",
+        "Falkirk"
+      ],
+      [
+        "St Johnstone",
+        "Сент-Джонстон",
+        "Сент-Джонстон",
+        "St Johnstone"
+      ],
+      [
+        "Kilmarnock FC",
+        "Килмарнок",
+        "Кілмарнок",
+        "Kilmarnock FC",
+        "Kilmarnock"
+      ],
+      [
+        "St Mirren",
+        "Сент-Миррен",
+        "Сент-Міррен",
+        "St Mirren"
+      ],
+      [
+        "Livingston FC",
+        "Ливингстон",
+        "Лівінгстон",
+        "Livingston FC",
+        "Livingston"
+      ],
+      [
+        "Ross County",
+        "Росс Каунти",
+        "Росс Каунті",
+        "Ross County"
+      ],
+      [
+        "Partick Thistle",
+        "Партик Тисл",
+        "Партік Тісл",
+        "Partick Thistle"
+      ],
+      [
+        "Raith Rovers",
+        "Рейт Роверс",
+        "Рейт Роверс",
+        "Raith Rovers"
+      ],
+      [
+        "Dunfermline Athletic",
+        "Данфермлин Атлетик",
+        "Данфермлін Атлетік",
+        "Dunfermline Athletic"
+      ],
+      [
+        "Ayr United",
+        "Эйр Юнайтед",
+        "Ейр Юнайтед",
+        "Ayr United"
+      ],
+      [
+        "Queen's Park FC",
+        "Куинз Парк",
+        "Квінз Парк",
+        "Queen's Park FC"
+      ],
+      [
+        "Greenock Morton",
+        "Гринок Мортон",
+        "Грінок Мортон",
+        "Greenock Morton",
+        "Morton"
+      ],
+      [
+        "Arbroath FC",
+        "Арброт",
+        "Арброт",
+        "Arbroath FC",
+        "Arbroath"
+      ],
+      [
+        "Airdrieonians",
+        "Эйрдрионианс",
+        "Ейрдріоніанс",
+        "Airdrieonians"
+      ],
+      [
+        "Hamilton Academical",
+        "Гамильтон Академикал",
+        "Гамільтон Академікал",
+        "Hamilton Academical"
+      ],
+      [
+        "Inverness CT",
+        "Инвернесс Каледониан Тисл",
+        "Інвернесс Каледоніан Тісл",
+        "Inverness CT",
+        "Inverness Caledonian Thistle"
+      ],
+      [
+        "LASK",
+        "ЛАСК",
+        "ЛАСК",
+        "LASK",
+        "LASK Linz"
+      ],
+      [
+        "Wolfsberger AC",
+        "Вольфсбергер",
+        "Вольфсбергер",
+        "Wolfsberger AC",
+        "WAC"
+      ],
+      [
+        "TSV Hartberg",
+        "Хартберг",
+        "Гартберг",
+        "TSV Hartberg",
+        "Hartberg"
+      ],
+      [
+        "FC Blau-Weiß Linz",
+        "Блау-Вайс Линц",
+        "Блау-Вайс Лінц",
+        "FC Blau-Weiß Linz",
+        "Blau-Weiss Linz"
+      ],
+      [
+        "Grazer AK",
+        "Грацер АК",
+        "Грацер АК",
+        "Grazer AK",
+        "GAK"
+      ],
+      [
+        "SCR Altach",
+        "Альтах",
+        "Альтах",
+        "SCR Altach",
+        "Altach"
+      ],
+      [
+        "WSG Tirol",
+        "ВСГ Тироль",
+        "ВСГ Тіроль",
+        "WSG Tirol"
+      ],
+      [
+        "SV Ried",
+        "Рид",
+        "Рід",
+        "SV Ried",
+        "Ried"
+      ],
+      [
+        "Austria Klagenfurt",
+        "Аустрия Клагенфурт",
+        "Аустрія Клагенфурт",
+        "Austria Klagenfurt"
+      ],
+      [
+        "SKN St. Pölten",
+        "Санкт-Пёльтен",
+        "Санкт-Пельтен",
+        "SKN St. Pölten",
+        "St. Pölten"
+      ],
+      [
+        "Admira Wacker",
+        "Адмира Ваккер",
+        "Адміра Ваккер",
+        "Admira Wacker",
+        "FC Admira Wacker"
+      ],
+      [
+        "Austria Lustenau",
+        "Аустрия Лустенау",
+        "Аустрія Лустенау",
+        "Austria Lustenau"
+      ],
+      [
+        "First Vienna FC",
+        "Фёрст Вена",
+        "Ферст Відень",
+        "First Vienna FC",
+        "First Vienna"
+      ],
+      [
+        "Floridsdorfer AC",
+        "Флоридсдорфер",
+        "Флорідсдорфер",
+        "Floridsdorfer AC",
+        "FAC Wien"
+      ],
+      [
+        "Kapfenberger SV",
+        "Капфенберг",
+        "Капфенберг",
+        "Kapfenberger SV",
+        "Kapfenberg"
+      ],
+      [
+        "FC Liefering",
+        "Лиферинг",
+        "Ліферінг",
+        "FC Liefering",
+        "Liefering"
+      ],
+      [
+        "SKU Amstetten",
+        "Амштеттен",
+        "Амштеттен",
+        "SKU Amstetten",
+        "Amstetten"
+      ],
+      [
+        "SW Bregenz",
+        "Брегенц",
+        "Брегенц",
+        "SW Bregenz"
+      ],
+      [
+        "Austria Salzburg",
+        "Аустрия Зальцбург",
+        "Аустрія Зальцбург",
+        "Austria Salzburg"
+      ],
+      [
+        "SV Horn",
+        "Хорн",
+        "Горн",
+        "SV Horn"
+      ],
+      [
+        "Rapid Wien II",
+        "Рапид Вена II",
+        "Рапід Відень II",
+        "Rapid Wien II",
+        "Rapid Vienna II"
+      ],
+      [
+        "FC Lugano",
+        "Лугано",
+        "Лугано",
+        "FC Lugano",
+        "Lugano"
+      ],
+      [
+        "FC Luzern",
+        "Люцерн",
+        "Люцерн",
+        "FC Luzern",
+        "Luzern"
+      ],
+      [
+        "FC Lausanne-Sport",
+        "Лозанна-Спорт",
+        "Лозанна-Спорт",
+        "FC Lausanne-Sport",
+        "Lausanne-Sport"
+      ],
+      [
+        "FC St. Gallen",
+        "Санкт-Галлен",
+        "Санкт-Галлен",
+        "FC St. Gallen",
+        "St. Gallen"
+      ],
+      [
+        "FC Sion",
+        "Сьон",
+        "Сьйон",
+        "FC Sion",
+        "Sion"
+      ],
+      [
+        "FC Thun",
+        "Тун",
+        "Тун",
+        "FC Thun",
+        "Thun"
+      ],
+      [
+        "FC Winterthur",
+        "Винтертур",
+        "Вінтертур",
+        "FC Winterthur",
+        "Winterthur"
+      ],
+      [
+        "Grasshopper Club Zürich",
+        "Грассхопперс",
+        "Грассгопперс",
+        "Grasshopper Club Zürich",
+        "Grasshopper Club Zurich",
+        "Grasshoppers"
+      ],
+      [
+        "FC Aarau",
+        "Арау",
+        "Арау",
+        "FC Aarau",
+        "Aarau"
+      ],
+      [
+        "FC Vaduz",
+        "Вадуц",
+        "Вадуц",
+        "FC Vaduz",
+        "Vaduz"
+      ],
+      [
+        "Yverdon Sport FC",
+        "Ивердон-Спорт",
+        "Івердон-Спорт",
+        "Yverdon Sport FC",
+        "Yverdon-Sport"
+      ],
+      [
+        "Stade Nyonnais",
+        "Стад Ньонне",
+        "Стад Ньонне",
+        "Stade Nyonnais"
+      ],
+      [
+        "Étoile Carouge",
+        "Этуаль Каруж",
+        "Етуаль Каруж",
+        "Étoile Carouge",
+        "Etoile Carouge"
+      ],
+      [
+        "Neuchâtel Xamax",
+        "Ксамакс",
+        "Ксамакс",
+        "Neuchâtel Xamax",
+        "Neuchatel Xamax"
+      ],
+      [
+        "FC Schaffhausen",
+        "Шаффхаузен",
+        "Шаффгаузен",
+        "FC Schaffhausen",
+        "Schaffhausen"
+      ],
+      [
+        "AC Bellinzona",
+        "Беллинцона",
+        "Беллінцона",
+        "AC Bellinzona",
+        "Bellinzona"
+      ],
+      [
+        "FC Wil 1900",
+        "Виль",
+        "Віль",
+        "FC Wil 1900",
+        "FC Wil"
+      ],
+      [
+        "Stade Lausanne Ouchy",
+        "Стад Лозанна Уши",
+        "Стад Лозанна Уші",
+        "Stade Lausanne Ouchy",
+        "Stade Lausanne-Ouchy"
+      ],
+      [
+        "FC Rapperswil-Jona",
+        "Рапперсвиль-Йона",
+        "Рапперсвіль-Йона",
+        "FC Rapperswil-Jona",
+        "Rapperswil-Jona"
+      ],
+      [
+        "Kasımpaşa SK",
+        "Касымпаша",
+        "Касимпаша",
+        "Kasımpaşa SK",
+        "Kasimpasa",
+        "Kasımpaşa"
+      ],
+      [
+        "Antalyaspor",
+        "Антальяспор",
+        "Антальяспор",
+        "Antalyaspor"
+      ],
+      [
+        "Alanyaspor",
+        "Аланьяспор",
+        "Аланьяспор",
+        "Alanyaspor"
+      ],
+      [
+        "Konyaspor",
+        "Коньяспор",
+        "Коньяспор",
+        "Konyaspor"
+      ],
+      [
+        "Kayserispor",
+        "Кайсериспор",
+        "Кайсеріспор",
+        "Kayserispor"
+      ],
+      [
+        "Sivasspor",
+        "Сивасспор",
+        "Сівасспор",
+        "Sivasspor"
+      ],
+      [
+        "Samsunspor",
+        "Самсунспор",
+        "Самсунспор",
+        "Samsunspor"
+      ],
+      [
+        "Çaykur Rizespor",
+        "Ризеспор",
+        "Різеспор",
+        "Çaykur Rizespor",
+        "Rizespor"
+      ],
+      [
+        "Göztepe SK",
+        "Гёзтепе",
+        "Гезтепе",
+        "Göztepe SK",
+        "Goztepe",
+        "Göztepe"
+      ],
+      [
+        "Gaziantep FK",
+        "Газиантеп",
+        "Газіантеп",
+        "Gaziantep FK",
+        "Gaziantep"
+      ],
+      [
+        "Eyüpspor",
+        "Эюпспор",
+        "Еюпспор",
+        "Eyüpspor",
+        "Eyupspor"
+      ],
+      [
+        "Gençlerbirliği",
+        "Генчлербирлиги",
+        "Генчлербірлігі",
+        "Gençlerbirliği",
+        "Genclerbirligi"
+      ],
+      [
+        "Fatih Karagümrük",
+        "Фатих Карагюмрюк",
+        "Фатіх Карагюмрюк",
+        "Fatih Karagümrük",
+        "Fatih Karagumruk"
+      ],
+      [
+        "Kocaelispor",
+        "Коджаэлиспор",
+        "Коджаеліспор",
+        "Kocaelispor"
+      ],
+      [
+        "Bursaspor",
+        "Бурсаспор",
+        "Бурсаспор",
+        "Bursaspor"
+      ],
+      [
+        "Adana Demirspor",
+        "Адана Демирспор",
+        "Адана Демірспор",
+        "Adana Demirspor"
+      ],
+      [
+        "Hatayspor",
+        "Хатайспор",
+        "Хатайспор",
+        "Hatayspor"
+      ],
+      [
+        "Ümraniyespor",
+        "Умраниеспор",
+        "Умранієспор",
+        "Ümraniyespor",
+        "Umraniyespor"
+      ],
+      [
+        "İstanbulspor",
+        "Истанбулспор",
+        "Істанбулспор",
+        "İstanbulspor",
+        "Istanbulspor"
+      ],
+      [
+        "Boluspor",
+        "Болуспор",
+        "Болуспор",
+        "Boluspor"
+      ],
+      [
+        "Sakaryaspor",
+        "Сакарьяспор",
+        "Сакар'яспор",
+        "Sakaryaspor"
+      ],
+      [
+        "Erzurumspor FK",
+        "Эрзурумспор",
+        "Ерзурумспор",
+        "Erzurumspor FK",
+        "Erzurumspor"
+      ],
+      [
+        "Pendikspor",
+        "Пендикспор",
+        "Пендікспор",
+        "Pendikspor"
+      ],
+      [
+        "Bandırmaspor",
+        "Бандырмаспор",
+        "Бандирмаспор",
+        "Bandırmaspor",
+        "Bandirmaspor"
+      ],
+      [
+        "Bodrum FK",
+        "Бодрум",
+        "Бодрум",
+        "Bodrum FK",
+        "Bodrumspor"
+      ],
+      [
+        "Amed SK",
+        "Амедспор",
+        "Амедспор",
+        "Amed SK",
+        "Amedspor"
+      ],
+      [
+        "Ankaragücü",
+        "Анкарагюджю",
+        "Анкарагюджю",
+        "Ankaragücü",
+        "Ankaragucu"
       ]
     ],
     "tournament": [
