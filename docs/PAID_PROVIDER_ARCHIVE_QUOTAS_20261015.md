@@ -47,8 +47,8 @@ status come from the global live endpoints every **120 seconds**; per-match
 events, lineups, player/team statistics and BSD incidents are refreshed
 every **600 seconds** when provider data is available. After the fixture
 disappears from a successful live list, its detail tasks get one final
-non-repeating fetch. Global API-Football live odds are still included in
-the shared archive-live counter. The live budget is a ceiling; at large
+non-repeating fetch. API-Football live bookmaker odds use the **general** API allowance,
+not the paid 2,500 live-match allocation (the 500 default remains unchanged). The live budget is a ceiling; at large
 concurrency it does **not** guarantee full per-match refresh for all events.
 
 Calendar: seed **today + 14 future days** by default, or **90 days** with
