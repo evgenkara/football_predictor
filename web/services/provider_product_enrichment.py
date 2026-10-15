@@ -27,6 +27,31 @@ def team_stadium(team):
         model="football.team", pk=team.pk, kind="team",
         provider="api_football", endpoint="/teams",
     )
+    if obj is None:
+        # The canonical ExternalTeamId map already powers official badges
+        # and logos on the VPS. Reuse that exact identity when the archive
+        # shipment predates a separate ProviderEntityLink acceptance.
+        from football.models import ExternalTeamId
+
+        source_id = ExternalTeamId.objects.filter(
+            team_id=team.pk, provider="api_football",
+        ).values_list("external_id", flat=True).first()
+        if source_id:
+            obj = (
+                ProviderProductEntity.objects.filter(
+                    provider_slug="api_football", entity_type="team",
+                    external_id=str(source_id), source_endpoint="/teams",
+                )
+                .order_by("-observed_at", "-source_observation_id")
+                .first()
+            )
+            # Never attach a native object claimed by ANOTHER canonical club.
+            if obj and obj.canonical_id is not None and (
+                obj.canonical_model != "football.team"
+                or obj.canonical_id != team.pk
+            ):
+                obj = None
+
     if obj is None or not isinstance(obj.data, dict):
         return None
 
