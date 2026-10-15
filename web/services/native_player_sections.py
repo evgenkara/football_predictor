@@ -63,85 +63,175 @@ def published_player_ids(ids):
     return found
 
 
+
+def _dict(value):
+    return value if isinstance(value, dict) else {}
+
+
+def _metric(group, field):
+    return _numbers(_dict(group).get(field))
+
+
+def _rating(value):
+    from math import isfinite
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not isfinite(number) or not 0 < number <= 10:
+        return None
+    return round(number, 2)
+
+
+def _birth_date(value):
+    from datetime import date
+    try:
+        day = date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+    return day if date(1900, 1, 1) <= day <= date.today() else None
+
+
+def _career_clubs(statistics, transfers):
+    """Only clubs explicitly named in a season or verified transfer event."""
+    clubs = {}
+    for stat in statistics:
+        name = stat["team"]
+        if not name:
+            continue
+        key = name.casefold()
+        if key not in clubs:
+            clubs[key] = {"name": name, "season": stat["season"], "evidence": "season"}
+    for transfer in transfers:
+        for name in (transfer["to_team"], transfer["from_team"]):
+            key = name.casefold()
+            if name and key not in clubs:
+                clubs[key] = {"name": name, "season": None, "evidence": "transfer"}
+    return list(clubs.values())[:36]
+
+
 def player_profile(native_id):
-    """Exact source-native ID, latest profile and distinct season statistics."""
+    """Expanded, strictly source-native profile; no server-side provider HTTP."""
     if type(native_id) is not int or native_id <= 0:
         return None
+    from django.utils import timezone
+    from web.services.media import player_photo_url
+
     native = str(native_id)
-    rows = list(_player_rows(
-        native, "player", ("/players/profiles", "/players"),
-    )[:60])
-    profile = None
-    observed = None
-    for row in rows:
-        p = _source_player(row, native)
-        if p and _text(p.get("name")) and (
-            profile is None or (
-                row.source_endpoint == "/players/profiles" and
-                profile["profile_source"] != "/players/profiles"
-            )
-        ):
-            profile = {
-                "id": native_id, "name": _text(p.get("name")),
-                "firstname": _text(p.get("firstname")),
-                "lastname": _text(p.get("lastname")),
-                "nationality": _text(p.get("nationality")),
-                "age": _numbers(p.get("age")),
-                "height": _text(p.get("height"), 32),
-                "weight": _text(p.get("weight"), 32),
-                "birth_date": _text((p.get("birth") or {}).get("date")
-                                    if isinstance(p.get("birth"), dict) else "", 20),
-                "profile_source": row.source_endpoint,
-            }
-            observed = row.observed_at
-    if profile is None:
+    rows = list(_player_rows(native, "player", ("/players/profiles", "/players"))[:80])
+    verified = [
+        (row, _source_player(row, native))
+        for row in rows
+        if _source_player(row, native) and _text(_source_player(row, native).get("name"))
+    ]
+    if not verified:
         return None
-    profile.pop("profile_source", None)
-    stats = []
-    seen = set()
+
+    # Profile endpoint has priority; latest observation wins inside that endpoint.
+    verified.sort(key=lambda item: item[0].source_endpoint != "/players/profiles")
+    primary_row, primary = verified[0]
+    players = [player for _, player in verified]
+
+    def pick(field, limit=160):
+        return next((_text(player.get(field), limit)
+                     for player in players if _text(player.get(field), limit)), "")
+
+    def birth(field):
+        return next((_text(_dict(player.get("birth")).get(field), 100)
+                     for player in players
+                     if _text(_dict(player.get("birth")).get(field), 100)), "")
+
+    birthday = _birth_date(birth("date"))
+    today = timezone.localdate()
+    age = (today.year - birthday.year -
+           ((today.month, today.day) < (birthday.month, birthday.day))) if birthday else None
+    if age is None:
+        age = next((_numbers(p.get("age")) for p in players
+                    if _numbers(p.get("age")) is not None), None)
+    raw_photo = pick("photo", 500)
+    profile = {
+        "id": native_id, "name": pick("name"),
+        "firstname": pick("firstname"), "lastname": pick("lastname"),
+        "nationality": pick("nationality"), "age": age,
+        "birth_date": birthday.isoformat() if birthday else "",
+        "birth_place": birth("place"), "birth_country": birth("country"),
+        "height": pick("height", 32), "weight": pick("weight", 32),
+        "photo": player_photo_url(native_id, raw_photo) if raw_photo else None,
+        "position": "", "number": None,
+    }
+
+    stats, seen = [], set()
     for row in rows:
         if row.source_endpoint != "/players" or not _source_player(row, native):
             continue
-        for stat in row.data.get("statistics") or []:
-            if not isinstance(stat, dict):
+        for item in row.data.get("statistics") or []:
+            if not isinstance(item, dict):
                 continue
-            team, league = stat.get("team"), stat.get("league")
-            games = stat.get("games") or {}
-            goals = stat.get("goals") or {}
-            cards = stat.get("cards") or {}
-            if not isinstance(team, dict) or not isinstance(league, dict):
-                continue
-            if not isinstance(games, dict) or not isinstance(goals, dict):
+            team, league = _dict(item.get("team")), _dict(item.get("league"))
+            games = _dict(item.get("games"))
+            if not _text(team.get("name")) or not _text(league.get("name")):
                 continue
             season = league.get("season")
+            season = season if type(season) is int and 1900 <= season <= 2100 else None
             key = (str(league.get("id")), str(season), str(team.get("id")))
             if key in seen:
                 continue
-            if not _text(team.get("name")) or not _text(league.get("name")):
-                continue
             seen.add(key)
+            goals, cards = _dict(item.get("goals")), _dict(item.get("cards"))
+            shots, passes = _dict(item.get("shots")), _dict(item.get("passes"))
+            tackles, duels = _dict(item.get("tackles")), _dict(item.get("duels"))
+            dribbles, fouls = _dict(item.get("dribbles")), _dict(item.get("fouls"))
+            penalty, subs = _dict(item.get("penalty")), _dict(item.get("substitutes"))
             stats.append({
-                "team": _text(team.get("name")),
-                "league": _text(league.get("name")),
-                "season": season if type(season) is int else None,
-                "appearances": _numbers(games.get("appearences")),
-                "minutes": _numbers(games.get("minutes")),
-                "goals": _numbers(goals.get("total")),
-                "assists": _numbers(goals.get("assists")),
-                "yellow_cards": _numbers(cards.get("yellow")) if isinstance(cards, dict) else None,
+                "team": _text(team.get("name")), "league": _text(league.get("name")),
+                "season": season, "position": _text(games.get("position"), 40),
+                "number": _metric(games, "number"), "rating": _rating(games.get("rating")),
+                "appearances": _metric(games, "appearences"),
+                "lineups": _metric(games, "lineups"), "minutes": _metric(games, "minutes"),
+                "goals": _metric(goals, "total"), "assists": _metric(goals, "assists"),
+                "conceded": _metric(goals, "conceded"), "saves": _metric(goals, "saves"),
+                "yellow_cards": _metric(cards, "yellow"), "red_cards": _metric(cards, "red"),
+                "yellowred_cards": _metric(cards, "yellowred"),
+                "shots_total": _metric(shots, "total"), "shots_on": _metric(shots, "on"),
+                "passes_total": _metric(passes, "total"), "passes_key": _metric(passes, "key"),
+                "passes_accuracy": (_text(passes.get("accuracy"), 16)
+                                    if isinstance(passes.get("accuracy"), str)
+                                    else _metric(passes, "accuracy")),
+                "tackles_total": _metric(tackles, "total"),
+                "blocks": _metric(tackles, "blocks"),
+                "interceptions": _metric(tackles, "interceptions"),
+                "duels_total": _metric(duels, "total"), "duels_won": _metric(duels, "won"),
+                "dribbles_attempts": _metric(dribbles, "attempts"),
+                "dribbles_success": _metric(dribbles, "success"),
+                "fouls_drawn": _metric(fouls, "drawn"),
+                "fouls_committed": _metric(fouls, "committed"),
+                "penalty_scored": _metric(penalty, "scored"),
+                "penalty_missed": _metric(penalty, "missed"),
+                "penalty_saved": _metric(penalty, "saved"),
+                "sub_in": _metric(subs, "in"),
+                "sub_out": _metric(subs, "out"),
+                "sub_bench": _metric(subs, "bench"),
             })
-            if len(stats) >= 16:
+            if len(stats) >= 48:
                 break
-        if len(stats) >= 16:
+        if len(stats) >= 48:
             break
+    # Correct chronological display even when snapshots arrive out of order.
+    stats.sort(key=lambda s: (s["season"] or 0, s["appearances"] or 0), reverse=True)
+    latest = stats[0] if stats else None
+    if latest:
+        profile["position"] = latest["position"]
+        profile["number"] = latest["number"]
+    if not profile["position"]:
+        profile["position"] = pick("position", 40)
 
+    transfers = player_transfers(native_id, limit=30)
     return {
-        "player": profile,
-        "statistics": stats,
-        "transfers": player_transfers(native_id),
+        "player": profile, "statistics": stats, "latest_season": latest,
+        "career_clubs": _career_clubs(stats, transfers),
+        "transfers": transfers,
         "injury_reports": player_injury_reports(native_id),
-        "source": SOURCE,
-        "observed_at": observed,
+        "source": SOURCE, "observed_at": primary_row.observed_at,
     }
 
 

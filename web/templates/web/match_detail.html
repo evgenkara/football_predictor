@@ -4,6 +4,7 @@
 {% block title %}{{ match.home_team.name|team_name_i18n }} — {{ match.away_team.name|team_name_i18n }} | Magicscore{% endblock %}
 
 {% block extra_css %}
+    <link rel="stylesheet" href="{% static 'web/player-center.css' %}?v={{ static_v }}">
     <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}">
     <link rel="stylesheet" href="{% static 'web/sponsor-slots.css' %}?v={{ static_v }}">
 {% endblock %}
@@ -455,13 +456,13 @@
                 <article class="mc2-lineup">
                     <h3>{{ match.home_team.name|team_name_i18n }}</h3>
                     {% for player in match_center.player_ratings.home %}
-                    <div class="mc2-stat"><div><strong>{{ player.rating|floatformat:1 }}</strong><span>{{ player.name|player_name_i18n }}{% if player.position %} · {{ player.position|player_position_i18n }}{% endif %}</span></div></div>
+                    <div class="mc2-stat"><div><strong>{{ player.rating|floatformat:1 }}</strong><span>{% if player.profile_url %}<a class="pc-match-link" href="{{ player.profile_url }}">{% endif %}{{ player.name|player_name_i18n }}{% if player.profile_url %}</a>{% endif %}{% if player.position %} · {{ player.position|player_position_i18n }}{% endif %}</span></div></div>
                     {% empty %}<p class="mc2-empty">{% translate "Оценки недоступны" %}</p>{% endfor %}
                 </article>
                 <article class="mc2-lineup">
                     <h3>{{ match.away_team.name|team_name_i18n }}</h3>
                     {% for player in match_center.player_ratings.away %}
-                    <div class="mc2-stat"><div><strong>{{ player.rating|floatformat:1 }}</strong><span>{{ player.name|player_name_i18n }}{% if player.position %} · {{ player.position|player_position_i18n }}{% endif %}</span></div></div>
+                    <div class="mc2-stat"><div><strong>{{ player.rating|floatformat:1 }}</strong><span>{% if player.profile_url %}<a class="pc-match-link" href="{{ player.profile_url }}">{% endif %}{{ player.name|player_name_i18n }}{% if player.profile_url %}</a>{% endif %}{% if player.position %} · {{ player.position|player_position_i18n }}{% endif %}</span></div></div>
                     {% empty %}<p class="mc2-empty">{% translate "Оценки недоступны" %}</p>{% endfor %}
                 </article>
             </div>
@@ -480,9 +481,9 @@
                         <div class="mc2-shared-pitch" role="img" aria-label="{% translate 'Тактическая схема обеих команд' %}">
                             <span class="mc2-pitch-half" aria-hidden="true"></span><span class="mc2-pitch-circle" aria-hidden="true"></span><span class="mc2-pitch-box mc2-pitch-box--left" aria-hidden="true"></span><span class="mc2-pitch-box mc2-pitch-box--right" aria-hidden="true"></span>
                             {% for player in match_center.shared_pitch_players %}
-                                <span class="mc2-pitch-player is-{{ player.side }}" style="--pitch-x: {{ player.pitch_x|unlocalize }}%; --pitch-y: {{ player.pitch_y|unlocalize }}%;" title="{{ player.number|default_if_none:'—' }} · {{ player.name|player_name_i18n }} · {{ player.pos }}">
+                                {% if player.profile_url %}<a href="{{ player.profile_url }}"{% else %}<span{% endif %} class="mc2-pitch-player is-{{ player.side }}" style="--pitch-x: {{ player.pitch_x|unlocalize }}%; --pitch-y: {{ player.pitch_y|unlocalize }}%;" title="{{ player.number|default_if_none:'—' }} · {{ player.name|player_name_i18n }} · {{ player.pos }}">
                                     {% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>{{ player.number|default_if_none:"—" }}</b>{% else %}<b>{{ player.number|default_if_none:"—" }}</b>{% endif %}<small>{{ player.name|player_name_i18n }}{% if player.nationality_flag %} <span class="ms-player-flag" role="img" title="{{ player.nationality|nationality_name_i18n }}" aria-label="{% translate 'Гражданство' %}: {{ player.nationality|nationality_name_i18n }}">{{ player.nationality_flag }}</span>{% endif %}</small>
-                                </span>
+                                {% if player.profile_url %}</a>{% else %}</span>{% endif %}
                             {% endfor %}
                         </div>
                     </div>

@@ -1045,6 +1045,7 @@ def _build_lineup(
     return {
         "team": team.get("name") or "",
         "formation": row.get("formation") or "",
+        "api_player_ids": bool(api_player_ids),
         "coach": coach.get("name") or "",
         "start": starters,
         "pitch_players": _pitch_players(starters),
@@ -2308,6 +2309,46 @@ def _verified_match_player_ratings(match):
     return result
 
 
+
+def _add_verified_player_links(center):
+    """One batched existence check; never link an untrusted fallback provider ID."""
+    from web.services.native_player_sections import player_url, published_player_ids
+
+    ids = set()
+    for side in ("home", "away"):
+        lineup = center.get(side + "_lineup")
+        if not isinstance(lineup, dict) or not lineup.get("api_player_ids"):
+            continue
+        for key in ("start", "subs"):
+            for player in lineup.get(key) or []:
+                if isinstance(player, dict):
+                    ids.add(player.get("id"))
+    for side in ("home", "away"):
+        for player in center.get("player_ratings", {}).get(side, []):
+            if isinstance(player, dict):
+                ids.add(player.get("id"))
+    ids = published_player_ids(ids) if ids else set()
+    if not ids:
+        return center
+
+    for side in ("home", "away"):
+        lineup = center.get(side + "_lineup")
+        if isinstance(lineup, dict) and lineup.get("api_player_ids"):
+            for key in ("start", "subs"):
+                for player in lineup.get(key) or []:
+                    if str(player.get("id")) in ids:
+                        player["profile_url"] = player_url(player["id"])
+    for player in center.get("shared_pitch_players") or []:
+        lineup = center.get(str(player.get("side")) + "_lineup")
+        if isinstance(lineup, dict) and lineup.get("api_player_ids"):
+            if str(player.get("id")) in ids:
+                player["profile_url"] = player_url(player["id"])
+    for side in ("home", "away"):
+        for player in center.get("player_ratings", {}).get(side, []):
+            if str(player.get("id")) in ids:
+                player["profile_url"] = player_url(player["id"])
+    return center
+
 _ms_original_center = build_match_center
 _ms_original_live_state = build_match_live_state
 
@@ -2330,7 +2371,7 @@ def build_match_center(match):
     )
     center = fill_match_venue_referee(match, center)
     center["period_scores"] = match_period_scores(match)
-    return center
+    return _add_verified_player_links(center)
 
 
 def build_match_live_state(match):

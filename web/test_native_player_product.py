@@ -12,6 +12,7 @@ from web.services.native_player_sections import (
 )
 from web.services.provider_product_enrichment import match_period_scores
 from web.services.team_center import build_team_center, team_url
+from web.services.match_center import _add_verified_player_links
 
 
 class NativeFootballProductTests(TestCase):
@@ -243,3 +244,107 @@ class NativeFootballProductTests(TestCase):
             set(api.json()["sections"]),
             {"statistics", "lineups", "events", "h2h", "standings"},
         )
+
+
+    def test_rich_profile_biography_rating_season_and_career(self):
+        self.add("transfer_history", 701, "/transfers", {
+            "player": {"id": 701, "name": "Verified Player"},
+            "transfers": [{"date": "2026-08-12", "type": "Free",
+                           "teams": {"out": {"id": 499, "name": "Prior FC"},
+                                     "in": {"id": 501, "name": "Verified Club"}}}],
+        })
+        self.add("player", 701, "/players/profiles", {
+            "player": {"id": 701, "name": "Verified Player",
+                       "birth": {"date": "2000-04-03", "place": "Kyiv",
+                                 "country": "Ukraine"},
+                       "photo": "https://media.api-sports.io/football/players/701.png"},
+        })
+        # A newer stats observation still must not override a verified profile.
+        self.add("player", 701, "/players", {
+            "player": {"id": 701, "name": "Verified Player"},
+            "statistics": [{
+                "team": {"id": 501, "name": "Verified Club"},
+                "league": {"id": 300, "name": "Verified League", "season": 2026},
+                "games": {"appearences": 20, "minutes": 1500,
+                          "position": "Midfielder", "number": 8, "rating": "7.34"},
+                "goals": {"total": 6, "assists": 3},
+                "passes": {"total": 823, "key": 31, "accuracy": "81"},
+                "shots": {"total": 27, "on": 12},
+                "cards": {"yellow": 1, "red": 0},
+                "tackles": {"total": 41, "interceptions": 19},
+            }],
+        })
+        profile = player_profile(701)
+        player = profile["player"]
+        self.assertEqual(player["birth_date"], "2000-04-03")
+        self.assertEqual(player["birth_place"], "Kyiv")
+        self.assertEqual(player["position"], "Midfielder")
+        self.assertEqual(player["number"], 8)
+        self.assertEqual(player["photo"],
+                         "https://media.api-sports.io/football/players/701.png")
+        self.assertEqual(profile["statistics"][0]["rating"], 7.34)
+        self.assertEqual(profile["statistics"][0]["passes_key"], 31)
+        self.assertEqual(profile["statistics"][0]["tackles_total"], 41)
+        self.assertIn("Prior FC", [x["name"] for x in profile["career_clubs"]])
+        page = self.client.get(player_url(701))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Kyiv")
+        self.assertContains(page, "7.34")
+        self.assertContains(page, "Midfielder")
+        api = self.client.get(reverse("api_v1:native-player-detail", args=(701,)))
+        self.assertEqual(api.json()["statistics"][0]["rating"], 7.34)
+
+    def test_rejects_forged_player_biography_and_invalid_rating(self):
+        self.add("player", 701, "/players/profiles", {
+            "player": {"id": 702, "name": "Wrong ID",
+                       "birth": {"date": "2000-01-01"}},
+        })
+        self.assertIsNone(player_profile(701))
+        self.add("player", 702, "/players", {
+            "player": {"id": 702, "name": "Real Player",
+                       "birth": {"date": "2055-01-01"},
+                       "photo": "https://example.org/evil.png"},
+            "statistics": [{
+                "team": {"id": 501, "name": "Verified Club"},
+                "league": {"id": 300, "name": "Verified League", "season": 2026},
+                "games": {"rating": "nan", "position": "Forward"},
+            }],
+        })
+        profile = player_profile(702)
+        self.assertEqual(profile["player"]["birth_date"], "")
+        self.assertEqual(profile["player"]["photo"],
+                         "https://media.api-sports.io/football/players/702.png")
+        self.assertIsNone(profile["statistics"][0]["rating"])
+
+
+    def test_match_links_require_verified_provider_and_real_profile(self):
+        self.add("player", 701, "/players/profiles", {
+            "player": {"id": 701, "name": "Verified Player"},
+        })
+        center = {
+            "home_lineup": {
+                "api_player_ids": True, "start": [{"id": 701, "name": "Verified Player"}],
+                "subs": [{"id": 999, "name": "Missing Profile"}],
+            },
+            "away_lineup": {
+                "api_player_ids": False, "start": [{"id": 701, "name": "Other Provider"}],
+                "subs": [],
+            },
+            "shared_pitch_players": [
+                {"side": "home", "id": 701},
+                {"side": "away", "id": 701},
+            ],
+            "player_ratings": {
+                "home": [{"id": 701, "name": "Verified Player"}],
+                "away": [{"id": 999, "name": "Missing Profile"}],
+            },
+        }
+        result = _add_verified_player_links(center)
+        url = player_url(701)
+        self.assertEqual(result["home_lineup"]["start"][0]["profile_url"], url)
+        self.assertNotIn("profile_url", result["home_lineup"]["subs"][0])
+        self.assertNotIn("profile_url", result["away_lineup"]["start"][0])
+        self.assertEqual(result["shared_pitch_players"][0]["profile_url"], url)
+        self.assertNotIn("profile_url", result["shared_pitch_players"][1])
+        self.assertEqual(result["player_ratings"]["home"][0]["profile_url"], url)
+        self.assertNotIn("profile_url", result["player_ratings"]["away"][0])

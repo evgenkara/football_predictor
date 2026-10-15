@@ -1,5 +1,7 @@
 {% extends "web/base.html" %}
-{% load i18n entity_names %}
+{% load i18n entity_names static magicscore %}
+{% magicscore_static_version as static_v %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'web/player-center.css' %}?v={{ static_v }}">{% endblock %}
 
 {% block title %}
 {{ team.name|team_name_i18n }} — MagicScore
@@ -472,7 +474,7 @@
                 <div class="team-squad-note">{% if squad_source == "pfl_official" %}{% translate "Заявка клуба по данным официальной ПФЛ Украины. Это состав команды, а не стартовые одиннадцать на матч." %}{% elif squad_source == "api_football" %}{% translate "Текущий зарегистрированный состав клуба по данным API-Football." %}{% elif squad_is_registered %}{% translate "Актуальный состав клуба из независимого проверенного источника BSD. Статусы доступности могут изменяться." %}{% else %}{% translate "Игроки из последних доступных заявок и протоколов матчей. Полный зарегистрированный состав пока не получен." %}{% endif %}</div>
                 <div class="team-squad-grid">
                     {% for player in squad %}
-                        <article class="team-squad-player">
+                        <article class="team-squad-player{% if player.profile_url %} pc-clickable{% endif %}">
                             <span class="team-squad-photo">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden>{{ player.name|player_name_i18n|slice:":1" }}</i>{% else %}<i>{{ player.name|player_name_i18n|slice:":1" }}</i>{% endif %}</span>
                             <span class="team-squad-number">{{ player.number|default_if_none:"—" }}</span>
                             <strong>{% if player.profile_url %}<a href="{{ player.profile_url }}">{% endif %}{{ player.name|player_name_i18n }}{% if player.profile_url %}</a>{% endif %}{% if player.nationality_flag %} <span class="ms-player-flag" role="img" title="{{ player.nationality|nationality_name_i18n }}" aria-label="{% translate 'Гражданство' %}: {{ player.nationality|nationality_name_i18n }}">{{ player.nationality_flag }}</span>{% endif %}</strong>
