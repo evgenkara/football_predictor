@@ -110,6 +110,10 @@
             {% translate "Состав" %}
         </a>
 
+        <a href="?tab=details" class="team-center-tab{% if active_tab == 'details' %} is-active{% endif %}">
+            {% translate "Клуб и история" %}
+        </a>
+
     </nav>
 
 
@@ -426,6 +430,38 @@
 
             </div>
 
+        {% elif active_tab == "details" %}
+
+            <div class="team-center-panel-head">{% translate "Тренеры и история клуба" %}</div>
+            <p class="team-squad-note">{% translate "Информация из опубликованных записей API-Football. Исторические травмы не означают, что игрок травмирован сейчас." %}</p>
+
+            <h3>{% translate "Тренеры" %}</h3>
+            <div class="team-squad-grid">
+                {% for coach in native_activity.coaches %}
+                    <article class="team-squad-player"><strong>{{ coach.name }}</strong><small>{% if coach.nationality %}{{ coach.nationality }}{% endif %}{% if coach.age %} · {{ coach.age }}{% endif %}</small><small>API-Football</small></article>
+                {% empty %}
+                    <div class="team-center-empty">{% translate "Пока нет подтверждённых сведений о тренерах." %}</div>
+                {% endfor %}
+            </div>
+
+            <h3>{% translate "Переходы игроков" %}</h3>
+            <div class="team-match-list">
+                {% for change in native_activity.transfers %}
+                    <article class="team-squad-player"><strong>{{ change.from_team }} → {{ change.to_team }}</strong><small>{{ change.date }}{% if change.type %} · {{ change.type }}{% endif %}</small></article>
+                {% empty %}
+                    <div class="team-center-empty">{% translate "Подтверждённые переходы пока не доставлены." %}</div>
+                {% endfor %}
+            </div>
+
+            <h3>{% translate "Сообщения о травмах по матчам" %}</h3>
+            <div class="team-match-list">
+                {% for item in native_activity.injury_reports %}
+                    <article class="team-squad-player"><strong>{{ item.reason|default:item.type|default:"—" }}</strong><small>{{ item.date }}{% if item.team %} · {{ item.team }}{% endif %}</small></article>
+                {% empty %}
+                    <div class="team-center-empty">{% translate "Сведений о травмах по доступным протоколам нет." %}</div>
+                {% endfor %}
+            </div>
+
         {% else %}
 
             <div class="team-center-panel-head">
@@ -439,7 +475,7 @@
                         <article class="team-squad-player">
                             <span class="team-squad-photo">{% if player.photo %}<img src="{{ player.photo }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><i hidden>{{ player.name|player_name_i18n|slice:":1" }}</i>{% else %}<i>{{ player.name|player_name_i18n|slice:":1" }}</i>{% endif %}</span>
                             <span class="team-squad-number">{{ player.number|default_if_none:"—" }}</span>
-                            <strong>{{ player.name|player_name_i18n }}{% if player.nationality_flag %} <span class="ms-player-flag" role="img" title="{{ player.nationality|nationality_name_i18n }}" aria-label="{% translate 'Гражданство' %}: {{ player.nationality|nationality_name_i18n }}">{{ player.nationality_flag }}</span>{% endif %}</strong>
+                            <strong>{% if player.profile_url %}<a href="{{ player.profile_url }}">{% endif %}{{ player.name|player_name_i18n }}{% if player.profile_url %}</a>{% endif %}{% if player.nationality_flag %} <span class="ms-player-flag" role="img" title="{{ player.nationality|nationality_name_i18n }}" aria-label="{% translate 'Гражданство' %}: {{ player.nationality|nationality_name_i18n }}">{{ player.nationality_flag }}</span>{% endif %}</strong>
                             <small>{{ player.position|player_position_i18n|default:"—" }}{% if player.age %} · {{ player.age }}{% endif %}{% if player.height %} · {{ player.height }}{% endif %}{% if player.weight %} · {{ player.weight }}{% endif %}</small>
                             {% if player.availability == "injured" %}<em>{% translate "Травма" %}{% if player.injury_type %}: {{ player.injury_type }}{% endif %}</em>{% elif player.availability == "suspended" %}<em>{% translate "Дисквалификация" %}</em>{% elif player.availability == "doubtful" %}<em>{% translate "Под вопросом" %}</em>{% endif %}
                             {% if player.last_role %}<em>{% if player.last_role == "starter" %}{% translate "Последний матч: старт" %}{% else %}{% translate "Последний матч: запас" %}{% endif %}</em>{% endif %}
