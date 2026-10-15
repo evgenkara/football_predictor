@@ -2,6 +2,870 @@
   "version": 1,
   "teams": [
     {
+      "team_id": 3,
+      "canonical_name": "Real Madrid",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Реал Мадрид",
+      "uk": "Реал Мадрид",
+      "en": "Real Madrid"
+    },
+    {
+      "team_id": 4,
+      "canonical_name": "Levante UD",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Леванте",
+      "uk": "Леванте",
+      "en": "Levante UD"
+    },
+    {
+      "team_id": 5,
+      "canonical_name": "Villarreal",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Вильярреал",
+      "uk": "Вільярреал",
+      "en": "Villarreal"
+    },
+    {
+      "team_id": 6,
+      "canonical_name": "Benfica",
+      "country_code": "PT",
+      "gender": "M",
+      "ru": "Бенфика",
+      "uk": "Бенфіка",
+      "en": "Benfica"
+    },
+    {
+      "team_id": 7,
+      "canonical_name": "Rayo Vallecano",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Райо Вальекано",
+      "uk": "Райо Вальєкано",
+      "en": "Rayo Vallecano"
+    },
+    {
+      "team_id": 8,
+      "canonical_name": "Valencia",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Валенсия",
+      "uk": "Валенсія",
+      "en": "Valencia"
+    },
+    {
+      "team_id": 9,
+      "canonical_name": "Real Sociedad",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Реал Сосьедад",
+      "uk": "Реал Сосьєдад",
+      "en": "Real Sociedad"
+    },
+    {
+      "team_id": 10,
+      "canonical_name": "Osasuna",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Осасуна",
+      "uk": "Осасуна",
+      "en": "Osasuna"
+    },
+    {
+      "team_id": 11,
+      "canonical_name": "Getafe",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Хетафе",
+      "uk": "Хетафе",
+      "en": "Getafe"
+    },
+    {
+      "team_id": 12,
+      "canonical_name": "Celta Vigo",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Сельта Виго",
+      "uk": "Сельта Віго",
+      "en": "Celta Vigo"
+    },
+    {
+      "team_id": 13,
+      "canonical_name": "Manchester City",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Манчестер Сити",
+      "uk": "Манчестер Сіті",
+      "en": "Manchester City"
+    },
+    {
+      "team_id": 14,
+      "canonical_name": "Elche",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Эльче",
+      "uk": "Ельче",
+      "en": "Elche"
+    },
+    {
+      "team_id": 15,
+      "canonical_name": "Atlético Madrid",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Атлетико Мадрид",
+      "uk": "Атлетіко Мадрид",
+      "en": "Atletico Madrid"
+    },
+    {
+      "team_id": 16,
+      "canonical_name": "Mallorca",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Мальорка",
+      "uk": "Мальорка",
+      "en": "Mallorca"
+    },
+    {
+      "team_id": 17,
+      "canonical_name": "FC Bayern München",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Бавария",
+      "uk": "Баварія",
+      "en": "Bayern Munich"
+    },
+    {
+      "team_id": 18,
+      "canonical_name": "Girona FC",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Жирона",
+      "uk": "Жирона",
+      "en": "Girona FC"
+    },
+    {
+      "team_id": 19,
+      "canonical_name": "Deportivo Alavés",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Алавес",
+      "uk": "Алавес",
+      "en": "Deportivo Alavés"
+    },
+    {
+      "team_id": 20,
+      "canonical_name": "Real Betis",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Реал Бетис",
+      "uk": "Реал Бетіс",
+      "en": "Real Betis"
+    },
+    {
+      "team_id": 21,
+      "canonical_name": "Espanyol",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Эспаньол",
+      "uk": "Еспаньйол",
+      "en": "Espanyol"
+    },
+    {
+      "team_id": 22,
+      "canonical_name": "FC Barcelona",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Барселона",
+      "uk": "Барселона",
+      "en": "Barcelona"
+    },
+    {
+      "team_id": 23,
+      "canonical_name": "Real Oviedo",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Реал Овьедо",
+      "uk": "Реал Ов'єдо",
+      "en": "Real Oviedo"
+    },
+    {
+      "team_id": 24,
+      "canonical_name": "Sevilla",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Севилья",
+      "uk": "Севілья",
+      "en": "Sevilla"
+    },
+    {
+      "team_id": 25,
+      "canonical_name": "Athletic Club",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Атлетик Бильбао",
+      "uk": "Атлетік Більбао",
+      "en": "Athletic Club"
+    },
+    {
+      "team_id": 27,
+      "canonical_name": "Fiorentina",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Фиорентина",
+      "uk": "Фіорентина",
+      "en": "Fiorentina"
+    },
+    {
+      "team_id": 28,
+      "canonical_name": "Ferencváros TC",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "Ференцварош",
+      "uk": "Ференцварош",
+      "en": "Ferencváros TC"
+    },
+    {
+      "team_id": 29,
+      "canonical_name": "Deportivo de A Coruña",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Депортиво Ла-Корунья",
+      "uk": "Депортіво Ла-Корунья",
+      "en": "Deportivo de A Coruña"
+    },
+    {
+      "team_id": 30,
+      "canonical_name": "FC Schalke 04",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Шальке 04",
+      "uk": "Шальке 04",
+      "en": "FC Schalke 04"
+    },
+    {
+      "team_id": 32,
+      "canonical_name": "Leganés",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Леганес",
+      "uk": "Леганес",
+      "en": "Leganés"
+    },
+    {
+      "team_id": 33,
+      "canonical_name": "Olympique de Marseille",
+      "country_code": "FR",
+      "gender": "M",
+      "ru": "Марсель",
+      "uk": "Марсель",
+      "en": "Olympique de Marseille"
+    },
+    {
+      "team_id": 34,
+      "canonical_name": "Kairat Almaty",
+      "country_code": "KZ",
+      "gender": "M",
+      "ru": "Кайрат Алматы",
+      "uk": "Кайрат Алмати",
+      "en": "Kairat Almaty"
+    },
+    {
+      "team_id": 35,
+      "canonical_name": "Juventus",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Ювентус",
+      "uk": "Ювентус",
+      "en": "Juventus"
+    },
+    {
+      "team_id": 36,
+      "canonical_name": "Liverpool FC",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Ливерпуль",
+      "uk": "Ліверпуль",
+      "en": "Liverpool"
+    },
+    {
+      "team_id": 37,
+      "canonical_name": "Olympiacos FC",
+      "country_code": "GR",
+      "gender": "M",
+      "ru": "Олимпиакос",
+      "uk": "Олімпіакос",
+      "en": "Olympiacos FC"
+    },
+    {
+      "team_id": 39,
+      "canonical_name": "Albacete Balompié",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Альбасете",
+      "uk": "Альбасете",
+      "en": "Albacete Balompié"
+    },
+    {
+      "team_id": 40,
+      "canonical_name": "AS Monaco",
+      "country_code": "MC",
+      "gender": "M",
+      "ru": "Монако",
+      "uk": "Монако",
+      "en": "Monaco"
+    },
+    {
+      "team_id": 41,
+      "canonical_name": "Arsenal",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Арсенал",
+      "uk": "Арсенал",
+      "en": "Arsenal"
+    },
+    {
+      "team_id": 42,
+      "canonical_name": "Al-Hilal",
+      "country_code": "SA",
+      "gender": "M",
+      "ru": "Аль-Хиляль",
+      "uk": "Аль-Гіляль",
+      "en": "Al-Hilal"
+    },
+    {
+      "team_id": 43,
+      "canonical_name": "CF Pachuca",
+      "country_code": "MX",
+      "gender": "M",
+      "ru": "Пачука",
+      "uk": "Пачука",
+      "en": "CF Pachuca"
+    },
+    {
+      "team_id": 44,
+      "canonical_name": "Red Bull Salzburg",
+      "country_code": "AT",
+      "gender": "M",
+      "ru": "Ред Булл Зальцбург",
+      "uk": "Ред Булл Зальцбург",
+      "en": "Red Bull Salzburg"
+    },
+    {
+      "team_id": 45,
+      "canonical_name": "Borussia Dortmund",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Боруссия Дортмунд",
+      "uk": "Боруссія Дортмунд",
+      "en": "Borussia Dortmund"
+    },
+    {
+      "team_id": 46,
+      "canonical_name": "Paris Saint-Germain",
+      "country_code": "FR",
+      "gender": "M",
+      "ru": "Пари Сен-Жермен",
+      "uk": "Парі Сен-Жермен",
+      "en": "Paris Saint-Germain"
+    },
+    {
+      "team_id": 48,
+      "canonical_name": "AC Milan",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Милан",
+      "uk": "Мілан",
+      "en": "AC Milan"
+    },
+    {
+      "team_id": 49,
+      "canonical_name": "Atalanta",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Аталанта",
+      "uk": "Аталанта",
+      "en": "Atalanta"
+    },
+    {
+      "team_id": 51,
+      "canonical_name": "UD Las Palmas",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Лас-Пальмас",
+      "uk": "Лас-Пальмас",
+      "en": "UD Las Palmas"
+    },
+    {
+      "team_id": 52,
+      "canonical_name": "Real Valladolid",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Реал Вальядолид",
+      "uk": "Реал Вальядолід",
+      "en": "Real Valladolid"
+    },
+    {
+      "team_id": 53,
+      "canonical_name": "Stade Brestois",
+      "country_code": "FR",
+      "gender": "M",
+      "ru": "Брест",
+      "uk": "Брест",
+      "en": "Stade Brestois"
+    },
+    {
+      "team_id": 54,
+      "canonical_name": "Cádiz",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Кадис",
+      "uk": "Кадіс",
+      "en": "Cádiz"
+    },
+    {
+      "team_id": 55,
+      "canonical_name": "Granada",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Гранада",
+      "uk": "Гранада",
+      "en": "Granada"
+    },
+    {
+      "team_id": 56,
+      "canonical_name": "Chelsea",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Челси",
+      "uk": "Челсі",
+      "en": "Chelsea"
+    },
+    {
+      "team_id": 57,
+      "canonical_name": "VfB Stuttgart",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Штутгарт",
+      "uk": "Штутгарт",
+      "en": "VfB Stuttgart"
+    },
+    {
+      "team_id": 58,
+      "canonical_name": "Lille",
+      "country_code": "FR",
+      "gender": "M",
+      "ru": "Лилль",
+      "uk": "Лілль",
+      "en": "Lille"
+    },
+    {
+      "team_id": 59,
+      "canonical_name": "SSC Napoli",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Наполи",
+      "uk": "Наполі",
+      "en": "Napoli"
+    },
+    {
+      "team_id": 60,
+      "canonical_name": "Torino",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Торино",
+      "uk": "Торіно",
+      "en": "Torino"
+    },
+    {
+      "team_id": 61,
+      "canonical_name": "Como",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Комо",
+      "uk": "Комо",
+      "en": "Como"
+    },
+    {
+      "team_id": 62,
+      "canonical_name": "Jagiellonia Białystok",
+      "country_code": "PL",
+      "gender": "M",
+      "ru": "Ягеллония Белосток",
+      "uk": "Ягеллонія Білосток",
+      "en": "Jagiellonia Białystok"
+    },
+    {
+      "team_id": 63,
+      "canonical_name": "Pisa",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Пиза",
+      "uk": "Піза",
+      "en": "Pisa"
+    },
+    {
+      "team_id": 64,
+      "canonical_name": "Udinese",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Удинезе",
+      "uk": "Удінезе",
+      "en": "Udinese"
+    },
+    {
+      "team_id": 65,
+      "canonical_name": "Parma",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Парма",
+      "uk": "Парма",
+      "en": "Parma"
+    },
+    {
+      "team_id": 66,
+      "canonical_name": "Raków Częstochowa",
+      "country_code": "PL",
+      "gender": "M",
+      "ru": "Ракув Ченстохова",
+      "uk": "Ракув Ченстохова",
+      "en": "Raków Częstochowa"
+    },
+    {
+      "team_id": 67,
+      "canonical_name": "Cremonese",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Кремонезе",
+      "uk": "Кремонезе",
+      "en": "Cremonese"
+    },
+    {
+      "team_id": 68,
+      "canonical_name": "Inter",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Интер",
+      "uk": "Інтер",
+      "en": "Inter"
+    },
+    {
+      "team_id": 69,
+      "canonical_name": "Hellas Verona",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Верона",
+      "uk": "Верона",
+      "en": "Hellas Verona"
+    },
+    {
+      "team_id": 70,
+      "canonical_name": "Crystal Palace",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Кристал Пэлас",
+      "uk": "Крістал Пелес",
+      "en": "Crystal Palace"
+    },
+    {
+      "team_id": 71,
+      "canonical_name": "Lazio",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Лацио",
+      "uk": "Лаціо",
+      "en": "Lazio"
+    },
+    {
+      "team_id": 72,
+      "canonical_name": "Lecce",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Лечче",
+      "uk": "Лечче",
+      "en": "Lecce"
+    },
+    {
+      "team_id": 73,
+      "canonical_name": "Sassuolo",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Сассуоло",
+      "uk": "Сассуоло",
+      "en": "Sassuolo"
+    },
+    {
+      "team_id": 74,
+      "canonical_name": "AS Roma",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Рома",
+      "uk": "Рома",
+      "en": "AS Roma"
+    },
+    {
+      "team_id": 75,
+      "canonical_name": "Genoa",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Дженоа",
+      "uk": "Дженоа",
+      "en": "Genoa"
+    },
+    {
+      "team_id": 76,
+      "canonical_name": "Fiorentina U20",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Фиорентина U20",
+      "uk": "Фіорентина U20",
+      "en": "Fiorentina U20"
+    },
+    {
+      "team_id": 77,
+      "canonical_name": "Gubbio",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Губбио",
+      "uk": "Губбіо",
+      "en": "Gubbio"
+    },
+    {
+      "team_id": 78,
+      "canonical_name": "Queens Park Rangers",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Куинз Парк Рейнджерс",
+      "uk": "Квінз Парк Рейнджерс",
+      "en": "Queens Park Rangers"
+    },
+    {
+      "team_id": 79,
+      "canonical_name": "Watford",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Уотфорд",
+      "uk": "Вотфорд",
+      "en": "Watford"
+    },
+    {
+      "team_id": 80,
+      "canonical_name": "Modena",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Модена",
+      "uk": "Модена",
+      "en": "Modena"
+    },
+    {
+      "team_id": 81,
+      "canonical_name": "Benevento",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Беневенто",
+      "uk": "Беневенто",
+      "en": "Benevento"
+    },
+    {
+      "team_id": 82,
+      "canonical_name": "SC Paderborn 07",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Падерборн 07",
+      "uk": "Падерборн 07",
+      "en": "SC Paderborn 07"
+    },
+    {
+      "team_id": 83,
+      "canonical_name": "Fortuna Düsseldorf",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Фортуна Дюссельдорф",
+      "uk": "Фортуна Дюссельдорф",
+      "en": "Fortuna Düsseldorf"
+    },
+    {
+      "team_id": 84,
+      "canonical_name": "1. FC Nürnberg",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Нюрнберг",
+      "uk": "Нюрнберг",
+      "en": "1. FC Nürnberg"
+    },
+    {
+      "team_id": 85,
+      "canonical_name": "Eintracht Braunschweig",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Айнтрахт Брауншвейг",
+      "uk": "Айнтрахт Брауншвейг",
+      "en": "Eintracht Braunschweig"
+    },
+    {
+      "team_id": 86,
+      "canonical_name": "VfL Osnabrück",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Оснабрюк",
+      "uk": "Оснабрюк",
+      "en": "VfL Osnabrück"
+    },
+    {
+      "team_id": 87,
+      "canonical_name": "Hertha BSC",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Герта Берлин",
+      "uk": "Герта Берлін",
+      "en": "Hertha BSC"
+    },
+    {
+      "team_id": 88,
+      "canonical_name": "1. FC Kaiserslautern",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Кайзерслаутерн",
+      "uk": "Кайзерслаутерн",
+      "en": "1. FC Kaiserslautern"
+    },
+    {
+      "team_id": 89,
+      "canonical_name": "VfL Bochum 1848",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Бохум",
+      "uk": "Бохум",
+      "en": "VfL Bochum 1848"
+    },
+    {
+      "team_id": 90,
+      "canonical_name": "SG Dynamo Dresden",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Динамо Дрезден",
+      "uk": "Динамо Дрезден",
+      "en": "SG Dynamo Dresden"
+    },
+    {
+      "team_id": 91,
+      "canonical_name": "Holstein Kiel",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Хольштайн Киль",
+      "uk": "Гольштайн Кіль",
+      "en": "Holstein Kiel"
+    },
+    {
+      "team_id": 92,
+      "canonical_name": "1. FC Magdeburg",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Магдебург",
+      "uk": "Магдебург",
+      "en": "1. FC Magdeburg"
+    },
+    {
+      "team_id": 93,
+      "canonical_name": "SpVgg Greuther Fürth",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Гройтер Фюрт",
+      "uk": "Гройтер Фюрт",
+      "en": "SpVgg Greuther Fürth"
+    },
+    {
+      "team_id": 94,
+      "canonical_name": "Arminia Bielefeld",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Арминия Билефельд",
+      "uk": "Армінія Білефельд",
+      "en": "Arminia Bielefeld"
+    },
+    {
+      "team_id": 95,
+      "canonical_name": "Hannover 96",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Ганновер 96",
+      "uk": "Ганновер 96",
+      "en": "Hannover 96"
+    },
+    {
+      "team_id": 96,
+      "canonical_name": "Darmstadt 98",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Дармштадт 98",
+      "uk": "Дармштадт 98",
+      "en": "Darmstadt 98"
+    },
+    {
+      "team_id": 97,
+      "canonical_name": "1. FC Schweinfurt 05",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Швайнфурт 05",
+      "uk": "Швайнфурт 05",
+      "en": "1. FC Schweinfurt 05"
+    },
+    {
+      "team_id": 98,
+      "canonical_name": "Karlsruher SC",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Карлсруэ",
+      "uk": "Карлсруе",
+      "en": "Karlsruher SC"
+    },
+    {
+      "team_id": 99,
+      "canonical_name": "SV 07 Elversberg",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Эльверсберг",
+      "uk": "Ельверсберг",
+      "en": "SV 07 Elversberg"
+    },
+    {
+      "team_id": 100,
+      "canonical_name": "Preußen Münster",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Пройссен Мюнстер",
+      "uk": "Пройссен Мюнстер",
+      "en": "Preußen Münster"
+    },
+    {
+      "team_id": 101,
+      "canonical_name": "FC Gütersloh",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Гютерсло",
+      "uk": "Гютерсло",
+      "en": "FC Gütersloh"
+    },
+    {
+      "team_id": 102,
+      "canonical_name": "Erzgebirge Aue",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Эрцгебирге Ауэ",
+      "uk": "Ерцгебірге Ауе",
+      "en": "Erzgebirge Aue"
+    },
+    {
+      "team_id": 103,
+      "canonical_name": "FC Kharkiv",
+      "country_code": "UA",
+      "gender": "M",
+      "ru": "Харьков",
+      "uk": "Харків",
+      "en": "FC Kharkiv"
+    },
+    {
       "team_id": 106,
       "canonical_name": "Hamburger SV",
       "country_code": "DE",
@@ -9,6 +873,1104 @@
       "ru": "Гамбург",
       "uk": "Гамбург",
       "en": "Hamburger SV"
+    },
+    {
+      "team_id": 108,
+      "canonical_name": "Panathinaikos FC",
+      "country_code": "GR",
+      "gender": "M",
+      "ru": "Панатинаикос",
+      "uk": "Панатінаїкос",
+      "en": "Panathinaikos FC"
+    },
+    {
+      "team_id": 109,
+      "canonical_name": "SV Wehen Wiesbaden",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Веен Висбаден",
+      "uk": "Веен Вісбаден",
+      "en": "SV Wehen Wiesbaden"
+    },
+    {
+      "team_id": 110,
+      "canonical_name": "FC St. Gallen 1879",
+      "country_code": "CH",
+      "gender": "M",
+      "ru": "Санкт-Галлен",
+      "uk": "Санкт-Галлен",
+      "en": "FC St. Gallen 1879"
+    },
+    {
+      "team_id": 111,
+      "canonical_name": "FC Twente",
+      "country_code": "NL",
+      "gender": "M",
+      "ru": "Твенте",
+      "uk": "Твенте",
+      "en": "FC Twente"
+    },
+    {
+      "team_id": 113,
+      "canonical_name": "1. FC Lokomotive Leipzig",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Локомотив Лейпциг",
+      "uk": "Локомотив Лейпциг",
+      "en": "1. FC Lokomotive Leipzig"
+    },
+    {
+      "team_id": 114,
+      "canonical_name": "Borussia M'gladbach",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Боруссия Мёнхенгладбах",
+      "uk": "Боруссія Менхенгладбах",
+      "en": "Borussia M'gladbach"
+    },
+    {
+      "team_id": 117,
+      "canonical_name": "FC Augsburg",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Аугсбург",
+      "uk": "Аугсбург",
+      "en": "FC Augsburg"
+    },
+    {
+      "team_id": 119,
+      "canonical_name": "SSV Jahn Regensburg",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Ян Регенсбург",
+      "uk": "Ян Регенсбург",
+      "en": "SSV Jahn Regensburg"
+    },
+    {
+      "team_id": 120,
+      "canonical_name": "FC Zürich",
+      "country_code": "CH",
+      "gender": "M",
+      "ru": "Цюрих",
+      "uk": "Цюрих",
+      "en": "FC Zürich"
+    },
+    {
+      "team_id": 121,
+      "canonical_name": "1. FC Köln",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Кёльн",
+      "uk": "Кельн",
+      "en": "1. FC Köln"
+    },
+    {
+      "team_id": 122,
+      "canonical_name": "FC Groningen",
+      "country_code": "NL",
+      "gender": "M",
+      "ru": "Гронинген",
+      "uk": "Гронінген",
+      "en": "FC Groningen"
+    },
+    {
+      "team_id": 123,
+      "canonical_name": "Almería",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Альмерия",
+      "uk": "Альмерія",
+      "en": "Almería"
+    },
+    {
+      "team_id": 124,
+      "canonical_name": "Real Racing Club",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Расинг Сантандер",
+      "uk": "Расінг Сантандер",
+      "en": "Real Racing Club"
+    },
+    {
+      "team_id": 126,
+      "canonical_name": "CD Castellón",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Кастельон",
+      "uk": "Кастельйон",
+      "en": "CD Castellón"
+    },
+    {
+      "team_id": 127,
+      "canonical_name": "Eibar",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Эйбар",
+      "uk": "Ейбар",
+      "en": "Eibar"
+    },
+    {
+      "team_id": 128,
+      "canonical_name": "Real Sociedad B",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Реал Сосьедад Б",
+      "uk": "Реал Сосьєдад Б",
+      "en": "Real Sociedad B"
+    },
+    {
+      "team_id": 130,
+      "canonical_name": "Real Zaragoza",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Реал Сарагоса",
+      "uk": "Реал Сарагоса",
+      "en": "Real Zaragoza"
+    },
+    {
+      "team_id": 131,
+      "canonical_name": "Sporting Gijón",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Спортинг Хихон",
+      "uk": "Спортінг Хіхон",
+      "en": "Sporting Gijón"
+    },
+    {
+      "team_id": 132,
+      "canonical_name": "Córdoba",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Кордова",
+      "uk": "Кордова",
+      "en": "Córdoba"
+    },
+    {
+      "team_id": 133,
+      "canonical_name": "Málaga CF",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Малага",
+      "uk": "Малага",
+      "en": "Málaga CF"
+    },
+    {
+      "team_id": 134,
+      "canonical_name": "Huesca",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Уэска",
+      "uk": "Уеска",
+      "en": "Huesca"
+    },
+    {
+      "team_id": 135,
+      "canonical_name": "Mirandés",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Мирандес",
+      "uk": "Мірандес",
+      "en": "Mirandés"
+    },
+    {
+      "team_id": 136,
+      "canonical_name": "Burgos Club de Fútbol",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Бургос",
+      "uk": "Бургос",
+      "en": "Burgos Club de Fútbol"
+    },
+    {
+      "team_id": 137,
+      "canonical_name": "FC Andorra",
+      "country_code": "AD",
+      "gender": "M",
+      "ru": "Андорра",
+      "uk": "Андорра",
+      "en": "FC Andorra"
+    },
+    {
+      "team_id": 139,
+      "canonical_name": "CD Lugo",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Луго",
+      "uk": "Луго",
+      "en": "CD Lugo"
+    },
+    {
+      "team_id": 140,
+      "canonical_name": "FC St. Pauli",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Санкт-Паули",
+      "uk": "Санкт-Паулі",
+      "en": "FC St. Pauli"
+    },
+    {
+      "team_id": 142,
+      "canonical_name": "Middlesbrough",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Мидлсбро",
+      "uk": "Мідлсбро",
+      "en": "Middlesbrough"
+    },
+    {
+      "team_id": 143,
+      "canonical_name": "Le Havre",
+      "country_code": "FR",
+      "gender": "M",
+      "ru": "Гавр",
+      "uk": "Гавр",
+      "en": "Le Havre"
+    },
+    {
+      "team_id": 145,
+      "canonical_name": "CE Sabadell",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Сабадель",
+      "uk": "Сабадель",
+      "en": "CE Sabadell"
+    },
+    {
+      "team_id": 146,
+      "canonical_name": "CD Tenerife",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Тенерифе",
+      "uk": "Тенерифе",
+      "en": "CD Tenerife"
+    },
+    {
+      "team_id": 147,
+      "canonical_name": "CD Eldense",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Эльденсе",
+      "uk": "Ельденсе",
+      "en": "CD Eldense"
+    },
+    {
+      "team_id": 148,
+      "canonical_name": "FC Cartagena",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Картахена",
+      "uk": "Картахена",
+      "en": "FC Cartagena"
+    },
+    {
+      "team_id": 149,
+      "canonical_name": "Racing de Ferrol",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Расинг Ферроль",
+      "uk": "Расінг Ферроль",
+      "en": "Racing de Ferrol"
+    },
+    {
+      "team_id": 150,
+      "canonical_name": "Ludogorets",
+      "country_code": "BG",
+      "gender": "M",
+      "ru": "Лудогорец",
+      "uk": "Лудогорець",
+      "en": "Ludogorets"
+    },
+    {
+      "team_id": 153,
+      "canonical_name": "Sporting Braga",
+      "country_code": "PT",
+      "gender": "M",
+      "ru": "Брага",
+      "uk": "Брага",
+      "en": "Sporting Braga"
+    },
+    {
+      "team_id": 154,
+      "canonical_name": "Puskás Akadémia",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "Академия Пушкаша",
+      "uk": "Академія Пушкаша",
+      "en": "Puskás Akadémia"
+    },
+    {
+      "team_id": 155,
+      "canonical_name": "Kisvárda FC",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "Кишварда",
+      "uk": "Кішварда",
+      "en": "Kisvárda FC"
+    },
+    {
+      "team_id": 156,
+      "canonical_name": "Debreceni VSC",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "Дебрецен",
+      "uk": "Дебрецен",
+      "en": "Debreceni VSC"
+    },
+    {
+      "team_id": 157,
+      "canonical_name": "Diósgyőri VTK",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "Диошдьёр",
+      "uk": "Діошдьйор",
+      "en": "Diósgyőri VTK"
+    },
+    {
+      "team_id": 158,
+      "canonical_name": "ETO FC Győr",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "Дьёр",
+      "uk": "Дьйор",
+      "en": "ETO FC Győr"
+    },
+    {
+      "team_id": 159,
+      "canonical_name": "Paksi FC",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "Пакш",
+      "uk": "Пакш",
+      "en": "Paksi FC"
+    },
+    {
+      "team_id": 160,
+      "canonical_name": "Újpest",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "Уйпешт",
+      "uk": "Уйпешт",
+      "en": "Újpest"
+    },
+    {
+      "team_id": 161,
+      "canonical_name": "Zalaegerszegi TE",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "Залаэгерсег",
+      "uk": "Залаегерсег",
+      "en": "Zalaegerszegi TE"
+    },
+    {
+      "team_id": 163,
+      "canonical_name": "Qarabağ FK",
+      "country_code": "AZ",
+      "gender": "M",
+      "ru": "Карабах",
+      "uk": "Карабах",
+      "en": "Qarabağ FK"
+    },
+    {
+      "team_id": 164,
+      "canonical_name": "FK Vojvodina",
+      "country_code": "RS",
+      "gender": "M",
+      "ru": "Войводина",
+      "uk": "Воєводина",
+      "en": "FK Vojvodina"
+    },
+    {
+      "team_id": 166,
+      "canonical_name": "Górnik Zabrze",
+      "country_code": "PL",
+      "gender": "M",
+      "ru": "Гурник Забже",
+      "uk": "Гурнік Забже",
+      "en": "Górnik Zabrze"
+    },
+    {
+      "team_id": 167,
+      "canonical_name": "KRC Genk",
+      "country_code": "BE",
+      "gender": "M",
+      "ru": "Генк",
+      "uk": "Генк",
+      "en": "KRC Genk"
+    },
+    {
+      "team_id": 169,
+      "canonical_name": "MTK Budapest",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "МТК Будапешт",
+      "uk": "МТК Будапешт",
+      "en": "MTK Budapest"
+    },
+    {
+      "team_id": 170,
+      "canonical_name": "Fenerbahçe",
+      "country_code": "TR",
+      "gender": "M",
+      "ru": "Фенербахче",
+      "uk": "Фенербахче",
+      "en": "Fenerbahçe"
+    },
+    {
+      "team_id": 172,
+      "canonical_name": "SK Rapid Wien",
+      "country_code": "AT",
+      "gender": "M",
+      "ru": "Рапид Вена",
+      "uk": "Рапід Відень",
+      "en": "SK Rapid Wien"
+    },
+    {
+      "team_id": 173,
+      "canonical_name": "FC Midtjylland",
+      "country_code": "DK",
+      "gender": "M",
+      "ru": "Мидтьюлланн",
+      "uk": "Мідтьюлланн",
+      "en": "FC Midtjylland"
+    },
+    {
+      "team_id": 174,
+      "canonical_name": "Nottingham Forest",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Ноттингем Форест",
+      "uk": "Ноттінгем Форест",
+      "en": "Nottingham Forest"
+    },
+    {
+      "team_id": 176,
+      "canonical_name": "Videoton FC Fehérvár",
+      "country_code": "HU",
+      "gender": "M",
+      "ru": "Видеотон",
+      "uk": "Відеотон",
+      "en": "Videoton FC Fehérvár"
+    },
+    {
+      "team_id": 178,
+      "canonical_name": "Maccabi Tel Aviv",
+      "country_code": "IL",
+      "gender": "M",
+      "ru": "Маккаби Тель-Авив",
+      "uk": "Маккабі Тель-Авів",
+      "en": "Maccabi Tel Aviv"
+    },
+    {
+      "team_id": 179,
+      "canonical_name": "FC Zlín",
+      "country_code": "CZ",
+      "gender": "M",
+      "ru": "Злин",
+      "uk": "Злін",
+      "en": "FC Zlín"
+    },
+    {
+      "team_id": 180,
+      "canonical_name": "FC Noah",
+      "country_code": "AM",
+      "gender": "M",
+      "ru": "Ноа",
+      "uk": "Ноа",
+      "en": "FC Noah"
+    },
+    {
+      "team_id": 182,
+      "canonical_name": "FC Viktoria Plzeň",
+      "country_code": "CZ",
+      "gender": "M",
+      "ru": "Виктория Пльзень",
+      "uk": "Вікторія Пльзень",
+      "en": "FC Viktoria Plzeň"
+    },
+    {
+      "team_id": 183,
+      "canonical_name": "Cagliari",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Кальяри",
+      "uk": "Кальярі",
+      "en": "Cagliari"
+    },
+    {
+      "team_id": 184,
+      "canonical_name": "Polissya Zhytomyr",
+      "country_code": "UA",
+      "gender": "M",
+      "ru": "Полесье Житомир",
+      "uk": "Полісся Житомир",
+      "en": "Polissya Zhytomyr"
+    },
+    {
+      "team_id": 185,
+      "canonical_name": "SK Sigma Olomouc",
+      "country_code": "CZ",
+      "gender": "M",
+      "ru": "Сигма Оломоуц",
+      "uk": "Сігма Оломоуц",
+      "en": "SK Sigma Olomouc"
+    },
+    {
+      "team_id": 186,
+      "canonical_name": "Bologna",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Болонья",
+      "uk": "Болонья",
+      "en": "Bologna"
+    },
+    {
+      "team_id": 187,
+      "canonical_name": "1. FSV Mainz 05",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Майнц 05",
+      "uk": "Майнц 05",
+      "en": "1. FSV Mainz 05"
+    },
+    {
+      "team_id": 188,
+      "canonical_name": "AEK Athens",
+      "country_code": "GR",
+      "gender": "M",
+      "ru": "АЕК Афины",
+      "uk": "АЕК Афіни",
+      "en": "AEK Athens"
+    },
+    {
+      "team_id": 189,
+      "canonical_name": "Dynamo Kyiv",
+      "country_code": "UA",
+      "gender": "M",
+      "ru": "Динамо Киев",
+      "uk": "Динамо Київ",
+      "en": "Dynamo Kyiv"
+    },
+    {
+      "team_id": 190,
+      "canonical_name": "FC Lausanne-Sport",
+      "country_code": "CH",
+      "gender": "M",
+      "ru": "Лозанна-Спорт",
+      "uk": "Лозанна-Спорт",
+      "en": "FC Lausanne-Sport"
+    },
+    {
+      "team_id": 191,
+      "canonical_name": "NK Celje",
+      "country_code": "SI",
+      "gender": "M",
+      "ru": "Целе",
+      "uk": "Целє",
+      "en": "NK Celje"
+    },
+    {
+      "team_id": 192,
+      "canonical_name": "Empoli",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Эмполи",
+      "uk": "Емполі",
+      "en": "Empoli"
+    },
+    {
+      "team_id": 193,
+      "canonical_name": "Venezia",
+      "country_code": "IT",
+      "gender": "M",
+      "ru": "Венеция",
+      "uk": "Венеція",
+      "en": "Venezia"
+    },
+    {
+      "team_id": 196,
+      "canonical_name": "Leicester City",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Лестер Сити",
+      "uk": "Лестер Сіті",
+      "en": "Leicester City"
+    },
+    {
+      "team_id": 197,
+      "canonical_name": "Manchester United",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Манчестер Юнайтед",
+      "uk": "Манчестер Юнайтед",
+      "en": "Manchester United"
+    },
+    {
+      "team_id": 200,
+      "canonical_name": "Swansea City",
+      "country_code": "WA",
+      "gender": "M",
+      "ru": "Суонси Сити",
+      "uk": "Свонсі Сіті",
+      "en": "Swansea City"
+    },
+    {
+      "team_id": 201,
+      "canonical_name": "Al-Rayyan",
+      "country_code": "QA",
+      "gender": "M",
+      "ru": "Аль-Райян",
+      "uk": "Аль-Райян",
+      "en": "Al-Rayyan"
+    },
+    {
+      "team_id": 203,
+      "canonical_name": "FC Hansa Rostock",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Ганза Росток",
+      "uk": "Ганза Росток",
+      "en": "FC Hansa Rostock"
+    },
+    {
+      "team_id": 206,
+      "canonical_name": "SV Meppen",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Меппен",
+      "uk": "Меппен",
+      "en": "SV Meppen"
+    },
+    {
+      "team_id": 207,
+      "canonical_name": "SC Verl",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Ферль",
+      "uk": "Ферль",
+      "en": "SC Verl"
+    },
+    {
+      "team_id": 208,
+      "canonical_name": "FC Utrecht",
+      "country_code": "NL",
+      "gender": "M",
+      "ru": "Утрехт",
+      "uk": "Утрехт",
+      "en": "FC Utrecht"
+    },
+    {
+      "team_id": 210,
+      "canonical_name": "NAC Breda",
+      "country_code": "NL",
+      "gender": "M",
+      "ru": "НАК Бреда",
+      "uk": "НАК Бреда",
+      "en": "NAC Breda"
+    },
+    {
+      "team_id": 211,
+      "canonical_name": "FC København",
+      "country_code": "DK",
+      "gender": "M",
+      "ru": "Копенгаген",
+      "uk": "Копенгаген",
+      "en": "FC København"
+    },
+    {
+      "team_id": 212,
+      "canonical_name": "Heracles Almelo",
+      "country_code": "NL",
+      "gender": "M",
+      "ru": "Хераклес Алмело",
+      "uk": "Гераклес Алмело",
+      "en": "Heracles Almelo"
+    },
+    {
+      "team_id": 213,
+      "canonical_name": "PSV Eindhoven",
+      "country_code": "NL",
+      "gender": "M",
+      "ru": "ПСВ Эйндховен",
+      "uk": "ПСВ Ейндговен",
+      "en": "PSV Eindhoven"
+    },
+    {
+      "team_id": 215,
+      "canonical_name": "VfL Wolfsburg",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Вольфсбург",
+      "uk": "Вольфсбург",
+      "en": "VfL Wolfsburg"
+    },
+    {
+      "team_id": 219,
+      "canonical_name": "Barcelona Atlètic",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Барселона Атлетик",
+      "uk": "Барселона Атлетік",
+      "en": "Barcelona Atlètic"
+    },
+    {
+      "team_id": 222,
+      "canonical_name": "Famalicão",
+      "country_code": "PT",
+      "gender": "M",
+      "ru": "Фамаликан",
+      "uk": "Фамалікан",
+      "en": "Famalicão"
+    },
+    {
+      "team_id": 223,
+      "canonical_name": "Gil Vicente",
+      "country_code": "PT",
+      "gender": "M",
+      "ru": "Жил Висенте",
+      "uk": "Жіл Вісенте",
+      "en": "Gil Vicente"
+    },
+    {
+      "team_id": 224,
+      "canonical_name": "Chaves",
+      "country_code": "PT",
+      "gender": "M",
+      "ru": "Шавеш",
+      "uk": "Шавеш",
+      "en": "Chaves"
+    },
+    {
+      "team_id": 228,
+      "canonical_name": "Celta Fortuna",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Сельта Фортуна",
+      "uk": "Сельта Фортуна",
+      "en": "Celta Fortuna"
+    },
+    {
+      "team_id": 229,
+      "canonical_name": "SD Ponferradina",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Понферрадина",
+      "uk": "Понферрадіна",
+      "en": "SD Ponferradina"
+    },
+    {
+      "team_id": 230,
+      "canonical_name": "Gimnàstic de Tarragona",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Химнастик Таррагона",
+      "uk": "Хімнастік Таррагона",
+      "en": "Gimnàstic de Tarragona"
+    },
+    {
+      "team_id": 234,
+      "canonical_name": "Osasuna B",
+      "country_code": "ES",
+      "gender": "M",
+      "ru": "Осасуна Б",
+      "uk": "Осасуна Б",
+      "en": "Osasuna B"
+    },
+    {
+      "team_id": 237,
+      "canonical_name": "Nice",
+      "country_code": "FR",
+      "gender": "M",
+      "ru": "Ницца",
+      "uk": "Ніцца",
+      "en": "Nice"
+    },
+    {
+      "team_id": 240,
+      "canonical_name": "Malmö FF",
+      "country_code": "SE",
+      "gender": "M",
+      "ru": "Мальмё",
+      "uk": "Мальме",
+      "en": "Malmö FF"
+    },
+    {
+      "team_id": 241,
+      "canonical_name": "PAOK",
+      "country_code": "GR",
+      "gender": "M",
+      "ru": "ПАОК",
+      "uk": "ПАОК",
+      "en": "PAOK"
+    },
+    {
+      "team_id": 242,
+      "canonical_name": "Piast Gliwice",
+      "country_code": "PL",
+      "gender": "M",
+      "ru": "Пяст Гливице",
+      "uk": "Пяст Глівіце",
+      "en": "Piast Gliwice"
+    },
+    {
+      "team_id": 250,
+      "canonical_name": "West Ham United",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Вест Хэм",
+      "uk": "Вест Гем",
+      "en": "West Ham"
+    },
+    {
+      "team_id": 256,
+      "canonical_name": "Tottenham Hotspur",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Тоттенхэм",
+      "uk": "Тоттенгем",
+      "en": "Tottenham"
+    },
+    {
+      "team_id": 268,
+      "canonical_name": "Preston North End",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Престон Норт Энд",
+      "uk": "Престон Норт-Енд",
+      "en": "Preston North End"
+    },
+    {
+      "team_id": 286,
+      "canonical_name": "Newcastle United",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Ньюкасл Юнайтед",
+      "uk": "Ньюкасл Юнайтед",
+      "en": "Newcastle United"
+    },
+    {
+      "team_id": 295,
+      "canonical_name": "Bayer 04 Leverkusen",
+      "country_code": "DE",
+      "gender": "M",
+      "ru": "Байер Леверкузен",
+      "uk": "Баєр Леверкузен",
+      "en": "Bayer Leverkusen"
+    },
+    {
+      "team_id": 297,
+      "canonical_name": "Birmingham City",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Бирмингем Сити",
+      "uk": "Бірмінгем Сіті",
+      "en": "Birmingham City"
+    },
+    {
+      "team_id": 308,
+      "canonical_name": "Fulham",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Фулхэм",
+      "uk": "Фулгем",
+      "en": "Fulham"
+    },
+    {
+      "team_id": 309,
+      "canonical_name": "RC Lens",
+      "country_code": "FR",
+      "gender": "M",
+      "ru": "Ланс",
+      "uk": "Ланс",
+      "en": "Lens"
+    },
+    {
+      "team_id": 327,
+      "canonical_name": "Coventry City",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Ковентри Сити",
+      "uk": "Ковентрі Сіті",
+      "en": "Coventry City"
+    },
+    {
+      "team_id": 329,
+      "canonical_name": "Southampton",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Саутгемптон",
+      "uk": "Саутгемптон",
+      "en": "Southampton"
+    },
+    {
+      "team_id": 332,
+      "canonical_name": "Sheffield United",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Шеффилд Юнайтед",
+      "uk": "Шеффілд Юнайтед",
+      "en": "Sheffield United"
+    },
+    {
+      "team_id": 350,
+      "canonical_name": "Olympique Lyonnais",
+      "country_code": "FR",
+      "gender": "M",
+      "ru": "Лион",
+      "uk": "Ліон",
+      "en": "Lyon"
+    },
+    {
+      "team_id": 356,
+      "canonical_name": "Wolverhampton",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Вулверхэмптон",
+      "uk": "Вулвергемптон",
+      "en": "Wolverhampton"
+    },
+    {
+      "team_id": 369,
+      "canonical_name": "Blackburn Rovers",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Блэкберн Роверс",
+      "uk": "Блекберн Роверз",
+      "en": "Blackburn Rovers"
+    },
+    {
+      "team_id": 392,
+      "canonical_name": "Ipswich Town",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Ипсвич Таун",
+      "uk": "Іпсвіч Таун",
+      "en": "Ipswich Town"
+    },
+    {
+      "team_id": 410,
+      "canonical_name": "West Bromwich Albion",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Вест Бромвич Альбион",
+      "uk": "Вест Бромвіч Альбіон",
+      "en": "West Bromwich Albion"
+    },
+    {
+      "team_id": 414,
+      "canonical_name": "Bournemouth",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Борнмут",
+      "uk": "Борнмут",
+      "en": "Bournemouth"
+    },
+    {
+      "team_id": 430,
+      "canonical_name": "Brighton & Hove Albion",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Брайтон",
+      "uk": "Брайтон",
+      "en": "Brighton"
+    },
+    {
+      "team_id": 433,
+      "canonical_name": "Derby County",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Дерби Каунти",
+      "uk": "Дербі Каунті",
+      "en": "Derby County"
+    },
+    {
+      "team_id": 441,
+      "canonical_name": "Leeds United",
+      "country_code": "EN",
+      "gender": "M",
+      "ru": "Лидс Юнайтед",
+      "uk": "Лідс Юнайтед",
+      "en": "Leeds United"
+    },
+    {
+      "team_id": 445,
+      "canonical_name": "Everton",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эвертон",
+      "uk": "Евертон",
+      "en": "Everton"
+    },
+    {
+      "team_id": 446,
+      "canonical_name": "Brighton",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брайтон",
+      "uk": "Брайтон",
+      "en": "Brighton"
+    },
+    {
+      "team_id": 447,
+      "canonical_name": "West Ham",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вест Хэм",
+      "uk": "Вест Гем",
+      "en": "West Ham"
+    },
+    {
+      "team_id": 448,
+      "canonical_name": "Brentford",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брентфорд",
+      "uk": "Брентфорд",
+      "en": "Brentford"
+    },
+    {
+      "team_id": 450,
+      "canonical_name": "Tottenham",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тоттенхэм",
+      "uk": "Тоттенгем",
+      "en": "Tottenham"
+    },
+    {
+      "team_id": 666,
+      "canonical_name": "Empoli U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эмполи U20",
+      "uk": "Емполі U20",
+      "en": "Empoli U20"
+    },
+    {
+      "team_id": 667,
+      "canonical_name": "Lazio U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лацио U20",
+      "uk": "Лаціо U20",
+      "en": "Lazio U20"
+    },
+    {
+      "team_id": 676,
+      "canonical_name": "MTK Budapest II",
+      "country_code": "",
+      "gender": "",
+      "ru": "МТК Будапешт II",
+      "uk": "МТК Будапешт II",
+      "en": "MTK Budapest II"
+    },
+    {
+      "team_id": 686,
+      "canonical_name": "Holstein Kiel U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хольштайн Киль U19",
+      "uk": "Гольштайн Кіль U19",
+      "en": "Holstein Kiel U19"
     },
     {
       "team_id": 688,
@@ -20,6 +1982,321 @@
       "en": "Hamburger SV U19"
     },
     {
+      "team_id": 692,
+      "canonical_name": "Real Madrid III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Мадрид III",
+      "uk": "Реал Мадрид III",
+      "en": "Real Madrid III"
+    },
+    {
+      "team_id": 782,
+      "canonical_name": "Sevilla W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Севилья Ж",
+      "uk": "Севілья Ж",
+      "en": "Sevilla W"
+    },
+    {
+      "team_id": 783,
+      "canonical_name": "Real Sociedad W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Сосьедад Ж",
+      "uk": "Реал Сосьєдад Ж",
+      "en": "Real Sociedad W"
+    },
+    {
+      "team_id": 792,
+      "canonical_name": "Union Berlin W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Унион Берлин Ж",
+      "uk": "Уніон Берлін Ж",
+      "en": "Union Berlin W"
+    },
+    {
+      "team_id": 793,
+      "canonical_name": "Raków Częstochowa U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ракув Ченстохова U19",
+      "uk": "Ракув Ченстохова U19",
+      "en": "Raków Częstochowa U19"
+    },
+    {
+      "team_id": 812,
+      "canonical_name": "Crystal Palace U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кристал Пэлас U18",
+      "uk": "Крістал Пелес U18",
+      "en": "Crystal Palace U18"
+    },
+    {
+      "team_id": 813,
+      "canonical_name": "Chelsea U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Челси U18",
+      "uk": "Челсі U18",
+      "en": "Chelsea U18"
+    },
+    {
+      "team_id": 815,
+      "canonical_name": "Ipswich Town U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ипсвич Таун U18",
+      "uk": "Іпсвіч Таун U18",
+      "en": "Ipswich Town U18"
+    },
+    {
+      "team_id": 817,
+      "canonical_name": "Southampton U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Саутгемптон U18",
+      "uk": "Саутгемптон U18",
+      "en": "Southampton U18"
+    },
+    {
+      "team_id": 819,
+      "canonical_name": "Everton U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эвертон U18",
+      "uk": "Евертон U18",
+      "en": "Everton U18"
+    },
+    {
+      "team_id": 820,
+      "canonical_name": "Manchester United U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Манчестер Юнайтед U18",
+      "uk": "Манчестер Юнайтед U18",
+      "en": "Manchester United U18"
+    },
+    {
+      "team_id": 821,
+      "canonical_name": "Nottingham Forest U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ноттингем Форест U18",
+      "uk": "Ноттінгем Форест U18",
+      "en": "Nottingham Forest U18"
+    },
+    {
+      "team_id": 848,
+      "canonical_name": "Karlsruher SC U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Карлсруэ U19",
+      "uk": "Карлсруе U19",
+      "en": "Karlsruher SC U19"
+    },
+    {
+      "team_id": 849,
+      "canonical_name": "West Ham United U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вест Хэм U18",
+      "uk": "Вест Гем U18",
+      "en": "West Ham United U18"
+    },
+    {
+      "team_id": 850,
+      "canonical_name": "Brentford U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брентфорд U18",
+      "uk": "Брентфорд U18",
+      "en": "Brentford U18"
+    },
+    {
+      "team_id": 949,
+      "canonical_name": "Bayern München U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бавария U19",
+      "uk": "Баварія U19",
+      "en": "Bayern München U19"
+    },
+    {
+      "team_id": 951,
+      "canonical_name": "Bayer Leverkusen U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Байер Леверкузен U19",
+      "uk": "Баєр Леверкузен U19",
+      "en": "Bayer Leverkusen U19"
+    },
+    {
+      "team_id": 953,
+      "canonical_name": "Tottenham Hotspur U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тоттенхэм U18",
+      "uk": "Тоттенгем U18",
+      "en": "Tottenham Hotspur U18"
+    },
+    {
+      "team_id": 954,
+      "canonical_name": "Birmingham City U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бирмингем Сити U18",
+      "uk": "Бірмінгем Сіті U18",
+      "en": "Birmingham City U18"
+    },
+    {
+      "team_id": 955,
+      "canonical_name": "West Bromwich Albion U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вест Бромвич Альбион U18",
+      "uk": "Вест Бромвіч Альбіон U18",
+      "en": "West Bromwich Albion U18"
+    },
+    {
+      "team_id": 956,
+      "canonical_name": "Fulham U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фулхэм U18",
+      "uk": "Фулгем U18",
+      "en": "Fulham U18"
+    },
+    {
+      "team_id": 957,
+      "canonical_name": "Manchester City U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Манчестер Сити U18",
+      "uk": "Манчестер Сіті U18",
+      "en": "Manchester City U18"
+    },
+    {
+      "team_id": 958,
+      "canonical_name": "Leeds United U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лидс Юнайтед U18",
+      "uk": "Лідс Юнайтед U18",
+      "en": "Leeds United U18"
+    },
+    {
+      "team_id": 995,
+      "canonical_name": "Middlesbrough U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мидлсбро U18",
+      "uk": "Мідлсбро U18",
+      "en": "Middlesbrough U18"
+    },
+    {
+      "team_id": 996,
+      "canonical_name": "Derby County U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дерби Каунти U18",
+      "uk": "Дербі Каунті U18",
+      "en": "Derby County U18"
+    },
+    {
+      "team_id": 997,
+      "canonical_name": "Newcastle United U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ньюкасл Юнайтед U18",
+      "uk": "Ньюкасл Юнайтед U18",
+      "en": "Newcastle United U18"
+    },
+    {
+      "team_id": 998,
+      "canonical_name": "Blackburn Rovers U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Блэкберн Роверс U18",
+      "uk": "Блекберн Роверз U18",
+      "en": "Blackburn Rovers U18"
+    },
+    {
+      "team_id": 1034,
+      "canonical_name": "Metz",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мец",
+      "uk": "Мец",
+      "en": "Metz"
+    },
+    {
+      "team_id": 1036,
+      "canonical_name": "Reims",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реймс",
+      "uk": "Реймс",
+      "en": "Reims"
+    },
+    {
+      "team_id": 1082,
+      "canonical_name": "Holstein Kiel II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хольштайн Киль II",
+      "uk": "Гольштайн Кіль II",
+      "en": "Holstein Kiel II"
+    },
+    {
+      "team_id": 1108,
+      "canonical_name": "Bayern München II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бавария II",
+      "uk": "Баварія II",
+      "en": "Bayern München II"
+    },
+    {
+      "team_id": 1113,
+      "canonical_name": "Werder Bremen II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вердер II",
+      "uk": "Вердер II",
+      "en": "Werder Bremen II"
+    },
+    {
+      "team_id": 1117,
+      "canonical_name": "Hertha BSC II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Герта Берлин II",
+      "uk": "Герта Берлін II",
+      "en": "Hertha BSC II"
+    },
+    {
+      "team_id": 1131,
+      "canonical_name": "Borussia M'gladbach II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Боруссия Мёнхенгладбах II",
+      "uk": "Боруссія Менхенгладбах II",
+      "en": "Borussia M'gladbach II"
+    },
+    {
+      "team_id": 1134,
+      "canonical_name": "Borussia Dortmund II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Боруссия Дортмунд II",
+      "uk": "Боруссія Дортмунд II",
+      "en": "Borussia Dortmund II"
+    },
+    {
       "team_id": 1144,
       "canonical_name": "Hamburger SV W",
       "country_code": "",
@@ -27,6 +2304,303 @@
       "ru": "Гамбург Ж",
       "uk": "Гамбург Ж",
       "en": "Hamburger SV W"
+    },
+    {
+      "team_id": 1222,
+      "canonical_name": "Malmö FF W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мальмё Ж",
+      "uk": "Мальме Ж",
+      "en": "Malmö FF W"
+    },
+    {
+      "team_id": 1376,
+      "canonical_name": "Go Ahead Eagles U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гоу Эхед Иглз U21",
+      "uk": "Гоу Ехед Іглз U21",
+      "en": "Go Ahead Eagles U21"
+    },
+    {
+      "team_id": 1393,
+      "canonical_name": "Bayer Leverkusen",
+      "country_code": "",
+      "gender": "",
+      "ru": "Байер Леверкузен",
+      "uk": "Баєр Леверкузен",
+      "en": "Bayer Leverkusen"
+    },
+    {
+      "team_id": 1395,
+      "canonical_name": "1899 Hoffenheim",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хоффенхайм",
+      "uk": "Гоффенгайм",
+      "en": "1899 Hoffenheim"
+    },
+    {
+      "team_id": 1398,
+      "canonical_name": "RB Leipzig",
+      "country_code": "",
+      "gender": "",
+      "ru": "РБ Лейпциг",
+      "uk": "РБ Лейпциг",
+      "en": "RB Leipzig"
+    },
+    {
+      "team_id": 1399,
+      "canonical_name": "Borussia Mönchengladbach",
+      "country_code": "",
+      "gender": "",
+      "ru": "Боруссия Мёнхенгладбах",
+      "uk": "Боруссія Менхенгладбах",
+      "en": "Borussia Mönchengladbach"
+    },
+    {
+      "team_id": 1400,
+      "canonical_name": "Union Berlin",
+      "country_code": "",
+      "gender": "",
+      "ru": "Унион Берлин",
+      "uk": "Уніон Берлін",
+      "en": "Union Berlin"
+    },
+    {
+      "team_id": 1403,
+      "canonical_name": "FC Copenhagen W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Копенгаген Ж",
+      "uk": "Копенгаген Ж",
+      "en": "FC Copenhagen W"
+    },
+    {
+      "team_id": 1420,
+      "canonical_name": "Brighton U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брайтон U18",
+      "uk": "Брайтон U18",
+      "en": "Brighton U18"
+    },
+    {
+      "team_id": 1421,
+      "canonical_name": "Arsenal U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арсенал U18",
+      "uk": "Арсенал U18",
+      "en": "Arsenal U18"
+    },
+    {
+      "team_id": 1508,
+      "canonical_name": "Celtic",
+      "country_code": "",
+      "gender": "",
+      "ru": "Селтик",
+      "uk": "Селтік",
+      "en": "Celtic"
+    },
+    {
+      "team_id": 1565,
+      "canonical_name": "Portsmouth",
+      "country_code": "",
+      "gender": "",
+      "ru": "Портсмут",
+      "uk": "Портсмут",
+      "en": "Portsmouth"
+    },
+    {
+      "team_id": 1851,
+      "canonical_name": "Palermo U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Палермо U19",
+      "uk": "Палермо U19",
+      "en": "Palermo U19"
+    },
+    {
+      "team_id": 1852,
+      "canonical_name": "Zalaegerszegi TE II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Залаэгерсег II",
+      "uk": "Залаегерсег II",
+      "en": "Zalaegerszegi TE II"
+    },
+    {
+      "team_id": 2048,
+      "canonical_name": "Arouca",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арока",
+      "uk": "Арока",
+      "en": "Arouca"
+    },
+    {
+      "team_id": 2102,
+      "canonical_name": "Como U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Комо U20",
+      "uk": "Комо U20",
+      "en": "Como U20"
+    },
+    {
+      "team_id": 2170,
+      "canonical_name": "Shakhtar Donetsk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шахтер Донецк",
+      "uk": "Шахтар Донецьк",
+      "en": "Shakhtar Donetsk"
+    },
+    {
+      "team_id": 2197,
+      "canonical_name": "Eibar W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эйбар Ж",
+      "uk": "Ейбар Ж",
+      "en": "Eibar W"
+    },
+    {
+      "team_id": 2198,
+      "canonical_name": "Espanyol W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эспаньол Ж",
+      "uk": "Еспаньйол Ж",
+      "en": "Espanyol W"
+    },
+    {
+      "team_id": 2375,
+      "canonical_name": "Strasbourg",
+      "country_code": "",
+      "gender": "",
+      "ru": "Страсбур",
+      "uk": "Страсбур",
+      "en": "Strasbourg"
+    },
+    {
+      "team_id": 2376,
+      "canonical_name": "Lens",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ланс",
+      "uk": "Ланс",
+      "en": "Lens"
+    },
+    {
+      "team_id": 2407,
+      "canonical_name": "Benfica U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бенфика U19",
+      "uk": "Бенфіка U19",
+      "en": "Benfica U19"
+    },
+    {
+      "team_id": 2498,
+      "canonical_name": "FC Zurich",
+      "country_code": "",
+      "gender": "",
+      "ru": "Цюрих",
+      "uk": "Цюрих",
+      "en": "FC Zurich"
+    },
+    {
+      "team_id": 2511,
+      "canonical_name": "Sturm Graz W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Штурм Грац Ж",
+      "uk": "Штурм Грац Ж",
+      "en": "Sturm Graz W"
+    },
+    {
+      "team_id": 2518,
+      "canonical_name": "Young Boys W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Янг Бойз Ж",
+      "uk": "Янг Бойз Ж",
+      "en": "Young Boys W"
+    },
+    {
+      "team_id": 2521,
+      "canonical_name": "Juventus W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ювентус Ж",
+      "uk": "Ювентус Ж",
+      "en": "Juventus W"
+    },
+    {
+      "team_id": 2522,
+      "canonical_name": "Como W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Комо Ж",
+      "uk": "Комо Ж",
+      "en": "Como W"
+    },
+    {
+      "team_id": 2532,
+      "canonical_name": "Hannover 96 II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ганновер 96 II",
+      "uk": "Ганновер 96 II",
+      "en": "Hannover 96 II"
+    },
+    {
+      "team_id": 2537,
+      "canonical_name": "Sporting Braga U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брага U19",
+      "uk": "Брага U19",
+      "en": "Sporting Braga U19"
+    },
+    {
+      "team_id": 2538,
+      "canonical_name": "Gil Vicente U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Жил Висенте U19",
+      "uk": "Жіл Вісенте U19",
+      "en": "Gil Vicente U19"
+    },
+    {
+      "team_id": 2540,
+      "canonical_name": "Porto U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Порту U19",
+      "uk": "Порту U19",
+      "en": "Porto U19"
+    },
+    {
+      "team_id": 2542,
+      "canonical_name": "Famalicão U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фамаликан U19",
+      "uk": "Фамалікан U19",
+      "en": "Famalicão U19"
+    },
+    {
+      "team_id": 2614,
+      "canonical_name": "Sporting Gijón II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Спортинг Хихон II",
+      "uk": "Спортінг Хіхон II",
+      "en": "Sporting Gijón II"
     },
     {
       "team_id": 2646,
@@ -38,6 +2612,276 @@
       "en": "Hamburger SV"
     },
     {
+      "team_id": 2664,
+      "canonical_name": "GO Ahead Eagles",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гоу Эхед Иглз",
+      "uk": "Гоу Ехед Іглз",
+      "en": "Go Ahead Eagles"
+    },
+    {
+      "team_id": 2696,
+      "canonical_name": "Ludogorets II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лудогорец II",
+      "uk": "Лудогорець II",
+      "en": "Ludogorets II"
+    },
+    {
+      "team_id": 2710,
+      "canonical_name": "Sampdoria",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сампдория",
+      "uk": "Сампдорія",
+      "en": "Sampdoria"
+    },
+    {
+      "team_id": 2739,
+      "canonical_name": "Athletic Club II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Атлетик Бильбао II",
+      "uk": "Атлетік Більбао II",
+      "en": "Athletic Club II"
+    },
+    {
+      "team_id": 2745,
+      "canonical_name": "Villarreal II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вильярреал II",
+      "uk": "Вільярреал II",
+      "en": "Villarreal II"
+    },
+    {
+      "team_id": 2799,
+      "canonical_name": "Nantes",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нант",
+      "uk": "Нант",
+      "en": "Nantes"
+    },
+    {
+      "team_id": 2877,
+      "canonical_name": "FC Basel 1893",
+      "country_code": "",
+      "gender": "",
+      "ru": "Базель",
+      "uk": "Базель",
+      "en": "FC Basel 1893"
+    },
+    {
+      "team_id": 2882,
+      "canonical_name": "AC Milan W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Милан Ж",
+      "uk": "Мілан Ж",
+      "en": "AC Milan W"
+    },
+    {
+      "team_id": 2904,
+      "canonical_name": "Angers",
+      "country_code": "",
+      "gender": "",
+      "ru": "Анже",
+      "uk": "Анже",
+      "en": "Angers"
+    },
+    {
+      "team_id": 2909,
+      "canonical_name": "Lyon",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лион",
+      "uk": "Ліон",
+      "en": "Lyon"
+    },
+    {
+      "team_id": 2914,
+      "canonical_name": "Standard Liege",
+      "country_code": "",
+      "gender": "",
+      "ru": "Стандард Льеж",
+      "uk": "Стандард Льєж",
+      "en": "Standard Liege"
+    },
+    {
+      "team_id": 2961,
+      "canonical_name": "Inter U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Интер U23",
+      "uk": "Інтер U23",
+      "en": "Inter U23"
+    },
+    {
+      "team_id": 3351,
+      "canonical_name": "Sturm Graz II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Штурм Грац II",
+      "uk": "Штурм Грац II",
+      "en": "Sturm Graz II"
+    },
+    {
+      "team_id": 3371,
+      "canonical_name": "Atalanta U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аталанта U20",
+      "uk": "Аталанта U20",
+      "en": "Atalanta U20"
+    },
+    {
+      "team_id": 3372,
+      "canonical_name": "Roma U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рома U20",
+      "uk": "Рома U20",
+      "en": "Roma U20"
+    },
+    {
+      "team_id": 3373,
+      "canonical_name": "Cagliari U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кальяри U20",
+      "uk": "Кальярі U20",
+      "en": "Cagliari U20"
+    },
+    {
+      "team_id": 3374,
+      "canonical_name": "Bologna U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Болонья U20",
+      "uk": "Болонья U20",
+      "en": "Bologna U20"
+    },
+    {
+      "team_id": 3375,
+      "canonical_name": "Torino U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Торино U20",
+      "uk": "Торіно U20",
+      "en": "Torino U20"
+    },
+    {
+      "team_id": 3376,
+      "canonical_name": "Lecce U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лечче U20",
+      "uk": "Лечче U20",
+      "en": "Lecce U20"
+    },
+    {
+      "team_id": 3395,
+      "canonical_name": "Werder Bremen U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вердер U19",
+      "uk": "Вердер U19",
+      "en": "Werder Bremen U19"
+    },
+    {
+      "team_id": 3397,
+      "canonical_name": "Huesca II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Уэска II",
+      "uk": "Уеска II",
+      "en": "Huesca II"
+    },
+    {
+      "team_id": 3433,
+      "canonical_name": "Athletic Club W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Атлетик Бильбао Ж",
+      "uk": "Атлетік Більбао Ж",
+      "en": "Athletic Club W"
+    },
+    {
+      "team_id": 3436,
+      "canonical_name": "Benfica B",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бенфика B",
+      "uk": "Бенфіка B",
+      "en": "Benfica B"
+    },
+    {
+      "team_id": 3444,
+      "canonical_name": "Górnik Zabrze U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гурник Забже U19",
+      "uk": "Гурнік Забже U19",
+      "en": "Górnik Zabrze U19"
+    },
+    {
+      "team_id": 3448,
+      "canonical_name": "Hannover 96 U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ганновер 96 U19",
+      "uk": "Ганновер 96 U19",
+      "en": "Hannover 96 U19"
+    },
+    {
+      "team_id": 3449,
+      "canonical_name": "Fortuna Düsseldorf U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фортуна Дюссельдорф U19",
+      "uk": "Фортуна Дюссельдорф U19",
+      "en": "Fortuna Düsseldorf U19"
+    },
+    {
+      "team_id": 3452,
+      "canonical_name": "Hertha BSC U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Герта Берлин U19",
+      "uk": "Герта Берлін U19",
+      "en": "Hertha BSC U19"
+    },
+    {
+      "team_id": 3527,
+      "canonical_name": "Aberdeen",
+      "country_code": "",
+      "gender": "",
+      "ru": "Абердин",
+      "uk": "Абердін",
+      "en": "Aberdeen"
+    },
+    {
+      "team_id": 3549,
+      "canonical_name": "Gent",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гент",
+      "uk": "Гент",
+      "en": "Gent"
+    },
+    {
+      "team_id": 3564,
+      "canonical_name": "Nyva Ternopil",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нива Тернополь",
+      "uk": "Нива Тернопіль",
+      "en": "Nyva Ternopil"
+    },
+    {
       "team_id": 3635,
       "canonical_name": "Hamburger SV II",
       "country_code": "",
@@ -47,6 +2891,2589 @@
       "en": "Hamburger SV II"
     },
     {
+      "team_id": 3682,
+      "canonical_name": "Leeds United U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лидс Юнайтед U21",
+      "uk": "Лідс Юнайтед U21",
+      "en": "Leeds United U21"
+    },
+    {
+      "team_id": 3684,
+      "canonical_name": "Trabzonspor U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Трабзонспор U19",
+      "uk": "Трабзонспор U19",
+      "en": "Trabzonspor U19"
+    },
+    {
+      "team_id": 3700,
+      "canonical_name": "Bodo/Glimt",
+      "country_code": "",
+      "gender": "",
+      "ru": "Будё-Глимт",
+      "uk": "Буде-Глімт",
+      "en": "Bodo/Glimt"
+    },
+    {
+      "team_id": 3701,
+      "canonical_name": "Rosenborg",
+      "country_code": "",
+      "gender": "",
+      "ru": "Русенборг",
+      "uk": "Русенборг",
+      "en": "Rosenborg"
+    },
+    {
+      "team_id": 3709,
+      "canonical_name": "Heerenveen",
+      "country_code": "",
+      "gender": "",
+      "ru": "Херенвен",
+      "uk": "Геренвен",
+      "en": "Heerenveen"
+    },
+    {
+      "team_id": 3714,
+      "canonical_name": "LNZ Cherkasy",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЛНЗ Черкассы",
+      "uk": "ЛНЗ Черкаси",
+      "en": "LNZ Cherkasy"
+    },
+    {
+      "team_id": 3715,
+      "canonical_name": "Veres Rivne",
+      "country_code": "",
+      "gender": "",
+      "ru": "Верес Ровно",
+      "uk": "Верес Рівне",
+      "en": "Veres Rivne"
+    },
+    {
+      "team_id": 3774,
+      "canonical_name": "Paris FC",
+      "country_code": "",
+      "gender": "",
+      "ru": "Париж",
+      "uk": "Париж",
+      "en": "Paris FC"
+    },
+    {
+      "team_id": 3788,
+      "canonical_name": "Young Boys II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Янг Бойз II",
+      "uk": "Янг Бойз II",
+      "en": "Young Boys II"
+    },
+    {
+      "team_id": 3923,
+      "canonical_name": "Werder Bremen",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вердер",
+      "uk": "Вердер",
+      "en": "Werder Bremen"
+    },
+    {
+      "team_id": 3928,
+      "canonical_name": "Preußen Münster II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Пройссен Мюнстер II",
+      "uk": "Пройссен Мюнстер II",
+      "en": "Preußen Münster II"
+    },
+    {
+      "team_id": 3997,
+      "canonical_name": "Hibernian",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хиберниан",
+      "uk": "Гіберніан",
+      "en": "Hibernian"
+    },
+    {
+      "team_id": 4000,
+      "canonical_name": "Antwerp",
+      "country_code": "",
+      "gender": "",
+      "ru": "Антверпен",
+      "uk": "Антверпен",
+      "en": "Antwerp"
+    },
+    {
+      "team_id": 4050,
+      "canonical_name": "Bayer Leverkusen W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Байер Леверкузен Ж",
+      "uk": "Баєр Леверкузен Ж",
+      "en": "Bayer Leverkusen W"
+    },
+    {
+      "team_id": 4051,
+      "canonical_name": "VfL Wolfsburg W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вольфсбург Ж",
+      "uk": "Вольфсбург Ж",
+      "en": "VfL Wolfsburg W"
+    },
+    {
+      "team_id": 4126,
+      "canonical_name": "Ludogorets III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лудогорец III",
+      "uk": "Лудогорець III",
+      "en": "Ludogorets III"
+    },
+    {
+      "team_id": 4135,
+      "canonical_name": "Ajax",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аякс",
+      "uk": "Аякс",
+      "en": "Ajax"
+    },
+    {
+      "team_id": 4141,
+      "canonical_name": "Milan U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Милан U20",
+      "uk": "Мілан U20",
+      "en": "Milan U20"
+    },
+    {
+      "team_id": 4153,
+      "canonical_name": "Molde",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мольде",
+      "uk": "Мольде",
+      "en": "Molde"
+    },
+    {
+      "team_id": 4210,
+      "canonical_name": "Rapid Vienna",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рапид Вена",
+      "uk": "Рапід Відень",
+      "en": "Rapid Vienna"
+    },
+    {
+      "team_id": 4211,
+      "canonical_name": "Sturm Graz",
+      "country_code": "",
+      "gender": "",
+      "ru": "Штурм Грац",
+      "uk": "Штурм Грац",
+      "en": "Sturm Graz"
+    },
+    {
+      "team_id": 4230,
+      "canonical_name": "Zorya Luhansk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Заря Луганск",
+      "uk": "Зоря Луганськ",
+      "en": "Zorya Luhansk"
+    },
+    {
+      "team_id": 4245,
+      "canonical_name": "Deportivo Alavés W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Алавес Ж",
+      "uk": "Алавес Ж",
+      "en": "Deportivo Alavés W"
+    },
+    {
+      "team_id": 4246,
+      "canonical_name": "Valencia W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Валенсия Ж",
+      "uk": "Валенсія Ж",
+      "en": "Valencia W"
+    },
+    {
+      "team_id": 4299,
+      "canonical_name": "Rennes",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ренн",
+      "uk": "Ренн",
+      "en": "Rennes"
+    },
+    {
+      "team_id": 4328,
+      "canonical_name": "Újpest II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Уйпешт II",
+      "uk": "Уйпешт II",
+      "en": "Újpest II"
+    },
+    {
+      "team_id": 4369,
+      "canonical_name": "FC Nordsjaelland",
+      "country_code": "",
+      "gender": "",
+      "ru": "Норшелланн",
+      "uk": "Норшелланн",
+      "en": "FC Nordsjaelland"
+    },
+    {
+      "team_id": 4370,
+      "canonical_name": "Brondby",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брондбю",
+      "uk": "Брондбю",
+      "en": "Brondby"
+    },
+    {
+      "team_id": 4393,
+      "canonical_name": "Roma W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рома Ж",
+      "uk": "Рома Ж",
+      "en": "Roma W"
+    },
+    {
+      "team_id": 4394,
+      "canonical_name": "Sassuolo W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сассуоло Ж",
+      "uk": "Сассуоло Ж",
+      "en": "Sassuolo W"
+    },
+    {
+      "team_id": 4397,
+      "canonical_name": "Lazio W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лацио Ж",
+      "uk": "Лаціо Ж",
+      "en": "Lazio W"
+    },
+    {
+      "team_id": 4398,
+      "canonical_name": "Parma W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Парма Ж",
+      "uk": "Парма Ж",
+      "en": "Parma W"
+    },
+    {
+      "team_id": 4410,
+      "canonical_name": "Juventus U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ювентус U23",
+      "uk": "Ювентус U23",
+      "en": "Juventus U23"
+    },
+    {
+      "team_id": 4413,
+      "canonical_name": "Atalanta II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аталанта II",
+      "uk": "Аталанта II",
+      "en": "Atalanta II"
+    },
+    {
+      "team_id": 4503,
+      "canonical_name": "Napoli",
+      "country_code": "",
+      "gender": "",
+      "ru": "Наполи",
+      "uk": "Наполі",
+      "en": "Napoli"
+    },
+    {
+      "team_id": 4506,
+      "canonical_name": "Anderlecht",
+      "country_code": "",
+      "gender": "",
+      "ru": "Андерлехт",
+      "uk": "Андерлехт",
+      "en": "Anderlecht"
+    },
+    {
+      "team_id": 4511,
+      "canonical_name": "Werder Bremen W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вердер Ж",
+      "uk": "Вердер Ж",
+      "en": "Werder Bremen W"
+    },
+    {
+      "team_id": 4512,
+      "canonical_name": "RB Leipzig W",
+      "country_code": "",
+      "gender": "",
+      "ru": "РБ Лейпциг Ж",
+      "uk": "РБ Лейпциг Ж",
+      "en": "RB Leipzig W"
+    },
+    {
+      "team_id": 4548,
+      "canonical_name": "Austria Vienna",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аустрия Вена",
+      "uk": "Аустрія Відень",
+      "en": "Austria Vienna"
+    },
+    {
+      "team_id": 4566,
+      "canonical_name": "Palermo",
+      "country_code": "",
+      "gender": "",
+      "ru": "Палермо",
+      "uk": "Палермо",
+      "en": "Palermo"
+    },
+    {
+      "team_id": 4574,
+      "canonical_name": "Espanyol II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эспаньол II",
+      "uk": "Еспаньйол II",
+      "en": "Espanyol II"
+    },
+    {
+      "team_id": 4597,
+      "canonical_name": "Atlético Madrid II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Атлетико Мадрид II",
+      "uk": "Атлетіко Мадрид II",
+      "en": "Atlético Madrid II"
+    },
+    {
+      "team_id": 4647,
+      "canonical_name": "Twente",
+      "country_code": "",
+      "gender": "",
+      "ru": "Твенте",
+      "uk": "Твенте",
+      "en": "Twente"
+    },
+    {
+      "team_id": 4669,
+      "canonical_name": "AEK Athens FC",
+      "country_code": "",
+      "gender": "",
+      "ru": "АЕК Афины",
+      "uk": "АЕК Афіни",
+      "en": "AEK Athens FC"
+    },
+    {
+      "team_id": 4730,
+      "canonical_name": "Fiorentina W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фиорентина Ж",
+      "uk": "Фіорентина Ж",
+      "en": "Fiorentina W"
+    },
+    {
+      "team_id": 4756,
+      "canonical_name": "Monaco",
+      "country_code": "",
+      "gender": "",
+      "ru": "Монако",
+      "uk": "Монако",
+      "en": "Monaco"
+    },
+    {
+      "team_id": 4757,
+      "canonical_name": "Marseille",
+      "country_code": "",
+      "gender": "",
+      "ru": "Марсель",
+      "uk": "Марсель",
+      "en": "Marseille"
+    },
+    {
+      "team_id": 4778,
+      "canonical_name": "Real Madrid W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Мадрид Ж",
+      "uk": "Реал Мадрид Ж",
+      "en": "Real Madrid W"
+    },
+    {
+      "team_id": 5015,
+      "canonical_name": "Coventry City U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ковентри Сити U21",
+      "uk": "Ковентрі Сіті U21",
+      "en": "Coventry City U21"
+    },
+    {
+      "team_id": 5017,
+      "canonical_name": "Middlesbrough U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мидлсбро U21",
+      "uk": "Мідлсбро U21",
+      "en": "Middlesbrough U21"
+    },
+    {
+      "team_id": 5018,
+      "canonical_name": "Brentford U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брентфорд U21",
+      "uk": "Брентфорд U21",
+      "en": "Brentford U21"
+    },
+    {
+      "team_id": 5020,
+      "canonical_name": "Chelsea U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Челси U21",
+      "uk": "Челсі U21",
+      "en": "Chelsea U21"
+    },
+    {
+      "team_id": 5021,
+      "canonical_name": "West Ham United U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вест Хэм U21",
+      "uk": "Вест Гем U21",
+      "en": "West Ham United U21"
+    },
+    {
+      "team_id": 5022,
+      "canonical_name": "Derby County U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дерби Каунти U21",
+      "uk": "Дербі Каунті U21",
+      "en": "Derby County U21"
+    },
+    {
+      "team_id": 5023,
+      "canonical_name": "West Bromwich Albion U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вест Бромвич Альбион U21",
+      "uk": "Вест Бромвіч Альбіон U21",
+      "en": "West Bromwich Albion U21"
+    },
+    {
+      "team_id": 5030,
+      "canonical_name": "Manchester United U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Манчестер Юнайтед U21",
+      "uk": "Манчестер Юнайтед U21",
+      "en": "Manchester United U21"
+    },
+    {
+      "team_id": 5031,
+      "canonical_name": "Leicester City U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лестер Сити U21",
+      "uk": "Лестер Сіті U21",
+      "en": "Leicester City U21"
+    },
+    {
+      "team_id": 5032,
+      "canonical_name": "Tottenham Hotspur U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тоттенхэм U21",
+      "uk": "Тоттенгем U21",
+      "en": "Tottenham Hotspur U21"
+    },
+    {
+      "team_id": 5033,
+      "canonical_name": "Birmingham City U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бирмингем Сити U21",
+      "uk": "Бірмінгем Сіті U21",
+      "en": "Birmingham City U21"
+    },
+    {
+      "team_id": 5133,
+      "canonical_name": "Sporting Braga U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брага U23",
+      "uk": "Брага U23",
+      "en": "Sporting Braga U23"
+    },
+    {
+      "team_id": 5151,
+      "canonical_name": "Hellas Verona U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Верона U20",
+      "uk": "Верона U20",
+      "en": "Hellas Verona U20"
+    },
+    {
+      "team_id": 5153,
+      "canonical_name": "Genoa U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дженоа U20",
+      "uk": "Дженоа U20",
+      "en": "Genoa U20"
+    },
+    {
+      "team_id": 5191,
+      "canonical_name": "Molde II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мольде II",
+      "uk": "Мольде II",
+      "en": "Molde II"
+    },
+    {
+      "team_id": 5241,
+      "canonical_name": "Panathinaikos",
+      "country_code": "",
+      "gender": "",
+      "ru": "Панатинаикос",
+      "uk": "Панатінаїкос",
+      "en": "Panathinaikos"
+    },
+    {
+      "team_id": 5252,
+      "canonical_name": "Rosenborg II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Русенборг II",
+      "uk": "Русенборг II",
+      "en": "Rosenborg II"
+    },
+    {
+      "team_id": 5264,
+      "canonical_name": "FC Copenhagen",
+      "country_code": "",
+      "gender": "",
+      "ru": "Копенгаген",
+      "uk": "Копенгаген",
+      "en": "FC Copenhagen"
+    },
+    {
+      "team_id": 5269,
+      "canonical_name": "Real Sociedad II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Сосьедад II",
+      "uk": "Реал Сосьєдад II",
+      "en": "Real Sociedad II"
+    },
+    {
+      "team_id": 5318,
+      "canonical_name": "Brighton U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брайтон U21",
+      "uk": "Брайтон U21",
+      "en": "Brighton U21"
+    },
+    {
+      "team_id": 5319,
+      "canonical_name": "Arsenal U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арсенал U21",
+      "uk": "Арсенал U21",
+      "en": "Arsenal U21"
+    },
+    {
+      "team_id": 5320,
+      "canonical_name": "Newcastle United U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ньюкасл Юнайтед U21",
+      "uk": "Ньюкасл Юнайтед U21",
+      "en": "Newcastle United U21"
+    },
+    {
+      "team_id": 5321,
+      "canonical_name": "Fulham U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фулхэм U21",
+      "uk": "Фулгем U21",
+      "en": "Fulham U21"
+    },
+    {
+      "team_id": 5330,
+      "canonical_name": "Trabzonspor",
+      "country_code": "",
+      "gender": "",
+      "ru": "Трабзонспор",
+      "uk": "Трабзонспор",
+      "en": "Trabzonspor"
+    },
+    {
+      "team_id": 5340,
+      "canonical_name": "Saint Etienne",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сент-Этьен",
+      "uk": "Сент-Етьєн",
+      "en": "Saint Etienne"
+    },
+    {
+      "team_id": 5362,
+      "canonical_name": "Real Madrid II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Мадрид II",
+      "uk": "Реал Мадрид II",
+      "en": "Real Madrid II"
+    },
+    {
+      "team_id": 5364,
+      "canonical_name": "Estoril",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эшторил",
+      "uk": "Ешторіл",
+      "en": "Estoril"
+    },
+    {
+      "team_id": 5414,
+      "canonical_name": "Getafe II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хетафе II",
+      "uk": "Хетафе II",
+      "en": "Getafe II"
+    },
+    {
+      "team_id": 5442,
+      "canonical_name": "Kolos Kovalivka II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Колос Ковалёвка II",
+      "uk": "Колос Ковалівка II",
+      "en": "Kolos Kovalivka II"
+    },
+    {
+      "team_id": 5464,
+      "canonical_name": "Kolos Kovalivka",
+      "country_code": "",
+      "gender": "",
+      "ru": "Колос Ковалёвка",
+      "uk": "Колос Ковалівка",
+      "en": "Kolos Kovalivka"
+    },
+    {
+      "team_id": 5478,
+      "canonical_name": "Nyva Ternopil II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нива Тернополь II",
+      "uk": "Нива Тернопіль II",
+      "en": "Nyva Ternopil II"
+    },
+    {
+      "team_id": 5560,
+      "canonical_name": "Parma U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Парма U20",
+      "uk": "Парма U20",
+      "en": "Parma U20"
+    },
+    {
+      "team_id": 5561,
+      "canonical_name": "Sassuolo U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сассуоло U20",
+      "uk": "Сассуоло U20",
+      "en": "Sassuolo U20"
+    },
+    {
+      "team_id": 5722,
+      "canonical_name": "VfL Bochum",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бохум",
+      "uk": "Бохум",
+      "en": "VfL Bochum"
+    },
+    {
+      "team_id": 5731,
+      "canonical_name": "1899 Hoffenheim W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хоффенхайм Ж",
+      "uk": "Гоффенгайм Ж",
+      "en": "1899 Hoffenheim W"
+    },
+    {
+      "team_id": 5772,
+      "canonical_name": "Racing Santander",
+      "country_code": "",
+      "gender": "",
+      "ru": "Расинг Сантандер",
+      "uk": "Расінг Сантандер",
+      "en": "Racing Santander"
+    },
+    {
+      "team_id": 5846,
+      "canonical_name": "Fortuna Düsseldorf II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фортуна Дюссельдорф II",
+      "uk": "Фортуна Дюссельдорф II",
+      "en": "Fortuna Düsseldorf II"
+    },
+    {
+      "team_id": 5879,
+      "canonical_name": "Darmstadt 98 II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дармштадт 98 II",
+      "uk": "Дармштадт 98 II",
+      "en": "Darmstadt 98 II"
+    },
+    {
+      "team_id": 5898,
+      "canonical_name": "Werder Bremen III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вердер III",
+      "uk": "Вердер III",
+      "en": "Werder Bremen III"
+    },
+    {
+      "team_id": 5947,
+      "canonical_name": "KRC Genk II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Генк II",
+      "uk": "Генк II",
+      "en": "KRC Genk II"
+    },
+    {
+      "team_id": 5979,
+      "canonical_name": "Crystal Palace U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кристал Пэлас U21",
+      "uk": "Крістал Пелес U21",
+      "en": "Crystal Palace U21"
+    },
+    {
+      "team_id": 5982,
+      "canonical_name": "Everton U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эвертон U21",
+      "uk": "Евертон U21",
+      "en": "Everton U21"
+    },
+    {
+      "team_id": 5983,
+      "canonical_name": "Southampton U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Саутгемптон U21",
+      "uk": "Саутгемптон U21",
+      "en": "Southampton U21"
+    },
+    {
+      "team_id": 5984,
+      "canonical_name": "Nottingham Forest U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ноттингем Форест U21",
+      "uk": "Ноттінгем Форест U21",
+      "en": "Nottingham Forest U21"
+    },
+    {
+      "team_id": 5985,
+      "canonical_name": "Manchester City U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Манчестер Сити U21",
+      "uk": "Манчестер Сіті U21",
+      "en": "Manchester City U21"
+    },
+    {
+      "team_id": 5986,
+      "canonical_name": "Ipswich Town U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ипсвич Таун U21",
+      "uk": "Іпсвіч Таун U21",
+      "en": "Ipswich Town U21"
+    },
+    {
+      "team_id": 5987,
+      "canonical_name": "Blackburn Rovers U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Блэкберн Роверс U21",
+      "uk": "Блекберн Роверз U21",
+      "en": "Blackburn Rovers U21"
+    },
+    {
+      "team_id": 6003,
+      "canonical_name": "Bayern München",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бавария",
+      "uk": "Баварія",
+      "en": "Bayern Munich"
+    },
+    {
+      "team_id": 6044,
+      "canonical_name": "Paris Saint Germain",
+      "country_code": "",
+      "gender": "",
+      "ru": "Пари Сен-Жермен",
+      "uk": "Парі Сен-Жермен",
+      "en": "Paris Saint-Germain"
+    },
+    {
+      "team_id": 6049,
+      "canonical_name": "Genk",
+      "country_code": "",
+      "gender": "",
+      "ru": "Генк",
+      "uk": "Генк",
+      "en": "Genk"
+    },
+    {
+      "team_id": 6065,
+      "canonical_name": "Celtic II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Селтик II",
+      "uk": "Селтік II",
+      "en": "Celtic II"
+    },
+    {
+      "team_id": 6087,
+      "canonical_name": "Wrexham",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рексем",
+      "uk": "Рексем",
+      "en": "Wrexham"
+    },
+    {
+      "team_id": 6090,
+      "canonical_name": "Sporting Gijon",
+      "country_code": "",
+      "gender": "",
+      "ru": "Спортинг Хихон",
+      "uk": "Спортінг Хіхон",
+      "en": "Sporting Gijon"
+    },
+    {
+      "team_id": 6203,
+      "canonical_name": "Famalicão U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фамаликан U23",
+      "uk": "Фамалікан U23",
+      "en": "Famalicão U23"
+    },
+    {
+      "team_id": 6214,
+      "canonical_name": "Sheffield United U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шеффилд Юнайтед U21",
+      "uk": "Шеффілд Юнайтед U21",
+      "en": "Sheffield United U21"
+    },
+    {
+      "team_id": 6220,
+      "canonical_name": "Queens Park Rangers U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Куинз Парк Рейнджерс U21",
+      "uk": "Квінз Парк Рейнджерс U21",
+      "en": "Queens Park Rangers U21"
+    },
+    {
+      "team_id": 6222,
+      "canonical_name": "Swansea City U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Суонси Сити U21",
+      "uk": "Свонсі Сіті U21",
+      "en": "Swansea City U21"
+    },
+    {
+      "team_id": 6255,
+      "canonical_name": "Estoril U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эшторил U23",
+      "uk": "Ешторіл U23",
+      "en": "Estoril U23"
+    },
+    {
+      "team_id": 6256,
+      "canonical_name": "Gil Vicente U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Жил Висенте U23",
+      "uk": "Жіл Вісенте U23",
+      "en": "Gil Vicente U23"
+    },
+    {
+      "team_id": 6373,
+      "canonical_name": "Rosenborg U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Русенборг U19",
+      "uk": "Русенборг U19",
+      "en": "Rosenborg U19"
+    },
+    {
+      "team_id": 6380,
+      "canonical_name": "Racing Santander II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Расинг Сантандер II",
+      "uk": "Расінг Сантандер II",
+      "en": "Racing Santander II"
+    },
+    {
+      "team_id": 6425,
+      "canonical_name": "Borussia Dortmund U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Боруссия Дортмунд U19",
+      "uk": "Боруссія Дортмунд U19",
+      "en": "Borussia Dortmund U19"
+    },
+    {
+      "team_id": 6426,
+      "canonical_name": "LNZ Cherkasy U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "ЛНЗ Черкассы U19",
+      "uk": "ЛНЗ Черкаси U19",
+      "en": "LNZ Cherkasy U19"
+    },
+    {
+      "team_id": 6428,
+      "canonical_name": "Shakhtar Donetsk U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шахтер Донецк U19",
+      "uk": "Шахтар Донецьк U19",
+      "en": "Shakhtar Donetsk U19"
+    },
+    {
+      "team_id": 6429,
+      "canonical_name": "Dynamo Kyiv U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо Киев U19",
+      "uk": "Динамо Київ U19",
+      "en": "Dynamo Kyiv U19"
+    },
+    {
+      "team_id": 6456,
+      "canonical_name": "Veres Rivne U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Верес Ровно U19",
+      "uk": "Верес Рівне U19",
+      "en": "Veres Rivne U19"
+    },
+    {
+      "team_id": 6462,
+      "canonical_name": "Kolos Kovalivka U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Колос Ковалёвка U19",
+      "uk": "Колос Ковалівка U19",
+      "en": "Kolos Kovalivka U19"
+    },
+    {
+      "team_id": 6500,
+      "canonical_name": "Rosenborg W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Русенборг Ж",
+      "uk": "Русенборг Ж",
+      "en": "Rosenborg W"
+    },
+    {
+      "team_id": 6515,
+      "canonical_name": "Leganés II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Леганес II",
+      "uk": "Леганес II",
+      "en": "Leganés II"
+    },
+    {
+      "team_id": 6519,
+      "canonical_name": "Paris Saint Germain W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Пари Сен-Жермен Ж",
+      "uk": "Парі Сен-Жермен Ж",
+      "en": "Paris Saint Germain W"
+    },
+    {
+      "team_id": 6521,
+      "canonical_name": "Anderlecht W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Андерлехт Ж",
+      "uk": "Андерлехт Ж",
+      "en": "Anderlecht W"
+    },
+    {
+      "team_id": 6530,
+      "canonical_name": "Ajax W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аякс Ж",
+      "uk": "Аякс Ж",
+      "en": "Ajax W"
+    },
+    {
+      "team_id": 6532,
+      "canonical_name": "Chelsea W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Челси Ж",
+      "uk": "Челсі Ж",
+      "en": "Chelsea W"
+    },
+    {
+      "team_id": 6561,
+      "canonical_name": "Kolos Kovalivka W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Колос Ковалёвка Ж",
+      "uk": "Колос Ковалівка Ж",
+      "en": "Kolos Kovalivka W"
+    },
+    {
+      "team_id": 6627,
+      "canonical_name": "Aberdeen U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Абердин U21",
+      "uk": "Абердін U21",
+      "en": "Aberdeen U21"
+    },
+    {
+      "team_id": 6629,
+      "canonical_name": "Hibernian U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хиберниан U21",
+      "uk": "Гіберніан U21",
+      "en": "Hibernian U21"
+    },
+    {
+      "team_id": 6632,
+      "canonical_name": "Benfica U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бенфика U23",
+      "uk": "Бенфіка U23",
+      "en": "Benfica U23"
+    },
+    {
+      "team_id": 6673,
+      "canonical_name": "Preußen Münster U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Пройссен Мюнстер U19",
+      "uk": "Пройссен Мюнстер U19",
+      "en": "Preußen Münster U19"
+    },
+    {
+      "team_id": 6674,
+      "canonical_name": "Arminia Bielefeld U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арминия Билефельд U19",
+      "uk": "Армінія Білефельд U19",
+      "en": "Arminia Bielefeld U19"
+    },
+    {
+      "team_id": 6685,
+      "canonical_name": "Heerenveen W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Херенвен Ж",
+      "uk": "Геренвен Ж",
+      "en": "Heerenveen W"
+    },
+    {
+      "team_id": 6763,
+      "canonical_name": "Twente W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Твенте Ж",
+      "uk": "Твенте Ж",
+      "en": "Twente W"
+    },
+    {
+      "team_id": 6777,
+      "canonical_name": "Chaves II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шавеш II",
+      "uk": "Шавеш II",
+      "en": "Chaves II"
+    },
+    {
+      "team_id": 6856,
+      "canonical_name": "Udinese U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Удинезе U19",
+      "uk": "Удінезе U19",
+      "en": "Udinese U19"
+    },
+    {
+      "team_id": 6864,
+      "canonical_name": "RB Leipzig U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "РБ Лейпциг U19",
+      "uk": "РБ Лейпциг U19",
+      "en": "RB Leipzig U19"
+    },
+    {
+      "team_id": 6865,
+      "canonical_name": "Erzgebirge Aue U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эрцгебирге Ауэ U19",
+      "uk": "Ерцгебірге Ауе U19",
+      "en": "Erzgebirge Aue U19"
+    },
+    {
+      "team_id": 6877,
+      "canonical_name": "Union Berlin U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Унион Берлин U19",
+      "uk": "Уніон Берлін U19",
+      "en": "Union Berlin U19"
+    },
+    {
+      "team_id": 6881,
+      "canonical_name": "Molde W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мольде Ж",
+      "uk": "Мольде Ж",
+      "en": "Molde W"
+    },
+    {
+      "team_id": 6971,
+      "canonical_name": "Venezia U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Венеция U19",
+      "uk": "Венеція U19",
+      "en": "Venezia U19"
+    },
+    {
+      "team_id": 7003,
+      "canonical_name": "Boavista U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Боавишта U20",
+      "uk": "Боавішта U20",
+      "en": "Boavista U20"
+    },
+    {
+      "team_id": 7101,
+      "canonical_name": "Elche II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эльче II",
+      "uk": "Ельче II",
+      "en": "Elche II"
+    },
+    {
+      "team_id": 7184,
+      "canonical_name": "Sampdoria U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сампдория U20",
+      "uk": "Сампдорія U20",
+      "en": "Sampdoria U20"
+    },
+    {
+      "team_id": 7197,
+      "canonical_name": "Darmstadt 98 U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дармштадт 98 U19",
+      "uk": "Дармштадт 98 U19",
+      "en": "Darmstadt 98 U19"
+    },
+    {
+      "team_id": 7229,
+      "canonical_name": "Preston North End U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Престон Норт Энд U21",
+      "uk": "Престон Норт-Енд U21",
+      "en": "Preston North End U21"
+    },
+    {
+      "team_id": 7254,
+      "canonical_name": "Holstein Kiel W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хольштайн Киль Ж",
+      "uk": "Гольштайн Кіль Ж",
+      "en": "Holstein Kiel W"
+    },
+    {
+      "team_id": 7284,
+      "canonical_name": "Karlsruher SC W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Карлсруэ Ж",
+      "uk": "Карлсруе Ж",
+      "en": "Karlsruher SC W"
+    },
+    {
+      "team_id": 7327,
+      "canonical_name": "Mallorca II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мальорка II",
+      "uk": "Мальорка II",
+      "en": "Mallorca II"
+    },
+    {
+      "team_id": 7342,
+      "canonical_name": "Leicester City U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лестер Сити U18",
+      "uk": "Лестер Сіті U18",
+      "en": "Leicester City U18"
+    },
+    {
+      "team_id": 7395,
+      "canonical_name": "Eibar III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эйбар III",
+      "uk": "Ейбар III",
+      "en": "Eibar III"
+    },
+    {
+      "team_id": 7427,
+      "canonical_name": "Real Valladolid II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Вальядолид II",
+      "uk": "Реал Вальядолід II",
+      "en": "Real Valladolid II"
+    },
+    {
+      "team_id": 7540,
+      "canonical_name": "Osasuna II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Осасуна II",
+      "uk": "Осасуна II",
+      "en": "Osasuna II"
+    },
+    {
+      "team_id": 7555,
+      "canonical_name": "PAOK W",
+      "country_code": "",
+      "gender": "",
+      "ru": "ПАОК Ж",
+      "uk": "ПАОК Ж",
+      "en": "PAOK W"
+    },
+    {
+      "team_id": 7606,
+      "canonical_name": "Molde U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мольде U19",
+      "uk": "Мольде U19",
+      "en": "Molde U19"
+    },
+    {
+      "team_id": 7640,
+      "canonical_name": "Strasbourg II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Страсбур II",
+      "uk": "Страсбур II",
+      "en": "Strasbourg II"
+    },
+    {
+      "team_id": 7829,
+      "canonical_name": "Valencia U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Валенсия U20",
+      "uk": "Валенсія U20",
+      "en": "Valencia U20"
+    },
+    {
+      "team_id": 7863,
+      "canonical_name": "Elche U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эльче U20",
+      "uk": "Ельче U20",
+      "en": "Elche U20"
+    },
+    {
+      "team_id": 7886,
+      "canonical_name": "Real Oviedo II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Овьедо II",
+      "uk": "Реал Ов'єдо II",
+      "en": "Real Oviedo II"
+    },
+    {
+      "team_id": 7933,
+      "canonical_name": "Wrexham W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рексем Ж",
+      "uk": "Рексем Ж",
+      "en": "Wrexham W"
+    },
+    {
+      "team_id": 7934,
+      "canonical_name": "Córdoba II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кордова II",
+      "uk": "Кордова II",
+      "en": "Córdoba II"
+    },
+    {
+      "team_id": 7943,
+      "canonical_name": "Ludogorets W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лудогорец Ж",
+      "uk": "Лудогорець Ж",
+      "en": "Ludogorets W"
+    },
+    {
+      "team_id": 7958,
+      "canonical_name": "Sevilla U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Севилья U20",
+      "uk": "Севілья U20",
+      "en": "Sevilla U20"
+    },
+    {
+      "team_id": 9150,
+      "canonical_name": "Vorskla Poltava",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ворскла Полтава",
+      "uk": "Ворскла Полтава",
+      "en": "Vorskla Poltava"
+    },
+    {
+      "team_id": 9694,
+      "canonical_name": "Gil Vicente W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Жил Висенте Ж",
+      "uk": "Жіл Вісенте Ж",
+      "en": "Gil Vicente W"
+    },
+    {
+      "team_id": 9716,
+      "canonical_name": "Brighton W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брайтон Ж",
+      "uk": "Брайтон Ж",
+      "en": "Brighton W"
+    },
+    {
+      "team_id": 9717,
+      "canonical_name": "Manchester City W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Манчестер Сити Ж",
+      "uk": "Манчестер Сіті Ж",
+      "en": "Manchester City W"
+    },
+    {
+      "team_id": 9755,
+      "canonical_name": "Ajax U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аякс U19",
+      "uk": "Аякс U19",
+      "en": "Ajax U19"
+    },
+    {
+      "team_id": 9796,
+      "canonical_name": "Modena U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Модена U19",
+      "uk": "Модена U19",
+      "en": "Modena U19"
+    },
+    {
+      "team_id": 9815,
+      "canonical_name": "Górnik Zabrze II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гурник Забже II",
+      "uk": "Гурнік Забже II",
+      "en": "Górnik Zabrze II"
+    },
+    {
+      "team_id": 9875,
+      "canonical_name": "Lyon W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лион Ж",
+      "uk": "Ліон Ж",
+      "en": "Lyon W"
+    },
+    {
+      "team_id": 9876,
+      "canonical_name": "Paris FC W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Париж Ж",
+      "uk": "Париж Ж",
+      "en": "Paris FC W"
+    },
+    {
+      "team_id": 10016,
+      "canonical_name": "Villarreal III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вильярреал III",
+      "uk": "Вільярреал III",
+      "en": "Villarreal III"
+    },
+    {
+      "team_id": 10079,
+      "canonical_name": "Napoli U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Наполи U20",
+      "uk": "Наполі U20",
+      "en": "Napoli U20"
+    },
+    {
+      "team_id": 10081,
+      "canonical_name": "Gent W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гент Ж",
+      "uk": "Гент Ж",
+      "en": "Gent W"
+    },
+    {
+      "team_id": 10148,
+      "canonical_name": "Real Betis II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Бетис II",
+      "uk": "Реал Бетіс II",
+      "en": "Real Betis II"
+    },
+    {
+      "team_id": 10166,
+      "canonical_name": "Zorya Luhansk U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Заря Луганск U19",
+      "uk": "Зоря Луганськ U19",
+      "en": "Zorya Luhansk U19"
+    },
+    {
+      "team_id": 10190,
+      "canonical_name": "NAC Breda W",
+      "country_code": "",
+      "gender": "",
+      "ru": "НАК Бреда Ж",
+      "uk": "НАК Бреда Ж",
+      "en": "NAC Breda W"
+    },
+    {
+      "team_id": 10192,
+      "canonical_name": "Genk W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Генк Ж",
+      "uk": "Генк Ж",
+      "en": "Genk W"
+    },
+    {
+      "team_id": 10195,
+      "canonical_name": "Standard Liege W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Стандард Льеж Ж",
+      "uk": "Стандард Льєж Ж",
+      "en": "Standard Liege W"
+    },
+    {
+      "team_id": 10245,
+      "canonical_name": "Empoli U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эмполи U19",
+      "uk": "Емполі U19",
+      "en": "Empoli U19"
+    },
+    {
+      "team_id": 10246,
+      "canonical_name": "Como U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Комо U19",
+      "uk": "Комо U19",
+      "en": "Como U19"
+    },
+    {
+      "team_id": 10254,
+      "canonical_name": "Deportivo Alavés II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Алавес II",
+      "uk": "Алавес II",
+      "en": "Deportivo Alavés II"
+    },
+    {
+      "team_id": 10348,
+      "canonical_name": "Tottenham Hotspur W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тоттенхэм Ж",
+      "uk": "Тоттенгем Ж",
+      "en": "Tottenham Hotspur W"
+    },
+    {
+      "team_id": 10349,
+      "canonical_name": "Manchester United W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Манчестер Юнайтед Ж",
+      "uk": "Манчестер Юнайтед Ж",
+      "en": "Manchester United W"
+    },
+    {
+      "team_id": 10350,
+      "canonical_name": "Everton W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эвертон Ж",
+      "uk": "Евертон Ж",
+      "en": "Everton W"
+    },
+    {
+      "team_id": 10352,
+      "canonical_name": "Arsenal W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арсенал Ж",
+      "uk": "Арсенал Ж",
+      "en": "Arsenal W"
+    },
+    {
+      "team_id": 10355,
+      "canonical_name": "West Ham W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вест Хэм Ж",
+      "uk": "Вест Гем Ж",
+      "en": "West Ham W"
+    },
+    {
+      "team_id": 10359,
+      "canonical_name": "Genoa W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дженоа Ж",
+      "uk": "Дженоа Ж",
+      "en": "Genoa W"
+    },
+    {
+      "team_id": 10365,
+      "canonical_name": "Pisa U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Пиза U19",
+      "uk": "Піза U19",
+      "en": "Pisa U19"
+    },
+    {
+      "team_id": 10422,
+      "canonical_name": "Nantes II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нант II",
+      "uk": "Нант II",
+      "en": "Nantes II"
+    },
+    {
+      "team_id": 10444,
+      "canonical_name": "Olympique Lyonnais II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лион II",
+      "uk": "Ліон II",
+      "en": "Olympique Lyonnais II"
+    },
+    {
+      "team_id": 10468,
+      "canonical_name": "Lille II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лилль II",
+      "uk": "Лілль II",
+      "en": "Lille II"
+    },
+    {
+      "team_id": 10476,
+      "canonical_name": "Reims II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реймс II",
+      "uk": "Реймс II",
+      "en": "Reims II"
+    },
+    {
+      "team_id": 10479,
+      "canonical_name": "Metz II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мец II",
+      "uk": "Мец II",
+      "en": "Metz II"
+    },
+    {
+      "team_id": 10483,
+      "canonical_name": "Nantes W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нант Ж",
+      "uk": "Нант Ж",
+      "en": "Nantes W"
+    },
+    {
+      "team_id": 10503,
+      "canonical_name": "Cremonese U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кремонезе U20",
+      "uk": "Кремонезе U20",
+      "en": "Cremonese U20"
+    },
+    {
+      "team_id": 10579,
+      "canonical_name": "Real Madrid U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Мадрид U21",
+      "uk": "Реал Мадрид U21",
+      "en": "Real Madrid U21"
+    },
+    {
+      "team_id": 10622,
+      "canonical_name": "Granada II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гранада II",
+      "uk": "Гранада II",
+      "en": "Granada II"
+    },
+    {
+      "team_id": 10634,
+      "canonical_name": "Sevilla III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Севилья III",
+      "uk": "Севілья III",
+      "en": "Sevilla III"
+    },
+    {
+      "team_id": 10636,
+      "canonical_name": "Cádiz II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кадис II",
+      "uk": "Кадіс II",
+      "en": "Cádiz II"
+    },
+    {
+      "team_id": 10668,
+      "canonical_name": "Las Palmas III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лас-Пальмас III",
+      "uk": "Лас-Пальмас III",
+      "en": "Las Palmas III"
+    },
+    {
+      "team_id": 10686,
+      "canonical_name": "Sporting Braga W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брага Ж",
+      "uk": "Брага Ж",
+      "en": "Sporting Braga W"
+    },
+    {
+      "team_id": 10767,
+      "canonical_name": "CD Lugo B",
+      "country_code": "",
+      "gender": "",
+      "ru": "Луго B",
+      "uk": "Луго B",
+      "en": "CD Lugo B"
+    },
+    {
+      "team_id": 10817,
+      "canonical_name": "Milan II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Милан II",
+      "uk": "Мілан II",
+      "en": "Milan II"
+    },
+    {
+      "team_id": 10847,
+      "canonical_name": "Mirandés II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мирандес II",
+      "uk": "Мірандес II",
+      "en": "Mirandés II"
+    },
+    {
+      "team_id": 10854,
+      "canonical_name": "Benevento U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Беневенто U19",
+      "uk": "Беневенто U19",
+      "en": "Benevento U19"
+    },
+    {
+      "team_id": 10859,
+      "canonical_name": "Sampdoria U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сампдория U19",
+      "uk": "Сампдорія U19",
+      "en": "Sampdoria U19"
+    },
+    {
+      "team_id": 10875,
+      "canonical_name": "Deportivo Alavés III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Алавес III",
+      "uk": "Алавес III",
+      "en": "Deportivo Alavés III"
+    },
+    {
+      "team_id": 10878,
+      "canonical_name": "Real Sociedad III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Сосьедад III",
+      "uk": "Реал Сосьєдад III",
+      "en": "Real Sociedad III"
+    },
+    {
+      "team_id": 10912,
+      "canonical_name": "Rennes II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ренн II",
+      "uk": "Ренн II",
+      "en": "Rennes II"
+    },
+    {
+      "team_id": 10996,
+      "canonical_name": "Le Havre W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гавр Ж",
+      "uk": "Гавр Ж",
+      "en": "Le Havre W"
+    },
+    {
+      "team_id": 10998,
+      "canonical_name": "Strasbourg W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Страсбур Ж",
+      "uk": "Страсбур Ж",
+      "en": "Strasbourg W"
+    },
+    {
+      "team_id": 11001,
+      "canonical_name": "Marseille W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Марсель Ж",
+      "uk": "Марсель Ж",
+      "en": "Marseille W"
+    },
+    {
+      "team_id": 11003,
+      "canonical_name": "Lens W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ланс Ж",
+      "uk": "Ланс Ж",
+      "en": "Lens W"
+    },
+    {
+      "team_id": 11036,
+      "canonical_name": "Real Zaragoza II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Сарагоса II",
+      "uk": "Реал Сарагоса II",
+      "en": "Real Zaragoza II"
+    },
+    {
+      "team_id": 11040,
+      "canonical_name": "Almería II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Альмерия II",
+      "uk": "Альмерія II",
+      "en": "Almería II"
+    },
+    {
+      "team_id": 11050,
+      "canonical_name": "Rayo Vallecano II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Райо Вальекано II",
+      "uk": "Райо Вальєкано II",
+      "en": "Rayo Vallecano II"
+    },
+    {
+      "team_id": 11052,
+      "canonical_name": "Las Palmas II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лас-Пальмас II",
+      "uk": "Лас-Пальмас II",
+      "en": "Las Palmas II"
+    },
+    {
+      "team_id": 11057,
+      "canonical_name": "Valencia II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Валенсия II",
+      "uk": "Валенсія II",
+      "en": "Valencia II"
+    },
+    {
+      "team_id": 11136,
+      "canonical_name": "Eibar II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эйбар II",
+      "uk": "Ейбар II",
+      "en": "Eibar II"
+    },
+    {
+      "team_id": 11139,
+      "canonical_name": "Birmingham City W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бирмингем Сити Ж",
+      "uk": "Бірмінгем Сіті Ж",
+      "en": "Birmingham City W"
+    },
+    {
+      "team_id": 11140,
+      "canonical_name": "Crystal Palace W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кристал Пэлас Ж",
+      "uk": "Крістал Пелес Ж",
+      "en": "Crystal Palace W"
+    },
+    {
+      "team_id": 11141,
+      "canonical_name": "Portsmouth W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Портсмут Ж",
+      "uk": "Портсмут Ж",
+      "en": "Portsmouth W"
+    },
+    {
+      "team_id": 11142,
+      "canonical_name": "Ipswich Town W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ипсвич Таун Ж",
+      "uk": "Іпсвіч Таун Ж",
+      "en": "Ipswich Town W"
+    },
+    {
+      "team_id": 11144,
+      "canonical_name": "Newcastle United W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ньюкасл Юнайтед Ж",
+      "uk": "Ньюкасл Юнайтед Ж",
+      "en": "Newcastle United W"
+    },
+    {
+      "team_id": 11146,
+      "canonical_name": "Nottingham Forest W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ноттингем Форест Ж",
+      "uk": "Ноттінгем Форест Ж",
+      "en": "Nottingham Forest W"
+    },
+    {
+      "team_id": 11147,
+      "canonical_name": "Southampton W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Саутгемптон Ж",
+      "uk": "Саутгемптон Ж",
+      "en": "Southampton W"
+    },
+    {
+      "team_id": 11148,
+      "canonical_name": "Sheffield United W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шеффилд Юнайтед Ж",
+      "uk": "Шеффілд Юнайтед Ж",
+      "en": "Sheffield United W"
+    },
+    {
+      "team_id": 11229,
+      "canonical_name": "PAOK II",
+      "country_code": "",
+      "gender": "",
+      "ru": "ПАОК II",
+      "uk": "ПАОК II",
+      "en": "PAOK II"
+    },
+    {
+      "team_id": 11256,
+      "canonical_name": "Chaves U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шавеш U19",
+      "uk": "Шавеш U19",
+      "en": "Chaves U19"
+    },
+    {
+      "team_id": 11413,
+      "canonical_name": "Watford U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Уотфорд U21",
+      "uk": "Вотфорд U21",
+      "en": "Watford U21"
+    },
+    {
+      "team_id": 11466,
+      "canonical_name": "Real Madrid U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Мадрид U19",
+      "uk": "Реал Мадрид U19",
+      "en": "Real Madrid U19"
+    },
+    {
+      "team_id": 11644,
+      "canonical_name": "Valencia U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Валенсия U21",
+      "uk": "Валенсія U21",
+      "en": "Valencia U21"
+    },
+    {
+      "team_id": 12073,
+      "canonical_name": "Fiorentina U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фиорентина U19",
+      "uk": "Фіорентина U19",
+      "en": "Fiorentina U19"
+    },
+    {
+      "team_id": 12102,
+      "canonical_name": "Sassuolo U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сассуоло U18",
+      "uk": "Сассуоло U18",
+      "en": "Sassuolo U18"
+    },
+    {
+      "team_id": 12169,
+      "canonical_name": "Atlético Madrid U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Атлетико Мадрид U19",
+      "uk": "Атлетіко Мадрид U19",
+      "en": "Atlético Madrid U19"
+    },
+    {
+      "team_id": 12171,
+      "canonical_name": "Genoa U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дженоа U19",
+      "uk": "Дженоа U19",
+      "en": "Genoa U19"
+    },
+    {
+      "team_id": 12173,
+      "canonical_name": "Palermo U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Палермо U18",
+      "uk": "Палермо U18",
+      "en": "Palermo U18"
+    },
+    {
+      "team_id": 12178,
+      "canonical_name": "Villarreal U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вильярреал U19",
+      "uk": "Вільярреал U19",
+      "en": "Villarreal U19"
+    },
+    {
+      "team_id": 12350,
+      "canonical_name": "Chelsea U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Челси U19",
+      "uk": "Челсі U19",
+      "en": "Chelsea U19"
+    },
+    {
+      "team_id": 12358,
+      "canonical_name": "Real Betis U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Бетис U19",
+      "uk": "Реал Бетіс U19",
+      "en": "Real Betis U19"
+    },
+    {
+      "team_id": 12368,
+      "canonical_name": "Wrexham U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рексем U18",
+      "uk": "Рексем U18",
+      "en": "Wrexham U18"
+    },
+    {
+      "team_id": 12470,
+      "canonical_name": "Anderlecht U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Андерлехт U21",
+      "uk": "Андерлехт U21",
+      "en": "Anderlecht U21"
+    },
+    {
+      "team_id": 12471,
+      "canonical_name": "Swansea City U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Суонси Сити U18",
+      "uk": "Свонсі Сіті U18",
+      "en": "Swansea City U18"
+    },
+    {
+      "team_id": 12478,
+      "canonical_name": "Monaco U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Монако U21",
+      "uk": "Монако U21",
+      "en": "Monaco U21"
+    },
+    {
+      "team_id": 12530,
+      "canonical_name": "Manchester City U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Манчестер Сити U19",
+      "uk": "Манчестер Сіті U19",
+      "en": "Manchester City U19"
+    },
+    {
+      "team_id": 12532,
+      "canonical_name": "Puskás Akadémia U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Академия Пушкаша U19",
+      "uk": "Академія Пушкаша U19",
+      "en": "Puskás Akadémia U19"
+    },
+    {
+      "team_id": 12533,
+      "canonical_name": "Malmö FF U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мальмё U19",
+      "uk": "Мальме U19",
+      "en": "Malmö FF U19"
+    },
+    {
+      "team_id": 12534,
+      "canonical_name": "Tottenham Hotspur U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тоттенхэм U19",
+      "uk": "Тоттенгем U19",
+      "en": "Tottenham Hotspur U19"
+    },
+    {
+      "team_id": 12542,
+      "canonical_name": "Monaco  U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Монако U19",
+      "uk": "Монако U19",
+      "en": "Monaco  U19"
+    },
+    {
+      "team_id": 12547,
+      "canonical_name": "RB Leipzig U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "РБ Лейпциг U21",
+      "uk": "РБ Лейпциг U21",
+      "en": "RB Leipzig U21"
+    },
+    {
+      "team_id": 12558,
+      "canonical_name": "Celtic W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Селтик Ж",
+      "uk": "Селтік Ж",
+      "en": "Celtic W"
+    },
+    {
+      "team_id": 12578,
+      "canonical_name": "Hibernian W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хиберниан Ж",
+      "uk": "Гіберніан Ж",
+      "en": "Hibernian W"
+    },
+    {
+      "team_id": 12595,
+      "canonical_name": "Queens Park Rangers U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Куинз Парк Рейнджерс U18",
+      "uk": "Квінз Парк Рейнджерс U18",
+      "en": "Queens Park Rangers U18"
+    },
+    {
+      "team_id": 12614,
+      "canonical_name": "Coventry City U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ковентри Сити U18",
+      "uk": "Ковентрі Сіті U18",
+      "en": "Coventry City U18"
+    },
+    {
+      "team_id": 12618,
+      "canonical_name": "Paris Saint-Germain U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Пари Сен-Жермен U21",
+      "uk": "Парі Сен-Жермен U21",
+      "en": "Paris Saint-Germain U21"
+    },
+    {
+      "team_id": 12626,
+      "canonical_name": "Middlesbrough W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мидлсбро Ж",
+      "uk": "Мідлсбро Ж",
+      "en": "Middlesbrough W"
+    },
+    {
+      "team_id": 12649,
+      "canonical_name": "West Bromwich Albion W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вест Бромвич Альбион Ж",
+      "uk": "Вест Бромвіч Альбіон Ж",
+      "en": "West Bromwich Albion W"
+    },
+    {
+      "team_id": 12738,
+      "canonical_name": "Watford U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Уотфорд U18",
+      "uk": "Вотфорд U18",
+      "en": "Watford U18"
+    },
+    {
+      "team_id": 12811,
+      "canonical_name": "Bologna W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Болонья Ж",
+      "uk": "Болонья Ж",
+      "en": "Bologna W"
+    },
+    {
+      "team_id": 12858,
+      "canonical_name": "Derby County W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дерби Каунти Ж",
+      "uk": "Дербі Каунті Ж",
+      "en": "Derby County W"
+    },
+    {
+      "team_id": 12860,
+      "canonical_name": "Fulham W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фулхэм Ж",
+      "uk": "Фулгем Ж",
+      "en": "Fulham W"
+    },
+    {
+      "team_id": 12864,
+      "canonical_name": "Watford W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Уотфорд Ж",
+      "uk": "Вотфорд Ж",
+      "en": "Watford W"
+    },
+    {
+      "team_id": 12875,
+      "canonical_name": "Wolverhampton W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вулверхэмптон Ж",
+      "uk": "Вулвергемптон Ж",
+      "en": "Wolverhampton W"
+    },
+    {
+      "team_id": 12903,
+      "canonical_name": "Napoli U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Наполи U19",
+      "uk": "Наполі U19",
+      "en": "Napoli U19"
+    },
+    {
+      "team_id": 12907,
+      "canonical_name": "Newcastle United U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ньюкасл Юнайтед U19",
+      "uk": "Ньюкасл Юнайтед U19",
+      "en": "Newcastle United U19"
+    },
+    {
+      "team_id": 12908,
+      "canonical_name": "Arsenal U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арсенал U19",
+      "uk": "Арсенал U19",
+      "en": "Arsenal U19"
+    },
+    {
+      "team_id": 12910,
+      "canonical_name": "Juventus U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ювентус U19",
+      "uk": "Ювентус U19",
+      "en": "Juventus U19"
+    },
+    {
+      "team_id": 12913,
+      "canonical_name": "Nantes U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Нант U19",
+      "uk": "Нант U19",
+      "en": "Nantes U19"
+    },
+    {
+      "team_id": 12914,
+      "canonical_name": "Genk U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Генк U19",
+      "uk": "Генк U19",
+      "en": "Genk U19"
+    },
+    {
+      "team_id": 12915,
+      "canonical_name": "Hibernian U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Хиберниан U19",
+      "uk": "Гіберніан U19",
+      "en": "Hibernian U19"
+    },
+    {
+      "team_id": 12918,
+      "canonical_name": "Atalanta U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аталанта U19",
+      "uk": "Аталанта U19",
+      "en": "Atalanta U19"
+    },
+    {
+      "team_id": 12920,
+      "canonical_name": "PAOK U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "ПАОК U19",
+      "uk": "ПАОК U19",
+      "en": "PAOK U19"
+    },
+    {
+      "team_id": 13234,
+      "canonical_name": "Juventus U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ювентус U21",
+      "uk": "Ювентус U21",
+      "en": "Juventus U21"
+    },
+    {
+      "team_id": 13310,
+      "canonical_name": "Aberdeen W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Абердин Ж",
+      "uk": "Абердін Ж",
+      "en": "Aberdeen W"
+    },
+    {
+      "team_id": 13368,
+      "canonical_name": "Brondby U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брондбю U21",
+      "uk": "Брондбю U21",
+      "en": "Brondby U21"
+    },
+    {
+      "team_id": 13389,
+      "canonical_name": "Ludogorets U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лудогорец U19",
+      "uk": "Лудогорець U19",
+      "en": "Ludogorets U19"
+    },
+    {
+      "team_id": 13520,
+      "canonical_name": "Blackburn Rovers W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Блэкберн Роверс Ж",
+      "uk": "Блекберн Роверз Ж",
+      "en": "Blackburn Rovers W"
+    },
+    {
+      "team_id": 13573,
+      "canonical_name": "Brentford W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брентфорд Ж",
+      "uk": "Брентфорд Ж",
+      "en": "Brentford W"
+    },
+    {
+      "team_id": 13729,
+      "canonical_name": "Vorskla Poltava W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ворскла Полтава Ж",
+      "uk": "Ворскла Полтава Ж",
+      "en": "Vorskla Poltava W"
+    },
+    {
+      "team_id": 13755,
+      "canonical_name": "Porto",
+      "country_code": "",
+      "gender": "",
+      "ru": "Порту",
+      "uk": "Порту",
+      "en": "FC Porto"
+    },
+    {
+      "team_id": 13805,
+      "canonical_name": "Las Palmas",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лас-Пальмас",
+      "uk": "Лас-Пальмас",
+      "en": "Las Palmas"
+    },
+    {
+      "team_id": 14014,
+      "canonical_name": "Venezia W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Венеция Ж",
+      "uk": "Венеція Ж",
+      "en": "Venezia W"
+    },
+    {
+      "team_id": 14812,
+      "canonical_name": "AEK Athens W",
+      "country_code": "",
+      "gender": "",
+      "ru": "АЕК Афины Ж",
+      "uk": "АЕК Афіни Ж",
+      "en": "AEK Athens W"
+    },
+    {
+      "team_id": 15158,
+      "canonical_name": "West Ham United U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вест Хэм U23",
+      "uk": "Вест Гем U23",
+      "en": "West Ham United U23"
+    },
+    {
+      "team_id": 15980,
+      "canonical_name": "Parma U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Парма U19",
+      "uk": "Парма U19",
+      "en": "Parma U19"
+    },
+    {
+      "team_id": 15989,
+      "canonical_name": "Vorskla Poltava II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ворскла Полтава II",
+      "uk": "Ворскла Полтава II",
+      "en": "Vorskla Poltava II"
+    },
+    {
+      "team_id": 15990,
+      "canonical_name": "Real Betis W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Бетис Ж",
+      "uk": "Реал Бетіс Ж",
+      "en": "Real Betis W"
+    },
+    {
+      "team_id": 16013,
+      "canonical_name": "Udinese U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Удинезе U20",
+      "uk": "Удінезе U20",
+      "en": "Udinese U20"
+    },
+    {
+      "team_id": 16062,
+      "canonical_name": "Lens II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ланс II",
+      "uk": "Ланс II",
+      "en": "Lens II"
+    },
+    {
+      "team_id": 16070,
+      "canonical_name": "Boavista",
+      "country_code": "",
+      "gender": "",
+      "ru": "Боавишта",
+      "uk": "Боавішта",
+      "en": "Boavista"
+    },
+    {
       "team_id": 16085,
       "canonical_name": "Hamburger SV III",
       "country_code": "",
@@ -54,6 +5481,987 @@
       "ru": "Гамбург III",
       "uk": "Гамбург III",
       "en": "Hamburger SV III"
+    },
+    {
+      "team_id": 16140,
+      "canonical_name": "Sampdoria W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сампдория Ж",
+      "uk": "Сампдорія Ж",
+      "en": "Sampdoria W"
+    },
+    {
+      "team_id": 16150,
+      "canonical_name": "Famalicão W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фамаликан Ж",
+      "uk": "Фамалікан Ж",
+      "en": "Famalicão W"
+    },
+    {
+      "team_id": 16270,
+      "canonical_name": "Lyon U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лион U21",
+      "uk": "Ліон U21",
+      "en": "Lyon U21"
+    },
+    {
+      "team_id": 16492,
+      "canonical_name": "AEK Athens II",
+      "country_code": "",
+      "gender": "",
+      "ru": "АЕК Афины II",
+      "uk": "АЕК Афіни II",
+      "en": "AEK Athens II"
+    },
+    {
+      "team_id": 16620,
+      "canonical_name": "Athletic Club U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Атлетик Бильбао U21",
+      "uk": "Атлетік Більбао U21",
+      "en": "Athletic Club U21"
+    },
+    {
+      "team_id": 16788,
+      "canonical_name": "Sassuolo U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сассуоло U19",
+      "uk": "Сассуоло U19",
+      "en": "Sassuolo U19"
+    },
+    {
+      "team_id": 16789,
+      "canonical_name": "Torino U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Торино U18",
+      "uk": "Торіно U18",
+      "en": "Torino U18"
+    },
+    {
+      "team_id": 16826,
+      "canonical_name": "Sampdoria U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Сампдория U18",
+      "uk": "Сампдорія U18",
+      "en": "Sampdoria U18"
+    },
+    {
+      "team_id": 17039,
+      "canonical_name": "Sturm Graz U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Штурм Грац U19",
+      "uk": "Штурм Грац U19",
+      "en": "Sturm Graz U19"
+    },
+    {
+      "team_id": 17267,
+      "canonical_name": "Celtic U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Селтик U19",
+      "uk": "Селтік U19",
+      "en": "Celtic U19"
+    },
+    {
+      "team_id": 17275,
+      "canonical_name": "Lille U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лилль U19",
+      "uk": "Лілль U19",
+      "en": "Lille U19"
+    },
+    {
+      "team_id": 17281,
+      "canonical_name": "Brentford B",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брентфорд B",
+      "uk": "Брентфорд B",
+      "en": "Brentford B"
+    },
+    {
+      "team_id": 17346,
+      "canonical_name": "Sheffield United U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шеффилд Юнайтед U18",
+      "uk": "Шеффілд Юнайтед U18",
+      "en": "Sheffield United U18"
+    },
+    {
+      "team_id": 17347,
+      "canonical_name": "Benfica U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бенфика U21",
+      "uk": "Бенфіка U21",
+      "en": "Benfica U21"
+    },
+    {
+      "team_id": 17350,
+      "canonical_name": "Hertha BSC U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Герта Берлин U21",
+      "uk": "Герта Берлін U21",
+      "en": "Hertha BSC U21"
+    },
+    {
+      "team_id": 17358,
+      "canonical_name": "Preston North End U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Престон Норт Энд U18",
+      "uk": "Престон Норт-Енд U18",
+      "en": "Preston North End U18"
+    },
+    {
+      "team_id": 17438,
+      "canonical_name": "Ajax U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аякс U21",
+      "uk": "Аякс U21",
+      "en": "Ajax U21"
+    },
+    {
+      "team_id": 17445,
+      "canonical_name": "Portsmouth U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Портсмут U18",
+      "uk": "Портсмут U18",
+      "en": "Portsmouth U18"
+    },
+    {
+      "team_id": 17460,
+      "canonical_name": "Bologna U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Болонья U19",
+      "uk": "Болонья U19",
+      "en": "Bologna U19"
+    },
+    {
+      "team_id": 17464,
+      "canonical_name": "Milan U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Милан U19",
+      "uk": "Мілан U19",
+      "en": "Milan U19"
+    },
+    {
+      "team_id": 17466,
+      "canonical_name": "Young Boys U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Янг Бойз U19",
+      "uk": "Янг Бойз U19",
+      "en": "Young Boys U19"
+    },
+    {
+      "team_id": 17469,
+      "canonical_name": "Real Sociedad U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Сосьедад U21",
+      "uk": "Реал Сосьєдад U21",
+      "en": "Real Sociedad U21"
+    },
+    {
+      "team_id": 17470,
+      "canonical_name": "Manchester United U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Манчестер Юнайтед U19",
+      "uk": "Манчестер Юнайтед U19",
+      "en": "Manchester United U19"
+    },
+    {
+      "team_id": 17739,
+      "canonical_name": "Aberdeen U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Абердин U19",
+      "uk": "Абердін U19",
+      "en": "Aberdeen U19"
+    },
+    {
+      "team_id": 17778,
+      "canonical_name": "Preston North End W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Престон Норт Энд Ж",
+      "uk": "Престон Норт-Енд Ж",
+      "en": "Preston North End W"
+    },
+    {
+      "team_id": 18022,
+      "canonical_name": "Young Boys",
+      "country_code": "",
+      "gender": "",
+      "ru": "Янг Бойз",
+      "uk": "Янг Бойз",
+      "en": "Young Boys"
+    },
+    {
+      "team_id": 18207,
+      "canonical_name": "Arminia Bielefeld W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арминия Билефельд Ж",
+      "uk": "Армінія Білефельд Ж",
+      "en": "Arminia Bielefeld W"
+    },
+    {
+      "team_id": 18281,
+      "canonical_name": "Hertha BSC W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Герта Берлин Ж",
+      "uk": "Герта Берлін Ж",
+      "en": "Hertha BSC W"
+    },
+    {
+      "team_id": 18374,
+      "canonical_name": "Roma",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рома",
+      "uk": "Рома",
+      "en": "Roma"
+    },
+    {
+      "team_id": 18782,
+      "canonical_name": "Nice II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ницца II",
+      "uk": "Ніцца II",
+      "en": "Nice II"
+    },
+    {
+      "team_id": 18798,
+      "canonical_name": "Villarreal U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вильярреал U20",
+      "uk": "Вільярреал U20",
+      "en": "Villarreal U20"
+    },
+    {
+      "team_id": 19084,
+      "canonical_name": "Villarreal W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вильярреал Ж",
+      "uk": "Вільярреал Ж",
+      "en": "Villarreal W"
+    },
+    {
+      "team_id": 19167,
+      "canonical_name": "Raków Częstochowa II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ракув Ченстохова II",
+      "uk": "Ракув Ченстохова II",
+      "en": "Raków Częstochowa II"
+    },
+    {
+      "team_id": 19243,
+      "canonical_name": "Roma U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Рома U19",
+      "uk": "Рома U19",
+      "en": "Roma U19"
+    },
+    {
+      "team_id": 19255,
+      "canonical_name": "Lazio U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лацио U19",
+      "uk": "Лаціо U19",
+      "en": "Lazio U19"
+    },
+    {
+      "team_id": 19297,
+      "canonical_name": "Boavista U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Боавишта U19",
+      "uk": "Боавішта U19",
+      "en": "Boavista U19"
+    },
+    {
+      "team_id": 19301,
+      "canonical_name": "Estoril U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эшторил U19",
+      "uk": "Ешторіл U19",
+      "en": "Estoril U19"
+    },
+    {
+      "team_id": 19320,
+      "canonical_name": "Panathinaikos II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Панатинаикос II",
+      "uk": "Панатінаїкос II",
+      "en": "Panathinaikos II"
+    },
+    {
+      "team_id": 19337,
+      "canonical_name": "Cagliari U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кальяри U19",
+      "uk": "Кальярі U19",
+      "en": "Cagliari U19"
+    },
+    {
+      "team_id": 19338,
+      "canonical_name": "Torino U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Торино U19",
+      "uk": "Торіно U19",
+      "en": "Torino U19"
+    },
+    {
+      "team_id": 19385,
+      "canonical_name": "Le Havre II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гавр II",
+      "uk": "Гавр II",
+      "en": "Le Havre II"
+    },
+    {
+      "team_id": 19401,
+      "canonical_name": "Lecce U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лечче U19",
+      "uk": "Лечче U19",
+      "en": "Lecce U19"
+    },
+    {
+      "team_id": 19407,
+      "canonical_name": "Cremonese U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кремонезе U19",
+      "uk": "Кремонезе U19",
+      "en": "Cremonese U19"
+    },
+    {
+      "team_id": 19471,
+      "canonical_name": "Ajax U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Аякс U18",
+      "uk": "Аякс U18",
+      "en": "Ajax U18"
+    },
+    {
+      "team_id": 19502,
+      "canonical_name": "Lille W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лилль Ж",
+      "uk": "Лілль Ж",
+      "en": "Lille W"
+    },
+    {
+      "team_id": 19565,
+      "canonical_name": "Arsenal II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арсенал II",
+      "uk": "Арсенал II",
+      "en": "Arsenal II"
+    },
+    {
+      "team_id": 19893,
+      "canonical_name": "Lens U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ланс U19",
+      "uk": "Ланс U19",
+      "en": "Lens U19"
+    },
+    {
+      "team_id": 19986,
+      "canonical_name": "Sevilla U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Севилья U19",
+      "uk": "Севілья U19",
+      "en": "Sevilla U19"
+    },
+    {
+      "team_id": 20018,
+      "canonical_name": "Monaco II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Монако II",
+      "uk": "Монако II",
+      "en": "Monaco II"
+    },
+    {
+      "team_id": 20030,
+      "canonical_name": "Celtic U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Селтик U21",
+      "uk": "Селтік U21",
+      "en": "Celtic U21"
+    },
+    {
+      "team_id": 20116,
+      "canonical_name": "Antwerp U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Антверпен U19",
+      "uk": "Антверпен U19",
+      "en": "Antwerp U19"
+    },
+    {
+      "team_id": 20119,
+      "canonical_name": "Real Sociedad U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Сосьедад U19",
+      "uk": "Реал Сосьєдад U19",
+      "en": "Real Sociedad U19"
+    },
+    {
+      "team_id": 20174,
+      "canonical_name": "Nice U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ницца U21",
+      "uk": "Ніцца U21",
+      "en": "Nice U21"
+    },
+    {
+      "team_id": 20346,
+      "canonical_name": "Gent U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гент U19",
+      "uk": "Гент U19",
+      "en": "Gent U19"
+    },
+    {
+      "team_id": 20909,
+      "canonical_name": "Real Madrid U20",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Мадрид U20",
+      "uk": "Реал Мадрид U20",
+      "en": "Real Madrid U20"
+    },
+    {
+      "team_id": 21002,
+      "canonical_name": "Nottingham Forest U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ноттингем Форест U23",
+      "uk": "Ноттінгем Форест U23",
+      "en": "Nottingham Forest U23"
+    },
+    {
+      "team_id": 21138,
+      "canonical_name": "Shakhtar Donetsk U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шахтер Донецк U21",
+      "uk": "Шахтар Донецьк U21",
+      "en": "Shakhtar Donetsk U21"
+    },
+    {
+      "team_id": 21288,
+      "canonical_name": "Valencia U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Валенсия U19",
+      "uk": "Валенсія U19",
+      "en": "Valencia U19"
+    },
+    {
+      "team_id": 21905,
+      "canonical_name": "Panathinaikos U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Панатинаикос U19",
+      "uk": "Панатінаїкос U19",
+      "en": "Panathinaikos U19"
+    },
+    {
+      "team_id": 22044,
+      "canonical_name": "Górnik Zabrze U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гурник Забже U18",
+      "uk": "Гурнік Забже U18",
+      "en": "Górnik Zabrze U18"
+    },
+    {
+      "team_id": 22046,
+      "canonical_name": "Raków Częstochowa U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ракув Ченстохова U18",
+      "uk": "Ракув Ченстохова U18",
+      "en": "Raków Częstochowa U18"
+    },
+    {
+      "team_id": 22591,
+      "canonical_name": "Swansea City W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Суонси Сити Ж",
+      "uk": "Свонсі Сіті Ж",
+      "en": "Swansea City W"
+    },
+    {
+      "team_id": 22815,
+      "canonical_name": "Watford U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Уотфорд U23",
+      "uk": "Вотфорд U23",
+      "en": "Watford U23"
+    },
+    {
+      "team_id": 22844,
+      "canonical_name": "Sheffield United U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шеффилд Юнайтед U23",
+      "uk": "Шеффілд Юнайтед U23",
+      "en": "Sheffield United U23"
+    },
+    {
+      "team_id": 22871,
+      "canonical_name": "Arsenal U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Арсенал U23",
+      "uk": "Арсенал U23",
+      "en": "Arsenal U23"
+    },
+    {
+      "team_id": 22901,
+      "canonical_name": "Werder Bremen U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вердер U23",
+      "uk": "Вердер U23",
+      "en": "Werder Bremen U23"
+    },
+    {
+      "team_id": 22904,
+      "canonical_name": "Brentford U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брентфорд U23",
+      "uk": "Брентфорд U23",
+      "en": "Brentford U23"
+    },
+    {
+      "team_id": 23245,
+      "canonical_name": "Coventry City U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ковентри Сити U23",
+      "uk": "Ковентрі Сіті U23",
+      "en": "Coventry City U23"
+    },
+    {
+      "team_id": 23248,
+      "canonical_name": "Empoli W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эмполи Ж",
+      "uk": "Емполі Ж",
+      "en": "Empoli W"
+    },
+    {
+      "team_id": 23264,
+      "canonical_name": "Rayo Vallecano W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Райо Вальекано Ж",
+      "uk": "Райо Вальєкано Ж",
+      "en": "Rayo Vallecano W"
+    },
+    {
+      "team_id": 23267,
+      "canonical_name": "Heerenveen U18",
+      "country_code": "",
+      "gender": "",
+      "ru": "Херенвен U18",
+      "uk": "Геренвен U18",
+      "en": "Heerenveen U18"
+    },
+    {
+      "team_id": 23284,
+      "canonical_name": "West Bromwich Albion U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Вест Бромвич Альбион U23",
+      "uk": "Вест Бромвіч Альбіон U23",
+      "en": "West Bromwich Albion U23"
+    },
+    {
+      "team_id": 23287,
+      "canonical_name": "Crystal Palace U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Кристал Пэлас U23",
+      "uk": "Крістал Пелес U23",
+      "en": "Crystal Palace U23"
+    },
+    {
+      "team_id": 23288,
+      "canonical_name": "Derby County U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дерби Каунти U23",
+      "uk": "Дербі Каунті U23",
+      "en": "Derby County U23"
+    },
+    {
+      "team_id": 23289,
+      "canonical_name": "Chelsea U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Челси U23",
+      "uk": "Челсі U23",
+      "en": "Chelsea U23"
+    },
+    {
+      "team_id": 23290,
+      "canonical_name": "Tottenham Hotspur U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Тоттенхэм U23",
+      "uk": "Тоттенгем U23",
+      "en": "Tottenham Hotspur U23"
+    },
+    {
+      "team_id": 23313,
+      "canonical_name": "Middlesbrough U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мидлсбро U23",
+      "uk": "Мідлсбро U23",
+      "en": "Middlesbrough U23"
+    },
+    {
+      "team_id": 23318,
+      "canonical_name": "Queens Park Rangers U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Куинз Парк Рейнджерс U23",
+      "uk": "Квінз Парк Рейнджерс U23",
+      "en": "Queens Park Rangers U23"
+    },
+    {
+      "team_id": 23322,
+      "canonical_name": "Fulham U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Фулхэм U23",
+      "uk": "Фулгем U23",
+      "en": "Fulham U23"
+    },
+    {
+      "team_id": 23323,
+      "canonical_name": "Newcastle United U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Ньюкасл Юнайтед U23",
+      "uk": "Ньюкасл Юнайтед U23",
+      "en": "Newcastle United U23"
+    },
+    {
+      "team_id": 23324,
+      "canonical_name": "Brighton U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Брайтон U23",
+      "uk": "Брайтон U23",
+      "en": "Brighton U23"
+    },
+    {
+      "team_id": 23326,
+      "canonical_name": "Leicester City U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лестер Сити U23",
+      "uk": "Лестер Сіті U23",
+      "en": "Leicester City U23"
+    },
+    {
+      "team_id": 23327,
+      "canonical_name": "Genk U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Генк U21",
+      "uk": "Генк U21",
+      "en": "Genk U21"
+    },
+    {
+      "team_id": 23329,
+      "canonical_name": "Gent U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Гент U21",
+      "uk": "Гент U21",
+      "en": "Gent U21"
+    },
+    {
+      "team_id": 23330,
+      "canonical_name": "Antwerp U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Антверпен U21",
+      "uk": "Антверпен U21",
+      "en": "Antwerp U21"
+    },
+    {
+      "team_id": 23346,
+      "canonical_name": "Blackburn Rovers U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Блэкберн Роверс U23",
+      "uk": "Блекберн Роверз U23",
+      "en": "Blackburn Rovers U23"
+    },
+    {
+      "team_id": 23351,
+      "canonical_name": "Southampton U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Саутгемптон U23",
+      "uk": "Саутгемптон U23",
+      "en": "Southampton U23"
+    },
+    {
+      "team_id": 23397,
+      "canonical_name": "Leeds United U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лидс Юнайтед U23",
+      "uk": "Лідс Юнайтед U23",
+      "en": "Leeds United U23"
+    },
+    {
+      "team_id": 23398,
+      "canonical_name": "Manchester City U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Манчестер Сити U23",
+      "uk": "Манчестер Сіті U23",
+      "en": "Manchester City U23"
+    },
+    {
+      "team_id": 23399,
+      "canonical_name": "Everton U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Эвертон U23",
+      "uk": "Евертон U23",
+      "en": "Everton U23"
+    },
+    {
+      "team_id": 23400,
+      "canonical_name": "Birmingham City U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Бирмингем Сити U23",
+      "uk": "Бірмінгем Сіті U23",
+      "en": "Birmingham City U23"
+    },
+    {
+      "team_id": 23403,
+      "canonical_name": "Swansea City U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Суонси Сити U23",
+      "uk": "Свонсі Сіті U23",
+      "en": "Swansea City U23"
+    },
+    {
+      "team_id": 23477,
+      "canonical_name": "Heerenveen U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Херенвен U21",
+      "uk": "Геренвен U21",
+      "en": "Heerenveen U21"
+    },
+    {
+      "team_id": 23723,
+      "canonical_name": "Angers U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Анже U19",
+      "uk": "Анже U19",
+      "en": "Angers U19"
+    },
+    {
+      "team_id": 24194,
+      "canonical_name": "Milan",
+      "country_code": "",
+      "gender": "",
+      "ru": "Милан",
+      "uk": "Мілан",
+      "en": "AC Milan"
+    },
+    {
+      "team_id": 24440,
+      "canonical_name": "AEK Athens U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "АЕК Афины U19",
+      "uk": "АЕК Афіни U19",
+      "en": "AEK Athens U19"
+    },
+    {
+      "team_id": 24672,
+      "canonical_name": "Kolos Kovalivka U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Колос Ковалёвка U21",
+      "uk": "Колос Ковалівка U21",
+      "en": "Kolos Kovalivka U21"
+    },
+    {
+      "team_id": 24673,
+      "canonical_name": "Dynamo Kyiv U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо Киев U21",
+      "uk": "Динамо Київ U21",
+      "en": "Dynamo Kyiv U21"
+    },
+    {
+      "team_id": 24674,
+      "canonical_name": "Zorya Luhansk U21",
+      "country_code": "",
+      "gender": "",
+      "ru": "Заря Луганск U21",
+      "uk": "Зоря Луганськ U21",
+      "en": "Zorya Luhansk U21"
+    },
+    {
+      "team_id": 24748,
+      "canonical_name": "Boavista U23",
+      "country_code": "",
+      "gender": "",
+      "ru": "Боавишта U23",
+      "uk": "Боавішта U23",
+      "en": "Boavista U23"
+    },
+    {
+      "team_id": 25130,
+      "canonical_name": "Olympique Lyonnais U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Лион U19",
+      "uk": "Ліон U19",
+      "en": "Olympique Lyonnais U19"
+    },
+    {
+      "team_id": 25279,
+      "canonical_name": "Metz W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Мец Ж",
+      "uk": "Мец Ж",
+      "en": "Metz W"
+    },
+    {
+      "team_id": 25502,
+      "canonical_name": "Derby County U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Дерби Каунти U19",
+      "uk": "Дербі Каунті U19",
+      "en": "Derby County U19"
+    },
+    {
+      "team_id": 25547,
+      "canonical_name": "Real Zaragoza U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Реал Сарагоса U19",
+      "uk": "Реал Сарагоса U19",
+      "en": "Real Zaragoza U19"
+    },
+    {
+      "team_id": 26298,
+      "canonical_name": "Maccabi Tel Aviv U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Маккаби Тель-Авив U19",
+      "uk": "Маккабі Тель-Авів U19",
+      "en": "Maccabi Tel Aviv U19"
+    },
+    {
+      "team_id": 26300,
+      "canonical_name": "Anderlecht U19",
+      "country_code": "",
+      "gender": "",
+      "ru": "Андерлехт U19",
+      "uk": "Андерлехт U19",
+      "en": "Anderlecht U19"
+    },
+    {
+      "team_id": 27337,
+      "canonical_name": "Dynamo Kyiv II",
+      "country_code": "",
+      "gender": "",
+      "ru": "Динамо Киев II",
+      "uk": "Динамо Київ II",
+      "en": "Dynamo Kyiv II"
+    },
+    {
+      "team_id": 27413,
+      "canonical_name": "Porto W",
+      "country_code": "",
+      "gender": "",
+      "ru": "Порту Ж",
+      "uk": "Порту Ж",
+      "en": "Porto W"
+    },
+    {
+      "team_id": 27594,
+      "canonical_name": "Shakhtar Donetsk III",
+      "country_code": "",
+      "gender": "",
+      "ru": "Шахтер Донецк III",
+      "uk": "Шахтар Донецьк III",
+      "en": "Shakhtar Donetsk III"
     }
   ]
 }
