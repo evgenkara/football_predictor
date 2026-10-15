@@ -345,6 +345,7 @@ class ProductApiV1Tests(TestCase):
             {
                 "id": self.home_team.pk,
                 "name": "Home FC",
+                "display_name": "Home FC",
                 "logo": payload["team"]["logo"],
                 "country": "ENG",
             },
