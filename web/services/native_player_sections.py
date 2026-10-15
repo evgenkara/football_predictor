@@ -67,7 +67,8 @@ def published_player_ids(ids):
         ),
         external_id__in=native_ids,
     ).only("external_id", "data", "source_endpoint", "entity_type").iterator(chunk_size=100)):
-        if _source_player(row, row.external_id) and _text(row.data["player"].get("name")):
+        player = _source_player(row, row.external_id)
+        if player and _text(player.get("name")):
             found.add(row.external_id)
     return found
 
