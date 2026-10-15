@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
-from datetime import date, timedelta
+from datetime import date, timedelta, timezone as UTC
 from urllib.parse import parse_qs, urlparse
 
 from django.utils import timezone
@@ -48,6 +49,34 @@ API_FIXTURE_RESOURCES = (
     "/fixtures/events", "/fixtures/lineups", "/fixtures/statistics",
     "/fixtures/players", "/predictions", "/odds", "/injuries",
 )
+API_LIVE_DETAIL_RESOURCES = (
+    "/fixtures/events", "/fixtures/lineups",
+    "/fixtures/statistics", "/fixtures/players",
+)
+BSD_LIVE_DETAIL_RESOURCES = (
+    "stats", "lineups", "incidents", "player-stats",
+)
+FUTURE_CALENDAR_DAYS = 14
+
+
+def _utc_today():
+    return timezone.now().astimezone(UTC.utc).date()
+
+
+def _date_priority(day, *, today=None):
+    """Upcoming calendar, current matches, then latest historical dates."""
+    today = today or _utc_today()
+    if day > today:
+        return 5
+    if day == today:
+        return 6
+    return 20 + (today - day).days
+
+
+def _live_details_enabled():
+    # Explicit cutover. An increased live cap alone never adds traffic.
+    return os.getenv("MAGICSCORE_ARCHIVE_LIVE_DETAILS", "0") == "1"
+
 
 
 def _value(value):
@@ -72,12 +101,14 @@ def task_key(endpoint, params):
 
 def _refresh_seconds(provider, endpoint, params):
     """Live/current provider facts are revisited; old date windows are not."""
-    today = timezone.now().date().isoformat()
+    today = _utc_today().isoformat()
     if provider.slug == "api_football":
         if endpoint == "/fixtures" and params.get("live") == "all":
             return 600
-        if endpoint == "/fixtures" and params.get("date") == today:
-            return 300
+        if endpoint == "/fixtures" and params.get("date"):
+            return 300 if params["date"] == today else (
+                86400 if str(params["date"]) > today else 0
+            )
         if endpoint == "/odds/live":
             return 600
         if endpoint == "/odds":
@@ -93,13 +124,16 @@ def _refresh_seconds(provider, endpoint, params):
             return 3600
         if endpoint in ("/leagues/", "/coverage/", "/__openapi__"):
             return 86400
-        if endpoint == "/events/" and params.get("date_to") == today:
-            return 300
+        if endpoint == "/events/" and params.get("date_to"):
+            return 300 if params["date_to"] == today else (
+                86400 if str(params["date_to"]) > today else 0
+            )
     return 0
 
 
 def enqueue(provider, endpoint, params=None, *, priority=100,
-            source_since=START_DATE, kind="", resource_id=""):
+            source_since=START_DATE, kind="", resource_id="",
+            live_detail=False):
     """Safe deduplication by provider-native GET path + exact parameters."""
     params = dict(params or {})
     if not endpoint.startswith("/") or "//" in endpoint or "://" in endpoint:
@@ -107,20 +141,65 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
     if any(isinstance(v, (dict, list)) for v in params.values()):
         raise ValueError("Archive query parameters must be scalar")
     key = task_key(endpoint, params)
+    frequency = 600 if live_detail else _refresh_seconds(
+        provider, endpoint, params,
+    )
+    if live_detail:
+        priority, kind = 2, "live_detail"
     obj, created = ProviderArchiveTask.objects.get_or_create(
         provider=provider, request_hash=key,
         defaults={
             "endpoint": endpoint, "params": params, "priority": priority,
-            "refresh_seconds": _refresh_seconds(provider, endpoint, params),
+            "refresh_seconds": frequency,
             "source_since": source_since, "resource_kind": kind,
             "resource_id": str(resource_id or ""),
         },
     )
+    if not created and obj.status not in ("blocked", "running", "skipped"):
+        updates = []
+        if live_detail and _live_details_enabled():
+            # Upgrade previously collected standard detail once, but keep
+            # due-times for an already cycling live detail.
+            already_live = (
+                obj.resource_kind == "live_detail"
+                and obj.refresh_seconds == frequency
+            )
+            if obj.priority != 2:
+                obj.priority = 2
+                updates.append("priority")
+            if obj.refresh_seconds != 600:
+                obj.refresh_seconds = 600
+                updates.append("refresh_seconds")
+            if obj.resource_kind != "live_detail":
+                obj.resource_kind = "live_detail"
+                updates.append("resource_kind")
+            if obj.resource_id != str(resource_id):
+                obj.resource_id = str(resource_id)
+                updates.append("resource_id")
+            if obj.status == "done" or not already_live:
+                obj.status = "pending"
+                obj.not_before = timezone.now()
+                updates.extend(("status", "not_before"))
+        elif kind == "date":
+            # Existing future/current calendar pages must be refreshed when
+            # their due date arrives, not remain permanently marked done.
+            if obj.priority != priority:
+                obj.priority = priority
+                updates.append("priority")
+            if frequency and not obj.refresh_seconds:
+                obj.refresh_seconds = frequency
+                updates.append("refresh_seconds")
+                if obj.status == "done":
+                    obj.status = "pending"
+                    obj.not_before = timezone.now()
+                    updates.extend(("status", "not_before"))
+        if updates:
+            obj.save(update_fields=(*set(updates), "updated_at"))
     return int(created)
 
 
 def seed(provider, *, start=START_DATE, end=None):
-    end = end or timezone.now().date()
+    end = end or _utc_today()
     if start < START_DATE or end < start:
         raise ValueError("Historical archive starts 2026-10-01")
     count = 0
@@ -137,7 +216,7 @@ def seed(provider, *, start=START_DATE, end=None):
         while day <= end:
             count += enqueue(
                 provider, "/fixtures", {"date": day.isoformat()},
-                priority=20, source_since=start, kind="date",
+                priority=_date_priority(day), source_since=start, kind="date",
                 resource_id=str(day),
             )
             day += timedelta(days=1)
@@ -168,7 +247,7 @@ def seed(provider, *, start=START_DATE, end=None):
             for endpoint in ("/events/", "/transfers/", "/broadcasts/"):
                 count += enqueue(
                     provider, endpoint, date_params,
-                    priority=20, source_since=start,
+                    priority=_date_priority(day), source_since=start,
                     kind="date", resource_id=str(day),
                 )
             day += timedelta(days=1)
@@ -183,6 +262,58 @@ def seed(provider, *, start=START_DATE, end=None):
     else:
         raise ValueError("Only API-Football and BSD football are supported")
     return count
+
+
+def seed_future_calendar(provider, *, today=None, days=FUTURE_CALENDAR_DAYS):
+    """Upcoming fixtures with bounded 14-day daily refresh; preserve Oct history."""
+    today = today or _utc_today()
+    total = 0
+    for delta in range(1, days + 1):
+        day = today + timedelta(days=delta)
+        if provider.slug == "api_football":
+            total += enqueue(
+                provider, "/fixtures", {"date": day.isoformat()},
+                priority=_date_priority(day, today=today),
+                kind="date", resource_id=str(day),
+            )
+        elif provider.slug == "bsd_football":
+            total += enqueue(
+                provider, "/events/", {
+                    "date_from": str(day), "date_to": str(day),
+                    "limit": 200, "offset": 0,
+                },
+                priority=_date_priority(day, today=today),
+                kind="date", resource_id=str(day),
+            )
+    return total
+
+
+def reprioritize_date_backlog(provider, *, today=None):
+    """Reorder existing Oct-1+ date tasks without deleting cursors or receipts."""
+    today = today or _utc_today()
+    qs = ProviderArchiveTask.objects.filter(
+        provider=provider, resource_kind="date",
+        status__in=("pending", "retry"),
+    ).only("id", "priority", "resource_id")
+    changed = []
+    for task in qs.iterator(chunk_size=500):
+        try:
+            day = date.fromisoformat(task.resource_id)
+        except (TypeError, ValueError):
+            continue
+        new_priority = _date_priority(day, today=today)
+        if task.priority != new_priority:
+            task.priority = new_priority
+            changed.append(task)
+            if len(changed) >= 250:
+                ProviderArchiveTask.objects.bulk_update(
+                    changed, ("priority",), batch_size=250,
+                )
+                changed.clear()
+    if changed:
+        ProviderArchiveTask.objects.bulk_update(
+            changed, ("priority",), batch_size=250,
+        )
 
 
 def _rows(payload):
@@ -344,9 +475,18 @@ def expand(provider, task, payload):
                         continue
                     if ep == "/odds" and not recent_enough_for_odds:
                         continue
-                    add(ep, {"fixture": fid},
-                        priority=0 if ep == "/odds/live" else 50,
-                        kind="fixture", rid=fid)
+                    if (live_now and task.params.get("live") == "all"
+                            and ep in API_LIVE_DETAIL_RESOURCES
+                            and _live_details_enabled()):
+                        created += enqueue(
+                            provider, ep, {"fixture": fid},
+                            source_since=since, kind="live_detail",
+                            resource_id=fid, live_detail=True,
+                        )
+                    else:
+                        add(ep, {"fixture": fid},
+                            priority=0 if ep == "/odds/live" else 50,
+                            kind="fixture", rid=fid)
                 teams = row.get("teams") or {}
                 home = _id(teams.get("home"), "id")
                 away = _id(teams.get("away"), "id")
