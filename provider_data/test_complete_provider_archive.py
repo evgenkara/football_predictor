@@ -165,6 +165,42 @@ class CompleteArchiveTests(TestCase):
                 refresh_seconds=0, resource_id="99102",
             ).count(), 5)
 
+    def test_paid_live_score_refresh_is_120_seconds_not_only_a_reserve(self):
+        from provider_data.archive_plan import _refresh_seconds
+        with patch.dict("os.environ", {
+            "MAGICSCORE_ARCHIVE_LIVE_DETAILS": "1",
+        }):
+            self.assertEqual(_refresh_seconds(
+                self.api, "/fixtures", {"live": "all"},
+            ), 120)
+            self.assertEqual(_refresh_seconds(
+                self.bsd, "/events/live/", {},
+            ), 120)
+            self.assertEqual(_refresh_seconds(
+                self.api, "/fixtures/events", {"fixture": 123},
+            ), 0)
+            enqueue(self.api, "/fixtures", {"live": "all"}, kind="live")
+            enqueue(self.bsd, "/events/live/", {}, kind="index")
+        self.assertEqual(ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+        ).refresh_seconds, 120)
+        self.assertEqual(ProviderArchiveTask.objects.get(
+            provider=self.bsd, endpoint="/events/live/",
+        ).refresh_seconds, 120)
+
+    def test_full_archive_refuses_network_when_disk_is_low(self):
+        enqueue(self.api, "/countries", {})
+        with patch.dict("os.environ", {
+            "API_FOOTBALL_API_KEY": "test-only",
+        }), patch(
+            "provider_data.archive_runner._disk_safe_for_archive",
+            return_value=False,
+        ):
+            result = run(self.api, max_requests=1, pause_seconds=0)
+        self.assertEqual(result["requests"], 0)
+        self.assertEqual(result["status"], "DISK_LOW")
+        self.assertEqual(ProviderArchiveReceipt.objects.count(), 0)
+
     def test_api_archive_charges_the_existing_legacy_ledger_once(self):
         import tempfile
         from pathlib import Path
