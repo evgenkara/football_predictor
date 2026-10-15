@@ -183,7 +183,7 @@
 
                         <div class="p2-league-matches" id="league-matches-{{ group.tournament.id }}" hidden>
                             {% for match in group.matches %}
-                                <a class="p2-match-card state-{{ match.web_state }}{% if match.web_has_favorite %} has-favorite{% endif %}" href="{% url 'web:match-detail' match.id %}" aria-label="{{ match.home_team.name|team_name_i18n }} — {{ match.away_team.name|team_name_i18n }}" data-match-id="{{ match.id }}" data-has-prediction="{% if match.web_prediction %}true{% else %}false{% endif %}">
+                                <a class="p2-match-card state-{{ match.web_state }}{% if match.web_has_favorite %} has-favorite{% endif %}" href="{% url 'web:match-detail' match.id %}" aria-label="{{ match.home_team|team_name_i18n }} — {{ match.away_team|team_name_i18n }}" data-match-id="{{ match.id }}" data-has-prediction="{% if match.web_prediction %}true{% else %}false{% endif %}">
                                     <div class="p2-match-time">
                                         <time datetime="{{ match.start_timestamp|date:'c' }}">{{ match.start_timestamp|date:"H:i" }}</time>
                                         {% if match.web_state == "live" %}<span class="p2-status p2-status--live">{{ match.web_status_label|default:"LIVE" }}</span>
@@ -194,14 +194,14 @@
 
                                     <div class="p2-match-teams">
                                         <div class="p2-team-row">
-                                            <span class="p2-team-logo" aria-hidden="true">{% if match.home_logo_url %}<img src="{{ match.home_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="team-logo-fallback" hidden>{{ match.home_team.name|team_name_i18n|slice:":1" }}</span>{% else %}<span class="team-logo-fallback">{{ match.home_team.name|team_name_i18n|slice:":1" }}</span>{% endif %}</span>
-                                            <strong>{{ match.home_team.name|team_name_i18n }}</strong>
+                                            <span class="p2-team-logo" aria-hidden="true">{% if match.home_logo_url %}<img src="{{ match.home_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="team-logo-fallback" hidden>{{ match.home_team|team_name_i18n|slice:":1" }}</span>{% else %}<span class="team-logo-fallback">{{ match.home_team|team_name_i18n|slice:":1" }}</span>{% endif %}</span>
+                                            <strong>{{ match.home_team|team_name_i18n }}</strong>
                                             {% if match.web_home_is_favorite %}<span class="team-favorite" aria-label="{% translate 'Избранная команда' %}">★</span>{% endif %}
                                             {% if match.home_score != None %}<b class="p2-team-score">{{ match.home_score }}</b>{% endif %}
                                         </div>
                                         <div class="p2-team-row">
-                                            <span class="p2-team-logo" aria-hidden="true">{% if match.away_logo_url %}<img src="{{ match.away_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="team-logo-fallback" hidden>{{ match.away_team.name|team_name_i18n|slice:":1" }}</span>{% else %}<span class="team-logo-fallback">{{ match.away_team.name|team_name_i18n|slice:":1" }}</span>{% endif %}</span>
-                                            <strong>{{ match.away_team.name|team_name_i18n }}</strong>
+                                            <span class="p2-team-logo" aria-hidden="true">{% if match.away_logo_url %}<img src="{{ match.away_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="team-logo-fallback" hidden>{{ match.away_team|team_name_i18n|slice:":1" }}</span>{% else %}<span class="team-logo-fallback">{{ match.away_team|team_name_i18n|slice:":1" }}</span>{% endif %}</span>
+                                            <strong>{{ match.away_team|team_name_i18n }}</strong>
                                             {% if match.web_away_is_favorite %}<span class="team-favorite" aria-label="{% translate 'Избранная команда' %}">★</span>{% endif %}
                                             {% if match.away_score != None %}<b class="p2-team-score">{{ match.away_score }}</b>{% endif %}
                                         </div>
