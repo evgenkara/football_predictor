@@ -82,25 +82,21 @@ assert set(payload["sections"]) == {"provider_data.ProductEntity"}
 page = payload["sections"]["provider_data.ProductEntity"]
 assert page["after_id"] == int(sys.argv[2])
 assert isinstance(page["through_id"], int)
-assert page["through_id"] > page["after_id"]
-assert 1 <= len(page["rows"]) <= 300
-assert page["rows"][-1]["source_observation_id"] == page["through_id"]
+assert page["through_id"] >= page["after_id"]
+assert len(page["rows"]) <= 300
+if page["rows"]:
+    assert page["through_id"] > page["after_id"]
+    assert page["rows"][-1]["source_observation_id"] == page["through_id"]
+else:
+    assert page["through_id"] == page["after_id"]
 print(page["through_id"])
 PY
-)" || {
-        # The empty page is handled before parsing below; all other unexpected
-        # invalid payloads must abort to avoid accepting corrupt cursors.
-        "$PY" - "$tmp" "$cursor" <<'PY'
-import gzip, json, sys
-with gzip.open(sys.argv[1], "rt", encoding="utf-8") as stream:
-    p = json.load(stream)
-s = p["sections"]["provider_data.ProductEntity"]
-assert s["after_id"] == int(sys.argv[2])
-assert s["through_id"] == s["after_id"] and not s["rows"]
-PY
+)"
+
+    if [[ "$next" == "$cursor" ]]; then
         echo "PROVIDER DELIVERY: caught up at cursor=$cursor"
         break
-    }
+    fi
 
     rsync -az --chmod=F640 \
         -e "ssh -i $KEY -o BatchMode=yes -o StrictHostKeyChecking=yes" \
