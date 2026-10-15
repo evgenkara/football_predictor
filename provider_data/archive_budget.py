@@ -47,9 +47,13 @@ def is_live(task):
         return (
             (task.endpoint == "/fixtures" and bool(task.params.get("live")))
             or task.endpoint == "/odds/live"
+            or (task.resource_kind == "live_detail"
+                and task.refresh_seconds > 0)
         )
     if task.provider.slug == "bsd_football":
-        return task.endpoint in ("/events/live/", "/fixtures/changes/")
+        return (task.endpoint in ("/events/live/", "/fixtures/changes/")
+                or (task.resource_kind == "live_detail"
+                    and task.refresh_seconds > 0))
     return False
 
 
@@ -107,6 +111,7 @@ def _already_archived_live(day, *, provider=None):
             task__endpoint="/events/live/")
         | Q(task__provider__slug="bsd_football",
             task__endpoint="/fixtures/changes/")
+        | Q(task__resource_kind="live_detail")
     )
     if provider is not None:
         q = q.filter(provider=provider)
