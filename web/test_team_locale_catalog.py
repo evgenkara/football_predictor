@@ -80,6 +80,49 @@ class FootballNameQualityTests(TestCase):
             self.assertEqual(localize_entity_name(name, "team", lang), name)
 
 
+class IdentityCollisionRegressionTests(TestCase):
+    def test_reused_pk_does_not_mask_previously_reviewed_liverpool(self):
+        # PK 3 belongs to Real Madrid in the exported production manifest,
+        # but may be used by Liverpool in a test or another database.
+        from types import SimpleNamespace
+
+        team = SimpleNamespace(
+            pk=3, name="Liverpool", country_code="GB", gender="",
+        )
+        with override("ru"):
+            self.assertEqual(team_name_i18n(team), "Ливерпуль")
+        with override("uk"):
+            self.assertEqual(team_name_i18n(team), "Ліверпуль")
+
+    def test_same_name_changed_identity_keeps_original(self):
+        from types import SimpleNamespace
+
+        # The real Hamburg record is DE/M. A different club with PK 106
+        # must not inherit its RU/UK display name.
+        team = SimpleNamespace(
+            pk=106, name="Hamburger SV", country_code="US", gender="M",
+        )
+        with override("ru"):
+            self.assertEqual(team_name_i18n(team), "Hamburger SV")
+
+    def test_search_does_not_return_unrelated_club_from_reused_pk(self):
+        Team.objects.create(
+            pk=106,
+            name="Fictional Football Club 901",
+            country_code="DE",
+            gender="M",
+        )
+        with override("ru"):
+            response = self.client.get(
+                reverse("web:search-api"), {"q": "Гамбург"},
+                HTTP_ACCEPT_LANGUAGE="ru",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(
+            106, [row["id"] for row in response.json()["teams"]],
+        )
+
+
 class TeamIdentityLocaleTests(TestCase):
     def setUp(self):
         self.club = Team.objects.create(
