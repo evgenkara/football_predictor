@@ -66,6 +66,22 @@ class ProductNativePresentationTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "Test Arena")
 
+    def test_team_api_stadium_is_optional_without_changing_v1_contract(self):
+        url = reverse("api_v1:team-detail", kwargs={"team_id": self.team.pk})
+        before = self.client.get(url)
+        self.assertEqual(before.status_code, 200)
+        self.assertNotIn("stadium", before.json()["team"])
+
+        self.native(
+            "api_football", "team", "701", "/teams",
+            {"team": {"id": 701},
+             "venue": {"name": "Verified Arena", "city": "Kyiv"}},
+            canonical_model="football.team", canonical_id=self.team.pk,
+        )
+        after = self.client.get(url)
+        self.assertEqual(after.status_code, 200)
+        self.assertEqual(after.json()["team"]["stadium"]["name"], "Verified Arena")
+
     def test_team_identity_from_existing_canonical_external_id(self):
         ExternalTeamId.objects.create(
             team=self.team, provider="api_football",
