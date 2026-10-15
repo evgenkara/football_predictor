@@ -487,6 +487,7 @@ def team_detail(request, team_id):
                 "name": team.name,
                 "logo": team_center["team_logo"],
                 "country": team.country_code or None,
+                "stadium": team_center.get("stadium"),
             },
             "league": league,
             "recent_matches": [
