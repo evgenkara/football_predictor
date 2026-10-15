@@ -1,0 +1,30 @@
+[Unit]
+Description=Magicscore BSD complete RAW archive additional worker %i (globally paced)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=karabass
+WorkingDirectory=/data/projects/football_predictor_full_archive
+EnvironmentFile=/data/projects/football_predictor/.env
+Environment=PYTHONUNBUFFERED=1
+# The primary BSD archive process shares this same global pacer path
+# through archive_pacing.py's default. No concurrent migration required.
+Environment=MAGICSCORE_BSD_ARCHIVE_PACER_FILE=/data/projects/football_predictor/logs/bsd_archive_pacing.state
+ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py collect_provider_full_archive --provider bsd_football --run --apply --max-requests 0 --request-interval 0 --no-auto-seed
+Restart=always
+RestartSec=60
+TimeoutStartSec=0
+MemoryMax=768M
+TasksMax=32
+CPUQuota=65%
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
