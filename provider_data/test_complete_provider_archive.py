@@ -201,6 +201,37 @@ class CompleteArchiveTests(TestCase):
         self.assertEqual(result["status"], "DISK_LOW")
         self.assertEqual(ProviderArchiveReceipt.objects.count(), 0)
 
+    def test_calendar_date_rollover_stops_old_polling(self):
+        from provider_data.archive_plan import (
+            _utc_today, seed_future_calendar, reprioritize_date_backlog,
+        )
+        today = _utc_today()
+        yesterday = today - timedelta(days=1)
+        seed(self.api, start=yesterday, end=today)
+        seed_future_calendar(self.api, today=today, days=1)
+        previous = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+            params={"date": yesterday.isoformat()},
+        )
+        ProviderArchiveTask.objects.filter(pk=previous.pk).update(
+            refresh_seconds=300,
+        )
+        reprioritize_date_backlog(self.api, today=today)
+        previous.refresh_from_db()
+        self.assertEqual(previous.refresh_seconds, 0)
+
+        future = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+            params={"date": (today + timedelta(days=1)).isoformat()},
+        )
+        self.assertEqual(future.refresh_seconds, 86400)
+        tomorrow = today + timedelta(days=1)
+        with patch("provider_data.archive_plan._utc_today", return_value=tomorrow):
+            reprioritize_date_backlog(self.api, today=tomorrow)
+        future.refresh_from_db()
+        self.assertEqual(future.refresh_seconds, 300)
+        self.assertEqual(future.priority, 6)
+
     def test_future_schedule_skips_unavailable_details_until_kickoff(self):
         from provider_data.archive_plan import _utc_today
         enqueue(self.api, "/fixtures", {"date": _utc_today().isoformat()})
