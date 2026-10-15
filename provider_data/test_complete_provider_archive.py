@@ -67,9 +67,12 @@ class CompleteArchiveTests(TestCase):
         today = _utc_today()
         beginning = today - timedelta(days=3)
         seed(self.api, start=beginning, end=today)
-        created = seed_future_calendar(self.api, today=today)
-        self.assertEqual(created, 14)
-        self.assertEqual(seed_future_calendar(self.api, today=today), 0)
+        with patch.dict("os.environ", {
+            "MAGICSCORE_ARCHIVE_FUTURE_DAYS": "14",
+        }):
+            created = seed_future_calendar(self.api, today=today)
+            self.assertEqual(created, 14)
+            self.assertEqual(seed_future_calendar(self.api, today=today), 0)
         # Oldest date tasks may already have been enqueued by an old collector.
         ProviderArchiveTask.objects.filter(
             provider=self.api, resource_kind="date",
@@ -690,7 +693,10 @@ class CompleteArchiveTests(TestCase):
         self.assertGreater(task.not_before, timezone.now())
 
     def test_live_task_is_rescheduled_and_every_observation_is_new(self):
-        enqueue(self.api, "/fixtures", {"live": "all"})
+        with patch.dict("os.environ", {
+            "MAGICSCORE_ARCHIVE_LIVE_DETAILS": "0",
+        }):
+            enqueue(self.api, "/fixtures", {"live": "all"})
         task = ProviderArchiveTask.objects.get(
             provider=self.api, endpoint="/fixtures",
         )
