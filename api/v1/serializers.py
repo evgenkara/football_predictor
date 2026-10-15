@@ -5,6 +5,7 @@ import os
 from django.utils.translation import gettext
 
 from web.services.media import team_logo_url, tournament_logo_url
+from web.templatetags.entity_names import team_name_i18n
 from web.services.tournaments import (
     FAVORITE_API_FOOTBALL,
     tournament_presentation,
@@ -71,6 +72,7 @@ def serialize_team(team):
     return {
         "id": team.pk,
         "name": team.name,
+        "display_name": team_name_i18n(team),
         "logo": team_logo_url(
             external_id,
             team_id=team.pk,
@@ -189,6 +191,7 @@ def serialize_legacy_match(match):
         "home_team": {
             "id": match.home_team_id,
             "name": match.home_team.name,
+            "display_name": team_name_i18n(match.home_team),
             "short_name": match.home_team.short_name,
             "country_code": match.home_team.country_code,
             "gender": match.home_team.gender,
@@ -196,6 +199,7 @@ def serialize_legacy_match(match):
         "away_team": {
             "id": match.away_team_id,
             "name": match.away_team.name,
+            "display_name": team_name_i18n(match.away_team),
             "short_name": match.away_team.short_name,
             "country_code": match.away_team.country_code,
             "gender": match.away_team.gender,
@@ -271,10 +275,12 @@ def serialize_h2h(matches):
             "home": {
                 "id": match.home_team_id,
                 "name": match.home_team.name,
+                "display_name": team_name_i18n(match.home_team),
             },
             "away": {
                 "id": match.away_team_id,
                 "name": match.away_team.name,
+                "display_name": team_name_i18n(match.away_team),
             },
             "score": serialize_score(match),
         }
