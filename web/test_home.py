@@ -208,7 +208,7 @@ class HomeExperienceTests(TestCase):
         )
         self.assertContains(
             response,
-            "Log in",
+            'class="account-state-label">Войти</span>',
         )
         self.assertEqual(
             response.content.count(
