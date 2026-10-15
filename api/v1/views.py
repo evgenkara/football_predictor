@@ -18,6 +18,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from api.models import UserFavoriteTeam
+from web.templatetags.entity_names import team_name_i18n
 from football.models import (
     ExternalMatchId,
     ExternalTeamId,
@@ -492,6 +493,7 @@ def team_detail(request, team_id):
             "team": {
                 "id": team.pk,
                 "name": team.name,
+                "display_name": team_name_i18n(team),
                 "logo": team_center["team_logo"],
                 "country": team.country_code or None,
                 **({"stadium": team_center["stadium"]}
