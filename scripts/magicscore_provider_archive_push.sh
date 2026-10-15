@@ -41,15 +41,35 @@ fi
     exit 1
 }
 
+# A single 300-row package every ten minutes cannot catch up with the
+# already accumulated source observations. Drain several SMALL packages under
+# the SAME Product Sync lock, while bounding both jobs and wall-clock time.
+# No extra provider API requests are made.
+MAX_BATCHES="${MAGICSCORE_PROVIDER_DELIVERY_BATCHES_PER_RUN:-6}"
+[[ "$MAX_BATCHES" =~ ^([1-9]|10)$ ]] || {
+    echo "PROVIDER DELIVERY: batches-per-run must be 1..10" >&2
+    exit 2
+}
+DEADLINE=$((SECONDS + 240))
 tmp="$(mktemp /tmp/magicscore-provider-product.XXXXXX.json.gz)"
 trap 'rm -f "$tmp"' EXIT
 cd "$WT"
 
-"$PY" -B manage.py export_magicscore_provider_delta \
-    --output "$tmp" --after-id "$cursor"
+mkdir -p "$(dirname "$CURSOR_FILE")"
+start_cursor="$cursor"
+committed=0
 
-# Verification is local; no cursor updates until a successful VPS import.
-next="$("$PY" - "$tmp" "$cursor" <<'PY'
+for ((batch=1; batch<=MAX_BATCHES; batch++)); do
+    if (( SECONDS >= DEADLINE )); then
+        echo "PROVIDER DELIVERY: stopping at 240s safety window"
+        break
+    fi
+
+    "$PY" -B manage.py export_magicscore_provider_delta \
+        --output "$tmp" --after-id "$cursor"
+
+    # Validate the exported cursor before transporting; this does NOT commit it.
+    next="$("$PY" - "$tmp" "$cursor" <<'PY'
 import gzip
 import json
 import sys
@@ -64,29 +84,36 @@ assert page["after_id"] == int(sys.argv[2])
 assert isinstance(page["through_id"], int)
 assert page["through_id"] >= page["after_id"]
 assert len(page["rows"]) <= 300
+if page["rows"]:
+    assert page["through_id"] > page["after_id"]
+    assert page["rows"][-1]["source_observation_id"] == page["through_id"]
+else:
+    assert page["through_id"] == page["after_id"]
 print(page["through_id"])
 PY
 )"
 
-if [[ "$next" == "$cursor" ]]; then
-    echo "PROVIDER DELIVERY: caught up through observation=$cursor"
-    exit 0
-fi
+    if [[ "$next" == "$cursor" ]]; then
+        echo "PROVIDER DELIVERY: caught up at cursor=$cursor"
+        break
+    fi
 
-rsync -az --chmod=F640 \
-    -e "ssh -i $KEY -o BatchMode=yes -o StrictHostKeyChecking=yes" \
-    "$tmp" "magicsync@$HOST:$REMOTE"
+    rsync -az --chmod=F640 \
+        -e "ssh -i $KEY -o BatchMode=yes -o StrictHostKeyChecking=yes" \
+        "$tmp" "magicsync@$HOST:$REMOTE"
 
-# Existing oneshot import must finish successfully before local cursor moves.
-# An older schema-v5 importer explicitly rejects the schema-v6 envelope.
-ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
-    "magicsync@$HOST" \
-    'sudo /usr/bin/systemctl start magicscore-product-import.service'
+    # Each remote import MUST succeed before the next batch and next cursor.
+    ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+        "magicsync@$HOST" \
+        'sudo /usr/bin/systemctl start magicscore-product-import.service'
 
-mkdir -p "$(dirname "$CURSOR_FILE")"
-pointer="$(mktemp "${CURSOR_FILE}.XXXXXX")"
-printf '%s\n' "$next" > "$pointer"
-chmod 600 "$pointer"
-mv -f "$pointer" "$CURSOR_FILE"
+    pointer="$(mktemp "${CURSOR_FILE}.XXXXXX")"
+    printf '%s\n' "$next" > "$pointer"
+    chmod 600 "$pointer"
+    mv -f "$pointer" "$CURSOR_FILE"
+    cursor="$next"
+    committed=$((committed + 1))
+    echo "PROVIDER DELIVERY: batch=$batch committed cursor=$cursor"
+done
 
-echo "PROVIDER DELIVERY: committed source observation cursor $cursor -> $next"
+echo "PROVIDER DELIVERY: $committed batch(es); cursor $start_cursor -> $cursor"
