@@ -282,8 +282,15 @@ def seed(provider, *, start=START_DATE, end=None):
     return count
 
 
-def seed_future_calendar(provider, *, today=None, days=FUTURE_CALENDAR_DAYS):
-    """Upcoming fixtures with bounded 14-day daily refresh; preserve Oct history."""
+def seed_future_calendar(provider, *, today=None, days=None):
+    """Upcoming fixtures with bounded daily refresh; preserve Oct history."""
+    if days is None:
+        raw = os.getenv(
+            "MAGICSCORE_ARCHIVE_FUTURE_DAYS", str(FUTURE_CALENDAR_DAYS),
+        )
+        if raw not in ("14", "30", "60", "90"):
+            raise ValueError("Archive future horizon must be 14, 30, 60 or 90")
+        days = int(raw)
     today = today or _utc_today()
     total = 0
     for delta in range(1, days + 1):
