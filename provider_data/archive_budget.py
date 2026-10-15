@@ -208,10 +208,27 @@ def debit(task):
             quota_known = not (
                 task.provider.slug == "bsd_football" and bsd_unlimited()
             ) and usage.upstream_remaining is not None
+            # A single explicitly queued /status request can verify the
+            # operator's paid API-Football upgrade even while yesterday's
+            # 7,500-tier header would otherwise lock all nonlive archive work.
+            # This uses a real remaining request on the old plan, is still
+            # charged atomically, and does not unlock any historical requests
+            # unless the real response advertises 75,000.
+            paid_status_probe = False
+            if (task.provider.slug == "api_football"
+                    and task.endpoint == "/status" and not task.params
+                    and usage.upstream_limit == 7500
+                    and usage.upstream_remaining is not None
+                    and usage.upstream_remaining > 0
+                    and legacy is not None
+                    and not legacy.get("quota_header_hold")):
+                from data_collector.api_football.quota import configured_daily_limit
+                paid_status_probe = configured_daily_limit() == 75000
             if quota_known:
                 if usage.upstream_remaining <= 0:
                     return False, "UPSTREAM_DAILY_EMPTY"
-                if not live and usage.upstream_remaining <= protected:
+                if (not live and usage.upstream_remaining <= protected
+                        and not paid_status_probe):
                     return False, "LIVE_RESERVE"
             if legacy is not None and usage.upstream_remaining is None:
                 # Until the first vendor header, the legacy ledger is a
