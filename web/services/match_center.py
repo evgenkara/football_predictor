@@ -78,9 +78,9 @@ def _latest_raw(match, data_type):
         .first()
     )
     # A canonical RAW snapshot may contain a successful but empty API
-    # response. The saved, verified archive can fill that gap, provided it
-    # is not older than the canonical snapshot. Keep fresh canonical LIVE
-    # content authoritative and never reintroduce stale LIVE incidents.
+    # response. A verified nonempty archive can fill that gap even when
+    # the empty response is newer. Preserve nonempty canonical LIVE content
+    # and never reintroduce stale LIVE events.
     canonical_rows = _response(canonical)
     if canonical_rows:
         return canonical
@@ -107,10 +107,6 @@ def _latest_raw(match, data_type):
                 and str(data.get("fixture_id") or "") == row.external_id
                 and isinstance(data.get("response"), list)
                 and data["response"]
-                and ((not canonical_rows)
-                     or canonical is None
-                     or canonical.fetched_at is None
-                     or row.observed_at >= canonical.fetched_at)
                 and ((match.status or "").lower() != "live"
                      or row.observed_at >= timezone.now() - timedelta(minutes=12))):
             return SimpleNamespace(data={"response": data["response"]},
