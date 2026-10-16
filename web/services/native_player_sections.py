@@ -120,6 +120,50 @@ def _career_clubs(statistics, transfers):
     return list(clubs.values())[:36]
 
 
+def _career_season_summary(statistics):
+    """One club/year row, combining distinct competition statistics.
+
+    Missing measurements stay unknown (None), not zero. Incoming statistics
+    are already de-duplicated by provider league, season and native team ID.
+    A player can have multiple clubs in one year: do not merge them.
+    """
+    from web.services.media import team_logo_url
+
+    by_team_season = {}
+    fields = ("appearances", "goals", "assists", "yellow_cards", "red_cards")
+    for item in statistics:
+        season, name = item.get("season"), _text(item.get("team"))
+        if type(season) is not int or not name:
+            continue
+        team_id = item.get("team_id")
+        native_id = str(team_id) if type(team_id) is int and team_id > 0 else ""
+        # Use native ID whenever possible; avoid guessing clubs by fuzzy name.
+        team_key = native_id if native_id else "name:" + name.casefold()
+        key = (season, team_key)
+        if key not in by_team_season:
+            by_team_season[key] = {
+                "season": season,
+                "team": name,
+                "team_id": native_id,
+                "team_logo": team_logo_url(native_id) if native_id else None,
+                "competitions": [],
+                **{field: None for field in fields},
+            }
+        row = by_team_season[key]
+        league = _text(item.get("league"))
+        if league and league not in row["competitions"]:
+            row["competitions"].append(league)
+        for field in fields:
+            value = item.get(field)
+            if type(value) is int and value >= 0:
+                row[field] = (row[field] or 0) + value
+
+    return sorted(
+        by_team_season.values(),
+        key=lambda x: (x["season"], x["team"].casefold()), reverse=True,
+    )
+
+
 def player_profile(native_id):
     """Expanded, strictly source-native profile; no server-side provider HTTP."""
     if type(native_id) is not int or native_id <= 0:
@@ -132,7 +176,7 @@ def player_profile(native_id):
     rows = list(_player_rows(
         native, "player",
         ("/players/profiles", "/players", "/players/squads"),
-    )[:80])
+    )[:220])
     verified = [
         (row, _source_player(row, native))
         for row in rows
@@ -201,7 +245,9 @@ def player_profile(native_id):
             dribbles, fouls = _dict(item.get("dribbles")), _dict(item.get("fouls"))
             penalty, subs = _dict(item.get("penalty")), _dict(item.get("substitutes"))
             stats.append({
-                "team": _text(team.get("name")), "league": _text(league.get("name")),
+                "team": _text(team.get("name")),
+                "team_id": team.get("id") if type(team.get("id")) is int and team["id"] > 0 else None,
+                "league": _text(league.get("name")),
                 "season": season, "position": _text(games.get("position"), 40),
                 "number": _metric(games, "number"), "rating": _rating(games.get("rating")),
                 "appearances": _metric(games, "appearences"),
@@ -230,7 +276,7 @@ def player_profile(native_id):
                 "sub_out": _metric(subs, "out"),
                 "sub_bench": _metric(subs, "bench"),
             })
-            if len(stats) >= 48:
+            if len(stats) >= 160:
                 break
         if len(stats) >= 48:
             break
@@ -251,6 +297,7 @@ def player_profile(native_id):
     transfers = player_transfers(native_id, limit=30)
     return {
         "player": profile, "statistics": stats, "latest_season": latest,
+        "career_by_season": _career_season_summary(stats),
         "career_clubs": _career_clubs(stats, transfers),
         "transfers": transfers,
         "injury_reports": player_injury_reports(native_id),
