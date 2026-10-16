@@ -334,7 +334,31 @@ def player_profile(native_id):
                 break
 
     transfers = player_transfers(native_id, limit=30)
+
+    # Read only verified offline cache. No Wikipedia requests in a page view.
+    from django.utils.translation import get_language
+    from web.services.wikimedia_enrichment import cached_enrichment
+    lang = str(get_language() or "ru").split("-")[0]
+    wm = cached_enrichment(native_id, language=lang)
+    labels = {
+        "ru": ("Биография", "Клубная карьера по Wikidata", "Клуб",
+               "Годы", "Матчи", "Голы", "Источник: Wikipedia",
+               "Данные Wikidata", "Статистика по периодам может быть неполной."),
+        "uk": ("Біографія", "Клубна кар'єра за Wikidata", "Клуб",
+               "Роки", "Матчі", "Голи", "Джерело: Wikipedia",
+               "Дані Wikidata", "Статистика за періодами може бути неповною."),
+        "en": ("Biography", "Club career from Wikidata", "Club",
+               "Years", "Matches", "Goals", "Source: Wikipedia",
+               "Wikidata source", "Career-period statistics may be incomplete."),
+    }.get(lang, ("Биография", "Клубная карьера по Wikidata", "Клуб",
+                 "Годы", "Матчи", "Голы", "Источник: Wikipedia",
+                 "Данные Wikidata", "Статистика по периодам может быть неполной."))
     return {
+        "wikimedia": wm,
+        "wikimedia_labels": dict(zip(
+            ("biography", "career", "club", "years", "matches", "goals",
+             "source", "wikidata", "disclaimer"), labels,
+        )),
         "player": profile, "statistics": stats, "latest_season": latest,
         "career_by_season": _career_season_summary(stats),
         "career_clubs": _career_clubs(stats, transfers),
