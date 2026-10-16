@@ -22,6 +22,8 @@ PLAYER_CARD_ENDPOINTS = (
     "/players/topscorers", "/players/topassists",
     "/players/topyellowcards", "/players/topredcards",
     "/fixtures/players", "/fixtures/lineups",
+    "product_sync/api_football_current_squad",
+    "product_sync/api_football_match_detail",
 )
 
 
@@ -44,8 +46,11 @@ def _source_player(row, native_id):
     # Archive /players/squads indexes each player as the direct JSON object,
     # unlike /players and /players/profiles which wrap it in {"player": ...}.
     p = (
-        row.data if row.source_endpoint == "/players/squads"
-        and row.entity_type == "player"
+        row.data if row.source_endpoint in (
+            "/players/squads",
+            "product_sync/api_football_current_squad",
+            "product_sync/api_football_match_detail",
+        ) and row.entity_type == "player"
         else row.data.get("player")
     )
     return p if _native(p, native_id) else None
@@ -199,6 +204,8 @@ def player_profile(native_id):
         "/players/topscorers": 3, "/players/topassists": 3,
         "/players/topyellowcards": 3, "/players/topredcards": 3,
         "/fixtures/players": 4, "/fixtures/lineups": 5,
+        "product_sync/api_football_current_squad": 6,
+        "product_sync/api_football_match_detail": 7,
     }
     verified.sort(key=lambda item: priority.get(item[0].source_endpoint, 99))
     primary_row, primary = verified[0]
