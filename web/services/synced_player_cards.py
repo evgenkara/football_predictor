@@ -14,7 +14,7 @@ from datetime import timedelta
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from football.models import ExternalTeamId, Match, RawMatchData, Team
+from football.models import ExternalTeamId, RawMatchData, Team
 from provider_data.product_models import ProviderProductEntity
 
 SYNCED_ROSTER_ENDPOINT = "product_sync/api_football_current_squad"
@@ -128,7 +128,7 @@ def _iter_fixture_cards(*, now):
         response = raw["data"].get("response") if isinstance(raw["data"], dict) else None
         stamp = raw["fetched_at"]
         if (not isinstance(response, list) or stamp is None
-                or stamp > now or len(valid) != 2):
+                or stamp > now or not valid):
             continue
         for side, team_row in enumerate(response):
             if not isinstance(team_row, dict):
