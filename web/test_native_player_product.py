@@ -128,6 +128,30 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(data["player"]["id"], 701)
         self.assertEqual(data["statistics"][0]["minutes"], 1500)
 
+    def test_player_center_three_locales_without_provider_branding(self):
+        from django.utils.translation import override
+        self.create_player_sources()
+        expected = {
+            "ru": ("Профиль игрока", "Статистика по сезонам",
+                   "История переходов", "Зарегистрированные травмы", "КК"),
+            "uk": ("Профіль гравця", "Статистика за сезонами",
+                   "Історія переходів", "Зареєстровані травми", "ЧК"),
+            "en": ("Player profile", "Season statistics",
+                   "Transfer history", "Recorded injuries", "RC"),
+        }
+        for lang, terms in expected.items():
+            with self.subTest(language=lang), override(lang):
+                page = self.client.get(
+                    player_url(701), HTTP_ACCEPT_LANGUAGE=lang,
+                )
+                self.assertEqual(page.status_code, 200)
+                self.assertContains(page, f'<html lang="{lang}">')
+                self.assertContains(page, "pc-season-summary")
+                self.assertNotContains(page, "API-FOOTBALL")
+                self.assertNotContains(page, "API-Football")
+                for term in terms:
+                    self.assertContains(page, term)
+
     def test_player_profile_flag_and_localized_career_clubs(self):
         from django.utils.translation import override
         self.add("player", 7401, "/players/profiles", {
