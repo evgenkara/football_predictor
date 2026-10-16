@@ -543,6 +543,9 @@ class MatchCenterExperienceTests(TestCase):
         data = response.json()
         self.assertTrue(data["is_live"])
         self.assertTrue(data["has_statistics"])
+        self.assertTrue(data["has_lineups"])
+        self.assertTrue(data["has_home_lineup"])
+        self.assertTrue(data["has_away_lineup"])
         stats = {item["key"]: item for item in data["statistics"]}
         self.assertEqual(stats["Ball Possession"]["home"], "58%")
         self.assertEqual(stats["Ball Possession"]["away"], "42%")
@@ -558,9 +561,34 @@ class MatchCenterExperienceTests(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertFalse(data["has_statistics"])
+        self.assertFalse(data["has_lineups"])
+        self.assertFalse(data["has_home_lineup"])
+        self.assertFalse(data["has_away_lineup"])
         self.assertEqual(data["statistics"], [])
         self.assertFalse(data["is_live"])
         self.assertTrue(data["terminal"])
+
+    def test_live_lineup_first_arrival_is_signalled_by_poll(self):
+        qs = RawMatchData.objects.filter(
+            match=self.live_match, provider="api_football",
+            data_type="lineups",
+        )
+        raw = qs.first()
+        self.assertIsNotNone(raw)
+        saved = raw.data
+        raw.data = {"response": []}
+        raw.save(update_fields=["data"])
+        url = reverse("web:match-live-state", args=(self.live_match.pk,))
+        before = self.client.get(url).json()
+        self.assertFalse(before["has_lineups"])
+        self.assertFalse(before["has_home_lineup"])
+        self.assertFalse(before["has_away_lineup"])
+        raw.data = saved
+        raw.save(update_fields=["data"])
+        after = self.client.get(url).json()
+        self.assertTrue(after["has_lineups"])
+        self.assertTrue(after["has_home_lineup"])
+        self.assertTrue(after["has_away_lineup"])
 
     def test_complete_goals_have_verified_running_score_and_periods(self):
         RawMatchData.objects.filter(

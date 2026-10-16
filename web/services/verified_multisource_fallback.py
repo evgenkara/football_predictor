@@ -205,9 +205,9 @@ def add_verified_fallback(match, original, make_stats, make_lineup,
     result["statistics_sources"] = sorted(source_set)
     for provider in used:
         _set_updated(result, stamps[provider], live=live)
-    if live:
-        return result
-
+    # Preserve verified fresh alternative lineups even in LIVE polling.
+    # The browser only refreshes server-rendered match HTML when the XI first
+    # appears; native IDs from other providers never become API-Football links.
     # Partial lineups remain valid, but fill missing side only from same source.
     missing_home = not result.get("home_lineup")
     missing_away = not result.get("away_lineup")
@@ -228,6 +228,6 @@ def add_verified_fallback(match, original, make_stats, make_lineup,
                 result.get("home_lineup"), result.get("away_lineup")
             )
             result["lineup_source"] = provider
-            _set_updated(result, stamp, live=False)
+            _set_updated(result, stamp, live=live)
             break
     return result

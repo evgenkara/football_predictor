@@ -167,6 +167,17 @@ def seo_meta(context):
                 "team": localize_entity_name(team, "team"),
             }
 
+    elif route_name == "native-player":
+        player = context.get("player") or {}
+        name = str(player.get("name") or "").strip()[:160] if isinstance(player, dict) else ""
+        if name:
+            title = f"{name} — {_('Профиль игрока')} | Magicscore"
+            description = (
+                f"{name}: {_('Статистика по сезонам')}, "
+                f"{_('История переходов')}, "
+                f"{_('Зарегистрированные травмы')} | Magicscore"
+            )
+
     elif route_name == "privacy-policy":
         title = _(
             "Политика конфиденциальности "

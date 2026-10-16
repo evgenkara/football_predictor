@@ -178,6 +178,74 @@ def _official_registered_squad(team):
     ))
 
 
+
+def _delivered_api_registered_squad(team):
+    """Use saved current API-Football /players/squads even without team RAW sync.
+
+    Native team IDs must be linked by an exact ExternalTeamId. Archived
+    fixture XI / season player stats are NOT treated as current registrations.
+    No provider HTTP, names-based identity or database writes.
+    """
+    from datetime import timedelta
+    from provider_data.product_models import ProviderProductEntity
+
+    team_native_id = ExternalTeamId.objects.filter(
+        team=team, provider="api_football",
+    ).values_list("external_id", flat=True).first()
+    if not str(team_native_id or "").isdigit():
+        return []
+
+    threshold = timezone.now() - timedelta(days=60)
+    observations = (ProviderProductEntity.objects.filter(
+        provider_slug="api_football", entity_type="team_squad",
+        external_id=str(team_native_id), source_endpoint="/players/squads",
+        observed_at__gte=threshold,
+    ).order_by("-observed_at", "-source_observation_id")[:3])
+    for observation in observations:
+        data = observation.data
+        if not isinstance(data, dict) or not isinstance(data.get("team"), dict):
+            continue
+        if str(data["team"].get("id") or "") != str(team_native_id):
+            continue
+        players = data.get("players")
+        if not isinstance(players, list):
+            continue
+        seen, result = set(), []
+        for person in players[:120]:
+            if not isinstance(person, dict):
+                continue
+            native_id = person.get("id")
+            name = str(person.get("name") or "").strip()
+            if (not str(native_id or "").isdigit()
+                    or int(native_id) <= 0 or not name):
+                continue
+            if str(native_id) in seen:
+                continue
+            seen.add(str(native_id))
+            result.append({
+                "id": native_id,
+                "name": name,
+                "number": person.get("number"),
+                "position": person.get("position") or "",
+                "photo": player_photo_url(native_id, person.get("photo")),
+                "nationality": country_code(person.get("nationality")) or "",
+                "nationality_flag": nationality_flag(person.get("nationality")),
+                "age": person.get("age"),
+                "starts": 0, "substitute_appearances": 0,
+                "last_role": "", "last_rating": None,
+            })
+        if len(result) >= 11:
+            order = {"goalkeeper": 0, "defender": 1, "midfielder": 2,
+                     "attacker": 3, "forward": 3}
+            return sorted(result, key=lambda p: (
+                order.get(str(p["position"]).lower(), 9),
+                p["number"] is None,
+                p["number"] if type(p["number"]) is int else 999,
+                p["name"].casefold(),
+            ))
+    return []
+
+
 def _attach_latest_match_ratings(team, squad):
     """Historical appearance rating is distinct from season/skill ratings."""
     if not squad:
@@ -352,25 +420,25 @@ def _build_team_squad(team, reference_match):
     bsd_squad=_bsd_registered_squad(team)
     if bsd_squad:
         return bsd_squad
-    api_squad = _official_registered_squad(team)
+    api_squad = _official_registered_squad(team) or _delivered_api_registered_squad(team)
     if api_squad:
         return _attach_latest_match_ratings(team, api_squad)
-    if reference_match is None:
-        return []
 
+    # Even if the last match has no canonical score (e.g. LIVE or pending
+    # settlement), its verified saved XI can still populate the club page.
     identity = (
         ExternalTeamId.objects
         .filter(team=team, provider="api_football")
         .values_list("external_id", flat=True)
         .first()
     )
+    from datetime import timedelta
     match_ids = list(
-        Match.objects
-        .filter(
+        Match.objects.filter(
             Q(home_team=team) | Q(away_team=team),
-            season=reference_match.season,
-        )
-        .values_list("pk", flat=True)
+            start_timestamp__lte=timezone.now(),
+            start_timestamp__gte=timezone.now() - timedelta(days=550),
+        ).order_by("-start_timestamp").values_list("pk", flat=True)[:24]
     )
     raws = list(
         RawMatchData.objects
@@ -382,9 +450,44 @@ def _build_team_squad(team, reference_match):
         .select_related("match")
         .order_by("-match__start_timestamp", "-fetched_at", "-id")
     )
+    # Archived fixture lineups/player ratings are on the VPS even when the
+    # narrow canonical RAW window has expired. Read exactly verified match
+    # links from the product projection; never infer cross-provider IDs.
+    from types import SimpleNamespace
+    from provider_data.product_models import ProviderProductEntity
+
+    populated = {
+        (raw.match_id, raw.data_type)
+        for raw in raws if _raw_response(raw)
+    }
+    archived = []
+    seen_archived = set()
+    for obs in (ProviderProductEntity.objects.filter(
+        provider_slug="api_football",
+        canonical_model="football.match", canonical_id__in=match_ids,
+        entity_type__in=("match_lineups", "match_players"),
+    ).order_by("-observed_at", "-source_observation_id")[:120]):
+        kind = {"match_lineups": "lineups", "match_players": "players"}[obs.entity_type]
+        key = (obs.canonical_id, kind)
+        if key in populated or key in seen_archived:
+            continue
+        data = obs.data
+        if (not isinstance(data, dict)
+                or str(data.get("fixture_id") or "") != obs.external_id
+                or not isinstance(data.get("response"), list)
+                or not data["response"]):
+            continue
+        seen_archived.add(key)
+        archived.append(SimpleNamespace(
+            match_id=obs.canonical_id,
+            data_type=kind,
+            data={"response": data["response"]},
+        ))
+    raws.extend(archived)
     squad = {}
 
-    def upsert(player, *, number=None, position=None, photo=None, role=None):
+    def upsert(player, *, number=None, position=None, photo=None, role=None,
+               api_identity_verified=False):
         player_id = player.get("id")
         name = str(player.get("name") or "").strip()
         if not name:
@@ -403,6 +506,7 @@ def _build_team_squad(team, reference_match):
                 "starts": 0,
                 "substitute_appearances": 0,
                 "last_role": role or "",
+                "api_identity_verified": bool(api_identity_verified),
             },
         )
         if entry["number"] is None and number is not None:
@@ -416,6 +520,8 @@ def _build_team_squad(team, reference_match):
             entry["nationality_flag"] = nationality_flag(player.get("nationality"))
         if not entry["last_role"] and role:
             entry["last_role"] = role
+        if api_identity_verified:
+            entry["api_identity_verified"] = True
         if role == "starter":
             entry["starts"] += 1
         elif role == "substitute":
@@ -424,6 +530,10 @@ def _build_team_squad(team, reference_match):
     for raw in raws:
         team_row = _provider_team_row(_raw_response(raw), team, identity)
         if not team_row:
+            continue
+        # This response represents the club only if its native ID agrees with
+        # the canonical ExternalTeamId. No fallback based on identical names.
+        if not identity or str((team_row.get("team") or {}).get("id")) != str(identity):
             continue
 
         # RawMatchData here is API-Football, but require the same verified
@@ -444,7 +554,7 @@ def _build_team_squad(team, reference_match):
                         position=player.get("pos"),
                         photo=player_photo_url(player.get("id"))
                         if photo_identity_ok else None,
-                        role=role,
+                        role=role, api_identity_verified=photo_identity_ok,
                     )
         else:
             for item in team_row.get("players") or []:
@@ -463,6 +573,7 @@ def _build_team_squad(team, reference_match):
                     position=games.get("position"),
                     photo=player_photo_url(player.get("id"), player.get("photo"))
                     if photo_identity_ok else None,
+                    api_identity_verified=photo_identity_ok,
                 )
 
     position_order = {"G": 0, "D": 1, "M": 2, "F": 3}
@@ -722,18 +833,25 @@ def build_team_center(team):
     squad_source = (
         "pfl_official" if _pfl_registered_squad(team) else
         "bsd_football" if _bsd_registered_squad(team) else
-        "api_football" if _official_registered_squad(team) else
+        "api_football" if (_official_registered_squad(team) or _delivered_api_registered_squad(team)) else
         "match_history"
     )
     if squad_source == "api_football":
         squad = enrich_official_api_squad(squad)
+    if squad_source == "api_football" or any(
+        p.get("api_identity_verified") for p in squad
+    ):
         from web.services.native_player_sections import (
             player_url, published_player_ids,
         )
+        api_native_players = [
+            p for p in squad
+            if squad_source == "api_football" or p.get("api_identity_verified")
+        ]
         verified_profile_ids = published_player_ids(
-            [p.get("id") for p in squad]
+            [p.get("id") for p in api_native_players]
         )
-        for player in squad:
+        for player in api_native_players:
             if str(player.get("id")) in verified_profile_ids:
                 player["profile_url"] = player_url(player["id"])
     stadium = team_stadium(team)
@@ -765,7 +883,7 @@ def build_team_center(team):
         ],
         "squad": squad,
         "squad_available": bool(squad),
-        "squad_is_registered": bool(_bsd_registered_squad(team) or _official_registered_squad(team) or _pfl_registered_squad(team)),
+        "squad_is_registered": bool(_bsd_registered_squad(team) or _official_registered_squad(team) or _delivered_api_registered_squad(team) or _pfl_registered_squad(team)),
         "squad_source": squad_source,
         "stadium": stadium,
         "team_form": _finished_team_form(team,now=now),

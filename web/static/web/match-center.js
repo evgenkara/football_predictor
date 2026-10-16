@@ -349,6 +349,18 @@
                 updateEvents(data);
                 updateStatistics(data);
                 updateLastUpdated(data);
+                // A verified starting XI may arrive during prematch/LIVE.
+                // Reuse server-rendered safe links, photos and formations.
+                const lineupSection = document.querySelector("#lineups");
+                if (lineupSection && (
+                    (data.has_home_lineup === true
+                        && lineupSection.dataset.homeLineup !== "1")
+                    || (data.has_away_lineup === true
+                        && lineupSection.dataset.awayLineup !== "1")
+                )) {
+                    window.location.reload();
+                    return;
+                }
                 if (data.terminal) {
                     stopped = true;
                     return;
