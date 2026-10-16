@@ -2660,6 +2660,7 @@ def build_match_live_state(match):
         match,
         "statistics",
     )
+    lineup_raw = _latest_raw(match, "lineups")
 
     fixture_rows = _response(
         fixture_raw
@@ -2708,6 +2709,19 @@ def build_match_live_state(match):
         _response(event_raw),
         match,
         team_ids,
+    )
+
+    # The live polling endpoint can reveal when a starting XI first
+    # becomes available. The browser refreshes the complete, safe HTML
+    # lineup once, instead of generating player links from raw JSON in JS.
+    lineup_rows = _response(lineup_raw)
+    has_native_lineups = any(
+        isinstance(item, dict)
+        and isinstance(item.get("team"), dict)
+        and str(item["team"].get("id") or "")
+        in set(team_ids.values())
+        and bool(item.get("startXI") or item.get("substitutes"))
+        for item in lineup_rows
     )
 
     status = (
@@ -2808,6 +2822,7 @@ def build_match_live_state(match):
         "statistics": statistics,
         "statistics_source": stats_source,
         "has_statistics": bool(statistics),
+        "has_lineups": has_native_lineups,
         "last_updated": (
             max(fetched).isoformat()
             if fetched
