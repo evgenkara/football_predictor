@@ -517,6 +517,65 @@ class MassFixturePlayerCardsTests(TestCase):
         self.assertEqual(profile["statistics"], [])  # match is not a season
         self.assertEqual(self.client.get("/player/777/").status_code, 200)
 
+    def test_offline_backfill_saved_club_registration_players(self):
+        from django.core.management import call_command
+        from web.services.native_player_sections import published_player_ids
+
+        task = ProviderArchiveTask.objects.create(
+            provider=self.provider, endpoint="/players/squads",
+            params={"team": 451}, request_hash="f" * 64,
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.provider, task=task,
+            endpoint="/players/squads", params={"team": 451},
+            http_status=200, observed_at=timezone.now(),
+            raw_sha256="c" * 64,
+        )
+        parent = ProviderArchiveEntityObservation.objects.create(
+            provider=self.provider, receipt=receipt,
+            entity_type="team_squad", external_id="451",
+            source_pointer="/response/0", observed_at=timezone.now(),
+            data={"team": {"id": 451}, "players": [
+                {"id": 772, "name": "Saved Registered Player"},
+                {"id": 773, "name": "Registered Second"},
+            ]},
+        )
+        call_command("backfill_fixture_player_cards", "--apply")
+        self.assertEqual(ProviderArchiveEntityObservation.objects.filter(
+            receipt=receipt, entity_type="player",
+        ).count(), 2)
+        page = export_provider_batch(after_id=parent.pk)
+        self.assertEqual(len(page["rows"]), 2)
+        import_provider_batch(page)
+        self.assertEqual(published_player_ids([772, 773]), {"772", "773"})
+        self.assertEqual(self.client.get("/player/772/").status_code, 200)
+
+    def test_registered_squad_rejects_mismatched_native_owner(self):
+        from provider_data.archive_projection import (
+            project_team_squad_player_cards,
+        )
+        task = ProviderArchiveTask.objects.create(
+            provider=self.provider, endpoint="/players/squads",
+            params={"team": 451}, request_hash="e" * 64,
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.provider, task=task,
+            endpoint="/players/squads", params={"team": 451},
+            http_status=200, raw_sha256="d" * 64,
+        )
+        parent = ProviderArchiveEntityObservation.objects.create(
+            provider=self.provider, receipt=receipt,
+            entity_type="team_squad", external_id="451",
+            source_pointer="/response/0", observed_at=timezone.now(),
+            data={"team": {"id": 452}, "players": [
+                {"id": 772, "name": "Wrong Club"},
+            ]},
+        )
+        self.assertEqual(project_team_squad_player_cards(parent), 0)
+        self.assertEqual(ProviderArchiveEntityObservation.objects.filter(
+            receipt=receipt, entity_type="player",
+        ).count(), 0)
+
     def test_old_and_unverified_fixture_players_are_not_public(self):
         from provider_data.archive_projection import project_archive_entities
 
