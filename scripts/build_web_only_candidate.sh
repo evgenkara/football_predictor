@@ -281,6 +281,7 @@ call_command(
     "test",
     "web", "api",
     "provider_data.test_pfl_official_logos",
+    "provider_data.test_product_delivery",
     "predictions.test_product_sync",
     "predictions.test_live_clock_transport",
     "predictions.test_match_analysis",

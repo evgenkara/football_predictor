@@ -14,6 +14,16 @@ from provider_data.product_models import ProviderProductEntity
 
 SOURCE = "API-Football"
 
+# All are EXACT IDs originating from the same API-Football namespace.
+# Match-derived cards are deliberately biography-only; season totals still
+# require full /players observations.
+PLAYER_CARD_ENDPOINTS = (
+    "/players/profiles", "/players", "/players/squads",
+    "/players/topscorers", "/players/topassists",
+    "/players/topyellowcards", "/players/topredcards",
+    "/fixtures/players", "/fixtures/lineups",
+)
+
 
 def _text(value, limit=160):
     return value.strip()[:limit] if isinstance(value, str) else ""
@@ -62,9 +72,7 @@ def published_player_ids(ids):
     found = set()
     for row in (ProviderProductEntity.objects.filter(
         provider_slug="api_football", entity_type="player",
-        source_endpoint__in=(
-            "/players/profiles", "/players", "/players/squads",
-        ),
+        source_endpoint__in=PLAYER_CARD_ENDPOINTS,
         external_id__in=native_ids,
     ).only("external_id", "data", "source_endpoint", "entity_type").iterator(chunk_size=100)):
         player = _source_player(row, row.external_id)
@@ -174,8 +182,7 @@ def player_profile(native_id):
 
     native = str(native_id)
     rows = list(_player_rows(
-        native, "player",
-        ("/players/profiles", "/players", "/players/squads"),
+        native, "player", PLAYER_CARD_ENDPOINTS,
     )[:220])
     verified = [
         (row, _source_player(row, native))
@@ -187,7 +194,12 @@ def player_profile(native_id):
 
     # Detailed profile wins over statistics and a published squad-only card.
     # Stable sort preserves latest observation within one endpoint.
-    priority = {"/players/profiles": 0, "/players": 1, "/players/squads": 2}
+    priority = {
+        "/players/profiles": 0, "/players": 1, "/players/squads": 2,
+        "/players/topscorers": 3, "/players/topassists": 3,
+        "/players/topyellowcards": 3, "/players/topredcards": 3,
+        "/fixtures/players": 4, "/fixtures/lineups": 5,
+    }
     verified.sort(key=lambda item: priority.get(item[0].source_endpoint, 99))
     primary_row, primary = verified[0]
     players = [player for _, player in verified]
@@ -218,7 +230,10 @@ def player_profile(native_id):
         "birth_date": birthday.isoformat() if birthday else "",
         "birth_place": birth("place"), "birth_country": birth("country"),
         "height": pick("height", 32), "weight": pick("weight", 32),
-        "photo": player_photo_url(native_id, raw_photo) if raw_photo else None,
+        "photo": player_photo_url(native_id, raw_photo) if raw_photo else (
+            player_photo_url(native_id) if primary_row.source_endpoint in
+            ("/fixtures/lineups", "/fixtures/players") else None
+        ),
         "position": "", "number": None,
     }
 
@@ -287,12 +302,29 @@ def player_profile(native_id):
         profile["position"] = latest["position"]
         profile["number"] = latest["number"]
     if not profile["position"]:
-        profile["position"] = pick("position", 40)
+        profile["position"] = pick("position", 40) or pick("pos", 8)
     if profile["number"] is None:
         profile["number"] = next(
             (_numbers(p.get("number")) for p in players
              if _numbers(p.get("number")) is not None), None,
         )
+    if not profile["position"] or profile["number"] is None:
+        # API-Football /fixtures/players has exact per-match player position
+        # and shirt number under games. NEVER sum those into season stats.
+        for row in rows:
+            if row.source_endpoint != "/fixtures/players":
+                continue
+            values = row.data.get("statistics") or []
+            games = _dict(values[0].get("games")) if (
+                isinstance(values, list) and values
+                and isinstance(values[0], dict)
+            ) else {}
+            if not profile["position"]:
+                profile["position"] = _text(games.get("position"), 40)
+            if profile["number"] is None:
+                profile["number"] = _numbers(games.get("number"))
+            if profile["position"] and profile["number"] is not None:
+                break
 
     transfers = player_transfers(native_id, limit=30)
     return {
