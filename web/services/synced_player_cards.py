@@ -82,9 +82,9 @@ def _iter_roster_cards(*, now):
     ).values_list("team_id", "external_id"))
     # A stale roster is still evidence of a historical player identity, not
     # proof that the player remains registered at the club today.
-    for team_id, raw in Team.objects.values_list("pk", "raw_data").iterator(
-        chunk_size=200
-    ):
+    for team_id, raw in Team.objects.filter(
+        raw_data__has_key="api_football_current_squad",
+    ).values_list("pk", "raw_data").iterator(chunk_size=200):
         native = identity.get(team_id)
         roster = (raw.get("api_football_current_squad") or {}) if isinstance(raw, dict) else {}
         if (not _positive(native) or not isinstance(roster, dict)
