@@ -7,13 +7,15 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Max
 
 from provider_data.archive_models import ProviderArchiveEntityObservation
-from provider_data.archive_projection import project_fixture_player_cards
+from provider_data.archive_projection import (
+    project_fixture_player_cards, project_team_squad_player_cards,
+)
 from provider_data.product_delivery import FIRST_DATE
 from provider_data.publication_policy import eligible_native_matches
 
 
 class Command(BaseCommand):
-    help = "Offline player card backfill from saved verified fixture XI/players; HTTP=0."
+    help = "Offline player profile backfill from saved club squads and verified fixtures; HTTP=0."
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
@@ -28,7 +30,7 @@ class Command(BaseCommand):
 
         base = ProviderArchiveEntityObservation.objects.filter(
             provider__slug="api_football",
-            entity_type__in=("match_lineups", "match_players"),
+            entity_type__in=("match_lineups", "match_players", "team_squad"),
             observed_at__date__gte=FIRST_DATE,
         )
         upper = base.aggregate(high=Max("pk"))["high"] or 0
@@ -52,22 +54,26 @@ class Command(BaseCommand):
             batch = list(query.filter(pk__gt=cursor)[:n])
             if not batch:
                 break
-            # Only verified safe fixture identities in two public seasons.
+            # Match-derived cards require verified safe in-season fixtures.
+            # Registered club players retain their own exact provider IDs
+            # and are not subject to the match-specific season rule.
             allowed = eligible_native_matches(batch)
             for obs in batch:
                 cursor = obs.pk
                 scanned += 1
-                if (obs.provider_id, obs.external_id) not in allowed:
-                    continue
-                eligible += 1
-                emitted += project_fixture_player_cards(obs)
+                if obs.entity_type == "team_squad":
+                    eligible += 1
+                    emitted += project_team_squad_player_cards(obs)
+                elif (obs.provider_id, obs.external_id) in allowed:
+                    eligible += 1
+                    emitted += project_fixture_player_cards(obs)
             if scanned % 5000 == 0:
                 self.stdout.write(
                     f"PLAYER CARDS progress={scanned} eligible={eligible} "
                     f"candidates={emitted} cursor={cursor}"
                 )
         self.stdout.write(self.style.SUCCESS(
-            f"PLAYER CARDS: scanned={scanned} verified_fixtures={eligible} "
+            f"PLAYER CARDS: scanned={scanned} eligible_sources={eligible} "
             f"candidate_player_rows={emitted} cursor={cursor} "
             f"high_watermark={upper} HTTP=0"
         ))
