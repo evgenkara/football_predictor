@@ -1916,13 +1916,6 @@ def _build_standings(match, team_ids):
     if not _is_ua_second_2026_fixture(match):
         return result
 
-    # Prefer all 18 actual API-Football rows when they are available.
-    # Otherwise try the already archived official PFL league group tables.
-    if result.get("source") != "provider" or len(result.get("rows") or []) != 18:
-        official = _saved_pfl_second_2026_standings(match)
-        if official is not None:
-            return official
-
     roster = _UA_SECOND_2026_GROUP_NAMES
     original = result.get("rows") or []
     groups_by_name = {}
@@ -1960,6 +1953,13 @@ def _build_standings(match, team_ids):
             for row in safe_rows.values()
         )
     )
+    # Prefer complete source tables, not a misleading canonical 1-2 row
+    # aggregate. Saved PFL raw is offline, 2026-scoped and identity-checked.
+    if not full:
+        official = _saved_pfl_second_2026_standings(match)
+        if official is not None:
+            return official
+
     new_groups = []
     all_rows = []
     for key in ("A", "B"):
