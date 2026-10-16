@@ -1095,6 +1095,10 @@ def _provider_ukraine_second_groups(provider_groups):
         known.discard(None)
         if len(known) == 1:
             key = next(iter(known))
+            # One labeled row cannot establish the identity of
+            # other unlabeled clubs in this provider group.
+            if any(_ukraine_second_group_key(row.get("group")) != key for row in actual):
+                return None
             assigned[key].extend(actual)
         elif len(known) > 1:
             # Mixed group rows must carry their own explicit label.
