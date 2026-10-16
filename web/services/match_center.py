@@ -1084,32 +1084,91 @@ def _ukraine_second_group_label(key):
     return f"{prefix} {'А' if key == 'A' and language != 'en' else 'Б' if key == 'B' and language != 'en' else key}"
 
 
-def _provider_ukraine_second_groups(provider_groups):
-    """Use provider group metadata only; no guessed team/group assignments."""
+# Verified from the PFL 2026/27 Group A/B squad lists (pfl.ua/news/1714).
+# Match the exact provider-facing club names already visible in the product.
+# Never infer group identity from provider array order or table rank.
+_UA_SECOND_2026_GROUP_NAMES = {
+    "A": (
+        "Bratslav", "Dnister", "Nyva Vinnytsia", "Podillya",
+        "Vilkhivtsi", "Sambir-Nyva-2", "Skala 1911", "Dinaz", "Rukh Lviv",
+    ),
+    "B": (
+        "Karbon Cherkasy", "Trostianets", "Avanhard Lozova", "Atlet Kyiv",
+        "Poltava-2", "Rebel Kyiv", "Oleksandriya-2",
+        "Metalurh Zaporizhzhia", "Penuel Kryvyi Rih",
+    ),
+}
+_UA_SECOND_2026_GROUP_INDEX = {
+    " ".join(name.casefold().split()): group
+    for group, names in _UA_SECOND_2026_GROUP_NAMES.items()
+    for name in names
+}
+
+
+def _verified_ua_second_2026_group(team_name):
+    return _UA_SECOND_2026_GROUP_INDEX.get(" ".join(str(team_name or "").casefold().split()))
+
+
+def _is_ua_second_2026_fixture(match):
+    season = getattr(match, "season", None)
+    return (
+        ukrainian_division(match.tournament) == 2
+        and str(getattr(season, "name", "") or "").startswith("2026")
+    )
+
+
+def _known_ua_second_2026_avanhard_provider_gap(row):
+    """Narrowly observed blank Avanhard identity in an older 336/2026 snapshot."""
+    team = row.get("team") or {}
+    all_stats = row.get("all") or {}
+    goals = all_stats.get("goals") or {}
+    return (
+        not team.get("id") and not team.get("name")
+        and row.get("rank") == 7
+        and row.get("points") == 4
+        and row.get("goalsDiff") == -3
+        and all_stats.get("played") == 5
+        and all_stats.get("win") == 1
+        and all_stats.get("draw") == 1
+        and all_stats.get("lose") == 3
+        and goals.get("for") == 4
+        and goals.get("against") == 7
+    )
+
+
+def _provider_ukraine_second_groups(provider_groups, *, verified_2026=False):
+    """Use explicit row groups or exact, season-scoped PFL verified membership.
+
+    Provider snapshots can contain two groups of ranked teams whose row
+    'group' reads only 'Second League'. Groups can also be flattened into
+    one 18-team list. In both cases, roster verification is required rather
+    than assuming first list=A or first rank reset=A.
+    """
     assigned = {"A": [], "B": []}
+    seen_ids = set()
     for group in provider_groups:
-        if not isinstance(group, list) or not group:
+        if not isinstance(group, list):
             continue
-        actual = [row for row in group if isinstance(row, dict)]
-        known = {_ukraine_second_group_key(row.get("group")) for row in actual}
-        known.discard(None)
-        if len(known) == 1:
-            key = next(iter(known))
-            # One labeled row cannot establish the identity of
-            # other unlabeled clubs in this provider group.
-            if any(_ukraine_second_group_key(row.get("group")) != key for row in actual):
+        for row in group:
+            if not isinstance(row, dict):
+                continue
+            team = row.get("team") or {}
+            explicit = _ukraine_second_group_key(row.get("group"))
+            verified = _verified_ua_second_2026_group(team.get("name")) if verified_2026 else None
+            if verified_2026 and _known_ua_second_2026_avanhard_provider_gap(row):
+                verified = "B"
+            if explicit and verified and explicit != verified:
                 return None
-            assigned[key].extend(actual)
-        elif len(known) > 1:
-            # Mixed group rows must carry their own explicit label.
-            for row in actual:
-                key = _ukraine_second_group_key(row.get("group"))
-                if key is None:
+            key = explicit or verified
+            if key is None:
+                return None
+            identity = team.get("id")
+            if identity is not None:
+                identity = str(identity)
+                if identity in seen_ids:
                     return None
-                assigned[key].append(row)
-        else:
-            # Do not assume the first provider list is always Group A.
-            return None
+                seen_ids.add(identity)
+            assigned[key].append(row)
     return assigned if any(assigned.values()) else None
 
 
@@ -1162,9 +1221,21 @@ def _build_canonical_standings(match, team_ids, empty, *, selected_group=None):
     )
 
     if selected_group is not None:
+        def belongs_to_group(fixture):
+            round_name = _fixture_round(fixture)
+            if _is_knockout_round(round_name):
+                return False
+            explicit = _ukraine_second_group_key(round_name)
+            if explicit:
+                return explicit == selected_group
+            if not _is_ua_second_2026_fixture(fixture):
+                return False
+            home_group = _verified_ua_second_2026_group(fixture.home_team.name)
+            away_group = _verified_ua_second_2026_group(fixture.away_team.name)
+            return home_group == away_group == selected_group
+
         fixtures = [
-            fixture for fixture in fixtures
-            if _ukraine_second_group_key(_fixture_round(fixture)) == selected_group
+            fixture for fixture in fixtures if belongs_to_group(fixture)
         ]
     elif group_name:
         fixtures = [
@@ -1447,7 +1518,14 @@ def _build_standings(
 
     display_pairs = [(None, row) for row in selected]
     if ukrainian_division(match.tournament) == 2:
-        grouped = _provider_ukraine_second_groups(groups)
+        verified_2026 = (
+            _is_ua_second_2026_fixture(match)
+            and str(stored.league_external_id) == "336"
+            and str(stored.season_external_id).rsplit(":", 1)[-1] == "2026"
+        )
+        grouped = _provider_ukraine_second_groups(
+            groups, verified_2026=verified_2026,
+        )
         if grouped is None:
             # A single merged table would be scientifically incorrect.
             return _build_canonical_standings(match, team_ids, empty)
@@ -1499,18 +1577,8 @@ def _build_standings(
 
             is_known_avanhard_gap = (
                 str(stored.league_external_id) == "336"
-                and str(
-                    stored.season_external_id
-                ).rsplit(":", 1)[-1] == "2026"
-                and row.get("rank") == 7
-                and row.get("points") == 4
-                and row.get("goalsDiff") == -3
-                and all_stats.get("played") == 5
-                and all_stats.get("win") == 1
-                and all_stats.get("draw") == 1
-                and all_stats.get("lose") == 3
-                and goals.get("for") == 4
-                and goals.get("against") == 7
+                and str(stored.season_external_id).rsplit(":", 1)[-1] == "2026"
+                and _known_ua_second_2026_avanhard_provider_gap(row)
             )
 
             if is_known_avanhard_gap:

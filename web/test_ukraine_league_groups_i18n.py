@@ -57,6 +57,8 @@ class UkraineClubAndCompetitionNameTests(SimpleTestCase):
             ("Second League", 2, "Вторая лига", "Друга ліга"),
             ("Persha Liha", 1, "Первая лига", "Перша ліга"),
             ("Druha Liha", 2, "Вторая лига", "Друга ліга"),
+            ("Persha Liga", 1, "Первая лига", "Перша ліга"),
+            ("Druha Liga", 2, "Вторая лига", "Друга ліга"),
         ):
             entity = SimpleNamespace(
                 name=canonical, country_code="UA",
@@ -65,6 +67,10 @@ class UkraineClubAndCompetitionNameTests(SimpleTestCase):
             self.assertEqual(ukrainian_division(entity), division)
             self.assertEqual(localize_entity_name(entity, "tournament", "ru"), ru)
             self.assertEqual(localize_entity_name(entity, "tournament", "uk"), uk)
+            if canonical in ("Persha Liga", "Druha Liga"):
+                # Homepage filters a plain string, not the Tournament object.
+                self.assertEqual(localize_entity_name(canonical, "tournament", "ru"), ru)
+                self.assertEqual(localize_entity_name(canonical, "tournament", "uk"), uk)
             with override("uk"):
                 self.assertIn(uk, tournament_presentation(entity).title)
             for foreign in ("PL", "GB"):
@@ -198,7 +204,7 @@ class UkrainianSecondLeagueStandingsTests(TestCase):
             self.assertEqual(result["display_groups"][0]["rows"][0]["points"], 3)
             self.assertEqual(result["display_groups"][1]["rows"][0]["points"], 3)
 
-    def test_partially_unlabeled_provider_group_is_not_guessed(self):
+    def test_partially_unlabeled_provider_group_uses_verified_membership(self):
         payload = self.provider_record.data
         payload["response"][0]["league"]["standings"][0][1].pop("group", None)
         self.provider_record.data = payload
@@ -206,7 +212,8 @@ class UkrainianSecondLeagueStandingsTests(TestCase):
         with override("ru"):
             result = self._standings()
         self._assert_separated(result)
-        self.assertEqual(result["source"], "canonical_results")
+        # Dnister is an explicitly PFL-verified Group A participant in 2026/27.
+        self.assertEqual(result["source"], "provider")
 
     def test_missing_provider_group_metadata_falls_back_to_labeled_fixtures(self):
         payload = self.provider_record.data
@@ -219,3 +226,187 @@ class UkrainianSecondLeagueStandingsTests(TestCase):
             result = self._standings()
         self._assert_separated(result)
         self.assertEqual(result["source"], "canonical_results")
+
+
+class RealProductionUkrainianSecondLeagueTests(TestCase):
+    """Regression for PFL 2026/27 and the provider response visible on 16 Oct.
+
+    Raw provider 'group' is only 'Second League' and the rank starts over
+    at #1 halfway through an 18-row table. No row contains Group A/B.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.league = Tournament.objects.create(
+            name="Druha Liga", country_code="UA",
+            raw_data={"api_football": {"country": "Ukraine", "standings": True}},
+        )
+        cls.season = Season.objects.create(tournament=cls.league, name="2026")
+        cls.group_a_names = (
+            "Bratslav", "Dnister", "Nyva Vinnytsia", "Podillya",
+            "Vilkhivtsi", "Sambir-Nyva-2", "Skala 1911", "Dinaz", "Rukh Lviv",
+        )
+        cls.group_b_names = (
+            "Karbon Cherkasy", "Trostianets", "Avanhard Lozova", "Atlet Kyiv",
+            "Poltava-2", "Rebel Kyiv", "Oleksandriya-2",
+            "Metalurh Zaporizhzhia", "Penuel Kryvyi Rih",
+        )
+        cls.teams = {}
+        for index, name in enumerate(cls.group_a_names + cls.group_b_names, start=1):
+            team = Team.objects.create(name=name)
+            cls.teams[name] = team
+            ExternalTeamId.objects.create(
+                team=team, provider="api_football",
+                external_id=str(700000 + index),
+            )
+        cls.target = Match.objects.create(
+            home_team=cls.teams["Penuel Kryvyi Rih"],
+            away_team=cls.teams["Karbon Cherkasy"],
+            tournament=cls.league, season=cls.season,
+            status="scheduled", start_timestamp=timezone.now() + timedelta(days=1),
+            raw_data={"api_football": {"league": {"round": "Regular Season - 10"}}},
+        )
+        # The real canonical fixture feed may have only "Regular Season - N".
+        for home, away in (("Bratslav", "Dnister"),
+                           ("Penuel Kryvyi Rih", "Karbon Cherkasy")):
+            Match.objects.create(
+                home_team=cls.teams[home], away_team=cls.teams[away],
+                tournament=cls.league, season=cls.season,
+                status="finished", start_timestamp=timezone.now()-timedelta(days=1),
+                home_score=2, away_score=1,
+                raw_data={"api_football": {"league": {"round": "Regular Season - 9"}}},
+            )
+        cls.points_a = (23, 17, 16, 13, 12, 10, 8, 7, 4)
+        cls.points_b = (18, 13, 13, 12, 11, 11, 10, 9, 5)
+        rows = []
+        for names, points in ((cls.group_a_names, cls.points_a),
+                              (cls.group_b_names, cls.points_b)):
+            for rank, (name, score) in enumerate(zip(names, points), start=1):
+                native_id = ExternalTeamId.objects.get(
+                    team=cls.teams[name], provider="api_football",
+                ).external_id
+                rows.append({
+                    "rank": rank,
+                    "team": {"id": int(native_id), "name": name},
+                    "group": "Second League", "points": score,
+                    "goalsDiff": 0,
+                    "all": {
+                        "played": 9, "win": 0, "draw": 0, "lose": 0,
+                        "goals": {"for": 0, "against": 0},
+                    },
+                })
+        cls.snapshot = TournamentStandings.objects.create(
+            tournament=cls.league, season=cls.season,
+            provider="api_football", league_external_id="336",
+            season_external_id="2026", fetched_at=timezone.now(),
+            data={"response": [{"league": {
+                "name": "Second League", "standings": [rows],
+            }}]},
+        )
+
+    def standings(self):
+        return _build_standings(
+            self.target,
+            {
+                self.teams["Penuel Kryvyi Rih"].pk: "700018",
+                self.teams["Karbon Cherkasy"].pk: "700010",
+            },
+        )
+
+    def test_real_flattened_provider_groups_and_both_language_surfaces(self):
+        for lang, expected_name, expected_a, expected_b in (
+            ("ru", "Вторая лига", "Группа А", "Группа Б"),
+            ("uk", "Друга ліга", "Група А", "Група Б"),
+        ):
+            with self.subTest(lang=lang), override(lang):
+                rows = self.standings()
+                self.assertTrue(rows["available"])
+                self.assertEqual(rows["source"], "provider")
+                self.assertEqual([g["key"] for g in rows["display_groups"]], ["A", "B"])
+                self.assertEqual(
+                    [[r["team_name"] for r in g["rows"]] for g in rows["display_groups"]],
+                    [list(self.group_a_names), list(self.group_b_names)],
+                )
+                self.assertEqual(rows["display_groups"][0]["rows"][0]["points"], 23)
+                self.assertEqual(rows["display_groups"][1]["rows"][0]["points"], 18)
+                self.assertEqual(rows["display_groups"][0]["rows"][0]["rank"], 1)
+                self.assertEqual(rows["display_groups"][1]["rows"][0]["rank"], 1)
+            response = self.client.get(
+                reverse("web:match-detail", args=(self.target.pk,)),
+                HTTP_ACCEPT_LANGUAGE=lang,
+            )
+            self.assertEqual(response.status_code, 200)
+            html = response.content.decode()
+            self.assertIn(expected_name, html)
+            self.assertIn(expected_a, html)
+            self.assertIn(expected_b, html)
+            self.assertEqual(html.count('class="mc2-table"'), 2)
+
+    def test_provider_list_order_does_not_define_group_letter(self):
+        stored = self.snapshot.data
+        flat = stored["response"][0]["league"]["standings"][0]
+        stored["response"][0]["league"]["standings"] = [flat[9:], flat[:9]]
+        self.snapshot.data = stored
+        self.snapshot.save(update_fields=["data"])
+        with override("ru"):
+            groups = self.standings()["display_groups"]
+        self.assertEqual(groups[0]["rows"][0]["team_name"], "Bratslav")
+        self.assertEqual(groups[1]["rows"][0]["team_name"], "Karbon Cherkasy")
+
+    def test_legacy_null_avanhard_row_does_not_hide_group_b(self):
+        payload = self.snapshot.data
+        row = payload["response"][0]["league"]["standings"][0][11]
+        self.assertEqual(row["team"]["name"], "Avanhard Lozova")
+        row["team"] = {"id": None, "name": None}
+        row.update({"rank": 7, "points": 4, "goalsDiff": -3})
+        row["all"] = {
+            "played": 5, "win": 1, "draw": 1, "lose": 3,
+            "goals": {"for": 4, "against": 7},
+        }
+        self.snapshot.data = payload
+        self.snapshot.save(update_fields=["data"])
+        with override("ru"):
+            data = self.standings()
+        self.assertTrue(data["available"])
+        self.assertEqual(data["source"], "provider")
+        self.assertEqual([g["key"] for g in data["display_groups"]], ["A", "B"])
+        self.assertEqual(
+            data["display_groups"][1]["rows"][2]["team_name"],
+            "Avanhard Lozova",
+        )
+
+    def test_unverified_season_does_not_use_2026_roster(self):
+        self.snapshot.season_external_id = "2025"
+        self.snapshot.save(update_fields=["season_external_id"])
+        with override("ru"):
+            data = self.standings()
+        # With no explicit group labels in provider rows, only stored
+        # season-2026 PFL identities are authorized to split this table.
+        self.assertEqual(data["source"], "canonical_results")
+
+    def test_canonical_regular_season_fallback_uses_only_same_group_fixtures(self):
+        self.snapshot.delete()
+        with override("uk"):
+            data = self.standings()
+        self.assertTrue(data["available"])
+        self.assertEqual(data["source"], "canonical_results")
+        groups = data["display_groups"]
+        self.assertEqual([g["key"] for g in groups], ["A", "B"])
+        self.assertEqual(
+            [{r["team_name"] for r in g["rows"]} for g in groups],
+            [{"Bratslav", "Dnister"}, {"Penuel Kryvyi Rih", "Karbon Cherkasy"}],
+        )
+        self.assertEqual(groups[0]["rows"][0]["points"], 3)
+        self.assertEqual(groups[1]["rows"][0]["points"], 3)
+        self.assertEqual([g["label"] for g in groups], ["Група А", "Група Б"])
+
+    def test_unverified_unknown_team_in_2026_snapshot_fails_closed(self):
+        payload = self.snapshot.data
+        payload["response"][0]["league"]["standings"][0][0]["team"]["name"] = "Unknown Kyiv Newcomer"
+        self.snapshot.data = payload
+        self.snapshot.save(update_fields=["data"])
+        with override("ru"):
+            data = self.standings()
+        self.assertEqual(data["source"], "canonical_results")
+        self.assertEqual(len(data["display_groups"]), 2)
+        self.assertEqual(len(data["rows"]), 4)

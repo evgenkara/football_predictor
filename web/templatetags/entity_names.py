@@ -286,9 +286,9 @@ def _phonetic_fallback(source, kind, language):
 # Names like "First League" occur in many countries. Scope these
 # translations to an explicitly Ukrainian Tournament identity.
 _UKRAINIAN_DIVISION_NAMES = {
-    "first league": 1, "1st league": 1, "persha liha": 1,
+    "first league": 1, "1st league": 1, "persha liha": 1, "persha liga": 1,
     "перша ліга": 1, "первая лига": 1,
-    "second league": 2, "2nd league": 2, "druha liha": 2,
+    "second league": 2, "2nd league": 2, "druha liha": 2, "druha liga": 2,
     "друга ліга": 2, "вторая лига": 2,
 }
 _UKRAINIAN_DIVISION_LABELS = {
@@ -307,8 +307,13 @@ def ukrainian_division(value):
     provider = raw.get("api_football") or {}
     if not isinstance(provider, dict):
         provider = {}
-    country = str(provider.get("country") or getattr(value, "country_code", "") or "").casefold().strip()
-    if country not in {"ua", "ukr", "ukraine", "україна", "украина"}:
+    # Prefer neither raw-country nor country_code in isolation: historic
+    # imports sometimes retain an empty or generic provider country.
+    sources = (
+        str(provider.get("country") or "").casefold().strip(),
+        str(getattr(value, "country_code", "") or "").casefold().strip(),
+    )
+    if not any(country in {"ua", "ukr", "ukraine", "україна", "украина"} for country in sources):
         return None
     return _UKRAINIAN_DIVISION_NAMES.get(_key(value.name))
 
