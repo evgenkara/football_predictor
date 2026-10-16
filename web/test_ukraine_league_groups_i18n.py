@@ -448,4 +448,4 @@ class RealProductionUkrainianSecondLeagueTests(TestCase):
             self.assertIn(group_a, html)
             self.assertIn(group_b, html)
             self.assertEqual(html.count('class="mc2-table"'), 2)
-            self.assertIn("непол", html.lower())
+            self.assertIn("непол" if lang == "ru" else "непов", html.lower())
