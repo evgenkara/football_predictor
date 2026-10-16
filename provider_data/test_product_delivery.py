@@ -294,9 +294,12 @@ class ProviderProductDeliveryTests(TestCase):
         self.assertEqual(project_archive_entities(
             receipt, {"response": [{"team": {"id": 12}, "statistics": []}]}
         ), 1)
-        import_provider_batch(export_provider_batch(after_id=0))
-        native = ProviderProductEntity.objects.get()
-        self.assertIsNone(native.canonical_id)
+        page = export_provider_batch(after_id=0)
+        self.assertEqual(page["rows"], [])
+        self.assertEqual(page["skipped_count"], 1)
+        imported = import_provider_batch(page)
+        self.assertEqual(imported["created"], 0)
+        self.assertFalse(ProviderProductEntity.objects.exists())
         self.assertIsNone(_latest_raw(match, "statistics"))
 
     def test_different_player_seasons_and_injury_fixtures_survive_delivery(self):
@@ -389,4 +392,170 @@ class ProviderProductDeliveryTests(TestCase):
         import_provider_batch(section)
         for kind, response in examples.items():
             self.assertEqual(_response(_latest_raw(match, kind)), response)
+
+
+class ProductTwoSeasonPublicationTests(TestCase):
+    """Never publish old per-match details; never lose career or cursor."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from datetime import timedelta
+        from football.models import Match, Season, Tournament
+        from provider_data.models import ProviderMatchLink
+
+        cls.now = timezone.now()
+        cls.provider = Provider.objects.create(
+            slug="api_football", name="API-Football"
+        )
+        cls.tournaments = {}
+        cls.fixtures = {}
+
+        for style in ("european", "calendar"):
+            tournament = Tournament.objects.create(name=style + " League")
+            cls.tournaments[style] = tournament
+            for age, days_ago, label in (
+                ("older", 850, "2024/25" if style == "european" else "2024"),
+                ("previous", 400, "2025/26" if style == "european" else "2025"),
+                ("current", 30, "2026/27" if style == "european" else "2026"),
+            ):
+                season = Season.objects.create(tournament=tournament, name=label)
+                home = Team.objects.create(name=style + age + " home")
+                away = Team.objects.create(name=style + age + " away")
+                match = Match.objects.create(
+                    home_team=home, away_team=away, tournament=tournament,
+                    season=season, start_timestamp=cls.now - timedelta(days=days_ago),
+                    status="finished",
+                )
+                native_id = str(match.pk + 50000)
+                ProviderMatchLink.objects.create(
+                    provider=cls.provider, match=match,
+                    external_match_id=native_id,
+                    is_verified=True, is_safe=True,
+                )
+                cls.fixtures[style, age] = (match, native_id)
+
+    def add_archive(self, kind, external_id, *, data=None, endpoint=None):
+        endpoint = endpoint or ("/fixtures/events" if kind == "match_event"
+                                else "/players" if kind == "player"
+                                else "/leagues")
+        n = ProviderArchiveTask.objects.count() + 1
+        task = ProviderArchiveTask.objects.create(
+            provider=self.provider, endpoint=endpoint,
+            params={"fixture": external_id} if kind == "match_event" else {},
+            request_hash=("%064x" % n),
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.provider, task=task, endpoint=endpoint,
+            http_status=200, raw_sha256="a" * 64,
+        )
+        return ProviderArchiveEntityObservation.objects.create(
+            provider=self.provider, receipt=receipt, entity_type=kind,
+            external_id=str(external_id), observed_at=self.now,
+            source_pointer="/response/0",
+            data=data or (
+                {"fixture_id": int(external_id),
+                 "response": [{"type": "Goal"}]}
+                if kind == "match_event" else
+                {"player": {"id": int(external_id), "name": "Past Player"},
+                 "statistics": [{"league": {"id": 1, "season": 2014},
+                                 "team": {"id": 3}}]}
+            ),
+        )
+
+    def test_seasons_scoped_per_competition_player_history_kept(self):
+        for style in ("european", "calendar"):
+            for age in ("older", "previous", "current"):
+                _, native_id = self.fixtures[style, age]
+                self.add_archive("match_event", native_id)
+        # A historical player stat observation and league history must survive.
+        historic_player = self.add_archive("player", 701)
+        historic_league = self.add_archive(
+            "league", 300,
+            data={"league": {"id": 300}, "seasons": [2012, 2013, 2014]}
+        )
+        page = export_provider_batch(after_id=0)
+        self.assertEqual(page["skipped_count"], 2)
+        self.assertEqual(len(page["rows"]), 6)
+        self.assertFalse(page["has_more"])
+        self.assertEqual(page["through_id"], historic_league.pk)
+        kept = {(r["entity_type"], r["external_id"]) for r in page["rows"]}
+        self.assertIn(("player", "701"), kept)
+        self.assertIn(("league", "300"), kept)
+        for style in ("european", "calendar"):
+            self.assertNotIn(("match_event", self.fixtures[style, "older"][1]), kept)
+            self.assertIn(("match_event", self.fixtures[style, "previous"][1]), kept)
+            self.assertIn(("match_event", self.fixtures[style, "current"][1]), kept)
+        self.assertEqual(import_provider_batch(page)["created"], 6)
+        self.assertEqual(ProviderProductEntity.objects.count(), 6)
+
+    def test_skipped_only_page_remote_acknowledgement_and_cursor(self):
+        _, old_id = self.fixtures["european", "older"]
+        _, new_id = self.fixtures["european", "current"]
+        old = self.add_archive("match_event", old_id)
+        fresh = self.add_archive("match_event", new_id)
+
+        skipped = export_provider_batch(after_id=0, limit=1)
+        self.assertEqual(skipped["rows"], [])
+        self.assertEqual(skipped["skipped_count"], 1)
+        self.assertEqual(skipped["through_id"], old.pk)
+        self.assertTrue(skipped["has_more"])
+        self.assertEqual(import_provider_batch(skipped)["created"], 0)
+        self.assertFalse(ProviderProductEntity.objects.exists())
+        self.assertEqual(import_provider_batch(skipped)["through_id"], old.pk)
+
+        next_page = export_provider_batch(after_id=skipped["through_id"], limit=1)
+        self.assertEqual(next_page["skipped_count"], 0)
+        self.assertEqual(next_page["rows"][0]["source_observation_id"], fresh.pk)
+        self.assertEqual(import_provider_batch(next_page)["created"], 1)
+
+    def test_filtered_tail_advances_cursor_and_does_not_block_next_batch(self):
+        _, current_id = self.fixtures["calendar", "current"]
+        _, old_id = self.fixtures["calendar", "older"]
+        recent = self.add_archive("match_event", current_id)
+        old = self.add_archive("match_event", old_id)
+        page = export_provider_batch(after_id=0, limit=2)
+        self.assertEqual(len(page["rows"]), 1)
+        self.assertEqual(page["skipped_count"], 1)
+        self.assertEqual(page["rows"][0]["source_observation_id"], recent.pk)
+        self.assertEqual(page["through_id"], old.pk)
+        self.assertEqual(import_provider_batch(page)["created"], 1)
+        self.assertEqual(export_provider_batch(after_id=old.pk)["rows"], [])
+
+    def test_unverified_match_not_exported_but_other_entities_survive(self):
+        old = self.add_archive("match_event", 999999)
+        person = self.add_archive("player", 701)
+        page = export_provider_batch(after_id=0)
+        self.assertEqual(page["skipped_count"], 1)
+        self.assertEqual(len(page["rows"]), 1)
+        self.assertEqual(page["through_id"], person.pk)
+        self.assertEqual(page["rows"][0]["entity_type"], "player")
+
+    def test_invalid_skip_count_and_false_cursor_advance_rejected(self):
+        self.add_archive("player", 701)
+        page = export_provider_batch(after_id=0)
+        for bad in (-1, 301, "1", True):
+            altered = copy.deepcopy(page)
+            altered["skipped_count"] = bad
+            with self.assertRaises(RuntimeError):
+                import_provider_batch(altered)
+        altered = copy.deepcopy(page)
+        altered["rows"] = []
+        altered["through_id"] = page["through_id"]
+        altered["skipped_count"] = 0
+        with self.assertRaises(RuntimeError):
+            import_provider_batch(altered)
+
+    def test_inactive_competition_has_no_public_match_season(self):
+        from datetime import timedelta
+        from football.models import Match
+        _, native_id = self.fixtures["european", "current"]
+        match = self.fixtures["european", "current"][0]
+        Match.objects.filter(pk=match.pk).update(
+            start_timestamp=self.now - timedelta(days=1200)
+        )
+        archive = self.add_archive("match_event", native_id)
+        page = export_provider_batch(after_id=0)
+        self.assertEqual(page["rows"], [])
+        self.assertEqual(page["skipped_count"], 1)
+        self.assertEqual(page["through_id"], archive.pk)
 
