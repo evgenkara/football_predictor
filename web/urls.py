@@ -1,4 +1,5 @@
 from django.urls import path, re_path
+from django.views.generic import RedirectView
 
 from .legal_views import (
     cookie_policy,
@@ -139,9 +140,14 @@ urlpatterns = [
         name="team-detail",
     ),
     path(
-        "players/api-football/<int:player_id>/",
+        "player/<int:player_id>/",
         native_player_detail,
         name="native-player",
+    ),
+    path(
+        "players/api-football/<int:player_id>/",
+        RedirectView.as_view(pattern_name="web:native-player", permanent=True),
+        name="native-player-legacy",
     ),
     path(
         "",
