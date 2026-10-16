@@ -22,14 +22,14 @@ from web.templatetags.entity_names import localize_entity_name, ukrainian_divisi
 class UkraineClubAndCompetitionNameTests(SimpleTestCase):
     def test_three_exact_production_names(self):
         expected = (
-            ("1. FC Köln", "Кёльн", "Кельн"),
-            ("QPR", "Куинз Парк Рейнджерс", "Квінз Парк Рейнджерс"),
-            ("Celta de Vigo II", "Сельта Виго 2", "Сельта Віго 2"),
+            ("1. FC Köln", "Кёльн", "Кельн", "FC Cologne"),
+            ("QPR", "Куинз Парк Рейнджерс", "Квінз Парк Рейнджерс", "Queens Park Rangers"),
+            ("Celta de Vigo II", "Сельта Виго 2", "Сельта Віго 2", "Celta de Vigo II"),
         )
-        for canonical, russian, ukrainian in expected:
+        for canonical, russian, ukrainian, english in expected:
             self.assertEqual(localize_entity_name(canonical, "team", "ru"), russian)
             self.assertEqual(localize_entity_name(canonical, "team", "uk"), ukrainian)
-            self.assertEqual(localize_entity_name(canonical, "team", "en"), canonical)
+            self.assertEqual(localize_entity_name(canonical, "team", "en"), english)
 
     def test_league_labels_require_ukraine_identity(self):
         for canonical, division, ru, uk in (
