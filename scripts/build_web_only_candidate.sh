@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Canonical-main site-only runtime archive. No VPS changes, collectors, or model training.
+# Canonical-main site runtime archive; allows only bounded manual PFL refresh, no background collectors.
 set -Eeuo pipefail
 umask 077
 
@@ -52,6 +52,7 @@ allowed_commands = {
     "predictions/management/commands/import_magicscore_product.py",
     "web/management/commands/audit_team_logos.py",
     "web/management/commands/audit_product_integrity.py",
+    "web/management/commands/refresh_pfl_second_standings.py",
 }
 required = {
     "manage.py", "requirements.txt", "config/settings.py", "config/wsgi.py",
@@ -76,6 +77,7 @@ required = {
     "web/management/__init__.py",
     "web/management/commands/__init__.py",
     "web/management/commands/audit_team_logos.py",
+    "web/management/commands/refresh_pfl_second_standings.py",
     "web/data/team_logo_registry.json",
     "web/data/unavailable_team_logos.json",
     "api/urls.py",
@@ -204,7 +206,8 @@ with ExitStack() as stack:
         "release_type": "magicscore_web_only",
         "git_sha": sha,
         "base": "canonical_main_web_runtime_with_live_clock_and_market_profile",
-        "no_collector_or_model_execution": True,
+        "no_background_collector_or_model_execution": True,
+        "bounded_manual_pfl_standings_refresh": True,
         "production_deployed": False,
     }
     data = (json.dumps(metadata, sort_keys=True, indent=2) + "\n").encode()
