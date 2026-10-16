@@ -624,7 +624,7 @@ class RealProductionUkrainianSecondLeagueTests(TestCase):
             html = response.content.decode()
             self.assertIn(team_name, html)
             self.assertIn("З:П", html)
-            self.assertIn("11:10", html)  # first row 8 wins -> 11 scored, 10 conceded
+            self.assertIn('<td class="secondary">8:0</td>', html)  # seeded official row: 8 for, 0 against
             self.assertEqual(html.count('class="mc2-table"'), 2)
 
     def test_unknown_official_pfl_name_quarantines_stored_snapshots(self):
