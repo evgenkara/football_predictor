@@ -6,7 +6,7 @@ set -Eeuo pipefail
 umask 077
 
 BASE=/data/projects/football_predictor
-WT=/data/projects/football_predictor_delivery
+WT="${MAGICSCORE_PROVIDER_DELIVERY_WT:-/data/projects/football_predictor_delivery}"
 PY="$BASE/.venv/bin/python"
 KEY=/home/karabass/.ssh/magicscore_product_sync
 HOST=173.212.235.213
@@ -42,12 +42,12 @@ fi
 }
 
 # A single 300-row package every ten minutes cannot catch up with the
-# already accumulated source observations. Drain several SMALL packages under
-# the SAME Product Sync lock, while bounding both jobs and wall-clock time.
+# already accumulated source observations. Drain up to 100 SMALL packages
+# under the SAME Product Sync lock, with a strict 240-second deadline.
 # No extra provider API requests are made.
-MAX_BATCHES="${MAGICSCORE_PROVIDER_DELIVERY_BATCHES_PER_RUN:-6}"
-[[ "$MAX_BATCHES" =~ ^([1-9]|10)$ ]] || {
-    echo "PROVIDER DELIVERY: batches-per-run must be 1..10" >&2
+MAX_BATCHES="${MAGICSCORE_PROVIDER_DELIVERY_BATCHES_PER_RUN:-100}"
+[[ "$MAX_BATCHES" =~ ^[1-9][0-9]*$ ]] && (( MAX_BATCHES <= 100 )) || {
+    echo "PROVIDER DELIVERY: batches-per-run must be 1..100" >&2
     exit 2
 }
 DEADLINE=$((SECONDS + 240))

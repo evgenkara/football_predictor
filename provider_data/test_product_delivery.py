@@ -209,3 +209,184 @@ class ProviderProductDeliveryTests(TestCase):
         with self.assertRaises(RuntimeError):
             import_product_payload({"schema_version": 6, "sections": sections})
         self.assertEqual(ProviderProductEntity.objects.count(), 0)
+
+    def test_archived_fixture_events_reach_match_center_without_canonical_raw(self):
+        import gzip
+        from django.core.management import call_command
+        from football.models import Match, Season, Tournament
+        from provider_data.archive_projection import project_archive_entities
+        from provider_data.models import ProviderMatchLink
+        from web.services.match_center import _latest_raw, _response
+
+        home = Team.objects.create(name="Home 8888")
+        away = Team.objects.create(name="Away 8888")
+        league = Tournament.objects.create(name="Fixture Delivery League")
+        season = Season.objects.create(tournament=league, name="2026")
+        match = Match.objects.create(
+            home_team=home, away_team=away, tournament=league,
+            season=season, start_timestamp=timezone.now(),
+            status="finished", home_score=1, away_score=0,
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.provider, match=match, external_match_id="8888",
+            is_safe=True, is_verified=True,
+        )
+        task = ProviderArchiveTask.objects.create(
+            provider=self.provider, endpoint="/fixtures/events",
+            params={"fixture": 8888}, request_hash="d" * 64,
+        )
+        response = [{"time": {"elapsed": 6}, "type": "Goal",
+                     "team": {"id": 91, "name": "Home 8888"},
+                     "player": {"id": 701, "name": "Verified Player"}}]
+        original = {"response": response}
+        raw = json.dumps(original).encode()
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.provider, task=task,
+            endpoint="/fixtures/events", params={"fixture": 8888},
+            http_status=200, payload_json_valid=True,
+            raw_body_gzip=gzip.compress(raw),
+            raw_sha256=hashlib.sha256(raw).hexdigest(),
+        )
+        # The read-only inventory does not change a byte or issue HTTP.
+        call_command("reindex_fixture_archive_details", "--after-id", "0")
+        self.assertFalse(ProviderArchiveEntityObservation.objects.filter(
+            receipt=receipt).exists())
+        call_command("reindex_fixture_archive_details", "--apply")
+        obs = ProviderArchiveEntityObservation.objects.get(receipt=receipt)
+        self.assertEqual(obs.entity_type, "match_event")
+        self.assertEqual(obs.external_id, "8888")
+        self.assertEqual(obs.data["response"], response)
+        call_command("reindex_fixture_archive_details", "--apply")
+        self.assertEqual(ProviderArchiveEntityObservation.objects.filter(
+            receipt=receipt).count(), 1)
+
+        imported = import_provider_batch(export_provider_batch(after_id=0))
+        self.assertEqual(imported["created"], 1)
+        native = ProviderProductEntity.objects.get()
+        self.assertEqual(native.canonical_model, "football.match")
+        self.assertEqual(native.canonical_id, match.pk)
+        self.assertEqual(_response(_latest_raw(match, "event")), response)
+        self.assertIsNone(_latest_raw(match, "statistics"))
+
+    def test_fixture_detail_without_verified_link_is_not_attached(self):
+        from football.models import Match, Season, Tournament
+        from provider_data.archive_projection import project_archive_entities
+        from web.services.match_center import _latest_raw
+
+        home = Team.objects.create(name="Unlinked Home")
+        away = Team.objects.create(name="Unlinked Away")
+        league = Tournament.objects.create(name="Unlinked League")
+        season = Season.objects.create(tournament=league, name="2026")
+        match = Match.objects.create(
+            home_team=home, away_team=away, tournament=league,
+            season=season, start_timestamp=timezone.now(),
+        )
+        task = ProviderArchiveTask.objects.create(
+            provider=self.provider, endpoint="/fixtures/statistics",
+            params={"fixture": 99999}, request_hash="e" * 64,
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.provider, task=task,
+            endpoint="/fixtures/statistics", params={"fixture": 99999},
+            http_status=200, payload_json_valid=True,
+            raw_sha256="f" * 64,
+        )
+        self.assertEqual(project_archive_entities(
+            receipt, {"response": [{"team": {"id": 12}, "statistics": []}]}
+        ), 1)
+        import_provider_batch(export_provider_batch(after_id=0))
+        native = ProviderProductEntity.objects.get()
+        self.assertIsNone(native.canonical_id)
+        self.assertIsNone(_latest_raw(match, "statistics"))
+
+    def test_different_player_seasons_and_injury_fixtures_survive_delivery(self):
+        from provider_data.product_delivery import identity_hash
+        seasons = []
+        for year in (2024, 2025):
+            data = {
+                "player": {"id": 701, "name": "Historical Player"},
+                "statistics": [{
+                    "team": {"id": 501, "name": "Verified Club"},
+                    "league": {"id": 300, "name": "Verified League", "season": year},
+                    "games": {"appearences": 23},
+                }],
+            }
+            seasons.append(identity_hash("api_football", "player", 701,
+                                         "/players", data=data))
+            task = ProviderArchiveTask.objects.create(
+                provider=self.provider, endpoint="/players",
+                params={"season": year}, request_hash=str(year) * 16,
+            )
+            receipt = ProviderArchiveReceipt.objects.create(
+                provider=self.provider, task=task, endpoint="/players",
+                http_status=200, raw_sha256=str(year) * 16,
+            )
+            ProviderArchiveEntityObservation.objects.create(
+                provider=self.provider, receipt=receipt,
+                entity_type="player", external_id="701",
+                source_pointer="/response/0", observed_at=timezone.now(),
+                data=data,
+            )
+        self.assertNotEqual(*seasons)
+        page = export_provider_batch(after_id=0)
+        self.assertEqual(import_provider_batch(page)["created"], 2)
+        self.assertEqual(set(ProviderProductEntity.objects.values_list(
+            "identity_hash", flat=True)), set(seasons))
+
+        injury_a = {"player": {"id": 701}, "fixture": {"id": 910}}
+        injury_b = {"player": {"id": 701}, "fixture": {"id": 911}}
+        self.assertNotEqual(
+            identity_hash("api_football", "injury", 701, "/injuries", injury_a),
+            identity_hash("api_football", "injury", 701, "/injuries", injury_b),
+        )
+        self.assertEqual(
+            identity_hash("api_football", "player", 701, "/players/profiles"),
+            identity_hash("api_football", "player", 701, "/players/profiles"),
+        )
+
+    def test_all_fixture_detail_sections_preserve_complete_source_rows(self):
+        from football.models import Match, Season, Tournament
+        from provider_data.archive_projection import project_archive_entities
+        from provider_data.models import ProviderMatchLink
+        from web.services.match_center import _latest_raw, _response
+
+        home = Team.objects.create(name="Fixture Home")
+        away = Team.objects.create(name="Fixture Away")
+        tournament = Tournament.objects.create(name="Fixture League")
+        season = Season.objects.create(tournament=tournament, name="2026")
+        match = Match.objects.create(
+            home_team=home, away_team=away, tournament=tournament,
+            season=season, start_timestamp=timezone.now(), status="finished",
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.provider, match=match, external_match_id="9821",
+            is_safe=True, is_verified=True,
+        )
+        examples = {
+            "statistics": [{"team": {"id": 111, "name": "Fixture Home"},
+                            "statistics": [{"type": "Total Shots", "value": 12}]}],
+            "lineups": [{"team": {"id": 111, "name": "Fixture Home"},
+                         "startXI": [{"player": {"id": 77, "name": "One"}}]}],
+            "players": [{"team": {"id": 111, "name": "Fixture Home"},
+                         "players": [{"player": {"id": 77, "name": "One"},
+                                      "statistics": [{"games": {"rating": "7.9"}}]}]}],
+        }
+        for n, (kind, response) in enumerate(examples.items(), 1):
+            endpoint = "/fixtures/" + kind
+            task = ProviderArchiveTask.objects.create(
+                provider=self.provider, endpoint=endpoint,
+                params={"fixture": 9821}, request_hash=str(n) * 64,
+            )
+            receipt = ProviderArchiveReceipt.objects.create(
+                provider=self.provider, task=task, endpoint=endpoint,
+                params={"fixture": 9821}, http_status=200,
+                raw_sha256="f" * 64,
+            )
+            self.assertEqual(
+                project_archive_entities(receipt, {"response": response}), 1)
+        section = export_provider_batch(after_id=0)
+        self.assertEqual(len(section["rows"]), 3)
+        import_provider_batch(section)
+        for kind, response in examples.items():
+            self.assertEqual(_response(_latest_raw(match, kind)), response)
+

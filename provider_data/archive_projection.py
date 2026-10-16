@@ -40,6 +40,18 @@ def _item_id(obj, *names):
     return None
 
 
+# A fixture detail API reply has no fixture.id inside its individual rows.
+# The exact fixture ID is in the recorded request parameter. Index the WHOLE
+# response once per receipt, so events, statistics, lineups and player ratings
+# can travel through source-native Product Sync without dropping any rows.
+API_FIXTURE_DETAIL_KINDS = {
+    "/fixtures/events": "match_event",
+    "/fixtures/statistics": "match_statistics",
+    "/fixtures/lineups": "match_lineups",
+    "/fixtures/players": "match_players",
+}
+
+
 def project_archive_entities(receipt, payload):
     """Append searchable objects, keeping their full JSON and source paths."""
     if not isinstance(payload, (dict, list)):
@@ -64,6 +76,17 @@ def project_archive_entities(receipt, payload):
         ))
 
     if provider == "api_football":
+        detail_kind = API_FIXTURE_DETAIL_KINDS.get(ep)
+        if detail_kind and isinstance(payload, dict):
+            # Strictly the native ID captured at request time; never infer
+            # the fixture from team names or a response row.
+            fixture_id = receipt.params.get("fixture") if isinstance(receipt.params, dict) else None
+            response = payload.get("response")
+            if (str(fixture_id or "").isdigit() and int(fixture_id) > 0
+                    and isinstance(response, list) and response):
+                add(detail_kind, str(int(fixture_id)), {
+                    "fixture_id": int(fixture_id), "response": response,
+                }, "/response")
         rows = payload.get("response") if isinstance(payload, dict) else payload
         rows = rows if isinstance(rows, list) else [rows]
         for i, row in enumerate(rows):

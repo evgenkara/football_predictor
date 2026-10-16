@@ -60,21 +60,50 @@ STAT_METRICS = (
 )
 
 
+# The archive delivery channel preserves complete per-fixture responses
+# separately from the narrow 30-hour canonical RawMatchData sync window.
+ARCHIVE_MATCH_DETAIL_KINDS = {
+    "event": "match_event",
+    "statistics": "match_statistics",
+    "lineups": "match_lineups",
+    "players": "match_players",
+}
+
+
 def _latest_raw(match, data_type):
-    return (
+    canonical = (
         RawMatchData.objects
-        .filter(
-            match=match,
-            provider=API_FOOTBALL,
-            data_type=data_type,
-        )
-        .order_by(
-            "-fetched_at",
-            "-id",
-        )
+        .filter(match=match, provider=API_FOOTBALL, data_type=data_type)
+        .order_by("-fetched_at", "-id")
         .first()
     )
+    if canonical is not None:
+        return canonical
 
+    kind = ARCHIVE_MATCH_DETAIL_KINDS.get(data_type)
+    if not kind:
+        return None
+
+    # A provider-native row may be attached to a match ONLY by the verified,
+    # safe ProviderMatchLink accepted at archive export time. Never match
+    # fixture names, dates or player IDs across provider namespaces.
+    from types import SimpleNamespace
+    from provider_data.product_models import ProviderProductEntity
+
+    for row in (
+        ProviderProductEntity.objects.filter(
+            provider_slug=API_FOOTBALL, entity_type=kind,
+            canonical_model="football.match", canonical_id=match.pk,
+        )
+        .order_by("-observed_at", "-source_observation_id")[:3]
+    ):
+        data = row.data
+        if (isinstance(data, dict)
+                and str(data.get("fixture_id") or "") == row.external_id
+                and isinstance(data.get("response"), list)):
+            return SimpleNamespace(data={"response": data["response"]},
+                                   fetched_at=row.observed_at)
+    return None
 
 def _response(raw):
     if raw is None:
