@@ -111,8 +111,23 @@ class WikimediaClient:
     def summary(self, lang, title):
         if lang not in LANGUAGES or not isinstance(title, str):
             return None
-        url = f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{quote(title, safe='')}"
-        return self.get(url, missing_ok=True)
+        # MediaWiki Action API TextExtracts: no deprecated RESTBase
+        # dependency, single bounded request and native language selection.
+        page = self.get(f"https://{lang}.wikipedia.org/w/api.php", {
+            "action": "query", "prop": "extracts", "titles": title,
+            "exintro": "1", "explaintext": "1", "exchars": 650,
+            "redirects": "1", "format": "json", "maxlag": 5,
+        })
+        if not page:
+            return None
+        pages = (page.get("query") or {}).get("pages") or {}
+        if not isinstance(pages, dict):
+            return None
+        for value in pages.values():
+            if (isinstance(value, dict) and value.get("pageid")
+                    and isinstance(value.get("extract"), str)):
+                return {"type": "standard", "extract": value["extract"]}
+        return None
 
 
 def _normalized(value):
