@@ -422,6 +422,74 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(api.json()["statistics"][0]["rating"], 7.34)
         self.assertEqual(api.json()["player"]["position"], "Midfielder")
 
+    def test_career_table_one_row_per_year_and_club_across_competitions(self):
+        self.add("player", 9701, "/players/profiles", {
+            "player": {"id": 9701, "name": "Career Example"},
+        })
+        self.add("player", 9701, "/players", {
+            "player": {"id": 9701, "name": "Career Example"},
+            "statistics": [
+                {
+                    "team": {"id": 501, "name": "Verified Club"},
+                    "league": {"id": 300, "name": "League", "season": 2026},
+                    "games": {"appearences": 20},
+                    "goals": {"total": 7, "assists": 4},
+                    "cards": {"yellow": 2, "red": 0},
+                },
+                {
+                    "team": {"id": 501, "name": "Verified Club"},
+                    "league": {"id": 301, "name": "Cup", "season": 2026},
+                    "games": {"appearences": 4},
+                    "goals": {"total": 1, "assists": 2},
+                    "cards": {"yellow": 1, "red": 0},
+                },
+                # The same club/competition repeated by the API in another
+                # archived response must not double count in the career rollup.
+                {
+                    "team": {"id": 501, "name": "Verified Club"},
+                    "league": {"id": 300, "name": "League", "season": 2026},
+                    "games": {"appearences": 20},
+                    "goals": {"total": 7, "assists": 4},
+                },
+                {
+                    "team": {"id": 777, "name": "Prior FC"},
+                    "league": {"id": 300, "name": "League", "season": 2026},
+                    "games": {"appearences": 2},
+                    "goals": {"total": 0, "assists": 0},
+                },
+                {
+                    "team": {"id": 777, "name": "Prior FC"},
+                    "league": {"id": 300, "name": "League", "season": 2025},
+                    "games": {"appearences": 28},
+                    "goals": {"total": 10},
+                    "cards": {"yellow": 3, "red": 1},
+                },
+            ],
+        })
+        profile = player_profile(9701)
+        career = profile["career_by_season"]
+        self.assertEqual(len(career), 3)
+        combined = next(x for x in career if x["season"] == 2026
+                        and x["team_id"] == "501")
+        self.assertEqual(combined["appearances"], 24)
+        self.assertEqual(combined["goals"], 8)
+        self.assertEqual(combined["assists"], 6)
+        self.assertEqual(combined["yellow_cards"], 3)
+        self.assertEqual(combined["red_cards"], 0)
+        self.assertTrue(combined["team_logo"])
+        self.assertEqual(len(combined["competitions"]), 2)
+        previous = next(x for x in career if x["season"] == 2025)
+        self.assertIsNone(previous["assists"])  # unknown is not zero
+        self.assertEqual(previous["red_cards"], 1)
+
+        page = self.client.get(player_url(9701))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "pc-season-summary")
+        self.assertContains(page, "pc-season-team")
+        self.assertContains(page, "Prior FC")
+        api = self.client.get(reverse("api_v1:native-player-detail", args=(9701,)))
+        self.assertEqual(api.status_code, 200)
+
     def test_rejects_forged_player_biography_and_invalid_rating(self):
         self.add("player", 701, "/players/profiles", {
             "player": {"id": 702, "name": "Wrong ID",
