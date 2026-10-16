@@ -144,6 +144,49 @@ def project_fixture_player_cards(observation):
     return len(objects)
 
 
+
+def project_team_squad_player_cards(observation):
+    """Backfill native player rows missing from old saved /players/squads indexes.
+
+    Source team ID must match the exact saved row owner. Uses the same
+    source-pointer layout as the current online archive projector.
+    """
+    if (observation.entity_type != "team_squad"
+            or observation.receipt.endpoint != "/players/squads"
+            or observation.provider.slug != "api_football"):
+        return 0
+    data = observation.data
+    team = data.get("team") if isinstance(data, dict) else None
+    if (not isinstance(team, dict)
+            or not _valid_id(team.get("id"))
+            or str(team["id"]) != observation.external_id):
+        return 0
+    players = data.get("players")
+    if not isinstance(players, list):
+        return 0
+    items, seen = [], set()
+    for idx, person in enumerate(players):
+        pid = _item_id(person, "id")
+        if (not pid or not isinstance(person.get("name"), str)
+                or not person["name"].strip() or len(person["name"]) > 160
+                or pid in seen):
+            continue
+        seen.add(pid)
+        items.append(ProviderArchiveEntityObservation(
+            provider_id=observation.provider_id,
+            receipt_id=observation.receipt_id,
+            entity_type="player", external_id=pid,
+            source_pointer=observation.source_pointer + f"/players/{idx}",
+            observed_at=observation.observed_at,
+            data=person,
+        ))
+    if items:
+        ProviderArchiveEntityObservation.objects.bulk_create(
+            items, batch_size=200, ignore_conflicts=True,
+        )
+    return len(items)
+
+
 def project_archive_entities(receipt, payload):
     """Append searchable objects, keeping their full JSON and source paths."""
     if not isinstance(payload, (dict, list)):
