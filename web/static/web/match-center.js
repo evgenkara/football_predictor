@@ -349,6 +349,15 @@
                 updateEvents(data);
                 updateStatistics(data);
                 updateLastUpdated(data);
+                // A verified starting XI may arrive during prematch/LIVE.
+                // Reuse server-rendered safe links, photos and formations.
+                const lineupSection = document.querySelector("#lineups");
+                if (data.has_lineups === true
+                        && lineupSection?.querySelector(".mc2-empty")
+                        && !lineupSection.querySelector(".mc2-lineups")) {
+                    window.location.reload();
+                    return;
+                }
                 if (data.terminal) {
                     stopped = true;
                     return;
