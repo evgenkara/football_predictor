@@ -289,6 +289,23 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(_response(_latest_raw(self.match, "event")),
                          row.data["response"])
 
+    def test_saved_leaderboard_player_without_full_profile_is_public(self):
+        self.add("player", 788, "/players/topscorers", {
+            "player": {"id": 788, "name": "Leaderboard Player",
+                       "nationality": "Ukraine"},
+            "statistics": [{
+                "league": {"id": 301, "season": 2026},
+                "goals": {"total": 7},
+            }],
+        })
+        self.assertEqual(published_player_ids([788]), {"788"})
+        person = player_profile(788)
+        self.assertEqual(person["player"]["name"], "Leaderboard Player")
+        # Leaderboard stats are partial and must not masquerade as complete
+        # yearly career totals without a saved /players season snapshot.
+        self.assertEqual(person["career_by_season"], [])
+        self.assertEqual(self.client.get(player_url(788)).status_code, 200)
+
     def test_squad_only_player_has_real_profile_and_team_link(self):
         self.add("player", 702, "/players/squads", {
             "id": 702, "name": "Squad Only Player",
