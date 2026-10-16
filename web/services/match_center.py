@@ -77,12 +77,17 @@ def _latest_raw(match, data_type):
         .order_by("-fetched_at", "-id")
         .first()
     )
-    if canonical is not None:
+    # A canonical RAW snapshot may contain a successful but empty API
+    # response. The saved, verified archive can fill that gap, provided it
+    # is not older than the canonical snapshot. Keep fresh canonical LIVE
+    # content authoritative and never reintroduce stale LIVE incidents.
+    canonical_rows = _response(canonical)
+    if canonical_rows:
         return canonical
 
     kind = ARCHIVE_MATCH_DETAIL_KINDS.get(data_type)
     if not kind:
-        return None
+        return canonical
 
     # A provider-native row may be attached to a match ONLY by the verified,
     # safe ProviderMatchLink accepted at archive export time. Never match
@@ -100,10 +105,16 @@ def _latest_raw(match, data_type):
         data = row.data
         if (isinstance(data, dict)
                 and str(data.get("fixture_id") or "") == row.external_id
-                and isinstance(data.get("response"), list)):
+                and isinstance(data.get("response"), list)
+                and data["response"]
+                and (canonical is None
+                     or canonical.fetched_at is None
+                     or row.observed_at >= canonical.fetched_at)
+                and ((match.status or "").lower() != "live"
+                     or row.observed_at >= timezone.now() - timedelta(minutes=12))):
             return SimpleNamespace(data={"response": data["response"]},
                                    fetched_at=row.observed_at)
-    return None
+    return canonical
 
 def _response(raw):
     if raw is None:
