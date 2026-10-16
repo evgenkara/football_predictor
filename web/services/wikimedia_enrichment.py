@@ -259,6 +259,49 @@ def _nationality_or_club_evidence(entity, ref, related):
     return False
 
 
+def _metric_fact(entity, prop, *, minimum, maximum, units):
+    """Conservative Wikidata physical measure; ignore unknown unit systems."""
+    from decimal import Decimal, InvalidOperation
+    for claim in _claims(entity, prop):
+        value = _claim_value(claim)
+        if not isinstance(value, dict):
+            continue
+        unit = str(value.get("unit") or "").rsplit("/", 1)[-1]
+        scale = units.get(unit)
+        if scale is None:
+            continue
+        try:
+            amount = Decimal(str(value.get("amount"))) * Decimal(str(scale))
+            if Decimal(str(minimum)) <= amount <= Decimal(str(maximum)):
+                return int(amount.to_integral_value())
+        except (InvalidOperation, ValueError):
+            continue
+    return None
+
+
+def _facts(entity, related):
+    birthplace_ids = _item_ids(entity, "P19")
+    country_ids = _item_ids(entity, "P27")
+    return {
+        "birth_places": {
+            lang: _label(related.get(birthplace_ids[0]) or {}, lang)
+            for lang in LANGUAGES
+        } if birthplace_ids else {},
+        "citizenships": {
+            lang: _label(related.get(country_ids[0]) or {}, lang)
+            for lang in LANGUAGES
+        } if country_ids else {},
+        "height_cm": _metric_fact(
+            entity, "P2048", minimum=130, maximum=225,
+            units={"Q11573": 100, "Q174728": 1},
+        ),
+        "weight_kg": _metric_fact(
+            entity, "P2067", minimum=40, maximum=200,
+            units={"Q11570": 1, "Q41803": "0.001"},
+        ),
+    }
+
+
 def _career(entity, related):
     rows = []
     for claim in _claims(entity, "P54"):
@@ -347,6 +390,7 @@ def resolve_enrichment(native_id, *, client, player_profile):
     for _, item in candidates:
         related_ids.update(_item_ids(item, "P27"))
         related_ids.update(_item_ids(item, "P54"))
+        related_ids.update(_item_ids(item, "P19"))
     # Keep label resolution bounded even for legendary long-career players.
     related = client.entities(sorted(related_ids)[:150], props="labels|aliases") if related_ids else {}
     verified = [
@@ -360,6 +404,7 @@ def resolve_enrichment(native_id, *, client, player_profile):
         "qid": qid,
         "wikidata_url": f"https://www.wikidata.org/wiki/{qid}",
         "career": _career(entity, related),
+        "facts": _facts(entity, related),
         "biography": _wiki_biographies(entity, client),
     }
 
@@ -385,6 +430,12 @@ def cached_enrichment(native_id, *, language="ru"):
             **entry, "name": (entry.get("names") or {}).get(lang)
             or (entry.get("names") or {}).get("en", ""),
         } for entry in data["career"] if isinstance(entry, dict)],
+        "facts": {
+            "birth_place": ((data.get("facts") or {}).get("birth_places") or {}).get(lang, ""),
+            "citizenship": ((data.get("facts") or {}).get("citizenships") or {}).get(lang, ""),
+            "height_cm": (data.get("facts") or {}).get("height_cm"),
+            "weight_kg": (data.get("facts") or {}).get("weight_kg"),
+        },
         "biography": bio if isinstance(bio, dict) else None,
     }
 
