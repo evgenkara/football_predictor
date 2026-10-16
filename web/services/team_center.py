@@ -178,6 +178,74 @@ def _official_registered_squad(team):
     ))
 
 
+
+def _delivered_api_registered_squad(team):
+    """Use saved current API-Football /players/squads even without team RAW sync.
+
+    Native team IDs must be linked by an exact ExternalTeamId. Archived
+    fixture XI / season player stats are NOT treated as current registrations.
+    No provider HTTP, names-based identity or database writes.
+    """
+    from datetime import timedelta
+    from provider_data.product_models import ProviderProductEntity
+
+    team_native_id = ExternalTeamId.objects.filter(
+        team=team, provider="api_football",
+    ).values_list("external_id", flat=True).first()
+    if not str(team_native_id or "").isdigit():
+        return []
+
+    threshold = timezone.now() - timedelta(days=60)
+    observations = (ProviderProductEntity.objects.filter(
+        provider_slug="api_football", entity_type="team_squad",
+        external_id=str(team_native_id), source_endpoint="/players/squads",
+        observed_at__gte=threshold,
+    ).order_by("-observed_at", "-source_observation_id")[:3])
+    for observation in observations:
+        data = observation.data
+        if not isinstance(data, dict) or not isinstance(data.get("team"), dict):
+            continue
+        if str(data["team"].get("id") or "") != str(team_native_id):
+            continue
+        players = data.get("players")
+        if not isinstance(players, list):
+            continue
+        seen, result = set(), []
+        for person in players[:120]:
+            if not isinstance(person, dict):
+                continue
+            native_id = person.get("id")
+            name = str(person.get("name") or "").strip()
+            if (not str(native_id or "").isdigit()
+                    or int(native_id) <= 0 or not name):
+                continue
+            if str(native_id) in seen:
+                continue
+            seen.add(str(native_id))
+            result.append({
+                "id": native_id,
+                "name": name,
+                "number": person.get("number"),
+                "position": person.get("position") or "",
+                "photo": player_photo_url(native_id, person.get("photo")),
+                "nationality": country_code(person.get("nationality")) or "",
+                "nationality_flag": nationality_flag(person.get("nationality")),
+                "age": person.get("age"),
+                "starts": 0, "substitute_appearances": 0,
+                "last_role": "", "last_rating": None,
+            })
+        if len(result) >= 11:
+            order = {"goalkeeper": 0, "defender": 1, "midfielder": 2,
+                     "attacker": 3, "forward": 3}
+            return sorted(result, key=lambda p: (
+                order.get(str(p["position"]).lower(), 9),
+                p["number"] is None,
+                p["number"] if type(p["number"]) is int else 999,
+                p["name"].casefold(),
+            ))
+    return []
+
+
 def _attach_latest_match_ratings(team, squad):
     """Historical appearance rating is distinct from season/skill ratings."""
     if not squad:
@@ -352,7 +420,7 @@ def _build_team_squad(team, reference_match):
     bsd_squad=_bsd_registered_squad(team)
     if bsd_squad:
         return bsd_squad
-    api_squad = _official_registered_squad(team)
+    api_squad = _official_registered_squad(team) or _delivered_api_registered_squad(team)
     if api_squad:
         return _attach_latest_match_ratings(team, api_squad)
     if reference_match is None:
@@ -722,7 +790,7 @@ def build_team_center(team):
     squad_source = (
         "pfl_official" if _pfl_registered_squad(team) else
         "bsd_football" if _bsd_registered_squad(team) else
-        "api_football" if _official_registered_squad(team) else
+        "api_football" if (_official_registered_squad(team) or _delivered_api_registered_squad(team)) else
         "match_history"
     )
     if squad_source == "api_football":
@@ -765,7 +833,7 @@ def build_team_center(team):
         ],
         "squad": squad,
         "squad_available": bool(squad),
-        "squad_is_registered": bool(_bsd_registered_squad(team) or _official_registered_squad(team) or _pfl_registered_squad(team)),
+        "squad_is_registered": bool(_bsd_registered_squad(team) or _official_registered_squad(team) or _delivered_api_registered_squad(team) or _pfl_registered_squad(team)),
         "squad_source": squad_source,
         "stadium": stadium,
         "team_form": _finished_team_form(team,now=now),
