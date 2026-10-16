@@ -42,7 +42,7 @@
     <a href="#pc-career">{% translate "Клубы" %}</a>
     <a href="#pc-transfers">{% translate "Переходы" %}</a>
     <a href="#pc-injuries">{% translate "Травмы" %}</a>
-    {% if wikimedia.biography or wikimedia.career %}
+    {% if wikimedia %}
       <a href="#pc-wikimedia">{{ wikimedia_labels.biography }}</a>
     {% endif %}
   </nav>
@@ -176,7 +176,7 @@
       </div>
     {% empty %}<p class="pc-empty">{% translate "Записей пока нет." %}</p>{% endfor %}
   </section>
-  {% if wikimedia.biography or wikimedia.career %}
+  {% if wikimedia %}
   <section id="pc-wikimedia" class="pc-panel">
     <div class="pc-section-title"><div>
       <p>Wikimedia</p>
