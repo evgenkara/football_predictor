@@ -523,6 +523,9 @@
                 </div>
             {% else %}
             <header class="mc2-section-head"><div><p>{% if match_center.standings.display_groups|length > 1 %}{{ match.tournament|tournament_name_i18n }}{% else %}{{ match_center.standings.group|default:tournament_label }}{% endif %}</p><h2 id="standings-title">{% translate "Таблица" %}</h2></div>{% if match_center.standings.updated_at %}<span>{{ updated_label }} {{ match_center.standings.updated_at|localtime|date:"d.m · H:i" }}</span>{% elif match_center.standings.source == "canonical_results" %}<span>{% translate "По сыгранным матчам" %}</span>{% endif %}</header>
+                {% if match_center.standings.partial_notice %}
+                <p class="mc2-standings-partial">{{ match_center.standings.partial_notice }}</p>
+                {% endif %}
                 {% for standing_group in match_center.standings.display_groups %}
                 {% if standing_group.label %}<h3 class="mc2-standings-group-heading">{{ standing_group.label }}</h3>{% endif %}
                 <div class="mc2-table-wrap"><table class="mc2-table"><thead><tr><th>#</th><th class="team">{% translate "Команда" %}</th><th>{% translate "И" %}</th><th class="secondary">{% translate "В" %}</th><th class="secondary">{% translate "Н" %}</th><th class="secondary">{% translate "П" %}</th><th class="secondary">{% translate "РГ" %}</th><th>{% translate "О" %}</th></tr></thead><tbody>

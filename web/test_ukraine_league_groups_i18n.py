@@ -14,7 +14,7 @@ from django.utils.translation import override
 from football.models import (
     ExternalTeamId, Match, Season, Team, Tournament, TournamentStandings,
 )
-from web.services.match_center import _build_standings, _ukraine_second_group_key
+from web.services.match_center import _build_standings, _build_standings_raw, _ukraine_second_group_key
 from web.services.tournaments import tournament_presentation
 from web.templatetags.entity_names import localize_entity_name, ukrainian_division
 
@@ -152,7 +152,7 @@ class UkrainianSecondLeagueStandingsTests(TestCase):
         )
 
     def _standings(self):
-        return _build_standings(self.target, {
+        return _build_standings_raw(self.target, {
             self.a1.pk: "60001", self.a2.pk: "60002",
         })
 
@@ -371,8 +371,8 @@ class RealProductionUkrainianSecondLeagueTests(TestCase):
         self.assertEqual(data["source"], "provider")
         self.assertEqual([g["key"] for g in data["display_groups"]], ["A", "B"])
         self.assertEqual(
-            data["display_groups"][1]["rows"][2]["team_name"],
-            "Avanhard Lozova",
+            len([row for row in data["display_groups"][1]["rows"]
+                 if row["team_name"] == "Avanhard Lozova"]), 1,
         )
 
     def test_unverified_season_does_not_use_2026_roster(self):
@@ -382,22 +382,26 @@ class RealProductionUkrainianSecondLeagueTests(TestCase):
             data = self.standings()
         # With no explicit group labels in provider rows, only stored
         # season-2026 PFL identities are authorized to split this table.
-        self.assertEqual(data["source"], "canonical_results")
+        self.assertEqual(data["source"], "official_participants")
+        self.assertFalse(data["complete"])
+        self.assertEqual([len(x["rows"]) for x in data["display_groups"]], [9, 9])
 
     def test_canonical_regular_season_fallback_uses_only_same_group_fixtures(self):
         self.snapshot.delete()
         with override("uk"):
             data = self.standings()
         self.assertTrue(data["available"])
-        self.assertEqual(data["source"], "canonical_results")
+        self.assertEqual(data["source"], "official_participants")
+        self.assertFalse(data["complete"])
         groups = data["display_groups"]
         self.assertEqual([g["key"] for g in groups], ["A", "B"])
+        self.assertEqual([len(g["rows"]) for g in groups], [9, 9])
         self.assertEqual(
             [{r["team_name"] for r in g["rows"]} for g in groups],
-            [{"Bratslav", "Dnister"}, {"Penuel Kryvyi Rih", "Karbon Cherkasy"}],
+            [set(self.group_a_names), set(self.group_b_names)],
         )
-        self.assertEqual(groups[0]["rows"][0]["points"], 3)
-        self.assertEqual(groups[1]["rows"][0]["points"], 3)
+        self.assertTrue(all(row["rank"] is None and row["points"] is None
+                            for row in data["rows"]))
         self.assertEqual([g["label"] for g in groups], ["Група А", "Група Б"])
 
     def test_unverified_unknown_team_in_2026_snapshot_fails_closed(self):
@@ -407,6 +411,169 @@ class RealProductionUkrainianSecondLeagueTests(TestCase):
         self.snapshot.save(update_fields=["data"])
         with override("ru"):
             data = self.standings()
-        self.assertEqual(data["source"], "canonical_results")
+        self.assertEqual(data["source"], "official_participants")
         self.assertEqual(len(data["display_groups"]), 2)
-        self.assertEqual(len(data["rows"]), 4)
+        self.assertEqual(len(data["rows"]), 18)
+        self.assertFalse(data["complete"])
+
+    def test_screenshot_regression_only_one_group_with_two_finished_teams(self):
+        # Production screenshot: Group Б has just two rows and Group A is
+        # absent because there is no usable provider standings snapshot.
+        self.snapshot.delete()
+        Match.objects.filter(
+            tournament=self.league, season=self.season,
+            status="finished", home_team__name="Bratslav",
+        ).delete()
+        for lang, group_a, group_b in (
+            ("ru", "Группа А", "Группа Б"),
+            ("uk", "Група А", "Група Б"),
+        ):
+            with self.subTest(lang=lang), override(lang):
+                value = self.standings()
+                self.assertTrue(value["available"])
+                self.assertEqual(value["source"], "official_participants")
+                self.assertEqual([g["key"] for g in value["display_groups"]], ["A", "B"])
+                self.assertEqual([len(g["rows"]) for g in value["display_groups"]], [9, 9])
+                self.assertEqual(len(value["rows"]), 18)
+                self.assertEqual(value["verified_stat_rows"], 0)
+                self.assertFalse(value["complete"])
+                self.assertTrue(all(row["rank"] is None and row["points"] is None
+                                    for row in value["rows"]))
+            response = self.client.get(
+                reverse("web:match-detail", args=(self.target.pk,)),
+                HTTP_ACCEPT_LANGUAGE=lang,
+            )
+            self.assertEqual(response.status_code, 200)
+            html = response.content.decode()
+            self.assertIn(group_a, html)
+            self.assertIn(group_b, html)
+            self.assertEqual(html.count('class="mc2-table"'), 2)
+            self.assertIn("непол" if lang == "ru" else "непов", html.lower())
+
+    def _seed_saved_official_pfl_tables(self, *, only_a=False, invalid=False):
+        from provider_data.models import Provider, ProviderRawSnapshot
+
+        provider = Provider.objects.create(
+            slug="pfl_official", name="Official Ukrainian PFL",
+            is_enabled=False,
+        )
+        names = {
+            "A": (
+                "БРАЦЛАВ", "ДНІСТЕР", "НИВА", "ПОДІЛЛЯ",
+                "ВІЛЬХІВЦІ", "САМБІР-НИВА-2", "СКАЛА 1911",
+                "ДІНАЗ", "РУХ",
+            ),
+            "B": (
+                "КАРБОН", "ТРОСТЯНЕЦЬ", "АВАНГАРД", "АТЛЕТ",
+                "ПОЛТАВА-2", "РЕБЕЛ", "ОЛЕКСАНДРІЯ-2",
+                "МЕТАЛУРГ", "ПЕНУЕЛ",
+            ),
+        }
+        for key in ("A",) if only_a else ("A", "B"):
+            rows = []
+            for rank, name in enumerate(names[key], start=1):
+                wins = 9 - rank
+                losses = 8 - wins
+                rows.append({
+                    "teamId": 800000 + (0 if key == "A" else 100) + rank,
+                    "team": name,
+                    "position": rank,
+                    "matches": 8,
+                    "wins": wins,
+                    "draws": 0,
+                    "losses": losses,
+                    "goalsFor": wins,
+                    "goalsAgainst": losses,
+                    "goalDiff": wins - losses,
+                    "points": wins * 3,
+                    "logo": "",
+                })
+            if invalid and key == "B":
+                rows[1]["team"] = "НЕВІДОМИЙ КЛУБ"
+            ProviderRawSnapshot.objects.create(
+                provider=provider, capability="standings",
+                endpoint="/standing-json-tv/2" + key.lower(),
+                semantic_status="success", fetched_at=timezone.now(),
+                payload=rows,
+            )
+
+    def test_saved_official_pfl_snapshots_repair_two_team_table_without_http(self):
+        self.snapshot.delete()
+        Match.objects.filter(
+            tournament=self.league, season=self.season,
+            status="finished", home_team__name="Bratslav",
+        ).delete()
+        self._seed_saved_official_pfl_tables()
+        for lang, group_a, group_b in (
+            ("ru", "Группа А", "Группа Б"),
+            ("uk", "Група А", "Група Б"),
+        ):
+            with self.subTest(lang=lang), override(lang):
+                data = self.standings()
+                self.assertEqual(data["source"], "pfl_official_saved")
+                self.assertTrue(data["complete"])
+                self.assertEqual(data["verified_stat_rows"], 18)
+                self.assertEqual([len(g["rows"]) for g in data["display_groups"]], [9, 9])
+                self.assertEqual([g["label"] for g in data["display_groups"]], [group_a, group_b])
+                self.assertEqual(
+                    [g["rows"][0]["points"] for g in data["display_groups"]],
+                    [24, 24],
+                )
+                self.assertEqual(
+                    [g["rows"][0]["team_name"] for g in data["display_groups"]],
+                    ["Bratslav", "Karbon Cherkasy"],
+                )
+                self.assertTrue(all(row["team_id"] is None for row in data["rows"]))
+            response = self.client.get(
+                reverse("web:match-detail", args=(self.target.pk,)),
+                HTTP_ACCEPT_LANGUAGE=lang,
+            )
+            self.assertEqual(response.status_code, 200)
+            html = response.content.decode()
+            self.assertIn(group_a, html)
+            self.assertIn(group_b, html)
+            self.assertEqual(html.count('class="mc2-table"'), 2)
+
+    def test_partial_pfl_snapshots_keep_full_roster_without_invented_results(self):
+        self.snapshot.delete()
+        self._seed_saved_official_pfl_tables(only_a=True)
+        data = self.standings()
+        self.assertEqual(data["source"], "official_participants")
+        self.assertEqual([len(g["rows"]) for g in data["display_groups"]], [9, 9])
+        self.assertTrue(all(row["points"] is None for row in data["rows"]))
+
+    def test_saved_pfl_numeric_strings_and_verified_logo_paths(self):
+        from provider_data.models import ProviderRawSnapshot
+        self.snapshot.delete()
+        self._seed_saved_official_pfl_tables()
+        for snapshot in ProviderRawSnapshot.objects.all():
+            payload = snapshot.payload
+            for row in payload:
+                for field in (
+                    "teamId", "position", "matches", "wins", "draws",
+                    "losses", "goalsFor", "goalsAgainst", "goalDiff", "points",
+                ):
+                    row[field] = str(row[field])
+                row["logo"] = (
+                    f"https://pfl.ua/upload/tv/2"
+                    f"{'a' if snapshot.endpoint.endswith('2a') else 'b'}/"
+                    f"{row['teamId']}.png"
+                )
+            snapshot.payload = payload
+            snapshot.save(update_fields=["payload"])
+        with override("uk"):
+            data = self.standings()
+        self.assertEqual(data["source"], "pfl_official_saved")
+        self.assertEqual(data["display_groups"][0]["rows"][0]["points"], 24)
+        self.assertEqual(
+            data["display_groups"][0]["rows"][0]["team_logo"],
+            "https://pfl.ua/upload/tv/2a/800001.png",
+        )
+
+    def test_unknown_official_pfl_name_quarantines_stored_snapshots(self):
+        self.snapshot.delete()
+        self._seed_saved_official_pfl_tables(invalid=True)
+        data = self.standings()
+        self.assertEqual(data["source"], "official_participants")
+        self.assertFalse(data["complete"])
+        self.assertEqual(len(data["rows"]), 18)

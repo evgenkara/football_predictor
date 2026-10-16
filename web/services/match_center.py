@@ -1352,7 +1352,7 @@ def _build_canonical_standings(match, team_ids, empty, *, selected_group=None):
 
 
 
-def _build_standings(
+def _build_standings_raw(
     match,
     team_ids,
 ):
@@ -1751,6 +1751,291 @@ def _build_standings(
         ),
         "source": "provider",
     }
+
+
+# Approved exact names from official PFL 2A/2B JSON and PFL participant lists.
+# Group-scoped mapping avoids assigning a generic club nickname across leagues.
+_UA_PFL_2026_NAMES = {
+    "A": {
+        "брацлав": "Bratslav",
+        "дністер": "Dnister",
+        "нива": "Nyva Vinnytsia", "нива вінниця": "Nyva Vinnytsia",
+        "поділля": "Podillya",
+        "вільхівці": "Vilkhivtsi", "ск вільхівці": "Vilkhivtsi",
+        "самбір-нива-2": "Sambir-Nyva-2",
+        "скала 1911": "Skala 1911", "скала": "Skala 1911",
+        "діназ": "Dinaz",
+        "рух": "Rukh Lviv", "рух львів": "Rukh Lviv",
+    },
+    "B": {
+        "карбон": "Karbon Cherkasy", "карбон черкаси": "Karbon Cherkasy",
+        "тростянець": "Trostianets",
+        "авангард": "Avanhard Lozova", "авангард лозова": "Avanhard Lozova",
+        "атлет": "Atlet Kyiv", "атлет київ": "Atlet Kyiv",
+        "полтава-2": "Poltava-2", "ск полтава-2": "Poltava-2",
+        "ребел": "Rebel Kyiv", "ребел київ": "Rebel Kyiv",
+        "олександрія-2": "Oleksandriya-2",
+        "металург": "Metalurh Zaporizhzhia",
+        "металург запоріжжя": "Metalurh Zaporizhzhia",
+        "пенуел": "Penuel Kryvyi Rih", "пенуел кривий ріг": "Penuel Kryvyi Rih",
+    },
+}
+
+
+def _saved_pfl_second_2026_standings(match):
+    """Read already stored PFL Official A/B standings. No HTTP and no writes.
+
+    Only accept a recent pair of complete 9-team snapshots with validated
+    native IDs, exact official group names, and actual numeric statistics.
+    """
+    from provider_data.models import ProviderRawSnapshot
+
+    now = timezone.now()
+    found = []
+    for key, endpoint in (
+        ("A", "/standing-json-tv/2a"),
+        ("B", "/standing-json-tv/2b"),
+    ):
+        snap = (
+            ProviderRawSnapshot.objects
+            .filter(
+                provider__slug="pfl_official",
+                capability="standings",
+                endpoint=endpoint,
+                semantic_status="success",
+                fetched_at__gte=now - timedelta(days=21),
+                fetched_at__lte=now,
+            )
+            .order_by("-fetched_at", "-pk")
+            .first()
+        )
+        if snap is None or not isinstance(snap.payload, list) or len(snap.payload) != 9:
+            return None
+        group = []
+        seen_ids = set()
+        seen_names = set()
+        for source in snap.payload:
+            if not isinstance(source, dict):
+                return None
+            raw_name = " ".join(str(source.get("team") or "").casefold().split())
+            canonical = _UA_PFL_2026_NAMES[key].get(raw_name)
+            native_id = str(source.get("teamId") or "")
+            if (
+                not canonical or canonical in seen_names
+                or not native_id.isdecimal() or int(native_id) <= 0
+                or native_id in seen_ids
+            ):
+                return None
+            seen_names.add(canonical)
+            seen_ids.add(native_id)
+
+            numbers = {}
+            for source_field, result_field in (
+                ("position", "rank"), ("matches", "played"),
+                ("wins", "win"), ("draws", "draw"),
+                ("losses", "lose"), ("goalsFor", "goals_for"),
+                ("goalsAgainst", "goals_against"), ("goalDiff", "goal_diff"),
+                ("points", "points"),
+            ):
+                value = source.get(source_field)
+                # Official JSON sometimes serializes integer counts as
+                # decimal strings. Only exact integers are accepted.
+                if isinstance(value, bool):
+                    return None
+                if isinstance(value, str) and re.fullmatch(r"-?[0-9]+", value.strip()):
+                    value = int(value.strip())
+                if type(value) is not int or (
+                    value < 0 and source_field != "goalDiff"
+                ):
+                    return None
+                numbers[result_field] = value
+            if not 1 <= numbers["rank"] <= 9:
+                return None
+            if numbers["played"] != numbers["win"] + numbers["draw"] + numbers["lose"]:
+                return None
+            if numbers["goal_diff"] != numbers["goals_for"] - numbers["goals_against"]:
+                return None
+
+            raw_logo = str(source.get("logo") or "").strip()
+            expected_logo = f"https://pfl.ua/upload/tv/2{key.lower()}/{native_id}.png"
+            logo = raw_logo if raw_logo == expected_logo else ""
+            highlight = (
+                _verified_ua_second_2026_group(match.home_team.name) == key
+                and match.home_team.name == canonical
+            ) or (
+                _verified_ua_second_2026_group(match.away_team.name) == key
+                and match.away_team.name == canonical
+            )
+            group.append({
+                "team_name": canonical,
+                "team_display_name": localize_entity_name(canonical, "team"),
+                "team_logo": logo,
+                # PFL native teamId is NOT an API-Football team ID.
+                "team_id": None,
+                "pfl_team_id": native_id,
+                "is_match_team": highlight,
+                "division_group": key,
+                "stats_verified": True,
+                "form": [],
+                "description": "",
+                "group": _ukraine_second_group_label(key),
+                **numbers,
+            })
+        if seen_names != set(_UA_SECOND_2026_GROUP_NAMES[key]):
+            return None
+        if set(row["rank"] for row in group) != set(range(1, 10)):
+            return None
+        group.sort(key=lambda row: row["rank"])
+        found.append((key, snap.fetched_at, group))
+
+    # Prevent publication of a pair captured at substantially different
+    # dates: a merged table must represent a coherent source period.
+    if abs((found[0][1] - found[1][1]).total_seconds()) > 86400:
+        return None
+
+    groups = [{
+        "key": key,
+        "label": _ukraine_second_group_label(key),
+        "rows": group,
+    } for key, _, group in found]
+    rows = [row for item in groups for row in item["rows"]]
+    as_of = min(item[1] for item in found)
+    lang = str(get_language() or "ru").split("-", 1)[0].lower()
+    label = {
+        "ru": "Официальная таблица ПФЛ по состоянию на",
+        "uk": "Офіційна таблиця ПФЛ станом на",
+        "en": "Official PFL standings as of",
+    }.get(lang, "Official PFL standings as of")
+    return {
+        "available": True, "rows": rows, "display_groups": groups,
+        "group": "", "league_name": match.tournament.name,
+        "updated_at": as_of, "source": "pfl_official_saved",
+        "complete": True, "verified_stat_rows": 18,
+        "partial_notice": f"{label} {timezone.localtime(as_of).strftime('%d.%m.%Y %H:%M')}",
+    }
+
+
+def _build_standings(match, team_ids):
+    """Keep the 2026/27 PFL Second League A/B participant roster visible.
+
+    Saved provider standings are authoritative when complete. If source
+    coverage is partial, show verified participant identities with unknown
+    statistics rather than presenting two observed teams as an entire league
+    table. No network requests, fabricated matches, points, or ranks.
+    """
+    result = _build_standings_raw(match, team_ids)
+    if not _is_ua_second_2026_fixture(match):
+        return result
+
+    roster = _UA_SECOND_2026_GROUP_NAMES
+    original = result.get("rows") or []
+    groups_by_name = {}
+    safe_rows = {}
+    for row in original:
+        if not isinstance(row, dict):
+            continue
+        name = row.get("team_name") or ""
+        group = _verified_ua_second_2026_group(name)
+        if not group:
+            continue
+        # A row with an explicitly conflicting group is not trustworthy.
+        labeled = row.get("division_group") or _ukraine_second_group_key(row.get("group"))
+        if labeled and labeled != group:
+            continue
+        normalized = " ".join(name.casefold().split())
+        if normalized in safe_rows:
+            safe_rows.pop(normalized, None)
+            groups_by_name[normalized] = "duplicate"
+        elif groups_by_name.get(normalized) != "duplicate":
+            safe_rows[normalized] = row
+            groups_by_name[normalized] = group
+
+    # One recorded fixture does not establish the current standings for
+    # all nine members of a group. Only provider rows can supply standings
+    # values; sparse canonical fallback remains informative elsewhere.
+    trust_stats = result.get("source") == "provider"
+    full = (
+        trust_stats
+        and len(safe_rows) == sum(len(x) for x in roster.values())
+        and all(
+            row.get("rank") is not None
+            and row.get("points") is not None
+            and row.get("played") is not None
+            for row in safe_rows.values()
+        )
+    )
+    # Prefer complete source tables, not a misleading canonical 1-2 row
+    # aggregate. Saved PFL raw is offline, 2026-scoped and identity-checked.
+    if not full:
+        official = _saved_pfl_second_2026_standings(match)
+        if official is not None:
+            return official
+
+    new_groups = []
+    all_rows = []
+    for key in ("A", "B"):
+        members = []
+        for name in roster[key]:
+            normalized = " ".join(name.casefold().split())
+            supplied = safe_rows.get(normalized) if trust_stats else None
+            if supplied is not None:
+                view = dict(supplied)
+                if not full:
+                    # A rank in a partial table cannot be treated as an
+                    # official position among all participants.
+                    view["rank"] = None
+            else:
+                view = {
+                    "rank": None,
+                    "team_id": None,
+                    "team_name": name,
+                    "team_display_name": localize_entity_name(name, "team"),
+                    "team_logo": "",
+                    "played": None,
+                    "win": None,
+                    "draw": None,
+                    "lose": None,
+                    "goals_for": None,
+                    "goals_against": None,
+                    "goal_diff": None,
+                    "points": None,
+                    "form": [],
+                    "description": "",
+                    "group": "",
+                    "is_match_team": name in (
+                        match.home_team.name, match.away_team.name,
+                    ),
+                }
+            view["division_group"] = key
+            view["stats_verified"] = supplied is not None
+            members.append(view)
+        if full:
+            members.sort(key=lambda row: (row["rank"], row["team_name"]))
+        new_groups.append({
+            "key": key,
+            "label": _ukraine_second_group_label(key),
+            "rows": members,
+        })
+        all_rows.extend(members)
+
+    language = str(get_language() or "ru").split("-", 1)[0].lower()
+    partial_notes = {
+        "ru": "Турнирная таблица неполная: неизвестные показатели обозначены «—».",
+        "uk": "Турнірна таблиця неповна: невідомі показники позначено «—».",
+        "en": "Standings data is incomplete; unknown statistics are shown as —.",
+    }
+    enriched = dict(result)
+    enriched.update({
+        "available": True,
+        "rows": all_rows,
+        "display_groups": new_groups,
+        "group": "",
+        "complete": full,
+        "partial_notice": "" if full else partial_notes.get(language, partial_notes["en"]),
+        "verified_stat_rows": len(safe_rows) if trust_stats else 0,
+        "source": result.get("source") if full or trust_stats else "official_participants",
+    })
+    return enriched
 
 
 def _build_h2h(match):
