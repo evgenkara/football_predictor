@@ -37,10 +37,39 @@ def data_sha256(data):
     ).encode("utf-8")).hexdigest()
 
 
-def identity_hash(slug, kind, native_id, endpoint):
+def identity_hash(slug, kind, native_id, endpoint, data=None):
+    """Stable native identity plus temporal scope for season/fixture facts.
+
+    Profiles and full transfer histories remain latest-by-ID. Season
+    statistics and single-fixture injury records must NOT overwrite other
+    seasons/fixtures on the web database. Derive scope only from complete
+    saved native JSON, so the importer verifies the same hash offline.
+    """
+    parts = [slug, kind, str(native_id), endpoint]
+    if slug == "api_football" and isinstance(data, dict):
+        if kind == "player" and endpoint == "/players":
+            scopes = set()
+            for stat in data.get("statistics") or []:
+                if not isinstance(stat, dict):
+                    continue
+                league = stat.get("league") or {}
+                team = stat.get("team") or {}
+                if not isinstance(league, dict) or not isinstance(team, dict):
+                    continue
+                season = league.get("season")
+                if (type(season) is int and 1900 <= season <= 2100
+                        and str(league.get("id") or "").isdigit()
+                        and str(team.get("id") or "").isdigit()):
+                    scopes.add((season, str(league["id"]), str(team["id"])))
+            if scopes:
+                parts.append(["season_club_v1", sorted(scopes)])
+        elif kind == "injury" and endpoint == "/injuries":
+            fixture = data.get("fixture")
+            fid = fixture.get("id") if isinstance(fixture, dict) else None
+            if str(fid or "").isdigit() and int(fid) > 0:
+                parts.append(["fixture_v1", str(fid)])
     raw = json.dumps(
-        [slug, kind, str(native_id), endpoint],
-        ensure_ascii=False, separators=(",", ":"),
+        parts, ensure_ascii=False, separators=(",", ":"),
     ).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
 
@@ -117,7 +146,7 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         row = {
             "identity_hash": identity_hash(
                 obs.provider.slug, obs.entity_type, obs.external_id,
-                obs.receipt.endpoint,
+                obs.receipt.endpoint, data=obs.data,
             ),
             "provider_slug": obs.provider.slug,
             "entity_type": obs.entity_type,
@@ -195,6 +224,7 @@ def _validate(section):
                 or row["identity_hash"] != identity_hash(
                     row["provider_slug"], row["entity_type"],
                     row["external_id"], row["source_endpoint"],
+                    data=row["data"],
                 )):
             raise RuntimeError("Provider entity identity checksum mismatch")
         try:
