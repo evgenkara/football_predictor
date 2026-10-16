@@ -66,6 +66,92 @@ class TechnicalSeoTests(TestCase):
         )
 
 
+    def _saved_player(self, native_id, name, *, provider="api_football",
+                      actual_id=None):
+        from django.utils import timezone
+        from provider_data.product_delivery import identity_hash
+        from provider_data.product_models import ProviderProductEntity
+
+        endpoint = "/players/profiles"
+        return ProviderProductEntity.objects.create(
+            identity_hash=identity_hash(
+                provider, "player", native_id, endpoint,
+            ),
+            provider_slug=provider, entity_type="player",
+            external_id=str(native_id), source_endpoint=endpoint,
+            source_pointer="/response/0",
+            source_observation_id=native_id,
+            source_receipt_id=native_id,
+            observed_at=timezone.now(),
+            raw_sha256="a" * 64,
+            data={"player": {
+                "id": native_id if actual_id is None else actual_id,
+                "name": name,
+            }},
+        )
+
+    def test_players_sitemap_lists_only_renderable_native_profiles(self):
+        self._saved_player(701, "Real First Player")
+        self._saved_player(702, "Real Second Player")
+        self._saved_player(703, "", provider="api_football")
+        self._saved_player(704, "Wrong Native ID", actual_id=999)
+        self._saved_player(705, "Foreign Provider", provider="bsd_football")
+
+        index = self.client.get(reverse("web:sitemap-index"))
+        self.assertContains(
+            index, "https://magicscore.pro/sitemap-players-1.xml",
+        )
+        self.assertNotContains(index, "sitemap-players-2.xml")
+
+        page = self.client.get(reverse(
+            "web:sitemap-players", kwargs={"page": 1},
+        ))
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual(
+            page["Cache-Control"], "public, max-age=3600",
+        )
+        for pid in (701, 702):
+            self.assertContains(
+                page, f"<loc>https://magicscore.pro/player/{pid}/</loc>",
+                html=False,
+            )
+            self.assertEqual(self.client.get(f"/player/{pid}/").status_code, 200)
+        for pid in (703, 704, 705):
+            self.assertNotContains(page, f"/player/{pid}/")
+        self.assertNotContains(page, "/players/api-football/")
+        self.assertEqual(self.client.get(reverse(
+            "web:sitemap-players", kwargs={"page": 2},
+        )).status_code, 404)
+
+    def test_players_sitemap_empty_or_paginated_by_actual_profile_count(self):
+        self.assertNotContains(
+            self.client.get(reverse("web:sitemap-index")),
+            "sitemap-players-1.xml",
+        )
+        self.assertEqual(self.client.get(reverse(
+            "web:sitemap-players", kwargs={"page": 1},
+        )).status_code, 404)
+
+        for pid in (13, 7, 9):
+            self._saved_player(pid, f"Real Player {pid}")
+
+        with patch("web.seo_views.SITEMAP_PAGE_SIZE", 2):
+            index = self.client.get(reverse("web:sitemap-index"))
+            self.assertContains(index, "sitemap-players-1.xml")
+            self.assertContains(index, "sitemap-players-2.xml")
+
+            first = self.client.get(reverse(
+                "web:sitemap-players", kwargs={"page": 1},
+            )).content.decode("utf-8")
+            second = self.client.get(reverse(
+                "web:sitemap-players", kwargs={"page": 2},
+            )).content.decode("utf-8")
+        self.assertIn("/player/7/", first)
+        self.assertIn("/player/9/", first)
+        self.assertNotIn("/player/13/", first)
+        self.assertIn("/player/13/", second)
+        self.assertNotIn("/player/9/", second)
+
     def test_static_sitemap_contains_home(self):
         response = self.client.get(
             reverse(
