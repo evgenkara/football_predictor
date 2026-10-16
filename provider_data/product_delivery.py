@@ -246,6 +246,54 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
     }
 
 
+
+def _verified_shape_of_early_player_card(row):
+    """Allow legacy-dated source-native player cards, not old match history.
+
+    This importer cannot resolve local collector-side fixture links, so the
+    exporter remains responsible for exact safe fixture + season checks.
+    At import time, require a matching native player identity and a precise
+    saved per-player pointer from the documented API-Football endpoints.
+    All other pre-October observations retain the original hard cutoff.
+    """
+    import re
+
+    if (row["provider_slug"] != "api_football"
+            or row["entity_type"] != "player"
+            or row["canonical_model"] or row["canonical_id"] is not None):
+        return False
+
+    endpoint = row["source_endpoint"]
+    player_id = row["external_id"]
+    data = row["data"]
+
+    if endpoint == "/players/squads":
+        person = data
+        pointer = r"/response/[0-9]+/players/[0-9]+"
+    elif endpoint in ("/fixtures/lineups", "/fixtures/players"):
+        person = data.get("player")
+        fixture_id = data.get("fixture_id")
+        if type(fixture_id) is not int or fixture_id <= 0:
+            return False
+        pointer = (
+            r"/response/[0-9]+/(startXI|substitutes)/[0-9]+"
+            if endpoint == "/fixtures/lineups" else
+            r"/response/[0-9]+/players/[0-9]+"
+        )
+    else:
+        return False
+
+    return (
+        isinstance(person, dict)
+        and type(person.get("id")) is int
+        and person["id"] > 0
+        and str(person["id"]) == player_id
+        and isinstance(person.get("name"), str)
+        and bool(person["name"].strip())
+        and len(person["name"]) <= 160
+        and re.fullmatch(pointer, row["source_pointer"]) is not None
+    )
+
 def _validate(section):
     if section is None:
         return None
@@ -325,7 +373,8 @@ def _validate(section):
         when = parse_datetime(row["observed_at"])
         if when is None or timezone.is_naive(when):
             raise RuntimeError("Invalid provider receipt observation time")
-        if when.astimezone(utc.utc).date() < FIRST_DATE:
+        if (when.astimezone(utc.utc).date() < FIRST_DATE
+                and not _verified_shape_of_early_player_card(row)):
             raise RuntimeError("Provider observation predates October 1")
         size += len(json.dumps(
             row, separators=(",", ":"), ensure_ascii=False,
