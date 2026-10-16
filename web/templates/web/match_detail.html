@@ -35,10 +35,10 @@
             <div class="mc2-competition-name">
                 <span class="mc2-competition-mark" aria-hidden="true">
                     {% if match.tournament_logo_url %}
-                        <img src="{{ match.tournament_logo_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.tournament.name|tournament_name_i18n|slice:":1" }}</span>
+                        <img src="{{ match.tournament_logo_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.tournament|tournament_name_i18n|slice:":1" }}</span>
                     {% elif match.tournament_display_flag_url %}
-                        <img src="{{ match.tournament_display_flag_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.tournament.name|tournament_name_i18n|slice:":1" }}</span>
-                    {% else %}<span>{{ match.tournament.name|tournament_name_i18n|slice:":1" }}</span>{% endif %}
+                        <img src="{{ match.tournament_display_flag_url }}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><span hidden>{{ match.tournament|tournament_name_i18n|slice:":1" }}</span>
+                    {% else %}<span>{{ match.tournament|tournament_name_i18n|slice:":1" }}</span>{% endif %}
                 </span>
                 <div>
                     <strong>{{ match.tournament_display_title }}</strong>
@@ -504,7 +504,7 @@
         {% if match_center.bracket.available or match_center.standings.available %}
         <section id="standings" class="mc2-section" aria-labelledby="standings-title">
             {% if match_center.bracket.available %}
-                <header class="mc2-section-head"><div><p>{{ match.tournament.name|tournament_name_i18n }}</p><h2 id="standings-title">{% translate "Турнирная сетка" %}</h2></div></header>
+                <header class="mc2-section-head"><div><p>{{ match.tournament|tournament_name_i18n }}</p><h2 id="standings-title">{% translate "Турнирная сетка" %}</h2></div></header>
                 <div class="mc2-bracket" aria-label="{% translate 'Сетка плей-офф' %}">
                     {% for round in match_center.bracket.rounds %}
                         <section class="mc2-bracket-round">
@@ -523,9 +523,12 @@
                 </div>
             {% else %}
             <header class="mc2-section-head"><div><p>{{ match_center.standings.group|default:tournament_label }}</p><h2 id="standings-title">{% translate "Таблица" %}</h2></div>{% if match_center.standings.updated_at %}<span>{{ updated_label }} {{ match_center.standings.updated_at|localtime|date:"d.m · H:i" }}</span>{% elif match_center.standings.source == "canonical_results" %}<span>{% translate "По сыгранным матчам" %}</span>{% endif %}</header>
+                {% for standing_group in match_center.standings.display_groups %}
+                {% if standing_group.label %}<h3 class="mc2-standings-group-heading">{{ standing_group.label }}</h3>{% endif %}
                 <div class="mc2-table-wrap"><table class="mc2-table"><thead><tr><th>#</th><th class="team">{% translate "Команда" %}</th><th>{% translate "И" %}</th><th class="secondary">{% translate "В" %}</th><th class="secondary">{% translate "Н" %}</th><th class="secondary">{% translate "П" %}</th><th class="secondary">{% translate "РГ" %}</th><th>{% translate "О" %}</th></tr></thead><tbody>
-                    {% for row in match_center.standings.rows %}<tr{% if row.is_match_team %} class="is-match-team"{% endif %}><td>{{ row.rank|default_if_none:"—" }}</td><td class="team"><span class="mc2-table-logo" aria-hidden="true">{% if row.team_logo %}<img src="{{ row.team_logo }}" alt="" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><i hidden>{{ row.team_display_name|default:row.team_name|slice:":1" }}</i>{% else %}<i>{{ row.team_display_name|default:row.team_name|slice:":1" }}</i>{% endif %}</span><strong>{{ row.team_display_name|default:row.team_name }}</strong></td><td>{{ row.played|default_if_none:"—" }}</td><td class="secondary">{{ row.win|default_if_none:"—" }}</td><td class="secondary">{{ row.draw|default_if_none:"—" }}</td><td class="secondary">{{ row.lose|default_if_none:"—" }}</td><td class="secondary">{% if row.goal_diff > 0 %}+{% endif %}{{ row.goal_diff|default_if_none:"—" }}</td><td class="points">{{ row.points|default_if_none:"—" }}</td></tr>{% endfor %}
+                    {% for row in standing_group.rows %}<tr{% if row.is_match_team %} class="is-match-team"{% endif %}><td>{{ row.rank|default_if_none:"—" }}</td><td class="team"><span class="mc2-table-logo" aria-hidden="true">{% if row.team_logo %}<img src="{{ row.team_logo }}" alt="" loading="lazy" onerror="this.hidden=true; this.nextElementSibling.hidden=false;"><i hidden>{{ row.team_display_name|default:row.team_name|slice:":1" }}</i>{% else %}<i>{{ row.team_display_name|default:row.team_name|slice:":1" }}</i>{% endif %}</span><strong>{{ row.team_display_name|default:row.team_name }}</strong></td><td>{{ row.played|default_if_none:"—" }}</td><td class="secondary">{{ row.win|default_if_none:"—" }}</td><td class="secondary">{{ row.draw|default_if_none:"—" }}</td><td class="secondary">{{ row.lose|default_if_none:"—" }}</td><td class="secondary">{% if row.goal_diff > 0 %}+{% endif %}{{ row.goal_diff|default_if_none:"—" }}</td><td class="points">{{ row.points|default_if_none:"—" }}</td></tr>{% endfor %}
                 </tbody></table></div>
+                {% endfor %}
             {% endif %}
         </section>
         {% endif %}
