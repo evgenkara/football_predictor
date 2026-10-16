@@ -14,9 +14,29 @@ from django.utils.translation import override
 from football.models import (
     ExternalTeamId, Match, Season, Team, Tournament, TournamentStandings,
 )
-from web.services.match_center import _build_standings
+from web.services.match_center import _build_standings, _ukraine_second_group_key
 from web.services.tournaments import tournament_presentation
 from web.templatetags.entity_names import localize_entity_name, ukrainian_division
+
+
+class UkrainianDivisionGroupParserTests(SimpleTestCase):
+    def test_explicit_english_and_cyrillic_group_labels(self):
+        for source, expected in (
+            ("Group A", "A"),
+            ("Group A - 1", "A"),
+            ("Group B - 9", "B"),
+            ("Група А", "A"),
+            ("Група Б - 2", "B"),
+            ("Группа А: тур 3", "A"),
+            ("Группа Б", "B"),
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(_ukraine_second_group_key(source), expected)
+
+    def test_unlabeled_rounds_never_guess_a_group(self):
+        for source in (None, "", "Regular Season - 1", "Group C", "Group", "Play-offs"):
+            with self.subTest(source=source):
+                self.assertIsNone(_ukraine_second_group_key(source))
 
 
 class UkraineClubAndCompetitionNameTests(SimpleTestCase):
