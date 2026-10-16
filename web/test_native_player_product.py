@@ -422,6 +422,44 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(api.json()["statistics"][0]["rating"], 7.34)
         self.assertEqual(api.json()["player"]["position"], "Midfielder")
 
+    def test_long_career_across_distinct_archive_season_snapshots(self):
+        # A player with many past season/competition observations must not be
+        # truncated at the previous 48-stat outer-loop limit.
+        for offset in range(2):
+            seasons = []
+            for idx in range(35):
+                position = offset * 35 + idx
+                seasons.append({
+                    "team": {"id": 501, "name": "Verified Club"},
+                    "league": {
+                        "id": 300 + position % 5,
+                        "name": "Competition " + str(position % 5),
+                        "season": 2010 + position // 5,
+                    },
+                    "games": {"appearences": 2},
+                    "goals": {"total": 1},
+                })
+            data = {
+                "player": {"id": 9702, "name": "Long Career"},
+                "statistics": seasons,
+            }
+            ProviderProductEntity.objects.create(
+                identity_hash=identity_hash(
+                    "api_football", "player", 9702, "/players", data=data
+                ),
+                provider_slug="api_football", entity_type="player",
+                external_id="9702", source_endpoint="/players",
+                source_pointer="/response/0",
+                source_observation_id=110 + offset,
+                source_receipt_id=110 + offset,
+                observed_at=timezone.now(), raw_sha256="a" * 64,
+                data=data,
+            )
+        profile = player_profile(9702)
+        self.assertEqual(len(profile["statistics"]), 70)
+        self.assertEqual(len(profile["career_by_season"]), 14)
+        self.assertEqual(sum(row["goals"] for row in profile["career_by_season"]), 70)
+
     def test_career_table_one_row_per_year_and_club_across_competitions(self):
         self.add("player", 9701, "/players/profiles", {
             "player": {"id": 9701, "name": "Career Example"},
