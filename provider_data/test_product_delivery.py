@@ -545,6 +545,38 @@ class ProductTwoSeasonPublicationTests(TestCase):
         with self.assertRaises(RuntimeError):
             import_provider_batch(altered)
 
+    def test_upcoming_season_displaces_oldest_when_kickoff_is_near(self):
+        from datetime import timedelta
+        from football.models import Match, Season, Tournament
+        from provider_data.models import ProviderMatchLink
+
+        tournament = self.tournaments["european"]
+        coming = Season.objects.create(tournament=tournament, name="2027/28")
+        home = Team.objects.create(name="Coming home")
+        away = Team.objects.create(name="Coming away")
+        match = Match.objects.create(
+            home_team=home, away_team=away, tournament=tournament,
+            season=coming, start_timestamp=self.now + timedelta(days=12),
+            status="scheduled",
+        )
+        forthcoming_id = str(match.pk + 50000)
+        ProviderMatchLink.objects.create(
+            provider=self.provider, match=match,
+            external_match_id=forthcoming_id, is_verified=True, is_safe=True,
+        )
+        for kind, native_id in (
+            ("upcoming", forthcoming_id),
+            ("current", self.fixtures["european", "current"][1]),
+            ("previous", self.fixtures["european", "previous"][1]),
+        ):
+            self.add_archive("match_event", native_id)
+        section = export_provider_batch(after_id=0)
+        self.assertEqual(section["skipped_count"], 1)
+        self.assertEqual(
+            {row["external_id"] for row in section["rows"]},
+            {forthcoming_id, self.fixtures["european", "current"][1]},
+        )
+
     def test_inactive_competition_has_no_public_match_season(self):
         from datetime import timedelta
         from football.models import Match
