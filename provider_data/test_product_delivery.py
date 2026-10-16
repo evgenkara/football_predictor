@@ -408,20 +408,21 @@ class MassFixturePlayerCardsTests(TestCase):
         )
         league = Tournament.objects.create(name="Player Cards League")
         season = Season.objects.create(tournament=league, name="2026/27")
+        prev = Season.objects.create(tournament=league, name="2025/26")
         old = Season.objects.create(tournament=league, name="2024/25")
         home = Team.objects.create(name="Cards Home")
         away = Team.objects.create(name="Cards Away")
         cls.matches = {}
-        for kind, year in (("current", season), ("old", old)):
+        for kind, year in (("current", season), ("previous", prev), ("old", old)):
             match = Match.objects.create(
                 tournament=league, season=year,
                 home_team=home, away_team=away,
                 start_timestamp=timezone.now() - timedelta(
-                    days=15 if kind == "current" else 900
+                    days={"current": 15, "previous": 390, "old": 900}[kind]
                 ),
                 status="finished",
             )
-            native_id = 88001 if kind == "current" else 88002
+            native_id = {"current": 88001, "previous": 88003, "old": 88002}[kind]
             ProviderMatchLink.objects.create(
                 provider=cls.provider, match=match,
                 external_match_id=str(native_id),
