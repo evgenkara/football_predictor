@@ -217,9 +217,9 @@ def _nonnegative(value):
         return None
 
 
-def _candidate_supported(entity, *, name, birthday):
+def _candidate_supported(entity, *, names, birthday):
     return (
-        _normalized(name) in _labels(entity)
+        bool({_normalized(name) for name in names} & _labels(entity))
         and birthday in _birthdays(entity)
         and "Q5" in _item_ids(entity, "P31")
         and ("Q937857" in _item_ids(entity, "P106")
@@ -307,24 +307,39 @@ def _wiki_biographies(entity, client):
 
 def resolve_enrichment(native_id, *, client, player_profile):
     """Search exact names, verify DOB + independent nationality/club clue."""
-    name = player_profile["player"]["name"]
-    birthday = player_profile["player"].get("birth_date") or ""
+    player = player_profile["player"]
+    name = player["name"]
+    birthday = player.get("birth_date") or ""
     if not name or not birthday:
         return None
 
-    search = client.search(name)
-    ids = list(dict.fromkeys(
-        item.get("id") for item in search
-        if isinstance(item, dict) and isinstance(item.get("id"), str)
-        and QID_RE.fullmatch(item["id"])
-    ))[:6]
+    # An API-Football short display name can differ from explicit
+    # firstname+lastname. Both are native supplied values, not fuzzy guesses.
+    names = [name]
+    first, last = player.get("firstname"), player.get("lastname")
+    if isinstance(first, str) and first.strip() and isinstance(last, str) and last.strip():
+        full_name = f"{first.strip()} {last.strip()}"
+        if _normalized(full_name) != _normalized(name):
+            names.append(full_name)
+    seen = set()
+    ids = []
+    for source_name in names:
+        for item in client.search(source_name):
+            qid = item.get("id") if isinstance(item, dict) else None
+            if isinstance(qid, str) and QID_RE.fullmatch(qid) and qid not in seen:
+                ids.append(qid)
+                seen.add(qid)
+            if len(ids) >= 8:
+                break
+        if len(ids) >= 8:
+            break
     if not ids:
         return None
     entities = client.entities(ids)
     candidates = [
         (qid, entities[qid])
         for qid in ids if isinstance(entities.get(qid), dict)
-        and _candidate_supported(entities[qid], name=name, birthday=birthday)
+        and _candidate_supported(entities[qid], names=names, birthday=birthday)
     ]
     if not candidates:
         return None
