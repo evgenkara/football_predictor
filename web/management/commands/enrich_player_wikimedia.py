@@ -20,7 +20,7 @@ class Command(BaseCommand):
         parser.add_argument("--limit", type=int, default=10)
         parser.add_argument("--max-http", type=int, default=60)
         parser.add_argument("--after-pk", type=int, default=0)
-        parser.add_argument("--scan-limit", type=int, default=15000)
+        parser.add_argument("--scan-limit", type=int, default=100000)
 
     def handle(self, *args, **options):
         limit = options["limit"]
