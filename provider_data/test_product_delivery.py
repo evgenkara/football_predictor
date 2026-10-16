@@ -385,11 +385,32 @@ class ProviderProductDeliveryTests(TestCase):
                 params={"fixture": 9821}, http_status=200,
                 raw_sha256="f" * 64,
             )
+            expected_projected = 1 if kind == "statistics" else 2
             self.assertEqual(
-                project_archive_entities(receipt, {"response": response}), 1)
+                project_archive_entities(receipt, {"response": response}),
+                expected_projected,
+            )
         section = export_provider_batch(after_id=0)
-        self.assertEqual(len(section["rows"]), 3)
-        import_provider_batch(section)
+        # Three lossless fixture-detail rows PLUS two strictly source-native
+        # player cards from the XI and per-match rating payloads.
+        self.assertEqual(len(section["rows"]), 5)
+        fixture_rows = [
+            row for row in section["rows"]
+            if row["entity_type"].startswith("match_")
+        ]
+        card_rows = [
+            row for row in section["rows"] if row["entity_type"] == "player"
+        ]
+        self.assertEqual(
+            {row["entity_type"] for row in fixture_rows},
+            {"match_statistics", "match_lineups", "match_players"},
+        )
+        self.assertEqual(
+            {row["source_endpoint"] for row in card_rows},
+            {"/fixtures/lineups", "/fixtures/players"},
+        )
+        self.assertTrue(all(row["external_id"] == "77" for row in card_rows))
+        self.assertEqual(import_provider_batch(section)["created"], 5)
         for kind, response in examples.items():
             self.assertEqual(_response(_latest_raw(match, kind)), response)
 
@@ -497,6 +518,15 @@ class MassFixturePlayerCardsTests(TestCase):
                 }],
             }]},
         )
+        # Original API receipt was captured before the ordinary Oct-1
+        # Product Sync horizon, but its canonical fixture is still in the
+        # CURRENT league season. New observations must reach the VPS.
+        from datetime import datetime, timezone as dt_timezone
+        pre_october = datetime(2026, 9, 15, 12, tzinfo=dt_timezone.utc)
+        receipt.observed_at = pre_october
+        receipt.save(update_fields=["observed_at"])
+        saved.observed_at = pre_october
+        saved.save(update_fields=["observed_at"])
         call_command("backfill_fixture_player_cards", "--apply")
         cards = ProviderArchiveEntityObservation.objects.filter(
             receipt=receipt, entity_type="player",
@@ -540,6 +570,12 @@ class MassFixturePlayerCardsTests(TestCase):
                 {"id": 773, "name": "Registered Second"},
             ]},
         )
+        from datetime import datetime, timezone as dt_timezone
+        pre_october = datetime(2026, 9, 15, 12, tzinfo=dt_timezone.utc)
+        receipt.observed_at = pre_october
+        receipt.save(update_fields=["observed_at"])
+        parent.observed_at = pre_october
+        parent.save(update_fields=["observed_at"])
         call_command("backfill_fixture_player_cards", "--apply")
         self.assertEqual(ProviderArchiveEntityObservation.objects.filter(
             receipt=receipt, entity_type="player",

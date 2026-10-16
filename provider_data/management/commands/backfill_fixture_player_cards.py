@@ -10,7 +10,6 @@ from provider_data.archive_models import ProviderArchiveEntityObservation
 from provider_data.archive_projection import (
     project_fixture_player_cards, project_team_squad_player_cards,
 )
-from provider_data.product_delivery import FIRST_DATE
 from provider_data.publication_policy import eligible_native_matches
 
 
@@ -31,7 +30,6 @@ class Command(BaseCommand):
         base = ProviderArchiveEntityObservation.objects.filter(
             provider__slug="api_football",
             entity_type__in=("match_lineups", "match_players", "team_squad"),
-            observed_at__date__gte=FIRST_DATE,
         )
         upper = base.aggregate(high=Max("pk"))["high"] or 0
         query = (base.filter(pk__gt=after, pk__lte=upper)

@@ -129,11 +129,25 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
     if type(max_bytes) is not int or not 1024 <= max_bytes <= MAX_BYTES:
         raise ValueError("Archive payload limit out of bounds")
 
-    # Observations are only created from HTTP 2xx parsed source payloads.
+    # General transport starts in October, but the offline player-card
+    # reindex may create NEW observation IDs from September fixture/squad
+    # receipts. Let those native player cards enter the existing cursor
+    # stream irrespective of source date. Every fixture-derived card still
+    # passes the verified current/previous season identity gate below.
+    from django.db.models import Q
+
+    eligible_player_card = Q(
+        provider__slug="api_football",
+        entity_type="player",
+        receipt__endpoint__in=(
+            "/players/squads", "/fixtures/lineups", "/fixtures/players",
+        ),
+    )
     queryset = (
         ProviderArchiveEntityObservation.objects
         .filter(
-            id__gt=after_id, observed_at__date__gte=FIRST_DATE,
+            Q(observed_at__date__gte=FIRST_DATE) | eligible_player_card,
+            id__gt=after_id,
             receipt__http_status__gte=200, receipt__http_status__lt=300,
         )
         .select_related("provider", "receipt")
