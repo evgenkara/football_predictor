@@ -52,6 +52,98 @@ API_FIXTURE_DETAIL_KINDS = {
 }
 
 
+
+def fixture_player_cards(receipt, payload):
+    """Yield minimal native player cards from one saved fixture detail response.
+
+    Each card is evidence of an actual API-Football player ID, NOT a
+    synthesized season career or a cross-provider player identity. The
+    calling exporter enforces the canonical fixture season/verification gate.
+    """
+    if receipt.provider.slug != "api_football" or receipt.endpoint not in (
+        "/fixtures/lineups", "/fixtures/players",
+    ):
+        return
+    params = receipt.params if isinstance(receipt.params, dict) else {}
+    fixture = params.get("fixture")
+    if not str(fixture or "").isdigit() or int(fixture) <= 0:
+        return
+    if not isinstance(payload, dict):
+        return
+    response = payload.get("response")
+    if not isinstance(response, list):
+        return
+
+    seen = set()
+    for i, team_row in enumerate(response):
+        if not isinstance(team_row, dict):
+            continue
+        team = team_row.get("team")
+        if not isinstance(team, dict) or not _valid_id(team.get("id")):
+            continue
+        if receipt.endpoint == "/fixtures/lineups":
+            sources = (
+                (group, j, item)
+                for group in ("startXI", "substitutes")
+                for j, item in enumerate(team_row.get(group) or [])
+            )
+        else:
+            sources = (
+                ("players", j, item)
+                for j, item in enumerate(team_row.get("players") or [])
+            )
+        for group, j, item in sources:
+            if not isinstance(item, dict):
+                continue
+            player = item.get("player")
+            pid = _item_id(player, "id")
+            if (not pid or not isinstance(player.get("name"), str)
+                    or not player["name"].strip() or len(player["name"]) > 160):
+                continue
+            # One native player per fixture receipt, even if duplicated in
+            # different lists. Store only source assertions, no derived stats.
+            if pid in seen:
+                continue
+            seen.add(pid)
+            data = dict(item)
+            data["fixture_id"] = int(fixture)
+            pointer = f"/response/{i}/{group}/{j}"
+            yield pid, data, pointer
+
+
+def project_fixture_player_cards(observation):
+    """Offline reproject from an ALREADY indexed match-detail observation.
+
+    Do not reopen compressed RAW, request API, or modify canonical football
+    data. Safe to rerun thanks to observation uniqueness constraint.
+    """
+    if observation.entity_type not in ("match_lineups", "match_players"):
+        return 0
+    data = observation.data
+    if (not isinstance(data, dict)
+            or str(data.get("fixture_id") or "") != observation.external_id
+            or str((observation.receipt.params or {}).get("fixture") or "")
+            != observation.external_id):
+        return 0
+    objects = [
+        ProviderArchiveEntityObservation(
+            provider_id=observation.provider_id,
+            receipt_id=observation.receipt_id,
+            entity_type="player", external_id=pid,
+            source_pointer=pointer,
+            observed_at=observation.observed_at,
+            data=card,
+        )
+        for pid, card, pointer
+        in fixture_player_cards(observation.receipt, data)
+    ]
+    if objects:
+        ProviderArchiveEntityObservation.objects.bulk_create(
+            objects, batch_size=200, ignore_conflicts=True,
+        )
+    return len(objects)
+
+
 def project_archive_entities(receipt, payload):
     """Append searchable objects, keeping their full JSON and source paths."""
     if not isinstance(payload, (dict, list)):
@@ -87,6 +179,9 @@ def project_archive_entities(receipt, payload):
                 add(detail_kind, str(int(fixture_id)), {
                     "fixture_id": int(fixture_id), "response": response,
                 }, "/response")
+        if ep in ("/fixtures/lineups", "/fixtures/players"):
+            for pid, card, pointer in fixture_player_cards(receipt, payload):
+                add("player", pid, card, pointer)
         rows = payload.get("response") if isinstance(payload, dict) else payload
         rows = rows if isinstance(rows, list) else [rows]
         for i, row in enumerate(rows):
