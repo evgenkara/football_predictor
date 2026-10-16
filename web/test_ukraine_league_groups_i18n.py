@@ -67,6 +67,10 @@ class UkraineClubAndCompetitionNameTests(SimpleTestCase):
             self.assertEqual(ukrainian_division(entity), division)
             self.assertEqual(localize_entity_name(entity, "tournament", "ru"), ru)
             self.assertEqual(localize_entity_name(entity, "tournament", "uk"), uk)
+            if canonical in ("Persha Liga", "Druha Liga"):
+                # Homepage filters a plain string, not the Tournament object.
+                self.assertEqual(localize_entity_name(canonical, "tournament", "ru"), ru)
+                self.assertEqual(localize_entity_name(canonical, "tournament", "uk"), uk)
             with override("uk"):
                 self.assertIn(uk, tournament_presentation(entity).title)
             for foreign in ("PL", "GB"):
