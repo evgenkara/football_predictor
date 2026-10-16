@@ -97,12 +97,16 @@ class WikimediaClient:
     def entities(self, ids, *, props="labels|aliases|claims|sitelinks"):
         if not ids:
             return {}
-        result = self.get(WIKIDATA_API, {
-            "action": "wbgetentities", "format": "json",
-            "ids": "|".join(ids), "props": props,
-            "languages": "en|ru|uk", "maxlag": 5,
-        })
-        return result.get("entities") or {}
+        result = {}
+        # Anonymous wbgetentities calls must not exceed 50 items/request.
+        for offset in range(0, len(ids), 50):
+            page = self.get(WIKIDATA_API, {
+                "action": "wbgetentities", "format": "json",
+                "ids": "|".join(ids[offset:offset + 50]), "props": props,
+                "languages": "en|ru|uk", "maxlag": 5,
+            })
+            result.update(page.get("entities") or {})
+        return result
 
     def summary(self, lang, title):
         if lang not in LANGUAGES or not isinstance(title, str):
