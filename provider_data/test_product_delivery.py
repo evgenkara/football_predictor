@@ -344,3 +344,49 @@ class ProviderProductDeliveryTests(TestCase):
             identity_hash("api_football", "player", 701, "/players/profiles"),
         )
 
+    def test_all_fixture_detail_sections_preserve_complete_source_rows(self):
+        from football.models import Match, Season, Tournament
+        from provider_data.archive_projection import project_archive_entities
+        from provider_data.models import ProviderMatchLink
+        from web.services.match_center import _latest_raw, _response
+
+        home = Team.objects.create(name="Fixture Home")
+        away = Team.objects.create(name="Fixture Away")
+        tournament = Tournament.objects.create(name="Fixture League")
+        season = Season.objects.create(tournament=tournament, name="2026")
+        match = Match.objects.create(
+            home_team=home, away_team=away, tournament=tournament,
+            season=season, start_timestamp=timezone.now(), status="finished",
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.provider, match=match, external_match_id="9821",
+            is_safe=True, is_verified=True,
+        )
+        examples = {
+            "statistics": [{"team": {"id": 111, "name": "Fixture Home"},
+                            "statistics": [{"type": "Total Shots", "value": 12}]}],
+            "lineups": [{"team": {"id": 111, "name": "Fixture Home"},
+                         "startXI": [{"player": {"id": 77, "name": "One"}}]}],
+            "players": [{"team": {"id": 111, "name": "Fixture Home"},
+                         "players": [{"player": {"id": 77, "name": "One"},
+                                      "statistics": [{"games": {"rating": "7.9"}}]}]}],
+        }
+        for n, (kind, response) in enumerate(examples.items(), 1):
+            endpoint = "/fixtures/" + kind
+            task = ProviderArchiveTask.objects.create(
+                provider=self.provider, endpoint=endpoint,
+                params={"fixture": 9821}, request_hash=str(n) * 64,
+            )
+            receipt = ProviderArchiveReceipt.objects.create(
+                provider=self.provider, task=task, endpoint=endpoint,
+                params={"fixture": 9821}, http_status=200,
+                raw_sha256="f" * 64,
+            )
+            self.assertEqual(
+                project_archive_entities(receipt, {"response": response}), 1)
+        section = export_provider_batch(after_id=0)
+        self.assertEqual(len(section["rows"]), 3)
+        import_provider_batch(section)
+        for kind, response in examples.items():
+            self.assertEqual(_response(_latest_raw(match, kind)), response)
+
