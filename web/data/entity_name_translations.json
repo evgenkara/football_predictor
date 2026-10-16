@@ -460,7 +460,8 @@
         "Bournemouth",
         "Борнмут",
         "Борнмут",
-        "Bournemouth"
+        "Bournemouth",
+        "AFC Bournemouth"
       ],
       [
         "Burnley",
@@ -605,7 +606,8 @@
         "Freiburg",
         "Фрайбург",
         "Фрайбург",
-        "Freiburg"
+        "Freiburg",
+        "SC Freiburg"
       ],
       [
         "Mainz 05",
@@ -656,7 +658,8 @@
         "VfL Bochum",
         "Бохум",
         "Бохум",
-        "VfL Bochum"
+        "VfL Bochum",
+        "VfL Bochum 1848"
       ],
       [
         "Darmstadt 98",
@@ -676,7 +679,8 @@
         "Hertha Berlin",
         "Герта Берлин",
         "Герта Берлін",
-        "Hertha Berlin"
+        "Hertha Berlin",
+        "Hertha BSC"
       ],
       [
         "Hannover 96",
@@ -694,7 +698,8 @@
         "FC Cologne",
         "Кёльн",
         "Кельн",
-        "FC Cologne"
+        "FC Cologne",
+        "FC Köln"
       ],
       [
         "Holstein Kiel",
@@ -712,7 +717,8 @@
         "Girona",
         "Жирона",
         "Жирона",
-        "Girona"
+        "Girona",
+        "Girona FC"
       ],
       [
         "Getafe",
@@ -754,7 +760,8 @@
         "Alaves",
         "Алавес",
         "Алавес",
-        "Alaves"
+        "Alaves",
+        "Deportivo Alavés"
       ],
       [
         "Real Valladolid",
@@ -772,7 +779,8 @@
         "Leganes",
         "Леганес",
         "Леганес",
-        "Leganes"
+        "Leganes",
+        "Leganés"
       ],
       [
         "Elche",
@@ -784,7 +792,8 @@
         "Levante",
         "Леванте",
         "Леванте",
-        "Levante"
+        "Levante",
+        "Levante UD"
       ],
       [
         "Real Zaragoza",
@@ -802,7 +811,8 @@
         "Sporting Gijon",
         "Спортинг Хихон",
         "Спортінг Хіхон",
-        "Sporting Gijon"
+        "Sporting Gijon",
+        "Sporting Gijón"
       ],
       [
         "Bologna",
@@ -972,7 +982,8 @@
         "Saint Etienne",
         "Сент-Этьен",
         "Сент-Етьєн",
-        "Saint Etienne"
+        "Saint Etienne",
+        "Saint-Étienne"
       ],
       [
         "Paris FC",
@@ -7839,13 +7850,15 @@
         "Malaga",
         "Малага",
         "Малага",
-        "Malaga"
+        "Malaga",
+        "Málaga"
       ],
       [
         "Deportivo La Coruna",
         "Депортиво Ла-Корунья",
         "Депортіво Ла-Корунья",
-        "Deportivo La Coruna"
+        "Deportivo La Coruna",
+        "Deportivo La Coruña"
       ],
       [
         "Albacete",
@@ -7857,19 +7870,22 @@
         "Cadiz",
         "Кадис",
         "Кадіс",
-        "Cadiz"
+        "Cadiz",
+        "Cádiz"
       ],
       [
         "Castellón",
         "Кастельон",
         "Кастельйон",
-        "Castellón"
+        "Castellón",
+        "CD Castellón"
       ],
       [
         "Eldense",
         "Эльденсе",
         "Ельденсе",
-        "Eldense"
+        "Eldense",
+        "CD Eldense"
       ],
       [
         "Tenerife",
@@ -7881,13 +7897,15 @@
         "Sabadell",
         "Сабадель",
         "Сабадель",
-        "Sabadell"
+        "Sabadell",
+        "CE Sabadell"
       ],
       [
         "Cordoba",
         "Кордова",
         "Кордова",
-        "Cordoba"
+        "Cordoba",
+        "Córdoba"
       ],
       [
         "Granada",
@@ -7911,25 +7929,29 @@
         "Almeria",
         "Альмерия",
         "Альмерія",
-        "Almeria"
+        "Almeria",
+        "Almería"
       ],
       [
         "1. FC Nürnberg",
         "Нюрнберг",
         "Нюрнберг",
-        "1. FC Nürnberg"
+        "1. FC Nürnberg",
+        "FC Nürnberg"
       ],
       [
         "1. FC Magdeburg",
         "Магдебург",
         "Магдебург",
-        "1. FC Magdeburg"
+        "1. FC Magdeburg",
+        "FC Magdeburg"
       ],
       [
         "1. FC Kaiserslautern",
         "Кайзерслаутерн",
         "Кайзерслаутерн",
-        "1. FC Kaiserslautern"
+        "1. FC Kaiserslautern",
+        "FC Kaiserslautern"
       ],
       [
         "Arminia Bielefeld",
@@ -7953,7 +7975,8 @@
         "SpVgg Greuther Fürth",
         "Гройтер Фюрт",
         "Гройтер Фюрт",
-        "SpVgg Greuther Fürth"
+        "SpVgg Greuther Fürth",
+        "Greuther Fürth"
       ],
       [
         "Dynamo Dresden",
@@ -7978,6 +8001,180 @@
         "Гавр",
         "Гавр",
         "Le Havre"
+      ],
+      [
+        "Celta Fortuna",
+        "Сельта Фортуна",
+        "Сельта Фортуна",
+        "Celta Fortuna"
+      ],
+      [
+        "FC Andorra",
+        "Андорра",
+        "Андорра",
+        "FC Andorra"
+      ],
+      [
+        "Real Sociedad B",
+        "Реал Сосьедад Б",
+        "Реал Сосьєдад Б",
+        "Real Sociedad B"
+      ],
+      [
+        "Real Oviedo",
+        "Реал Овьедо",
+        "Реал Ов'єдо",
+        "Real Oviedo"
+      ],
+      [
+        "Karlsruher SC",
+        "Карлсруэ",
+        "Карлсруе",
+        "Karlsruher SC"
+      ],
+      [
+        "Zbrojovka Brno U19",
+        "Збройовка Брно U19",
+        "Збройовка Брно U19",
+        "Zbrojovka Brno U19"
+      ],
+      [
+        "Sparta Praha U19",
+        "Спарта Прага U19",
+        "Спарта Прага U19",
+        "Sparta Praha U19"
+      ],
+      [
+        "Opava U19",
+        "Опава U19",
+        "Опава U19",
+        "Opava U19"
+      ],
+      [
+        "Sporting CP U19",
+        "Спортинг U19",
+        "Спортінг U19",
+        "Sporting CP U19"
+      ],
+      [
+        "IMT Novi Beograd U19",
+        "ИМТ Белград U19",
+        "ІМТ Белград U19",
+        "IMT Novi Beograd U19"
+      ],
+      [
+        "Basel II",
+        "Базель II",
+        "Базель II",
+        "Basel II"
+      ],
+      [
+        "Winterthur II",
+        "Винтертур II",
+        "Вінтертур II",
+        "Winterthur II"
+      ],
+      [
+        "CSKA Sofia III",
+        "ЦСКА София III",
+        "ЦСКА Софія III",
+        "CSKA Sofia III"
+      ],
+      [
+        "Levski Sofia II",
+        "Левски София II",
+        "Левскі Софія II",
+        "Levski Sofia II"
+      ],
+      [
+        "Septemvri Sofia II",
+        "Септември София II",
+        "Септемврі Софія II",
+        "Septemvri Sofia II"
+      ],
+      [
+        "OFK Beograd U19",
+        "ОФК Белград U19",
+        "ОФК Белград U19",
+        "OFK Beograd U19"
+      ],
+      [
+        "Zbrojovka Brno II",
+        "Збройовка Брно II",
+        "Збройовка Брно II",
+        "Zbrojovka Brno II"
+      ],
+      [
+        "Viktoria Plzeň II",
+        "Виктория Пльзень II",
+        "Вікторія Пльзень II",
+        "Viktoria Plzeň II"
+      ],
+      [
+        "Ružomberok II",
+        "Ружомберок II",
+        "Ружомберок II",
+        "Ružomberok II"
+      ],
+      [
+        "Fenerbahce U19",
+        "Фенербахче U19",
+        "Фенербахче U19",
+        "Fenerbahce U19"
+      ],
+      [
+        "Freiburg II",
+        "Фрайбург II",
+        "Фрайбург II",
+        "Freiburg II"
+      ],
+      [
+        "FSV Mainz 05 II",
+        "Майнц 05 II",
+        "Майнц 05 II",
+        "FSV Mainz 05 II"
+      ],
+      [
+        "Augsburg II",
+        "Аугсбург II",
+        "Аугсбург II",
+        "Augsburg II"
+      ],
+      [
+        "Eintracht Frankfurt II",
+        "Айнтрахт Франкфурт II",
+        "Айнтрахт Франкфурт II",
+        "Eintracht Frankfurt II"
+      ],
+      [
+        "Sparta Rotterdam II",
+        "Спарта Роттердам II",
+        "Спарта Роттердам II",
+        "Sparta Rotterdam II"
+      ],
+      [
+        "Oud-Heverlee Leuven II",
+        "Ауд-Хеверле Лёвен II",
+        "Ауд-Геверле Левен II",
+        "Oud-Heverlee Leuven II"
+      ],
+      [
+        "Royal Antwerp II",
+        "Антверпен II",
+        "Антверпен II",
+        "Royal Antwerp II"
+      ],
+      [
+        "Deportivo La Coruña II",
+        "Депортиво Ла-Корунья II",
+        "Депортіво Ла-Корунья II",
+        "Deportivo La Coruña II"
+      ],
+      [
+        "Bayer Leverkusen U19",
+        "Байер Леверкузен U19",
+        "Баєр Леверкузен U19",
+        "Bayer Leverkusen U19"
       ]
     ],
     "tournament": [

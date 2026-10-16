@@ -18,6 +18,7 @@ from football.models import (
 )
 from web.services.media import player_photo_url, team_logo_url
 from web.services.player_nationality import country_code, nationality_flag
+from web.templatetags.entity_names import localize_entity_name
 
 
 API_FOOTBALL = "api_football"
@@ -1169,6 +1170,7 @@ def _build_canonical_standings(match, team_ids, empty):
                 "rank": rank,
                 "team_id": external_id,
                 "team_name": team.name,
+                "team_display_name": localize_entity_name(team, "team"),
                 "team_logo": team_logo_url(
                     external_id,
                     team_id=team.pk,
@@ -1465,6 +1467,14 @@ def _build_standings(
                 "team_name": (
                     team.get("name")
                     or "—"
+                ),
+                # Display only: use verified provider identity when it exists.
+                # Never alter the raw provider name or native Team ID.
+                "team_display_name": localize_entity_name(
+                    logo_identity.team if logo_identity else (
+                        team.get("name") or "—"
+                    ),
+                    "team",
                 ),
                 "team_logo": (
                     team_logo_url(
