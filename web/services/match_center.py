@@ -1352,7 +1352,7 @@ def _build_canonical_standings(match, team_ids, empty, *, selected_group=None):
 
 
 
-def _build_standings(
+def _build_standings_raw(
     match,
     team_ids,
 ):
@@ -1751,6 +1751,122 @@ def _build_standings(
         ),
         "source": "provider",
     }
+
+
+def _build_standings(match, team_ids):
+    """Keep the 2026/27 PFL Second League A/B participant roster visible.
+
+    Saved provider standings are authoritative when complete. If source
+    coverage is partial, show verified participant identities with unknown
+    statistics rather than presenting two observed teams as an entire league
+    table. No network requests, fabricated matches, points, or ranks.
+    """
+    result = _build_standings_raw(match, team_ids)
+    if not _is_ua_second_2026_fixture(match):
+        return result
+
+    roster = _UA_SECOND_2026_GROUP_NAMES
+    original = result.get("rows") or []
+    groups_by_name = {}
+    safe_rows = {}
+    for row in original:
+        if not isinstance(row, dict):
+            continue
+        name = row.get("team_name") or ""
+        group = _verified_ua_second_2026_group(name)
+        if not group:
+            continue
+        # A row with an explicitly conflicting group is not trustworthy.
+        labeled = row.get("division_group") or _ukraine_second_group_key(row.get("group"))
+        if labeled and labeled != group:
+            continue
+        normalized = " ".join(name.casefold().split())
+        if normalized in safe_rows:
+            safe_rows.pop(normalized, None)
+            groups_by_name[normalized] = "duplicate"
+        elif groups_by_name.get(normalized) != "duplicate":
+            safe_rows[normalized] = row
+            groups_by_name[normalized] = group
+
+    # One recorded fixture does not establish the current standings for
+    # all nine members of a group. Only provider rows can supply standings
+    # values; sparse canonical fallback remains informative elsewhere.
+    trust_stats = result.get("source") == "provider"
+    full = (
+        trust_stats
+        and len(safe_rows) == sum(len(x) for x in roster.values())
+        and all(
+            row.get("rank") is not None
+            and row.get("points") is not None
+            and row.get("played") is not None
+            for row in safe_rows.values()
+        )
+    )
+    new_groups = []
+    all_rows = []
+    for key in ("A", "B"):
+        members = []
+        for name in roster[key]:
+            normalized = " ".join(name.casefold().split())
+            supplied = safe_rows.get(normalized) if trust_stats else None
+            if supplied is not None:
+                view = dict(supplied)
+                if not full:
+                    # A rank in a partial table cannot be treated as an
+                    # official position among all participants.
+                    view["rank"] = None
+            else:
+                view = {
+                    "rank": None,
+                    "team_id": None,
+                    "team_name": name,
+                    "team_display_name": localize_entity_name(name, "team"),
+                    "team_logo": "",
+                    "played": None,
+                    "win": None,
+                    "draw": None,
+                    "lose": None,
+                    "goals_for": None,
+                    "goals_against": None,
+                    "goal_diff": None,
+                    "points": None,
+                    "form": [],
+                    "description": "",
+                    "group": "",
+                    "is_match_team": name in (
+                        match.home_team.name, match.away_team.name,
+                    ),
+                }
+            view["division_group"] = key
+            view["stats_verified"] = supplied is not None
+            members.append(view)
+        if full:
+            members.sort(key=lambda row: (row["rank"], row["team_name"]))
+        new_groups.append({
+            "key": key,
+            "label": _ukraine_second_group_label(key),
+            "rows": members,
+        })
+        all_rows.extend(members)
+
+    language = str(get_language() or "ru").split("-", 1)[0].lower()
+    partial_notes = {
+        "ru": "Турнирная таблица неполная: неизвестные показатели обозначены «—».",
+        "uk": "Турнірна таблиця неповна: невідомі показники позначено «—».",
+        "en": "Standings data is incomplete; unknown statistics are shown as —.",
+    }
+    enriched = dict(result)
+    enriched.update({
+        "available": True,
+        "rows": all_rows,
+        "display_groups": new_groups,
+        "group": "",
+        "complete": full,
+        "partial_notice": "" if full else partial_notes.get(language, partial_notes["en"]),
+        "verified_stat_rows": len(safe_rows) if trust_stats else 0,
+        "source": result.get("source") if full or trust_stats else "official_participants",
+    })
+    return enriched
 
 
 def _build_h2h(match):
