@@ -78,6 +78,32 @@ class NativeFootballProductTests(TestCase):
             "type": "Missing Fixture", "reason": "Knee problem",
         })
 
+    def test_short_player_url_is_canonical_old_url_redirects_permanently(self):
+        self.create_player_sources()
+        canonical = "/player/701/"
+        old = "/players/api-football/701/"
+        self.assertEqual(player_url(701), canonical)
+        self.assertEqual(
+            reverse("web:native-player", kwargs={"player_id": 701}),
+            canonical,
+        )
+        page = self.client.get(canonical, secure=True)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Verified Player")
+        self.assertContains(page, "pc-season-summary")
+        self.assertContains(page, f"magicscore.pro{canonical}")
+        response = self.client.get(old, secure=True)
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response["Location"], canonical)
+        self.assertEqual(self.client.get(canonical, secure=True).status_code, 200)
+        # Android clients keep their documented /api/v1/players endpoint.
+        self.assertEqual(
+            self.client.get(
+                reverse("api_v1:native-player-detail", args=(701,)),
+                secure=True,
+            ).status_code, 200,
+        )
+
     def test_player_detail_html_and_android_json(self):
         self.create_player_sources()
         profile = player_profile(701)
