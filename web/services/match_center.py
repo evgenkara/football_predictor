@@ -1753,6 +1753,157 @@ def _build_standings_raw(
     }
 
 
+# Approved exact names from official PFL 2A/2B JSON and PFL participant lists.
+# Group-scoped mapping avoids assigning a generic club nickname across leagues.
+_UA_PFL_2026_NAMES = {
+    "A": {
+        "брацлав": "Bratslav",
+        "дністер": "Dnister",
+        "нива": "Nyva Vinnytsia", "нива вінниця": "Nyva Vinnytsia",
+        "поділля": "Podillya",
+        "вільхівці": "Vilkhivtsi", "ск вільхівці": "Vilkhivtsi",
+        "самбір-нива-2": "Sambir-Nyva-2",
+        "скала 1911": "Skala 1911", "скала": "Skala 1911",
+        "діназ": "Dinaz",
+        "рух": "Rukh Lviv", "рух львів": "Rukh Lviv",
+    },
+    "B": {
+        "карбон": "Karbon Cherkasy", "карбон черкаси": "Karbon Cherkasy",
+        "тростянець": "Trostianets",
+        "авангард": "Avanhard Lozova", "авангард лозова": "Avanhard Lozova",
+        "атлет": "Atlet Kyiv", "атлет київ": "Atlet Kyiv",
+        "полтава-2": "Poltava-2", "ск полтава-2": "Poltava-2",
+        "ребел": "Rebel Kyiv", "ребел київ": "Rebel Kyiv",
+        "олександрія-2": "Oleksandriya-2",
+        "металург": "Metalurh Zaporizhzhia",
+        "металург запоріжжя": "Metalurh Zaporizhzhia",
+        "пенуел": "Penuel Kryvyi Rih", "пенуел кривий ріг": "Penuel Kryvyi Rih",
+    },
+}
+
+
+def _saved_pfl_second_2026_standings(match):
+    """Read already stored PFL Official A/B standings. No HTTP and no writes.
+
+    Only accept a recent pair of complete 9-team snapshots with validated
+    native IDs, exact official group names, and actual numeric statistics.
+    """
+    from provider_data.models import ProviderRawSnapshot
+
+    now = timezone.now()
+    found = []
+    for key, endpoint in (
+        ("A", "/standing-json-tv/2a"),
+        ("B", "/standing-json-tv/2b"),
+    ):
+        snap = (
+            ProviderRawSnapshot.objects
+            .filter(
+                provider__slug="pfl_official",
+                capability="standings",
+                endpoint=endpoint,
+                semantic_status="success",
+                fetched_at__gte=now - timedelta(days=21),
+                fetched_at__lte=now,
+            )
+            .order_by("-fetched_at", "-pk")
+            .first()
+        )
+        if snap is None or not isinstance(snap.payload, list) or len(snap.payload) != 9:
+            return None
+        group = []
+        seen_ids = set()
+        seen_names = set()
+        for source in snap.payload:
+            if not isinstance(source, dict):
+                return None
+            raw_name = " ".join(str(source.get("team") or "").casefold().split())
+            canonical = _UA_PFL_2026_NAMES[key].get(raw_name)
+            native_id = str(source.get("teamId") or "")
+            if (
+                not canonical or canonical in seen_names
+                or not native_id.isdecimal() or int(native_id) <= 0
+                or native_id in seen_ids
+            ):
+                return None
+            seen_names.add(canonical)
+            seen_ids.add(native_id)
+
+            numbers = {}
+            for source_field, result_field in (
+                ("position", "rank"), ("matches", "played"),
+                ("wins", "win"), ("draws", "draw"),
+                ("losses", "lose"), ("goalsFor", "goals_for"),
+                ("goalsAgainst", "goals_against"), ("goalDiff", "goal_diff"),
+                ("points", "points"),
+            ):
+                value = source.get(source_field)
+                if type(value) is not int or value < 0 and source_field != "goalDiff":
+                    return None
+                numbers[result_field] = value
+            if not 1 <= numbers["rank"] <= 9:
+                return None
+            if numbers["played"] != numbers["win"] + numbers["draw"] + numbers["lose"]:
+                return None
+            if numbers["goal_diff"] != numbers["goals_for"] - numbers["goals_against"]:
+                return None
+
+            highlight = (
+                _verified_ua_second_2026_group(match.home_team.name) == key
+                and match.home_team.name == canonical
+            ) or (
+                _verified_ua_second_2026_group(match.away_team.name) == key
+                and match.away_team.name == canonical
+            )
+            group.append({
+                "team_name": canonical,
+                "team_display_name": localize_entity_name(canonical, "team"),
+                "team_logo": "",
+                # PFL native teamId is NOT an API-Football team ID.
+                "team_id": None,
+                "pfl_team_id": native_id,
+                "is_match_team": highlight,
+                "division_group": key,
+                "stats_verified": True,
+                "form": [],
+                "description": "",
+                "group": _ukraine_second_group_label(key),
+                **numbers,
+            })
+        if seen_names != set(_UA_SECOND_2026_GROUP_NAMES[key]):
+            return None
+        if set(row["rank"] for row in group) != set(range(1, 10)):
+            return None
+        group.sort(key=lambda row: row["rank"])
+        found.append((key, snap.fetched_at, group))
+
+    # Prevent publication of a pair captured at substantially different
+    # dates: a merged table must represent a coherent source period.
+    if abs((found[0][1] - found[1][1]).total_seconds()) > 86400:
+        return None
+
+    groups = [{
+        "key": key,
+        "label": _ukraine_second_group_label(key),
+        "rows": group,
+    } for key, _, group in found]
+    rows = [row for item in groups for row in item["rows"]]
+    as_of = min(item[1] for item in found)
+    lang = str(get_language() or "ru").split("-", 1)[0].lower()
+    label = {
+        "ru": "Официальная таблица ПФЛ по состоянию на",
+        "uk": "Офіційна таблиця ПФЛ станом на",
+        "en": "Official PFL standings as of",
+    }.get(lang, "Official PFL standings as of")
+    return {
+        "available": True, "rows": rows, "display_groups": groups,
+        "group": "", "league_name": match.tournament.name,
+        "updated_at": as_of, "source": "pfl_official_saved",
+        "complete": True, "verified_stat_rows": 18,
+        "partial_notice": f"{label} {timezone.localtime(as_of).strftime('%d.%m.%Y %H:%M')}",
+    }
+
+
 def _build_standings(match, team_ids):
     """Keep the 2026/27 PFL Second League A/B participant roster visible.
 
@@ -1764,6 +1915,13 @@ def _build_standings(match, team_ids):
     result = _build_standings_raw(match, team_ids)
     if not _is_ua_second_2026_fixture(match):
         return result
+
+    # Prefer all 18 actual API-Football rows when they are available.
+    # Otherwise try the already archived official PFL league group tables.
+    if result.get("source") != "provider" or len(result.get("rows") or []) != 18:
+        official = _saved_pfl_second_2026_standings(match)
+        if official is not None:
+            return official
 
     roster = _UA_SECOND_2026_GROUP_NAMES
     original = result.get("rows") or []
