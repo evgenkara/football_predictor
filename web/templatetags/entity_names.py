@@ -283,6 +283,36 @@ def _phonetic_fallback(source, kind, language):
     return source
 
 
+# Names like "First League" occur in many countries. Scope these
+# translations to an explicitly Ukrainian Tournament identity.
+_UKRAINIAN_DIVISION_NAMES = {
+    "first league": 1, "1st league": 1, "persha liha": 1,
+    "перша ліга": 1, "первая лига": 1,
+    "second league": 2, "2nd league": 2, "druha liha": 2,
+    "друга ліга": 2, "вторая лига": 2,
+}
+_UKRAINIAN_DIVISION_LABELS = {
+    1: {"ru": "Первая лига", "uk": "Перша ліга", "en": "First League"},
+    2: {"ru": "Вторая лига", "uk": "Друга ліга", "en": "Second League"},
+}
+
+
+def ukrainian_division(value):
+    """Return 1/2 only for a Ukraine Tournament with a recognized division."""
+    if not hasattr(value, "name"):
+        return None
+    raw = getattr(value, "raw_data", None) or {}
+    if not isinstance(raw, dict):
+        raw = {}
+    provider = raw.get("api_football") or {}
+    if not isinstance(provider, dict):
+        provider = {}
+    country = str(provider.get("country") or getattr(value, "country_code", "") or "").casefold().strip()
+    if country not in {"ua", "ukr", "ukraine", "україна", "украина"}:
+        return None
+    return _UKRAINIAN_DIVISION_NAMES.get(_key(value.name))
+
+
 def localize_entity_name(value, kind, language=None):
     name = getattr(value, "name", value)
     if not isinstance(name, str):
@@ -291,6 +321,10 @@ def localize_entity_name(value, kind, language=None):
     index = LANGUAGES.get(lang)
     if index is None:
         return name
+    if kind == "tournament":
+        division = ukrainian_division(value)
+        if division is not None:
+            return _UKRAINIAN_DIVISION_LABELS[division][lang]
     if kind == "team":
         verified = _identity_team_localization(value, name, lang)
         if verified is not None:
