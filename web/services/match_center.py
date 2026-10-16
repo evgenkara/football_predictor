@@ -2715,14 +2715,17 @@ def build_match_live_state(match):
     # becomes available. The browser refreshes the complete, safe HTML
     # lineup once, instead of generating player links from raw JSON in JS.
     lineup_rows = _response(lineup_raw)
-    has_native_lineups = any(
-        isinstance(item, dict)
-        and isinstance(item.get("team"), dict)
-        and str(item["team"].get("id") or "")
-        in set(team_ids.values())
-        and bool(item.get("startXI") or item.get("substitutes"))
-        for item in lineup_rows
-    )
+    def native_side_has_lineup(team_native_id):
+        return bool(team_native_id) and any(
+            isinstance(item, dict)
+            and isinstance(item.get("team"), dict)
+            and str(item["team"].get("id") or "") == str(team_native_id)
+            and bool(item.get("startXI") or item.get("substitutes"))
+            for item in lineup_rows
+        )
+    home_xi = native_side_has_lineup(team_ids.get(match.home_team_id))
+    away_xi = native_side_has_lineup(team_ids.get(match.away_team_id))
+    has_native_lineups = home_xi or away_xi
 
     status = (
         match.status
@@ -2823,6 +2826,8 @@ def build_match_live_state(match):
         "statistics_source": stats_source,
         "has_statistics": bool(statistics),
         "has_lineups": has_native_lineups,
+        "has_home_lineup": home_xi,
+        "has_away_lineup": away_xi,
         "last_updated": (
             max(fetched).isoformat()
             if fetched
@@ -2949,7 +2954,7 @@ def build_match_center(match):
 
 
 def build_match_live_state(match):
-    return _ms_multisource_fallback(
+    result = _ms_multisource_fallback(
         match,
         _ms_original_live_state(match),
         _build_statistics,
@@ -2958,3 +2963,14 @@ def build_match_live_state(match):
         _team_external_ids,
         live=True,
     )
+    # Source-labeled verified fallback may have filled a missing side.
+    result["has_home_lineup"] = bool(
+        result.get("has_home_lineup") or result.get("home_lineup")
+    )
+    result["has_away_lineup"] = bool(
+        result.get("has_away_lineup") or result.get("away_lineup")
+    )
+    result["has_lineups"] = (
+        result["has_home_lineup"] or result["has_away_lineup"]
+    )
+    return result
