@@ -13,6 +13,7 @@ from .seo_views import (
     robots_txt,
     sitemap_index,
     sitemap_matches,
+    sitemap_players,
     sitemap_static,
     sitemap_teams,
 )
@@ -103,6 +104,11 @@ urlpatterns = [
         "sitemap-matches-<int:page>.xml",
         sitemap_matches,
         name="sitemap-matches",
+    ),
+    path(
+        "sitemap-players-<int:page>.xml",
+        sitemap_players,
+        name="sitemap-players",
     ),
     path(
         "account/login/",
