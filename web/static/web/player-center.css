@@ -33,6 +33,16 @@
 .pc-table tbody tr:last-child td{border-bottom:0}
 .pc-table .pc-club{min-width:150px}.pc-club strong,.pc-club small{display:block}.pc-club strong{font-size:12px}.pc-club small{font-size:11px;color:#8d9f92;margin-top:5px}
 .pc-table .pc-rating{font-weight:800;color:#c6fa69}
+.pc-season-summary{min-width:600px}
+.pc-season-summary td{vertical-align:middle}
+.pc-season-summary td:not(:nth-child(2)),.pc-season-summary th:not(:nth-child(2)){font-variant-numeric:tabular-nums}
+.pc-season-year{font-weight:800;color:#c6fa69!important}
+.pc-season-team{display:flex;gap:9px;align-items:center;min-width:150px}
+.pc-season-team img{width:25px;height:25px;flex:none;object-fit:contain}
+.pc-season-team span{font-weight:700;white-space:normal}
+.pc-season-summary abbr{text-decoration:none;cursor:help}
+.pc-advanced-stats>summary{margin:0 0 18px;padding:13px 17px;border-radius:10px;border:1px solid #344537;background:#19271d;color:#caff65;font-size:12px;font-weight:800;cursor:pointer}
+.pc-advanced-stats[open]>summary{margin-bottom:18px}
 .pc-stat-details{position:relative}.pc-stat-details summary{cursor:pointer;color:#c8ff69;font-size:11px;font-weight:750;list-style:none}
 .pc-stat-details summary::-webkit-details-marker{display:none}
 .pc-details-grid{position:relative;width:min(620px,70vw);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;background:#1b271e;border:1px solid #43563e;border-radius:12px;padding:16px;box-shadow:0 15px 25px #0005;margin:10px 0 0;z-index:2}

@@ -1786,3 +1786,11 @@ msgstr "Goals scored and conceded"
 #: web/templates/web/match_detail.html
 msgid "З:П"
 msgstr "GF:GA"
+
+#: web/templates/web/native_player_detail.html
+msgid "ЖК"
+msgstr "YC"
+
+#: web/templates/web/native_player_detail.html
+msgid "КК"
+msgstr "RC"
