@@ -469,7 +469,7 @@
         </section>
         {% endif %}
 
-        <section id="lineups" class="mc2-section" aria-labelledby="lineups-title">
+        <section id="lineups" class="mc2-section" aria-labelledby="lineups-title" data-home-lineup="{{ match_center.home_lineup|yesno:'1,0' }}" data-away-lineup="{{ match_center.away_lineup|yesno:'1,0' }}">
             <header class="mc2-section-head"><div><p>{% translate "КОМАНДЫ" %}</p><h2 id="lineups-title">{% translate "Составы" %}</h2></div></header>
             {% if match_center.has_lineups %}
                 {% if match_center.shared_pitch_players %}
