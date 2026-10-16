@@ -17,7 +17,7 @@ from football.models import (
     RawMatchData,
     TournamentStandings,
 )
-from web.services.media import player_photo_url, team_logo_url
+from web.services.media import player_photo_url, team_logo_url, trusted_pfl_team_logo
 from web.services.player_nationality import country_code, nationality_flag
 from web.templatetags.entity_names import localize_entity_name, ukrainian_division
 
@@ -1915,6 +1915,46 @@ def _saved_pfl_second_2026_standings(match):
     }
 
 
+def _decorate_ua_second_2026_team_media(result):
+    """Show published RU/UK names + verified PFL group logo (no guessed crests).
+
+    Match canonical Team by its *exact* name only if the name is unique.
+    PFL native logo is usable only when it has a corroborated team/group
+    signature in Team.raw_data. Complete official snapshots already carry
+    validated PFL-native crests and do not need this fallback.
+    """
+    from football.models import Team
+
+    groups = result.get("display_groups") or []
+    names = {
+        row.get("team_name")
+        for group in groups
+        for row in group.get("rows", ())
+        if isinstance(row, dict) and row.get("team_name")
+    }
+    lookup, duplicates = {}, set()
+    for team in Team.objects.filter(name__in=names).only("id", "name", "raw_data"):
+        if team.name in lookup:
+            duplicates.add(team.name)
+        else:
+            lookup[team.name] = team
+
+    for group in groups:
+        for row in group.get("rows", ()):
+            name = row.get("team_name") or ""
+            row["team_display_name"] = localize_entity_name(name, "team")
+            if row.get("team_logo") or name in duplicates:
+                continue
+            team = lookup.get(name)
+            if team is None:
+                continue
+            verified = trusted_pfl_team_logo(team.raw_data)
+            signature = (team.raw_data or {}).get("pfl_official_logo") or {}
+            if verified and signature.get("group") == "2" + group["key"].lower():
+                row["team_logo"] = verified
+    return result
+
+
 def _build_standings(match, team_ids):
     """Keep the 2026/27 PFL Second League A/B participant roster visible.
 
@@ -1969,7 +2009,7 @@ def _build_standings(match, team_ids):
     if not full:
         official = _saved_pfl_second_2026_standings(match)
         if official is not None:
-            return official
+            return _decorate_ua_second_2026_team_media(official)
 
     new_groups = []
     all_rows = []
@@ -2035,7 +2075,7 @@ def _build_standings(match, team_ids):
         "verified_stat_rows": len(safe_rows) if trust_stats else 0,
         "source": result.get("source") if full or trust_stats else "official_participants",
     })
-    return enriched
+    return _decorate_ua_second_2026_team_media(enriched)
 
 
 def _build_h2h(match):
