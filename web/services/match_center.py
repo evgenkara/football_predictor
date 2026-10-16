@@ -107,7 +107,8 @@ def _latest_raw(match, data_type):
                 and str(data.get("fixture_id") or "") == row.external_id
                 and isinstance(data.get("response"), list)
                 and data["response"]
-                and (canonical is None
+                and ((not canonical_rows)
+                     or canonical is None
                      or canonical.fetched_at is None
                      or row.observed_at >= canonical.fetched_at)
                 and ((match.status or "").lower() != "live"
