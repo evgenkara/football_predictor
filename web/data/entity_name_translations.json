@@ -3641,8 +3641,7 @@
         "Орхус",
         "Aarhus GF",
         "AGF",
-        "AGF Aarhus",
-        "Aarhus"
+        "AGF Aarhus"
       ],
       [
         "Randers FC",
@@ -5588,8 +5587,7 @@
         "Морнар Бар",
         "Морнар Бар",
         "FK Mornar Bar",
-        "Mornar Bar",
-        "Mornar"
+        "Mornar Bar"
       ],
       [
         "OFK Petrovac",
@@ -6275,8 +6273,7 @@
         "Рига",
         "Рига",
         "Riga FC",
-        "FC Riga",
-        "Riga"
+        "FC Riga"
       ],
       [
         "FK Auda",
@@ -6919,22 +6916,16 @@
         "SC Villa"
       ],
       [
-        "Gor Mahia",
+        "GOR Mahia",
         "Гор Махиа",
         "Гор Магія",
-        "Gor Mahia"
+        "GOR Mahia"
       ],
       [
         "AFC Leopards",
         "АФК Леопардс",
         "АФК Леопардс",
         "AFC Leopards"
-      ],
-      [
-        "KCB",
-        "КСБ",
-        "КСБ",
-        "KCB"
       ],
       [
         "Huddersfield",
@@ -7793,12 +7784,6 @@
         "Тапатио",
         "Тапатіо",
         "Tapatío"
-      ],
-      [
-        "Racing Club Warwick",
-        "Расинг Клуб Уорик",
-        "Расінг Клуб Ворік",
-        "Racing Club Warwick"
       ]
     ],
     "tournament": [
