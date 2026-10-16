@@ -1792,3 +1792,11 @@ msgstr "Забиті та пропущені голи"
 #: web/templates/web/match_detail.html
 msgid "З:П"
 msgstr "З:П"
+
+#: web/templates/web/native_player_detail.html
+msgid "ЖК"
+msgstr "ЖК"
+
+#: web/templates/web/native_player_detail.html
+msgid "КК"
+msgstr "ЧК"
