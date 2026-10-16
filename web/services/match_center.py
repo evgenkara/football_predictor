@@ -1117,6 +1117,25 @@ def _is_ua_second_2026_fixture(match):
     )
 
 
+def _known_ua_second_2026_avanhard_provider_gap(row):
+    """Narrowly observed blank Avanhard identity in an older 336/2026 snapshot."""
+    team = row.get("team") or {}
+    all_stats = row.get("all") or {}
+    goals = all_stats.get("goals") or {}
+    return (
+        not team.get("id") and not team.get("name")
+        and row.get("rank") == 7
+        and row.get("points") == 4
+        and row.get("goalsDiff") == -3
+        and all_stats.get("played") == 5
+        and all_stats.get("win") == 1
+        and all_stats.get("draw") == 1
+        and all_stats.get("lose") == 3
+        and goals.get("for") == 4
+        and goals.get("against") == 7
+    )
+
+
 def _provider_ukraine_second_groups(provider_groups, *, verified_2026=False):
     """Use explicit row groups or exact, season-scoped PFL verified membership.
 
@@ -1136,6 +1155,8 @@ def _provider_ukraine_second_groups(provider_groups, *, verified_2026=False):
             team = row.get("team") or {}
             explicit = _ukraine_second_group_key(row.get("group"))
             verified = _verified_ua_second_2026_group(team.get("name")) if verified_2026 else None
+            if verified_2026 and _known_ua_second_2026_avanhard_provider_gap(row):
+                verified = "B"
             if explicit and verified and explicit != verified:
                 return None
             key = explicit or verified
@@ -1556,18 +1577,8 @@ def _build_standings(
 
             is_known_avanhard_gap = (
                 str(stored.league_external_id) == "336"
-                and str(
-                    stored.season_external_id
-                ).rsplit(":", 1)[-1] == "2026"
-                and row.get("rank") == 7
-                and row.get("points") == 4
-                and row.get("goalsDiff") == -3
-                and all_stats.get("played") == 5
-                and all_stats.get("win") == 1
-                and all_stats.get("draw") == 1
-                and all_stats.get("lose") == 3
-                and goals.get("for") == 4
-                and goals.get("against") == 7
+                and str(stored.season_external_id).rsplit(":", 1)[-1] == "2026"
+                and _known_ua_second_2026_avanhard_provider_gap(row)
             )
 
             if is_known_avanhard_gap:
