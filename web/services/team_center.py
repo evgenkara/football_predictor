@@ -423,9 +423,9 @@ def _build_team_squad(team, reference_match):
     api_squad = _official_registered_squad(team) or _delivered_api_registered_squad(team)
     if api_squad:
         return _attach_latest_match_ratings(team, api_squad)
-    if reference_match is None:
-        return []
 
+    # Even if the last match has no canonical score (e.g. LIVE or pending
+    # settlement), its verified saved XI can still populate the club page.
     identity = (
         ExternalTeamId.objects
         .filter(team=team, provider="api_football")
