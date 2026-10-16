@@ -18,7 +18,7 @@
       {% else %}<span>{{ player.name|slice:":1" }}</span>{% endif %}
     </div>
     <div class="pc-hero-main">
-      <p class="pc-eyebrow">{% translate "Профиль игрока" %} <span>·</span> API-FOOTBALL</p>
+      <p class="pc-eyebrow">{% translate "Профиль игрока" %}</p>
       <h1>{{ player.name }}</h1>
       <div class="pc-identifiers">
         {% if player.position %}<span class="pc-position">{{ player.position|player_position_i18n }}</span>{% endif %}
@@ -173,6 +173,6 @@
       </div>
     {% empty %}<p class="pc-empty">{% translate "Записей пока нет." %}</p>{% endfor %}
   </section>
-  <p class="pc-source">{% translate "Источник:" %} {{ source }}. {% translate "Недоступные показатели не вычисляются и не подменяются оценками модели." %}</p>
+  <p class="pc-source">{% translate "Недоступные показатели не вычисляются и не подменяются оценками модели." %}</p>
 </main>
 {% endblock %}
