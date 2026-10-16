@@ -230,6 +230,29 @@ class WikimediaEnrichmentTests(TestCase):
             )
         self.assertEqual(other.count, 0)
 
+    def test_mediawiki_plaintext_summary_no_page_scraping(self):
+        def reply(request):
+            self.assertEqual(request.url.host, "uk.wikipedia.org")
+            self.assertEqual(request.url.params["action"], "query")
+            self.assertEqual(request.url.params["prop"], "extracts")
+            self.assertEqual(request.url.params["explaintext"], "1")
+            return httpx.Response(200, json={
+                "query": {"pages": {"123": {
+                    "pageid": 123, "extract": "Українська біографія."
+                }}},
+            })
+
+        with WikimediaClient(
+            max_requests=1, transport=httpx.MockTransport(reply),
+        ) as client:
+            self.assertEqual(
+                client.summary("uk", "Тестовий гравець")["extract"],
+                "Українська біографія.",
+            )
+            self.assertEqual(client.count, 1)
+            with self.assertRaises(WikimediaBudgetExhausted):
+                client.summary("uk", "Тестовий гравець")
+
     def test_api_rate_limit_is_not_retried_and_http_budget_is_hard(self):
         def responder(request):
             return httpx.Response(429, headers={"Retry-After": "180"})
