@@ -61,9 +61,7 @@ PRODUCTION_GAPS = {
     "Dauphins Noirs": ("Дофен Нуар", "Дофен Нуар"),
     "Mombasa Elite": ("Момбаса Элит", "Момбаса Еліт"),
     "SC Villa": ("СК Вилла", "СК Вілла"),
-    "Gor Mahia": ("Гор Махиа", "Гор Магія"),
     "AFC Leopards": ("АФК Леопардс", "АФК Леопардс"),
-    "KCB": ("КСБ", "КСБ"),
     "Huddersfield": ("Хаддерсфилд", "Гаддерсфілд"),
     "Doncaster": ("Донкастер", "Донкастер"),
     "Leyton Orient": ("Лейтон Ориент", "Лейтон Орієнт"),
@@ -207,7 +205,6 @@ PRODUCTION_GAPS = {
     "Deportivo Maldonado": ("Депортиво Мальдонадо", "Депортіво Мальдонадо"),
     "Bogota FC": ("Богота", "Богота"),
     "Tapatío": ("Тапатио", "Тапатіо"),
-    "Racing Club Warwick": ("Расинг Клуб Уорик", "Расінг Клуб Ворік"),
     "Kozara Gradiška": ("Козара Градишка", "Козара Градішка"),
     "Humenné": ("Гуменне", "Гуменне"),
     "Šamorín": ("Шаморин", "Шаморін"),
@@ -218,17 +215,14 @@ PRODUCTION_GAPS = {
     "Nõmme Kalju II": ("Нымме Калью II", "Нимме Калью II"),
     "Nõmme United": ("Нымме Юнайтед", "Нимме Юнайтед"),
     "Ostersunds FK": ("Эстерсунд", "Естерсунд"),
-    "Mornar": ("Морнар Бар", "Морнар Бар"),
     "Tikveš": ("Тиквеш", "Тіквеш"),
     "FK Kukesi": ("Кукеси", "Кукесі"),
-    "Aarhus": ("Орхус", "Орхус"),
-    "Riga": ("Рига", "Рига"),
     "Olympiakos": ("Олимпиакос", "Олімпіакос"),
 }
 
 class ProductionActiveClubDisplayNamesTests(SimpleTestCase):
     def test_all_approved_ru_uk_names(self):
-        self.assertEqual(len(PRODUCTION_GAPS), 217)
+        self.assertEqual(len(PRODUCTION_GAPS), 211)
         for name, (ru, uk) in PRODUCTION_GAPS.items():
             with self.subTest(name=name):
                 self.assertEqual(localize_entity_name(name, "team", "ru"), ru)
