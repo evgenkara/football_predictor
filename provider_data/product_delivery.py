@@ -52,7 +52,10 @@ def _confirmed_identity(obs):
     )
     from django.contrib.contenttypes.models import ContentType
 
-    if obs.entity_type == "match":
+    if obs.entity_type in {
+        "match", "match_event", "match_statistics",
+        "match_lineups", "match_players",
+    }:
         match = ProviderMatchLink.objects.filter(
             provider_id=obs.provider_id,
             external_match_id=obs.external_id,
