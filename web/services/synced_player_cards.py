@@ -107,27 +107,23 @@ def _iter_fixture_cards(*, now):
     # Canonical fixture source is explicitly API-Football and must be tied to
     # BOTH teams' independently verified API-Football team IDs. Do not use
     # league/team name similarity or other provider-native identifiers.
-    active = Match.objects.filter(
-        start_timestamp__gte=now - timedelta(days=550),
-        start_timestamp__lte=now + timedelta(days=2),
-    ).values_list("pk", "home_team_id", "away_team_id")
-    match_teams = {pk: (home, away) for pk, home, away in active.iterator(chunk_size=1000)}
-    if not match_teams:
-        return
-    all_team_ids = {tid for pair in match_teams.values() for tid in pair}
     native_teams = dict(ExternalTeamId.objects.filter(
-        provider="api_football", team_id__in=all_team_ids,
+        provider="api_football",
     ).values_list("team_id", "external_id"))
 
+    # Stream through the fixture FK join: never construct an enormous IN(...)
+    # containing every Match ID or load all Match objects into VPS RAM.
     for raw in (RawMatchData.objects.filter(
         provider="api_football",
         data_type__in=("lineups", "players"),
-        match_id__in=match_teams,
-    ).order_by("-fetched_at", "-pk")
-        .values("pk", "match_id", "data_type", "data", "fetched_at")
-        .iterator(chunk_size=100)):
+        match__start_timestamp__gte=now - timedelta(days=550),
+        match__start_timestamp__lte=now + timedelta(days=2),
+    ).values(
+        "pk", "match_id", "match__home_team_id", "match__away_team_id",
+        "data_type", "data", "fetched_at",
+    ).iterator(chunk_size=100)):
         match_id = raw["match_id"]
-        pair = match_teams[match_id]
+        pair = (raw["match__home_team_id"], raw["match__away_team_id"])
         valid = {str(native_teams[t]) for t in pair if t in native_teams}
         response = raw["data"].get("response") if isinstance(raw["data"], dict) else None
         stamp = raw["fetched_at"]
