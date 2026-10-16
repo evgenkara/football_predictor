@@ -1778,3 +1778,11 @@ msgstr "Terms of use"
 #: web/templates/web/
 msgid "Реклама"
 msgstr "Advertisement"
+
+#: web/templates/web/match_detail.html
+msgid "Забитые и пропущенные мячи"
+msgstr "Goals scored and conceded"
+
+#: web/templates/web/match_detail.html
+msgid "З:П"
+msgstr "GF:GA"

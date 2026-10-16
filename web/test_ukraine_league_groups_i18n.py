@@ -570,6 +570,63 @@ class RealProductionUkrainianSecondLeagueTests(TestCase):
             "https://pfl.ua/upload/tv/2a/800001.png",
         )
 
+
+    def test_all_eighteen_roster_names_localized_with_no_numeric_data(self):
+        from web.templatetags.entity_names import localize_entity_name
+        self.snapshot.delete()
+        for lang in ("ru", "uk"):
+            with self.subTest(lang=lang), override(lang):
+                data = self.standings()
+                self.assertEqual([len(g["rows"]) for g in data["display_groups"]], [9, 9])
+                for row in data["rows"]:
+                    name = row["team_name"]
+                    with self.subTest(lang=lang, team=name):
+                        self.assertEqual(
+                            row["team_display_name"],
+                            localize_entity_name(name, "team", lang),
+                        )
+                        self.assertNotEqual(row["team_display_name"], name)
+
+    def test_verified_projected_pfl_logo_survives_sparse_match_data(self):
+        self.snapshot.delete()
+        team = self.teams["Karbon Cherkasy"]
+        team.raw_data = {
+            "pfl_official_logo": {
+                "provider": "pfl_official",
+                "identity_verified": True,
+                "team_external_id": "812345",
+                "group": "2b",
+                "url": "https://pfl.ua/upload/tv/2b/812345.png",
+                "source": "/standing-json-tv/2b",
+            },
+        }
+        team.save(update_fields=["raw_data"])
+        with override("ru"):
+            data = self.standings()
+        row = next(r for r in data["display_groups"][1]["rows"]
+                   if r["team_name"] == "Karbon Cherkasy")
+        self.assertEqual(row["team_display_name"], "Карбон Черкассы")
+        self.assertEqual(row["team_logo"], "https://pfl.ua/upload/tv/2b/812345.png")
+        self.assertFalse(data["complete"])
+
+    def test_standings_html_shows_official_goals_and_localized_names(self):
+        self.snapshot.delete()  # use saved PFL source, not complete API-Football test table
+        self._seed_saved_official_pfl_tables()
+        for lang, team_name in (
+            ("ru", "Карбон Черкассы"),
+            ("uk", "Карбон Черкаси"),
+        ):
+            response = self.client.get(
+                reverse("web:match-detail", args=(self.target.pk,)),
+                HTTP_ACCEPT_LANGUAGE=lang,
+            )
+            self.assertEqual(response.status_code, 200)
+            html = response.content.decode()
+            self.assertIn(team_name, html)
+            self.assertIn("З:П", html)
+            self.assertIn('<td class="secondary">8:0</td>', html)  # seeded official row: 8 for, 0 against
+            self.assertEqual(html.count('class="mc2-table"'), 2)
+
     def test_unknown_official_pfl_name_quarantines_stored_snapshots(self):
         self.snapshot.delete()
         self._seed_saved_official_pfl_tables(invalid=True)

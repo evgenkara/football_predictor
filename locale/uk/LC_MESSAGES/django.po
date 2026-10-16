@@ -1784,3 +1784,11 @@ msgstr "Умови використання"
 #: web/templates/web/
 msgid "Реклама"
 msgstr "Реклама"
+
+#: web/templates/web/match_detail.html
+msgid "Забитые и пропущенные мячи"
+msgstr "Забиті та пропущені голи"
+
+#: web/templates/web/match_detail.html
+msgid "З:П"
+msgstr "З:П"
