@@ -436,7 +436,6 @@ def _build_team_squad(team, reference_match):
     match_ids = list(
         Match.objects.filter(
             Q(home_team=team) | Q(away_team=team),
-            season=reference_match.season,
             start_timestamp__lte=timezone.now(),
             start_timestamp__gte=timezone.now() - timedelta(days=550),
         ).order_by("-start_timestamp").values_list("pk", flat=True)[:24]
