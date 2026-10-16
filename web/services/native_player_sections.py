@@ -278,7 +278,7 @@ def player_profile(native_id):
             })
             if len(stats) >= 160:
                 break
-        if len(stats) >= 48:
+        if len(stats) >= 160:
             break
     # Correct chronological display even when snapshots arrive out of order.
     stats.sort(key=lambda s: (s["season"] or 0, s["appearances"] or 0), reverse=True)
