@@ -432,13 +432,14 @@ def _build_team_squad(team, reference_match):
         .values_list("external_id", flat=True)
         .first()
     )
+    from datetime import timedelta
     match_ids = list(
-        Match.objects
-        .filter(
+        Match.objects.filter(
             Q(home_team=team) | Q(away_team=team),
             season=reference_match.season,
-        )
-        .values_list("pk", flat=True)
+            start_timestamp__lte=timezone.now(),
+            start_timestamp__gte=timezone.now() - timedelta(days=550),
+        ).order_by("-start_timestamp").values_list("pk", flat=True)[:24]
     )
     raws = list(
         RawMatchData.objects
@@ -450,9 +451,44 @@ def _build_team_squad(team, reference_match):
         .select_related("match")
         .order_by("-match__start_timestamp", "-fetched_at", "-id")
     )
+    # Archived fixture lineups/player ratings are on the VPS even when the
+    # narrow canonical RAW window has expired. Read exactly verified match
+    # links from the product projection; never infer cross-provider IDs.
+    from types import SimpleNamespace
+    from provider_data.product_models import ProviderProductEntity
+
+    populated = {
+        (raw.match_id, raw.data_type)
+        for raw in raws if _raw_response(raw)
+    }
+    archived = []
+    seen_archived = set()
+    for obs in (ProviderProductEntity.objects.filter(
+        provider_slug="api_football",
+        canonical_model="football.match", canonical_id__in=match_ids,
+        entity_type__in=("match_lineups", "match_players"),
+    ).order_by("-observed_at", "-source_observation_id")[:120]):
+        kind = {"match_lineups": "lineups", "match_players": "players"}[obs.entity_type]
+        key = (obs.canonical_id, kind)
+        if key in populated or key in seen_archived:
+            continue
+        data = obs.data
+        if (not isinstance(data, dict)
+                or str(data.get("fixture_id") or "") != obs.external_id
+                or not isinstance(data.get("response"), list)
+                or not data["response"]):
+            continue
+        seen_archived.add(key)
+        archived.append(SimpleNamespace(
+            match_id=obs.canonical_id,
+            data_type=kind,
+            data={"response": data["response"]},
+        ))
+    raws.extend(archived)
     squad = {}
 
-    def upsert(player, *, number=None, position=None, photo=None, role=None):
+    def upsert(player, *, number=None, position=None, photo=None, role=None,
+               api_identity_verified=False):
         player_id = player.get("id")
         name = str(player.get("name") or "").strip()
         if not name:
@@ -471,6 +507,7 @@ def _build_team_squad(team, reference_match):
                 "starts": 0,
                 "substitute_appearances": 0,
                 "last_role": role or "",
+                "api_identity_verified": bool(api_identity_verified),
             },
         )
         if entry["number"] is None and number is not None:
@@ -484,6 +521,8 @@ def _build_team_squad(team, reference_match):
             entry["nationality_flag"] = nationality_flag(player.get("nationality"))
         if not entry["last_role"] and role:
             entry["last_role"] = role
+        if api_identity_verified:
+            entry["api_identity_verified"] = True
         if role == "starter":
             entry["starts"] += 1
         elif role == "substitute":
@@ -492,6 +531,10 @@ def _build_team_squad(team, reference_match):
     for raw in raws:
         team_row = _provider_team_row(_raw_response(raw), team, identity)
         if not team_row:
+            continue
+        # This response represents the club only if its native ID agrees with
+        # the canonical ExternalTeamId. No fallback based on identical names.
+        if not identity or str((team_row.get("team") or {}).get("id")) != str(identity):
             continue
 
         # RawMatchData here is API-Football, but require the same verified
@@ -512,7 +555,7 @@ def _build_team_squad(team, reference_match):
                         position=player.get("pos"),
                         photo=player_photo_url(player.get("id"))
                         if photo_identity_ok else None,
-                        role=role,
+                        role=role, api_identity_verified=photo_identity_ok,
                     )
         else:
             for item in team_row.get("players") or []:
@@ -531,6 +574,7 @@ def _build_team_squad(team, reference_match):
                     position=games.get("position"),
                     photo=player_photo_url(player.get("id"), player.get("photo"))
                     if photo_identity_ok else None,
+                    api_identity_verified=photo_identity_ok,
                 )
 
     position_order = {"G": 0, "D": 1, "M": 2, "F": 3}
@@ -795,13 +839,20 @@ def build_team_center(team):
     )
     if squad_source == "api_football":
         squad = enrich_official_api_squad(squad)
+    if squad_source == "api_football" or any(
+        p.get("api_identity_verified") for p in squad
+    ):
         from web.services.native_player_sections import (
             player_url, published_player_ids,
         )
+        api_native_players = [
+            p for p in squad
+            if squad_source == "api_football" or p.get("api_identity_verified")
+        ]
         verified_profile_ids = published_player_ids(
-            [p.get("id") for p in squad]
+            [p.get("id") for p in api_native_players]
         )
-        for player in squad:
+        for player in api_native_players:
             if str(player.get("id")) in verified_profile_ids:
                 player["profile_url"] = player_url(player["id"])
     stadium = team_stadium(team)
