@@ -163,6 +163,93 @@ class NativeFootballProductTests(TestCase):
             )
             self.assertContains(page, "Barcelona")
 
+    def test_saved_native_team_roster_populates_club_with_player_links(self):
+        players = [
+            {"id": 701 + idx, "name": f"Registered {idx}",
+             "number": idx + 1, "position": "Defender"}
+            for idx in range(12)
+        ]
+        self.add("team_squad", 501, "/players/squads", {
+            "team": {"id": 501, "name": "Verified Club"},
+            "players": players,
+        })
+        for person in players:
+            self.add("player", person["id"], "/players/squads", person)
+
+        center = build_team_center(self.team)
+        self.assertEqual(center["squad_source"], "api_football")
+        self.assertTrue(center["squad_is_registered"])
+        self.assertEqual(len(center["squad"]), 12)
+        self.assertEqual(
+            next(p for p in center["squad"] if p["id"] == 701)["profile_url"],
+            "/player/701/",
+        )
+        page = self.client.get(team_url(self.team) + "?tab=lineups")
+        self.assertContains(page, "/player/701/")
+        self.assertContains(page, "Registered 0")
+
+    def test_saved_roster_requires_exact_native_team_id(self):
+        self.add("team_squad", 501, "/players/squads", {
+            "team": {"id": 502, "name": "Verified Club"},
+            "players": [
+                {"id": 701 + idx, "name": f"Untrusted {idx}"}
+                for idx in range(12)
+            ],
+        })
+        center = build_team_center(self.team)
+        self.assertEqual(center["squad"], [])
+        self.assertFalse(center["squad_is_registered"])
+
+    def test_archived_match_lineup_fills_club_and_profile_links(self):
+        self.add("player", 701, "/players/profiles", {
+            "player": {"id": 701, "name": "Verified Player"},
+        })
+        self.add("match_lineups", 8111, "/fixtures/lineups", {
+            "fixture_id": 8111,
+            "response": [
+                {"team": {"id": 501, "name": "Verified Club"},
+                 "formation": "4-3-3",
+                 "startXI": [{"player": {
+                     "id": 701, "name": "Verified Player",
+                     "number": 9, "pos": "F", "grid": "1:1",
+                 }}],
+                 "substitutes": []},
+                {"team": {"id": 999, "name": "Other Club"},
+                 "startXI": [], "substitutes": []},
+            ],
+        }, model="football.match", cid=self.match.pk)
+        center = build_team_center(self.team)
+        self.assertEqual(center["squad_source"], "match_history")
+        self.assertFalse(center["squad_is_registered"])
+        self.assertEqual(center["squad"][0]["profile_url"], "/player/701/")
+        self.assertEqual(center["squad"][0]["starts"], 1)
+        page = self.client.get(team_url(self.team) + "?tab=lineups")
+        self.assertContains(page, "/player/701/")
+
+    def test_saved_match_details_fill_empty_canonical_raw_without_live_regression(self):
+        from datetime import timedelta
+        from football.models import RawMatchData
+        from web.services.match_center import _latest_raw, _response
+
+        raw = RawMatchData.objects.create(
+            match=self.match, provider="api_football",
+            data_type="event", data={"response": []},
+        )
+        # New archived observation is more recent and linked to this match.
+        row = self.add("match_event", 8111, "/fixtures/events", {
+            "fixture_id": 8111,
+            "response": [{"type": "Goal", "time": {"elapsed": 17}}],
+        }, model="football.match", cid=self.match.pk)
+        row.observed_at = timezone.now() + timedelta(seconds=5)
+        row.save(update_fields=["observed_at"])
+        self.assertEqual(_response(_latest_raw(self.match, "event")),
+                         row.data["response"])
+        # Canonical nonempty LIVE response is never replaced by archive.
+        raw.data = {"response": [{"type": "Goal", "time": {"elapsed": 18}}]}
+        raw.save(update_fields=["data"])
+        self.assertEqual(_response(_latest_raw(self.match, "event")),
+                         raw.data["response"])
+
     def test_squad_only_player_has_real_profile_and_team_link(self):
         self.add("player", 702, "/players/squads", {
             "id": 702, "name": "Squad Only Player",
