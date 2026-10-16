@@ -1194,7 +1194,9 @@
         "AEK Athens FC",
         "АЕК Афины",
         "АЕК Афіни",
-        "AEK Athens FC"
+        "AEK Athens FC",
+        "AEK Athens",
+        "AEK"
       ],
       [
         "Galatasaray",
@@ -4963,6 +4965,1618 @@
         "Вельсунгур Гусавік",
         "Völsungur Húsavík",
         "Volsungur Husavik"
+      ],
+      [
+        "PFC Ludogorets Razgrad",
+        "Лудогорец",
+        "Лудогорець",
+        "PFC Ludogorets Razgrad",
+        "Ludogorets",
+        "Ludogorets Razgrad"
+      ],
+      [
+        "PFC Levski Sofia",
+        "Левски София",
+        "Левскі Софія",
+        "PFC Levski Sofia",
+        "Levski Sofia"
+      ],
+      [
+        "PFC CSKA Sofia",
+        "ЦСКА София",
+        "ЦСКА Софія",
+        "PFC CSKA Sofia",
+        "CSKA Sofia"
+      ],
+      [
+        "FC CSKA 1948 Sofia",
+        "ЦСКА 1948",
+        "ЦСКА 1948",
+        "FC CSKA 1948 Sofia",
+        "CSKA 1948"
+      ],
+      [
+        "PFC Cherno More Varna",
+        "Черно море",
+        "Черно море",
+        "PFC Cherno More Varna",
+        "Cherno More",
+        "Cherno More Varna"
+      ],
+      [
+        "PFC Botev Plovdiv",
+        "Ботев Пловдив",
+        "Ботев Пловдив",
+        "PFC Botev Plovdiv",
+        "Botev Plovdiv"
+      ],
+      [
+        "PFC Lokomotiv Plovdiv",
+        "Локомотив Пловдив",
+        "Локомотив Пловдив",
+        "PFC Lokomotiv Plovdiv",
+        "Lokomotiv Plovdiv"
+      ],
+      [
+        "PFC Lokomotiv Sofia",
+        "Локомотив София",
+        "Локомотив Софія",
+        "PFC Lokomotiv Sofia",
+        "Lokomotiv Sofia"
+      ],
+      [
+        "PFC Slavia Sofia",
+        "Славия София",
+        "Славія Софія",
+        "PFC Slavia Sofia",
+        "Slavia Sofia"
+      ],
+      [
+        "FC Arda Kardzhali",
+        "Арда Кырджали",
+        "Арда Кирджалі",
+        "FC Arda Kardzhali",
+        "Arda Kardzhali",
+        "Arda"
+      ],
+      [
+        "POFC Botev Vratsa",
+        "Ботев Враца",
+        "Ботев Враца",
+        "POFC Botev Vratsa",
+        "Botev Vratsa"
+      ],
+      [
+        "PFC Spartak Varna",
+        "Спартак Варна",
+        "Спартак Варна",
+        "PFC Spartak Varna",
+        "Spartak Varna"
+      ],
+      [
+        "PFC Septemvri Sofia",
+        "Септември София",
+        "Септемврі Софія",
+        "PFC Septemvri Sofia",
+        "Septemvri Sofia"
+      ],
+      [
+        "FC Dunav Ruse",
+        "Дунав Русе",
+        "Дунав Русе",
+        "FC Dunav Ruse",
+        "Dunav Ruse"
+      ],
+      [
+        "PFC Beroe Stara Zagora",
+        "Берое",
+        "Берое",
+        "PFC Beroe Stara Zagora",
+        "Beroe",
+        "Beroe Stara Zagora"
+      ],
+      [
+        "FC Dobrudzha Dobrich",
+        "Добруджа Добрич",
+        "Добруджа Добрич",
+        "FC Dobrudzha Dobrich",
+        "Dobrudzha",
+        "Dobrudja"
+      ],
+      [
+        "FC Montana",
+        "Монтана",
+        "Монтана",
+        "FC Montana",
+        "Montana"
+      ],
+      [
+        "PFC Pirin Blagoevgrad",
+        "Пирин Благоевград",
+        "Пірін Благоєвград",
+        "PFC Pirin Blagoevgrad",
+        "Pirin Blagoevgrad"
+      ],
+      [
+        "FC Hebar Pazardzhik",
+        "Хебар",
+        "Гебар",
+        "FC Hebar Pazardzhik",
+        "Hebar Pazardzhik",
+        "Hebar"
+      ],
+      [
+        "FC Etar Veliko Tarnovo",
+        "Этыр Велико-Тырново",
+        "Етир Велико-Тирново",
+        "FC Etar Veliko Tarnovo",
+        "Etar",
+        "Etar Veliko Tarnovo"
+      ],
+      [
+        "FC Yantra Gabrovo",
+        "Янтра Габрово",
+        "Янтра Габрово",
+        "FC Yantra Gabrovo",
+        "Yantra Gabrovo"
+      ],
+      [
+        "FC Fratria Varna",
+        "Фратрия",
+        "Фратрія",
+        "FC Fratria Varna",
+        "Fratria"
+      ],
+      [
+        "FC Vihren Sandanski",
+        "Вихрен",
+        "Віхрен",
+        "FC Vihren Sandanski",
+        "Vihren"
+      ],
+      [
+        "FC Chernomorets Burgas",
+        "Черноморец Бургас",
+        "Чорноморець Бургас",
+        "FC Chernomorets Burgas",
+        "Chernomorets Burgas"
+      ],
+      [
+        "FC Marek Dupnitsa",
+        "Марек Дупница",
+        "Марек Дупниця",
+        "FC Marek Dupnitsa",
+        "Marek Dupnitsa"
+      ],
+      [
+        "FC Sportist Svoge",
+        "Спортист Своге",
+        "Спортист Своге",
+        "FC Sportist Svoge",
+        "Sportist Svoge"
+      ],
+      [
+        "PFC Ludogorets II",
+        "Лудогорец II",
+        "Лудогорець II",
+        "PFC Ludogorets II",
+        "Ludogorets II"
+      ],
+      [
+        "PFC CSKA Sofia II",
+        "ЦСКА София II",
+        "ЦСКА Софія II",
+        "PFC CSKA Sofia II",
+        "CSKA Sofia II"
+      ],
+      [
+        "FC Spartak Pleven",
+        "Спартак Плевен",
+        "Спартак Плевен",
+        "FC Spartak Pleven",
+        "Spartak Pleven"
+      ],
+      [
+        "FC Lokomotiv Gorna Oryahovitsa",
+        "Локомотив Горна-Оряховица",
+        "Локомотив Горна-Оряховиця",
+        "FC Lokomotiv Gorna Oryahovitsa",
+        "Lokomotiv Gorna Oryahovitsa"
+      ],
+      [
+        "Aris Thessaloniki",
+        "Арис Салоники",
+        "Аріс Салоніки",
+        "Aris Thessaloniki",
+        "Aris FC"
+      ],
+      [
+        "Atromitos Athens",
+        "Атромитос",
+        "Атромітос",
+        "Atromitos Athens",
+        "Atromitos"
+      ],
+      [
+        "Asteras Tripolis",
+        "Астерас Триполис",
+        "Астерас Тріполіс",
+        "Asteras Tripolis"
+      ],
+      [
+        "OFI Crete",
+        "ОФИ Крит",
+        "ОФІ Крит",
+        "OFI Crete",
+        "OFI",
+        "OFI Crete FC"
+      ],
+      [
+        "Volos NFC",
+        "Волос",
+        "Волос",
+        "Volos NFC",
+        "Volos"
+      ],
+      [
+        "Levadiakos FC",
+        "Левадиакос",
+        "Левадіакос",
+        "Levadiakos FC",
+        "Levadiakos"
+      ],
+      [
+        "Panetolikos",
+        "Панетоликос",
+        "Панетолікос",
+        "Panetolikos"
+      ],
+      [
+        "AE Kifisia",
+        "Кифисия",
+        "Кіфісія",
+        "AE Kifisia",
+        "Kifisia"
+      ],
+      [
+        "Iraklis Thessaloniki",
+        "Ираклис",
+        "Іракліс",
+        "Iraklis Thessaloniki",
+        "Iraklis",
+        "Iraklis 1908"
+      ],
+      [
+        "PS Kalamata",
+        "Каламата",
+        "Каламата",
+        "PS Kalamata",
+        "Kalamata"
+      ],
+      [
+        "AE Larissa",
+        "Лариса",
+        "Лариса",
+        "AE Larissa",
+        "AEL Larissa",
+        "AEL"
+      ],
+      [
+        "Panserraikos",
+        "Пансерраикос",
+        "Пансерраїкос",
+        "Panserraikos"
+      ],
+      [
+        "Athens Kallithea",
+        "Калитея Афины",
+        "Каллітея Афіни",
+        "Athens Kallithea",
+        "Kallithea"
+      ],
+      [
+        "Panionios",
+        "Паниониос",
+        "Паніоніос",
+        "Panionios"
+      ],
+      [
+        "Niki Volos",
+        "Ники Волос",
+        "Нікі Волос",
+        "Niki Volos",
+        "Niki Volou"
+      ],
+      [
+        "Anagennisi Karditsa",
+        "Анагенниси Кардица",
+        "Анагеннісі Кардіца",
+        "Anagennisi Karditsa",
+        "Anagennisi Karditsas"
+      ],
+      [
+        "PAOK B",
+        "ПАОК Б",
+        "ПАОК Б",
+        "PAOK B",
+        "PAOK II"
+      ],
+      [
+        "Olympiacos B",
+        "Олимпиакос Б",
+        "Олімпіакос Б",
+        "Olympiacos B",
+        "Olympiacos II"
+      ],
+      [
+        "Asteras Tripolis B",
+        "Астерас Триполис Б",
+        "Астерас Тріполіс Б",
+        "Asteras Tripolis B",
+        "Asteras AKTOR B"
+      ],
+      [
+        "Nestos Chrysoupoli",
+        "Нестос Хрисуполи",
+        "Нестос Хрісуполі",
+        "Nestos Chrysoupoli",
+        "Nestos Chrisoupolis"
+      ],
+      [
+        "GS Marko",
+        "Марко",
+        "Марко",
+        "GS Marko",
+        "Marko"
+      ],
+      [
+        "Hellas Syros",
+        "Эллас Сирос",
+        "Еллас Сірос",
+        "Hellas Syros",
+        "Hellas Syros FC"
+      ],
+      [
+        "Panthrakikos",
+        "Пантракикос",
+        "Пантракікос",
+        "Panthrakikos"
+      ],
+      [
+        "Apollon Kalamarias",
+        "Аполлон Каламария",
+        "Аполлон Каламарія",
+        "Apollon Kalamarias",
+        "Apollon Pontou"
+      ],
+      [
+        "APS Zakynthos",
+        "Закинтос",
+        "Закінтос",
+        "APS Zakynthos",
+        "Zakynthos"
+      ],
+      [
+        "PAS Pyrgos",
+        "Пиргос",
+        "Піргос",
+        "PAS Pyrgos",
+        "Pyrgos 1968"
+      ],
+      [
+        "PAS Giannina",
+        "ПАС Янина",
+        "ПАС Яніна",
+        "PAS Giannina"
+      ],
+      [
+        "Lamia FC",
+        "Ламия",
+        "Ламія",
+        "Lamia FC",
+        "Lamia"
+      ],
+      [
+        "Ionikos Nikea",
+        "Ионикос",
+        "Іонікос",
+        "Ionikos Nikea",
+        "Ionikos"
+      ],
+      [
+        "HŠK Zrinjski Mostar",
+        "Зриньски Мостар",
+        "Зріньскі Мостар",
+        "HŠK Zrinjski Mostar",
+        "Zrinjski Mostar"
+      ],
+      [
+        "FK Borac Banja Luka",
+        "Борац Баня-Лука",
+        "Борац Баня-Лука",
+        "FK Borac Banja Luka",
+        "Borac Banja Luka"
+      ],
+      [
+        "FK Sarajevo",
+        "Сараево",
+        "Сараєво",
+        "FK Sarajevo",
+        "Sarajevo"
+      ],
+      [
+        "FK Željezničar Sarajevo",
+        "Железничар Сараево",
+        "Желєзнічар Сараєво",
+        "FK Željezničar Sarajevo",
+        "Zeljeznicar Sarajevo"
+      ],
+      [
+        "FK Velež Mostar",
+        "Вележ Мостар",
+        "Вележ Мостар",
+        "FK Velež Mostar",
+        "Velez Mostar"
+      ],
+      [
+        "NK Široki Brijeg",
+        "Широки-Бриег",
+        "Широкі-Брієг",
+        "NK Široki Brijeg",
+        "Siroki Brijeg"
+      ],
+      [
+        "HŠK Posušje",
+        "Посушье",
+        "Посуш'є",
+        "HŠK Posušje",
+        "Posusje"
+      ],
+      [
+        "FK Sloga Doboj",
+        "Слога Добой",
+        "Слога Добой",
+        "FK Sloga Doboj",
+        "Sloga Doboj"
+      ],
+      [
+        "FK Radnik Bijeljina",
+        "Радник Биелина",
+        "Раднік Бієліна",
+        "FK Radnik Bijeljina",
+        "Radnik Bijeljina"
+      ],
+      [
+        "FK Rudar Prijedor",
+        "Рудар Приедор",
+        "Рудар Прієдор",
+        "FK Rudar Prijedor",
+        "Rudar Prijedor"
+      ],
+      [
+        "NK Čelik Zenica",
+        "Челик Зеница",
+        "Челік Зеніца",
+        "NK Čelik Zenica",
+        "Celik Zenica"
+      ],
+      [
+        "FK BSK Banja Luka",
+        "БСК Баня-Лука",
+        "БСК Баня-Лука",
+        "FK BSK Banja Luka",
+        "BSK Banja Luka"
+      ],
+      [
+        "FK Sloboda Tuzla",
+        "Слобода Тузла",
+        "Слобода Тузла",
+        "FK Sloboda Tuzla",
+        "Sloboda Tuzla"
+      ],
+      [
+        "FK Tuzla City",
+        "Тузла Сити",
+        "Тузла Сіті",
+        "FK Tuzla City",
+        "Tuzla City"
+      ],
+      [
+        "HNK Tomislav Tomislavgrad",
+        "Томислав",
+        "Томіслав",
+        "HNK Tomislav Tomislavgrad",
+        "Tomislav Tomislavgrad"
+      ],
+      [
+        "NK GOŠK Gabela",
+        "ГОШК Габела",
+        "ГОШК Габела",
+        "NK GOŠK Gabela",
+        "GOSK Gabela"
+      ],
+      [
+        "FK Igman Konjic",
+        "Игман Кониц",
+        "Ігман Коніц",
+        "FK Igman Konjic",
+        "Igman Konjic"
+      ],
+      [
+        "FK Leotar Trebinje",
+        "Леотар Требине",
+        "Леотар Требінє",
+        "FK Leotar Trebinje",
+        "Leotar Trebinje"
+      ],
+      [
+        "FK Kozara Gradiška",
+        "Козара Градишка",
+        "Козара Градішка",
+        "FK Kozara Gradiška",
+        "Kozara Gradiska"
+      ],
+      [
+        "FK Laktaši",
+        "Лакташи",
+        "Лакташі",
+        "FK Laktaši",
+        "Laktasi"
+      ],
+      [
+        "FK Zvijezda 09",
+        "Звиезда 09",
+        "Звієзда 09",
+        "FK Zvijezda 09",
+        "Zvijezda 09"
+      ],
+      [
+        "FK Krupa",
+        "Крупа",
+        "Крупа",
+        "FK Krupa",
+        "Krupa na Vrbasu"
+      ],
+      [
+        "FK Rudar Kakanj",
+        "Рудар Какань",
+        "Рудар Какань",
+        "FK Rudar Kakanj",
+        "Rudar Kakanj"
+      ],
+      [
+        "FK Budućnost Banovići",
+        "Будучност Бановичи",
+        "Будучност Бановичі",
+        "FK Budućnost Banovići",
+        "Buducnost Banovici"
+      ],
+      [
+        "FK Budućnost Podgorica",
+        "Будучност Подгорица",
+        "Будучност Подгориця",
+        "FK Budućnost Podgorica",
+        "Buducnost Podgorica"
+      ],
+      [
+        "FK Sutjeska Nikšić",
+        "Сутьеска Никшич",
+        "Сутьєска Нікшич",
+        "FK Sutjeska Nikšić",
+        "Sutjeska Niksic"
+      ],
+      [
+        "FK Dečić Tuzi",
+        "Дечич Тузи",
+        "Дечич Тузі",
+        "FK Dečić Tuzi",
+        "Decic Tuzi",
+        "FK Decic"
+      ],
+      [
+        "FK Mornar Bar",
+        "Морнар Бар",
+        "Морнар Бар",
+        "FK Mornar Bar",
+        "Mornar Bar"
+      ],
+      [
+        "OFK Petrovac",
+        "Петровац",
+        "Петроваць",
+        "OFK Petrovac",
+        "Petrovac"
+      ],
+      [
+        "FK Jezero Plav",
+        "Езеро Плав",
+        "Єзеро Плав",
+        "FK Jezero Plav",
+        "Jezero Plav"
+      ],
+      [
+        "FK Arsenal Tivat",
+        "Арсенал Тиват",
+        "Арсенал Тіват",
+        "FK Arsenal Tivat",
+        "Arsenal Tivat"
+      ],
+      [
+        "FK Bokelj Kotor",
+        "Бокель Котор",
+        "Бокель Котор",
+        "FK Bokelj Kotor",
+        "Bokelj Kotor"
+      ],
+      [
+        "FK Jedinstvo Bijelo Polje",
+        "Единство Биело-Поле",
+        "Єдинство Бієло-Полє",
+        "FK Jedinstvo Bijelo Polje",
+        "Jedinstvo Bijelo Polje"
+      ],
+      [
+        "FK Mladost Donja Gorica",
+        "Младост Донья-Горица",
+        "Младост Доня-Гориця",
+        "FK Mladost Donja Gorica",
+        "Mladost DG"
+      ],
+      [
+        "FK Otrant-Olympic",
+        "Отрант Олимпик",
+        "Отрант Олімпік",
+        "FK Otrant-Olympic",
+        "Otrant Olympic"
+      ],
+      [
+        "FK Rudar Pljevlja",
+        "Рудар Плевля",
+        "Рудар Плєвля",
+        "FK Rudar Pljevlja",
+        "Rudar Pljevlja"
+      ],
+      [
+        "FK Lovćen Cetinje",
+        "Ловчен Цетине",
+        "Ловчен Цетинє",
+        "FK Lovćen Cetinje",
+        "Lovcen Cetinje"
+      ],
+      [
+        "FK Podgorica",
+        "Подгорица",
+        "Подгориця",
+        "FK Podgorica",
+        "Podgorica"
+      ],
+      [
+        "FK Iskra Danilovgrad",
+        "Искра Даниловград",
+        "Іскра Даниловград",
+        "FK Iskra Danilovgrad",
+        "Iskra Danilovgrad"
+      ],
+      [
+        "FK Kom Podgorica",
+        "Ком Подгорица",
+        "Ком Подгориця",
+        "FK Kom Podgorica",
+        "Kom Podgorica"
+      ],
+      [
+        "FK Grbalj",
+        "Грбаль",
+        "Грбаль",
+        "FK Grbalj",
+        "Grbalj"
+      ],
+      [
+        "OFK Igalo",
+        "Игало",
+        "Ігало",
+        "OFK Igalo",
+        "Igalo"
+      ],
+      [
+        "FK Berane",
+        "Беране",
+        "Беране",
+        "FK Berane",
+        "Berane"
+      ],
+      [
+        "FK Zeta Golubovci",
+        "Зета Голубовци",
+        "Зета Голубовці",
+        "FK Zeta Golubovci",
+        "Zeta Golubovci"
+      ],
+      [
+        "FK Internacional Podgorica",
+        "Интернационал Подгорица",
+        "Інтернаціонал Подгориця",
+        "FK Internacional Podgorica",
+        "Internacional Podgorica"
+      ],
+      [
+        "FK Vardar Skopje",
+        "Вардар Скопье",
+        "Вардар Скоп'є",
+        "FK Vardar Skopje",
+        "Vardar"
+      ],
+      [
+        "KF Shkëndija Tetovo",
+        "Шкендия Тетово",
+        "Шкендія Тетово",
+        "KF Shkëndija Tetovo",
+        "Shkendija"
+      ],
+      [
+        "FC Struga Trim-Lum",
+        "Струга Трим-Лум",
+        "Струга Трім-Лум",
+        "FC Struga Trim-Lum",
+        "Struga Trim Lum"
+      ],
+      [
+        "FK Sileks Kratovo",
+        "Силекс",
+        "Сілекс",
+        "FK Sileks Kratovo",
+        "Sileks"
+      ],
+      [
+        "FK Rabotnički Skopje",
+        "Работнички",
+        "Работнічкі",
+        "FK Rabotnički Skopje",
+        "Rabotnicki"
+      ],
+      [
+        "KF Gostivari",
+        "Гостивар",
+        "Гостівар",
+        "KF Gostivari",
+        "Gostivari"
+      ],
+      [
+        "KF Shkupi",
+        "Шкупи",
+        "Шкупі",
+        "KF Shkupi",
+        "Shkupi"
+      ],
+      [
+        "FK Bregalnica Štip",
+        "Брегальница Штип",
+        "Брегальниця Штіп",
+        "FK Bregalnica Štip",
+        "Bregalnica Stip"
+      ],
+      [
+        "FK Pelister Bitola",
+        "Пелистер Битола",
+        "Пелістер Бітола",
+        "FK Pelister Bitola",
+        "Pelister"
+      ],
+      [
+        "FK Tikveš Kavadarci",
+        "Тиквеш",
+        "Тіквеш",
+        "FK Tikveš Kavadarci",
+        "Tikves"
+      ],
+      [
+        "FK Skopje",
+        "Скопье",
+        "Скоп'є",
+        "FK Skopje"
+      ],
+      [
+        "KF Shkëndija 77",
+        "Шкендия 77",
+        "Шкендія 77",
+        "KF Shkëndija 77",
+        "Shkendija 77"
+      ],
+      [
+        "FK Bashkimi Kumanovo",
+        "Башкими Куманово",
+        "Башкімі Куманово",
+        "FK Bashkimi Kumanovo",
+        "Bashkimi"
+      ],
+      [
+        "FK Brera Strumica",
+        "Брера Струмица",
+        "Брера Струміца",
+        "FK Brera Strumica",
+        "Brera Strumica",
+        "Akademija Pandev"
+      ],
+      [
+        "FK Makedonija Gjorče Petrov",
+        "Македония Гёрче-Петров",
+        "Македонія Герче-Петров",
+        "FK Makedonija Gjorče Petrov",
+        "Makedonija GjP"
+      ],
+      [
+        "FK Ohrid",
+        "Охрид",
+        "Охрід",
+        "FK Ohrid",
+        "Ohrid"
+      ],
+      [
+        "FK Pobeda Prilep",
+        "Победа Прилеп",
+        "Победа Прилеп",
+        "FK Pobeda Prilep",
+        "Pobeda Prilep"
+      ],
+      [
+        "FK Teteks Tetovo",
+        "Тетекс",
+        "Тетекс",
+        "FK Teteks Tetovo",
+        "Teteks"
+      ],
+      [
+        "FK Kozhuf Gevgelija",
+        "Кожуф",
+        "Кожуф",
+        "FK Kozhuf Gevgelija",
+        "Kozuf"
+      ],
+      [
+        "FK Arsimi Čegra",
+        "Арсими",
+        "Арсімі",
+        "FK Arsimi Čegra",
+        "Arsimi"
+      ],
+      [
+        "FK Belasica Strumica",
+        "Беласица Струмица",
+        "Беласиця Струміца",
+        "FK Belasica Strumica",
+        "Belasica"
+      ],
+      [
+        "FK Vardar Negotino",
+        "Вардар Неготино",
+        "Вардар Неготіно",
+        "FK Vardar Negotino",
+        "Vardar Negotino"
+      ],
+      [
+        "FK Novaci",
+        "Новаци",
+        "Новаці",
+        "FK Novaci",
+        "Novaci"
+      ],
+      [
+        "FK Osogovo Kočani",
+        "Осогово Кочани",
+        "Осогово Кочані",
+        "FK Osogovo Kočani",
+        "Osogovo"
+      ],
+      [
+        "FK Detonit Plačkovica",
+        "Детонит Плачковица",
+        "Детоніт Плачковіца",
+        "FK Detonit Plačkovica",
+        "Detonit Plackovica"
+      ],
+      [
+        "FK Sasa Makedonska Kamenica",
+        "Саса Македонска-Каменица",
+        "Саса Македонська-Камениця",
+        "FK Sasa Makedonska Kamenica",
+        "Sasa"
+      ],
+      [
+        "KF Egnatia Rrogozhinë",
+        "Эгнатия",
+        "Егнатія",
+        "KF Egnatia Rrogozhinë",
+        "Egnatia Rrogozhine",
+        "Egnatia"
+      ],
+      [
+        "KF Tirana",
+        "Тирана",
+        "Тирана",
+        "KF Tirana",
+        "Tirana"
+      ],
+      [
+        "FK Partizani Tirana",
+        "Партизани Тирана",
+        "Партизані Тирана",
+        "FK Partizani Tirana",
+        "Partizani Tirana"
+      ],
+      [
+        "FC Dinamo City",
+        "Динамо Сити Тирана",
+        "Динамо Сіті Тирана",
+        "FC Dinamo City",
+        "Dinamo City"
+      ],
+      [
+        "KF Vllaznia Shkodër",
+        "Влазния Шкодер",
+        "Влазнія Шкодер",
+        "KF Vllaznia Shkodër",
+        "Vllaznia Shkoder",
+        "Vllaznia"
+      ],
+      [
+        "KF Teuta Durrës",
+        "Теута Дуррес",
+        "Теута Дуррес",
+        "KF Teuta Durrës",
+        "Teuta Durres"
+      ],
+      [
+        "AF Elbasani",
+        "Эльбасани",
+        "Ельбасані",
+        "AF Elbasani",
+        "Elbasani"
+      ],
+      [
+        "KF Skënderbeu Korçë",
+        "Скендербеу Корча",
+        "Скендербеу Корча",
+        "KF Skënderbeu Korçë",
+        "Skenderbeu"
+      ],
+      [
+        "KF Laçi",
+        "Лачи",
+        "Лачі",
+        "KF Laçi",
+        "Laci"
+      ],
+      [
+        "KF Vora",
+        "Вора",
+        "Вора",
+        "KF Vora",
+        "Vora"
+      ],
+      [
+        "KS Bylis Ballsh",
+        "Бюлис Балши",
+        "Бюліс Балші",
+        "KS Bylis Ballsh",
+        "Bylis"
+      ],
+      [
+        "KS Flamurtari Vlorë",
+        "Фламуртари Влёра",
+        "Фламуртарі Вльора",
+        "KS Flamurtari Vlorë",
+        "Flamurtari Vlore"
+      ],
+      [
+        "KS Kukësi",
+        "Кукеси",
+        "Кукесі",
+        "KS Kukësi",
+        "Kukesi"
+      ],
+      [
+        "KS Besa Kavajë",
+        "Беса Кавая",
+        "Беса Кавая",
+        "KS Besa Kavajë",
+        "Besa Kavaje"
+      ],
+      [
+        "KS Korabi Peshkopi",
+        "Кораби Пешкопи",
+        "Корабі Пешкопі",
+        "KS Korabi Peshkopi",
+        "Korabi"
+      ],
+      [
+        "KS Pogradeci",
+        "Поградеци",
+        "Поградеці",
+        "KS Pogradeci",
+        "Pogradeci"
+      ],
+      [
+        "KS Burreli",
+        "Буррели",
+        "Буррелі",
+        "KS Burreli",
+        "Burreli"
+      ],
+      [
+        "KS Kastrioti Krujë",
+        "Кастриоти Круя",
+        "Кастріоті Круя",
+        "KS Kastrioti Krujë",
+        "Kastrioti Kruje"
+      ],
+      [
+        "KF Iliria Fushë-Krujë",
+        "Илирия Фуше-Круя",
+        "Ілірія Фуше-Круя",
+        "KF Iliria Fushë-Krujë",
+        "Iliria Fushe-Kruje"
+      ],
+      [
+        "KS Besëlidhja Lezhë",
+        "Беселидья Лежа",
+        "Беселідья Лежа",
+        "KS Besëlidhja Lezhë",
+        "Beselidhja"
+      ],
+      [
+        "KF Oriku",
+        "Орику",
+        "Оріку",
+        "KF Oriku",
+        "Oriku"
+      ],
+      [
+        "KS Sopoti Librazhd",
+        "Сопоти Либражд",
+        "Сопоті Лібражд",
+        "KS Sopoti Librazhd",
+        "Sopoti"
+      ],
+      [
+        "KS Apolonia Fier",
+        "Аполония Фиер",
+        "Аполонія Фієр",
+        "KS Apolonia Fier",
+        "Apolonia Fier"
+      ],
+      [
+        "KS Lushnja",
+        "Люшня",
+        "Люшня",
+        "KS Lushnja",
+        "Lushnja"
+      ],
+      [
+        "KF Erzeni Shijak",
+        "Эрзени Шияк",
+        "Ерзені Шіяк",
+        "KF Erzeni Shijak",
+        "Erzeni"
+      ],
+      [
+        "KS Luftëtari Gjirokastër",
+        "Люфтетари Гирокастра",
+        "Люфтетарі Гірокастра",
+        "KS Luftëtari Gjirokastër",
+        "Luftetari"
+      ],
+      [
+        "FK Žalgiris Vilnius",
+        "Жальгирис Вильнюс",
+        "Жальгіріс Вільнюс",
+        "FK Žalgiris Vilnius",
+        "FK Zalgiris",
+        "Zalgiris Vilnius"
+      ],
+      [
+        "FK Kauno Žalgiris",
+        "Кауно Жальгирис",
+        "Кауно Жальгіріс",
+        "FK Kauno Žalgiris",
+        "Kauno Zalgiris"
+      ],
+      [
+        "FK Panevėžys",
+        "Паневежис",
+        "Паневежис",
+        "FK Panevėžys",
+        "Panevezys"
+      ],
+      [
+        "FK Sūduva Marijampolė",
+        "Судува Мариямполе",
+        "Судува Маріямполе",
+        "FK Sūduva Marijampolė",
+        "Suduva"
+      ],
+      [
+        "FC Hegelmann",
+        "Хегельманн",
+        "Гегельманн",
+        "FC Hegelmann",
+        "Hegelmann"
+      ],
+      [
+        "FA Šiauliai",
+        "Шяуляй",
+        "Шяуляй",
+        "FA Šiauliai",
+        "Siauliai"
+      ],
+      [
+        "FK Banga Gargždai",
+        "Банга Гаргждай",
+        "Банга Гаргждай",
+        "FK Banga Gargždai",
+        "Banga Gargzdai"
+      ],
+      [
+        "FC Džiugas Telšiai",
+        "Джюгас Тельшяй",
+        "Джюгас Тельшяй",
+        "FC Džiugas Telšiai",
+        "Dziugas"
+      ],
+      [
+        "FK TransINVEST",
+        "Трансинвест",
+        "Трансінвест",
+        "FK TransINVEST",
+        "Transinvest"
+      ],
+      [
+        "FK Riteriai",
+        "Ритеряй",
+        "Рітеряй",
+        "FK Riteriai",
+        "Riteriai",
+        "Trakai"
+      ],
+      [
+        "FK Dainava Alytus",
+        "Дайнава Алитус",
+        "Дайнава Алітус",
+        "FK Dainava Alytus",
+        "Dainava Alytus"
+      ],
+      [
+        "FC Neptūnas Klaipėda",
+        "Нептунас Клайпеда",
+        "Нептунас Клайпеда",
+        "FC Neptūnas Klaipėda",
+        "Neptunas"
+      ],
+      [
+        "FK Minija Kretinga",
+        "Миния Кретинга",
+        "Мінія Кретінга",
+        "FK Minija Kretinga",
+        "Minija"
+      ],
+      [
+        "FK Jonava",
+        "Йонава",
+        "Йонава",
+        "FK Jonava",
+        "Jonava"
+      ],
+      [
+        "FK Babrungas Plungė",
+        "Бабрунгас",
+        "Бабрунгас",
+        "FK Babrungas Plungė",
+        "Babrungas"
+      ],
+      [
+        "FK Atmosfera Mažeikiai",
+        "Атмосфера Мажейкяй",
+        "Атмосфера Мажейкяй",
+        "FK Atmosfera Mažeikiai",
+        "Atmosfera"
+      ],
+      [
+        "FK Ekranas Panevėžys",
+        "Экранас Паневежис",
+        "Екранас Паневежис",
+        "FK Ekranas Panevėžys",
+        "Ekranas"
+      ],
+      [
+        "FK Garliava",
+        "Гарлява",
+        "Гарлява",
+        "FK Garliava",
+        "Garliava"
+      ],
+      [
+        "Vilniaus BFA",
+        "Вильнюс БФА",
+        "Вільнюс БФА",
+        "Vilniaus BFA",
+        "BFA Vilnius"
+      ],
+      [
+        "FK Be1",
+        "Бе1",
+        "Бе1",
+        "FK Be1",
+        "Be1"
+      ],
+      [
+        "FK Tauras Tauragė",
+        "Таурас Таураге",
+        "Таурас Таураге",
+        "FK Tauras Tauragė",
+        "Tauras"
+      ],
+      [
+        "FK Žalgiris B",
+        "Жальгирис Б",
+        "Жальгіріс Б",
+        "FK Žalgiris B",
+        "Zalgiris B"
+      ],
+      [
+        "FK Kauno Žalgiris B",
+        "Кауно Жальгирис Б",
+        "Кауно Жальгіріс Б",
+        "FK Kauno Žalgiris B",
+        "Kauno Zalgiris B"
+      ],
+      [
+        "FC Hegelmann B",
+        "Хегельманн Б",
+        "Гегельманн Б",
+        "FC Hegelmann B",
+        "Hegelmann B"
+      ],
+      [
+        "FK TransINVEST B",
+        "Трансинвест Б",
+        "Трансінвест Б",
+        "FK TransINVEST B",
+        "Transinvest B"
+      ],
+      [
+        "FA Šiauliai B",
+        "Шяуляй Б",
+        "Шяуляй Б",
+        "FA Šiauliai B",
+        "Siauliai B"
+      ],
+      [
+        "FK RFS",
+        "РФШ",
+        "РФШ",
+        "FK RFS",
+        "RFS",
+        "Rigas Futbola Skola"
+      ],
+      [
+        "Riga FC",
+        "Рига",
+        "Рига",
+        "Riga FC",
+        "FC Riga"
+      ],
+      [
+        "FK Auda",
+        "Ауда",
+        "Ауда",
+        "FK Auda",
+        "Auda"
+      ],
+      [
+        "FK Liepāja",
+        "Лиепая",
+        "Лієпая",
+        "FK Liepāja",
+        "Liepaja"
+      ],
+      [
+        "BFC Daugavpils",
+        "Даугавпилс",
+        "Даугавпілс",
+        "BFC Daugavpils",
+        "Daugavpils"
+      ],
+      [
+        "SK Super Nova",
+        "Супер Нова",
+        "Супер Нова",
+        "SK Super Nova",
+        "Super Nova"
+      ],
+      [
+        "FS Jelgava",
+        "Елгава",
+        "Єлгава",
+        "FS Jelgava",
+        "Jelgava"
+      ],
+      [
+        "FK Grobiņa",
+        "Гробиня",
+        "Гробіня",
+        "FK Grobiņa",
+        "Grobina"
+      ],
+      [
+        "FK Tukums 2000",
+        "Тукумс 2000",
+        "Тукумс 2000",
+        "FK Tukums 2000",
+        "Tukums 2000"
+      ],
+      [
+        "Ogre United",
+        "Огре Юнайтед",
+        "Огре Юнайтед",
+        "Ogre United",
+        "FK Ogre United"
+      ],
+      [
+        "FK Metta",
+        "Метта",
+        "Метта",
+        "FK Metta",
+        "Metta"
+      ],
+      [
+        "FK Valmiera",
+        "Валмиера",
+        "Валмієра",
+        "FK Valmiera",
+        "Valmiera FC"
+      ],
+      [
+        "Riga Mariners",
+        "Рига Маринерс",
+        "Рига Марінерс",
+        "Riga Mariners",
+        "Riga Mariners FC"
+      ],
+      [
+        "JDFS Alberts",
+        "Альбертс",
+        "Альбертс",
+        "JDFS Alberts",
+        "Alberts"
+      ],
+      [
+        "Skanstes SK",
+        "Скансте",
+        "Скансте",
+        "Skanstes SK",
+        "Skanste"
+      ],
+      [
+        "FK Rēzekne",
+        "Резекне",
+        "Резекне",
+        "FK Rēzekne",
+        "Rezekne"
+      ],
+      [
+        "FK Smiltene",
+        "Смилтене",
+        "Смілтене",
+        "FK Smiltene",
+        "Smiltene"
+      ],
+      [
+        "FK Leevon PPK",
+        "Ливон ППК",
+        "Лівон ППК",
+        "FK Leevon PPK",
+        "Leevon PPK"
+      ],
+      [
+        "FK Salaspils",
+        "Саласпилс",
+        "Саласпілс",
+        "FK Salaspils",
+        "Salaspils"
+      ],
+      [
+        "FK Olaine",
+        "Олайне",
+        "Олайне",
+        "FK Olaine",
+        "Olaine"
+      ],
+      [
+        "Riga FC II",
+        "Рига II",
+        "Рига II",
+        "Riga FC II",
+        "Riga FC 2"
+      ],
+      [
+        "FK RFS II",
+        "РФШ II",
+        "РФШ II",
+        "FK RFS II",
+        "RFS 2"
+      ],
+      [
+        "BFC Daugavpils II",
+        "Даугавпилс II",
+        "Даугавпілс II",
+        "BFC Daugavpils II",
+        "Daugavpils II"
+      ],
+      [
+        "FK Auda II",
+        "Ауда II",
+        "Ауда II",
+        "FK Auda II",
+        "Auda II"
+      ],
+      [
+        "FC Flora Tallinn",
+        "Флора Таллин",
+        "Флора Таллінн",
+        "FC Flora Tallinn",
+        "Flora Tallinn"
+      ],
+      [
+        "FCI Levadia Tallinn",
+        "Левадия Таллин",
+        "Левадія Таллінн",
+        "FCI Levadia Tallinn",
+        "Levadia Tallinn"
+      ],
+      [
+        "Nõmme Kalju FC",
+        "Нымме Калью",
+        "Нимме Калью",
+        "Nõmme Kalju FC",
+        "Nomme Kalju"
+      ],
+      [
+        "Paide Linnameeskond",
+        "Пайде",
+        "Пайде",
+        "Paide Linnameeskond",
+        "Paide"
+      ],
+      [
+        "Pärnu JK Vaprus",
+        "Пярну Вапрус",
+        "Пярну Вапрус",
+        "Pärnu JK Vaprus",
+        "Vaprus"
+      ],
+      [
+        "JK Narva Trans",
+        "Нарва Транс",
+        "Нарва Транс",
+        "JK Narva Trans",
+        "Narva Trans"
+      ],
+      [
+        "FC Kuressaare",
+        "Курессааре",
+        "Курессааре",
+        "FC Kuressaare",
+        "Kuressaare"
+      ],
+      [
+        "FC Nõmme United",
+        "Нымме Юнайтед",
+        "Нимме Юнайтед",
+        "FC Nõmme United",
+        "Nomme United"
+      ],
+      [
+        "Harju JK Laagri",
+        "Харью Лаагри",
+        "Гар'ю Лаагрі",
+        "Harju JK Laagri",
+        "Harju Laagri"
+      ],
+      [
+        "JK Tammeka Tartu",
+        "Таммека Тарту",
+        "Таммека Тарту",
+        "JK Tammeka Tartu",
+        "Tammeka"
+      ],
+      [
+        "JK Tallinna Kalev",
+        "Калев Таллин",
+        "Калев Таллінн",
+        "JK Tallinna Kalev",
+        "Tallinna Kalev"
+      ],
+      [
+        "JK Welco Tartu",
+        "Велко Тарту",
+        "Велко Тарту",
+        "JK Welco Tartu",
+        "Tartu Welco"
+      ],
+      [
+        "Viimsi JK",
+        "Виймси",
+        "Віймсі",
+        "Viimsi JK",
+        "Viimsi"
+      ],
+      [
+        "FC Elva",
+        "Элва",
+        "Елва",
+        "FC Elva",
+        "Elva"
+      ],
+      [
+        "FC Flora Tallinn II",
+        "Флора Таллин II",
+        "Флора Таллінн II",
+        "FC Flora Tallinn II",
+        "Flora Tallinn II"
+      ],
+      [
+        "FCI Levadia Tallinn II",
+        "Левадия Таллин II",
+        "Левадія Таллінн II",
+        "FCI Levadia Tallinn II",
+        "Levadia Tallinn II"
+      ],
+      [
+        "Nõmme Kalju FC II",
+        "Нымме Калью II",
+        "Нимме Калью II",
+        "Nõmme Kalju FC II",
+        "Nomme Kalju II"
+      ],
+      [
+        "FC Nõmme United U21",
+        "Нымме Юнайтед U21",
+        "Нимме Юнайтед U21",
+        "FC Nõmme United U21",
+        "Nomme United U21"
+      ],
+      [
+        "FC Ararat Tallinn",
+        "Арарат Таллин",
+        "Арарат Таллінн",
+        "FC Ararat Tallinn",
+        "Ararat Tallinn"
+      ],
+      [
+        "FC Maardu",
+        "Маарду",
+        "Маарду",
+        "FC Maardu",
+        "Maardu"
+      ],
+      [
+        "FC Tallinn",
+        "Таллин",
+        "Таллінн",
+        "FC Tallinn"
+      ],
+      [
+        "JK Tabasalu",
+        "Табасалу",
+        "Табасалу",
+        "JK Tabasalu",
+        "Tabasalu"
+      ],
+      [
+        "FC Kuressaare II",
+        "Курессааре II",
+        "Курессааре II",
+        "FC Kuressaare II",
+        "Kuressaare II"
       ]
     ],
     "tournament": [
