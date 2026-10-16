@@ -19,6 +19,8 @@ SOURCE = "API-Football"
 # require full /players observations.
 PLAYER_CARD_ENDPOINTS = (
     "/players/profiles", "/players", "/players/squads",
+    "/players/topscorers", "/players/topassists",
+    "/players/topyellowcards", "/players/topredcards",
     "/fixtures/players", "/fixtures/lineups",
 )
 
@@ -194,7 +196,9 @@ def player_profile(native_id):
     # Stable sort preserves latest observation within one endpoint.
     priority = {
         "/players/profiles": 0, "/players": 1, "/players/squads": 2,
-        "/fixtures/players": 3, "/fixtures/lineups": 4,
+        "/players/topscorers": 3, "/players/topassists": 3,
+        "/players/topyellowcards": 3, "/players/topredcards": 3,
+        "/fixtures/players": 4, "/fixtures/lineups": 5,
     }
     verified.sort(key=lambda item: priority.get(item[0].source_endpoint, 99))
     primary_row, primary = verified[0]
