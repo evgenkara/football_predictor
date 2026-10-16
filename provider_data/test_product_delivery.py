@@ -299,3 +299,48 @@ class ProviderProductDeliveryTests(TestCase):
         self.assertIsNone(native.canonical_id)
         self.assertIsNone(_latest_raw(match, "statistics"))
 
+    def test_different_player_seasons_and_injury_fixtures_survive_delivery(self):
+        from provider_data.product_delivery import identity_hash
+        seasons = []
+        for year in (2024, 2025):
+            data = {
+                "player": {"id": 701, "name": "Historical Player"},
+                "statistics": [{
+                    "team": {"id": 501, "name": "Verified Club"},
+                    "league": {"id": 300, "name": "Verified League", "season": year},
+                    "games": {"appearences": 23},
+                }],
+            }
+            seasons.append(identity_hash("api_football", "player", 701,
+                                         "/players", data=data))
+            task = ProviderArchiveTask.objects.create(
+                provider=self.provider, endpoint="/players",
+                params={"season": year}, request_hash=str(year) * 16,
+            )
+            receipt = ProviderArchiveReceipt.objects.create(
+                provider=self.provider, task=task, endpoint="/players",
+                http_status=200, raw_sha256=str(year) * 16,
+            )
+            ProviderArchiveEntityObservation.objects.create(
+                provider=self.provider, receipt=receipt,
+                entity_type="player", external_id="701",
+                source_pointer="/response/0", observed_at=timezone.now(),
+                data=data,
+            )
+        self.assertNotEqual(*seasons)
+        page = export_provider_batch(after_id=0)
+        self.assertEqual(import_provider_batch(page)["created"], 2)
+        self.assertEqual(set(ProviderProductEntity.objects.values_list(
+            "identity_hash", flat=True)), set(seasons))
+
+        injury_a = {"player": {"id": 701}, "fixture": {"id": 910}}
+        injury_b = {"player": {"id": 701}, "fixture": {"id": 911}}
+        self.assertNotEqual(
+            identity_hash("api_football", "injury", 701, "/injuries", injury_a),
+            identity_hash("api_football", "injury", 701, "/injuries", injury_b),
+        )
+        self.assertEqual(
+            identity_hash("api_football", "player", 701, "/players/profiles"),
+            identity_hash("api_football", "player", 701, "/players/profiles"),
+        )
+
