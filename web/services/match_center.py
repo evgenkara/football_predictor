@@ -17,7 +17,7 @@ from football.models import (
     RawMatchData,
     TournamentStandings,
 )
-from web.services.media import player_photo_url, team_logo_url, trusted_pfl_team_logo
+from web.services.media import player_photo_url, team_logo_url, trusted_pfl_team_logo, official_pfl_logo_source, PFL_OFFICIAL_CLUB_LOGO_EXCEPTIONS
 from web.services.player_nationality import country_code, nationality_flag
 from web.templatetags.entity_names import localize_entity_name, ukrainian_division
 
@@ -1857,8 +1857,15 @@ def _saved_pfl_second_2026_standings(match):
                 return None
 
             raw_logo = str(source.get("logo") or "").strip()
-            expected_logo = f"https://pfl.ua/upload/tv/2{key.lower()}/{native_id}.png"
-            logo = raw_logo if raw_logo == expected_logo else ""
+            group_code = "2" + key.lower()
+            candidate_logo = PFL_OFFICIAL_CLUB_LOGO_EXCEPTIONS.get(
+                (group_code, native_id), raw_logo,
+            )
+            logo = (
+                candidate_logo
+                if official_pfl_logo_source(group_code, native_id, candidate_logo)
+                else ""
+            )
             highlight = (
                 _verified_ua_second_2026_group(match.home_team.name) == key
                 and match.home_team.name == canonical
