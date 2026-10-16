@@ -53,7 +53,9 @@ allowed_commands = {
     "web/management/commands/audit_team_logos.py",
     "web/management/commands/audit_product_integrity.py",
     "web/management/commands/refresh_pfl_second_standings.py",
-    "web/management/commands/backfill_synced_player_cards.py",
+    "web/management/commands/enrich_player_wikimedia.py",
+    "web/services/wikimedia_enrichment.py",
+    "web/migrations/0002_wikimedia_player_enrichment.py",
 }
 required = {
     "manage.py", "requirements.txt", "config/settings.py", "config/wsgi.py",
