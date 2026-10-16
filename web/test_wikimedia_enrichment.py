@@ -61,6 +61,12 @@ class StubClient:
         self.birth, self.country, self.names = birth, country, names
         self.count = 0
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return None
+
     def search(self, name):
         self.count += 1
         return [{"id": "Q1234"}]
@@ -179,6 +185,33 @@ class WikimediaEnrichmentTests(TestCase):
                    side_effect=AssertionError("no network on dry-run")):
             call_command("enrich_player_wikimedia", "--limit", "1")
         self.assertFalse(WikimediaPlayerEnrichment.objects.exists())
+
+    def test_manual_command_apply_populates_cache_once(self):
+        api = StubClient()
+        with patch(
+            "web.management.commands.enrich_player_wikimedia.WikimediaClient",
+            return_value=api,
+        ):
+            call_command(
+                "enrich_player_wikimedia", "--apply",
+                "--limit", "1", "--max-http", "20",
+            )
+        saved = WikimediaPlayerEnrichment.objects.get(api_player_id=self.pid)
+        self.assertEqual(saved.state, "verified")
+        self.assertEqual(saved.wikidata_qid, "Q1234")
+        self.assertEqual(api.count, 6)  # search, two entity calls, 3 summaries
+
+        # Repeated command respects freshness and does not re-query Wikimedia.
+        other = StubClient()
+        with patch(
+            "web.management.commands.enrich_player_wikimedia.WikimediaClient",
+            return_value=other,
+        ):
+            call_command(
+                "enrich_player_wikimedia", "--apply",
+                "--limit", "1", "--max-http", "20",
+            )
+        self.assertEqual(other.count, 0)
 
     def test_api_rate_limit_is_not_retried_and_http_budget_is_hard(self):
         def responder(request):
