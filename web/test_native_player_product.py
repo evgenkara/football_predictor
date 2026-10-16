@@ -249,6 +249,18 @@ class NativeFootballProductTests(TestCase):
         raw.save(update_fields=["data"])
         self.assertEqual(_response(_latest_raw(self.match, "event")),
                          raw.data["response"])
+        # Empty LIVE reads can reuse recent saved events, but not stale ones.
+        self.match.status = "live"
+        self.match.save(update_fields=["status"])
+        raw.data = {"response": []}
+        raw.save(update_fields=["data"])
+        row.observed_at = timezone.now() - timedelta(minutes=25)
+        row.save(update_fields=["observed_at"])
+        self.assertEqual(_response(_latest_raw(self.match, "event")), [])
+        row.observed_at = timezone.now() - timedelta(minutes=5)
+        row.save(update_fields=["observed_at"])
+        self.assertEqual(_response(_latest_raw(self.match, "event")),
+                         row.data["response"])
 
     def test_squad_only_player_has_real_profile_and_team_link(self):
         self.add("player", 702, "/players/squads", {
