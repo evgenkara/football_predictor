@@ -42,6 +42,9 @@
     <a href="#pc-career">{% translate "Клубы" %}</a>
     <a href="#pc-transfers">{% translate "Переходы" %}</a>
     <a href="#pc-injuries">{% translate "Травмы" %}</a>
+    {% if wikimedia.biography or wikimedia.career %}
+      <a href="#pc-wikimedia">{{ wikimedia_labels.biography }}</a>
+    {% endif %}
   </nav>
 
   {% if latest_season %}
@@ -173,6 +176,45 @@
       </div>
     {% empty %}<p class="pc-empty">{% translate "Записей пока нет." %}</p>{% endfor %}
   </section>
+  {% if wikimedia.biography or wikimedia.career %}
+  <section id="pc-wikimedia" class="pc-panel">
+    <div class="pc-section-title"><div>
+      <p>Wikimedia</p>
+      <h2>{{ wikimedia_labels.biography }}</h2>
+    </div></div>
+    {% if wikimedia.biography %}
+      <p>{{ wikimedia.biography.text }}</p>
+      <p class="pc-source">
+        <a href="{{ wikimedia.biography.url }}" target="_blank" rel="noopener noreferrer">{{ wikimedia_labels.source }}</a>
+        · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
+      </p>
+    {% endif %}
+    {% if wikimedia.career %}
+      <h3>{{ wikimedia_labels.career }}</h3>
+      <div class="pc-table-scroll">
+        <table class="pc-table">
+          <thead><tr>
+            <th>{{ wikimedia_labels.club }}</th>
+            <th>{{ wikimedia_labels.years }}</th>
+            <th>{{ wikimedia_labels.matches }}</th>
+            <th>{{ wikimedia_labels.goals }}</th>
+          </tr></thead>
+          <tbody>
+            {% for club in wikimedia.career %}
+              <tr><td>{{ club.name }}</td>
+                <td>{{ club.from|default_if_none:"—" }}–{{ club.to|default_if_none:"—" }}</td>
+                <td>{{ club.matches|default_if_none:"—" }}</td>
+                <td>{{ club.goals|default_if_none:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="pc-disclaimer">{{ wikimedia_labels.disclaimer }}</p>
+    {% endif %}
+    <p class="pc-source"><a href="{{ wikimedia.wikidata_url }}" target="_blank" rel="noopener noreferrer">{{ wikimedia_labels.wikidata }}</a></p>
+  </section>
+  {% endif %}
   <p class="pc-source">{% translate "Недоступные показатели не вычисляются и не подменяются оценками модели." %}</p>
 </main>
 {% endblock %}
