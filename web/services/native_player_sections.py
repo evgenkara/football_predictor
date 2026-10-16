@@ -341,14 +341,14 @@ def player_profile(native_id):
     lang = str(get_language() or "ru").split("-")[0]
     wm = cached_enrichment(native_id, language=lang)
     labels = {
-        "ru": ("Биография", "Клубная карьера по Wikidata", "Клуб",
-               "Годы", "Матчи", "Голы", "Источник: Wikipedia",
+        "ru": ("Биография", "Карьера: клубы и сборные (Wikidata)", "Команда",
+               "Годы", "Матчи", "Голы", "Wikipedia (сокращённый отрывок)",
                "Данные Wikidata", "Статистика по периодам может быть неполной."),
-        "uk": ("Біографія", "Клубна кар'єра за Wikidata", "Клуб",
-               "Роки", "Матчі", "Голи", "Джерело: Wikipedia",
+        "uk": ("Біографія", "Кар'єра: клуби та збірні (Wikidata)", "Команда",
+               "Роки", "Матчі", "Голи", "Wikipedia (скорочений уривок)",
                "Дані Wikidata", "Статистика за періодами може бути неповною."),
-        "en": ("Biography", "Club career from Wikidata", "Club",
-               "Years", "Matches", "Goals", "Source: Wikipedia",
+        "en": ("Biography", "Teams and national sides (Wikidata)", "Team",
+               "Years", "Matches", "Goals", "Wikipedia (shortened excerpt)",
                "Wikidata source", "Career-period statistics may be incomplete."),
     }.get(lang, ("Биография", "Клубная карьера по Wikidata", "Клуб",
                  "Годы", "Матчи", "Голы", "Источник: Wikipedia",
