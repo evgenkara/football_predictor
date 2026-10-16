@@ -58,6 +58,45 @@
   {% endif %}
 
   <section id="pc-statistics" class="pc-panel">
+    <div class="pc-section-title"><div><p>{% translate "Карьера" %}</p><h2>{% translate "Статистика по сезонам" %}</h2></div><small>{% translate "Только подтверждённые показатели" %}</small></div>
+    {% if career_by_season %}
+    <div class="pc-table-scroll">
+      <table class="pc-table pc-season-summary">
+        <thead><tr>
+          <th>{% translate "Сезон" %}</th>
+          <th>{% translate "Клубы" %}</th>
+          <th>{% translate "Матчи" %}</th>
+          <th>{% translate "Голы" %}</th>
+          <th>{% translate "Передачи" %}</th>
+          <th><abbr title="{% translate 'Жёлтые карточки' %}">ЖК</abbr></th>
+          <th><abbr title="{% translate 'Красные карточки' %}">КК</abbr></th>
+        </tr></thead>
+        <tbody>
+        {% for season in career_by_season %}
+          <tr>
+            <td class="pc-season-year">{{ season.season }}</td>
+            <td>
+              <div class="pc-season-team">
+                {% if season.team_logo %}<img src="{{ season.team_logo }}" width="25" height="25" loading="lazy" decoding="async" alt="" onerror="this.hidden=true">{% endif %}
+                <span>{{ season.team|team_name_i18n }}</span>
+              </div>
+            </td>
+            <td>{{ season.appearances|default_if_none:"—" }}</td>
+            <td>{{ season.goals|default_if_none:"—" }}</td>
+            <td>{{ season.assists|default_if_none:"—" }}</td>
+            <td>{{ season.yellow_cards|default_if_none:"—" }}</td>
+            <td>{{ season.red_cards|default_if_none:"—" }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="pc-empty">{% translate "Статистика пока не доставлена." %}</p>{% endif %}
+  </section>
+
+  <details class="pc-advanced-stats">
+    <summary>{% translate "Подробнее" %}: {% translate "Клуб / турнир" %}</summary>
+  <section id="pc-competition-stats" class="pc-panel">
     <div class="pc-section-title"><div><p>{% translate "Результативность" %}</p><h2>{% translate "Статистика по сезонам" %}</h2></div><small>{% translate "Только подтверждённые показатели" %}</small></div>
     {% if statistics %}
     <div class="pc-table-scroll">
@@ -102,6 +141,8 @@
     </div>
     {% else %}<p class="pc-empty">{% translate "Статистика пока не доставлена." %}</p>{% endif %}
   </section>
+
+  </details>
 
   <div class="pc-columns">
     <section id="pc-career" class="pc-panel">
