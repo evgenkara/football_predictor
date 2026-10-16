@@ -61,7 +61,7 @@ PRODUCTION_GAPS = {
     "Dauphins Noirs": ("Дофен Нуар", "Дофен Нуар"),
     "Mombasa Elite": ("Момбаса Элит", "Момбаса Еліт"),
     "SC Villa": ("СК Вилла", "СК Вілла"),
-    "GOR Mahia": ("Гор Махиа", "Гор Магія"),
+    "GOR Mahia": ("Гор Махиа", "Гор Махіа"),
     "AFC Leopards": ("АФК Леопардс", "АФК Леопардс"),
     "Huddersfield": ("Хаддерсфилд", "Гаддерсфілд"),
     "Doncaster": ("Донкастер", "Донкастер"),
@@ -232,6 +232,6 @@ class ProductionActiveClubDisplayNamesTests(SimpleTestCase):
 
     def test_unreviewed_names_do_not_inherit_club_identity(self):
         for lang in ("ru", "uk"):
-            for name in ("Unknown New Club 2026", "New Jack", "Real", "Institute"):
+            for name in ("Unknown New Club 2026", "New Jack", "Real", "Institute", "Riga", "Aarhus", "Mornar", "KCB"):
                 with self.subTest(name=name, language=lang):
                     self.assertEqual(localize_entity_name(name, "team", lang), name)
