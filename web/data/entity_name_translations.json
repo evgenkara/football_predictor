@@ -1182,7 +1182,8 @@
         "Olympiacos",
         "Олимпиакос",
         "Олімпіакос",
-        "Olympiacos"
+        "Olympiacos",
+        "Olympiakos"
       ],
       [
         "PAOK",
@@ -3012,7 +3013,8 @@
         "Ружомберок",
         "Ружомберок",
         "MFK Ružomberok",
-        "Ruzomberok"
+        "Ruzomberok",
+        "Ružomberok"
       ],
       [
         "AS Trenčín",
@@ -3048,14 +3050,16 @@
         "Татран Пряшів",
         "1. FC Tatran Prešov",
         "Tatran Presov",
-        "FC Tatran Prešov"
+        "FC Tatran Prešov",
+        "Tatran Prešov"
       ],
       [
         "MFK Zemplín Michalovce",
         "Земплин Михаловце",
         "Земплін Міхаловце",
         "MFK Zemplín Michalovce",
-        "Zemplin Michalovce"
+        "Zemplin Michalovce",
+        "Zemplín Michalovce"
       ],
       [
         "MFK Dukla Banská Bystrica",
@@ -3097,7 +3101,8 @@
         "Шаморин",
         "Шаморін",
         "FC ŠTK 1914 Šamorín",
-        "STK Samorin"
+        "STK Samorin",
+        "Šamorín"
       ],
       [
         "Ferencvárosi TC",
@@ -4405,7 +4410,8 @@
         "Поважска-Бистрица",
         "Поважська-Бистриця",
         "MŠK Považská Bystrica",
-        "Povazska Bystrica"
+        "Povazska Bystrica",
+        "Považská Bystrica"
       ],
       [
         "FK Pohronie",
@@ -4468,7 +4474,8 @@
         "Гуменне",
         "Гуменне",
         "FK Humenné",
-        "Humenne"
+        "Humenne",
+        "Humenné"
       ],
       [
         "MFK Zvolen",
@@ -4825,7 +4832,8 @@
         "Эстерсунд",
         "Естерсунд",
         "Östersunds FK",
-        "Ostersunds"
+        "Ostersunds",
+        "Ostersunds FK"
       ],
       [
         "Sandvikens IF",
@@ -5514,7 +5522,8 @@
         "Козара Градишка",
         "Козара Градішка",
         "FK Kozara Gradiška",
-        "Kozara Gradiska"
+        "Kozara Gradiska",
+        "Kozara Gradiška"
       ],
       [
         "FK Laktaši",
@@ -5767,7 +5776,8 @@
         "Тиквеш",
         "Тіквеш",
         "FK Tikveš Kavadarci",
-        "Tikves"
+        "Tikves",
+        "Tikveš"
       ],
       [
         "FK Skopje",
@@ -5972,7 +5982,8 @@
         "Кукеси",
         "Кукесі",
         "KS Kukësi",
-        "Kukesi"
+        "Kukesi",
+        "FK Kukesi"
       ],
       [
         "KS Besa Kavajë",
@@ -6472,7 +6483,8 @@
         "Нымме Юнайтед",
         "Нимме Юнайтед",
         "FC Nõmme United",
-        "Nomme United"
+        "Nomme United",
+        "Nõmme United"
       ],
       [
         "Harju JK Laagri",
@@ -6535,7 +6547,8 @@
         "Нымме Калью II",
         "Нимме Калью II",
         "Nõmme Kalju FC II",
-        "Nomme Kalju II"
+        "Nomme Kalju II",
+        "Nõmme Kalju II"
       ],
       [
         "FC Nõmme United U21",
@@ -6577,6 +6590,1200 @@
         "Курессааре II",
         "FC Kuressaare II",
         "Kuressaare II"
+      ],
+      [
+        "MB Rouisset",
+        "МБ Руиссет",
+        "МБ Руїссет",
+        "MB Rouisset"
+      ],
+      [
+        "ES Setif",
+        "ЕС Сетиф",
+        "ЕС Сетіф",
+        "ES Setif"
+      ],
+      [
+        "ASO Chlef",
+        "АСО Шлеф",
+        "АСО Шлеф",
+        "ASO Chlef"
+      ],
+      [
+        "Témouchent",
+        "Темушент",
+        "Темушент",
+        "Témouchent"
+      ],
+      [
+        "CS Sfaxien",
+        "Сфаксьен",
+        "Сфаксьєн",
+        "CS Sfaxien"
+      ],
+      [
+        "ES Zarzis",
+        "ЕС Зарзис",
+        "ЕС Зарзіс",
+        "ES Zarzis"
+      ],
+      [
+        "ES Tunis",
+        "Эсперанс Тунис",
+        "Есперанс Туніс",
+        "ES Tunis"
+      ],
+      [
+        "Rayon Sports",
+        "Район Спортс",
+        "Район Спортс",
+        "Rayon Sports"
+      ],
+      [
+        "Al Merreikh",
+        "Аль-Меррейх",
+        "Аль-Меррейх",
+        "Al Merreikh"
+      ],
+      [
+        "Tusker",
+        "Таскер",
+        "Таскер",
+        "Tusker"
+      ],
+      [
+        "Buriram United",
+        "Бурирам Юнайтед",
+        "Бурірам Юнайтед",
+        "Buriram United"
+      ],
+      [
+        "Mohammedan Dhaka",
+        "Мохаммедан Дакка",
+        "Мохаммедан Дакка",
+        "Mohammedan Dhaka"
+      ],
+      [
+        "Ratchaburi",
+        "Ратчабури",
+        "Ратчабурі",
+        "Ratchaburi"
+      ],
+      [
+        "Al-Ettifaq",
+        "Аль-Иттифак",
+        "Аль-Іттіфак",
+        "Al-Ettifaq"
+      ],
+      [
+        "Ho Chi Minh",
+        "Хошимин",
+        "Хошимін",
+        "Ho Chi Minh"
+      ],
+      [
+        "Pyramids FC",
+        "Пирамидс",
+        "Пірамідс",
+        "Pyramids FC"
+      ],
+      [
+        "Zamalek SC",
+        "Замалек",
+        "Замалек",
+        "Zamalek SC"
+      ],
+      [
+        "Al Taawon",
+        "Аль-Таавун",
+        "Аль-Таавун",
+        "Al Taawon"
+      ],
+      [
+        "BG Pathum United",
+        "БГ Патум Юнайтед",
+        "БГ Патум Юнайтед",
+        "BG Pathum United"
+      ],
+      [
+        "Bashundhara Kings",
+        "Башундхара Кингз",
+        "Башундхара Кінгз",
+        "Bashundhara Kings"
+      ],
+      [
+        "Nong Bua Pitchaya",
+        "Нонг Буа Питчая",
+        "Нонг Буа Пітчая",
+        "Nong Bua Pitchaya"
+      ],
+      [
+        "Kasetsart FC",
+        "Касетсарт",
+        "Касетсарт",
+        "Kasetsart FC"
+      ],
+      [
+        "Mahasarakham United",
+        "Махасаракхам Юнайтед",
+        "Махасаракхам Юнайтед",
+        "Mahasarakham United"
+      ],
+      [
+        "Nakhon Pathom",
+        "Накхон Патхом",
+        "Накхон Патхом",
+        "Nakhon Pathom"
+      ],
+      [
+        "Songkhla",
+        "Сонгкхла",
+        "Сонгкхла",
+        "Songkhla"
+      ],
+      [
+        "Club Africain",
+        "Клуб Африкен",
+        "Клуб Афрікен",
+        "Club Africain"
+      ],
+      [
+        "Al Riyadh",
+        "Аль-Рияд",
+        "Аль-Ріяд",
+        "Al Riyadh"
+      ],
+      [
+        "Abha",
+        "Абха",
+        "Абха",
+        "Abha"
+      ],
+      [
+        "NEOM",
+        "НЕОМ",
+        "НЕОМ",
+        "NEOM"
+      ],
+      [
+        "Al-Nassr",
+        "Аль-Наср",
+        "Аль-Наср",
+        "Al-Nassr"
+      ],
+      [
+        "Al-Ahli Jeddah",
+        "Аль-Ахли Джидда",
+        "Аль-Аглі Джидда",
+        "Al-Ahli Jeddah"
+      ],
+      [
+        "Al Ain",
+        "Аль-Айн",
+        "Аль-Айн",
+        "Al Ain"
+      ],
+      [
+        "Al-Jazira",
+        "Аль-Джазира",
+        "Аль-Джазіра",
+        "Al-Jazira"
+      ],
+      [
+        "Ajman",
+        "Аджман",
+        "Аджман",
+        "Ajman"
+      ],
+      [
+        "Al-Wasl FC",
+        "Аль-Васл",
+        "Аль-Васл",
+        "Al-Wasl FC"
+      ],
+      [
+        "Shabab Al Ahli Dubai",
+        "Шабаб Аль-Ахли",
+        "Шабаб Аль-Аглі",
+        "Shabab Al Ahli Dubai"
+      ],
+      [
+        "Kuching FA",
+        "Кучинг",
+        "Кучінг",
+        "Kuching FA"
+      ],
+      [
+        "Johor Darul Takzim FC",
+        "Джохор Дарул Такзим",
+        "Джохор Дарул Такзім",
+        "Johor Darul Takzim FC"
+      ],
+      [
+        "Chiangrai United",
+        "Чианграй Юнайтед",
+        "Чіанграй Юнайтед",
+        "Chiangrai United"
+      ],
+      [
+        "Chonburi FC",
+        "Чонбури",
+        "Чонбурі",
+        "Chonburi FC"
+      ],
+      [
+        "Rayong FC",
+        "Районг",
+        "Районг",
+        "Rayong FC"
+      ],
+      [
+        "Raja Casablanca",
+        "Раджа Касабланка",
+        "Раджа Касабланка",
+        "Raja Casablanca"
+      ],
+      [
+        "Tampines Rovers",
+        "Тампинс Роверс",
+        "Тампінс Роверс",
+        "Tampines Rovers"
+      ],
+      [
+        "ZESCO United",
+        "ЗЕСКО Юнайтед",
+        "ЗЕСКО Юнайтед",
+        "ZESCO United"
+      ],
+      [
+        "Zanaco",
+        "Занако",
+        "Занако",
+        "Zanaco"
+      ],
+      [
+        "Kabwe Warriors",
+        "Кабве Уорриорз",
+        "Кабве Ворріорз",
+        "Kabwe Warriors"
+      ],
+      [
+        "Nkana",
+        "Нкана",
+        "Нкана",
+        "Nkana"
+      ],
+      [
+        "Power Dynamos",
+        "Пауэр Дайнамос",
+        "Пауер Дайнамос",
+        "Power Dynamos"
+      ],
+      [
+        "Gorilla",
+        "Горилла",
+        "Горілла",
+        "Gorilla"
+      ],
+      [
+        "Maniema Union",
+        "Маньема Юнион",
+        "Маньєма Юніон",
+        "Maniema Union"
+      ],
+      [
+        "Céleste",
+        "Селест",
+        "Селест",
+        "Céleste"
+      ],
+      [
+        "Dauphins Noirs",
+        "Дофен Нуар",
+        "Дофен Нуар",
+        "Dauphins Noirs"
+      ],
+      [
+        "Mombasa Elite",
+        "Момбаса Элит",
+        "Момбаса Еліт",
+        "Mombasa Elite"
+      ],
+      [
+        "SC Villa",
+        "СК Вилла",
+        "СК Вілла",
+        "SC Villa"
+      ],
+      [
+        "GOR Mahia",
+        "Гор Махиа",
+        "Гор Махіа",
+        "GOR Mahia"
+      ],
+      [
+        "AFC Leopards",
+        "АФК Леопардс",
+        "АФК Леопардс",
+        "AFC Leopards"
+      ],
+      [
+        "Huddersfield",
+        "Хаддерсфилд",
+        "Гаддерсфілд",
+        "Huddersfield"
+      ],
+      [
+        "Doncaster",
+        "Донкастер",
+        "Донкастер",
+        "Doncaster"
+      ],
+      [
+        "Leyton Orient",
+        "Лейтон Ориент",
+        "Лейтон Орієнт",
+        "Leyton Orient"
+      ],
+      [
+        "Stockport County",
+        "Стокпорт Каунти",
+        "Стокпорт Каунті",
+        "Stockport County"
+      ],
+      [
+        "Spennymoor Town",
+        "Спеннимур Таун",
+        "Спеннімур Таун",
+        "Spennymoor Town"
+      ],
+      [
+        "Chorley",
+        "Чорли",
+        "Чорлі",
+        "Chorley"
+      ],
+      [
+        "Chesham United",
+        "Чешем Юнайтед",
+        "Чешем Юнайтед",
+        "Chesham United"
+      ],
+      [
+        "Tonbridge Angels",
+        "Тонбридж Энджелс",
+        "Тонбрідж Енджелс",
+        "Tonbridge Angels"
+      ],
+      [
+        "Dover",
+        "Дувр",
+        "Дувр",
+        "Dover"
+      ],
+      [
+        "Horsham",
+        "Хоршем",
+        "Горшем",
+        "Horsham"
+      ],
+      [
+        "Torquay",
+        "Торки",
+        "Торкі",
+        "Torquay"
+      ],
+      [
+        "Wigan",
+        "Уиган",
+        "Віган",
+        "Wigan"
+      ],
+      [
+        "Morecambe",
+        "Моркам",
+        "Моркам",
+        "Morecambe"
+      ],
+      [
+        "Harborough Town",
+        "Харборо Таун",
+        "Гарборо Таун",
+        "Harborough Town"
+      ],
+      [
+        "Oxford City",
+        "Оксфорд Сити",
+        "Оксфорд Сіті",
+        "Oxford City"
+      ],
+      [
+        "Ards",
+        "Ардс",
+        "Ардс",
+        "Ards"
+      ],
+      [
+        "Queen's University",
+        "Куинс Юниверсити",
+        "Квінс Юніверсіті",
+        "Queen's University"
+      ],
+      [
+        "Glenavon FC",
+        "Гленавон",
+        "Гленавон",
+        "Glenavon FC"
+      ],
+      [
+        "Rathfriland",
+        "Ратфриланд",
+        "Ратфріланд",
+        "Rathfriland"
+      ],
+      [
+        "H&W Welders",
+        "Харланд энд Вулф Уэлдерс",
+        "Гарланд енд Вулф Велдерс",
+        "H&W Welders"
+      ],
+      [
+        "Dundela",
+        "Дандела",
+        "Дандела",
+        "Dundela"
+      ],
+      [
+        "Loughgall",
+        "Лохголл",
+        "Лохголл",
+        "Loughgall"
+      ],
+      [
+        "Warrenpoint Town",
+        "Уорренпойнт Таун",
+        "Ворренпойнт Таун",
+        "Warrenpoint Town"
+      ],
+      [
+        "Moyola Park",
+        "Мойола Парк",
+        "Мойола Парк",
+        "Moyola Park"
+      ],
+      [
+        "Armagh City",
+        "Арма Сити",
+        "Арма Сіті",
+        "Armagh City"
+      ],
+      [
+        "Annagh United",
+        "Анна Юнайтед",
+        "Анна Юнайтед",
+        "Annagh United"
+      ],
+      [
+        "Enfield Town",
+        "Энфилд Таун",
+        "Енфілд Таун",
+        "Enfield Town"
+      ],
+      [
+        "Banks O' Dee",
+        "Бэнкс О'Ди",
+        "Бенкс О'Ді",
+        "Banks O' Dee"
+      ],
+      [
+        "Formartine United",
+        "Формартин Юнайтед",
+        "Формартін Юнайтед",
+        "Formartine United"
+      ],
+      [
+        "Fraserburgh",
+        "Фрейзерборо",
+        "Фрейзерборо",
+        "Fraserburgh"
+      ],
+      [
+        "Braintree",
+        "Брейнтри",
+        "Брейнтрі",
+        "Braintree"
+      ],
+      [
+        "Whitehawk",
+        "Уайтхок",
+        "Вайтгок",
+        "Whitehawk"
+      ],
+      [
+        "Hyde United",
+        "Хайд Юнайтед",
+        "Гайд Юнайтед",
+        "Hyde United"
+      ],
+      [
+        "Redcar Athletic",
+        "Редкар Атлетик",
+        "Редкар Атлетік",
+        "Redcar Athletic"
+      ],
+      [
+        "AFC Emley",
+        "Эмли",
+        "Емлі",
+        "AFC Emley"
+      ],
+      [
+        "Workington",
+        "Уоркингтон",
+        "Воркінгтон",
+        "Workington"
+      ],
+      [
+        "Kettering Town",
+        "Кеттеринг Таун",
+        "Кеттерінг Таун",
+        "Kettering Town"
+      ],
+      [
+        "Solihull Moors",
+        "Солихалл Мурс",
+        "Солігалл Мурс",
+        "Solihull Moors"
+      ],
+      [
+        "Lancaster City",
+        "Ланкастер Сити",
+        "Ланкастер Сіті",
+        "Lancaster City"
+      ],
+      [
+        "Brora Rangers",
+        "Брора Рейнджерс",
+        "Брора Рейнджерс",
+        "Brora Rangers"
+      ],
+      [
+        "Turriff United",
+        "Террифф Юнайтед",
+        "Терріфф Юнайтед",
+        "Turriff United"
+      ],
+      [
+        "Strathspey Thistle",
+        "Стратспей Тисл",
+        "Стратспей Тісл",
+        "Strathspey Thistle"
+      ],
+      [
+        "Annan Athletic",
+        "Аннан Атлетик",
+        "Аннан Атлетік",
+        "Annan Athletic"
+      ],
+      [
+        "Dumbarton",
+        "Дамбартон",
+        "Дамбартон",
+        "Dumbarton"
+      ],
+      [
+        "Elgin City",
+        "Элгин Сити",
+        "Елгін Сіті",
+        "Elgin City"
+      ],
+      [
+        "Stirling Albion",
+        "Стерлинг Альбион",
+        "Стерлінг Альбіон",
+        "Stirling Albion"
+      ],
+      [
+        "Kelty Hearts",
+        "Келти Хартс",
+        "Келті Гартс",
+        "Kelty Hearts"
+      ],
+      [
+        "Edinburgh City",
+        "Эдинбург Сити",
+        "Единбург Сіті",
+        "Edinburgh City"
+      ],
+      [
+        "Forfar Athletic",
+        "Форфар Атлетик",
+        "Форфар Атлетік",
+        "Forfar Athletic"
+      ],
+      [
+        "FC Halifax Town",
+        "Галифакс Таун",
+        "Галіфакс Таун",
+        "FC Halifax Town"
+      ],
+      [
+        "Hartlepool",
+        "Хартлпул",
+        "Гартлпул",
+        "Hartlepool"
+      ],
+      [
+        "Boston United",
+        "Бостон Юнайтед",
+        "Бостон Юнайтед",
+        "Boston United"
+      ],
+      [
+        "AFC Hornchurch",
+        "Хорнчерч",
+        "Горнчерч",
+        "AFC Hornchurch"
+      ],
+      [
+        "Scunthorpe",
+        "Сканторп",
+        "Сканторп",
+        "Scunthorpe"
+      ],
+      [
+        "Aldershot Town",
+        "Олдершот Таун",
+        "Олдершот Таун",
+        "Aldershot Town"
+      ],
+      [
+        "Sutton Utd",
+        "Саттон Юнайтед",
+        "Саттон Юнайтед",
+        "Sutton Utd"
+      ],
+      [
+        "Woking",
+        "Уокинг",
+        "Вокінг",
+        "Woking"
+      ],
+      [
+        "Worthing",
+        "Уэртинг",
+        "Вертінг",
+        "Worthing"
+      ],
+      [
+        "Oxford United",
+        "Оксфорд Юнайтед",
+        "Оксфорд Юнайтед",
+        "Oxford United"
+      ],
+      [
+        "Derby",
+        "Дерби",
+        "Дербі",
+        "Derby"
+      ],
+      [
+        "Swansea",
+        "Суонси",
+        "Свонсі",
+        "Swansea"
+      ],
+      [
+        "West Brom",
+        "Вест Бромвич",
+        "Вест Бромвіч",
+        "West Brom"
+      ],
+      [
+        "Albert Quévy-Mons",
+        "Альбер Кеви-Монс",
+        "Альбер Кеві-Монс",
+        "Albert Quévy-Mons"
+      ],
+      [
+        "Inter Club d'Escaldes",
+        "Интер Эскальдес",
+        "Інтер Ескальдес",
+        "Inter Club d'Escaldes"
+      ],
+      [
+        "Vanløse",
+        "Ванлёсе",
+        "Ванльосе",
+        "Vanløse"
+      ],
+      [
+        "Brühl",
+        "Брюль",
+        "Брюль",
+        "Brühl"
+      ],
+      [
+        "Chernomorets Balchik",
+        "Черноморец Балчик",
+        "Чорноморець Балчик",
+        "Chernomorets Balchik"
+      ],
+      [
+        "Dorostol",
+        "Доростол",
+        "Доростол",
+        "Dorostol"
+      ],
+      [
+        "Volov Shumen",
+        "Волов Шумен",
+        "Волов Шумен",
+        "Volov Shumen"
+      ],
+      [
+        "Septemvri Dragoevo",
+        "Септември Драгоево",
+        "Септемврі Драгоєво",
+        "Septemvri Dragoevo"
+      ],
+      [
+        "Botev Ihtiman",
+        "Ботев Ихтиман",
+        "Ботев Іхтіман",
+        "Botev Ihtiman"
+      ],
+      [
+        "Oborishte",
+        "Обориште",
+        "Оборіште",
+        "Oborishte"
+      ],
+      [
+        "Levski Krumovgrad",
+        "Левски Крумовград",
+        "Левскі Крумовград",
+        "Levski Krumovgrad"
+      ],
+      [
+        "Yambol 1915",
+        "Ямбол 1915",
+        "Ямбол 1915",
+        "Yambol 1915"
+      ],
+      [
+        "Rodopa Smolyan",
+        "Родопа Смолян",
+        "Родопа Смолян",
+        "Rodopa Smolyan"
+      ],
+      [
+        "Zagorets",
+        "Загорец",
+        "Загорець",
+        "Zagorets"
+      ],
+      [
+        "Drina Zvornik",
+        "Дрина Зворник",
+        "Дріна Зворник",
+        "Drina Zvornik"
+      ],
+      [
+        "Potkozarje",
+        "Поткозарье",
+        "Поткозар'є",
+        "Potkozarje"
+      ],
+      [
+        "Velež Nevesinje",
+        "Вележ Невесинье",
+        "Вележ Невесіньє",
+        "Velež Nevesinje"
+      ],
+      [
+        "Benkovski Isperih",
+        "Бенковски Исперих",
+        "Бенковскі Ісперіх",
+        "Benkovski Isperih"
+      ],
+      [
+        "FK Romanija Pale",
+        "Романия Пале",
+        "Романія Пале",
+        "FK Romanija Pale"
+      ],
+      [
+        "Septemvri Tervel",
+        "Септември Тервел",
+        "Септемврі Тервел",
+        "Septemvri Tervel"
+      ],
+      [
+        "Chernolomets 1919",
+        "Черноломец 1919",
+        "Черноломець 1919",
+        "Chernolomets 1919"
+      ],
+      [
+        "Bansko",
+        "Банско",
+        "Банско",
+        "Bansko"
+      ],
+      [
+        "Kyustendil",
+        "Кюстендил",
+        "Кюстенділ",
+        "Kyustendil"
+      ],
+      [
+        "Slavia Sofia II",
+        "Славия София II",
+        "Славія Софія II",
+        "Slavia Sofia II"
+      ],
+      [
+        "Strumska Slava",
+        "Струмска Слава",
+        "Струмська Слава",
+        "Strumska Slava"
+      ],
+      [
+        "Sayana Haskovo",
+        "Саяна Хасково",
+        "Саяна Хасково",
+        "Sayana Haskovo"
+      ],
+      [
+        "Levski Karlovo",
+        "Левски Карлово",
+        "Левскі Карлово",
+        "Levski Karlovo"
+      ],
+      [
+        "Lokomotiv Plovdiv II",
+        "Локомотив Пловдив II",
+        "Локомотив Пловдив II",
+        "Lokomotiv Plovdiv II"
+      ],
+      [
+        "Botev Plovdiv II",
+        "Ботев Пловдив II",
+        "Ботев Пловдив II",
+        "Botev Plovdiv II"
+      ],
+      [
+        "Gigant Saedinenie",
+        "Гигант Съединение",
+        "Гігант С'єдіненіє",
+        "Gigant Saedinenie"
+      ],
+      [
+        "Sekirovo Rakovski",
+        "Секирово Раковски",
+        "Секірово Раковські",
+        "Sekirovo Rakovski"
+      ],
+      [
+        "Nové Zámky",
+        "Нове-Замки",
+        "Нове-Замки",
+        "Nové Zámky"
+      ],
+      [
+        "Belasitsa",
+        "Беласица",
+        "Беласиця",
+        "Belasitsa"
+      ],
+      [
+        "FK Minyor Pernik",
+        "Миньор Перник",
+        "Міньор Перник",
+        "FK Minyor Pernik"
+      ],
+      [
+        "Wacker Innsbruck",
+        "Ваккер Инсбрук",
+        "Ваккер Інсбрук",
+        "Wacker Innsbruck"
+      ],
+      [
+        "Mladá Boleslav II",
+        "Млада Болеслав II",
+        "Млада Болеслав II",
+        "Mladá Boleslav II"
+      ],
+      [
+        "Slovan Liberec II",
+        "Слован Либерец II",
+        "Слован Ліберець II",
+        "Slovan Liberec II"
+      ],
+      [
+        "Opava II",
+        "Опава II",
+        "Опава II",
+        "Opava II"
+      ],
+      [
+        "Slavia Praha U19",
+        "Славия Прага U19",
+        "Славія Прага U19",
+        "Slavia Praha U19"
+      ],
+      [
+        "Rakow II",
+        "Ракув II",
+        "Ракув II",
+        "Rakow II"
+      ],
+      [
+        "Altona 93",
+        "Альтона 93",
+        "Альтона 93",
+        "Altona 93"
+      ],
+      [
+        "FC Viktoria Köln",
+        "Виктория Кёльн",
+        "Вікторія Кельн",
+        "FC Viktoria Köln"
+      ],
+      [
+        "FC Ingolstadt 04",
+        "Ингольштадт 04",
+        "Інгольштадт 04",
+        "FC Ingolstadt 04"
+      ],
+      [
+        "Würzburger Kickers",
+        "Вюрцбургер Киккерс",
+        "Вюрцбургер Кіккерс",
+        "Würzburger Kickers"
+      ],
+      [
+        "SpVgg Unterhaching",
+        "Унтерхахинг",
+        "Унтергахінг",
+        "SpVgg Unterhaching"
+      ],
+      [
+        "Greuther Fürth II",
+        "Гройтер Фюрт II",
+        "Гройтер Фюрт II",
+        "Greuther Fürth II"
+      ],
+      [
+        "Kaiserslautern II",
+        "Кайзерслаутерн II",
+        "Кайзерслаутерн II",
+        "Kaiserslautern II"
+      ],
+      [
+        "Köln II",
+        "Кёльн II",
+        "Кельн II",
+        "Köln II"
+      ],
+      [
+        "Schalke 04 II",
+        "Шальке 04 II",
+        "Шальке 04 II",
+        "Schalke 04 II"
+      ],
+      [
+        "Stuttgart U19",
+        "Штутгарт U19",
+        "Штутгарт U19",
+        "Stuttgart U19"
+      ],
+      [
+        "Levante II",
+        "Леванте II",
+        "Леванте II",
+        "Levante II"
+      ],
+      [
+        "FC Koln W",
+        "Кёльн Ж",
+        "Кельн Ж",
+        "FC Koln W"
+      ],
+      [
+        "Trenčín W",
+        "Тренчин Ж",
+        "Тренчин Ж",
+        "Trenčín W"
+      ],
+      [
+        "Spartak Myjava W",
+        "Спартак Миява Ж",
+        "Спартак Міява Ж",
+        "Spartak Myjava W"
+      ],
+      [
+        "Atlético Mineiro U20",
+        "Атлетико Минейро U20",
+        "Атлетіко Мінейро U20",
+        "Atlético Mineiro U20"
+      ],
+      [
+        "Guadalajara Chivas U21",
+        "Гвадалахара Чивас U21",
+        "Гвадалахара Чівас U21",
+        "Guadalajara Chivas U21"
+      ],
+      [
+        "Pusamania Borneo",
+        "Борнео",
+        "Борнео",
+        "Pusamania Borneo"
+      ],
+      [
+        "São Cristóvão RJ",
+        "Сан-Кристован RJ",
+        "Сан-Крістован RJ",
+        "São Cristóvão RJ"
+      ],
+      [
+        "Audax Rio",
+        "Аудакс Рио",
+        "Аудакс Ріо",
+        "Audax Rio"
+      ],
+      [
+        "Duque de Caxias",
+        "Дуки-ди-Кашиас",
+        "Дукі-ді-Кашіас",
+        "Duque de Caxias"
+      ],
+      [
+        "Macaé",
+        "Макаэ",
+        "Макае",
+        "Macaé"
+      ],
+      [
+        "Unión Sur Yaiza",
+        "Унион Сур Яйса",
+        "Уніон Сур Яйса",
+        "Unión Sur Yaiza"
+      ],
+      [
+        "Tauro FC",
+        "Тауро",
+        "Тауро",
+        "Tauro FC"
+      ],
+      [
+        "CD Arabe Unido",
+        "Арабе Унидо",
+        "Арабе Унідо",
+        "CD Arabe Unido"
+      ],
+      [
+        "Plaza Amador",
+        "Пласа Амадор",
+        "Пласа Амадор",
+        "Plaza Amador"
+      ],
+      [
+        "Cobreloa",
+        "Кобрелоа",
+        "Кобрелоа",
+        "Cobreloa"
+      ],
+      [
+        "Lanus",
+        "Ланус",
+        "Ланус",
+        "Lanus"
+      ],
+      [
+        "Botafogo SP",
+        "Ботафого Сан-Паулу",
+        "Ботафого Сан-Паулу",
+        "Botafogo SP"
+      ],
+      [
+        "Cuiaba",
+        "Куяба",
+        "Куяба",
+        "Cuiaba"
+      ],
+      [
+        "RB Bragantino",
+        "РБ Брагантино",
+        "РБ Брагантіно",
+        "RB Bragantino"
+      ],
+      [
+        "Avai",
+        "Аваи",
+        "Аваї",
+        "Avai"
+      ],
+      [
+        "Criciuma",
+        "Крисиума",
+        "Крісіума",
+        "Criciuma"
+      ],
+      [
+        "Vila Nova",
+        "Вила-Нова",
+        "Віла-Нова",
+        "Vila Nova"
+      ],
+      [
+        "São Bernardo",
+        "Сан-Бернарду",
+        "Сан-Бернарду",
+        "São Bernardo"
+      ],
+      [
+        "Blooming",
+        "Блуминг",
+        "Блумінг",
+        "Blooming"
+      ],
+      [
+        "Xelajú",
+        "Шелаху",
+        "Шелаху",
+        "Xelajú"
+      ],
+      [
+        "Mixco",
+        "Миско",
+        "Міско",
+        "Mixco"
+      ],
+      [
+        "Real Murcia",
+        "Реал Мурсия",
+        "Реал Мурсія",
+        "Real Murcia"
+      ],
+      [
+        "Deportivo Maldonado",
+        "Депортиво Мальдонадо",
+        "Депортіво Мальдонадо",
+        "Deportivo Maldonado"
+      ],
+      [
+        "Bogota FC",
+        "Богота",
+        "Богота",
+        "Bogota FC"
+      ],
+      [
+        "Tapatío",
+        "Тапатио",
+        "Тапатіо",
+        "Tapatío"
       ]
     ],
     "tournament": [
