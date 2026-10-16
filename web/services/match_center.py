@@ -1070,7 +1070,7 @@ def _build_lineup(
 def _ukraine_second_group_key(value):
     """Recognize explicit A/B group tags; never infer a group from rank/order."""
     match = re.search(
-        r"(?:^|\\W)(?:group|група|группа)\\s*[-:]?\\s*([abаб])(?=\\W|$)",
+        r"(?:^|\W)(?:group|група|группа)\s*[-:]?\s*([abаб])(?=\W|$)",
         str(value or "").casefold(),
     )
     if not match:
