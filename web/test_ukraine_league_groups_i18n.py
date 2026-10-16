@@ -200,7 +200,7 @@ class UkrainianSecondLeagueStandingsTests(TestCase):
             self.assertEqual(result["display_groups"][0]["rows"][0]["points"], 3)
             self.assertEqual(result["display_groups"][1]["rows"][0]["points"], 3)
 
-    def test_partially_unlabeled_provider_group_is_not_guessed(self):
+    def test_partially_unlabeled_provider_group_uses_verified_membership(self):
         payload = self.provider_record.data
         payload["response"][0]["league"]["standings"][0][1].pop("group", None)
         self.provider_record.data = payload
@@ -208,7 +208,8 @@ class UkrainianSecondLeagueStandingsTests(TestCase):
         with override("ru"):
             result = self._standings()
         self._assert_separated(result)
-        self.assertEqual(result["source"], "canonical_results")
+        # Dnister is an explicitly PFL-verified Group A participant in 2026/27.
+        self.assertEqual(result["source"], "provider")
 
     def test_missing_provider_group_metadata_falls_back_to_labeled_fixtures(self):
         payload = self.provider_record.data
