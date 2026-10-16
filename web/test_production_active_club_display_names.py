@@ -61,6 +61,7 @@ PRODUCTION_GAPS = {
     "Dauphins Noirs": ("Дофен Нуар", "Дофен Нуар"),
     "Mombasa Elite": ("Момбаса Элит", "Момбаса Еліт"),
     "SC Villa": ("СК Вилла", "СК Вілла"),
+    "GOR Mahia": ("Гор Махиа", "Гор Магія"),
     "AFC Leopards": ("АФК Леопардс", "АФК Леопардс"),
     "Huddersfield": ("Хаддерсфилд", "Гаддерсфілд"),
     "Doncaster": ("Донкастер", "Донкастер"),
@@ -222,7 +223,7 @@ PRODUCTION_GAPS = {
 
 class ProductionActiveClubDisplayNamesTests(SimpleTestCase):
     def test_all_approved_ru_uk_names(self):
-        self.assertEqual(len(PRODUCTION_GAPS), 211)
+        self.assertEqual(len(PRODUCTION_GAPS), 212)
         for name, (ru, uk) in PRODUCTION_GAPS.items():
             with self.subTest(name=name):
                 self.assertEqual(localize_entity_name(name, "team", "ru"), ru)
