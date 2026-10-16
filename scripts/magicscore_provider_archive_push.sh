@@ -84,9 +84,18 @@ assert page["after_id"] == int(sys.argv[2])
 assert isinstance(page["through_id"], int)
 assert page["through_id"] >= page["after_id"]
 assert len(page["rows"]) <= 300
+skipped = page.get("skipped_count", 0)
+assert type(skipped) is int and 0 <= skipped <= 300
+assert len(page["rows"]) + skipped <= 300
 if page["rows"]:
     assert page["through_id"] > page["after_id"]
-    assert page["rows"][-1]["source_observation_id"] == page["through_id"]
+    assert page["rows"][-1]["source_observation_id"] <= page["through_id"]
+    if skipped == 0:
+        assert page["rows"][-1]["source_observation_id"] == page["through_id"]
+elif skipped:
+    # An all-historical page carries no JSON but must still get a
+    # successful remote acknowledgement before the local cursor advances.
+    assert page["through_id"] > page["after_id"]
 else:
     assert page["through_id"] == page["after_id"]
 print(page["through_id"])
