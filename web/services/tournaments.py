@@ -146,7 +146,7 @@ def tournament_presentation(
         else:
             region = country_name("World")
 
-        name = tournament_name_i18n(tournament.name)
+        name = tournament_name_i18n(tournament)
 
         # API-Football often marks UEFA competitions as World.
         # For product presentation they belong under Europe.

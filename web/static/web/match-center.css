@@ -216,6 +216,7 @@ html { scroll-behavior: smooth; }
 .mc2-h2h > span:last-child { text-align: right; }
 .mc2-h2h > strong { padding: 7px; border-radius: 7px; background: #1d2123; font-size: 12px; text-align: center; }
 
+.mc2-standings-group-heading { margin: 19px 0 6px; padding: 0 2px 9px; border-bottom: 1px solid rgba(255,255,255,.09); color: #dce3e6; font-size: 14px; font-weight: 750; letter-spacing: .01em; }
 .mc2-table-wrap { max-width: 100%; overflow-x: auto; margin-top: 10px; }
 .mc2-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .mc2-table th, .mc2-table td { height: 43px; padding: 0 7px; border-bottom: 1px solid rgba(255,255,255,.05); color: #aab1b4; font-size: 10px; text-align: center; }

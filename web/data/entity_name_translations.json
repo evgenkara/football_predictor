@@ -582,7 +582,8 @@
         "Queens Park Rangers",
         "Куинз Парк Рейнджерс",
         "Квінз Парк Рейнджерс",
-        "Queens Park Rangers"
+        "Queens Park Rangers",
+        "QPR"
       ],
       [
         "Birmingham City",
@@ -699,7 +700,8 @@
         "Кёльн",
         "Кельн",
         "FC Cologne",
-        "FC Köln"
+        "FC Köln",
+        "1. FC Köln"
       ],
       [
         "Holstein Kiel",
@@ -8175,6 +8177,12 @@
         "Байер Леверкузен U19",
         "Баєр Леверкузен U19",
         "Bayer Leverkusen U19"
+      ],
+      [
+        "Celta de Vigo II",
+        "Сельта Виго 2",
+        "Сельта Віго 2",
+        "Celta de Vigo II"
       ]
     ],
     "tournament": [

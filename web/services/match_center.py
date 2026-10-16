@@ -6,6 +6,7 @@ from datetime import timedelta
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import get_language
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext_lazy as _
 
@@ -18,7 +19,7 @@ from football.models import (
 )
 from web.services.media import player_photo_url, team_logo_url
 from web.services.player_nationality import country_code, nationality_flag
-from web.templatetags.entity_names import localize_entity_name
+from web.templatetags.entity_names import localize_entity_name, ukrainian_division
 
 
 API_FOOTBALL = "api_football"
@@ -1066,7 +1067,77 @@ def _build_lineup(
     }
 
 
-def _build_canonical_standings(match, team_ids, empty):
+def _ukraine_second_group_key(value):
+    """Recognize explicit A/B group tags; never infer a group from rank/order."""
+    match = re.search(
+        r"(?:^|\W)(?:group|група|группа)\s*[-:]?\s*([abаб])(?=\W|$)",
+        str(value or "").casefold(),
+    )
+    if not match:
+        return None
+    return {"a": "A", "а": "A", "b": "B", "б": "B"}[match.group(1)]
+
+
+def _ukraine_second_group_label(key):
+    language = str(get_language() or "ru").split("-", 1)[0].lower()
+    prefix = {"ru": "Группа", "uk": "Група", "en": "Group"}.get(language, "Group")
+    return f"{prefix} {'А' if key == 'A' and language != 'en' else 'Б' if key == 'B' and language != 'en' else key}"
+
+
+def _provider_ukraine_second_groups(provider_groups):
+    """Use provider group metadata only; no guessed team/group assignments."""
+    assigned = {"A": [], "B": []}
+    for group in provider_groups:
+        if not isinstance(group, list) or not group:
+            continue
+        actual = [row for row in group if isinstance(row, dict)]
+        known = {_ukraine_second_group_key(row.get("group")) for row in actual}
+        known.discard(None)
+        if len(known) == 1:
+            key = next(iter(known))
+            # One labeled row cannot establish the identity of
+            # other unlabeled clubs in this provider group.
+            if any(_ukraine_second_group_key(row.get("group")) != key for row in actual):
+                return None
+            assigned[key].extend(actual)
+        elif len(known) > 1:
+            # Mixed group rows must carry their own explicit label.
+            for row in actual:
+                key = _ukraine_second_group_key(row.get("group"))
+                if key is None:
+                    return None
+                assigned[key].append(row)
+        else:
+            # Do not assume the first provider list is always Group A.
+            return None
+    return assigned if any(assigned.values()) else None
+
+
+def _build_canonical_standings(match, team_ids, empty, *, selected_group=None):
+    if ukrainian_division(match.tournament) == 2 and selected_group is None:
+        sections = []
+        for key in ("A", "B"):
+            result = _build_canonical_standings(
+                match, team_ids, empty, selected_group=key,
+            )
+            if result["available"]:
+                sections.append({
+                    "key": key,
+                    "label": _ukraine_second_group_label(key),
+                    "rows": result["rows"],
+                })
+        if not sections:
+            return empty
+        return {
+            "available": True,
+            "rows": [row for section in sections for row in section["rows"]],
+            "display_groups": sections,
+            "group": "",
+            "league_name": match.tournament.name,
+            "updated_at": None,
+            "source": "canonical_results",
+        }
+
     tournament_meta = (match.tournament.raw_data or {}).get("api_football") or {}
     target_round = _fixture_round(match)
     group_match = re.match(r"^(group\s+[^-]+)", target_round, flags=re.IGNORECASE)
@@ -1090,7 +1161,12 @@ def _build_canonical_standings(match, team_ids, empty):
         .order_by("start_timestamp", "pk")
     )
 
-    if group_name:
+    if selected_group is not None:
+        fixtures = [
+            fixture for fixture in fixtures
+            if _ukraine_second_group_key(_fixture_round(fixture)) == selected_group
+        ]
+    elif group_name:
         fixtures = [
             fixture
             for fixture in fixtures
@@ -1191,6 +1267,11 @@ def _build_canonical_standings(match, team_ids, empty):
     return {
         "available": True,
         "rows": rows,
+        "display_groups": [{
+            "key": selected_group or "",
+            "label": _ukraine_second_group_label(selected_group) if selected_group else "",
+            "rows": rows,
+        }],
         "group": group_name,
         "league_name": match.tournament.name,
         "updated_at": None,
@@ -1221,6 +1302,7 @@ def _build_standings(
     empty = {
         "available": False,
         "rows": [],
+        "display_groups": [],
         "group": "",
         "league_name": (
             match.tournament.name
@@ -1363,9 +1445,21 @@ def _build_standings(
         )
         return _build_canonical_standings(match, team_ids, empty)
 
+    display_pairs = [(None, row) for row in selected]
+    if ukrainian_division(match.tournament) == 2:
+        grouped = _provider_ukraine_second_groups(groups)
+        if grouped is None:
+            # A single merged table would be scientifically incorrect.
+            return _build_canonical_standings(match, team_ids, empty)
+        display_pairs = [
+            (key, row)
+            for key in ("A", "B")
+            for row in grouped[key]
+        ]
+
     selected_provider_ids = {
         str((row.get("team") or {}).get("id"))
-        for row in selected
+        for _, row in display_pairs
         if (
             isinstance(row, dict)
             and (row.get("team") or {}).get("id") is not None
@@ -1385,7 +1479,7 @@ def _build_standings(
 
     rows = []
 
-    for row in selected:
+    for division_key, row in display_pairs:
         if not isinstance(row, dict):
             continue
 
@@ -1546,12 +1640,26 @@ def _build_standings(
                     row.get("group")
                     or ""
                 ),
+                "division_group": division_key,
                 "is_match_team": (
                     str(team_id)
                     in target_ids
                 ),
             }
         )
+
+    display_groups = []
+    if ukrainian_division(match.tournament) == 2:
+        for key in ("A", "B"):
+            members = [row for row in rows if row.get("division_group") == key]
+            if members:
+                display_groups.append({
+                    "key": key,
+                    "label": _ukraine_second_group_label(key),
+                    "rows": members,
+                })
+    else:
+        display_groups = [{"key": "", "label": "", "rows": rows}]
 
     group_name = ""
 
@@ -1564,7 +1672,8 @@ def _build_standings(
     return {
         "available": bool(rows),
         "rows": rows,
-        "group": group_name,
+        "display_groups": display_groups,
+        "group": group_name if len(display_groups) == 1 else "",
         "league_name": (
             league.get("name")
             or match.tournament.name
