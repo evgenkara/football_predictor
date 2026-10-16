@@ -752,3 +752,122 @@ class NativeFootballProductTests(TestCase):
         self.assertNotIn("profile_url", result["shared_pitch_players"][1])
         self.assertEqual(result["player_ratings"]["home"][0]["profile_url"], url)
         self.assertNotIn("profile_url", result["player_ratings"]["away"][0])
+
+
+class SyncedPlayerCardsProductTests(TestCase):
+    """Legacy verified product data on VPS produces player pages without API."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from datetime import timedelta
+
+        cls.home = Team.objects.create(name="Native Home", slug="native-home")
+        cls.away = Team.objects.create(name="Native Away", slug="native-away")
+        ExternalTeamId.objects.create(
+            team=cls.home, provider="api_football", external_id="501",
+        )
+        ExternalTeamId.objects.create(
+            team=cls.away, provider="api_football", external_id="502",
+        )
+        league = Tournament.objects.create(name="Real League")
+        season = Season.objects.create(tournament=league, name="2026/27")
+        cls.match = Match.objects.create(
+            home_team=cls.home, away_team=cls.away,
+            tournament=league, season=season, status="finished",
+            start_timestamp=timezone.now() - timedelta(days=2),
+        )
+
+    def test_existing_public_v5_roster_and_match_xi_create_live_player_pages(self):
+        from football.models import RawMatchData
+        from web.services.synced_player_cards import backfill_synced_player_cards
+
+        self.home.raw_data = {
+            "api_football_current_squad": {
+                "team_api_id": 501,
+                "captured_at": timezone.now().isoformat(),
+                "players": [
+                    {"id": 711, "name": "Registered Real Player",
+                     "nationality": "Ukraine", "number": 9},
+                ],
+            },
+        }
+        self.home.save(update_fields=["raw_data"])
+        RawMatchData.objects.create(
+            provider="api_football", match=self.match, data_type="lineups",
+            data={"response": [
+                {"team": {"id": 501}, "startXI": [
+                    {"player": {"id": 712, "name": "Matchday Real Player",
+                                "number": 5, "pos": "D"}},
+                ]},
+                {"team": {"id": 502}, "startXI": []},
+            ]},
+        )
+
+        counts = backfill_synced_player_cards(apply=False)
+        self.assertEqual(counts["roster_cards"], 1)
+        self.assertEqual(counts["fixture_cards"], 1)
+        self.assertFalse(ProviderProductEntity.objects.exists())
+
+        result = backfill_synced_player_cards(apply=True)
+        self.assertEqual(result["written"], 2)
+        self.assertEqual(published_player_ids([711, 712]), {"711", "712"})
+        self.assertEqual(self.client.get(player_url(711)).status_code, 200)
+        self.assertEqual(self.client.get(player_url(712)).status_code, 200)
+        self.assertEqual(player_profile(711)["player"]["nationality"], "Ukraine")
+        self.assertEqual(player_profile(712)["player"]["number"], 5)
+        self.assertEqual(player_profile(712)["career_by_season"], [])
+        rows = ProviderProductEntity.objects.order_by("source_endpoint")
+        self.assertEqual(rows.count(), 2)
+        self.assertTrue(all(row.source_receipt_id == 0 for row in rows))
+        self.assertTrue(all(row.raw_sha256 for row in rows))
+        self.assertEqual(backfill_synced_player_cards(apply=True)["written"], 0)
+
+    def test_reject_mismatched_team_and_foreign_provider_fixture_ids(self):
+        from football.models import RawMatchData
+        from web.services.synced_player_cards import backfill_synced_player_cards
+
+        self.home.raw_data = {
+            "api_football_current_squad": {
+                "team_api_id": 100010,  # not the verified club ID
+                "captured_at": timezone.now().isoformat(),
+                "players": [{"id": 711, "name": "Unverified Roster"}],
+            },
+        }
+        self.home.save(update_fields=["raw_data"])
+        RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="players",
+            data={"response": [{
+                "team": {"id": 100010}, "players": [
+                    {"player": {"id": 712, "name": "Foreign Player"}},
+                ],
+            }]},
+        )
+        result = backfill_synced_player_cards(apply=True)
+        self.assertEqual(result["written"], 0)
+        self.assertFalse(ProviderProductEntity.objects.exists())
+        self.assertEqual(published_player_ids([711, 712]), set())
+
+    def test_saved_provider_biography_precedes_synced_roster_card(self):
+        from web.services.synced_player_cards import backfill_synced_player_cards
+        self.home.raw_data = {
+            "api_football_current_squad": {
+                "team_api_id": 501,
+                "captured_at": timezone.now().isoformat(),
+                "players": [{"id": 711, "name": "Registered Name"}],
+            },
+        }
+        self.home.save(update_fields=["raw_data"])
+        backfill_synced_player_cards(apply=True)
+        ProviderProductEntity.objects.create(
+            identity_hash=identity_hash(
+                "api_football", "player", 711, "/players/profiles",
+            ),
+            provider_slug="api_football", entity_type="player",
+            external_id="711", source_endpoint="/players/profiles",
+            source_pointer="/response/0", source_observation_id=10,
+            source_receipt_id=10, observed_at=timezone.now(),
+            raw_sha256="a" * 64,
+            data={"player": {"id": 711, "name": "Official Full Biography"}},
+        )
+        self.assertEqual(player_profile(711)["player"]["name"],
+                         "Official Full Biography")
