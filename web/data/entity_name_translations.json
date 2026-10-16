@@ -478,7 +478,8 @@
         "Sheffield United",
         "Шеффилд Юнайтед",
         "Шеффілд Юнайтед",
-        "Sheffield United"
+        "Sheffield United",
+        "Sheffield Utd"
       ],
       [
         "Leicester City",
@@ -610,7 +611,8 @@
         "Mainz 05",
         "Майнц 05",
         "Майнц 05",
-        "Mainz 05"
+        "Mainz 05",
+        "FSV Mainz 05"
       ],
       [
         "1899 Hoffenheim",
@@ -622,7 +624,8 @@
         "Augsburg",
         "Аугсбург",
         "Аугсбург",
-        "Augsburg"
+        "Augsburg",
+        "FC Augsburg"
       ],
       [
         "Union Berlin",
@@ -634,7 +637,8 @@
         "FC Heidenheim",
         "Хайденхайм",
         "Гайденгайм",
-        "FC Heidenheim"
+        "FC Heidenheim",
+        "1. FC Heidenheim"
       ],
       [
         "Hamburger SV",
@@ -658,13 +662,15 @@
         "Darmstadt 98",
         "Дармштадт 98",
         "Дармштадт 98",
-        "Darmstadt 98"
+        "Darmstadt 98",
+        "SV Darmstadt 98"
       ],
       [
         "Schalke 04",
         "Шальке 04",
         "Шальке 04",
-        "Schalke 04"
+        "Schalke 04",
+        "FC Schalke 04"
       ],
       [
         "Hertha Berlin",
@@ -1511,7 +1517,8 @@
         "Ред Стар",
         "Ред Стар",
         "Red Star FC",
-        "Red Star"
+        "Red Star",
+        "RED Star FC 93"
       ],
       [
         "Nancy",
@@ -1665,7 +1672,8 @@
         "Виченца",
         "Віченца",
         "Vicenza",
-        "L.R. Vicenza"
+        "L.R. Vicenza",
+        "Vicenza Virtus"
       ],
       [
         "Carrarese",
@@ -7784,6 +7792,192 @@
         "Тапатио",
         "Тапатіо",
         "Tapatío"
+      ],
+      [
+        "Coventry",
+        "Ковентри",
+        "Ковентрі",
+        "Coventry"
+      ],
+      [
+        "Ipswich",
+        "Ипсвич",
+        "Іпсвіч",
+        "Ipswich"
+      ],
+      [
+        "Birmingham",
+        "Бирмингем",
+        "Бірмінгем",
+        "Birmingham"
+      ],
+      [
+        "Blackburn",
+        "Блэкберн",
+        "Блекберн",
+        "Blackburn"
+      ],
+      [
+        "Cardiff",
+        "Кардифф",
+        "Кардіфф",
+        "Cardiff"
+      ],
+      [
+        "Norwich",
+        "Норвич",
+        "Норвіч",
+        "Norwich"
+      ],
+      [
+        "Preston",
+        "Престон",
+        "Престон",
+        "Preston"
+      ],
+      [
+        "Malaga",
+        "Малага",
+        "Малага",
+        "Malaga"
+      ],
+      [
+        "Deportivo La Coruna",
+        "Депортиво Ла-Корунья",
+        "Депортіво Ла-Корунья",
+        "Deportivo La Coruna"
+      ],
+      [
+        "Albacete",
+        "Альбасете",
+        "Альбасете",
+        "Albacete"
+      ],
+      [
+        "Cadiz",
+        "Кадис",
+        "Кадіс",
+        "Cadiz"
+      ],
+      [
+        "Castellón",
+        "Кастельон",
+        "Кастельйон",
+        "Castellón"
+      ],
+      [
+        "Eldense",
+        "Эльденсе",
+        "Ельденсе",
+        "Eldense"
+      ],
+      [
+        "Tenerife",
+        "Тенерифе",
+        "Тенерифе",
+        "Tenerife"
+      ],
+      [
+        "Sabadell",
+        "Сабадель",
+        "Сабадель",
+        "Sabadell"
+      ],
+      [
+        "Cordoba",
+        "Кордова",
+        "Кордова",
+        "Cordoba"
+      ],
+      [
+        "Granada",
+        "Гранада",
+        "Гранада",
+        "Granada"
+      ],
+      [
+        "Oviedo",
+        "Овьедо",
+        "Ов'єдо",
+        "Oviedo"
+      ],
+      [
+        "Eibar",
+        "Эйбар",
+        "Ейбар",
+        "Eibar"
+      ],
+      [
+        "Almeria",
+        "Альмерия",
+        "Альмерія",
+        "Almeria"
+      ],
+      [
+        "1. FC Nürnberg",
+        "Нюрнберг",
+        "Нюрнберг",
+        "1. FC Nürnberg"
+      ],
+      [
+        "1. FC Magdeburg",
+        "Магдебург",
+        "Магдебург",
+        "1. FC Magdeburg"
+      ],
+      [
+        "1. FC Kaiserslautern",
+        "Кайзерслаутерн",
+        "Кайзерслаутерн",
+        "1. FC Kaiserslautern"
+      ],
+      [
+        "Arminia Bielefeld",
+        "Арминия Билефельд",
+        "Армінія Білефельд",
+        "Arminia Bielefeld"
+      ],
+      [
+        "VfL Osnabrück",
+        "Оснабрюк",
+        "Оснабрюк",
+        "VfL Osnabrück"
+      ],
+      [
+        "Eintracht Braunschweig",
+        "Айнтрахт Брауншвейг",
+        "Айнтрахт Брауншвейг",
+        "Eintracht Braunschweig"
+      ],
+      [
+        "SpVgg Greuther Fürth",
+        "Гройтер Фюрт",
+        "Гройтер Фюрт",
+        "SpVgg Greuther Fürth"
+      ],
+      [
+        "Dynamo Dresden",
+        "Динамо Дрезден",
+        "Динамо Дрезден",
+        "Dynamo Dresden"
+      ],
+      [
+        "Benevento",
+        "Беневенто",
+        "Беневенто",
+        "Benevento"
+      ],
+      [
+        "Modena",
+        "Модена",
+        "Модена",
+        "Modena"
+      ],
+      [
+        "Le Havre",
+        "Гавр",
+        "Гавр",
+        "Le Havre"
       ]
     ],
     "tournament": [
