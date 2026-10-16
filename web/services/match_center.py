@@ -1856,6 +1856,9 @@ def _saved_pfl_second_2026_standings(match):
             if numbers["goal_diff"] != numbers["goals_for"] - numbers["goals_against"]:
                 return None
 
+            raw_logo = str(source.get("logo") or "").strip()
+            expected_logo = f"https://pfl.ua/upload/tv/2{key.lower()}/{native_id}.png"
+            logo = raw_logo if raw_logo == expected_logo else ""
             highlight = (
                 _verified_ua_second_2026_group(match.home_team.name) == key
                 and match.home_team.name == canonical
@@ -1866,7 +1869,7 @@ def _saved_pfl_second_2026_standings(match):
             group.append({
                 "team_name": canonical,
                 "team_display_name": localize_entity_name(canonical, "team"),
-                "team_logo": "",
+                "team_logo": logo,
                 # PFL native teamId is NOT an API-Football team ID.
                 "team_id": None,
                 "pfl_team_id": native_id,
