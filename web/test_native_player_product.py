@@ -146,6 +146,9 @@ class NativeFootballProductTests(TestCase):
                 )
                 self.assertEqual(page.status_code, 200)
                 self.assertContains(page, f'<html lang="{lang}">')
+                self.assertContains(
+                    page, f"<title>Verified Player — {terms[0]} | Magicscore</title>",
+                )
                 self.assertContains(page, "pc-season-summary")
                 self.assertNotContains(page, "API-FOOTBALL")
                 self.assertNotContains(page, "API-Football")
