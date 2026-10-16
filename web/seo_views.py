@@ -8,6 +8,10 @@ from django.http import Http404, HttpResponse
 from django.urls import reverse
 
 from football.models import Match, Team
+from provider_data.product_models import ProviderProductEntity
+from web.services.native_player_sections import (
+    PLAYER_CARD_ENDPOINTS, _source_player, player_url,
+)
 from web.services.team_center import team_url
 
 
@@ -98,6 +102,31 @@ def _page_count(total):
     )
 
 
+def _published_native_player_ids():
+    """Only real source-native identities which the public view can render.
+
+    Avoid listing every raw/provider ID: both the strict identity check and
+    the nonempty name match Player Center's own publication predicate.
+    Distinct numeric IDs are sorted for deterministic sitemap pagination.
+    """
+    ids = set()
+    rows = ProviderProductEntity.objects.filter(
+        provider_slug="api_football",
+        entity_type="player",
+        source_endpoint__in=PLAYER_CARD_ENDPOINTS,
+    ).only(
+        "external_id", "data", "source_endpoint", "entity_type",
+    ).iterator(chunk_size=250)
+    for row in rows:
+        native_id = row.external_id
+        if not native_id.isdigit() or int(native_id) <= 0:
+            continue
+        player = _source_player(row, native_id)
+        if player and isinstance(player.get("name"), str) and player["name"].strip():
+            ids.add(int(native_id))
+    return sorted(ids)
+
+
 def robots_txt(request):
     body = "\n".join(
         [
@@ -142,6 +171,16 @@ def sitemap_index(request):
     match_pages = _page_count(
         Match.objects.count()
     )
+
+    # Player Center only publishes exact provider-native identities that
+    # have an accessible /player/<id>/ page (not every source observation).
+    player_pages = _page_count(len(_published_native_player_ids()))
+    for page in range(1, player_pages + 1):
+        sitemap_urls.append(
+            _absolute(reverse(
+                "web:sitemap-players", kwargs={"page": page},
+            ))
+        )
 
     for page in range(
         1,
@@ -223,6 +262,20 @@ def sitemap_teams(request, page):
     return _xml_response(
         _urlset(urls)
     )
+
+
+def sitemap_players(request, page):
+    player_ids = _published_native_player_ids()
+    pages = _page_count(len(player_ids))
+    if page < 1 or page > pages:
+        raise Http404
+
+    start = (page - 1) * SITEMAP_PAGE_SIZE
+    urls = [
+        _absolute(player_url(pid))
+        for pid in player_ids[start:start + SITEMAP_PAGE_SIZE]
+    ]
+    return _xml_response(_urlset(urls))
 
 
 def sitemap_matches(request, page):
