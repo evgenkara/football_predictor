@@ -610,6 +610,7 @@ class RealProductionUkrainianSecondLeagueTests(TestCase):
         self.assertFalse(data["complete"])
 
     def test_standings_html_shows_official_goals_and_localized_names(self):
+        self.snapshot.delete()  # use saved PFL source, not complete API-Football test table
         self._seed_saved_official_pfl_tables()
         for lang, team_name in (
             ("ru", "Карбон Черкассы"),
