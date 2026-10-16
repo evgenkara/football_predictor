@@ -2942,7 +2942,8 @@
         "Опава",
         "Опава",
         "SFC Opava",
-        "Opava"
+        "Opava",
+        "Slezský FC Opava"
       ],
       [
         "MFK Chrudim",
@@ -2963,7 +2964,9 @@
         "Усти-над-Лабем",
         "Усті-над-Лабем",
         "FK Ústí nad Labem",
-        "Usti nad Labem"
+        "Usti nad Labem",
+        "FK VIAGEM Ústí nad Labem",
+        "FK Usti nad Labem"
       ],
       [
         "ŠK Slovan Bratislava",
@@ -3042,7 +3045,8 @@
         "Татран Прешов",
         "Татран Пряшів",
         "1. FC Tatran Prešov",
-        "Tatran Presov"
+        "Tatran Presov",
+        "FC Tatran Prešov"
       ],
       [
         "MFK Zemplín Michalovce",
@@ -3210,7 +3214,9 @@
         "Сегед-Чанад",
         "Сегед-Чанад",
         "Szeged-Csanád GA",
-        "Szeged 2011"
+        "Szeged 2011",
+        "Szeged-Csanád Grosics Akadémia",
+        "Szeged-Csanad GA"
       ],
       [
         "Kozármisleny FC",
@@ -3484,7 +3490,8 @@
         "Графичар Белград",
         "Графічар Белград",
         "FK Grafičar Beograd",
-        "Graficar Beograd"
+        "Graficar Beograd",
+        "RFK Grafičar Beograd"
       ],
       [
         "NK Celje",
@@ -3562,7 +3569,8 @@
         "Приморье Айдовшчина",
         "Примор'є Айдовщина",
         "ND Primorje",
-        "Primorje Ajdovscina"
+        "Primorje Ajdovscina",
+        "ND Primorje Ajdovščina"
       ],
       [
         "NK Triglav Kranj",
@@ -4286,13 +4294,15 @@
         "Vestri",
         "Вестри",
         "Вестрі",
-        "Vestri"
+        "Vestri",
+        "ÍF Vestri"
       ],
       [
         "Afturelding",
         "Афтюрединг",
         "Афтюредінг",
-        "Afturelding"
+        "Afturelding",
+        "UMF Afturelding"
       ],
       [
         "Fylkir Reykjavík",
@@ -4313,7 +4323,646 @@
         "Гриндавик",
         "Гріндавік",
         "Grindavík",
-        "Grindavik"
+        "Grindavik",
+        "UMF Grindavík"
+      ],
+      [
+        "1. SK Prostějov",
+        "Простейов",
+        "Простейов",
+        "1. SK Prostějov",
+        "SK Prostejov"
+      ],
+      [
+        "FC Baník Ostrava B",
+        "Баник Острава Б",
+        "Банік Острава Б",
+        "FC Baník Ostrava B",
+        "Banik Ostrava B"
+      ],
+      [
+        "FC Sellier & Bellot Vlašim",
+        "Влашим",
+        "Влашим",
+        "FC Sellier & Bellot Vlašim",
+        "FC Vlasim",
+        "FC Sellier Bellot Vlasim"
+      ],
+      [
+        "FC SILON Táborsko",
+        "Таборско",
+        "Таборсько",
+        "FC SILON Táborsko",
+        "FC Taborsko"
+      ],
+      [
+        "FK Arsenal Česká Lípa",
+        "Арсенал Ческа-Липа",
+        "Арсенал Чеська-Липа",
+        "FK Arsenal Česká Lípa",
+        "Arsenal Ceska Lipa"
+      ],
+      [
+        "FK Třinec",
+        "Тршинец",
+        "Тржинець",
+        "FK Třinec",
+        "FK Trinec"
+      ],
+      [
+        "Fotbal Příbram",
+        "Пршибрам",
+        "Пржибрам",
+        "Fotbal Příbram",
+        "Pribram",
+        "FK Pribram"
+      ],
+      [
+        "SK Hanácká Slavia Kroměříž",
+        "Ганацка Славия Кромержиж",
+        "Ганацька Славія Кромержиж",
+        "SK Hanácká Slavia Kroměříž",
+        "Hanacka Slavia Kromeriz"
+      ],
+      [
+        "SK Kladno",
+        "Кладно",
+        "Кладно",
+        "SK Kladno",
+        "Kladno"
+      ],
+      [
+        "SK Slavia Praha B",
+        "Славия Прага Б",
+        "Славія Прага Б",
+        "SK Slavia Praha B",
+        "Slavia Prague B"
+      ],
+      [
+        "MŠK Považská Bystrica",
+        "Поважска-Бистрица",
+        "Поважська-Бистриця",
+        "MŠK Považská Bystrica",
+        "Povazska Bystrica"
+      ],
+      [
+        "FK Pohronie",
+        "Погронье",
+        "Погроньє",
+        "FK Pohronie",
+        "Pohronie"
+      ],
+      [
+        "MŠK Žilina B",
+        "Жилина Б",
+        "Жиліна Б",
+        "MŠK Žilina B",
+        "Zilina B"
+      ],
+      [
+        "FK Inter Bratislava",
+        "Интер Братислава",
+        "Інтер Братислава",
+        "FK Inter Bratislava",
+        "Inter Bratislava"
+      ],
+      [
+        "FC Slovan Galanta",
+        "Слован Галанта",
+        "Слован Галанта",
+        "FC Slovan Galanta",
+        "Slovan Galanta"
+      ],
+      [
+        "OFK Baník Lehota pod Vtáčnikom",
+        "Баник Легота-под-Втачником",
+        "Банік Легота-под-Втачніком",
+        "OFK Baník Lehota pod Vtáčnikom",
+        "Banik Lehota pod Vtacnikom"
+      ],
+      [
+        "ŠK Slovan Bratislava B",
+        "Слован Братислава Б",
+        "Слован Братислава Б",
+        "ŠK Slovan Bratislava B",
+        "Slovan Bratislava B"
+      ],
+      [
+        "OFK Dynamo Malženice",
+        "Динамо Мальженице",
+        "Динамо Мальженіце",
+        "OFK Dynamo Malženice",
+        "Dynamo Malzenice"
+      ],
+      [
+        "MFK Bytča",
+        "Битча",
+        "Битча",
+        "MFK Bytča",
+        "Bytca"
+      ],
+      [
+        "FK Humenné",
+        "Гуменне",
+        "Гуменне",
+        "FK Humenné",
+        "Humenne"
+      ],
+      [
+        "MFK Zvolen",
+        "Зволен",
+        "Зволен",
+        "MFK Zvolen",
+        "Zvolen"
+      ],
+      [
+        "Soroksár SC",
+        "Шорокшар",
+        "Шорокшар",
+        "Soroksár SC",
+        "Soroksar SC"
+      ],
+      [
+        "Tiszakécskei LC",
+        "Тисакечке",
+        "Тисакечке",
+        "Tiszakécskei LC",
+        "Tiszakecske"
+      ],
+      [
+        "Kecskeméti TE",
+        "Кечкемет",
+        "Кечкемет",
+        "Kecskeméti TE",
+        "Kecskemeti TE"
+      ],
+      [
+        "Gyirmót FC Győr",
+        "Дьирмот Дьёр",
+        "Дьїрмот Дьйор",
+        "Gyirmót FC Győr",
+        "Gyirmot FC Gyor"
+      ],
+      [
+        "FC Ajka",
+        "Айка",
+        "Айка",
+        "FC Ajka",
+        "Ajka"
+      ],
+      [
+        "Karcagi SC",
+        "Карцаг",
+        "Карцаг",
+        "Karcagi SC",
+        "Karcag"
+      ],
+      [
+        "Videoton FC Fehérvár",
+        "Видеотон Фехервар",
+        "Відеотон Фегервар",
+        "Videoton FC Fehérvár",
+        "Videoton"
+      ],
+      [
+        "Mezőkövesd Zsóry FC",
+        "Мезёкёвешд",
+        "Мезекевешд",
+        "Mezőkövesd Zsóry FC",
+        "Mezokovesd"
+      ],
+      [
+        "Szentlőrinc SE",
+        "Сентлёринц",
+        "Сентлерінц",
+        "Szentlőrinc SE",
+        "Szentlorinc"
+      ],
+      [
+        "FC Nagykanizsa",
+        "Надьканижа",
+        "Надьканіжа",
+        "FC Nagykanizsa",
+        "Nagykanizsa"
+      ],
+      [
+        "BVSC-Zugló",
+        "БВСК-Зугло",
+        "БВСК-Зугло",
+        "BVSC-Zugló",
+        "BVSC Zuglo"
+      ],
+      [
+        "Aqvital FC Csákvár",
+        "Чаквар",
+        "Чаквар",
+        "Aqvital FC Csákvár",
+        "Csakvar"
+      ],
+      [
+        "NK Jadran Luka Ploče",
+        "Ядран Лука Плоче",
+        "Ядран Лука Плоче",
+        "NK Jadran Luka Ploče",
+        "Jadran Luka Ploce"
+      ],
+      [
+        "NK BSK Bijelo Brdo",
+        "БСК Биело-Брдо",
+        "БСК Бієло-Брдо",
+        "NK BSK Bijelo Brdo",
+        "BSK Bijelo Brdo"
+      ],
+      [
+        "HNK Segesta",
+        "Сегеста",
+        "Сегеста",
+        "HNK Segesta",
+        "Segesta"
+      ],
+      [
+        "NK Mladost Ždralovi",
+        "Младост Ждралови",
+        "Младост Ждралові",
+        "NK Mladost Ždralovi",
+        "Mladost Zdralovi"
+      ],
+      [
+        "NK Sesvete",
+        "Сесвете",
+        "Сесвете",
+        "NK Sesvete",
+        "Sesvete"
+      ],
+      [
+        "GNK Dinamo Zagreb II",
+        "Динамо Загреб II",
+        "Динамо Загреб II",
+        "GNK Dinamo Zagreb II",
+        "Dinamo Zagreb II"
+      ],
+      [
+        "NK Dubrava Tim Kabel",
+        "Дубрава Тим Кабел",
+        "Дубрава Тім Кабел",
+        "NK Dubrava Tim Kabel",
+        "Dubrava Tim Kabel"
+      ],
+      [
+        "NK Karlovac 1919",
+        "Карловац 1919",
+        "Карловац 1919",
+        "NK Karlovac 1919",
+        "Karlovac 1919"
+      ],
+      [
+        "NK Hrvace",
+        "Хрваце",
+        "Грваце",
+        "NK Hrvace",
+        "Hrvace"
+      ],
+      [
+        "NK Kustošija",
+        "Кустошия",
+        "Кустошія",
+        "NK Kustošija",
+        "Kustosija"
+      ],
+      [
+        "OFK Vršac",
+        "ОФК Вршац",
+        "ОФК Вршаць",
+        "OFK Vršac",
+        "OFK Vrsac"
+      ],
+      [
+        "FK Teleoptik",
+        "Телеоптик",
+        "Телеоптік",
+        "FK Teleoptik",
+        "Teleoptik"
+      ],
+      [
+        "FK Jedinstvo Ub",
+        "Единство Уб",
+        "Єдинство Уб",
+        "FK Jedinstvo Ub",
+        "Jedinstvo Ub"
+      ],
+      [
+        "FK Metalac Gornji Milanovac",
+        "Металац Горни-Милановац",
+        "Металац Горні-Милановац",
+        "FK Metalac Gornji Milanovac",
+        "Metalac"
+      ],
+      [
+        "FK Bor 1919",
+        "Бор 1919",
+        "Бор 1919",
+        "FK Bor 1919",
+        "Bor 1919"
+      ],
+      [
+        "FK Smederevo 1924",
+        "Смедерево 1924",
+        "Смедерево 1924",
+        "FK Smederevo 1924",
+        "Smederevo 1924"
+      ],
+      [
+        "FK Borac 1926 Čačak",
+        "Борац 1926 Чачак",
+        "Борац 1926 Чачак",
+        "FK Borac 1926 Čačak",
+        "Borac 1926"
+      ],
+      [
+        "FK Voždovac",
+        "Вождовац",
+        "Вождовац",
+        "FK Voždovac",
+        "Vozdovac"
+      ],
+      [
+        "SU Dinamo Jug",
+        "Динамо Юг",
+        "Динамо Юг",
+        "SU Dinamo Jug",
+        "Dinamo Jug"
+      ],
+      [
+        "FK Loznica",
+        "Лозница",
+        "Лозниця",
+        "FK Loznica",
+        "Loznica"
+      ],
+      [
+        "FK Naftagas Elemir",
+        "Нафтагас Элемир",
+        "Нафтагас Елемір",
+        "FK Naftagas Elemir",
+        "Naftagas Elemir"
+      ],
+      [
+        "GFK Dubočica 1923",
+        "Дубочица 1923",
+        "Дубочіца 1923",
+        "GFK Dubočica 1923",
+        "Dubocica"
+      ],
+      [
+        "FK Proleter 023",
+        "Пролетер 023",
+        "Пролетер 023",
+        "FK Proleter 023",
+        "Proleter 023"
+      ],
+      [
+        "ND Dravinja",
+        "Дравиня",
+        "Дравіня",
+        "ND Dravinja",
+        "Dravinja"
+      ],
+      [
+        "ND Bilje",
+        "Билье",
+        "Більє",
+        "ND Bilje",
+        "Bilje"
+      ],
+      [
+        "NK Jadran Dekani",
+        "Ядран Декани",
+        "Ядран Декані",
+        "NK Jadran Dekani",
+        "Jadran Dekani"
+      ],
+      [
+        "ND Slovan Ljubljana",
+        "Слован Любляна",
+        "Слован Любляна",
+        "ND Slovan Ljubljana",
+        "Slovan Ljubljana"
+      ],
+      [
+        "ŠD Jesenice",
+        "Есенице",
+        "Єсеніце",
+        "ŠD Jesenice",
+        "Jesenice"
+      ],
+      [
+        "NK Brežice 1919",
+        "Брежице 1919",
+        "Брежице 1919",
+        "NK Brežice 1919",
+        "Brezice 1919"
+      ],
+      [
+        "NK Vrhnika",
+        "Врхника",
+        "Врхніка",
+        "NK Vrhnika",
+        "Vrhnika"
+      ],
+      [
+        "Akademisk Boldklub",
+        "Академиск",
+        "Академіск",
+        "Akademisk Boldklub",
+        "AB Copenhagen"
+      ],
+      [
+        "Falkenbergs FF",
+        "Фалькенберг",
+        "Фалькенберг",
+        "Falkenbergs FF",
+        "Falkenberg"
+      ],
+      [
+        "IK Brage",
+        "Браге",
+        "Браге",
+        "IK Brage",
+        "Brage"
+      ],
+      [
+        "IK Oddevold",
+        "Уддевольд",
+        "Уддевольд",
+        "IK Oddevold",
+        "Oddevold"
+      ],
+      [
+        "Ljungskile SK",
+        "Юнгшиле",
+        "Юнгшіле",
+        "Ljungskile SK",
+        "Ljungskile"
+      ],
+      [
+        "Nordic United FC",
+        "Нордик Юнайтед",
+        "Нордік Юнайтед",
+        "Nordic United FC",
+        "Nordic United"
+      ],
+      [
+        "Norrby IF",
+        "Норрбю",
+        "Норрбю",
+        "Norrby IF",
+        "Norrby"
+      ],
+      [
+        "Östersunds FK",
+        "Эстерсунд",
+        "Естерсунд",
+        "Östersunds FK",
+        "Ostersunds"
+      ],
+      [
+        "Sandvikens IF",
+        "Сандвикен",
+        "Сандвікен",
+        "Sandvikens IF",
+        "Sandviken"
+      ],
+      [
+        "Varbergs BoIS",
+        "Варберг",
+        "Варберг",
+        "Varbergs BoIS",
+        "Varbergs"
+      ],
+      [
+        "Egersunds IK",
+        "Эгерсунн",
+        "Егерсунн",
+        "Egersunds IK",
+        "Egersund"
+      ],
+      [
+        "IL Hødd",
+        "Хёдд",
+        "Гедд",
+        "IL Hødd",
+        "Hodd"
+      ],
+      [
+        "Lyn Oslo",
+        "Люн Осло",
+        "Люн Осло",
+        "Lyn Oslo",
+        "Lyn"
+      ],
+      [
+        "Raufoss IL",
+        "Рауфосс",
+        "Рауфосс",
+        "Raufoss IL",
+        "Raufoss"
+      ],
+      [
+        "Sandnes Ulf",
+        "Саннес Ульф",
+        "Саннес Ульф",
+        "Sandnes Ulf"
+      ],
+      [
+        "Stabæk Fotball",
+        "Стабек",
+        "Стабек",
+        "Stabæk Fotball",
+        "Stabaek"
+      ],
+      [
+        "Strømmen IF",
+        "Стрёммен",
+        "Стреммен",
+        "Strømmen IF",
+        "Strommen"
+      ],
+      [
+        "Åsane Fotball",
+        "Осане",
+        "Осане",
+        "Åsane Fotball",
+        "Asane"
+      ],
+      [
+        "Klubi 04",
+        "Клуби 04",
+        "Клубі 04",
+        "Klubi 04"
+      ],
+      [
+        "Käpylän Pallo",
+        "КяПя Хельсинки",
+        "КяПя Гельсінкі",
+        "Käpylän Pallo",
+        "KaPa",
+        "KäPa"
+      ],
+      [
+        "SJK Akatemia",
+        "СИК Академия",
+        "СІК Академія",
+        "SJK Akatemia",
+        "SJK Academy"
+      ],
+      [
+        "Ægir Þorlákshöfn",
+        "Эгир Торлауксхёбн",
+        "Егір Торлауксгебн",
+        "Ægir Þorlákshöfn",
+        "Aegir"
+      ],
+      [
+        "ÍF Grótta",
+        "Гротта",
+        "Гротта",
+        "ÍF Grótta",
+        "Grotta"
+      ],
+      [
+        "Leiknir Reykjavík",
+        "Лейкнир Рейкьявик",
+        "Лейкнір Рейк'явік",
+        "Leiknir Reykjavík",
+        "Leiknir"
+      ],
+      [
+        "UMF Njarðvík",
+        "Ньярдвик",
+        "Ньярдвік",
+        "UMF Njarðvík",
+        "Njardvik"
+      ],
+      [
+        "ÍR Reykjavík",
+        "ИР Рейкьявик",
+        "ІР Рейк'явік",
+        "ÍR Reykjavík",
+        "IR Reykjavik"
+      ],
+      [
+        "Þróttur Reykjavík",
+        "Троттюр Рейкьявик",
+        "Троттюр Рейк'явік",
+        "Þróttur Reykjavík",
+        "Throttur Reykjavik"
+      ],
+      [
+        "Völsungur Húsavík",
+        "Вёльсунгюр Хусавик",
+        "Вельсунгур Гусавік",
+        "Völsungur Húsavík",
+        "Volsungur Husavik"
       ]
     ],
     "tournament": [
