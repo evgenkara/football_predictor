@@ -1838,7 +1838,15 @@ def _saved_pfl_second_2026_standings(match):
                 ("points", "points"),
             ):
                 value = source.get(source_field)
-                if type(value) is not int or value < 0 and source_field != "goalDiff":
+                # Official JSON sometimes serializes integer counts as
+                # decimal strings. Only exact integers are accepted.
+                if isinstance(value, bool):
+                    return None
+                if isinstance(value, str) and re.fullmatch(r"-?[0-9]+", value.strip()):
+                    value = int(value.strip())
+                if type(value) is not int or (
+                    value < 0 and source_field != "goalDiff"
+                ):
                     return None
                 numbers[result_field] = value
             if not 1 <= numbers["rank"] <= 9:
