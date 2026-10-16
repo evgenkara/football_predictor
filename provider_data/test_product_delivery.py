@@ -518,6 +518,15 @@ class MassFixturePlayerCardsTests(TestCase):
                 }],
             }]},
         )
+        # Original API receipt was captured before the ordinary Oct-1
+        # Product Sync horizon, but its canonical fixture is still in the
+        # CURRENT league season. New observations must reach the VPS.
+        from datetime import datetime, timezone as dt_timezone
+        pre_october = datetime(2026, 9, 15, 12, tzinfo=dt_timezone.utc)
+        receipt.observed_at = pre_october
+        receipt.save(update_fields=["observed_at"])
+        saved.observed_at = pre_october
+        saved.save(update_fields=["observed_at"])
         call_command("backfill_fixture_player_cards", "--apply")
         cards = ProviderArchiveEntityObservation.objects.filter(
             receipt=receipt, entity_type="player",
@@ -561,6 +570,12 @@ class MassFixturePlayerCardsTests(TestCase):
                 {"id": 773, "name": "Registered Second"},
             ]},
         )
+        from datetime import datetime, timezone as dt_timezone
+        pre_october = datetime(2026, 9, 15, 12, tzinfo=dt_timezone.utc)
+        receipt.observed_at = pre_october
+        receipt.save(update_fields=["observed_at"])
+        parent.observed_at = pre_october
+        parent.save(update_fields=["observed_at"])
         call_command("backfill_fixture_player_cards", "--apply")
         self.assertEqual(ProviderArchiveEntityObservation.objects.filter(
             receipt=receipt, entity_type="player",
