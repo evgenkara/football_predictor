@@ -80,6 +80,17 @@ class ProviderProductDeliveryTests(TestCase):
         self.assertEqual(import_provider_batch(section)["created"], 0)
         self.assertEqual(ProviderProductEntity.objects.count(), 1)
 
+    def test_september_ordinary_profile_remains_blocked_at_import(self):
+        from datetime import datetime, timezone as dt_timezone
+        self.observation()
+        page = export_provider_batch(after_id=0)
+        page["rows"][0]["observed_at"] = datetime(
+            2026, 9, 15, tzinfo=dt_timezone.utc
+        ).isoformat()
+        with self.assertRaisesRegex(RuntimeError, "predates October 1"):
+            import_provider_batch(page)
+        self.assertFalse(ProviderProductEntity.objects.exists())
+
     def test_monotonic_latest_updates_not_reverse(self):
         original = self.observation()
         batch1 = export_provider_batch(after_id=0)
@@ -627,6 +638,47 @@ class MassFixturePlayerCardsTests(TestCase):
         self.assertEqual(page["skipped_count"], 4)
         self.assertEqual(import_provider_batch(page)["created"], 0)
         self.assertFalse(ProviderProductEntity.objects.exists())
+
+    def test_september_player_cards_require_matching_native_identity_and_pointer(self):
+        from datetime import datetime, timezone as dt_timezone
+        from provider_data.archive_projection import project_archive_entities
+        from provider_data.product_delivery import identity_hash, data_sha256
+
+        fixture_id = self.matches["current"][1]
+        receipt = self.fixture_receipt(fixture_id)
+        project_archive_entities(receipt, {"response": [{
+            "team": {"id": 451},
+            "startXI": [{"player": {"id": 990, "name": "Real Native"}}],
+        }]})
+        page = export_provider_batch(after_id=0)
+        player = next(row for row in page["rows"] if row["entity_type"] == "player")
+        player["observed_at"] = datetime(
+            2026, 9, 15, tzinfo=dt_timezone.utc
+        ).isoformat()
+        # The documented source-native card shape is admissible in isolation.
+        single = copy.deepcopy(page)
+        single["rows"] = [player]
+        single["through_id"] = player["source_observation_id"]
+        single["skipped_count"] = 0
+        self.assertEqual(import_provider_batch(single)["created"], 1)
+
+        for tamper in ("pointer", "identity", "missing_fixture"):
+            altered = copy.deepcopy(single)
+            row = altered["rows"][0]
+            if tamper == "pointer":
+                row["source_pointer"] = "/unverified/foreign"
+            elif tamper == "identity":
+                row["data"]["player"]["id"] = 991
+            else:
+                row["data"].pop("fixture_id")
+            row["identity_hash"] = identity_hash(
+                row["provider_slug"], row["entity_type"], row["external_id"],
+                row["source_endpoint"], data=row["data"],
+            )
+            row["data_sha256"] = data_sha256(row["data"])
+            with self.subTest(tamper=tamper):
+                with self.assertRaisesRegex(RuntimeError, "predates October 1"):
+                    import_provider_batch(altered)
 
     def test_fixture_player_injection_mismatched_param_is_never_published(self):
         receipt = self.fixture_receipt(self.matches["current"][1])
