@@ -6,10 +6,11 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=karabass
-WorkingDirectory=/data/projects/football_predictor_delivery
+WorkingDirectory=/data/projects/football_predictor_full_archive
 EnvironmentFile=-/data/projects/football_predictor/.env
 Environment=MAGICSCORE_PROVIDER_DELIVERY_V1=1
-ExecStart=/bin/bash /data/projects/football_predictor_delivery/scripts/magicscore_provider_archive_push.sh
+Environment=MAGICSCORE_PROVIDER_DELIVERY_WT=/data/projects/football_predictor_full_archive
+ExecStart=/bin/bash /data/projects/football_predictor_full_archive/scripts/magicscore_provider_archive_push.sh
 TimeoutStartSec=600
 MemoryMax=1200M
 MemorySwapMax=384M
