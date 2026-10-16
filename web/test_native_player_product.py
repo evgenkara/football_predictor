@@ -91,7 +91,8 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "Verified Player")
         self.assertContains(page, "pc-season-summary")
-        self.assertContains(page, f"magicscore.pro{canonical}")
+        from web.templatetags.seo import _absolute
+        self.assertContains(page, _absolute(canonical))
         response = self.client.get(old, secure=True)
         self.assertEqual(response.status_code, 301)
         self.assertEqual(response["Location"], canonical)
