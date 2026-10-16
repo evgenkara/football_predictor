@@ -41,6 +41,13 @@ def player_entity(*, born="1996-12-15", name="Real Footballer", country="Q212"):
             "P106": [item_claim("Q937857")],
             "P569": [date_claim(born)],
             "P27": [item_claim(country)],
+            "P19": [item_claim("Q111")],
+            "P2048": [{"mainsnak": {"datavalue": {
+                "value": {"amount": "+1.82", "unit": "http://www.wikidata.org/entity/Q11573"},
+            }}}],
+            "P2067": [{"mainsnak": {"datavalue": {
+                "value": {"amount": "+76", "unit": "http://www.wikidata.org/entity/Q11570"},
+            }}}],
             "P54": [{
                 **item_claim("Q456"),
                 "qualifiers": {
@@ -81,6 +88,11 @@ class StubClient:
             "Q212": {"labels": {"en": {"value": "Ukraine"},
                                 "ru": {"value": "Украина"}}},
             "Q999": {"labels": {"en": {"value": "Canada"}}},
+            "Q111": {"labels": {
+                "en": {"value": "Kyiv"},
+                "ru": {"value": "Киев"},
+                "uk": {"value": "Київ"},
+            }},
             "Q456": {"labels": {
                 "en": {"value": "Example FC"},
                 "ru": {"value": "Пример ФК"},
@@ -131,15 +143,17 @@ class WikimediaEnrichmentTests(TestCase):
         self.assertEqual(row.data["career"][0]["matches"], 40)
         self.assertEqual(row.data["career"][0]["goals"], 3)
         self.assertIsNone(row.data["career"][0]["to"])
+        self.assertEqual(row.data["facts"]["height_cm"], 182)
+        self.assertEqual(row.data["facts"]["weight_kg"], 76)
         self.assertEqual(set(row.data["biography"]), {"ru", "uk", "en"})
 
         # All public requests are served from DB, never from Wikimedia.
         with patch("web.services.wikimedia_enrichment.WikimediaClient",
                    side_effect=AssertionError("Outbound page request")):
-            for lang, label, text in (
-                ("ru", "Пример ФК", "Biography text ru"),
-                ("uk", "Приклад ФК", "Biography text uk"),
-                ("en", "Example FC", "Biography text en"),
+            for lang, label, text, city in (
+                ("ru", "Пример ФК", "Biography text ru", "Киев"),
+                ("uk", "Приклад ФК", "Biography text uk", "Київ"),
+                ("en", "Example FC", "Biography text en", "Kyiv"),
             ):
                 with self.subTest(lang=lang), override(lang):
                     response = self.client.get(
@@ -148,6 +162,9 @@ class WikimediaEnrichmentTests(TestCase):
                     self.assertEqual(response.status_code, 200)
                     self.assertContains(response, label)
                     self.assertContains(response, text)
+                    self.assertContains(response, city)
+                    self.assertContains(response, "182 cm")
+                    self.assertContains(response, "76 kg")
                     self.assertContains(
                         response, "creativecommons.org/licenses/by-sa/4.0/"
                     )
