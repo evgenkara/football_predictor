@@ -144,14 +144,45 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
     from provider_data.publication_policy import (
         PUBLIC_MATCH_KINDS, eligible_native_matches,
     )
-    published_pairs = eligible_native_matches(scanned)
+    # Fixture-backed minimal player cards are safe only when the source
+    # fixture itself has an exact verified match link in a public season.
+    # Never publish a player ID from unmatched or historical XI receipts.
+    from types import SimpleNamespace
+    fixture_player_pairs = {}
+    fixture_player_probes = []
+    for obs in scanned:
+        if (obs.entity_type != "player"
+                or obs.receipt.endpoint not in
+                ("/fixtures/lineups", "/fixtures/players")):
+            continue
+        data = obs.data
+        params = obs.receipt.params
+        fixture = data.get("fixture_id") if isinstance(data, dict) else None
+        if (type(fixture) is not int or fixture <= 0
+                or not isinstance(params, dict)
+                or str(params.get("fixture") or "") != str(fixture)):
+            continue
+        key = (obs.provider_id, str(fixture))
+        fixture_player_pairs[obs.pk] = key
+        fixture_player_probes.append(SimpleNamespace(
+            provider_id=obs.provider_id, external_id=str(fixture),
+            entity_type="match_lineups",
+        ))
+    published_pairs = eligible_native_matches(
+        scanned + fixture_player_probes
+    )
     rows, total_bytes, skipped_count = [], 0, 0
     # Advance the cursor over filtered historical match observations, too.
     # Otherwise 100% filtered pages can never catch up with the archive.
     through_id = after_id
     for obs in scanned:
-        if (obs.entity_type in PUBLIC_MATCH_KINDS
-                and (obs.provider_id, obs.external_id) not in published_pairs):
+        if (
+            (obs.entity_type in PUBLIC_MATCH_KINDS
+             and (obs.provider_id, obs.external_id) not in published_pairs)
+            or (obs.entity_type == "player" and obs.receipt.endpoint in
+                ("/fixtures/lineups", "/fixtures/players")
+                and fixture_player_pairs.get(obs.pk) not in published_pairs)
+        ):
             skipped_count += 1
             through_id = obs.pk
             continue
