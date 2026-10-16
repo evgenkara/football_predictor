@@ -509,6 +509,13 @@ class MassFixturePlayerCardsTests(TestCase):
         self.assertEqual(len(page["rows"]), 1)
         import_provider_batch(page)
         self.assertEqual(published_player_ids([777]), {"777"})
+        from web.services.native_player_sections import player_profile
+        profile = player_profile(777)
+        self.assertEqual(profile["player"]["name"], "Saved Player")
+        self.assertEqual(profile["player"]["position"], "Midfielder")
+        self.assertEqual(profile["player"]["number"], 10)
+        self.assertEqual(profile["statistics"], [])  # match is not a season
+        self.assertEqual(self.client.get("/player/777/").status_code, 200)
 
     def test_old_and_unverified_fixture_players_are_not_public(self):
         from provider_data.archive_projection import project_archive_entities
