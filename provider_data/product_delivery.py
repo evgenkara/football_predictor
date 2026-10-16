@@ -140,8 +140,21 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         .order_by("id")
     )
     items = list(queryset[:limit + 1])
-    rows, total_bytes = [], 0
-    for obs in items[:limit]:
+    scanned = items[:limit]
+    from provider_data.publication_policy import (
+        PUBLIC_MATCH_KINDS, eligible_native_matches,
+    )
+    published_pairs = eligible_native_matches(scanned)
+    rows, total_bytes, skipped_count = [], 0, 0
+    # Advance the cursor over filtered historical match observations, too.
+    # Otherwise 100% filtered pages can never catch up with the archive.
+    through_id = after_id
+    for obs in scanned:
+        if (obs.entity_type in PUBLIC_MATCH_KINDS
+                and (obs.provider_id, obs.external_id) not in published_pairs):
+            skipped_count += 1
+            through_id = obs.pk
+            continue
         model, canonical_id = _confirmed_identity(obs)
         row = {
             "identity_hash": identity_hash(
@@ -173,13 +186,17 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
             break
         total_bytes += row_size
         rows.append(row)
+        through_id = obs.pk
 
-    through_id = rows[-1]["source_observation_id"] if rows else after_id
     return {
         "fields": FIELDS,
         "after_id": after_id,
         "through_id": through_id,
-        "has_more": bool(len(items) > len(rows)),
+        "has_more": bool(
+            len(items) > limit
+            or (scanned and through_id < scanned[-1].pk)
+        ),
+        "skipped_count": skipped_count,
         "rows": rows,
     }
 
@@ -196,9 +213,18 @@ def _validate(section):
             or type(through_id) is not int or through_id < after_id
             or not isinstance(rows, list) or len(rows) > MAX_ROWS):
         raise RuntimeError("Invalid provider product cursor/size")
-    if not rows and through_id != after_id:
+    skipped_count = section.get("skipped_count", 0)
+    if (type(skipped_count) is not int
+            or skipped_count < 0 or skipped_count > MAX_ROWS
+            or skipped_count + len(rows) > MAX_ROWS):
+        raise RuntimeError("Invalid provider publication skip count")
+    if not rows and through_id != after_id and skipped_count == 0:
         raise RuntimeError("Empty provider section advanced cursor")
-    if rows and rows[-1].get("source_observation_id") != through_id:
+    if skipped_count and through_id <= after_id:
+        raise RuntimeError("Skipped observations did not advance cursor")
+    if rows and (rows[-1].get("source_observation_id", 0) > through_id
+                 or (skipped_count == 0
+                     and rows[-1]["source_observation_id"] != through_id)):
         raise RuntimeError("Unacknowledged provider cursor range")
 
     result, last_id = {}, after_id
