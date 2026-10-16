@@ -349,6 +349,37 @@ class RealProductionUkrainianSecondLeagueTests(TestCase):
         self.assertEqual(groups[0]["rows"][0]["team_name"], "Bratslav")
         self.assertEqual(groups[1]["rows"][0]["team_name"], "Karbon Cherkasy")
 
+    def test_legacy_null_avanhard_row_does_not_hide_group_b(self):
+        payload = self.snapshot.data
+        row = payload["response"][0]["league"]["standings"][0][11]
+        self.assertEqual(row["team"]["name"], "Avanhard Lozova")
+        row["team"] = {"id": None, "name": None}
+        row.update({"rank": 7, "points": 4, "goalsDiff": -3})
+        row["all"] = {
+            "played": 5, "win": 1, "draw": 1, "lose": 3,
+            "goals": {"for": 4, "against": 7},
+        }
+        self.snapshot.data = payload
+        self.snapshot.save(update_fields=["data"])
+        with override("ru"):
+            data = self.standings()
+        self.assertTrue(data["available"])
+        self.assertEqual(data["source"], "provider")
+        self.assertEqual([g["key"] for g in data["display_groups"]], ["A", "B"])
+        self.assertEqual(
+            data["display_groups"][1]["rows"][2]["team_name"],
+            "Avanhard Lozova",
+        )
+
+    def test_unverified_season_does_not_use_2026_roster(self):
+        self.snapshot.season_external_id = "2025"
+        self.snapshot.save(update_fields=["season_external_id"])
+        with override("ru"):
+            data = self.standings()
+        # With no explicit group labels in provider rows, only stored
+        # season-2026 PFL identities are authorized to split this table.
+        self.assertEqual(data["source"], "canonical_results")
+
     def test_canonical_regular_season_fallback_uses_only_same_group_fixtures(self):
         self.snapshot.delete()
         with override("uk"):
