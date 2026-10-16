@@ -542,6 +542,34 @@ class RealProductionUkrainianSecondLeagueTests(TestCase):
         self.assertEqual([len(g["rows"]) for g in data["display_groups"]], [9, 9])
         self.assertTrue(all(row["points"] is None for row in data["rows"]))
 
+    def test_saved_pfl_numeric_strings_and_verified_logo_paths(self):
+        from provider_data.models import ProviderRawSnapshot
+        self.snapshot.delete()
+        self._seed_saved_official_pfl_tables()
+        for snapshot in ProviderRawSnapshot.objects.all():
+            payload = snapshot.payload
+            for row in payload:
+                for field in (
+                    "teamId", "position", "matches", "wins", "draws",
+                    "losses", "goalsFor", "goalsAgainst", "goalDiff", "points",
+                ):
+                    row[field] = str(row[field])
+                row["logo"] = (
+                    f"https://pfl.ua/upload/tv/2"
+                    f"{'a' if snapshot.endpoint.endswith('2a') else 'b'}/"
+                    f"{row['teamId']}.png"
+                )
+            snapshot.payload = payload
+            snapshot.save(update_fields=["payload"])
+        with override("uk"):
+            data = self.standings()
+        self.assertEqual(data["source"], "pfl_official_saved")
+        self.assertEqual(data["display_groups"][0]["rows"][0]["points"], 24)
+        self.assertEqual(
+            data["display_groups"][0]["rows"][0]["team_logo"],
+            "https://pfl.ua/upload/tv/2a/800001.png",
+        )
+
     def test_unknown_official_pfl_name_quarantines_stored_snapshots(self):
         self.snapshot.delete()
         self._seed_saved_official_pfl_tables(invalid=True)
