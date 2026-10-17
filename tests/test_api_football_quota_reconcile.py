@@ -25,6 +25,11 @@ def status(used=375, *, limit=7500, active=True):
 
 class QuotaRecoveryTests(unittest.TestCase):
     def setUp(self):
+        # Existing free-tier tests must not depend on the developer's paid
+        # entitlement setting in .env. Paid-tier scenarios override locally.
+        entitlement = patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "7500"})
+        entitlement.start()
+        self.addCleanup(entitlement.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name) / "api_football_quota.json"
