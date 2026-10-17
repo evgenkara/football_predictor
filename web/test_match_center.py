@@ -794,7 +794,7 @@ class MatchCenterExperienceTests(TestCase):
         self.assertContains(response, f"?date={expected}")
 
 class PrematchLiveCollectorTests(TestCase):
-    """Verify T-30 eligibility and no redundant provider calls; HTTP=0."""
+    """Verify T-75 eligibility and no redundant provider calls; HTTP=0."""
 
     def setUp(self):
         from types import SimpleNamespace
@@ -824,11 +824,16 @@ class PrematchLiveCollectorTests(TestCase):
         ):
             return _prematch_lineup_due([self.link], at or self.now)
 
-    def test_first_pre_match_call_only_inside_thirty_minute_window(self):
+    def test_first_pre_match_call_only_inside_seventy_five_minute_window(self):
         self.assertIs(self.due(), self.link)
-        self.match.start_timestamp = self.now + timedelta(minutes=31)
-        self.match.save(update_fields=["start_timestamp"])
-        self.assertIsNone(self.due())
+        for minutes, expected_due in ((31, True), (75, True), (76, False)):
+            with self.subTest(minutes=minutes):
+                self.match.start_timestamp = self.now + timedelta(minutes=minutes)
+                self.match.save(update_fields=["start_timestamp"])
+                if expected_due:
+                    self.assertIs(self.due(), self.link)
+                else:
+                    self.assertIsNone(self.due())
         self.match.start_timestamp = self.now - timedelta(minutes=1)
         self.match.save(update_fields=["start_timestamp"])
         self.assertIsNone(self.due())
@@ -858,10 +863,10 @@ class PrematchLiveCollectorTests(TestCase):
             match=self.match, provider="api_football", data_type="lineups",
             data={"response": [
                 {"team": {"id": 101}, "startXI": [
-                    {"player": {"id": 11, "name": "Home"}}
+                    {"player": {"id": 11, "name": "Home"}} for _ in range(11)
                 ]},
                 {"team": {"id": 202}, "startXI": [
-                    {"player": {"id": 22, "name": "Away"}}
+                    {"player": {"id": 22, "name": "Away"}} for _ in range(11)
                 ]},
             ]},
         )

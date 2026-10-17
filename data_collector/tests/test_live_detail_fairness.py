@@ -1,12 +1,13 @@
 """Tests for fair and quota-bounded LIVE detail coverage."""
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from django.test import SimpleTestCase, TestCase
 
 from data_collector.api_football.live_all_service import (
     _detail_budget_allows,
     _live_detail_batch,
+    _prematch_lineup_due,
 )
 from data_collector.api_football.global_collector import GlobalApiFootballCollector
 from football.models import Match, RawMatchData, Season, Team, Tournament
@@ -111,3 +112,87 @@ class PersistedEventPreservationTests(TestCase):
             match=match, provider="api_football", data_type="event",
         )
         self.assertEqual(stored.data["response"], [goal])
+
+
+class PrematchLineupSchedulingTests(TestCase):
+    """Real DB ledger, no upstream HTTP, no production writes."""
+
+    def setUp(self):
+        from football.models import ExternalMatchId
+        self.now = datetime(2026, 10, 17, 11, 0, tzinfo=timezone.utc)
+        tournament = Tournament.objects.create(name="Prematch XI Test")
+        season = Season.objects.create(tournament=tournament, name="2026")
+        home = Team.objects.create(name="Home")
+        away = Team.objects.create(name="Away")
+        self.match = Match.objects.create(
+            home_team=home, away_team=away, tournament=tournament,
+            season=season, start_timestamp=self.now + timedelta(minutes=60),
+            status="scheduled",
+        )
+        self.link = ExternalMatchId.objects.create(
+            match=self.match, provider="api_football", external_id="1557430",
+        )
+
+    def test_window_starts_at_t_minus_75_and_excludes_kickoff(self):
+        for minutes, eligible in ((76, False), (75, True), (60, True),
+                                  (1, True), (0, False)):
+            with self.subTest(minutes=minutes):
+                self.match.start_timestamp = self.now + timedelta(minutes=minutes)
+                self.match.save(update_fields=["start_timestamp"])
+                found = _prematch_lineup_due([self.link], self.now)
+                self.assertEqual(bool(found), eligible)
+
+    def test_recent_empty_request_waits_ten_minutes(self):
+        from provider_data.models import Provider, ProviderRawSnapshot
+
+        provider = Provider.objects.create(
+            slug="api_football", name="API-Football",
+        )
+        ProviderRawSnapshot.objects.create(
+            provider=provider, external_match_id=self.link.external_id,
+            capability="lineups", phase="prematch", endpoint="fixtures/lineups",
+            fetched_at=self.now - timedelta(minutes=5),
+            payload={"response": []},
+        )
+        self.assertIsNone(_prematch_lineup_due([self.link], self.now))
+        self.assertEqual(
+            _prematch_lineup_due([self.link], self.now + timedelta(minutes=6)),
+            self.link,
+        )
+
+    def test_both_eleven_starters_stop_polling_not_partial_lineups(self):
+        raw = RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="lineups",
+            data={"response": [
+                {"team": {"id": 1}, "startXI": [{}] * 10},
+                {"team": {"id": 2}, "startXI": [{}] * 11},
+            ]},
+        )
+        RawMatchData.objects.filter(pk=raw.pk).update(
+            fetched_at=self.now - timedelta(minutes=11),
+        )
+        self.assertEqual(_prematch_lineup_due([self.link], self.now), self.link)
+
+        RawMatchData.objects.filter(pk=raw.pk).update(
+            data={"response": [
+                {"team": {"id": 1}, "startXI": [{}] * 11},
+                {"team": {"id": 2}, "startXI": [{}] * 11},
+            ]},
+        )
+        self.assertIsNone(_prematch_lineup_due([self.link], self.now))
+
+    def test_score_first_urgent_xi_before_targeted_fallback(self):
+        from pathlib import Path
+        from data_collector.api_football import live_all_service
+
+        source = Path(live_all_service.__file__).read_text(encoding="utf-8")
+        self.assertLess(
+            source.index("if prematch_first:"),
+            source.index("if batch and collector.quota_available()"),
+        )
+        self.assertIn(
+            'prematch_first = prematch_urgent and stats["missing_live"] == 0',
+            source,
+        )
+        self.assertIn("and capacity.details_allowed", source)
+        self.assertIn('client.request_count < options["max_requests"]', source)
