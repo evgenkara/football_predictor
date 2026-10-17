@@ -404,6 +404,74 @@ class CompleteArchiveTests(TestCase):
             self.assertEqual(state["remaining"], 1199)
             self.assertNotIn("quota_header_hold", state)
 
+    def test_shared_archive_preserves_unused_match_center_and_provider_safety(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        from provider_data.archive_budget import debit
+        from data_collector.api_football.quota import DailyQuota
+
+        enqueue(self.api, "/countries", {})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/countries",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "provider_quota.json"
+            ledger_path.write_text(json.dumps({
+                "day": datetime.now(UTC.utc).date().isoformat(),
+                "remaining": 1150, "used": {},
+            }))
+            with patch.dict(os.environ, {
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+            }):
+                # Exactly 500 account headroom plus 650 unspent
+                # Match Center slots belongs to LIVE, not full_archive.
+                self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
+                state = json.loads(ledger_path.read_text())
+                self.assertNotIn("full_archive", state["used"])
+
+                # After a real Match Center debit, the protected portion
+                # shrinks by the SAME actual usage, never prematurely.
+                with DailyQuota(
+                    ledger_path, "match_center", {"match_center": 650},
+                ).state() as state:
+                    state["used"]["match_center"] = 100
+                self.assertEqual(debit(task), (True, "OK"))
+                state = json.loads(ledger_path.read_text())
+                self.assertEqual(state["remaining"], 1149)
+                self.assertEqual(state["used"]["full_archive"], 1)
+
+                # An authoritative provider header can veto archival even
+                # when the legacy JSON counter is optimistic.
+                from provider_data.archive_models import ProviderArchiveDayUsage
+                ProviderArchiveDayUsage.objects.filter(
+                    day=timezone.now().date(), scope="api_football",
+                ).update(upstream_remaining=949)
+                self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
+
+    def test_shared_archive_live_job_cannot_spend_match_center_reserve(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        from provider_data.archive_budget import debit
+
+        enqueue(self.api, "/fixtures", {"live": "all"})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "provider_quota.json"
+            ledger_path.write_text(json.dumps({
+                "day": datetime.now(UTC.utc).date().isoformat(),
+                "remaining": 1150, "used": {},
+            }))
+            with patch.dict(os.environ, {
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+            }):
+                self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
+
     def test_paid_api_plan_requires_real_header_to_upgrade_shared_ledger(self):
         import tempfile
         from pathlib import Path
@@ -451,7 +519,7 @@ class CompleteArchiveTests(TestCase):
             ledger = Path(dirname) / "provider_quota.json"
             ledger.write_text(json.dumps({
                 "day": datetime.now(UTC.utc).date().isoformat(),
-                "remaining": 1000, "used": {},
+                "remaining": 1300, "used": {},
             }))
             with patch.dict("os.environ", {
                 "API_FOOTBALL_API_KEY": "test-only",
@@ -465,11 +533,11 @@ class CompleteArchiveTests(TestCase):
                     request_fn=lambda *a, **k: fake_http(
                         200, b'{"response":[],"errors":[]}',
                         {"x-ratelimit-requests-limit": "7500",
-                         "x-ratelimit-requests-remaining": "999"},
+                         "x-ratelimit-requests-remaining": "1299"},
                     ),
                 )
             state = json.loads(ledger.read_text())
-            self.assertEqual(state["remaining"], 999)
+            self.assertEqual(state["remaining"], 1299)
             self.assertNotIn("confirmed_api_limit", state)
 
     def test_paid_live_cap_reserves_2500_within_verified_api_quota(self):
