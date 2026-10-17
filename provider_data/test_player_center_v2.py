@@ -174,3 +174,60 @@ class PlayerCenterV2DeliveryTests(TestCase):
         page = self.client.get("/player/17/")
         self.assertContains(page, "—")
         self.assertNotContains(page, "not-a-date")
+
+    def test_players_seasons_expands_full_source_confirmed_years_and_validates_owner(self):
+        from provider_data.archive_plan import expand
+        task = ProviderArchiveTask.objects.create(
+            provider=self.provider, endpoint="/players/seasons",
+            params={"player": 782},
+            request_hash="f" * 64,
+        )
+        seasons = list(range(2004, 2027))
+        payload = {
+            "parameters": {"player": "782"},
+            "response": seasons + ["2025", None, 2100],
+        }
+        expand(self.provider, task, payload)
+        tasks = ProviderArchiveTask.objects.filter(
+            provider=self.provider, endpoint="/players",
+        )
+        self.assertEqual(tasks.count(), len(seasons))
+        self.assertEqual(
+            set(tasks.values_list("params__season", flat=True)),
+            set(seasons),
+        )
+        self.assertTrue(all(t.priority == 48 for t in tasks))
+        expand(self.provider, task, payload)
+        self.assertEqual(tasks.count(), len(seasons))
+
+        task_bad = ProviderArchiveTask.objects.create(
+            provider=self.provider, endpoint="/players/seasons",
+            params={"player": 999},
+            request_hash="e" * 64,
+        )
+        expand(self.provider, task_bad, payload)
+        self.assertFalse(tasks.filter(params__id=999).exists())
+
+    def test_goalkeeper_saves_and_conceded_are_real_season_totals(self):
+        pid = 781
+        self.add("player", pid, "/players", {
+            "player": {"id": pid, "name": "Season Keeper"},
+            "statistics": [
+                {"team": {"id": 50, "name": "Keeper FC"},
+                 "league": {"id": 21, "season": 2026, "name": "League"},
+                 "games": {"appearences": 18, "minutes": 1620},
+                 "goals": {"saves": 70, "conceded": 14}},
+                {"team": {"id": 50, "name": "Keeper FC"},
+                 "league": {"id": 22, "season": 2026, "name": "Cup"},
+                 "games": {"appearences": 4, "minutes": 360},
+                 "goals": {"saves": 12, "conceded": 3}},
+            ],
+        })
+        import_provider_batch(export_provider_batch(after_id=0, player_only=True))
+        row = player_profile(pid)["career_by_season"][0]
+        self.assertEqual(row["saves"], 82)
+        self.assertEqual(row["conceded"], 17)
+        self.assertIsNone(row["goals"])
+        response = self.client.get(f"/player/{pid}/")
+        self.assertContains(response, "82")
+        self.assertContains(response, "17")
