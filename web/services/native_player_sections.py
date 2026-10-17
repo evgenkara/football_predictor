@@ -115,7 +115,96 @@ def _birth_date(value):
     return day if date(1900, 1, 1) <= day <= date.today() else None
 
 
-def _career_clubs(statistics, transfers):
+def _player_team_memberships(native_id):
+    """Official /players/teams club+season pairs; NEVER implied statistics."""
+    from web.services.media import team_logo_url
+
+    seen = set()
+    memberships = []
+    for row in _player_rows(native_id, "player_team_history", ("/players/teams",))[:3]:
+        data = _dict(row.data)
+        if str(data.get("player_id") or "") != str(native_id):
+            continue
+        teams = data.get("teams")
+        if not isinstance(teams, list):
+            continue
+        for entry in teams[:100]:
+            team = _dict(_dict(entry).get("team"))
+            native_team = team.get("id")
+            if type(native_team) is not int or native_team <= 0:
+                continue
+            name = _text(team.get("name"))
+            if not name:
+                continue
+            seasons = _dict(entry).get("seasons")
+            if not isinstance(seasons, list):
+                continue
+            for year in seasons[:120]:
+                if type(year) is not int or not 1900 <= year <= 2100:
+                    continue
+                key = (year, native_team)
+                if key in seen:
+                    continue
+                seen.add(key)
+                memberships.append({
+                    "season": year, "team": name, "team_id": native_team,
+                    "team_logo": team_logo_url(str(native_team)),
+                    "is_national": team.get("national") is True,
+                })
+    return memberships[:200]
+
+
+def player_trophies(native_id, limit=36):
+    """Trophies are independently documented facts, not derived from stats."""
+    result, seen = [], set()
+    for row in _player_rows(native_id, "player_trophies", ("/trophies",))[:3]:
+        data = _dict(row.data)
+        if str(data.get("player_id") or "") != str(native_id):
+            continue
+        for item in data.get("trophies") or []:
+            item = _dict(item)
+            league, season = _text(item.get("league")), _text(item.get("season"), 20)
+            place = _text(item.get("place"), 70)
+            country = _text(item.get("country"))
+            if not league or not season or not place:
+                continue
+            key = (season, league, country, place)
+            if key in seen:
+                continue
+            seen.add(key)
+            result.append({
+                "league": league, "season": season,
+                "country": country, "place": place, "source": SOURCE,
+            })
+    result.sort(key=lambda v: (v["season"], v["league"]), reverse=True)
+    return result[:limit]
+
+
+def player_sidelined(native_id, limit=30):
+    """Past absences from /sidelined; Unknown end is NOT current status."""
+    seen, result = set(), []
+    for row in _player_rows(native_id, "sidelined", ("/sidelined",))[:140]:
+        if not _source_player(row, native_id):
+            continue
+        item = _dict(row.data)
+        start = _text(item.get("start"), 35)
+        end = _text(item.get("end"), 35)
+        reason = _text(item.get("type"), 160)
+        if not start or not reason:
+            continue
+        key = (start, end, reason)
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append({
+            "date": start, "end": end, "reason": reason,
+            "source": SOURCE,
+        })
+    result.sort(key=lambda v: v["date"], reverse=True)
+    return result[:limit]
+
+
+def _career_clubs(statistics, transfers, memberships=()):
     """Only clubs explicitly named in a season or verified transfer event."""
     clubs = {}
     for stat in statistics:
@@ -130,10 +219,18 @@ def _career_clubs(statistics, transfers):
             key = name.casefold()
             if name and key not in clubs:
                 clubs[key] = {"name": name, "season": None, "evidence": "transfer"}
+    for member in memberships:
+        name = member["team"]
+        key = name.casefold()
+        if key not in clubs:
+            clubs[key] = {
+                "name": name, "season": member["season"],
+                "evidence": "players/teams",
+            }
     return list(clubs.values())[:36]
 
 
-def _career_season_summary(statistics):
+def _career_season_summary(statistics, memberships=()):
     """One club/year row, combining distinct competition statistics.
 
     Missing measurements stay unknown (None), not zero. Incoming statistics
@@ -143,7 +240,8 @@ def _career_season_summary(statistics):
     from web.services.media import team_logo_url
 
     by_team_season = {}
-    fields = ("appearances", "goals", "assists", "yellow_cards", "red_cards")
+    fields = ("appearances", "minutes", "lineups", "goals", "assists",
+              "yellow_cards", "red_cards", "yellowred_cards")
     for item in statistics:
         season, name = item.get("season"), _text(item.get("team"))
         if type(season) is not int or not name:
@@ -162,6 +260,7 @@ def _career_season_summary(statistics):
                 "competitions": [],
                 "details": [],
                 "is_national": bool(item.get("is_national")),
+                "is_history_only": False,
                 **{field: None for field in fields},
             }
         row = by_team_season[key]
@@ -174,6 +273,23 @@ def _career_season_summary(statistics):
             if type(value) is int and value >= 0:
                 row[field] = (row[field] or 0) + value
 
+    # /players/teams gives membership by season, never appearances, goals,
+    # cards or minutes. Missing stats remain None and print as '—'.
+    for member in memberships:
+        season, team_id = member["season"], member["team_id"]
+        key = (season, str(team_id))
+        if key in by_team_season or any(
+            k[0] == season and row["team"].casefold() == member["team"].casefold()
+            for k, row in by_team_season.items()
+        ):
+            continue
+        by_team_season[key] = {
+            "season": season, "team": member["team"],
+            "team_id": str(team_id), "team_logo": member["team_logo"],
+            "competitions": [], "details": [],
+            "is_national": member["is_national"], "is_history_only": True,
+            **{field: None for field in fields},
+        }
     return sorted(
         by_team_season.values(),
         key=lambda x: (x["season"], x["team"].casefold()), reverse=True,
@@ -406,6 +522,8 @@ def player_profile(native_id):
                 break
 
     transfers = player_transfers(native_id, limit=30)
+    memberships = _player_team_memberships(native_id)
+    seasonal_career = _career_season_summary(stats, memberships)
 
     # Read only verified offline cache. No Wikipedia requests in a page view.
     from django.utils.translation import get_language
@@ -444,18 +562,21 @@ def player_profile(native_id):
             "period": "Сезон / период", "source": "Источник", "season_source": "Матчевые данные",
             "details": "По турнирам", "empty": "Подтверждённых данных пока нет",
             "note": "Wikidata: показатели за весь период, не за отдельный сезон.",
+            "membership_source": "Сезоны выступлений", "stats_note": "— означает, что данные за сезон отсутствуют.",
         },
         "uk": {
             "clubs": "Клубна кар'єра", "national": "Збірні",
             "period": "Сезон / період", "source": "Джерело", "season_source": "Дані матчів",
             "details": "За турнірами", "empty": "Підтверджених даних поки немає",
             "note": "Wikidata: показники за весь період, а не окремий сезон.",
+            "membership_source": "Сезони виступів", "stats_note": "— означає, що статистика сезону відсутня.",
         },
         "en": {
             "clubs": "Club career", "national": "National teams",
             "period": "Season / period", "source": "Source", "season_source": "Match data",
             "details": "Competitions", "empty": "No verified data yet",
             "note": "Wikidata figures cover an entire period, not a single season.",
+            "membership_source": "Seasons played", "stats_note": "— indicates unavailable season statistics.",
         },
     }.get(lang, {})
     return {
@@ -466,11 +587,13 @@ def player_profile(native_id):
              "source", "wikidata", "disclaimer"), labels,
         )),
         "player": profile, "statistics": stats, "latest_season": latest,
-        "career_by_season": _career_season_summary(stats),
-        "career_table": _unified_career_table(_career_season_summary(stats), wm),
-        "career_clubs": _career_clubs(stats, transfers),
+        "career_by_season": seasonal_career,
+        "career_table": _unified_career_table(seasonal_career, wm),
+        "career_clubs": _career_clubs(stats, transfers, memberships),
         "transfers": transfers,
         "injury_reports": player_injury_reports(native_id),
+        "sidelined_reports": player_sidelined(native_id),
+        "trophies": player_trophies(native_id),
         "source": SOURCE, "observed_at": primary_row.observed_at,
     }
 
