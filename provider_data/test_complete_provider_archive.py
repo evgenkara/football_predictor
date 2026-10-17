@@ -451,6 +451,39 @@ class CompleteArchiveTests(TestCase):
                 ).update(upstream_remaining=949)
                 self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
 
+    def test_archive_cannot_steal_odds_headroom_that_match_center_needs(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        from provider_data.archive_budget import debit
+        from data_collector.api_football.quota import DailyQuota
+
+        enqueue(self.api, "/countries", {})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/countries",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "provider_quota.json"
+            ledger_path.write_text(json.dumps({
+                "day": datetime.now(UTC.utc).date().isoformat(),
+                "remaining": 4000, "used": {},
+            }))
+            with patch.dict(os.environ, {
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+                "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+            }):
+                # 500 safety + 3600 unspent odds + 650 Match Center.
+                self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
+                with DailyQuota(
+                    ledger_path, "match_center", {"match_center": 650},
+                ).state() as state:
+                    state["used"]["odds_m20"] = 1200
+                # After genuine previously-accounted odds usage, lower
+                # reservation is available, without ever resetting counts.
+                self.assertEqual(debit(task), (True, "OK"))
+                self.assertEqual(json.loads(ledger_path.read_text())["remaining"], 3999)
+
     def test_shared_archive_honors_existing_provider_header_hold(self):
         import tempfile
         from pathlib import Path
