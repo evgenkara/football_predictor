@@ -199,6 +199,13 @@ def debit(task):
     day = now.astimezone(utc.utc).date()
     live = is_live(task)
     with _shared_legacy_ledger(task.provider.slug) as legacy:
+        # An actual provider-header anomaly freezes the whole shared key,
+        # including this separate archive runner. Never circumvent the
+        # legacy consumer's fail-closed recovery guard.
+        if legacy is not None:
+            hold = legacy.get("quota_header_hold")
+            if isinstance(hold, dict) and hold.get("day") == now.astimezone(utc.utc).date().isoformat():
+                return False, "PROVIDER_HEADER_HOLD"
         with transaction.atomic():
             # Lock global live first, provider second; stable lock order.
             global_live = _get_locked("live_all", day) if live else None
