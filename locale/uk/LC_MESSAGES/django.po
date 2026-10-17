@@ -1800,3 +1800,23 @@ msgstr "ЖК"
 #: web/templates/web/native_player_detail.html
 msgid "КК"
 msgstr "ЧК"
+
+#: web/templates/web/base.html
+msgid "Игрок"
+msgstr "Гравець"
+
+#: web/templates/web/base.html
+msgid "Игроки"
+msgstr "Гравці"
+
+#: web/templates/web/base.html
+msgid "Команда, игрок или матч…"
+msgstr "Команда, гравець або матч…"
+
+#: web/templates/web/base.html
+msgid "Начните вводить название команды или имя игрока"
+msgstr "Почніть вводити назву команди або ім’я гравця"
+
+#: web/templates/web/base.html
+msgid "Поиск команд, игроков и матчей"
+msgstr "Пошук команд, гравців і матчів"
