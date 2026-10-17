@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="WikimediaPlayerEnrichment",
             fields=[
-                ("id", models.BigAutoField(primary_key=True, serialize=False)),
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
                 ("api_player_id", models.PositiveBigIntegerField(unique=True)),
                 ("wikidata_qid", models.CharField(blank=True, max_length=24)),
                 ("state", models.CharField(default="pending", max_length=20)),
