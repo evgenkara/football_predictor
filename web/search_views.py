@@ -11,6 +11,11 @@ from web.services.team_center import (
     team_logo,
     team_url,
 )
+from provider_data.product_models import ProviderProductEntity
+from web.services.media import player_photo_url
+from web.services.native_player_sections import (
+    PLAYER_CARD_ENDPOINTS, _source_player, player_url,
+)
 from web.services.tournaments import tournament_presentation
 from web.templatetags.entity_names import (
     curated_team_search_aliases, identity_team_search_records, team_name_i18n,
@@ -119,6 +124,70 @@ def _team_candidates(query):
     return teams
 
 
+def _player_candidates(query):
+    """Search public, provider-native player cards already delivered to VPS.
+
+    No provider HTTP, no name-based provider identity matching and no full
+    archive scanning. PostgreSQL DISTINCT ON avoids season-scope duplicates.
+    A source payload must still match its own API-Football player ID.
+    """
+    name_filter = (
+        Q(data__player__name__icontains=query)
+        | Q(data__player__firstname__icontains=query)
+        | Q(data__player__lastname__icontains=query)
+        | Q(data__name__icontains=query)
+        | Q(data__firstname__icontains=query)
+        | Q(data__lastname__icontains=query)
+    )
+    if query.isdecimal() and len(query) <= 12 and int(query) > 0:
+        name_filter |= Q(external_id=query)
+
+    rows = (
+        ProviderProductEntity.objects.filter(
+            provider_slug="api_football",
+            entity_type="player",
+            source_endpoint__in=PLAYER_CARD_ENDPOINTS,
+        )
+        .filter(name_filter)
+        .order_by("external_id", "-observed_at", "-source_observation_id")
+        .distinct("external_id")[:120]
+    )
+
+    players = []
+    for row in rows:
+        player = _source_player(row, row.external_id)
+        if not player:
+            continue
+        name = player.get("name")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        url = player_url(row.external_id)
+        if not url:
+            continue
+        # Keep the result URL in the same provider namespace as Player Center.
+        players.append({
+            "id": int(row.external_id),
+            "name": name.strip()[:160],
+            "canonical_name": name.strip()[:160],
+            "nationality": (
+                player.get("nationality", "").strip()[:80]
+                if isinstance(player.get("nationality"), str) else ""
+            ),
+            "photo": player_photo_url(row.external_id, player.get("photo")),
+            "url": url,
+            "_rank": min(
+                _name_rank(field, query)
+                for field in (
+                    name, player.get("firstname"), player.get("lastname"),
+                )
+                if isinstance(field, str)
+            ),
+        })
+    players.sort(key=lambda p: (p["_rank"], p["name"].casefold(), p["id"]))
+    return [{key: value for key, value in p.items() if key != "_rank"}
+            for p in players[:6]]
+
+
 def search_api(request):
     query = (
         request.GET
@@ -131,14 +200,19 @@ def search_api(request):
             {
                 "query": query,
                 "teams": [],
+                "players": [],
                 "matches": [],
             }
         )
 
+    # Bound JSONB searches; querying two characters is useful for known
+    # players, but unbounded arbitrary strings are not.
+    query = query[:80]
     teams = _team_candidates(
         query
     )
 
+    players = _player_candidates(query)
     team_results = []
 
     for team in teams[:6]:
@@ -247,6 +321,7 @@ def search_api(request):
         {
             "query": query,
             "teams": team_results,
+            "players": players,
             "matches": matches,
         }
     )
