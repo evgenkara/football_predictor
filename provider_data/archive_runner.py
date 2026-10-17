@@ -98,9 +98,27 @@ def _acquire(provider):
         # and pending task, but do not spend HTTP on old match-date pages.
         # Player career requests (resource_kind=player/player_season) remain.
         if os.getenv("MAGICSCORE_ARCHIVE_CURRENT_ONLY", "0") == "1":
-            oldest = (now.date() - timedelta(days=2)).isoformat()
+            from django.db.models import Exists, OuterRef, Q
+            from provider_data.models import ProviderMatchLink
+
+            oldest_day = now.date() - timedelta(days=2)
+            oldest = oldest_day.isoformat()
             qs = qs.exclude(
                 resource_kind="date", resource_id__lt=oldest,
+            )
+            # Old per-fixture details queued years ago are not useful for
+            # today's portal. Reopen only verified modern matches, keeping
+            # all receipts and task cursors intact for explicit backfill.
+            verified_current = ProviderMatchLink.objects.filter(
+                provider=provider, external_match_id=OuterRef("resource_id"),
+                is_verified=True, is_safe=True,
+                match__start_timestamp__gte=now - timedelta(days=2),
+            )
+            qs = qs.alias(
+                _current_verified=Exists(verified_current),
+            ).exclude(
+                Q(resource_kind__in=("event", "fixture"))
+                & ~Q(_current_verified=True)
             )
         qs = qs.order_by("priority", "not_before", "pk")
         if connection.features.has_select_for_update_skip_locked:
