@@ -53,7 +53,9 @@ allowed_commands = {
     "web/management/commands/audit_team_logos.py",
     "web/management/commands/audit_product_integrity.py",
     "web/management/commands/refresh_pfl_second_standings.py",
-    "web/management/commands/backfill_synced_player_cards.py",
+    "web/management/commands/enrich_player_wikimedia.py",
+    "web/services/wikimedia_enrichment.py",
+    "web/migrations/0002_wikimedia_player_enrichment.py",
 }
 required = {
     "manage.py", "requirements.txt", "config/settings.py", "config/wsgi.py",
@@ -250,7 +252,7 @@ django.setup()
 
 from django.core.management import call_command
 call_command("check")
-call_command("makemigrations", check=True, dry_run=True, verbosity=0)
+call_command("makemigrations", check=True, dry_run=True, verbosity=1)
 call_command("collectstatic", dry_run=True, interactive=False, verbosity=0)
 print("UNPACKED WEB RUNTIME: PASS")
 PY

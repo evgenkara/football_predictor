@@ -97,3 +97,22 @@ class TikTokAccountCredential(models.Model):
         return decrypt_secret(
             self.refresh_token_ciphertext
         )
+
+
+class WikimediaPlayerEnrichment(models.Model):
+    """Verified cross-source mapping; never inferred from a name alone.
+
+    One row per exact API-Football native player ID. Only explicitly matched
+    Wikidata data may be displayed, with Wikipedia summaries attributed.
+    """
+    api_player_id = models.PositiveBigIntegerField(unique=True)
+    wikidata_qid = models.CharField(max_length=24, blank=True)
+    state = models.CharField(max_length=20, default="pending")
+    data = models.JSONField(default=dict, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["state", "checked_at"], name="wm_player_enrich_state_idx"),
+        ]

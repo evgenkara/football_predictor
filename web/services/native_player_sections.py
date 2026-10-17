@@ -334,7 +334,44 @@ def player_profile(native_id):
                 break
 
     transfers = player_transfers(native_id, limit=30)
+
+    # Read only verified offline cache. No Wikipedia requests in a page view.
+    from django.utils.translation import get_language
+    from web.services.wikimedia_enrichment import cached_enrichment
+    lang = str(get_language() or "ru").split("-")[0]
+    wm = cached_enrichment(native_id, language=lang)
+    if wm:
+        # Supplement missing source fields only; API-Football is authoritative
+        # wherever it already reports a valid player measurement or birthplace.
+        facts = wm.get("facts") or {}
+        if not profile["birth_place"] and facts.get("birth_place"):
+            profile["birth_place"] = facts["birth_place"]
+        if not profile["height"] and facts.get("height_cm") is not None:
+            profile["height"] = f'{facts["height_cm"]} cm'
+        if not profile["weight"] and facts.get("weight_kg") is not None:
+            profile["weight"] = f'{facts["weight_kg"]} kg'
+        if not profile["nationality"] and facts.get("citizenship"):
+            profile["nationality"] = facts["citizenship"]
+            profile["nationality_flag"] = nationality_flag(facts["citizenship"])
+    labels = {
+        "ru": ("Биография", "Карьера: клубы и сборные (Wikidata)", "Команда",
+               "Годы", "Матчи", "Голы", "Wikipedia (сокращённый отрывок)",
+               "Данные Wikidata", "Статистика по периодам может быть неполной."),
+        "uk": ("Біографія", "Кар'єра: клуби та збірні (Wikidata)", "Команда",
+               "Роки", "Матчі", "Голи", "Wikipedia (скорочений уривок)",
+               "Дані Wikidata", "Статистика за періодами може бути неповною."),
+        "en": ("Biography", "Teams and national sides (Wikidata)", "Team",
+               "Years", "Matches", "Goals", "Wikipedia (shortened excerpt)",
+               "Wikidata source", "Career-period statistics may be incomplete."),
+    }.get(lang, ("Биография", "Клубная карьера по Wikidata", "Клуб",
+                 "Годы", "Матчи", "Голы", "Источник: Wikipedia",
+                 "Данные Wikidata", "Статистика по периодам может быть неполной."))
     return {
+        "wikimedia": wm,
+        "wikimedia_labels": dict(zip(
+            ("biography", "career", "club", "years", "matches", "goals",
+             "source", "wikidata", "disclaimer"), labels,
+        )),
         "player": profile, "statistics": stats, "latest_season": latest,
         "career_by_season": _career_season_summary(stats),
         "career_clubs": _career_clubs(stats, transfers),
