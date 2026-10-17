@@ -1422,3 +1422,26 @@ class ContemporaryProviderCollectionTests(TestCase):
             x >= (today - timedelta(days=2)).isoformat() for x in dates
         ))
         self.assertIn(today.isoformat(), dates)
+
+    def test_current_only_bsd_seeds_useful_sources_not_worldwide_old_lists(self):
+        today = timezone.now().date()
+        with patch.dict(os.environ, {"MAGICSCORE_ARCHIVE_CURRENT_ONLY": "1"}):
+            seed(self.bsd, start=today, end=today)
+        names = set(ProviderArchiveTask.objects.filter(
+            provider=self.bsd, resource_kind="index",
+        ).values_list("endpoint", flat=True))
+        self.assertTrue({"/events/live/", "/players/", "/teams/",
+                         "/predictions/"}.issubset(names))
+        self.assertNotIn("/transfers/", names)
+        self.assertNotIn("/referees/", names)
+        self.assertNotIn("/broadcasts/", names)
+
+    def test_paid_enrichment_ignores_stale_free_tier_remaining_header(self):
+        from provider_data.management.commands.collect_bsd_global_enrichment import (
+            quota_remaining,
+        )
+        sample = {"RateLimit": '"football";r=0;t=3600'}
+        with patch.dict(os.environ, {"MAGICSCORE_BSD_UNLIMITED": "0"}):
+            self.assertEqual(quota_remaining(sample), 0)
+        with patch.dict(os.environ, {"MAGICSCORE_BSD_UNLIMITED": "1"}):
+            self.assertIsNone(quota_remaining(sample))
