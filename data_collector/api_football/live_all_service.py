@@ -5,7 +5,7 @@ from math import ceil
 from django.db.models import Max
 
 from football.models import Match, RawMatchData
-from provider_data.models import ProviderRawSnapshot, ProviderCapabilityCode
+from provider_data.models import ProviderRawSnapshot, ProviderCapabilityCode, ObservationPhase
 from data_collector.api_football.global_collector import (
     GlobalApiFootballCollector, HistoricalBackfillPaused,
 )
@@ -68,7 +68,7 @@ def _latest_live_provider_fetches(links, now, capability):
     return latest
 
 
-def _live_statistics_due(links, now, *, interval_minutes=45):
+def _live_statistics_due(links, now, *, interval_minutes=12):
     """One fair, age-ranked statistics candidate among ALL mapped live fixtures."""
     live = [link for link in links if (link.match.status or "").lower() == "live"]
     if not live:
@@ -105,7 +105,7 @@ def _live_statistics_due(links, now, *, interval_minutes=45):
     for link in live:
         state = latest.get(link.match_id)
         timestamp, usable = state if state is not None else (None, False)
-        cooldown = interval_minutes if usable else 20
+        cooldown = interval_minutes if usable else 10
         if timestamp is not None and (now - timestamp).total_seconds() < cooldown * 60:
             continue
         age = (now - timestamp).total_seconds() if timestamp else float("inf")
@@ -151,13 +151,62 @@ def _live_subresource_due(links, now, data_type, *, interval_minutes, empty_minu
     return due[0][2] if due else None
 
 
+def _prematch_lineup_due(links, now):
+    """Find the nearest kick-off lacking confirmed XIs, starting at T-30.
+
+    Poll only API-Football native verified links, never infer a team from its
+    name. Full verified lineups are immutable pre-match, while an empty or
+    one-sided response is retried at most once per ten minutes. Negative
+    HTTP observations are also included in the cooldown.
+    """
+    eligible = [
+        link for link in links
+        if (link.match.status or "").lower() == "scheduled"
+        and now < link.match.start_timestamp <= now + timedelta(minutes=30)
+    ]
+    if not eligible:
+        return None
+    observations = {
+        mid: (fetched, payload)
+        for mid, fetched, payload in RawMatchData.objects.filter(
+            provider="api_football",
+            data_type=RawMatchData.DataType.LINEUPS,
+            match_id__in=[link.match_id for link in eligible],
+        ).values_list("match_id", "fetched_at", "data")
+    }
+    recent_fetches = _latest_live_provider_fetches(
+        eligible, now, ProviderCapabilityCode.LINEUPS,
+    )
+    due = []
+    for link in eligible:
+        fetched, payload = observations.get(link.match_id, (None, None))
+        rows = payload.get("response") if isinstance(payload, dict) else []
+        # Do not poll again once both starting XIs are delivered and saved.
+        valid = [
+            entry for entry in rows if isinstance(entry, dict)
+            and isinstance(entry.get("team"), dict)
+            and isinstance(entry.get("startXI"), list)
+            and len(entry["startXI"]) > 0
+        ] if isinstance(rows, list) else []
+        if len({str(entry["team"].get("id")) for entry in valid}) >= 2:
+            continue
+        observed_at = recent_fetches.get(link.match_id)
+        if observed_at is not None and (fetched is None or observed_at > fetched):
+            fetched = observed_at
+        if fetched is not None and now - fetched < timedelta(minutes=10):
+            continue
+        due.append((link.match.start_timestamp, link.match_id, link))
+    due.sort(key=lambda item: (item[0], item[1]))
+    return due[0][2] if due else None
+
+
 def _next_live_detail(links, now):
     """One quota-bounded dedicated call per slot; no phantom embedded detail."""
     if not links:
         return None
-    # Three event slots, two statistics slots and one lineup slot per six.
-    # Empty/not-due lanes fall back to another missing/stale capability.
-    lanes = ("events", "statistics", "events", "lineups", "events", "statistics")
+    # Two event, two statistics and two lineup slots in each six-cycle
+    # rotation. Fair order, unchanged HTTP budget.
+    lanes = ("events", "statistics", "lineups", "events", "statistics", "lineups")
     preferred = lanes[int(now.timestamp() // 180) % len(lanes)]
     order = [preferred] + [name for name in ("events", "statistics", "lineups")
                            if name != preferred]
@@ -168,12 +217,12 @@ def _next_live_detail(links, now):
         elif lane == "lineups":
             kind = RawMatchData.DataType.LINEUPS
             link = _live_subresource_due(
-                links, now, kind, interval_minutes=90, empty_minutes=25,
+                links, now, kind, interval_minutes=20, empty_minutes=10,
             )
         else:
             kind = RawMatchData.DataType.EVENT
             link = _live_subresource_due(
-                links, now, kind, interval_minutes=12, empty_minutes=15,
+                links, now, kind, interval_minutes=8, empty_minutes=10,
             )
         if link is not None:
             return link, kind
@@ -533,6 +582,58 @@ def run_live_all(*, links, now, options, final_statuses, log):
             ))
         elif batch:
             log("TARGETED: deferred/limited fallback; pending=%d" % len(target))
+
+        # PREMATCH XI: first provider attempt within 30 minutes before
+        # kickoff. Use the exact shared match_center ledger and consume no
+        # additional per-cycle quota. A scheduled match can receive lineups
+        # before LIVE, and the normal Live Delta transports the saved RAW.
+        prematch_link = _prematch_lineup_due(links, now)
+        prematch_turn = (
+            not matched_ids or int(now.timestamp() // 180) % 3 == 0
+        )
+        if (
+            prematch_link is not None
+            and prematch_turn
+            and client.request_count < options["max_requests"]
+            and capacity.details_allowed
+            and _detail_budget_allows(
+                client.quota, now, capacity.reserved_heartbeats
+            )
+            and collector.quota_available()
+        ):
+            from django.db import transaction
+            from provider_data.live_observations import record_live_observation
+
+            eid = str(prematch_link.external_id)
+            packet = collector._request(
+                "fixtures/lineups", {"fixture": eid}, use_cache=False,
+            )
+            rows = packet.get("response") if isinstance(packet, dict) else None
+            if (
+                not isinstance(rows, list) or packet.get("errors")
+                or any(not isinstance(entry, dict) for entry in rows)
+            ):
+                raise RuntimeError("PREMATCH LINEUPS: invalid provider reply")
+            # Do not attach late results to a completed or rescheduled match.
+            if Match.objects.filter(
+                pk=prematch_link.match_id, status__iexact="scheduled",
+            ).exists():
+                with transaction.atomic():
+                    record_live_observation(
+                        provider_slug="api_football", provider_name="API-Football",
+                        match=prematch_link.match, external_match_id=eid,
+                        capability=ProviderCapabilityCode.LINEUPS,
+                        endpoint="fixtures/lineups", parameters={"fixture": eid},
+                        payload=packet, collector_version="match_center_prematch_xi_v1",
+                        phase=ObservationPhase.PREMATCH,
+                    )
+                    collector._store_raw(
+                        prematch_link.match, RawMatchData.DataType.LINEUPS, packet,
+                    )
+                stats["detail_saved"] += 1
+                log("PREMATCH XI: match=%s rows=%d requests=%d" % (
+                    prematch_link.match_id, len(rows), client.request_count,
+                ))
 
         # One spare request: batch up to 20 detailed LIVE fixtures when
         # embedded subresources exist for this provider plan. If a probe

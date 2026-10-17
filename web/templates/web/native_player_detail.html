@@ -38,8 +38,7 @@
   </header>
 
   <nav class="pc-tabs" aria-label="{% translate 'Разделы профиля' %}">
-    <a href="#pc-statistics">{% translate "Статистика" %}</a>
-    <a href="#pc-career">{% translate "Клубы" %}</a>
+    <a href="#pc-statistics">{% translate "Карьера" %}</a>
     <a href="#pc-transfers">{% translate "Переходы" %}</a>
     <a href="#pc-injuries">{% translate "Травмы" %}</a>
     {% if wikimedia %}
@@ -60,111 +59,84 @@
   </section>
   {% endif %}
 
-  <section id="pc-statistics" class="pc-panel">
-    <div class="pc-section-title"><div><p>{% translate "Карьера" %}</p><h2>{% translate "Статистика по сезонам" %}</h2></div><small>{% translate "Только подтверждённые показатели" %}</small></div>
-    {% if career_by_season %}
-    <div class="pc-table-scroll">
-      <table class="pc-table pc-season-summary">
-        <thead><tr>
-          <th>{% translate "Сезон" %}</th>
-          <th>{% translate "Клубы" %}</th>
-          <th>{% translate "Матчи" %}</th>
-          <th>{% translate "Голы" %}</th>
-          <th>{% translate "Передачи" %}</th>
-          <th><abbr title="{% translate 'Жёлтые карточки' %}">{% translate "ЖК" %}</abbr></th>
-          <th><abbr title="{% translate 'Красные карточки' %}">{% translate "КК" %}</abbr></th>
-        </tr></thead>
-        <tbody>
-        {% for season in career_by_season %}
-          <tr>
-            <td class="pc-season-year">{{ season.season }}</td>
-            <td>
-              <div class="pc-season-team">
-                {% if season.team_logo %}<img src="{{ season.team_logo }}" width="25" height="25" loading="lazy" decoding="async" alt="" onerror="this.hidden=true">{% endif %}
-                <span>{{ season.team|team_name_i18n }}</span>
-              </div>
-            </td>
-            <td>{{ season.appearances|default_if_none:"—" }}</td>
-            <td>{{ season.goals|default_if_none:"—" }}</td>
-            <td>{{ season.assists|default_if_none:"—" }}</td>
-            <td>{{ season.yellow_cards|default_if_none:"—" }}</td>
-            <td>{{ season.red_cards|default_if_none:"—" }}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
+  <section id="pc-statistics" class="pc-panel pc-career-section">
+    <div class="pc-section-title">
+      <div><p>{% translate "Карьера" %}</p><h2>{% translate "Статистика по сезонам" %}</h2></div>
+      <small>{% translate "Только подтверждённые показатели" %}</small>
     </div>
-    {% else %}<p class="pc-empty">{% translate "Статистика пока не доставлена." %}</p>{% endif %}
-  </section>
-
-  <details class="pc-advanced-stats">
-    <summary>{% translate "Подробнее" %}: {% translate "Клуб / турнир" %}</summary>
-  <section id="pc-competition-stats" class="pc-panel">
-    <div class="pc-section-title"><div><p>{% translate "Результативность" %}</p><h2>{% translate "Статистика по сезонам" %}</h2></div><small>{% translate "Только подтверждённые показатели" %}</small></div>
-    {% if statistics %}
-    <div class="pc-table-scroll">
-      <table class="pc-table">
-        <thead><tr><th>{% translate "Сезон" %}</th><th>{% translate "Клуб / турнир" %}</th>
-          <th>{% translate "Игры" %}</th><th>{% translate "Мин." %}</th><th>{% translate "Голы" %}</th>
-          <th>{% translate "Ассисты" %}</th><th>{% translate "Оценка" %}</th><th>{% translate "Детали" %}</th></tr></thead>
-        <tbody>
-        {% for stat in statistics %}
-          <tr>
-            <td>{{ stat.season|default_if_none:"—" }}</td>
-            <td class="pc-club"><strong>{{ stat.team|team_name_i18n }}</strong><small>{{ stat.league|tournament_name_i18n }}</small></td>
-            <td>{{ stat.appearances|default_if_none:"—" }}</td>
-            <td>{{ stat.minutes|default_if_none:"—" }}</td>
-            <td>{{ stat.goals|default_if_none:"—" }}</td>
-            <td>{{ stat.assists|default_if_none:"—" }}</td>
-            <td class="pc-rating">{{ stat.rating|default_if_none:"—" }}</td>
-            <td><details class="pc-stat-details"><summary>{% translate "Подробнее" %}</summary>
-              <dl class="pc-details-grid">
-                <div><dt>{% translate "Амплуа" %}</dt><dd>{{ stat.position|player_position_i18n|default:"—" }}</dd></div>
-                <div><dt>{% translate "Выходы в старте" %}</dt><dd>{{ stat.lineups|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Жёлтые карточки" %}</dt><dd>{{ stat.yellow_cards|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Красные карточки" %}</dt><dd>{{ stat.red_cards|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Удары / в створ" %}</dt><dd>{{ stat.shots_total|default_if_none:"—" }} / {{ stat.shots_on|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Пасы / ключевые" %}</dt><dd>{{ stat.passes_total|default_if_none:"—" }} / {{ stat.passes_key|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Точность пасов" %}</dt><dd>{{ stat.passes_accuracy|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Отборы / перехваты" %}</dt><dd>{{ stat.tackles_total|default_if_none:"—" }} / {{ stat.interceptions|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Блоки" %}</dt><dd>{{ stat.blocks|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Единоборства / выиграно" %}</dt><dd>{{ stat.duels_total|default_if_none:"—" }} / {{ stat.duels_won|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Обводки / успешные" %}</dt><dd>{{ stat.dribbles_attempts|default_if_none:"—" }} / {{ stat.dribbles_success|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Фолы / заработаны" %}</dt><dd>{{ stat.fouls_committed|default_if_none:"—" }} / {{ stat.fouls_drawn|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Выходы / замены" %}</dt><dd>{{ stat.sub_in|default_if_none:"—" }} / {{ stat.sub_out|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "На скамейке" %}</dt><dd>{{ stat.sub_bench|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Пропущено / сейвы" %}</dt><dd>{{ stat.conceded|default_if_none:"—" }} / {{ stat.saves|default_if_none:"—" }}</dd></div>
-                <div><dt>{% translate "Пенальти: голы / промахи / сейвы" %}</dt><dd>{{ stat.penalty_scored|default_if_none:"—" }} / {{ stat.penalty_missed|default_if_none:"—" }} / {{ stat.penalty_saved|default_if_none:"—" }}</dd></div>
-              </dl>
-            </details></td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% else %}<p class="pc-empty">{% translate "Статистика пока не доставлена." %}</p>{% endif %}
-  </section>
-
-  </details>
-
-  <div class="pc-columns">
-    <section id="pc-career" class="pc-panel">
-      <div class="pc-section-title"><div><p>{% translate "Карьера" %}</p><h2>{% translate "Клубы в карьере" %}</h2></div></div>
-      {% for club in career_clubs %}
-        <div class="pc-career-row"><strong>{{ club.name|team_name_i18n }}</strong>
-        <span>{% if club.evidence == "season" %}{% translate "Сезон" %} {{ club.season|default_if_none:"—" }}{% else %}{% translate "По истории переходов" %}{% endif %}</span></div>
-      {% empty %}<p class="pc-empty">{% translate "Подтверждённой клубной истории пока нет." %}</p>{% endfor %}
-    </section>
-    <section id="pc-transfers" class="pc-panel">
-      <div class="pc-section-title"><div><p>{% translate "Хронология переходов" %}</p><h2>{% translate "История переходов" %}</h2></div></div>
-      {% for change in transfers %}
-        <div class="pc-timeline"><time>{{ change.date }}</time>
-          <strong>{{ change.from_team|team_name_i18n }} <span aria-hidden="true">→</span> {{ change.to_team|team_name_i18n }}</strong>
-          {% if change.type %}<small>{{ change.type }}</small>{% endif %}
+    <div class="pc-career-view">
+      <input class="pc-career-radio" type="radio" name="pc-career-view" id="pc-career-clubs" checked>
+      <input class="pc-career-radio" type="radio" name="pc-career-view" id="pc-career-national">
+      <div class="pc-career-switch" aria-label="{{ career_ui.clubs }} / {{ career_ui.national }}">
+        <label for="pc-career-clubs">{{ career_ui.clubs }} <span>{{ career_table.clubs|length }}</span></label>
+        <label for="pc-career-national">{{ career_ui.national }} <span>{{ career_table.national|length }}</span></label>
+      </div>
+      {% for kind, rows in career_table.items %}
+      <div class="pc-career-pane is-{{ kind }}">
+        {% if rows %}
+        <div class="pc-table-scroll">
+          <table class="pc-table pc-season-summary">
+            <thead><tr>
+              <th>{{ career_ui.period }}</th>
+              <th>{% translate "Команда" %}</th>
+              <th>{% translate "Матчи" %}</th>
+              <th>{% translate "Голы" %}</th>
+              <th>{% translate "Передачи" %}</th>
+              <th><abbr title="{% translate 'Жёлтые карточки' %}">{% translate "ЖК" %}</abbr></th>
+              <th><abbr title="{% translate 'Красные карточки' %}">{% translate "КК" %}</abbr></th>
+              <th>{{ career_ui.source }}</th>
+            </tr></thead>
+            <tbody>
+            {% for season in rows %}
+              <tr>
+                <td class="pc-season-year">{{ season.period }}</td>
+                <td><div class="pc-season-team">
+                  {% if season.team_logo %}<img src="{{ season.team_logo }}" width="25" height="25" loading="lazy" decoding="async" alt="" onerror="this.hidden=true">{% endif %}
+                  <span>{{ season.team|team_name_i18n }}</span>
+                </div>
+                {% if season.details %}
+                  <details class="pc-season-breakdown">
+                    <summary>{{ career_ui.details }} ({{ season.details|length }})</summary>
+                    {% for competition in season.details %}
+                      <div class="pc-competition-row">
+                        <strong>{{ competition.league|tournament_name_i18n }}</strong>
+                        <span>{{ competition.appearances|default_if_none:"—" }} {% translate "Матчи" %} · {{ competition.minutes|default_if_none:"—" }} {% translate "Минуты" %} · {{ competition.goals|default_if_none:"—" }} {% translate "Голы" %}</span>
+                      </div>
+                    {% endfor %}
+                  </details>
+                {% endif %}
+                </td>
+                <td>{{ season.appearances|default_if_none:"—" }}</td>
+                <td>{{ season.goals|default_if_none:"—" }}</td>
+                <td>{{ season.assists|default_if_none:"—" }}</td>
+                <td>{{ season.yellow_cards|default_if_none:"—" }}</td>
+                <td>{{ season.red_cards|default_if_none:"—" }}</td>
+                <td><span class="pc-source-tag{% if season.is_period %} is-period{% endif %}">{% if season.is_period %}Wikidata{% else %}{{ career_ui.season_source }}{% endif %}</span></td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
         </div>
-      {% empty %}<p class="pc-empty">{% translate "История переходов пока отсутствует." %}</p>{% endfor %}
-    </section>
-  </div>
+        {% else %}
+          <p class="pc-empty">{{ career_ui.empty }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% if wikimedia and wikimedia.career %}
+      <p class="pc-disclaimer">{{ career_ui.note }}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section id="pc-transfers" class="pc-panel">
+    <div class="pc-section-title"><div><p>{% translate "Хронология переходов" %}</p><h2>{% translate "История переходов" %}</h2></div></div>
+    {% for change in transfers %}
+      <div class="pc-timeline"><time>{{ change.date }}</time>
+        <strong>{{ change.from_team|team_name_i18n }} <span aria-hidden="true">→</span> {{ change.to_team|team_name_i18n }}</strong>
+        {% if change.type %}<small>{{ change.type }}</small>{% endif %}
+      </div>
+    {% empty %}<p class="pc-empty">{% translate "История переходов пока отсутствует." %}</p>{% endfor %}
+  </section>
 
   <section id="pc-injuries" class="pc-panel">
     <div class="pc-section-title"><div><p>{% translate "История" %}</p><h2>{% translate "Зарегистрированные травмы" %}</h2></div></div>
@@ -188,29 +160,6 @@
         <a href="{{ wikimedia.biography.url }}" target="_blank" rel="noopener noreferrer">{{ wikimedia_labels.source }}</a>
         · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
       </p>
-    {% endif %}
-    {% if wikimedia.career %}
-      <h3>{{ wikimedia_labels.career }}</h3>
-      <div class="pc-table-scroll">
-        <table class="pc-table">
-          <thead><tr>
-            <th>{{ wikimedia_labels.club }}</th>
-            <th>{{ wikimedia_labels.years }}</th>
-            <th>{{ wikimedia_labels.matches }}</th>
-            <th>{{ wikimedia_labels.goals }}</th>
-          </tr></thead>
-          <tbody>
-            {% for club in wikimedia.career %}
-              <tr><td>{{ club.name }}</td>
-                <td>{{ club.from|default_if_none:"—" }}–{{ club.to|default_if_none:"—" }}</td>
-                <td>{{ club.matches|default_if_none:"—" }}</td>
-                <td>{{ club.goals|default_if_none:"—" }}</td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      <p class="pc-disclaimer">{{ wikimedia_labels.disclaimer }}</p>
     {% endif %}
     <p class="pc-source"><a href="{{ wikimedia.wikidata_url }}" target="_blank" rel="noopener noreferrer">{{ wikimedia_labels.wikidata }}</a></p>
   </section>

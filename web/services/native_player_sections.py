@@ -160,12 +160,15 @@ def _career_season_summary(statistics):
                 "team_id": native_id,
                 "team_logo": team_logo_url(native_id) if native_id else None,
                 "competitions": [],
+                "details": [],
+                "is_national": bool(item.get("is_national")),
                 **{field: None for field in fields},
             }
         row = by_team_season[key]
         league = _text(item.get("league"))
         if league and league not in row["competitions"]:
             row["competitions"].append(league)
+        row["details"].append(item)
         for field in fields:
             value = item.get(field)
             if type(value) is int and value >= 0:
@@ -175,6 +178,74 @@ def _career_season_summary(statistics):
         by_team_season.values(),
         key=lambda x: (x["season"], x["team"].casefold()), reverse=True,
     )
+
+
+def _national_side_name(names):
+    """Presentation-only classification; never used to verify an identity.
+
+    Wikidata career P54 contains both clubs and national selections. These
+    exact phrases avoid mistaking club names such as 'Club Nacional' for a
+    national side. Unclear teams remain in the clubs view, labeled Wikidata.
+    """
+    values = " | ".join(str(name or "").casefold() for name in names)
+    return any(cue in values for cue in (
+        "national football team", "national under-", "national under ",
+        "national soccer team", "сборная ", "збірна ",
+        "національна збірна", "сборную ", "збірної ",
+        "équipe nationale", "selección nacional",
+    ))
+
+
+def _unified_career_table(season_rows, wikimedia):
+    """One switchable view, with separate source-provenanced measurements.
+
+    API-Football values are season totals; Wikidata P54 values are usually
+    whole-career *period* totals. Never split or combine the latter into
+    invented seasons. Keep per-competition detail on the appropriate season.
+    """
+    result = {"clubs": [], "national": []}
+    for row in season_rows:
+        item = {
+            **row,
+            "period": str(row["season"]),
+            "source": "API-Football",
+            "is_period": False,
+            "sort_year": row["season"],
+        }
+        result["national" if row.get("is_national") else "clubs"].append(item)
+
+    for row in (wikimedia or {}).get("career") or []:
+        if not isinstance(row, dict) or not str(row.get("name") or "").strip():
+            continue
+        period_start, period_end = row.get("from"), row.get("to")
+        period = (
+            f'{period_start}–{period_end}' if period_start and period_end
+            else f'{period_start}–…' if period_start
+            else f'…–{period_end}' if period_end else "—"
+        )
+        names = (row.get("names") or {}).values()
+        national = _national_side_name([row["name"], *names])
+        item = {
+            "period": period, "team": row["name"],
+            "team_logo": None, "team_id": "",
+            "appearances": row.get("matches"), "goals": row.get("goals"),
+            "assists": None, "yellow_cards": None, "red_cards": None,
+            "minutes": None, "details": [], "competitions": [],
+            "source": "Wikidata", "is_period": True,
+            "is_national": national, "sort_year": period_end or period_start or 0,
+        }
+        result["national" if national else "clubs"].append(item)
+
+    for items in result.values():
+        items.sort(
+            key=lambda row: (
+                row["sort_year"],
+                not row["is_period"],
+                str(row["team"]).casefold(),
+            ),
+            reverse=True,
+        )
+    return result
 
 
 def player_profile(native_id):
@@ -237,10 +308,10 @@ def player_profile(native_id):
         "birth_date": birthday.isoformat() if birthday else "",
         "birth_place": birth("place"), "birth_country": birth("country"),
         "height": pick("height", 32), "weight": pick("weight", 32),
-        "photo": player_photo_url(native_id, raw_photo) if raw_photo else (
-            player_photo_url(native_id) if primary_row.source_endpoint in
-            ("/fixtures/lineups", "/fixtures/players") else None
-        ),
+        # Same verified API-Football player ID is used for the portrait in
+        # squads, starting XIs and the player page, even for a squad-only card.
+        # The image element retains its visual fallback if media is unavailable.
+        "photo": player_photo_url(native_id, raw_photo),
         "position": "", "number": None,
     }
 
@@ -268,6 +339,7 @@ def player_profile(native_id):
             penalty, subs = _dict(item.get("penalty")), _dict(item.get("substitutes"))
             stats.append({
                 "team": _text(team.get("name")),
+                "is_national": team.get("national") is True,
                 "team_id": team.get("id") if type(team.get("id")) is int and team["id"] > 0 else None,
                 "league": _text(league.get("name")),
                 "season": season, "position": _text(games.get("position"), 40),
@@ -366,7 +438,28 @@ def player_profile(native_id):
     }.get(lang, ("Биография", "Клубная карьера по Wikidata", "Клуб",
                  "Годы", "Матчи", "Голы", "Источник: Wikipedia",
                  "Данные Wikidata", "Статистика по периодам может быть неполной."))
+    career_ui = {
+        "ru": {
+            "clubs": "Клубная карьера", "national": "Сборные",
+            "period": "Сезон / период", "source": "Источник", "season_source": "Матчевые данные",
+            "details": "По турнирам", "empty": "Подтверждённых данных пока нет",
+            "note": "Wikidata: показатели за весь период, не за отдельный сезон.",
+        },
+        "uk": {
+            "clubs": "Клубна кар'єра", "national": "Збірні",
+            "period": "Сезон / період", "source": "Джерело", "season_source": "Дані матчів",
+            "details": "За турнірами", "empty": "Підтверджених даних поки немає",
+            "note": "Wikidata: показники за весь період, а не окремий сезон.",
+        },
+        "en": {
+            "clubs": "Club career", "national": "National teams",
+            "period": "Season / period", "source": "Source", "season_source": "Match data",
+            "details": "Competitions", "empty": "No verified data yet",
+            "note": "Wikidata figures cover an entire period, not a single season.",
+        },
+    }.get(lang, {})
     return {
+        "career_ui": career_ui,
         "wikimedia": wm,
         "wikimedia_labels": dict(zip(
             ("biography", "career", "club", "years", "matches", "goals",
@@ -374,6 +467,7 @@ def player_profile(native_id):
         )),
         "player": profile, "statistics": stats, "latest_season": latest,
         "career_by_season": _career_season_summary(stats),
+        "career_table": _unified_career_table(_career_season_summary(stats), wm),
         "career_clubs": _career_clubs(stats, transfers),
         "transfers": transfers,
         "injury_reports": player_injury_reports(native_id),

@@ -34,6 +34,7 @@ def record_live_observation(
     payload,
     collector_version,
     metadata=None,
+    phase=ObservationPhase.LIVE,
 ):
     """Record a changed provider response for an explicitly verified fixture."""
     if (
@@ -49,6 +50,9 @@ def record_live_observation(
         or not isinstance(payload, dict)
     ):
         raise ValueError("Verified identity and complete RAW metadata are required")
+
+    if phase not in (ObservationPhase.LIVE, ObservationPhase.PREMATCH):
+        raise ValueError("Unsupported LIVE/PREMATCH observation phase")
 
     if metadata is not None and (
         not isinstance(metadata, dict)
@@ -109,7 +113,7 @@ def record_live_observation(
         return ProviderRawSnapshot.objects.create(
             provider=provider,
             capability=capability,
-            phase=ObservationPhase.LIVE,
+            phase=phase,
             endpoint=endpoint,
             request_key=key,
             request_params=parameters,
