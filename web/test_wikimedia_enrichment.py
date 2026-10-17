@@ -189,6 +189,26 @@ class WikimediaEnrichmentTests(TestCase):
         ))
         self.assertEqual(WikimediaPlayerEnrichment.objects.count(), 0)
 
+    def test_nested_player_nationality_validates_without_club_statistics(self):
+        # Production command receives player_profile(): personal fields live
+        # under "player", unlike statistics which can be empty.
+        without_stats = {
+            **self.profile, "statistics": [],
+        }
+        result = resolve_enrichment(
+            self.pid, client=StubClient(), player_profile=without_stats,
+        )
+        self.assertIsNotNone(result)
+        self.assertEqual(result["qid"], "Q1234")
+
+        # A Wikidata citizenship disagreement still vetoes publication;
+        # a name + date + football occupation is insufficient.
+        invalid = resolve_enrichment(
+            self.pid, client=StubClient(country="Q999"),
+            player_profile=without_stats,
+        )
+        self.assertIsNone(invalid)
+
     def test_unmatched_cache_not_used_as_verification(self):
         WikimediaPlayerEnrichment.objects.create(
             api_player_id=self.pid, state="unmatched", wikidata_qid="Q1234",
