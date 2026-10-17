@@ -110,6 +110,99 @@ class QuotaRecoveryTests(unittest.TestCase):
             self.assertEqual(state["remaining"], 49000)
             self.assertEqual(state["used"]["full_archive"], 24000)
 
+    def test_verified_paid_status_recovers_stale_zero_without_resetting_usage(self):
+        with patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}):
+            quota = DailyQuota(
+                self.path, "match_center", {
+                    "match_center": 650,
+                    "odds": 600,
+                    "odds_retry": 1800,
+                    "odds_m20": 1200,
+                },
+            )
+            original_usage = {
+                "full_archive": 25709, "match_center": 97,
+                "odds": 600, "odds_retry": 303,
+                "odds_m20": 125,
+            }
+            self.path.write_text(json.dumps({
+                "day": self.today, "remaining": 0,
+                "used": original_usage,
+            }))
+            get_status = Mock(return_value=status(used=27811, limit=75000))
+            self.assertEqual(
+                baseline_once(quota, get_status),
+                ("BASELINED", 47189),
+            )
+            get_status.assert_called_once()
+            state = self.read()
+            self.assertEqual(state["used"], original_usage)
+            self.assertEqual(state["confirmed_api_limit"], 75000)
+            self.assertEqual(state["quota_status_baselined_day"], self.today)
+            self.assertEqual(
+                baseline_once(quota, get_status)[0],
+                "ALREADY_BASELINED",
+            )
+            get_status.assert_called_once()
+            self.assertEqual(quota.charge(500)[1], 47188)
+
+    def test_paid_status_discounts_concurrent_archive_charges(self):
+        with patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}):
+            quota = DailyQuota(
+                self.path, "match_center", {"match_center": 650},
+            )
+            self.path.write_text(json.dumps({
+                "day": self.today, "remaining": 0,
+                "used": {"full_archive": 25709, "match_center": 97},
+            }))
+
+            def in_flight_status():
+                # Represents an archive debit during the external /status
+                # request, under the exact same file lock as production.
+                with quota.state() as state:
+                    state["used"]["full_archive"] += 3
+                return status(used=27811, limit=75000)
+
+            self.assertEqual(
+                baseline_once(quota, in_flight_status),
+                ("BASELINED", 47186),
+            )
+            self.assertEqual(self.read()["used"]["full_archive"], 25712)
+
+    def test_paid_status_rejects_counter_regression_without_recredit(self):
+        with patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}):
+            quota = DailyQuota(self.path, "match_center", {"match_center": 650})
+            self.path.write_text(json.dumps({
+                "day": self.today, "remaining": 0,
+                "used": {"full_archive": 25709},
+            }))
+
+            def resetting_status():
+                with quota.state() as state:
+                    state["used"]["full_archive"] = 0
+                return status(used=27811, limit=75000)
+
+            self.assertEqual(
+                baseline_once(quota, resetting_status),
+                ("STATE_CHANGED", None),
+            )
+            self.assertEqual(self.read()["remaining"], 0)
+
+    def test_paid_status_does_not_rebase_wrong_or_unavailable_entitlement(self):
+        with patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}):
+            quota = DailyQuota(self.path, "match_center", {"match_center": 650})
+            self.path.write_text(json.dumps({
+                "day": self.today, "remaining": 0, "used": {},
+            }))
+            self.assertEqual(
+                baseline_once(
+                    quota, lambda: status(used=5000, limit=7500),
+                )[0],
+                "STATUS_FAILED",
+            )
+            self.assertEqual(self.read()["remaining"], 0)
+            self.assertNotIn("confirmed_api_limit", self.read())
+
     def test_wrong_subscription_limit_keeps_block(self):
         self.seed()
         result, error = reconcile_one(self.quota, lambda: status(limit=100))
