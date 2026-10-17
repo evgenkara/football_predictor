@@ -660,6 +660,25 @@ def expand(provider, task, payload):
                         for ep in ("/transfers", "/sidelined", "/trophies",
                                    "/players/seasons", "/players/teams"):
                             add(ep, {"player": pid}, kind="player", rid=pid)
+        if endpoint == "/players/teams":
+            # Verified career membership supplies the seasons, not match
+            # statistics. Fill a bounded set of recent seasons using the
+            # actual /players?id&season endpoint, once per player/year
+            # regardless of how many clubs appear in the same year.
+            player_id = task.params.get("player") if isinstance(task.params, dict) else None
+            echoed = payload.get("parameters") if isinstance(payload, dict) else None
+            if (str(player_id or "").isdigit() and int(player_id) > 0
+                    and (not isinstance(echoed, dict)
+                         or echoed.get("player") is None
+                         or str(echoed["player"]) == str(player_id))):
+                known_years = sorted({
+                    year for entry in rows if isinstance(entry, dict)
+                    for year in (entry.get("seasons") or [])
+                    if type(year) is int and 1900 <= year <= _utc_today().year
+                }, reverse=True)
+                for year in known_years[:5]:
+                    add("/players", {"id": int(player_id), "season": year},
+                        priority=55, kind="player_season", rid=str(player_id))
         if endpoint == "/coachs":
             for row in rows:
                 cid = _id(row, "id")
