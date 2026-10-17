@@ -89,6 +89,15 @@ class DailyQuota:
             hold = state.get('quota_header_hold')
             if isinstance(hold, dict) and hold.get('day') == state['day']:
                 raise QuotaPaused('provider_header_anomaly', state['remaining'])
+            # Operator configuration is not entitlement. A configured 75k
+            # tier needs authenticated /status proof for THIS UTC day before
+            # any consumer can debit the shared ledger. Never credit/reset
+            # quota here; the existing baseline reconciliation owns that.
+            if self.daily_limit == 75000 and (
+                state.get('confirmed_api_limit') != 75000
+                or state.get('quota_status_baselined_day') != state['day']
+            ):
+                raise QuotaPaused('provider_tier_unverified', state['remaining'])
             used = state['used'].get(self.consumer, 0)
             if used >= self.limits[self.consumer]:
                 raise QuotaPaused('consumer_daily_budget', state['remaining'])
