@@ -1,5 +1,5 @@
 [Unit]
-Description=Magicscore BSD enrichment every 2 hours (max 720 requests/day)
+Description=Magicscore BSD useful-data enrichment every 2 hours (paid Unlimited, paced)
 
 [Timer]
 OnCalendar=*-*-* 00/2:15:00 UTC
