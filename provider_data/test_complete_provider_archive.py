@@ -721,6 +721,38 @@ class CompleteArchiveTests(TestCase):
             self.assertNotIn("confirmed_api_limit", state)
             self.assertFalse(ProviderArchiveReceipt.objects.filter(provider=self.api).exists())
 
+    def test_paid_status_header_without_active_subscription_cannot_upgrade(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+
+        enqueue(self.api, "/status", {}, priority=-10)
+        with tempfile.TemporaryDirectory() as dirname:
+            ledger = Path(dirname) / "provider_quota.json"
+            ledger.write_text(json.dumps({
+                "day": datetime.now(UTC.utc).date().isoformat(),
+                "remaining": 7500, "used": {},
+            }))
+            with patch.dict(os.environ, {
+                "API_FOOTBALL_API_KEY": "test-only",
+                "API_FOOTBALL_DAILY_LIMIT": "75000",
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+            }):
+                result = run(
+                    self.api, max_requests=1, pause_seconds=0,
+                    request_fn=lambda *a, **k: fake_http(
+                        200, b'{"get":"status","errors":[],"response":{}}',
+                        {"x-ratelimit-requests-limit": "75000",
+                         "x-ratelimit-requests-remaining": "73999"},
+                    ),
+                )
+            state = json.loads(ledger.read_text())
+            self.assertEqual(result["requests"], 1)
+            self.assertEqual(state["remaining"], 7499)
+            self.assertNotIn("confirmed_api_limit", state)
+            self.assertNotIn("quota_status_baselined_day", state)
+
     def test_paid_live_cap_reserves_2500_within_verified_api_quota(self):
         from provider_data.archive_models import ProviderArchiveDayUsage
 
