@@ -32,9 +32,31 @@ if ! flock -n 9; then
     exit 0
 fi
 
+# One existing Product Sync lock, TWO independently acknowledged cursors.
+# Prioritize player history without skipping old general archive data.
+PLAYER_CURSOR_FILE="$BASE/artifacts/provider_product_delivery/player_priority_v1.cursor"
+MAX_BATCHES="${MAGICSCORE_PROVIDER_DELIVERY_BATCHES_PER_RUN:-100}"
+PLAYER_BATCHES="${MAGICSCORE_PLAYER_DELIVERY_BATCHES_PER_RUN:-8}"
+[[ "$MAX_BATCHES" =~ ^[1-9][0-9]*$ ]] && (( MAX_BATCHES <= 100 )) || exit 2
+[[ "$PLAYER_BATCHES" =~ ^(0|[1-9][0-9]*)$ ]] && (( PLAYER_BATCHES <= 30 )) || exit 2
+DEADLINE=$((SECONDS + 240))
+tmp="$(mktemp /tmp/magicscore-provider-product.XXXXXX.json.gz)"
+trap 'rm -f "$tmp"' EXIT
+cd "$WT"
+
+deliver_stream() {
+    local stream="$1"
+    local stream_cursor_file="$CURSOR_FILE"
+    local stream_max_batches="$MAX_BATCHES"
+    local -a selector=()
+    if [[ "$stream" == "player" ]]; then
+        stream_cursor_file="$PLAYER_CURSOR_FILE"
+        stream_max_batches="$PLAYER_BATCHES"
+        selector=(--player-only)
+    fi
 cursor=0
-if [[ -f "$CURSOR_FILE" ]]; then
-    cursor="$(cat "$CURSOR_FILE")"
+if [[ -f "$stream_cursor_file" ]]; then
+    cursor="$(cat "$stream_cursor_file")"
 fi
 [[ "$cursor" =~ ^(0|[1-9][0-9]*)$ ]] || {
     echo "PROVIDER DELIVERY: invalid cursor file" >&2
@@ -45,31 +67,23 @@ fi
 # already accumulated source observations. Drain up to 100 SMALL packages
 # under the SAME Product Sync lock, with a strict 240-second deadline.
 # No extra provider API requests are made.
-MAX_BATCHES="${MAGICSCORE_PROVIDER_DELIVERY_BATCHES_PER_RUN:-100}"
-[[ "$MAX_BATCHES" =~ ^[1-9][0-9]*$ ]] && (( MAX_BATCHES <= 100 )) || {
-    echo "PROVIDER DELIVERY: batches-per-run must be 1..100" >&2
-    exit 2
-}
-DEADLINE=$((SECONDS + 240))
-tmp="$(mktemp /tmp/magicscore-provider-product.XXXXXX.json.gz)"
-trap 'rm -f "$tmp"' EXIT
-cd "$WT"
 
-mkdir -p "$(dirname "$CURSOR_FILE")"
+
+mkdir -p "$(dirname "$stream_cursor_file")"
 start_cursor="$cursor"
 committed=0
 
-for ((batch=1; batch<=MAX_BATCHES; batch++)); do
+for ((batch=1; batch<=stream_max_batches; batch++)); do
     if (( SECONDS >= DEADLINE )); then
         echo "PROVIDER DELIVERY: stopping at 240s safety window"
         break
     fi
 
     "$PY" -B manage.py export_magicscore_provider_delta \
-        --output "$tmp" --after-id "$cursor"
+        --output "$tmp" --after-id "$cursor" "${selector[@]}"
 
     # Validate the exported cursor before transporting; this does NOT commit it.
-    next="$("$PY" - "$tmp" "$cursor" <<'PY'
+    next="$("$PY" - "$tmp" "$cursor" "$stream" <<'PY'
 import gzip
 import json
 import sys
@@ -98,12 +112,21 @@ elif skipped:
     assert page["through_id"] > page["after_id"]
 else:
     assert page["through_id"] == page["after_id"]
+if sys.argv[3] == "player":
+    assert all(
+        row["provider_slug"] == "api_football"
+        and row["entity_type"] in (
+            "player", "player_team_history", "transfer_history",
+            "injury", "sidelined", "player_trophies",
+        )
+        for row in page["rows"]
+    )
 print(page["through_id"])
 PY
 )"
 
     if [[ "$next" == "$cursor" ]]; then
-        echo "PROVIDER DELIVERY: caught up at cursor=$cursor"
+        echo "PROVIDER DELIVERY: $stream caught up at cursor=$cursor"
         break
     fi
 
@@ -116,13 +139,22 @@ PY
         "magicsync@$HOST" \
         'sudo /usr/bin/systemctl start magicscore-product-import.service'
 
-    pointer="$(mktemp "${CURSOR_FILE}.XXXXXX")"
+    pointer="$(mktemp "${stream_cursor_file}.XXXXXX")"
     printf '%s\n' "$next" > "$pointer"
     chmod 600 "$pointer"
-    mv -f "$pointer" "$CURSOR_FILE"
+    mv -f "$pointer" "$stream_cursor_file"
     cursor="$next"
     committed=$((committed + 1))
-    echo "PROVIDER DELIVERY: batch=$batch committed cursor=$cursor"
+    echo "PROVIDER DELIVERY: $stream batch=$batch committed cursor=$cursor"
 done
 
-echo "PROVIDER DELIVERY: $committed batch(es); cursor $start_cursor -> $cursor"
+echo "PROVIDER DELIVERY: $stream $committed batch(es); cursor $start_cursor -> $cursor"
+
+}
+
+# Player backlog may run ahead of the main archive but cannot consume all
+# the 240-second work window indefinitely (default: 8 batches).
+if (( PLAYER_BATCHES > 0 )); then
+    deliver_stream player
+fi
+deliver_stream archive
