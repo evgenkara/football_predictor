@@ -210,8 +210,8 @@ class CompleteArchiveTests(TestCase):
         self.assertEqual(rows[0].data["player_id"], 701)
         self.assertEqual(len(rows[1].data["trophies"]), 2)
 
-        # At most five real per-season stat calls, never fabricated stats
-        # from team memberships. Multiple clubs in one year deduplicate.
+        # Every provider-confirmed season is queued exactly once, not
+        # invented from memberships or double-counted across clubs.
         rich_membership = {
             **membership,
             "response": [
@@ -227,13 +227,13 @@ class CompleteArchiveTests(TestCase):
         ).values_list("params", flat=True))
         self.assertEqual(
             {item["season"] for item in seasons},
-            {2022, 2023, 2024, 2025, 2026},
+            set(range(2016, 2027)),
         )
-        self.assertEqual(len(seasons), 5)
+        self.assertEqual(len(seasons), 11)
         expand(self.api, tasks[0], rich_membership)
         self.assertEqual(ProviderArchiveTask.objects.filter(
             provider=self.api, endpoint="/players", params__id=701,
-        ).count(), 5)
+        ).count(), 11)
 
         # Echoed provider parameters must match the request's player owner.
         foreign = {
@@ -1332,3 +1332,93 @@ class CompleteArchiveTests(TestCase):
                 "date_from": "2026-10-01", "limit": "200", "offset": "200",
             },
         ).exists())
+
+
+class ContemporaryProviderCollectionTests(TestCase):
+    """Paid-source policies and modern fixture relevance; zero provider HTTP."""
+
+    def setUp(self):
+        self.api = Provider.objects.create(slug="api_football", name="API-Football")
+        self.bsd = Provider.objects.create(slug="bsd_football", name="BSD")
+
+    def test_paid_bsd_live_does_not_consume_api_archive_live_pool(self):
+        from provider_data.archive_budget import debit
+        from provider_data.archive_models import ProviderArchiveDayUsage
+
+        day = timezone.now().date()
+        ProviderArchiveDayUsage.objects.create(
+            day=day, scope="live_all", requests=500, live_requests=500,
+        )
+        enqueue(self.bsd, "/events/live/", {}, kind="live")
+        enqueue(self.api, "/fixtures", {"live": "all"}, kind="live")
+        bsd = ProviderArchiveTask.objects.get(provider=self.bsd, endpoint="/events/live/")
+        api = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures", params={"live": "all"},
+        )
+        with patch.dict(os.environ, {
+            "MAGICSCORE_BSD_UNLIMITED": "1",
+            "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+            "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "0",
+        }):
+            self.assertEqual(debit(bsd), (True, "OK"))
+            self.assertEqual(debit(api), (False, "LIVE_DAILY_500"))
+        self.assertEqual(
+            ProviderArchiveDayUsage.objects.get(day=day, scope="live_all").requests,
+            500,
+        )
+
+    def test_paid_verified_api_75k_reserves_all_consumers_and_live_10k(self):
+        from provider_data.archive_budget import _shared_match_center_floor
+        from data_collector.api_football.archive_policy import BUDGETS
+
+        state = {
+            "confirmed_api_limit": 75000,
+            "quota_status_baselined_day": timezone.now().date().isoformat(),
+            "used": {},
+        }
+        self.assertEqual(
+            _shared_match_center_floor(state),
+            500 + sum(BUDGETS.values()) + 10000,
+        )
+        state["used"]["match_center"] = 1000
+        self.assertEqual(
+            _shared_match_center_floor(state),
+            500 + sum(BUDGETS.values()) + 9000,
+        )
+
+    def test_current_only_defers_old_fixture_pages_without_erasing_them(self):
+        from provider_data.archive_runner import _acquire
+
+        today = timezone.now().date()
+        old = (today - timedelta(days=12)).isoformat()
+        recent = today.isoformat()
+        enqueue(self.api, "/fixtures", {"date": old},
+                kind="date", resource_id=old, priority=0)
+        enqueue(self.api, "/fixtures", {"date": recent},
+                kind="date", resource_id=recent, priority=10)
+        with patch.dict(os.environ, {"MAGICSCORE_ARCHIVE_CURRENT_ONLY": "1"}):
+            task = _acquire(self.api)
+        self.assertEqual(task.params, {"date": recent})
+        self.assertEqual(
+            ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/fixtures",
+                params={"date": old}, status="pending",
+            ).count(), 1,
+        )
+
+    def test_recent_seed_with_future_date_cursor_never_rewinds_history(self):
+        from provider_data.archive_runner import _seed_through_today
+
+        today = timezone.now().date()
+        future = (today + timedelta(days=10)).isoformat()
+        enqueue(self.bsd, "/events/", {
+            "date_from": future, "date_to": future, "limit": 200, "offset": 0,
+        }, kind="date", resource_id=future)
+        _seed_through_today(self.bsd, today)
+        dates = list(ProviderArchiveTask.objects.filter(
+            provider=self.bsd, resource_kind="date",
+        ).values_list("resource_id", flat=True))
+        self.assertTrue(all(
+            x >= (today - timedelta(days=2)).isoformat() for x in dates
+        ))
+        self.assertIn(today.isoformat(), dates)
