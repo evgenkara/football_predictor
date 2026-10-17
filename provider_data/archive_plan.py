@@ -251,7 +251,14 @@ def seed(provider, *, start=START_DATE, end=None):
             priority=0, source_since=start, kind="live",
         )
     elif provider.slug == "bsd_football":
+        current_only = os.getenv("MAGICSCORE_ARCHIVE_CURRENT_ONLY", "0") == "1"
+        modern_indices = {
+            "/leagues/", "/teams/", "/players/", "/events/",
+            "/events/live/", "/predictions/",
+        }
         for endpoint in BSD_LIST:
+            if current_only and endpoint not in modern_indices:
+                continue
             # Global lists are paged; the response will queue further pages.
             params = {"limit": 200, "offset": 0} if endpoint not in (
                 "/events/live/", "/bookmakers/",
@@ -263,20 +270,35 @@ def seed(provider, *, start=START_DATE, end=None):
                 params["date_from"] = start.isoformat()
             count += enqueue(
                 provider, endpoint, params,
-                priority=0 if endpoint == "/events/live/" else 10,
+                priority=(
+                    0 if endpoint == "/events/live/" else
+                    60 if current_only and endpoint in ("/players/", "/teams/") else
+                    35 if current_only and endpoint == "/predictions/" else
+                    20 if current_only else 10
+                ),
                 source_since=start, kind="index",
             )
         day = start
         while day <= end:
             date_params = {"date_from": str(day), "date_to": str(day),
                            "limit": 200, "offset": 0}
-            for endpoint in ("/events/", "/transfers/", "/broadcasts/"):
+            for endpoint in (("/events/",) if current_only else
+                             ("/events/", "/transfers/", "/broadcasts/")):
                 count += enqueue(
                     provider, endpoint, date_params,
                     priority=_date_priority(day), source_since=start,
                     kind="date", resource_id=str(day),
                 )
             day += timedelta(days=1)
+        if current_only:
+            # Existing global pages retain old priority=10 after a change
+            # of policy. Reprioritize them only once and let already
+            # discovered player details (priority=50) run between pages.
+            for ep in ("/players/", "/teams/"):
+                ProviderArchiveTask.objects.filter(
+                    provider=provider, endpoint=ep, resource_kind="index",
+                    priority__lt=60,
+                ).update(priority=60)
         # Machine-readable full endpoint catalog, do not modify or filter.
         count += enqueue(
             provider, "/__openapi__", priority=1, source_since=start,
