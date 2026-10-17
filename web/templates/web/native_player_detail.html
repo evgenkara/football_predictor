@@ -111,7 +111,7 @@
                 <td>{{ season.assists|default_if_none:"—" }}</td>
                 <td>{{ season.yellow_cards|default_if_none:"—" }}</td>
                 <td>{{ season.red_cards|default_if_none:"—" }}</td>
-                <td><span class="pc-source-tag{% if season.is_period %} is-period{% endif %}">{{ season.source }}</span></td>
+                <td><span class="pc-source-tag{% if season.is_period %} is-period{% endif %}">{% if season.is_period %}Wikidata{% else %}{{ career_ui.season_source }}{% endif %}</span></td>
               </tr>
             {% endfor %}
             </tbody>
