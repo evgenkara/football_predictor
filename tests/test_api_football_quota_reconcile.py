@@ -1,14 +1,15 @@
 """Offline recovery tests: no provider HTTP, DB access, or shared production ledger."""
 import json
+import os
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from data_collector.api_football.quota import DailyQuota, QuotaPaused
 from scripts.api_football_quota_reconcile import (
-    reconcile_one, baseline_once, alert_outage, notify_recovered,
+    reconcile_one, baseline_once, verified_remaining, alert_outage, notify_recovered,
 )
 
 
@@ -66,6 +67,43 @@ class QuotaRecoveryTests(unittest.TestCase):
         fetch = Mock(side_effect=AssertionError("No external HTTP allowed"))
         self.assertEqual(reconcile_one(self.quota, fetch)[0], "NO_HOLD")
         fetch.assert_not_called()
+
+    def test_status_accepts_only_the_configured_paid_limit(self):
+        with patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}):
+            self.assertEqual(
+                verified_remaining(status(used=24000, limit=75000)),
+                51000,
+            )
+            with self.assertRaisesRegex(ValueError, "Unexpected provider daily limit"):
+                verified_remaining(status(used=10, limit=7500))
+            with self.assertRaisesRegex(ValueError, "Unexpected provider daily limit"):
+                verified_remaining(status(used=100, limit=100000))
+
+        with patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "7500"}):
+            self.assertEqual(
+                verified_remaining(status(used=1200, limit=7500)), 6300,
+            )
+            with self.assertRaisesRegex(ValueError, "Unexpected provider daily limit"):
+                verified_remaining(status(used=1200, limit=75000))
+
+    def test_paid_status_baseline_is_conservative_and_does_not_invent_quota(self):
+        with patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}):
+            paid = DailyQuota(
+                self.path, "match_center", {"match_center": 650},
+            )
+            self.path.write_text(json.dumps({
+                "day": self.today,
+                "remaining": 51000,
+                "used": {"match_center": 97, "full_archive": 24000},
+                "confirmed_api_limit": 75000,
+            }))
+            result, remaining = baseline_once(
+                paid, lambda: status(used=26000, limit=75000),
+            )
+            self.assertEqual((result, remaining), ("BASELINED", 49000))
+            state = self.read()
+            self.assertEqual(state["remaining"], 49000)
+            self.assertEqual(state["used"]["full_archive"], 24000)
 
     def test_wrong_subscription_limit_keeps_block(self):
         self.seed()
