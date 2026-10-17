@@ -579,6 +579,30 @@ def player_profile(native_id):
             "membership_source": "Seasons played", "stats_note": "— indicates unavailable season statistics.",
         },
     }.get(lang, {})
+    extra_labels = {
+        "ru": ("Достижения", "Достижения и трофеи", "Периоды отсутствия",
+               "Даты из архива API-Football; неизвестная дата окончания не означает текущую травму.",
+               "Удары", "В створ", "Ключевые передачи", "Точность передач",
+               "Отборы", "Перехваты", "Выигранные единоборства",
+               "Успешный дриблинг", "Фолы", "Пенальти", "Рейтинг"),
+        "uk": ("Досягнення", "Досягнення та трофеї", "Періоди відсутності",
+               "Архівні дати API-Football; невідома дата завершення не означає поточну травму.",
+               "Удари", "У площину", "Ключові передачі", "Точність передач",
+               "Відбори", "Перехоплення", "Виграні єдиноборства",
+               "Вдалий дриблінг", "Фоли", "Пенальті", "Рейтинг"),
+        "en": ("Honours", "Honours and trophies", "Periods unavailable",
+               "Archived API-Football dates; unknown end dates do not confirm current injury.",
+               "Shots", "On target", "Key passes", "Pass accuracy",
+               "Tackles", "Interceptions", "Duels won",
+               "Successful dribbles", "Fouls", "Penalties", "Rating"),
+    }
+    career_ui.update(dict(zip(
+        ("honours", "trophies", "sidelined", "sidelined_note",
+         "shots", "shots_on", "key_passes", "pass_accuracy",
+         "tackles", "interceptions", "duels", "dribbles",
+         "fouls", "penalties", "rating"),
+        extra_labels.get(lang, extra_labels["ru"]),
+    )))
     return {
         "career_ui": career_ui,
         "wikimedia": wm,
