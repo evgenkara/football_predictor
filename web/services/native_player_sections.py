@@ -441,19 +441,19 @@ def player_profile(native_id):
     career_ui = {
         "ru": {
             "clubs": "Клубная карьера", "national": "Сборные",
-            "period": "Сезон / период", "source": "Источник",
+            "period": "Сезон / период", "source": "Источник", "season_source": "Матчевые данные",
             "details": "По турнирам", "empty": "Подтверждённых данных пока нет",
             "note": "Wikidata: показатели за весь период, не за отдельный сезон.",
         },
         "uk": {
             "clubs": "Клубна кар'єра", "national": "Збірні",
-            "period": "Сезон / період", "source": "Джерело",
+            "period": "Сезон / період", "source": "Джерело", "season_source": "Дані матчів",
             "details": "За турнірами", "empty": "Підтверджених даних поки немає",
             "note": "Wikidata: показники за весь період, а не окремий сезон.",
         },
         "en": {
             "clubs": "Club career", "national": "National teams",
-            "period": "Season / period", "source": "Source",
+            "period": "Season / period", "source": "Source", "season_source": "Match data",
             "details": "Competitions", "empty": "No verified data yet",
             "note": "Wikidata figures cover an entire period, not a single season.",
         },
