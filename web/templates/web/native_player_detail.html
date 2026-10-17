@@ -41,7 +41,7 @@
     <a href="#pc-statistics">{% translate "Карьера" %}</a>
     <a href="#pc-transfers">{% translate "Переходы" %}</a>
     <a href="#pc-injuries">{% translate "Травмы" %}</a>
-    {% if trophies %}<a href="#pc-trophies">{% translate "Достижения" %}</a>{% endif %}
+    {% if trophies %}<a href="#pc-trophies">{{ career_ui.honours }}</a>{% endif %}
     {% if wikimedia %}
       <a href="#pc-wikimedia">{{ wikimedia_labels.biography }}</a>
     {% endif %}
@@ -106,17 +106,17 @@
                         <div class="pc-competition-metrics">
                           <span>{% translate "ЖК" %}: {{ competition.yellow_cards|default_if_none:"—" }}</span>
                           <span>{% translate "КК" %}: {{ competition.red_cards|default_if_none:"—" }}</span>
-                          <span>{% translate "Удары" %}: {{ competition.shots_total|default_if_none:"—" }}</span>
-                          <span>{% translate "В створ" %}: {{ competition.shots_on|default_if_none:"—" }}</span>
-                          <span>{% translate "Ключевые передачи" %}: {{ competition.passes_key|default_if_none:"—" }}</span>
-                          <span>{% translate "Точность передач" %}: {{ competition.passes_accuracy|default_if_none:"—" }}</span>
-                          <span>{% translate "Отборы" %}: {{ competition.tackles_total|default_if_none:"—" }}</span>
-                          <span>{% translate "Перехваты" %}: {{ competition.interceptions|default_if_none:"—" }}</span>
-                          <span>{% translate "Выигранные единоборства" %}: {{ competition.duels_won|default_if_none:"—" }}</span>
-                          <span>{% translate "Успешный дриблинг" %}: {{ competition.dribbles_success|default_if_none:"—" }}</span>
-                          <span>{% translate "Фолы" %}: {{ competition.fouls_committed|default_if_none:"—" }}</span>
-                          <span>{% translate "Пенальти" %}: {{ competition.penalty_scored|default_if_none:"—" }}</span>
-                          <span>{% translate "Рейтинг" %}: {{ competition.rating|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.shots }}: {{ competition.shots_total|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.shots_on }}: {{ competition.shots_on|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.key_passes }}: {{ competition.passes_key|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.pass_accuracy }}: {{ competition.passes_accuracy|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.tackles }}: {{ competition.tackles_total|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.interceptions }}: {{ competition.interceptions|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.duels }}: {{ competition.duels_won|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.dribbles }}: {{ competition.dribbles_success|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.fouls }}: {{ competition.fouls_committed|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.penalties }}: {{ competition.penalty_scored|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.rating }}: {{ competition.rating|default_if_none:"—" }}</span>
                         </div>
                       </div>
                     {% endfor %}
@@ -174,8 +174,8 @@
       </div>
     {% empty %}<p class="pc-empty">{% translate "Записей пока нет." %}</p>{% endfor %}
     {% if sidelined_reports %}
-      <h3 class="pc-subsection-heading">{% translate "Периоды отсутствия" %}</h3>
-      <p class="pc-disclaimer">{% translate "Даты из архива API-Football; неизвестная дата окончания не означает текущую травму." %}</p>
+      <h3 class="pc-subsection-heading">{{ career_ui.sidelined }}</h3>
+      <p class="pc-disclaimer">{{ career_ui.sidelined_note }}</p>
       {% for item in sidelined_reports %}
       <div class="pc-injury">
         <time>{{ item.date }}{% if item.end %} — {{ item.end }}{% endif %}</time>
@@ -187,7 +187,7 @@
   {% if trophies %}
   <section id="pc-trophies" class="pc-panel">
     <div class="pc-section-title">
-      <div><p>{% translate "Карьера" %}</p><h2>{% translate "Достижения и трофеи" %}</h2></div>
+      <div><p>{% translate "Карьера" %}</p><h2>{{ career_ui.trophies }}</h2></div>
       <small>{{ trophies|length }}</small>
     </div>
     <div class="pc-trophies">
