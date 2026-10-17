@@ -125,7 +125,16 @@ def baseline_once(quota, get_status, *, now=None):
     with quota.state() as state:
         if state["day"] != day or state.get("quota_header_hold"):
             return "NOT_ELIGIBLE", None
-        if state.get("quota_status_baselined_day") == day:
+        # A 7.5k ledger may already have been baselined today before a
+        # genuine provider-side upgrade to 75k. Re-verify once instead of
+        # leaving LIVE disabled until midnight. Never skip /status proof.
+        if (
+            state.get("quota_status_baselined_day") == day
+            and not (
+                configured_daily_limit() == 75000
+                and state.get("confirmed_api_limit") != 75000
+            )
+        ):
             return "ALREADY_BASELINED", None
         if _in_cooldown(state.get("quota_baseline_last_attempt_utc"), now, COOLDOWN):
             return "COOLDOWN", None
@@ -146,7 +155,16 @@ def baseline_once(quota, get_status, *, now=None):
     with quota.state() as state:
         if state["day"] != day or state.get("quota_header_hold"):
             return "STATE_CHANGED", None
-        if state.get("quota_status_baselined_day") == day:
+        # A 7.5k ledger may already have been baselined today before a
+        # genuine provider-side upgrade to 75k. Re-verify once instead of
+        # leaving LIVE disabled until midnight. Never skip /status proof.
+        if (
+            state.get("quota_status_baselined_day") == day
+            and not (
+                configured_daily_limit() == 75000
+                and state.get("confirmed_api_limit") != 75000
+            )
+        ):
             return "ALREADY_BASELINED", None
         charged_after = state["used"]
         if any(charged_after.get(k, 0) < n for k, n in charged_before.items()):
