@@ -16,10 +16,9 @@ PROJECT = Path(__file__).resolve().parents[1]
 if str(PROJECT) not in sys.path:
     sys.path.insert(0, str(PROJECT))
 
-from data_collector.api_football.quota import DailyQuota
+from data_collector.api_football.quota import DailyQuota, configured_daily_limit
 
 COOLDOWN = timedelta(minutes=5)
-PROVIDER_LIMIT = 7500
 
 
 def verified_remaining(payload):
@@ -35,7 +34,10 @@ def verified_remaining(payload):
     if not isinstance(requests, dict):
         raise ValueError("Missing /status requests")
     limit, current = requests.get("limit_day"), requests.get("current")
-    if type(limit) is not int or limit != PROVIDER_LIMIT:
+    # Only the locally configured, legitimately entitled 7.5k/75k plan
+    # passes. Never trust an unexpected tier or upgrade a ledger from
+    # configuration alone; archive receipts still confirm paid entitlement.
+    if type(limit) is not int or limit != configured_daily_limit():
         raise ValueError("Unexpected provider daily limit")
     if type(current) is not int or not 0 <= current <= limit:
         raise ValueError("Invalid provider daily usage")
