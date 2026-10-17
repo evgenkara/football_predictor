@@ -215,7 +215,8 @@ def project_archive_entities(receipt, payload):
         # embedded player object. Preserve the *complete* provider response
         # as one source-native observation, instead of overwriting one team
         # or trophy with another during Product Sync.
-        if ep in ("/players/teams", "/trophies") and isinstance(payload, dict):
+        if (ep in ("/players/teams", "/trophies")
+                and isinstance(payload, dict) and not payload.get("errors")):
             params = receipt.params if isinstance(receipt.params, dict) else {}
             pid = params.get("player")
             echoed = payload.get("parameters")
