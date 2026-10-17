@@ -549,6 +549,13 @@ release_python \
 
 echo "Django check: OK"
 
+# Regenerate binary gettext catalogs in the STAGED release. The source .po
+# changes with each product feature, while tracked .mo may lag behind.
+# Any missing msgfmt/gettext dependency aborts staging BEFORE live cutover.
+section "5B. COMPILE PRODUCT TRANSLATIONS"
+release_python "${STAGE}" manage.py compilemessages --locale=en --locale=uk --verbosity=0
+echo "EN/UK gettext catalogs: OK"
+
 
 # ============================================================
 # 6. COLLECT STATIC IN RELEASE
