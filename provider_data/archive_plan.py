@@ -677,7 +677,11 @@ def expand(provider, task, payload):
                                  if isinstance(entry.get("seasons"), list) else [])
                     if type(year) is int and 1900 <= year <= _utc_today().year
                 }, reverse=True)
-                for year in known_years[:5]:
+                # Career scope is all provider-confirmed years, not the
+                # five most recent. The queued work is deduplicated by
+                # (provider, endpoint, player_id, season) and charged at
+                # request time under the shared API-Football quota.
+                for year in known_years:
                     add("/players", {"id": int(player_id), "season": year},
                         priority=55, kind="player_season", rid=str(player_id))
         if endpoint == "/coachs":
