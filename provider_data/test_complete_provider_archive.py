@@ -382,7 +382,7 @@ class CompleteArchiveTests(TestCase):
             ledger = Path(dirname) / "provider_quota.json"
             ledger.write_text(json.dumps({
                 "day": datetime.now(UTC.utc).date().isoformat(),
-                "remaining": 1200, "used": {},
+                "remaining": 1200, "used": {"odds": 600, "odds_retry": 1800, "odds_m20": 1200},
             }))
             with patch.dict("os.environ", {
                 "API_FOOTBALL_API_KEY": "test-only",
@@ -403,6 +403,137 @@ class CompleteArchiveTests(TestCase):
             self.assertEqual(state["used"]["full_archive"], 1)
             self.assertEqual(state["remaining"], 1199)
             self.assertNotIn("quota_header_hold", state)
+
+    def test_shared_archive_preserves_unused_match_center_and_provider_safety(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        from provider_data.archive_budget import debit
+        from data_collector.api_football.quota import DailyQuota
+
+        enqueue(self.api, "/countries", {})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/countries",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "provider_quota.json"
+            ledger_path.write_text(json.dumps({
+                "day": datetime.now(UTC.utc).date().isoformat(),
+                "remaining": 1150, "used": {"odds": 600, "odds_retry": 1800, "odds_m20": 1200},
+            }))
+            with patch.dict(os.environ, {
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+                "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+            }):
+                # Exactly 500 account headroom plus 650 unspent
+                # Match Center slots belongs to LIVE, not full_archive.
+                self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
+                state = json.loads(ledger_path.read_text())
+                self.assertNotIn("full_archive", state["used"])
+
+                # After a real Match Center debit, the protected portion
+                # shrinks by the SAME actual usage, never prematurely.
+                with DailyQuota(
+                    ledger_path, "match_center", {"match_center": 650},
+                ).state() as state:
+                    state["used"]["match_center"] = 100
+                self.assertEqual(debit(task), (True, "OK"))
+                state = json.loads(ledger_path.read_text())
+                self.assertEqual(state["remaining"], 1149)
+                self.assertEqual(state["used"]["full_archive"], 1)
+
+                # An authoritative provider header can veto archival even
+                # when the legacy JSON counter is optimistic.
+                from provider_data.archive_models import ProviderArchiveDayUsage
+                ProviderArchiveDayUsage.objects.filter(
+                    day=timezone.now().date(), scope="api_football",
+                ).update(upstream_remaining=949)
+                self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
+
+    def test_archive_cannot_steal_odds_headroom_that_match_center_needs(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        from provider_data.archive_budget import debit
+        from data_collector.api_football.quota import DailyQuota
+
+        enqueue(self.api, "/countries", {})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/countries",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "provider_quota.json"
+            ledger_path.write_text(json.dumps({
+                "day": datetime.now(UTC.utc).date().isoformat(),
+                "remaining": 4000, "used": {},
+            }))
+            with patch.dict(os.environ, {
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+                "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+            }):
+                # 500 safety + 3600 unspent odds + 650 Match Center.
+                self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
+                with DailyQuota(
+                    ledger_path, "match_center", {"match_center": 650},
+                ).state() as state:
+                    state["used"]["odds_m20"] = 1200
+                # After genuine previously-accounted odds usage, lower
+                # reservation is available, without ever resetting counts.
+                self.assertEqual(debit(task), (True, "OK"))
+                self.assertEqual(json.loads(ledger_path.read_text())["remaining"], 3999)
+
+    def test_shared_archive_honors_existing_provider_header_hold(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        from provider_data.archive_budget import debit
+
+        enqueue(self.api, "/countries", {})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/countries",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "provider_quota.json"
+            today = datetime.now(UTC.utc).date().isoformat()
+            ledger_path.write_text(json.dumps({
+                "day": today, "remaining": 7000, "used": {},
+                "quota_header_hold": {
+                    "day": today, "reason": "unexplained_drop_over_250",
+                },
+            }))
+            with patch.dict(os.environ, {
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+            }):
+                self.assertEqual(debit(task), (False, "PROVIDER_HEADER_HOLD"))
+            state = json.loads(ledger_path.read_text())
+            self.assertEqual(state["remaining"], 7000)
+            self.assertNotIn("full_archive", state["used"])
+
+    def test_shared_archive_live_job_cannot_spend_match_center_reserve(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        from provider_data.archive_budget import debit
+
+        enqueue(self.api, "/fixtures", {"live": "all"})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/fixtures",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "provider_quota.json"
+            ledger_path.write_text(json.dumps({
+                "day": datetime.now(UTC.utc).date().isoformat(),
+                "remaining": 1150, "used": {"odds": 600, "odds_retry": 1800, "odds_m20": 1200},
+            }))
+            with patch.dict(os.environ, {
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+                "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+            }):
+                self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
 
     def test_paid_api_plan_requires_real_header_to_upgrade_shared_ledger(self):
         import tempfile
@@ -451,7 +582,7 @@ class CompleteArchiveTests(TestCase):
             ledger = Path(dirname) / "provider_quota.json"
             ledger.write_text(json.dumps({
                 "day": datetime.now(UTC.utc).date().isoformat(),
-                "remaining": 1000, "used": {},
+                "remaining": 1300, "used": {"odds": 600, "odds_retry": 1800, "odds_m20": 1200},
             }))
             with patch.dict("os.environ", {
                 "API_FOOTBALL_API_KEY": "test-only",
@@ -465,11 +596,11 @@ class CompleteArchiveTests(TestCase):
                     request_fn=lambda *a, **k: fake_http(
                         200, b'{"response":[],"errors":[]}',
                         {"x-ratelimit-requests-limit": "7500",
-                         "x-ratelimit-requests-remaining": "999"},
+                         "x-ratelimit-requests-remaining": "1299"},
                     ),
                 )
             state = json.loads(ledger.read_text())
-            self.assertEqual(state["remaining"], 999)
+            self.assertEqual(state["remaining"], 1299)
             self.assertNotIn("confirmed_api_limit", state)
 
     def test_paid_live_cap_reserves_2500_within_verified_api_quota(self):

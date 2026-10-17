@@ -179,12 +179,43 @@ def _shared_legacy_ledger(slug):
         yield state
 
 
+def _shared_match_center_floor(legacy):
+    """Never let the unlimited archive spend reserved legacy LIVE capacity.
+
+    A verified 75k provider tier makes historical archival possible, but the
+    exact same API key serves the 650-request Match Center plus protected
+    odds workloads. Match Center's own DailyQuota requires these odds shares
+    to remain untouched. Protect the outstanding legacy allocations AND the
+    account safety floor, even for archive LIVE jobs.
+    """
+    if legacy is None:
+        return 0
+    from data_collector.api_football.archive_policy import BUDGETS
+
+    used = legacy.get("used") or {}
+    # Match Center's own DailyQuota.charge() cannot spend the unspent odds
+    # allocations either. Protect that same floor from the archive, plus
+    # the remainder of the 650-request Match Center allocation.
+    protected_odds = sum(
+        max(0, BUDGETS[name] - used.get(name, 0))
+        for name in ("odds", "odds_retry", "odds_m20")
+    )
+    return 500 + protected_odds + max(0, 650 - used.get("match_center", 0))
+
+
 def debit(task):
     """Atomic, pre-HTTP debit. Return (allowed, reason) with no network."""
     now = timezone.now()
     day = now.astimezone(utc.utc).date()
     live = is_live(task)
     with _shared_legacy_ledger(task.provider.slug) as legacy:
+        # An actual provider-header anomaly freezes the whole shared key,
+        # including this separate archive runner. Never circumvent the
+        # legacy consumer's fail-closed recovery guard.
+        if legacy is not None:
+            hold = legacy.get("quota_header_hold")
+            if isinstance(hold, dict) and hold.get("day") == now.astimezone(utc.utc).date().isoformat():
+                return False, "PROVIDER_HEADER_HOLD"
         with transaction.atomic():
             # Lock global live first, provider second; stable lock order.
             global_live = _get_locked("live_all", day) if live else None
@@ -230,15 +261,24 @@ def debit(task):
                 if (not live and usage.upstream_remaining <= protected
                         and not paid_status_probe):
                     return False, "LIVE_RESERVE"
-            if legacy is not None and usage.upstream_remaining is None:
-                # Until the first vendor header, the legacy ledger is a
-                # conservative fallback. Once observed, the provider itself
-                # is the authoritative counter (the old ledger can lag).
-                ledger_left = legacy["remaining"]
-                if ledger_left <= 0:
-                    return False, "UPSTREAM_DAILY_EMPTY"
-                if not live and ledger_left <= protected:
-                    return False, "LIVE_RESERVE"
+            if legacy is not None and not paid_status_probe:
+                # The one preexisting paid entitlement /status probe is
+                # separately constrained by a real, positive old-tier
+                # provider header and never runs under a header anomaly.
+                # All ordinary shared-key archive requests must leave LIVE
+                # Match Center's unspent 650/day budget and 500 safety.
+                # Check BOTH snapshots: provider receipt can be newer than
+                # the ledger, but neither is permission to bypass the other.
+                floor = _shared_match_center_floor(legacy)
+                if (legacy["remaining"] <= floor
+                        or (usage.upstream_remaining is not None
+                            and usage.upstream_remaining <= floor)):
+                    return False, "MATCH_CENTER_RESERVE"
+                if usage.upstream_remaining is None:
+                    # Without a real provider header, the shared ledger is
+                    # the conservative account-level source of truth.
+                    if not live and legacy["remaining"] <= protected:
+                        return False, "LIVE_RESERVE"
             usage.requests += 1
             if live:
                 usage.live_requests += 1
