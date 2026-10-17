@@ -107,6 +107,21 @@ def _acquire(provider):
                 resource_kind="date", resource_id__lt=oldest,
             )
             if provider.slug == "bsd_football":
+                # Old all-world catalogues are not a useful product queue.
+                # Per-player career/transfers and current matches are not
+                # resource_kind=index, and remain available for collection.
+                qs = qs.exclude(
+                    resource_kind="index",
+                    endpoint__in=(
+                        "/managers/", "/referees/", "/venues/", "/transfers/",
+                        "/odds/", "/odds/best/", "/bookmakers/",
+                        "/tv-channels/", "/broadcasts/", "/social/",
+                        "/worldcup/squads/",
+                    ),
+                ).exclude(
+                    resource_kind="date",
+                    endpoint__in=("/transfers/", "/broadcasts/"),
+                )
                 # Global event/transfer catalogue pages inherited from an
                 # old archive window are not a current-data workload.
                 # Only fresh date-filtered listings or verified match tasks
