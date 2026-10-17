@@ -247,7 +247,12 @@ def _nationality_or_club_evidence(entity, ref, related):
 
     A matching name and birth date alone are NOT enough for publication.
     """
-    nationality = country_code(ref.get("nationality"))
+    # Public Player Center returns {"player": {...}, "statistics": [...]};
+    # the test/research path may contain the same source fields directly.
+    # Always take nationality from the verified player, never infer it from
+    # the club/country of a fixture or the Wikidata candidate itself.
+    source_player = ref.get("player") if isinstance(ref.get("player"), dict) else ref
+    nationality = country_code(source_player.get("nationality"))
     nationals = _item_ids(entity, "P27")
     country_matches = set()
     for qid in nationals:
