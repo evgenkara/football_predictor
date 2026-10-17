@@ -673,7 +673,8 @@ def expand(provider, task, payload):
                          or str(echoed["player"]) == str(player_id))):
                 known_years = sorted({
                     year for entry in rows if isinstance(entry, dict)
-                    for year in (entry.get("seasons") or [])
+                    for year in (entry.get("seasons")
+                                 if isinstance(entry.get("seasons"), list) else [])
                     if type(year) is int and 1900 <= year <= _utc_today().year
                 }, reverse=True)
                 for year in known_years[:5]:
