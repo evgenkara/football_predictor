@@ -386,7 +386,8 @@ def _unified_career_table(season_rows, wikimedia):
             "team_logo": None, "team_id": "",
             "appearances": row.get("matches"), "goals": row.get("goals"),
             "assists": None, "yellow_cards": None, "red_cards": None,
-            "minutes": None, "details": [], "competitions": [],
+            "minutes": None, "saves": None, "conceded": None,
+            "details": [], "competitions": [],
             "source": "Wikidata", "is_period": True,
             "is_national": national, "sort_year": period_end or period_start or 0,
         }
