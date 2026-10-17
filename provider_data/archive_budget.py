@@ -256,9 +256,9 @@ def debit(task):
             paid_status_probe = False
             if (task.provider.slug == "api_football"
                     and task.endpoint == "/status" and not task.params
-                    and usage.upstream_limit == 7500
-                    and usage.upstream_remaining is not None
-                    and usage.upstream_remaining > 0
+                    and usage.upstream_limit in (None, 7500)
+                    and (usage.upstream_remaining is None
+                         or usage.upstream_remaining > 0)
                     and legacy is not None
                     and not legacy.get("quota_header_hold")):
                 from data_collector.api_football.quota import configured_daily_limit
@@ -337,17 +337,40 @@ def observe(receipt):
                 "source_observed_at", "updated_at",
             ))
             if legacy is not None:
-                # Do not increase the shared ledger merely because an
-                # operator configured 75k. Promote it once per UTC day only
-                # after the account itself reports the exact paid allowance.
+                # ONLY an authenticated and schema-validated /status reply
+                # can activate the operator-configured 75k tier. An arbitrary
+                # /fixtures or /countries response header is not entitlement
+                # proof and must never reset the account allowance.
                 from data_collector.api_football.quota import configured_daily_limit
-                if (limit == 75000
-                        and configured_daily_limit() == 75000
-                        and legacy.get("confirmed_api_limit") != 75000):
-                    legacy["remaining"] = left
+                verified = None
+                if (receipt.endpoint == "/status"
+                        and receipt.http_status == 200
+                        and limit == 75000
+                        and configured_daily_limit() == 75000):
+                    from scripts.api_football_quota_reconcile import verified_remaining
+                    try:
+                        verified = verified_remaining(receipt.json())
+                    except (OSError, ValueError, TypeError):
+                        verified = None
+                if verified is not None:
+                    # In a shared-key system, /status is a time-bounded
+                    # observation: trust the smaller of the header and body.
+                    # A prior day's 7.5k ledger may be rebased once today.
+                    safe_remaining = min(left, verified)
+                    today = day.isoformat()
+                    if (legacy.get("confirmed_api_limit") != 75000
+                            or legacy.get("quota_status_baselined_day") != today):
+                        legacy["remaining"] = safe_remaining
+                    else:
+                        legacy["remaining"] = min(
+                            legacy["remaining"], safe_remaining
+                        )
                     legacy["confirmed_api_limit"] = 75000
+                    legacy["quota_status_baselined_day"] = today
+                    legacy["quota_status_baselined_utc"] = now.isoformat()
                 else:
-                    # Avoid DailyQuota.observe's >250 divergence hold.
+                    # No inferred upgrades: never increase from unverified
+                    # headers or downgrade verified allowances accidentally.
                     legacy["remaining"] = min(legacy["remaining"], left)
 
 
