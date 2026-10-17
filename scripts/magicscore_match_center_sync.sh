@@ -48,7 +48,7 @@ trap 'rm -f "$XI_LOG"' EXIT
     --past-minutes 240 \
     --future-minutes 90 \
     --max-fixtures 20 \
-    --max-requests 12 \
+    --max-requests 24 \
     --request-interval 0.25 \
     --daily-reserve 500 \
     --live-interval-seconds 90 \
