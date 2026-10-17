@@ -273,6 +273,81 @@ class WikimediaEnrichmentTests(TestCase):
             with self.assertRaises(WikimediaBudgetExhausted):
                 client.summary("uk", "Тестовий гравець")
 
+    def test_maxlag_obeys_retry_after_with_bounded_success(self):
+        calls = []
+
+        def reply(request):
+            calls.append(request.url.path)
+            if len(calls) <= 2:
+                return httpx.Response(200, headers={"Retry-After": "5"}, json={
+                    "error": {"code": "maxlag", "info": "WDQS replica delayed"},
+                })
+            return httpx.Response(200, json={"search": [{"id": "Q1234"}]})
+
+        with patch(
+            "web.services.wikimedia_enrichment.time.sleep",
+        ) as sleep, WikimediaClient(
+            max_requests=3, transport=httpx.MockTransport(reply),
+        ) as client:
+            self.assertEqual(client.search("Real Footballer"), [{"id": "Q1234"}])
+            self.assertEqual(client.count, 3)
+            self.assertEqual(len(calls), 3)
+            self.assertEqual([x.args[0] for x in sleep.call_args_list], [5, 10])
+            with self.assertRaises(WikimediaBudgetExhausted):
+                client.search("Real Footballer")
+
+    def test_maxlag_respects_long_retry_after_without_early_retry(self):
+        hits = []
+
+        def reply(request):
+            hits.append(1)
+            return httpx.Response(200, headers={"Retry-After": "120"}, json={
+                "error": {"code": "maxlag", "info": "WDQS delayed"},
+            })
+
+        with patch(
+            "web.services.wikimedia_enrichment.time.sleep",
+        ) as sleep, WikimediaClient(
+            max_requests=60, transport=httpx.MockTransport(reply),
+        ) as client:
+            with self.assertRaisesRegex(WikimediaUnavailable, "Retry-After=120"):
+                client.search("Real Footballer")
+            self.assertEqual(client.count, 1)
+        sleep.assert_not_called()
+        self.assertEqual(len(hits), 1)
+
+    def test_persistent_maxlag_stops_after_three_http_attempts(self):
+        def reply(request):
+            return httpx.Response(200, headers={"Retry-After": "5"}, json={
+                "error": {"code": "maxlag", "info": "WDQS delayed"},
+            })
+
+        with patch(
+            "web.services.wikimedia_enrichment.time.sleep",
+        ) as sleep, WikimediaClient(
+            max_requests=60, transport=httpx.MockTransport(reply),
+        ) as client:
+            with self.assertRaisesRegex(WikimediaUnavailable, "attempts=3"):
+                client.search("Real Footballer")
+            self.assertEqual(client.count, 3)
+        self.assertEqual(sleep.call_count, 2)
+
+    def test_maxlag_cannot_exceed_one_request_budget(self):
+        def reply(request):
+            return httpx.Response(200, headers={"Retry-After": "5"}, json={
+                "error": {"code": "maxlag", "info": "WDQS delayed"},
+            })
+
+        with patch(
+            "web.services.wikimedia_enrichment.time.sleep",
+        ) as sleep, WikimediaClient(
+            max_requests=1, transport=httpx.MockTransport(reply),
+        ) as client:
+            with self.assertRaises(WikimediaUnavailable):
+                client.search("Real Footballer")
+            self.assertEqual(client.count, 1)
+        sleep.assert_not_called()
+
     def test_api_rate_limit_is_not_retried_and_http_budget_is_hard(self):
         def responder(request):
             return httpx.Response(429, headers={"Retry-After": "180"})
