@@ -451,6 +451,34 @@ class CompleteArchiveTests(TestCase):
                 ).update(upstream_remaining=949)
                 self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
 
+    def test_shared_archive_honors_existing_provider_header_hold(self):
+        import tempfile
+        from pathlib import Path
+        from datetime import datetime, timezone as UTC
+        from provider_data.archive_budget import debit
+
+        enqueue(self.api, "/countries", {})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/countries",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = Path(directory) / "provider_quota.json"
+            today = datetime.now(UTC.utc).date().isoformat()
+            ledger_path.write_text(json.dumps({
+                "day": today, "remaining": 7000, "used": {},
+                "quota_header_hold": {
+                    "day": today, "reason": "unexplained_drop_over_250",
+                },
+            }))
+            with patch.dict(os.environ, {
+                "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
+                "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
+            }):
+                self.assertEqual(debit(task), (False, "PROVIDER_HEADER_HOLD"))
+            state = json.loads(ledger_path.read_text())
+            self.assertEqual(state["remaining"], 7000)
+            self.assertNotIn("full_archive", state["used"])
+
     def test_shared_archive_live_job_cannot_spend_match_center_reserve(self):
         import tempfile
         from pathlib import Path
