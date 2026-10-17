@@ -281,7 +281,8 @@ def _career_season_summary(statistics, memberships=()):
 
     by_team_season = {}
     fields = ("appearances", "minutes", "lineups", "goals", "assists",
-              "yellow_cards", "red_cards", "yellowred_cards")
+              "yellow_cards", "red_cards", "yellowred_cards",
+              "saves", "conceded")
     for item in statistics:
         season, name = item.get("season"), _text(item.get("team"))
         if type(season) is not int or not name:
@@ -623,23 +624,26 @@ def player_profile(native_id):
                "Даты из архива API-Football; неизвестная дата окончания не означает текущую травму.",
                "Удары", "В створ", "Ключевые передачи", "Точность передач",
                "Отборы", "Перехваты", "Выигранные единоборства",
-               "Успешный дриблинг", "Фолы", "Пенальти", "Рейтинг"),
+               "Успешный дриблинг", "Фолы", "Пенальти", "Рейтинг",
+               "Сейвы", "Пропущенные голы"),
         "uk": ("Досягнення", "Досягнення та трофеї", "Періоди відсутності",
                "Архівні дати API-Football; невідома дата завершення не означає поточну травму.",
                "Удари", "У площину", "Ключові передачі", "Точність передач",
                "Відбори", "Перехоплення", "Виграні єдиноборства",
-               "Вдалий дриблінг", "Фоли", "Пенальті", "Рейтинг"),
+               "Вдалий дриблінг", "Фоли", "Пенальті", "Рейтинг",
+               "Сейви", "Пропущені голи"),
         "en": ("Honours", "Honours and trophies", "Periods unavailable",
                "Archived API-Football dates; unknown end dates do not confirm current injury.",
                "Shots", "On target", "Key passes", "Pass accuracy",
                "Tackles", "Interceptions", "Duels won",
-               "Successful dribbles", "Fouls", "Penalties", "Rating"),
+               "Successful dribbles", "Fouls", "Penalties", "Rating",
+               "Saves", "Goals conceded"),
     }
     career_ui.update(dict(zip(
         ("honours", "trophies", "sidelined", "sidelined_note",
          "shots", "shots_on", "key_passes", "pass_accuracy",
          "tackles", "interceptions", "duels", "dribbles",
-         "fouls", "penalties", "rating"),
+         "fouls", "penalties", "rating", "saves", "conceded"),
         extra_labels.get(lang, extra_labels["ru"]),
     )))
     return {
