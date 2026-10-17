@@ -249,8 +249,32 @@ class RepairDatabaseTests(NoHTTP, ProspectiveCollectorTestBase):
             remaining[0]['missing_types'],
             ['event','lineups','players','statistics'],
         )
-        complete = dict(row,events=[],statistics=[],lineups=[],players=[])
-        collector._store_detail_batch([link.external_id],dict(response=[complete]))
+        # This collector intentionally ignores absent/empty statistics,
+        # lineups and players in a bulk fixture packet; only genuinely
+        # populated embedded resources close those three repair gaps.
+        partial = dict(row,events=[],statistics=[],lineups=[],players=[])
+        collector._store_detail_batch([link.external_id],dict(response=[partial]))
+        self.assertEqual(
+            repair_plan(self.cursor,[link.external_id])[0]['missing_types'],
+            ['lineups','players','statistics'],
+        )
+        populated = dict(
+            row,
+            events=[],
+            statistics=[
+                {'team':{'id':10},'statistics':[{'type':'Shots on Goal','value':0}]},
+                {'team':{'id':20},'statistics':[{'type':'Shots on Goal','value':1}]},
+            ],
+            lineups=[
+                {'team':{'id':10},'startXI':[{'player':{'id':1}}]},
+                {'team':{'id':20},'startXI':[{'player':{'id':2}}]},
+            ],
+            players=[
+                {'team':{'id':10},'players':[{'player':{'id':1}}]},
+                {'team':{'id':20},'players':[{'player':{'id':2}}]},
+            ],
+        )
+        collector._store_detail_batch([link.external_id],dict(response=[populated]))
         self.assertEqual(repair_plan(self.cursor,[link.external_id]),[])
         self.cursor.refresh_from_db();self.assertEqual(self.cursor.detailed_fixtures_saved,0)
 
