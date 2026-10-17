@@ -105,7 +105,7 @@ def _live_statistics_due(links, now, *, interval_minutes=12):
     for link in live:
         state = latest.get(link.match_id)
         timestamp, usable = state if state is not None else (None, False)
-        cooldown = interval_minutes if usable else 20
+        cooldown = interval_minutes if usable else 10
         if timestamp is not None and (now - timestamp).total_seconds() < cooldown * 60:
             continue
         age = (now - timestamp).total_seconds() if timestamp else float("inf")
