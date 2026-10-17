@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import time
 import unicodedata
 from datetime import date
 from urllib.parse import quote
@@ -56,36 +57,64 @@ class WikimediaClient:
         self.http.close()
 
     def get(self, url, params=None, *, missing_ok=False):
-        if self.count >= self.max_requests:
-            raise WikimediaBudgetExhausted()
-        self.count += 1
-        try:
-            with self.http.stream("GET", url, params=params) as response:
-                if response.status_code == 404 and missing_ok:
-                    return None
-                if response.status_code in (429, 500, 502, 503, 504):
-                    # Do not retry or spin on Wikimedia; obey Retry-After.
-                    raise WikimediaUnavailable(
-                        f"Wikimedia HTTP {response.status_code}; "
-                        f"Retry-After={response.headers.get('Retry-After', 'unspecified')}"
-                    )
-                response.raise_for_status()
-                data = bytearray()
-                for chunk in response.iter_bytes():
-                    data.extend(chunk)
-                    if len(data) > MAX_BODY:
-                        raise WikimediaUnavailable("Wikimedia response too large")
-                import json
-                result = json.loads(data)
-        except WikimediaUnavailable:
-            raise
-        except (httpx.HTTPError, ValueError, UnicodeDecodeError) as exc:
-            raise WikimediaUnavailable(type(exc).__name__) from exc
-        if not isinstance(result, dict):
-            raise WikimediaUnavailable("Invalid Wikimedia JSON")
-        if "error" in result:
-            raise WikimediaUnavailable("Wikimedia API error (possible maxlag)")
-        return result
+        """Bounded maxlag retry, respecting Retry-After and HTTP quota.
+
+        Wikimedia may return HTTP 200 with {"error": {"code": "maxlag"}}
+        when Wikidata Query Service is lagging. Never retry rate limits,
+        server errors or non-maxlag API errors. At most 3 attempts total.
+        """
+        for attempt in range(3):
+            if self.count >= self.max_requests:
+                raise WikimediaBudgetExhausted()
+            self.count += 1
+            try:
+                with self.http.stream("GET", url, params=params) as response:
+                    retry_header = response.headers.get("Retry-After", "")
+                    if response.status_code == 404 and missing_ok:
+                        return None
+                    if response.status_code in (429, 500, 502, 503, 504):
+                        raise WikimediaUnavailable(
+                            f"Wikimedia HTTP {response.status_code}; "
+                            f"Retry-After={retry_header or 'unspecified'}"
+                        )
+                    response.raise_for_status()
+                    data = bytearray()
+                    for chunk in response.iter_bytes():
+                        data.extend(chunk)
+                        if len(data) > MAX_BODY:
+                            raise WikimediaUnavailable("Wikimedia response too large")
+                    import json
+                    result = json.loads(data)
+            except WikimediaUnavailable:
+                raise
+            except (httpx.HTTPError, ValueError, UnicodeDecodeError) as exc:
+                raise WikimediaUnavailable(type(exc).__name__) from exc
+            if not isinstance(result, dict):
+                raise WikimediaUnavailable("Invalid Wikimedia JSON")
+
+            error = result.get("error")
+            if not error:
+                return result
+            code = str(error.get("code") or "unknown")[:60] if isinstance(error, dict) else "unknown"
+            info = str(error.get("info") or "")[:180] if isinstance(error, dict) else ""
+            if code != "maxlag":
+                raise WikimediaUnavailable(f"Wikimedia API {code}: {info}")
+
+            # The official backoff can exceed our safe single-run latency
+            # ceiling. Stop rather than sleep less than Retry-After.
+            try:
+                advised_delay = float(retry_header) if retry_header else 5.0
+            except ValueError:
+                advised_delay = 5.0
+            delay = max(5.0 * (attempt + 1), advised_delay)
+            if attempt >= 2 or delay > 30.0 or self.count >= self.max_requests:
+                raise WikimediaUnavailable(
+                    f"Wikimedia API maxlag: {info}; "
+                    f"Retry-After={retry_header or 'unspecified'}; "
+                    f"attempts={attempt + 1}"
+                )
+            time.sleep(delay)
+        raise WikimediaUnavailable("Wikimedia maxlag retry exhausted")
 
     def search(self, name):
         return self.get(WIKIDATA_API, {
