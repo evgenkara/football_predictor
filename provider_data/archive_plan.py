@@ -658,7 +658,7 @@ def expand(provider, task, payload):
                         add("/players/profiles", {"player": pid},
                             kind="player", rid=pid)
                         for ep in ("/transfers", "/sidelined", "/trophies",
-                                   "/players/seasons"):
+                                   "/players/seasons", "/players/teams"):
                             add(ep, {"player": pid}, kind="player", rid=pid)
         if endpoint == "/coachs":
             for row in rows:
