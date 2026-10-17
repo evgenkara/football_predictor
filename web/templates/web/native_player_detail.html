@@ -56,6 +56,8 @@
       <div><strong>{{ latest_season.goals|default_if_none:"—" }}</strong><span>{% translate "Голы" %}</span></div>
       <div><strong>{{ latest_season.assists|default_if_none:"—" }}</strong><span>{% translate "Передачи" %}</span></div>
       <div><strong>{{ latest_season.rating|default_if_none:"—" }}</strong><span>{% translate "Оценка" %}</span></div>
+      {% if latest_season.saves != None %}<div><strong>{{ latest_season.saves }}</strong><span>{{ career_ui.saves }}</span></div>{% endif %}
+      {% if latest_season.conceded != None %}<div><strong>{{ latest_season.conceded }}</strong><span>{{ career_ui.conceded }}</span></div>{% endif %}
     </div>
   </section>
   {% endif %}
@@ -86,6 +88,8 @@
               <th>{% translate "Передачи" %}</th>
               <th><abbr title="{% translate 'Жёлтые карточки' %}">{% translate "ЖК" %}</abbr></th>
               <th><abbr title="{% translate 'Красные карточки' %}">{% translate "КК" %}</abbr></th>
+              <th>{{ career_ui.saves }}</th>
+              <th>{{ career_ui.conceded }}</th>
               <th>{{ career_ui.source }}</th>
             </tr></thead>
             <tbody>
@@ -116,6 +120,8 @@
                           <span>{{ career_ui.dribbles }}: {{ competition.dribbles_success|default_if_none:"—" }}</span>
                           <span>{{ career_ui.fouls }}: {{ competition.fouls_committed|default_if_none:"—" }}</span>
                           <span>{{ career_ui.penalties }}: {{ competition.penalty_scored|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.saves }}: {{ competition.saves|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.conceded }}: {{ competition.conceded|default_if_none:"—" }}</span>
                           <span>{{ career_ui.rating }}: {{ competition.rating|default_if_none:"—" }}</span>
                         </div>
                       </div>
@@ -129,6 +135,8 @@
                 <td>{{ season.assists|default_if_none:"—" }}</td>
                 <td>{{ season.yellow_cards|default_if_none:"—" }}</td>
                 <td>{{ season.red_cards|default_if_none:"—" }}</td>
+                <td>{{ season.saves|default_if_none:"—" }}</td>
+                <td>{{ season.conceded|default_if_none:"—" }}</td>
                 <td><span class="pc-source-tag{% if season.is_period %} is-period{% endif %}">{% if season.is_period %}Wikidata{% elif season.is_history_only %}{{ career_ui.membership_source }}{% else %}{{ career_ui.season_source }}{% endif %}</span></td>
               </tr>
             {% endfor %}
