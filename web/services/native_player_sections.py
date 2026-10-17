@@ -739,7 +739,15 @@ def player_injury_reports(native_id, *, team_native_id=None, limit=10):
             "team": _text(team.get("name")) if isinstance(team, dict) else "",
             "source": SOURCE,
         })
-    result.sort(key=lambda item: item["date"], reverse=True)
+    # Valid incident dates first, most recent first. Missing/malformed
+    # source dates must not outrank known injuries.
+    result.sort(
+        key=lambda item: (
+            item["date_display"] != "—",
+            item["date"][:10] if item["date_display"] != "—" else "",
+        ),
+        reverse=True,
+    )
     return result[:limit]
 
 
