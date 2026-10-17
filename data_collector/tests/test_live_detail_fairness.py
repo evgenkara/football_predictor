@@ -1,6 +1,11 @@
 """Tests for fair and quota-bounded LIVE detail coverage."""
 from contextlib import contextmanager
+from unittest.mock import MagicMock, patch
+from types import SimpleNamespace
+from tempfile import TemporaryDirectory
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from unittest import mock
 
 from django.test import SimpleTestCase, TestCase
 
@@ -8,6 +13,7 @@ from data_collector.api_football.live_all_service import (
     _detail_budget_allows,
     _live_detail_batch,
     _prematch_lineup_due,
+    _prematch_lineups_due,
 )
 from data_collector.api_football.global_collector import GlobalApiFootballCollector
 from football.models import Match, RawMatchData, Season, Team, Tournament
@@ -181,18 +187,142 @@ class PrematchLineupSchedulingTests(TestCase):
         )
         self.assertIsNone(_prematch_lineup_due([self.link], self.now))
 
-    def test_score_first_urgent_xi_before_targeted_fallback(self):
-        from pathlib import Path
+    def test_score_recovery_precedes_bounded_xi_queue(self):
         from data_collector.api_football import live_all_service
-
         source = Path(live_all_service.__file__).read_text(encoding="utf-8")
         self.assertLess(
-            source.index("if prematch_first:"),
             source.index("if batch and collector.quota_available()"),
+            source.index("prematch_due = _prematch_lineups_due(links, now)"),
         )
-        self.assertIn(
-            'prematch_first = prematch_urgent and stats["missing_live"] == 0',
-            source,
+        self.assertIn("prematch_slots = min(\n            10,", source)
+        self.assertIn("capacity.details_allowed", source)
+        self.assertIn("collector.quota_available()", source)
+
+    def test_all_eligible_matches_are_sorted_and_not_limited_to_one(self):
+        from football.models import ExternalMatchId
+        links = [self.link]
+        for n in range(1, 15):
+            home = Team.objects.create(name=f"Home{n}")
+            away = Team.objects.create(name=f"Away{n}")
+            match = Match.objects.create(
+                home_team=home, away_team=away,
+                tournament=self.match.tournament, season=self.match.season,
+                start_timestamp=self.now + timedelta(minutes=61 + n),
+                status="scheduled",
+            )
+            links.append(ExternalMatchId.objects.create(
+                match=match, provider="api_football", external_id=str(2000+n),
+            ))
+        due = _prematch_lineups_due(list(reversed(links)), self.now)
+        self.assertEqual(len(due), 15)
+        self.assertEqual(due[0].match_id, self.link.match_id)
+        self.assertEqual(_prematch_lineup_due(links, self.now), self.link)
+
+    def test_ten_prematch_requests_per_cycle_preserve_live_request_slot(self):
+        from football.models import ExternalMatchId
+        from provider_data.models import ProviderRawSnapshot, ObservationPhase
+        from data_collector.api_football.live_all_service import run_live_all
+
+        links = [self.link]
+        for n in range(1, 15):
+            home = Team.objects.create(name=f"H{n}")
+            away = Team.objects.create(name=f"A{n}")
+            match = Match.objects.create(
+                home_team=home, away_team=away,
+                tournament=self.match.tournament, season=self.match.season,
+                start_timestamp=self.now + timedelta(minutes=60),
+                status="scheduled",
+            )
+            links.append(ExternalMatchId.objects.create(
+                match=match, provider="api_football", external_id=str(210000+n),
+            ))
+        collector = MagicMock()
+        collector.client.quota.consumer = "match_center"
+        collector.client.request_count = 0
+        collector.client.daily_remaining = 74000
+        collector.BATCH_SIZE = 20
+        collector.quota_available.return_value = True
+
+        packet = {"response": [
+            {"team": {"id": 1}, "startXI": [{}] * 11},
+            {"team": {"id": 2}, "startXI": [{}] * 11},
+        ]}
+        def request(endpoint, params, *, use_cache=False):
+            self.assertEqual(endpoint, "fixtures/lineups")
+            self.assertFalse(use_cache)
+            collector.client.request_count += 1
+            return packet
+        collector._request.side_effect = request
+
+        day = SimpleNamespace(
+            day="2026-10-17", peak_simultaneous=20,
+            fixtures=50, busy_slots=80,
         )
-        self.assertIn("and capacity.details_allowed", source)
-        self.assertIn('client.request_count < options["max_requests"]', source)
+        capacity = SimpleNamespace(
+            today=day, tomorrow=day,
+            remaining_calls=10000, heartbeat_minutes=2,
+            reserved_heartbeats=200, details_allowed=True,
+        )
+        with (
+            patch(
+                "data_collector.api_football.live_all_service.GlobalApiFootballCollector",
+                return_value=collector,
+            ),
+            patch(
+                "data_collector.api_football.live_all_service.plan_capacity",
+                return_value=capacity,
+            ),
+            patch(
+                "data_collector.api_football.live_all_service.linked_fixture_rows",
+                return_value=[],
+            ),
+            patch(
+                "data_collector.api_football.live_all_service._detail_budget_allows",
+                return_value=True,
+            ),
+        ):
+            run_live_all(
+                links=links, now=self.now,
+                options={
+                    "max_requests": 12, "request_interval": 0,
+                    "daily_reserve": 500, "max_fixtures": 20,
+                },
+                final_statuses=("finished", "cancelled"),
+                log=lambda *_: None,
+            )
+
+        self.assertEqual(collector.client.request_count, 10)
+        self.assertEqual(collector._store_raw.call_count, 10)
+        self.assertEqual(
+            ProviderRawSnapshot.objects.filter(
+                capability="lineups", phase=ObservationPhase.PREMATCH,
+                collector_version="match_center_prematch_xi_v2",
+            ).count(), 10,
+        )
+
+
+class VerifiedLargeQuotaTests(SimpleTestCase):
+    def test_ten_thousand_live_quota_requires_verified_75k_plan(self):
+        import json
+        import os
+        from data_collector.api_football.quota import DailyQuota, QuotaPaused
+
+        with TemporaryDirectory() as temp, mock.patch.dict(
+            os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}
+        ):
+            quota = DailyQuota(
+                Path(temp) / "quota.json", "match_center",
+                {"match_center": 10000},
+            )
+            with quota.state() as state:
+                state["remaining"] = 74000
+            with self.assertRaises(QuotaPaused) as stopped:
+                quota.charge(500)
+            self.assertEqual(stopped.exception.reason, "provider_tier_unverified")
+            with quota.state() as state:
+                state["confirmed_api_limit"] = 75000
+                state["quota_status_baselined_day"] = datetime.now(timezone.utc).date().isoformat()
+            quota.charge(500)
+            with quota.state() as state:
+                self.assertEqual(state["used"]["match_center"], 1)
+                self.assertEqual(state["remaining"], 73999)
