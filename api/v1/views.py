@@ -529,8 +529,12 @@ def native_player_detail(request, player_id):
         "source": "api_football",
         "player": data["player"],
         "statistics": data["statistics"],
+        "career_by_season": data["career_by_season"],
+        "career_table": data["career_table"],
         "transfers": data["transfers"],
         "injury_reports": data["injury_reports"],
+        "sidelined_reports": data["sidelined_reports"],
+        "trophies": data["trophies"],
         "observed_at": (
             data["observed_at"].isoformat()
             if data["observed_at"] is not None else None

@@ -592,6 +592,138 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(api.json()["statistics"][0]["rating"], 7.34)
         self.assertEqual(api.json()["player"]["position"], "Midfielder")
 
+    def test_official_player_teams_expand_career_without_inventing_season_stats(self):
+        self.add("player", 7101, "/players/profiles", {
+            "player": {"id": 7101, "name": "Career Winger"},
+        })
+        self.add("player", 7101, "/players", {
+            "player": {"id": 7101, "name": "Career Winger"},
+            "statistics": [{
+                "team": {"id": 501, "name": "Verified Club"},
+                "league": {"id": 300, "name": "Verified League", "season": 2026},
+                "games": {"appearences": 24, "minutes": 1800},
+                "goals": {"total": 8, "assists": 6},
+                "cards": {"yellow": 2, "red": 0},
+                "shots": {"total": 30, "on": 12},
+                "passes": {"key": 19, "accuracy": "84%"},
+                "tackles": {"total": 8, "interceptions": 3},
+            }],
+        })
+        self.add("player_team_history", 7101, "/players/teams", {
+            "player_id": 7101,
+            "teams": [
+                {"team": {"id": 501, "name": "Verified Club"},
+                 "seasons": [2024, 2025, 2026, 2026]},
+                {"team": {"id": 777, "name": "Previous FC"},
+                 "seasons": [2022, 2023]},
+            ],
+        })
+        self.add("injury", 7101, "/injuries", {
+            "player": {"id": 7101, "name": "Career Winger"},
+            "team": {"id": 501, "name": "Verified Club"},
+            "fixture": {"id": 5511, "date": "2026-09-15"},
+            "type": "Missing Fixture", "reason": "Hamstring problem",
+        })
+        self.add("sidelined", 7101, "/sidelined", {
+            "player": {"id": 7101, "name": "Career Winger"},
+            "type": "Knee injury", "start": "2024-10-01", "end": "2024-11-21",
+        })
+        self.add("player_trophies", 7101, "/trophies", {
+            "player_id": 7101,
+            "trophies": [
+                {"league": "Verified Cup", "country": "Ukraine",
+                 "season": "2025", "place": "Winner"},
+            ],
+        })
+        self.add("transfer_history", 7101, "/transfers", {
+            "player": {"id": 7101, "name": "Career Winger"},
+            "transfers": [{
+                "date": "2024-07-21", "type": "Free",
+                "teams": {
+                    "out": {"id": 777, "name": "Previous FC"},
+                    "in": {"id": 501, "name": "Verified Club"},
+                },
+            }],
+        })
+        profile = player_profile(7101)
+        career = profile["career_by_season"]
+        self.assertEqual(len(career), 5)
+        official_2026 = next(
+            row for row in career
+            if row["season"] == 2026 and row["team_id"] == "501"
+        )
+        self.assertFalse(official_2026["is_history_only"])
+        self.assertEqual(official_2026["appearances"], 24)
+        self.assertEqual(official_2026["minutes"], 1800)
+        self.assertEqual(official_2026["goals"], 8)
+
+        old_season = next(
+            row for row in career if row["season"] == 2024
+            and row["team_id"] == "501"
+        )
+        self.assertTrue(old_season["is_history_only"])
+        self.assertIsNone(old_season["appearances"])
+        self.assertIsNone(old_season["goals"])
+        self.assertIsNone(old_season["minutes"])
+        self.assertEqual(len(profile["sidelined_reports"]), 1)
+        self.assertEqual(profile["trophies"][0]["place"], "Winner")
+        self.assertEqual(profile["transfers"][0]["from_team_id"], 777)
+
+        page = self.client.get(player_url(7101))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "2022")
+        self.assertContains(page, "2026")
+        self.assertContains(page, "pc-competition-metrics")
+        self.assertContains(page, "pc-trophies")
+        self.assertContains(page, "Knee injury")
+        self.assertContains(page, "Hamstring problem")
+        self.assertContains(page, "Verified Cup")
+        api = self.client.get(reverse("api_v1:native-player-detail", args=(7101,)))
+        self.assertEqual(api.status_code, 200)
+        self.assertEqual(api.json()["career_by_season"][0]["season"], 2026)
+        self.assertEqual(api.json()["sidelined_reports"][0]["reason"], "Knee injury")
+        self.assertEqual(api.json()["trophies"][0]["league"], "Verified Cup")
+
+    def test_official_national_team_history_uses_verified_same_provider_team_id(self):
+        self.add("player", 7103, "/players/profiles", {
+            "player": {"id": 7103, "name": "International Winger"},
+        })
+        self.add("player_team_history", 7103, "/players/teams", {
+            "player_id": 7103,
+            "teams": [{
+                "team": {"id": 880, "name": "National XI"},
+                "seasons": [2025, 2026],
+            }],
+        })
+        self.add("team", 880, "/teams", {
+            "team": {"id": 880, "name": "National XI", "national": True},
+        })
+        profile = player_profile(7103)
+        self.assertEqual(len(profile["career_table"]["national"]), 2)
+        self.assertFalse(profile["career_table"]["clubs"])
+        self.assertEqual(profile["career_table"]["national"][0]["period"], "2026")
+        self.assertIsNone(profile["career_table"]["national"][0]["goals"])
+
+    def test_team_history_does_not_accept_foreign_native_player_identity(self):
+        self.add("player", 7102, "/players/profiles", {
+            "player": {"id": 7102, "name": "Real Forward"},
+        })
+        self.add("player_team_history", 7102, "/players/teams", {
+            "player_id": 9999,
+            "teams": [{"team": {"id": 501, "name": "Wrong Club"},
+                       "seasons": [2020, 2021]}],
+        })
+        self.add("player_trophies", 7102, "/trophies", {
+            "player_id": 9999,
+            "trophies": [{"league": "Wrong Cup",
+                         "season": "2020", "place": "Winner"}],
+        })
+        profile = player_profile(7102)
+        self.assertEqual(profile["career_by_season"], [])
+        self.assertEqual(profile["trophies"], [])
+        self.assertEqual(profile["career_clubs"], [])
+        self.assertNotContains(self.client.get(player_url(7102)), "Wrong Club")
+
     def test_long_career_across_distinct_archive_season_snapshots(self):
         # A player with many past season/competition observations must not be
         # truncated at the previous 48-stat outer-loop limit.

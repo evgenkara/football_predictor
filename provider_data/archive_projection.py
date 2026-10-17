@@ -211,6 +211,29 @@ def project_archive_entities(receipt, payload):
         ))
 
     if provider == "api_football":
+        # These responses are scoped by the requested player ID, not by an
+        # embedded player object. Preserve the *complete* provider response
+        # as one source-native observation, instead of overwriting one team
+        # or trophy with another during Product Sync.
+        if (ep in ("/players/teams", "/trophies")
+                and isinstance(payload, dict) and not payload.get("errors")):
+            params = receipt.params if isinstance(receipt.params, dict) else {}
+            pid = params.get("player")
+            echoed = payload.get("parameters")
+            if (isinstance(echoed, dict) and echoed.get("player") is not None
+                    and str(echoed["player"]) != str(pid)):
+                pid = None
+            items = payload.get("response")
+            if (_valid_id(pid) or (isinstance(pid, str) and pid.isdigit()
+                                  and int(pid) > 0)):
+                if isinstance(items, list) and all(isinstance(x, dict) for x in items):
+                    kind, key = (
+                        ("player_team_history", "teams") if ep == "/players/teams"
+                        else ("player_trophies", "trophies")
+                    )
+                    add(kind, str(pid), {
+                        "player_id": int(pid), key: items,
+                    }, "/response")
         detail_kind = API_FIXTURE_DETAIL_KINDS.get(ep)
         if detail_kind and isinstance(payload, dict):
             # Strictly the native ID captured at request time; never infer

@@ -41,6 +41,7 @@
     <a href="#pc-statistics">{% translate "Карьера" %}</a>
     <a href="#pc-transfers">{% translate "Переходы" %}</a>
     <a href="#pc-injuries">{% translate "Травмы" %}</a>
+    {% if trophies %}<a href="#pc-trophies">{{ career_ui.honours }}</a>{% endif %}
     {% if wikimedia %}
       <a href="#pc-wikimedia">{{ wikimedia_labels.biography }}</a>
     {% endif %}
@@ -80,6 +81,7 @@
               <th>{{ career_ui.period }}</th>
               <th>{% translate "Команда" %}</th>
               <th>{% translate "Матчи" %}</th>
+              <th>{% translate "Минуты" %}</th>
               <th>{% translate "Голы" %}</th>
               <th>{% translate "Передачи" %}</th>
               <th><abbr title="{% translate 'Жёлтые карточки' %}">{% translate "ЖК" %}</abbr></th>
@@ -100,18 +102,34 @@
                     {% for competition in season.details %}
                       <div class="pc-competition-row">
                         <strong>{{ competition.league|tournament_name_i18n }}</strong>
-                        <span>{{ competition.appearances|default_if_none:"—" }} {% translate "Матчи" %} · {{ competition.minutes|default_if_none:"—" }} {% translate "Минуты" %} · {{ competition.goals|default_if_none:"—" }} {% translate "Голы" %}</span>
+                        <span>{{ competition.appearances|default_if_none:"—" }} {% translate "Матчи" %} · {{ competition.minutes|default_if_none:"—" }} {% translate "Минуты" %} · {{ competition.goals|default_if_none:"—" }} {% translate "Голы" %} · {{ competition.assists|default_if_none:"—" }} {% translate "Передачи" %}</span>
+                        <div class="pc-competition-metrics">
+                          <span>{% translate "ЖК" %}: {{ competition.yellow_cards|default_if_none:"—" }}</span>
+                          <span>{% translate "КК" %}: {{ competition.red_cards|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.shots }}: {{ competition.shots_total|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.shots_on }}: {{ competition.shots_on|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.key_passes }}: {{ competition.passes_key|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.pass_accuracy }}: {{ competition.passes_accuracy|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.tackles }}: {{ competition.tackles_total|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.interceptions }}: {{ competition.interceptions|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.duels }}: {{ competition.duels_won|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.dribbles }}: {{ competition.dribbles_success|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.fouls }}: {{ competition.fouls_committed|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.penalties }}: {{ competition.penalty_scored|default_if_none:"—" }}</span>
+                          <span>{{ career_ui.rating }}: {{ competition.rating|default_if_none:"—" }}</span>
+                        </div>
                       </div>
                     {% endfor %}
                   </details>
                 {% endif %}
                 </td>
                 <td>{{ season.appearances|default_if_none:"—" }}</td>
+                <td>{{ season.minutes|default_if_none:"—" }}</td>
                 <td>{{ season.goals|default_if_none:"—" }}</td>
                 <td>{{ season.assists|default_if_none:"—" }}</td>
                 <td>{{ season.yellow_cards|default_if_none:"—" }}</td>
                 <td>{{ season.red_cards|default_if_none:"—" }}</td>
-                <td><span class="pc-source-tag{% if season.is_period %} is-period{% endif %}">{% if season.is_period %}Wikidata{% else %}{{ career_ui.season_source }}{% endif %}</span></td>
+                <td><span class="pc-source-tag{% if season.is_period %} is-period{% endif %}">{% if season.is_period %}Wikidata{% elif season.is_history_only %}{{ career_ui.membership_source }}{% else %}{{ career_ui.season_source }}{% endif %}</span></td>
               </tr>
             {% endfor %}
             </tbody>
@@ -122,6 +140,9 @@
         {% endif %}
       </div>
       {% endfor %}
+      {% if has_membership_history %}
+      <p class="pc-disclaimer">{{ career_ui.stats_note }}</p>
+      {% endif %}
       {% if wikimedia and wikimedia.career %}
       <p class="pc-disclaimer">{{ career_ui.note }}</p>
       {% endif %}
@@ -132,7 +153,12 @@
     <div class="pc-section-title"><div><p>{% translate "Хронология переходов" %}</p><h2>{% translate "История переходов" %}</h2></div></div>
     {% for change in transfers %}
       <div class="pc-timeline"><time>{{ change.date }}</time>
-        <strong>{{ change.from_team|team_name_i18n }} <span aria-hidden="true">→</span> {{ change.to_team|team_name_i18n }}</strong>
+        <strong class="pc-transfer-teams">
+          {% if change.from_team_logo %}<img src="{{ change.from_team_logo }}" loading="lazy" width="22" height="22" alt="" onerror="this.hidden=true">{% endif %}
+          {{ change.from_team|team_name_i18n }} <span aria-hidden="true">→</span>
+          {% if change.to_team_logo %}<img src="{{ change.to_team_logo }}" loading="lazy" width="22" height="22" alt="" onerror="this.hidden=true">{% endif %}
+          {{ change.to_team|team_name_i18n }}
+        </strong>
         {% if change.type %}<small>{{ change.type }}</small>{% endif %}
       </div>
     {% empty %}<p class="pc-empty">{% translate "История переходов пока отсутствует." %}</p>{% endfor %}
@@ -147,7 +173,33 @@
         {% if item.team %}<span>{{ item.team|team_name_i18n }}</span>{% endif %}
       </div>
     {% empty %}<p class="pc-empty">{% translate "Записей пока нет." %}</p>{% endfor %}
+    {% if sidelined_reports %}
+      <h3 class="pc-subsection-heading">{{ career_ui.sidelined }}</h3>
+      <p class="pc-disclaimer">{{ career_ui.sidelined_note }}</p>
+      {% for item in sidelined_reports %}
+      <div class="pc-injury">
+        <time>{{ item.date }}{% if item.end %} — {{ item.end }}{% endif %}</time>
+        <strong>{{ item.reason }}</strong>
+      </div>
+      {% endfor %}
+    {% endif %}
   </section>
+  {% if trophies %}
+  <section id="pc-trophies" class="pc-panel">
+    <div class="pc-section-title">
+      <div><p>{% translate "Карьера" %}</p><h2>{{ career_ui.trophies }}</h2></div>
+      <small>{{ trophies|length }}</small>
+    </div>
+    <div class="pc-trophies">
+      {% for item in trophies %}
+      <div class="pc-trophy">
+        <strong>{{ item.league|tournament_name_i18n }}</strong>
+        <span>{{ item.season }} · {{ item.place }}{% if item.country %} · {{ item.country }}{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
   {% if wikimedia %}
   <section id="pc-wikimedia" class="pc-panel">
     <div class="pc-section-title"><div>

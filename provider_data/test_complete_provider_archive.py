@@ -149,6 +149,118 @@ class CompleteArchiveTests(TestCase):
             provider=self.api, params={"date": "2026-10-01"},
         ).exists())
 
+    def test_player_teams_and_trophies_archive_as_one_verified_native_player(self):
+        from provider_data.archive_projection import project_archive_entities
+        from provider_data.archive_models import ProviderArchiveEntityObservation
+
+        enqueue(self.api, "/players", {"team": 501, "season": 2026, "page": 1})
+        player_task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/players",
+        )
+        expand(self.api, player_task, {
+            "response": [{"player": {"id": 701, "name": "Verified Winger"},
+                          "statistics": []}],
+        })
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players/teams",
+            params={"player": 701},
+        ).exists())
+
+        tasks = []
+        for endpoint in ("/players/teams", "/trophies"):
+            task = ProviderArchiveTask.objects.get(
+                provider=self.api, endpoint=endpoint,
+                params={"player": 701},
+            )
+            tasks.append(task)
+        membership = {
+            "get": "players/teams", "parameters": {"player": "701"},
+            "response": [
+                {"team": {"id": 501, "name": "Verified Club"},
+                 "seasons": [2024, 2025, 2026]},
+                {"team": {"id": 777, "name": "Previous Club"},
+                 "seasons": [2022, 2023]},
+            ],
+        }
+        trophies = {
+            "get": "trophies", "parameters": {"player": "701"},
+            "response": [
+                {"league": "National Cup", "country": "Ukraine",
+                 "season": "2025", "place": "Winner"},
+                {"league": "Domestic League", "country": "Ukraine",
+                 "season": "2026", "place": "Runner-up"},
+            ],
+        }
+        for task, payload in zip(tasks, (membership, trophies)):
+            receipt = ProviderArchiveReceipt.objects.create(
+                provider=self.api, task=task,
+                endpoint=task.endpoint, params=task.params,
+                http_status=200, raw_sha256="a" * 64,
+            )
+            self.assertEqual(project_archive_entities(receipt, payload), 1)
+
+        rows = list(ProviderArchiveEntityObservation.objects.filter(
+            provider=self.api, external_id="701",
+        ).order_by("entity_type"))
+        self.assertEqual(
+            [x.entity_type for x in rows],
+            ["player_team_history", "player_trophies"],
+        )
+        self.assertEqual(len(rows[0].data["teams"]), 2)
+        self.assertEqual(rows[0].data["player_id"], 701)
+        self.assertEqual(len(rows[1].data["trophies"]), 2)
+
+        # At most five real per-season stat calls, never fabricated stats
+        # from team memberships. Multiple clubs in one year deduplicate.
+        rich_membership = {
+            **membership,
+            "response": [
+                {"team": {"id": 501, "name": "Verified Club"},
+                 "seasons": [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]},
+                {"team": {"id": 777, "name": "Previous Club"},
+                 "seasons": [2023, 2024, 2025]},
+            ],
+        }
+        expand(self.api, tasks[0], rich_membership)
+        seasons = list(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players", params__id=701,
+        ).values_list("params", flat=True))
+        self.assertEqual(
+            {item["season"] for item in seasons},
+            {2022, 2023, 2024, 2025, 2026},
+        )
+        self.assertEqual(len(seasons), 5)
+        expand(self.api, tasks[0], rich_membership)
+        self.assertEqual(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players", params__id=701,
+        ).count(), 5)
+
+        # Echoed provider parameters must match the request's player owner.
+        foreign = {
+            **membership, "parameters": {"player": "999"},
+        }
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=tasks[0],
+            endpoint="/players/teams", params={"player": 701},
+            http_status=200, raw_sha256="b" * 64,
+        )
+        self.assertEqual(project_archive_entities(receipt, foreign), 0)
+
+    def test_player_trophies_from_coach_request_not_assigned_to_player(self):
+        from provider_data.archive_projection import project_archive_entities
+
+        enqueue(self.api, "/trophies", {"coach": 888})
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/trophies", params={"coach": 888},
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/trophies",
+            params={"coach": 888}, http_status=200, raw_sha256="c" * 64,
+        )
+        self.assertEqual(project_archive_entities(receipt, {
+            "response": [{"league": "Cup", "season": "2026", "place": "Winner"}],
+        }), 0)
+
     def test_api_live_fixture_refreshes_real_details_and_expires(self):
         from provider_data.archive_plan import _utc_today
         from provider_data.archive_budget import is_live
