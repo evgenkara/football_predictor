@@ -187,6 +187,31 @@
     );
 
 
+    function playerHtml(player) {
+        const initial = teamInitial(player);
+        const media = player.photo
+            ? `
+                <img src="${escapeHtml(player.photo)}" alt="" data-team-logo>
+                <span data-team-logo-fallback hidden>${escapeHtml(initial)}</span>
+              `
+            : `
+                <span data-team-logo-fallback>${escapeHtml(initial)}</span>
+              `;
+
+        return `
+            <a class="global-search-result" href="${escapeHtml(player.url)}">
+                <div class="global-search-result-logo">${media}</div>
+                <div>
+                    <strong>${escapeHtml(player.name)}</strong>
+                    <small>${escapeHtml(
+                        player.nationality || i18n("i18nPlayer", "Player")
+                    )}</small>
+                </div>
+            </a>
+        `;
+    }
+
+
     function matchHtml(match) {
         const kickoff = new Date(
             match.kickoff
@@ -234,6 +259,16 @@
                     .map(teamHtml)
                     .join("")
             );
+        }
+
+        if ((data.players || []).length) {
+            parts.push(`
+                <div class="global-search-group-title">
+                    ${escapeHtml(i18n("i18nPlayers", "Players"))}
+                </div>
+            `);
+
+            parts.push(data.players.map(playerHtml).join(""));
         }
 
         if (data.matches.length) {
