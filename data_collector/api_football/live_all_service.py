@@ -5,7 +5,7 @@ from math import ceil
 from django.db.models import Max
 
 from football.models import Match, RawMatchData
-from provider_data.models import ProviderRawSnapshot, ProviderCapabilityCode
+from provider_data.models import ProviderRawSnapshot, ProviderCapabilityCode, ObservationPhase
 from data_collector.api_football.global_collector import (
     GlobalApiFootballCollector, HistoricalBackfillPaused,
 )
@@ -625,7 +625,7 @@ def run_live_all(*, links, now, options, final_statuses, log):
                         capability=ProviderCapabilityCode.LINEUPS,
                         endpoint="fixtures/lineups", parameters={"fixture": eid},
                         payload=packet, collector_version="match_center_prematch_xi_v1",
-                        # The collector_version already identifies this T-30 call.
+                        phase=ObservationPhase.PREMATCH,
                     )
                     collector._store_raw(
                         prematch_link.match, RawMatchData.DataType.LINEUPS, packet,
