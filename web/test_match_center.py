@@ -803,9 +803,10 @@ class PrematchLiveCollectorTests(TestCase):
         home = Team.objects.create(name="Home Native")
         away = Team.objects.create(name="Away Native")
         competition = Tournament.objects.create(name="Live Coverage Test")
+        season = Season.objects.create(tournament=competition, name="2026/27")
         self.match = Match.objects.create(
             home_team=home, away_team=away, tournament=competition,
-            start_timestamp=self.now + timedelta(minutes=25),
+            season=season, start_timestamp=self.now + timedelta(minutes=25),
             status="scheduled",
         )
         self.link = SimpleNamespace(
