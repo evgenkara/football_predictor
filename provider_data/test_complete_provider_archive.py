@@ -210,6 +210,31 @@ class CompleteArchiveTests(TestCase):
         self.assertEqual(rows[0].data["player_id"], 701)
         self.assertEqual(len(rows[1].data["trophies"]), 2)
 
+        # At most five real per-season stat calls, never fabricated stats
+        # from team memberships. Multiple clubs in one year deduplicate.
+        rich_membership = {
+            **membership,
+            "response": [
+                {"team": {"id": 501, "name": "Verified Club"},
+                 "seasons": [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]},
+                {"team": {"id": 777, "name": "Previous Club"},
+                 "seasons": [2023, 2024, 2025]},
+            ],
+        }
+        expand(self.api, tasks[0], rich_membership)
+        seasons = list(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players", params__id=701,
+        ).values_list("params", flat=True))
+        self.assertEqual(
+            {item["season"] for item in seasons},
+            {2022, 2023, 2024, 2025, 2026},
+        )
+        self.assertEqual(len(seasons), 5)
+        expand(self.api, tasks[0], rich_membership)
+        self.assertEqual(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players", params__id=701,
+        ).count(), 5)
+
         # Echoed provider parameters must match the request's player owner.
         foreign = {
             **membership, "parameters": {"player": "999"},
