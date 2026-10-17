@@ -81,7 +81,13 @@ if [[ -n "$XI_IDS" ]]; then
     echo "PREMATCH XI FAST PUSH: matches=$XI_IDS"
     if MAGICSCORE_LIVE_DELTA_MATCH_IDS="$XI_IDS" \
         bash "$PROJECT/scripts/magicscore_live_delta_push.sh" | tee "$PUSH_LOG" \
-        && grep -Eq '^LIVE DELTA: imported [1-9][0-9]* matches
+        && grep -Eq '^LIVE DELTA: imported [1-9][0-9]* matches$' "$PUSH_LOG"; then
+        # Clear only after the importer was actually started successfully.
+        rm -f "$XI_PENDING"
+    else
+        echo "WARNING: prematch XI pending; next Match Center cycle retries" >&2
+    fi
+fi
 
 # Independent Promiedos fixture board: conservative quota and consent gate.
 # Runs only when MAGICSCORE_PROMIEDOS_LIVE_ENABLED=1, provider is enabled,
