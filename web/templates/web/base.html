@@ -310,6 +310,8 @@
     data-endpoint="{% url 'web:search-api' %}"
     data-language="{{ LANGUAGE_CODE }}"
     data-i18n-teams="{% translate 'Команды' %}"
+    data-i18n-players="{% translate 'Игроки' %}"
+    data-i18n-player="{% translate 'Игрок' %}"
     data-i18n-matches="{% translate 'Матчи' %}"
     data-i18n-empty="{% translate 'Ничего не найдено' %}"
     data-i18n-error="{% translate 'Ошибка поиска' %}"
@@ -327,7 +329,7 @@
     >
 
         <h2 id="global-search-title" class="sr-only">
-            {% translate "Поиск команд и матчей" %}
+            {% translate "Поиск команд, игроков и матчей" %}
         </h2>
 
         <div class="global-search-head">
@@ -336,7 +338,7 @@
                 type="search"
                 class="global-search-input"
                 data-global-search-input
-                placeholder="{% translate 'Команда или матч…' %}"
+                placeholder="{% translate 'Команда, игрок или матч…' %}"
                 autocomplete="off"
                 spellcheck="false"
             >
@@ -357,7 +359,7 @@
             data-global-search-results
         >
             <div class="global-search-empty">
-                {% translate "Начните вводить название команды" %}
+                {% translate "Начните вводить название команды или имя игрока" %}
             </div>
         </div>
 
