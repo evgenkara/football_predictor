@@ -625,7 +625,7 @@ def run_live_all(*, links, now, options, final_statuses, log):
                         capability=ProviderCapabilityCode.LINEUPS,
                         endpoint="fixtures/lineups", parameters={"fixture": eid},
                         payload=packet, collector_version="match_center_prematch_xi_v1",
-                        metadata={"window_minutes": 30},
+                        # The collector_version already identifies this T-30 call.
                     )
                     collector._store_raw(
                         prematch_link.match, RawMatchData.DataType.LINEUPS, packet,
