@@ -86,6 +86,16 @@ def main():
             return 0
 
         now = datetime.now(timezone.utc)
+        # A 429 observed by the archive worker pauses every BSD consumer.
+        # Do not retry through the separate live/enrichment client.
+        from django.utils.dateparse import parse_datetime
+        held = (provider.metadata or {}).get("full_archive_hold_until")
+        hold_until = parse_datetime(held) if isinstance(held, str) else None
+        if hold_until is not None and (
+            hold_until.tzinfo is None or hold_until > now
+        ):
+            print("BSD ENRICHMENT: SKIP shared provider cooldown")
+            return 0
         day = now.replace(hour=0, minute=0, second=0, microsecond=0)
         runs = ProviderFetchRun.objects.filter(
             provider=provider, started_at__gte=day, started_at__lte=now
@@ -144,8 +154,8 @@ def main():
                    "unlimited" if paid else LIVE_DAILY_HTTP, result))
             return 0
 
-        # Distinct allocations: 540 non-LIVE + 180 LIVE, also enforce
-        # the same 720-call provider-wide daily ceiling across both.
+        # Free BSD continues respecting 540 non-LIVE and 180 LIVE.
+        # Unlimited removes only this artificial daily split.
         from provider_data.services.bsd_live_collection import (
             LIVE_DAILY_HTTP, VERSION
         )
@@ -173,7 +183,7 @@ def main():
         # canonical links, and stops on 403, 429 or the provider reserve.
         call_command(
             "collect_bsd_global_enrichment",
-            min_year=2023,
+            min_year=now.year,
             max_requests=budget,
             reserve=0 if paid else PROVIDER_RESERVE,
             sleep=0.4,
