@@ -438,7 +438,28 @@ def player_profile(native_id):
     }.get(lang, ("Биография", "Клубная карьера по Wikidata", "Клуб",
                  "Годы", "Матчи", "Голы", "Источник: Wikipedia",
                  "Данные Wikidata", "Статистика по периодам может быть неполной."))
+    career_ui = {
+        "ru": {
+            "clubs": "Клубная карьера", "national": "Сборные",
+            "period": "Сезон / период", "source": "Источник",
+            "details": "По турнирам", "empty": "Подтверждённых данных пока нет",
+            "note": "Wikidata: показатели за весь период, не за отдельный сезон.",
+        },
+        "uk": {
+            "clubs": "Клубна кар'єра", "national": "Збірні",
+            "period": "Сезон / період", "source": "Джерело",
+            "details": "За турнірами", "empty": "Підтверджених даних поки немає",
+            "note": "Wikidata: показники за весь період, а не окремий сезон.",
+        },
+        "en": {
+            "clubs": "Club career", "national": "National teams",
+            "period": "Season / period", "source": "Source",
+            "details": "Competitions", "empty": "No verified data yet",
+            "note": "Wikidata figures cover an entire period, not a single season.",
+        },
+    }.get(lang, {})
     return {
+        "career_ui": career_ui,
         "wikimedia": wm,
         "wikimedia_labels": dict(zip(
             ("biography", "career", "club", "years", "matches", "goals",
