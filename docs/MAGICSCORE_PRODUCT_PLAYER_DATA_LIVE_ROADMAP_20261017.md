@@ -71,6 +71,34 @@
 - Делать компактный offline Product Delta для игрока, его лет карьеры, переходов/травм; доставлять через существующий безопасный transport. Новый профиль не должен ждать полного восстановления гигантского RAW-бэклога.
 - Не хранить весь HTTP-архив на VPS: только пригодную для UI проекцию с атрибуцией и указанием свежести.
 
+### 3.4. BSD уже используется на сайте — подтверждено кодом
+
+- **Страница матча:** `normalize_bsd_football_details.py` → типизированные статистика и подтверждённые составы BSD; `multisource_match_center.py` → `RawMatchData(provider="bsd_football")` только при строго verified fixture link; `web/services/verified_multisource_fallback.py` + `match_center.py` → дополнение отсутствующих данных API-Football на live/finished матчах с указанием источника.
+- **Страница клуба:** `project_bsd_stored_rosters.py` сохраняет проверенный `bsd_current_squad`, который читает `web/services/team_center.py`. По текущему коду этот вариант используется до API-состава, когда BSD заявка валидна; порядок источников при следующей работе над Team Center стоит пересмотреть осознанно.
+- **LIVE:** резервный сбор BSD и `sync_verified_provider_live_scores` могут восстанавливать данные по строго подтверждённым матчам.
+- **Не путать поддержку в коде с покрытием production:** точное число матчей/команд, на которых BSD реально показывается сейчас, не проверено по live DB. Для Player Center BSD career/transfers/national-team пока в основном RAW: отдельную продуктовую проекцию надо разработать, сохраняя BSD native ID namespace и проверенные связи без матчей по имени.
+
+### 3.5. Прогнозы API-Football и BSD — обязательный поток сбора
+
+**Назначение:** сохранять предматчевые прогнозы обоих провайдеров для сравнения, метаобучения, оценки рисков и будущего PREMIUM. *Предсказание источника не является моделью Magicscore.*
+
+**Уже имеющиеся заготовки (не равны полному внедрению):**
+- `collect_api_football_predictions.py`: существующий сбор API-Football `/predictions` в окне перед матчем; `API_FOOTBALL_QUOTA_CONSUMER=predictions` с суточным бюджетом **1 000**, который уже входит в исследовательскую строку 6 300 из таблицы ниже.
+- `provider_data/archive_plan.py`: BSD `/predictions/`, `/events/{event_id}/prediction/` уже включены в RAW-очередь (BSD_LIST и BSD_EVENT_RESOURCES). Нужно проверить реальное наличие ответов и их своевременность, а не объявлять этот сбор полностью покрывающим матчи.
+
+**Как довести до полноценного сбора:**
+
+1. Из verified fixtures обеих систем составить очередь будущих матчей; у каждого источника сохранять только собственные native IDs и proven canonical match link.
+2. Для API-Football собирать `/predictions?fixture=ID` примерно **T−24, T−6, T−1 час**. Существующее окно коллектора T−30…T−6 часов нужно дополнить управляемыми горизонтами (это ещё не готовая функция). Не повторять одинаковые ответы без пользы.
+3. Для BSD приоритетно собирать `/predictions/` и `/events/{id}/prediction/` для предстоящих verified матчей. При поддержке фактических изменений в API повторять T−24/T−6/T−1, иначе сохранять один доступный snapshot. Использовать только опубликованную схему/уже сохранённый ответ, не домысливать модель прогноза.
+4. Для каждого полученного предсказания хранить **provider, endpoint, raw JSON, observed_at UTC, kickoff UTC, fixture ID, match_id (если verified), horizon, статус, прогнозные поля и версию normalizer**. Ни один post-kickoff ответ не должен попасть в предматчевое обучение.
+5. Нормализовать только реально присутствующие поля: 1X2, ОЗ, тоталы, вероятный счёт, другие рынки *при наличии*. Сохранять NULL вместо догадок. Вероятности должны проходить строгую валидацию единиц/суммы/калибровки; отдельное происхождение каждого поля.
+6. **Квоты:** API-Football `predictions=1000`/UTC-день — существующая защищённая доля внутри 75 000. Начальная цель на загруженный день: до 600 T−24, 300 T−6, 100 T−1, с переносом пустых слотов, без отъёма у LIVE и игроков. BSD имеет отдельную квоту: в текущем безопасном лимите 720/сутки (180 LIVE + 540 non-LIVE) ориентировочно **до 100 non-LIVE вызовов** можно отдавать полезным новым прогнозам, только с учётом остальных BSD-коллекторов и настоящего provider remaining. Это **план распределения**, не активная настройка.
+7. Хранить исходные prospective snapshots неизменяемо. После FT оценивать качество по league, market, horizon и provider: **Brier, log loss, calibration**, сравнение с odds; учить meta-router / NO PICK по временным выборкам без target leakage. Не выдавать сырые BSD/API-Football прогнозы пользователю как собственную PRO-аналитику.
+8. Для PREMIUM подготавливать только согласованную типизированную проекцию, если эти источники прошли проверку и разрешены к отображению; бесплатная часть сайта остаётся информационной. RAW остаётся локально, доставка на VPS не требует переноса всех HTTP receipts.
+
+**Критерий приёмки:** реальные доигровые snapshots обеих систем по verified match ID с UTC временем, дедупликация по provider/fixture/horizon, понятный coverage и лог отсутствия прогнозов, соблюдение квот, возможность временно корректного сравнительного benchmark. Не обещать 100% coverage: BSD и API-Football могут не выдавать прогноз для части матчей.
+
 ## 4. Динамическое распределение 75 000 API-Football запросов в сутки
 
 **Подтверждено оператором через /status 2026-10-17:** limit_day = 75 000, current = 32 165 на момент проверки. Это факт об аккаунте в тот момент, не текущий остаток. Переключение LIVE на 10 000 после PR #92 установлено локально, но нижеописанный **динамический планировщик ещё не реализован**.
@@ -124,8 +152,9 @@
 1. **Player Center UI + correctness:** портрет, убрать год из шапки, корректные две вкладки, переводы/сортировка, человекочитаемые даты травм; тест на Яне Облаке и на игроке с несколькими клубами и сборными. Без новых provider HTTP.
 2. **Player History Backfill:** убрать ограничение последних пяти сезонов, опираться на /players/seasons + /players/teams, массовые /players?team&season&page, resume/idempotency. Подключить transfers/injuries/sidelined, убедиться, что product delta действительно публикует полный сезонный набор.
 3. **Единый динамический quota planner:** общий ledger legacy+archive, настоящая защита LIVE 10k и player budget, вычисляемый прогноз на следующие сутки, controlled borrowing. После одного end-to-end gate включить постепенную загрузку сначала для P0/P1 игроков, затем весь verified backlog.
-4. **LIVE UX:** красная пульсирующая минута, кликабельная LIVE, общий мобильный/desktop фильтр и тест доставки XI до kickoff.
-5. **PREMIUM:** доступ, платежи, защищённый доигровой прогноз 1X2/ОЗ/тоталы/карточки/угловые/счёт + текст; исследовательские модели не переносить в публичный прогноз до time-safe prospective validation, калибровки, объяснимости и защиты от leakage.
+4. **Сбор предматчевых прогнозов API-Football и BSD:** проверить имеющиеся RAW, выделить явные T-horizons, обеспечить нормализацию, offline delivery и prospective evaluation. Не публиковать до валидации.
+5. **LIVE UX:** красная пульсирующая минута, кликабельная LIVE, общий мобильный/desktop фильтр и тест доставки XI до kickoff.
+6. **PREMIUM:** доступ, платежи, защищённый доигровой прогноз 1X2/ОЗ/тоталы/карточки/угловые/счёт + текст; исследовательские модели не переносить в публичный прогноз до time-safe prospective validation, калибровки, объяснимости и защиты от leakage.
 
 Каждая поставка: **одна полноценная проверка**, безопасный merge, установка с rollback, точечная продуктовая проверка; не создавать бесконечные аудиты и временные исследовательские инструменты.
 
@@ -136,6 +165,7 @@
 - Для профилей с доступной в API-Football полной историей отношение **опубликованные проверенные season-team rows / доступные provider season-team rows** стремится к 100%; отдельные числа для bio, transfers, injuries, national team; считать только дедуплицированные native IDs, не число сырых receipts.
 - Начать с подтверждённых текущих команд, затем расширять очередь без ручного перебора игроков. Измерять профили fully/partially covered, очередь в player-seasons, стоимость новых заполненных атрибутов в HTTP, latency RAW→VPS.
 - LIVE: heartbeat соблюдает приоритет счёта и provider quota; стартовые XI появляются на сайте сразу после первой полной пары ответа, целевой лаг доставки ≤ 2 минут при доступном канале. Если провайдер публикует данные после T−30, показывать реальное время получения и не считать это нашей ложной гарантией.
+- Прогнозы: API-Football и BSD имеют свои versioned prospective snapshots и раздельные лимиты, проверенное время наблюдения до kickoff; не использовать post-kickoff наблюдения для исторической оценки.
 - Общий /status ≤ 75 000 запросов/сутки, все shared consumers видимы, 500+ защитный минимум не списывается, protected odds и прогнозные сборы не деградируют без осознанного решения.
 - Пользовательский сценарий: главный экран → LIVE → матч → состав → игрок → карьера/переходы/травмы; предматчевые вероятности остаются PREMIUM.
 
@@ -143,6 +173,7 @@
 
 - Игрок: web/templates/web/native_player_detail.html, web/static/web/player-center.css, web/services/native_player_sections.py, web/test_native_player_product.py.
 - RAW и доставка: provider_data/archive_plan.py, provider_data/product_delivery.py, provider_data/product_models.py, docs/provider_product_delivery_v1.md, predictions/services/product_sync.py.
+- Прогнозы провайдеров: data_collector/management/commands/collect_api_football_predictions.py; provider_data/archive_plan.py (BSD_LIST, BSD_EVENT_RESOURCES); predictions/models.py.
 - Квоты: data_collector/api_football/quota.py, provider_data/archive_budget.py, scripts/api_football_quota_policy.sh, scripts/api_football_quota_reconcile.py.
 - LIVE: data_collector/api_football/live_all_service.py, scripts/magicscore_match_center_sync.sh, scripts/magicscore_live_delta_push.sh, web/templates/web/home.html.
 - Официальная схема API-Football: https://api-sports.io/documentation/football/v3 (Players, Players seasons, Players teams, Transfers, Injuries, Lineups).
