@@ -23,6 +23,21 @@ class BSDScheduledBudgetTest(unittest.TestCase):
         self.assertEqual(allowed_requests(
             used=0, latest_remaining=None), 60)
 
+    def test_unlimited_has_per_cycle_cap_but_no_fake_720_daily_cap(self):
+        self.assertEqual(allowed_requests(
+            used=100_000, latest_remaining=0, cycle_max=12,
+            unlimited=True,
+        ), 12)
+        self.assertEqual(allowed_requests(
+            used=720, latest_remaining=250, unlimited=True,
+        ), 60)
+
+    def test_paid_flag_rejects_nonboolean(self):
+        with self.assertRaises(ValueError):
+            allowed_requests(
+                used=0, latest_remaining=None, unlimited="1",
+            )
+
     def test_fail_closed_on_invalid_inputs(self):
         for kwargs in (
             {"used": -1, "latest_remaining": 1000},
