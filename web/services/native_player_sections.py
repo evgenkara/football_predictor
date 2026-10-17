@@ -151,6 +151,23 @@ def _player_team_memberships(native_id):
                     "team_logo": team_logo_url(str(native_team)),
                     "is_national": team.get("national") is True,
                 })
+    # The /players/teams payload usually has id/name/logo but no 'national'
+    # flag. Resolve that classification only from a second verified
+    # API-Football /teams record with the EXACT same native team ID.
+    ids = {str(x["team_id"]) for x in memberships}
+    national_ids = set()
+    if ids:
+        for meta in ProviderProductEntity.objects.filter(
+            provider_slug="api_football", entity_type="team",
+            source_endpoint="/teams", external_id__in=ids,
+        ).order_by("-observed_at")[:400]:
+            actual = _dict(_dict(meta.data).get("team"))
+            if (str(actual.get("id") or "") == meta.external_id
+                    and actual.get("national") is True):
+                national_ids.add(meta.external_id)
+    for member in memberships:
+        if str(member["team_id"]) in national_ids:
+            member["is_national"] = True
     return memberships[:200]
 
 
