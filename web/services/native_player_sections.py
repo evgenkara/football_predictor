@@ -115,6 +115,27 @@ def _birth_date(value):
     return day if date(1900, 1, 1) <= day <= date.today() else None
 
 
+def _date_label(value):
+    """Human-readable date from a real provider ISO day, never observation time."""
+    from datetime import date
+    if not isinstance(value, str):
+        return "—"
+    value = value.strip()
+    if len(value) < 10 or not (
+        value[4:5] == "-" and value[7:8] == "-"
+        and value[:4].isdigit() and value[5:7].isdigit()
+        and value[8:10].isdigit()
+    ):
+        return "—"
+    try:
+        parsed = date.fromisoformat(value[:10])
+    except ValueError:
+        return "—"
+    if not 1900 <= parsed.year <= 2100:
+        return "—"
+    return parsed.strftime("%d.%m.%Y")
+
+
 def _player_team_memberships(native_id):
     """Official /players/teams club+season pairs; NEVER implied statistics."""
     from web.services.media import team_logo_url
@@ -215,6 +236,8 @@ def player_sidelined(native_id, limit=30):
         seen.add(key)
         result.append({
             "date": start, "end": end, "reason": reason,
+            "date_display": _date_label(start),
+            "end_display": _date_label(end) if end else "",
             "source": SOURCE,
         })
     result.sort(key=lambda v: v["date"], reverse=True)
@@ -295,10 +318,9 @@ def _career_season_summary(statistics, memberships=()):
     for member in memberships:
         season, team_id = member["season"], member["team_id"]
         key = (season, str(team_id))
-        if key in by_team_season or any(
-            k[0] == season and row["team"].casefold() == member["team"].casefold()
-            for k, row in by_team_season.items()
-        ):
+        # Native team IDs, not matching spellings, prove a membership.
+        # Two clubs or national sides can share the same display name.
+        if key in by_team_season:
             continue
         by_team_season[key] = {
             "season": season, "team": member["team"],
@@ -392,7 +414,7 @@ def player_profile(native_id):
     native = str(native_id)
     rows = list(_player_rows(
         native, "player", PLAYER_CARD_ENDPOINTS,
-    )[:220])
+    )[:600])
     verified = [
         (row, _source_player(row, native))
         for row in rows
@@ -503,9 +525,9 @@ def player_profile(native_id):
                 "sub_out": _metric(subs, "out"),
                 "sub_bench": _metric(subs, "bench"),
             })
-            if len(stats) >= 160:
+            if len(stats) >= 500:
                 break
-        if len(stats) >= 160:
+        if len(stats) >= 500:
             break
     # Correct chronological display even when snapshots arrive out of order.
     stats.sort(key=lambda s: (s["season"] or 0, s["appearances"] or 0), reverse=True)
@@ -665,12 +687,14 @@ def player_transfers(native_id, *, team_native_id=None, limit=12):
             when = _text(event.get("date"), 20)
             if not when or not _text(origin.get("name")) or not _text(dest.get("name")):
                 continue
-            key = (when, str(origin.get("id")), str(dest.get("id")))
+            key = (when, str(origin.get("id")), str(dest.get("id")),
+                   _text(event.get("type"), 80))
             if key in seen:
                 continue
             seen.add(key)
             result.append({
-                "date": when, "from_team": _text(origin.get("name")),
+                "date": when, "date_display": _date_label(when),
+                "from_team": _text(origin.get("name")),
                 "to_team": _text(dest.get("name")),
                 "from_team_id": origin.get("id") if type(origin.get("id")) is int and origin["id"] > 0 else None,
                 "to_team_id": dest.get("id") if type(dest.get("id")) is int and dest["id"] > 0 else None,
@@ -688,7 +712,7 @@ def player_injury_reports(native_id, *, team_native_id=None, limit=10):
         return []
     result = []
     seen = set()
-    for row in _player_rows(native_id, "injury", ("/injuries",))[:60]:
+    for row in _player_rows(native_id, "injury", ("/injuries",))[:600]:
         if not _source_player(row, native_id):
             continue
         team = row.data.get("team")
@@ -702,15 +726,16 @@ def player_injury_reports(native_id, *, team_native_id=None, limit=10):
             continue
         seen.add(key)
         result.append({
-            "date": when or row.observed_at.date().isoformat(),
+            # Observation time is when we downloaded the provider response,
+            # never a medical incident date.
+            "date": when, "date_display": _date_label(when),
             "reason": _text(row.data.get("reason")),
             "type": _text(row.data.get("type")),
             "team": _text(team.get("name")) if isinstance(team, dict) else "",
             "source": SOURCE,
         })
-        if len(result) >= limit:
-            break
-    return result
+    result.sort(key=lambda item: item["date"], reverse=True)
+    return result[:limit]
 
 
 def team_native_activity(team, squad, squad_source):
