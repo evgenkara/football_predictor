@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Fail-closed recovery of a shared API-Football quota hold via verified /status.
+"""Fail-closed shared API-Football quota recovery via verified /status.
 
 Called by the existing Match Center timer. /status is documented as uncharged.
-Never edits per-consumer counters, increases the local remaining count, or
-attempts paid endpoints outside the shared quota ledger.
+A confirmed 75k entitlement may rebase a stale free-tier/zero ledger once
+per UTC day; per-consumer counts, protections and paid-endpoint limits persist.
 """
 from __future__ import annotations
 
@@ -114,8 +114,9 @@ def _in_cooldown(value, now, duration):
 def baseline_once(quota, get_status, *, now=None):
     """Align the first Match Center cycle of each UTC day with real API usage.
 
-    Prevent false header anomaly on first paid request when the account has
-    prior requests from another process. Does not increase any quota.
+    Prevent false header anomalies when another process already used this
+    API key. Rebase a stale 7.5k/zero allowance only when the authenticated
+    provider confirms the configured 75k tier. Never reset 'used' counters.
     """
     now = now or datetime.now(timezone.utc)
     if now.utcoffset() is None:
@@ -129,19 +130,42 @@ def baseline_once(quota, get_status, *, now=None):
         if _in_cooldown(state.get("quota_baseline_last_attempt_utc"), now, COOLDOWN):
             return "COOLDOWN", None
         state["quota_baseline_last_attempt_utc"] = now.isoformat()
+        # Snapshot atomic charges under the SAME shared ledger lock. Requests
+        # occurring while /status is in flight are conservatively subtracted
+        # again even if already included by the provider's reported usage.
+        charged_before = dict(state["used"])
 
     try:
         observed = verified_remaining(get_status())
     except Exception as exc:
-        # Do not stop ordinary collection just because the free status
-        # endpoint is temporarily unreachable. The existing charge guard stays.
+        # Keep the existing fail-closed balance when /status is unavailable.
         return "STATUS_FAILED", type(exc).__name__
     if datetime.now(timezone.utc).date().isoformat() != day:
         return "DAY_CHANGED", None
+
     with quota.state() as state:
         if state["day"] != day or state.get("quota_header_hold"):
             return "STATE_CHANGED", None
-        state["remaining"] = min(state["remaining"], observed)
+        if state.get("quota_status_baselined_day") == day:
+            return "ALREADY_BASELINED", None
+        charged_after = state["used"]
+        if any(charged_after.get(k, 0) < n for k, n in charged_before.items()):
+            return "STATE_CHANGED", None
+        charged_during_status = sum(
+            n - charged_before.get(k, 0)
+            for k, n in charged_after.items()
+        )
+        safe_observed = max(0, observed - charged_during_status)
+
+        if configured_daily_limit() == 75000:
+            # This is an authenticated provider account balance, NOT an
+            # arbitrary operator reset. It repairs today's legacy 7.5k/zero
+            # ledger after a verified 75k upgrade and never changes 'used'.
+            state["remaining"] = safe_observed
+            state["confirmed_api_limit"] = 75000
+        else:
+            # Free-tier /status never raises the local remaining allowance.
+            state["remaining"] = min(state["remaining"], safe_observed)
         state["quota_status_baselined_day"] = day
         state["quota_status_baselined_utc"] = datetime.now(timezone.utc).isoformat()
         return "BASELINED", state["remaining"]
