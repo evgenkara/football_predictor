@@ -189,8 +189,17 @@ def _shared_match_center_floor(legacy):
     """
     if legacy is None:
         return 0
-    used = (legacy.get("used") or {}).get("match_center", 0)
-    return 500 + max(0, 650 - used)
+    from data_collector.api_football.archive_policy import BUDGETS
+
+    used = legacy.get("used") or {}
+    # Match Center's own DailyQuota.charge() cannot spend the unspent odds
+    # allocations either. Protect that same floor from the archive, plus
+    # the remainder of the 650-request Match Center allocation.
+    protected_odds = sum(
+        max(0, BUDGETS[name] - used.get(name, 0))
+        for name in ("odds", "odds_retry", "odds_m20")
+    )
+    return 500 + protected_odds + max(0, 650 - used.get("match_center", 0))
 
 
 def debit(task):
