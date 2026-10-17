@@ -251,9 +251,12 @@ def debit(task):
                 if (not live and usage.upstream_remaining <= protected
                         and not paid_status_probe):
                     return False, "LIVE_RESERVE"
-            if legacy is not None:
-                # Shared-key archive requests must leave LIVE Match Center's
-                # still-unspent 650/day budget plus the 500 safety margin.
+            if legacy is not None and not paid_status_probe:
+                # The one preexisting paid entitlement /status probe is
+                # separately constrained by a real, positive old-tier
+                # provider header and never runs under a header anomaly.
+                # All ordinary shared-key archive requests must leave LIVE
+                # Match Center's unspent 650/day budget and 500 safety.
                 # Check BOTH snapshots: provider receipt can be newer than
                 # the ledger, but neither is permission to bypass the other.
                 floor = _shared_match_center_floor(legacy)
