@@ -252,7 +252,7 @@ django.setup()
 
 from django.core.management import call_command
 call_command("check")
-call_command("makemigrations", check=True, dry_run=True, verbosity=0)
+call_command("makemigrations", check=True, dry_run=True, verbosity=1)
 call_command("collectstatic", dry_run=True, interactive=False, verbosity=0)
 print("UNPACKED WEB RUNTIME: PASS")
 PY
