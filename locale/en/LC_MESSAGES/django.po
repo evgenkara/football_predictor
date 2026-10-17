@@ -1794,3 +1794,23 @@ msgstr "YC"
 #: web/templates/web/native_player_detail.html
 msgid "КК"
 msgstr "RC"
+
+#: web/templates/web/base.html
+msgid "Игрок"
+msgstr "Player"
+
+#: web/templates/web/base.html
+msgid "Игроки"
+msgstr "Players"
+
+#: web/templates/web/base.html
+msgid "Команда, игрок или матч…"
+msgstr "Team, player or match…"
+
+#: web/templates/web/base.html
+msgid "Начните вводить название команды или имя игрока"
+msgstr "Start typing a team or player name"
+
+#: web/templates/web/base.html
+msgid "Поиск команд, игроков и матчей"
+msgstr "Search teams, players and matches"
