@@ -382,7 +382,7 @@ class CompleteArchiveTests(TestCase):
             ledger = Path(dirname) / "provider_quota.json"
             ledger.write_text(json.dumps({
                 "day": datetime.now(UTC.utc).date().isoformat(),
-                "remaining": 1200, "used": {},
+                "remaining": 1200, "used": {"odds": 600, "odds_retry": 1800, "odds_m20": 1200},
             }))
             with patch.dict("os.environ", {
                 "API_FOOTBALL_API_KEY": "test-only",
@@ -419,7 +419,7 @@ class CompleteArchiveTests(TestCase):
             ledger_path = Path(directory) / "provider_quota.json"
             ledger_path.write_text(json.dumps({
                 "day": datetime.now(UTC.utc).date().isoformat(),
-                "remaining": 1150, "used": {},
+                "remaining": 1150, "used": {"odds": 600, "odds_retry": 1800, "odds_m20": 1200},
             }))
             with patch.dict(os.environ, {
                 "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
@@ -493,7 +493,7 @@ class CompleteArchiveTests(TestCase):
             ledger_path = Path(directory) / "provider_quota.json"
             ledger_path.write_text(json.dumps({
                 "day": datetime.now(UTC.utc).date().isoformat(),
-                "remaining": 1150, "used": {},
+                "remaining": 1150, "used": {"odds": 600, "odds_retry": 1800, "odds_m20": 1200},
             }))
             with patch.dict(os.environ, {
                 "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
@@ -549,7 +549,7 @@ class CompleteArchiveTests(TestCase):
             ledger = Path(dirname) / "provider_quota.json"
             ledger.write_text(json.dumps({
                 "day": datetime.now(UTC.utc).date().isoformat(),
-                "remaining": 1300, "used": {},
+                "remaining": 1300, "used": {"odds": 600, "odds_retry": 1800, "odds_m20": 1200},
             }))
             with patch.dict("os.environ", {
                 "API_FOOTBALL_API_KEY": "test-only",
