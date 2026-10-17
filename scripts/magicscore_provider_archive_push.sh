@@ -40,6 +40,9 @@ PLAYER_BATCHES="${MAGICSCORE_PLAYER_DELIVERY_BATCHES_PER_RUN:-8}"
 [[ "$MAX_BATCHES" =~ ^[1-9][0-9]*$ ]] && (( MAX_BATCHES <= 100 )) || exit 2
 [[ "$PLAYER_BATCHES" =~ ^(0|[1-9][0-9]*)$ ]] && (( PLAYER_BATCHES <= 30 )) || exit 2
 DEADLINE=$((SECONDS + 240))
+# Player priority must leave most of the existing 240s window for other
+# providers and normal backfill; both streams share the same remote lock.
+PLAYER_DEADLINE=$((SECONDS + 75))
 tmp="$(mktemp /tmp/magicscore-provider-product.XXXXXX.json.gz)"
 trap 'rm -f "$tmp"' EXIT
 cd "$WT"
@@ -74,6 +77,10 @@ start_cursor="$cursor"
 committed=0
 
 for ((batch=1; batch<=stream_max_batches; batch++)); do
+    if [[ "$stream" == "player" ]] && (( SECONDS >= PLAYER_DEADLINE )); then
+        echo "PLAYER DELIVERY: 75s priority share reached"
+        break
+    fi
     if (( SECONDS >= DEADLINE )); then
         echo "PROVIDER DELIVERY: stopping at 240s safety window"
         break
