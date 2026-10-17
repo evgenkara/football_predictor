@@ -121,7 +121,7 @@ def _player_team_memberships(native_id):
 
     seen = set()
     memberships = []
-    for row in _player_rows(native_id, "player_team_history", ("/players/teams",))[:3]:
+    for row in _player_rows(native_id, "player_team_history", ("/players/teams",))[:1]:
         data = _dict(row.data)
         if str(data.get("player_id") or "") != str(native_id):
             continue
@@ -157,7 +157,7 @@ def _player_team_memberships(native_id):
 def player_trophies(native_id, limit=36):
     """Trophies are independently documented facts, not derived from stats."""
     result, seen = [], set()
-    for row in _player_rows(native_id, "player_trophies", ("/trophies",))[:3]:
+    for row in _player_rows(native_id, "player_trophies", ("/trophies",))[:1]:
         data = _dict(row.data)
         if str(data.get("player_id") or "") != str(native_id):
             continue
