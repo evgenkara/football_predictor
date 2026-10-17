@@ -106,6 +106,20 @@ def _acquire(provider):
             qs = qs.exclude(
                 resource_kind="date", resource_id__lt=oldest,
             )
+            if provider.slug == "bsd_football":
+                # Global event/transfer catalogue pages inherited from an
+                # old archive window are not a current-data workload.
+                # Only fresh date-filtered listings or verified match tasks
+                # should continue. Existing player career tasks are kept.
+                qs = qs.exclude(
+                    endpoint="/events/", params__date_from__lt=oldest,
+                ).exclude(
+                    endpoint="/events/", resource_kind="index",
+                    params__date_from__isnull=True,
+                ).exclude(
+                    endpoint="/transfers/", resource_kind="index",
+                    params__date_from__isnull=True,
+                )
             # Old per-fixture details queued years ago are not useful for
             # today's portal. Reopen only verified modern matches, keeping
             # all receipts and task cursors intact for explicit backfill.
