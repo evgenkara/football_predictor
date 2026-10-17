@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from football.models import RawMatchData
 from provider_data.adapters.bsd_football import BSDClient
+from provider_data.archive_budget import bsd_unlimited
 from provider_data.services.bsd_identity import ensure_bsd_verified
 from provider_data.management.commands.collect_bsd_global_enrichment import (
     classify, quota_remaining,
@@ -27,7 +28,7 @@ from provider_data.models import (
 VERSION = "bsd_live_gap_v1"
 BOARD_INTERVAL = timedelta(minutes=10)
 DETAIL_INTERVAL = timedelta(minutes=15)
-MAX_CYCLE_HTTP = 3
+MAX_CYCLE_HTTP = 12  # paid only; free path keeps its previous three-call cycle
 LIVE_DAILY_HTTP = 180
 # A single primary provider can change its response shape. Keep it ALL in RAW.
 DETAILS = (
@@ -177,21 +178,26 @@ def run_bsd_live(*, provider, quota_left, now=None, client=None):
     if not links:
         return {"http": 0, "reason": "no_verified_live"}
 
-    cap = min(MAX_CYCLE_HTTP, quota_left)
+    paid = bsd_unlimited()
+    cap = min(MAX_CYCLE_HTTP if paid else 3, quota_left)
     client = client or BSDClient()
     count, results, stop = 0, [], ""
     latest = ProviderRawSnapshot.objects.filter(
         provider=provider, capability="fixtures", phase="live",
         endpoint="/events/live/",
     ).order_by("-fetched_at").values_list("fetched_at", flat=True).first()
-    if latest is None or latest < now - BOARD_INTERVAL:
+    board_interval = timedelta(minutes=2) if paid else BOARD_INTERVAL
+    detail_interval = timedelta(minutes=5) if paid else DETAIL_INTERVAL
+    if latest is None or latest < now - board_interval:
         status, size, remaining = capture(
             provider, client, capability="fixtures",
             endpoint="/events/live/", key="bsd:live:all",
         )
         count += 1
         results.append(("fixtures", size))
-        if status != 200 or (remaining is not None and remaining <= 250):
+        if status != 200 or (
+            not paid and remaining is not None and remaining <= 250
+        ):
             return {"http": count, "reason": "provider_pause",
                     "saved": results}
 
@@ -205,7 +211,7 @@ def run_bsd_live(*, provider, quota_left, now=None, client=None):
         data_type__in=("statistics", "lineups", "event"),
     ).values("match_id","data_type","fetched_at","data"):
         api[(o["match_id"],o["data_type"])] = (o["fetched_at"],o["data"])
-    cutoff = now - DETAIL_INTERVAL
+    cutoff = now - detail_interval
     recent = set(ProviderRawSnapshot.objects.filter(
         provider=provider, phase="live", fetched_at__gte=cutoff,
         capability__in=[x[0] for x in DETAILS],
@@ -224,7 +230,9 @@ def run_bsd_live(*, provider, quota_left, now=None, client=None):
         )
         count += 1
         results.append((kind, size))
-        if status != 200 or (remaining is not None and remaining <= 250):
+        if status != 200 or (
+            not paid and remaining is not None and remaining <= 250
+        ):
             stop = "provider_pause"
             break
     return {"http": count, "reason": stop or "complete", "saved": results}
