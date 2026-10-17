@@ -589,6 +589,7 @@ def player_profile(native_id):
         "player": profile, "statistics": stats, "latest_season": latest,
         "career_by_season": seasonal_career,
         "career_table": _unified_career_table(seasonal_career, wm),
+        "has_membership_history": bool(memberships),
         "career_clubs": _career_clubs(stats, transfers, memberships),
         "transfers": transfers,
         "injury_reports": player_injury_reports(native_id),
@@ -601,6 +602,7 @@ def player_profile(native_id):
 def player_transfers(native_id, *, team_native_id=None, limit=12):
     if type(native_id) is not int or native_id <= 0:
         return []
+    from web.services.media import team_logo_url
     result = []
     seen = set()
     for row in _player_rows(native_id, "transfer_history", ("/transfers",))[:10]:
@@ -629,6 +631,10 @@ def player_transfers(native_id, *, team_native_id=None, limit=12):
             result.append({
                 "date": when, "from_team": _text(origin.get("name")),
                 "to_team": _text(dest.get("name")),
+                "from_team_id": origin.get("id") if type(origin.get("id")) is int and origin["id"] > 0 else None,
+                "to_team_id": dest.get("id") if type(dest.get("id")) is int and dest["id"] > 0 else None,
+                "from_team_logo": team_logo_url(str(origin["id"])) if type(origin.get("id")) is int and origin["id"] > 0 else None,
+                "to_team_logo": team_logo_url(str(dest["id"])) if type(dest.get("id")) is int and dest["id"] > 0 else None,
                 "type": _text(event.get("type"), 80),
                 "source": SOURCE,
             })
