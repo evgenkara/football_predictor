@@ -684,6 +684,26 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(api.json()["sidelined_reports"][0]["reason"], "Knee injury")
         self.assertEqual(api.json()["trophies"][0]["league"], "Verified Cup")
 
+    def test_official_national_team_history_uses_verified_same_provider_team_id(self):
+        self.add("player", 7103, "/players/profiles", {
+            "player": {"id": 7103, "name": "International Winger"},
+        })
+        self.add("player_team_history", 7103, "/players/teams", {
+            "player_id": 7103,
+            "teams": [{
+                "team": {"id": 880, "name": "National XI"},
+                "seasons": [2025, 2026],
+            }],
+        })
+        self.add("team", 880, "/teams", {
+            "team": {"id": 880, "name": "National XI", "national": True},
+        })
+        profile = player_profile(7103)
+        self.assertEqual(len(profile["career_table"]["national"]), 2)
+        self.assertFalse(profile["career_table"]["clubs"])
+        self.assertEqual(profile["career_table"]["national"][0]["period"], "2026")
+        self.assertIsNone(profile["career_table"]["national"][0]["goals"])
+
     def test_team_history_does_not_accept_foreign_native_player_identity(self):
         self.add("player", 7102, "/players/profiles", {
             "player": {"id": 7102, "name": "Real Forward"},
