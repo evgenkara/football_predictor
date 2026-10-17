@@ -82,6 +82,13 @@ class BSDClient:
             method="GET",
         )
 
+        # Archive and live/enrichment clients share one provider-wide
+        # start-time limiter in the paid contemporary-data mode.
+        # The archive runner already uses this pacer for direct HTTP.
+        if os.getenv("MAGICSCORE_BSD_UNIFIED_PACING", "0") == "1":
+            from provider_data.archive_pacing import wait_bsd_archive_slot
+            wait_bsd_archive_slot()
+
         try:
             with urlopen(
                 request,

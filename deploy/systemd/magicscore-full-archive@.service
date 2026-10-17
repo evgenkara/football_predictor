@@ -15,6 +15,10 @@ Environment=PYTHONUNBUFFERED=1
 # explicit flags in /data/projects/football_predictor/.env after activation.
 Environment=API_FOOTBALL_QUOTA_LEDGER=/data/projects/football_predictor/logs/api_football_quota.json
 Environment=MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER=1
+Environment=MAGICSCORE_ARCHIVE_CURRENT_ONLY=1
+# BSD Unlimited confirmed by the subscription owner; retain 429/pacing.
+Environment=MAGICSCORE_BSD_UNLIMITED=1
+Environment=MAGICSCORE_BSD_UNIFIED_PACING=1
 ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py collect_provider_full_archive --provider %i --run --apply --max-requests 0 --request-interval 0.5
 Restart=always
 RestartSec=60

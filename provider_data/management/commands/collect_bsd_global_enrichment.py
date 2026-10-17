@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import time
 from datetime import datetime, timezone as dt_timezone
@@ -90,6 +91,10 @@ def digest_payload(payload):
 
 
 def quota_remaining(headers):
+    # Paid Unlimited has no finite daily remainder; HTTP 429 and shared
+    # request-start pacing still enforce actual provider restrictions.
+    if os.environ.get("MAGICSCORE_BSD_UNLIMITED", "0") == "1":
+        return None
     if not headers:
         return None
 

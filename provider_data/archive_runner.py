@@ -26,7 +26,7 @@ from django.utils.dateparse import parse_datetime
 from provider_data.archive_models import ProviderArchiveReceipt, ProviderArchiveTask
 from provider_data.archive_plan import (
     API_BASE, BSD_BASE, START_DATE, expand, seed,
-    seed_future_calendar, seed_older_history, reprioritize_date_backlog,
+    seed_future_calendar, reprioritize_date_backlog,
 )
 from provider_data.archive_budget import debit, observe, utc_midnight_tomorrow
 from provider_data.archive_pacing import wait_bsd_archive_slot
@@ -93,7 +93,63 @@ def _acquire(provider):
         qs = ProviderArchiveTask.objects.filter(
             provider=provider, status__in=("pending", "retry"),
             not_before__lte=now,
-        ).order_by("priority", "not_before", "pk")
+        )
+        # Opt-in contemporary-first cutover: keep every immutable receipt
+        # and pending task, but do not spend HTTP on old match-date pages.
+        # Player career requests (resource_kind=player/player_season) remain.
+        if os.getenv("MAGICSCORE_ARCHIVE_CURRENT_ONLY", "0") == "1":
+            from django.db.models import Exists, OuterRef, Q
+            from provider_data.models import ProviderMatchLink
+
+            oldest_day = now.date() - timedelta(days=2)
+            oldest = oldest_day.isoformat()
+            qs = qs.exclude(
+                resource_kind="date", resource_id__lt=oldest,
+            )
+            if provider.slug == "bsd_football":
+                # Old all-world catalogues are not a useful product queue.
+                # Per-player career/transfers and current matches are not
+                # resource_kind=index, and remain available for collection.
+                qs = qs.exclude(
+                    resource_kind="index",
+                    endpoint__in=(
+                        "/managers/", "/referees/", "/venues/", "/transfers/",
+                        "/odds/", "/odds/best/", "/bookmakers/",
+                        "/tv-channels/", "/broadcasts/", "/social/",
+                        "/worldcup/squads/",
+                    ),
+                ).exclude(
+                    resource_kind="date",
+                    endpoint__in=("/transfers/", "/broadcasts/"),
+                )
+                # Global event/transfer catalogue pages inherited from an
+                # old archive window are not a current-data workload.
+                # Only fresh date-filtered listings or verified match tasks
+                # should continue. Existing player career tasks are kept.
+                qs = qs.exclude(
+                    endpoint="/events/", params__date_from__lt=oldest,
+                ).exclude(
+                    endpoint="/events/", resource_kind="index",
+                    params__date_from__isnull=True,
+                ).exclude(
+                    endpoint="/transfers/", resource_kind="index",
+                    params__date_from__isnull=True,
+                )
+            # Old per-fixture details queued years ago are not useful for
+            # today's portal. Reopen only verified modern matches, keeping
+            # all receipts and task cursors intact for explicit backfill.
+            verified_current = ProviderMatchLink.objects.filter(
+                provider=provider, external_match_id=OuterRef("resource_id"),
+                is_verified=True, is_safe=True,
+                match__start_timestamp__gte=now - timedelta(days=2),
+            )
+            qs = qs.alias(
+                _current_verified=Exists(verified_current),
+            ).exclude(
+                Q(resource_kind__in=("event", "fixture"))
+                & ~Q(_current_verified=True)
+            )
+        qs = qs.order_by("priority", "not_before", "pk")
         if connection.features.has_select_for_update_skip_locked:
             qs = qs.select_for_update(skip_locked=True)
         elif connection.features.has_select_for_update:
@@ -189,6 +245,7 @@ def _seed_through_today(provider, today):
     last = ProviderArchiveTask.objects.filter(
         provider=provider, resource_kind="date",
         resource_id__gte=START_DATE.isoformat(),
+        resource_id__lte=today.isoformat(),
     ).order_by("-resource_id").values_list(
         "resource_id", flat=True,
     ).first()
@@ -196,9 +253,11 @@ def _seed_through_today(provider, today):
         first_missing = date.fromisoformat(last) + timedelta(days=1) if last else START_DATE
     except ValueError:
         first_missing = START_DATE
-    # Recheck the current day even when its seed previously succeeded:
-    # this also picks up new static catalogue endpoints after upgrades.
-    seed(provider, start=min(first_missing, today), end=today)
+    # Newly discovered match dates are bounded to the past 48 hours.
+    # The old historical archive is retained, but is not re-seeded by
+    # a continuous product-focused worker.
+    recent_from = today - timedelta(days=2)
+    seed(provider, start=max(recent_from, min(first_missing, today)), end=today)
     seed_future_calendar(provider, today=today)
     reprioritize_date_backlog(provider, today=today)
 
@@ -219,12 +278,10 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
         "status": "COMPLETE",
     }
     seed_day = timezone.now().date()
-    last_backward_seed = time.monotonic()
     if auto_seed:
-        # Today's live/calendar first, existing Oct backlog newest-first,
-        # then add older historical days in small durable chunks.
+        # Current matches and future calendar only; history backfill is
+        # an explicit one-shot operation, never a perpetual background task.
         _seed_through_today(provider, seed_day)
-        seed_older_history(provider, today=seed_day)
     hold = (provider.metadata or {}).get("full_archive_hold_until")
     held_until = parse_datetime(hold) if isinstance(hold, str) else None
     if held_until is not None and held_until > timezone.now():
@@ -243,9 +300,8 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 if now_day > seed_day:
                     _seed_through_today(provider, now_day)
                     seed_day = now_day
-                if time.monotonic() - last_backward_seed >= 3600:
-                    seed_older_history(provider, today=now_day)
-                    last_backward_seed = time.monotonic()
+                # No automatic old fixture/event crawling. Preserve player
+                # and season-history tasks already queued for Player Center.
             task = _acquire(provider)
             if task is None:
                 break
