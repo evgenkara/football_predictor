@@ -326,3 +326,37 @@ class VerifiedLargeQuotaTests(SimpleTestCase):
             with quota.state() as state:
                 self.assertEqual(state["used"]["match_center"], 1)
                 self.assertEqual(state["remaining"], 73999)
+
+    def test_existing_7500_day_rebaselines_only_after_verified_75k_status(self):
+        import os
+        from scripts.api_football_quota_reconcile import baseline_once
+        from data_collector.api_football.quota import DailyQuota
+
+        with TemporaryDirectory() as temp, mock.patch.dict(
+            os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}
+        ):
+            quota = DailyQuota(
+                Path(temp) / "quota.json", "match_center",
+                {"match_center": 10000},
+            )
+            day = datetime.now(timezone.utc).date().isoformat()
+            with quota.state() as state:
+                state["remaining"] = 6000
+                state["quota_status_baselined_day"] = day
+            calls = []
+            def status():
+                calls.append(True)
+                return {
+                    "response": {
+                        "subscription": {"active": True},
+                        "requests": {"limit_day": 75000, "current": 800},
+                    },
+                    "errors": [],
+                }
+            result, remaining = baseline_once(quota, status)
+            self.assertEqual(result, "BASELINED")
+            self.assertEqual(remaining, 74200)
+            self.assertEqual(len(calls), 1)
+            with quota.state() as state:
+                self.assertEqual(state["confirmed_api_limit"], 75000)
+                self.assertEqual(state["quota_status_baselined_day"], day)
