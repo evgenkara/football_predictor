@@ -180,22 +180,26 @@ def _shared_legacy_ledger(slug):
 
 
 def _shared_match_center_floor(legacy):
-    """Never let the unlimited archive spend reserved legacy LIVE capacity.
+    """Protect each reserved legacy consumer, including the 10k LIVE share.
 
-    A verified 75k provider tier makes historical archival possible, but the
-    exact same API key serves the 650-request Match Center plus protected
-    odds workloads. Match Center's own DailyQuota requires these odds shares
-    to remain untouched. Protect the outstanding legacy allocations AND the
-    account safety floor, even for archive LIVE jobs.
+    The 7.5k verified tier retains its original 650 LIVE reservation.
     """
     if legacy is None:
         return 0
     from data_collector.api_football.archive_policy import BUDGETS
 
     used = legacy.get("used") or {}
-    # Match Center's own DailyQuota.charge() cannot spend the unspent odds
-    # allocations either. Protect that same floor from the archive, plus
-    # the remainder of the 650-request Match Center allocation.
+    today = timezone.now().astimezone(utc.utc).date().isoformat()
+    verified_paid = (
+        legacy.get("confirmed_api_limit") == 75000
+        and legacy.get("quota_status_baselined_day") == today
+    )
+    if verified_paid:
+        protected = {**BUDGETS, "match_center": 10000}
+        return 500 + sum(
+            max(0, value - used.get(name, 0))
+            for name, value in protected.items()
+        )
     protected_odds = sum(
         max(0, BUDGETS[name] - used.get(name, 0))
         for name in ("odds", "odds_retry", "odds_m20")
@@ -218,10 +222,14 @@ def debit(task):
                 return False, "PROVIDER_HEADER_HOLD"
         with transaction.atomic():
             # Lock global live first, provider second; stable lock order.
-            global_live = _get_locked("live_all", day) if live else None
+            # A paid BSD key does not consume the unrelated API subscription.
+            metered_live = live and not (
+                task.provider.slug == "bsd_football" and bsd_unlimited()
+            )
+            global_live = _get_locked("live_all", day) if metered_live else None
             usage = _get_locked(task.provider.slug, day, provider=task.provider)
             cap = live_daily_max()
-            if live and global_live.requests >= cap:
+            if metered_live and global_live.requests >= cap:
                 return False, f"LIVE_DAILY_{cap}"
             # On the paid API tier keep an account-level pool of live quota
             # unused by archive backfill. BSD Unlimited needs no day reserve.
@@ -262,11 +270,18 @@ def debit(task):
                         and not paid_status_probe):
                     return False, "LIVE_RESERVE"
             if legacy is not None and not paid_status_probe:
+                from data_collector.api_football.quota import configured_daily_limit
+                if (configured_daily_limit() == 75000 and not (
+                    legacy.get("confirmed_api_limit") == 75000
+                    and legacy.get("quota_status_baselined_day")
+                    == now.astimezone(utc.utc).date().isoformat()
+                )):
+                    return False, "PROVIDER_TIER_UNVERIFIED"
                 # The one preexisting paid entitlement /status probe is
                 # separately constrained by a real, positive old-tier
                 # provider header and never runs under a header anomaly.
-                # All ordinary shared-key archive requests must leave LIVE
-                # Match Center's unspent 650/day budget and 500 safety.
+                # Protect the verified Match Center reservation and the
+                # other consumers before giving anything to full_archive.
                 # Check BOTH snapshots: provider receipt can be newer than
                 # the ledger, but neither is permission to bypass the other.
                 floor = _shared_match_center_floor(legacy)
@@ -282,8 +297,9 @@ def debit(task):
             usage.requests += 1
             if live:
                 usage.live_requests += 1
-                global_live.requests += 1
-                global_live.save(update_fields=("requests", "updated_at"))
+                if metered_live:
+                    global_live.requests += 1
+                    global_live.save(update_fields=("requests", "updated_at"))
             if quota_known:
                 usage.upstream_remaining -= 1
             elif task.provider.slug == "bsd_football" and bsd_unlimited():
