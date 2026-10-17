@@ -179,6 +179,20 @@ def _shared_legacy_ledger(slug):
         yield state
 
 
+def _shared_match_center_floor(legacy):
+    """Never let the unlimited archive spend reserved legacy LIVE capacity.
+
+    A verified 75k provider tier makes historical archival possible, but the
+    exact same API key serves the separate 650-request Match Center budget.
+    Protect its remaining allocation AND the account safety floor. The
+    archive cannot decrement either reserve, including for its own LIVE jobs.
+    """
+    if legacy is None:
+        return 0
+    used = (legacy.get("used") or {}).get("match_center", 0)
+    return 500 + max(0, 650 - used)
+
+
 def debit(task):
     """Atomic, pre-HTTP debit. Return (allowed, reason) with no network."""
     now = timezone.now()
@@ -230,15 +244,21 @@ def debit(task):
                 if (not live and usage.upstream_remaining <= protected
                         and not paid_status_probe):
                     return False, "LIVE_RESERVE"
-            if legacy is not None and usage.upstream_remaining is None:
-                # Until the first vendor header, the legacy ledger is a
-                # conservative fallback. Once observed, the provider itself
-                # is the authoritative counter (the old ledger can lag).
-                ledger_left = legacy["remaining"]
-                if ledger_left <= 0:
-                    return False, "UPSTREAM_DAILY_EMPTY"
-                if not live and ledger_left <= protected:
-                    return False, "LIVE_RESERVE"
+            if legacy is not None:
+                # Shared-key archive requests must leave LIVE Match Center's
+                # still-unspent 650/day budget plus the 500 safety margin.
+                # Check BOTH snapshots: provider receipt can be newer than
+                # the ledger, but neither is permission to bypass the other.
+                floor = _shared_match_center_floor(legacy)
+                if (legacy["remaining"] <= floor
+                        or (usage.upstream_remaining is not None
+                            and usage.upstream_remaining <= floor)):
+                    return False, "MATCH_CENTER_RESERVE"
+                if usage.upstream_remaining is None:
+                    # Without a real provider header, the shared ledger is
+                    # the conservative account-level source of truth.
+                    if not live and legacy["remaining"] <= protected:
+                        return False, "LIVE_RESERVE"
             usage.requests += 1
             if live:
                 usage.live_requests += 1
