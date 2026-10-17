@@ -792,3 +792,86 @@ class MatchCenterExperienceTests(TestCase):
         response = self.client.get(reverse("web:match-detail", args=(self.match.pk,)))
         expected = timezone.localtime(self.match.start_timestamp).date().isoformat()
         self.assertContains(response, f"?date={expected}")
+
+class PrematchLiveCollectorTests(TestCase):
+    """Verify T-30 eligibility and no redundant provider calls; HTTP=0."""
+
+    def setUp(self):
+        from types import SimpleNamespace
+        from django.utils import timezone
+        self.now = timezone.now()
+        home = Team.objects.create(name="Home Native")
+        away = Team.objects.create(name="Away Native")
+        competition = Tournament.objects.create(name="Live Coverage Test")
+        self.match = Match.objects.create(
+            home_team=home, away_team=away, tournament=competition,
+            start_timestamp=self.now + timedelta(minutes=25),
+            status="scheduled",
+        )
+        self.link = SimpleNamespace(
+            match=self.match, match_id=self.match.pk,
+            external_id="1234567",
+        )
+
+    def due(self, at=None):
+        from data_collector.api_football.live_all_service import (
+            _prematch_lineup_due,
+        )
+        with patch(
+            "data_collector.api_football.live_all_service._latest_live_provider_fetches",
+            return_value={},
+        ):
+            return _prematch_lineup_due([self.link], at or self.now)
+
+    def test_first_pre_match_call_only_inside_thirty_minute_window(self):
+        self.assertIs(self.due(), self.link)
+        self.match.start_timestamp = self.now + timedelta(minutes=31)
+        self.match.save(update_fields=["start_timestamp"])
+        self.assertIsNone(self.due())
+        self.match.start_timestamp = self.now - timedelta(minutes=1)
+        self.match.save(update_fields=["start_timestamp"])
+        self.assertIsNone(self.due())
+        self.match.start_timestamp = self.now + timedelta(minutes=15)
+        self.match.status = "finished"
+        self.match.save(update_fields=["start_timestamp", "status"])
+        self.assertIsNone(self.due())
+
+    def test_partial_xi_never_masquerades_as_full_and_has_ten_min_cooldown(self):
+        raw = RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="lineups",
+            data={"response": [
+                {"team": {"id": 101}, "startXI": [
+                    {"player": {"id": 11, "name": "Home Star"}}
+                ]},
+            ]},
+        )
+        RawMatchData.objects.filter(pk=raw.pk).update(fetched_at=self.now)
+        self.assertIsNone(self.due())
+        RawMatchData.objects.filter(pk=raw.pk).update(
+            fetched_at=self.now - timedelta(minutes=11),
+        )
+        self.assertIs(self.due(), self.link)
+
+    def test_both_confirmed_starting_xis_stop_prematch_requests(self):
+        RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="lineups",
+            data={"response": [
+                {"team": {"id": 101}, "startXI": [
+                    {"player": {"id": 11, "name": "Home"}}
+                ]},
+                {"team": {"id": 202}, "startXI": [
+                    {"player": {"id": 22, "name": "Away"}}
+                ]},
+            ]},
+        )
+        self.assertIsNone(self.due())
+
+    def test_negative_http_receipt_prevents_immediate_retry(self):
+        from data_collector.api_football.live_all_service import (
+            _prematch_lineup_due,
+        )
+        with patch(
+            "data_collector.api_football.live_all_service._latest_live_provider_fetches",
+            return_value={self.match.pk: self.now},
+        ):
+            self.assertIsNone(_prematch_lineup_due([self.link], self.now))
