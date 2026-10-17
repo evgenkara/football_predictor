@@ -184,8 +184,8 @@ class LiveBudgetTests(NoHTTP, SimpleTestCase):
     def charge(self,consumer):return DailyQuota(self.path,consumer,BUDGETS).charge(500)
 
     def test_new_maxima_and_safety_reserve(self):
-        self.assertEqual(sum(BUDGETS.values()),5100);self.assertEqual(BUDGETS['historical'],0)
-        self.assertEqual(7500-500-sum(BUDGETS.values()),1900)
+        self.assertEqual(sum(BUDGETS.values()),6300);self.assertEqual(BUDGETS['historical'],0)
+        self.assertEqual(7500-500-sum(BUDGETS.values()),700)
 
     def test_backfill_zero_and_existing_usage_not_refunded(self):
         self.seed(4469,{'historical':1398});old=self.path.read_bytes()
@@ -193,9 +193,9 @@ class LiveBudgetTests(NoHTTP, SimpleTestCase):
         self.assertEqual(json.loads(self.path.read_text()),json.loads(old))
 
     def test_repair_protects_every_unspent_live_budget(self):
-        self.seed(5501);self.charge('historical_repair')
+        self.seed(6701);self.charge('historical_repair')
         with self.assertRaisesRegex(QuotaPaused,'daily_reserve'):self.charge('historical_repair')
-        self.assertEqual(self.charge('recent')[1],5499)
+        self.assertEqual(self.charge('recent')[1],6699)
 
     def test_unused_repair_allocation_is_not_reserved_from_live(self):
         self.seed(501,{k:v for k,v in BUDGETS.items() if k not in ('recent','historical_repair')})
@@ -207,9 +207,9 @@ class LiveBudgetTests(NoHTTP, SimpleTestCase):
         with self.assertRaisesRegex(QuotaPaused,'consumer_daily_budget'):self.charge('historical_repair')
 
     def test_odds_allocation_protected_from_other_live_consumers(self):
-        self.seed(2900)
+        self.seed(4100)
         with self.assertRaisesRegex(QuotaPaused,'daily_reserve'):self.charge('predictions')
-        self.assertEqual(self.charge('odds')[1],2899)
+        self.assertEqual(self.charge('odds')[1],4099)
 
 
 class RepairDatabaseTests(NoHTTP, ProspectiveCollectorTestBase):
@@ -240,6 +240,17 @@ class RepairDatabaseTests(NoHTTP, ProspectiveCollectorTestBase):
         raw.refresh_from_db();match.refresh_from_db()
         self.assertEqual(raw.data,{'original':True});self.assertEqual(raw.fetched_at,original_raw)
         self.assertEqual(match.updated_at,before['updated_at']);self.assertEqual(match.raw_data,before['raw_data'])
+        # A fixtures-only payload cannot claim to have delivered the four
+        # absent subresources. Preserve the repair gap until real empty or
+        # populated arrays are observed (no phantom completion).
+        remaining = repair_plan(self.cursor,[link.external_id])
+        self.assertEqual(len(remaining),1)
+        self.assertEqual(
+            remaining[0]['missing_types'],
+            ['event','lineups','players','statistics'],
+        )
+        complete = dict(row,events=[],statistics=[],lineups=[],players=[])
+        collector._store_detail_batch([link.external_id],dict(response=[complete]))
         self.assertEqual(repair_plan(self.cursor,[link.external_id]),[])
         self.cursor.refresh_from_db();self.assertEqual(self.cursor.detailed_fixtures_saved,0)
 
