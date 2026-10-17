@@ -86,7 +86,7 @@ def reconcile_one(quota, get_status, *, now=None):
         # valid lower header observation, even if provider /status is higher.
         safe = min(state["remaining"], observed)
         reported = original_hold.get("reported_remaining")
-        if type(reported) is int and 0 <= reported <= PROVIDER_LIMIT:
+        if type(reported) is int and 0 <= reported <= configured_daily_limit():
             safe = min(safe, reported)
         state["remaining"] = safe
         state["quota_status_reconciled_utc"] = datetime.now(timezone.utc).isoformat()
