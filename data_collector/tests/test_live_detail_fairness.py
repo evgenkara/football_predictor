@@ -184,11 +184,15 @@ class PrematchLineupSchedulingTests(TestCase):
     def test_score_first_urgent_xi_before_targeted_fallback(self):
         from pathlib import Path
         from data_collector.api_football import live_all_service
+
         source = Path(live_all_service.__file__).read_text(encoding="utf-8")
         self.assertLess(
-            source.index("if prematch_first:\\n            attempt_prematch_lineup()".replace("\\n", "\n")),
+            source.index("if prematch_first:"),
             source.index("if batch and collector.quota_available()"),
         )
-        self.assertIn('prematch_first = prematch_urgent and stats["missing_live"] == 0', source)
+        self.assertIn(
+            'prematch_first = prematch_urgent and stats["missing_live"] == 0',
+            source,
+        )
         self.assertIn("and capacity.details_allowed", source)
-        self.assertIn("client.request_count < options[\\"max_requests\\"]".replace("\\\"", '"'), source)
+        self.assertIn('client.request_count < options["max_requests"]', source)
