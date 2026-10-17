@@ -867,6 +867,82 @@ class PrematchLiveCollectorTests(TestCase):
         )
         self.assertIsNone(self.due())
 
+    def test_live_cycle_fetches_verified_t_minus_30_xi_without_active_match(self):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        from football.models import ExternalMatchId, ExternalProvider
+        from provider_data.models import ObservationPhase, ProviderRawSnapshot
+        from data_collector.api_football.live_all_service import run_live_all
+
+        ExternalMatchId.objects.create(
+            provider=ExternalProvider.API_FOOTBALL,
+            external_id=self.link.external_id, match=self.match,
+        )
+        collector = MagicMock()
+        collector.quota_available.return_value = True
+        collector.client.quota.consumer = "match_center"
+        collector.client.request_count = 0
+        collector.client.daily_remaining = 600
+        packet = {"response": [
+            {"team": {"id": 101}, "startXI": [{"player": {"id": 11}}]},
+            {"team": {"id": 202}, "startXI": [{"player": {"id": 22}}]},
+        ]}
+
+        def request(endpoint, params, *, use_cache):
+            self.assertEqual(endpoint, "fixtures/lineups")
+            self.assertEqual(params, {"fixture": self.link.external_id})
+            self.assertFalse(use_cache)
+            collector.client.request_count += 1
+            return packet
+
+        collector._request.side_effect = request
+        day = SimpleNamespace(
+            day="2026-10-17", peak_simultaneous=5, fixtures=10,
+            busy_slots=12,
+        )
+        capacity = SimpleNamespace(
+            today=day, tomorrow=day, remaining_calls=600,
+            heartbeat_minutes=2, reserved_heartbeats=110,
+            details_allowed=True,
+        )
+        with (
+            patch(
+                "data_collector.api_football.live_all_service.GlobalApiFootballCollector",
+                return_value=collector,
+            ),
+            patch(
+                "data_collector.api_football.live_all_service.plan_capacity",
+                return_value=capacity,
+            ),
+            patch(
+                "data_collector.api_football.live_all_service.linked_fixture_rows",
+                return_value=[],
+            ),
+            patch(
+                "data_collector.api_football.live_all_service._detail_budget_allows",
+                return_value=True,
+            ),
+        ):
+            run_live_all(
+                links=[self.link], now=self.now,
+                options={
+                    "max_requests": 3, "request_interval": 0,
+                    "daily_reserve": 500, "max_fixtures": 20,
+                },
+                final_statuses=("finished", "cancelled"),
+                log=lambda *_: None,
+            )
+        self.assertEqual(collector.client.request_count, 1)
+        self.assertEqual(
+            ProviderRawSnapshot.objects.filter(
+                collector_version="match_center_prematch_xi_v1",
+                phase=ObservationPhase.PREMATCH,
+            ).count(), 1,
+        )
+        collector._store_raw.assert_called_once_with(
+            self.match, RawMatchData.DataType.LINEUPS, packet,
+        )
+
     def test_prematch_raw_observation_has_verified_identity_and_phase(self):
         from football.models import ExternalMatchId, ExternalProvider
         from provider_data.live_observations import record_live_observation
