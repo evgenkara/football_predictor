@@ -23,7 +23,8 @@ ACTIVE_RUN_WINDOW = timedelta(minutes=90)
 
 
 def allowed_requests(*, used, latest_remaining, cycle_max=CYCLE_MAX,
-                     daily_max=DAILY_MAX, reserve=PROVIDER_RESERVE):
+                     daily_max=DAILY_MAX, reserve=PROVIDER_RESERVE,
+                     unlimited=False):
     """Bound requests without borrowing from another provider's allowance."""
     if any(type(x) is not int or x < 0 for x in
            (used, cycle_max, daily_max, reserve)):
@@ -32,6 +33,12 @@ def allowed_requests(*, used, latest_remaining, cycle_max=CYCLE_MAX,
         type(latest_remaining) is not int or latest_remaining < 0
     ):
         raise ValueError("Invalid provider quota header")
+    if type(unlimited) is not bool:
+        raise ValueError("unlimited must be a boolean")
+    # Paid BSD has no daily-call share. Cycle pacing, upstream 429,
+    # Retry-After, in-flight locks and the provider hold remain in force.
+    if unlimited:
+        return cycle_max
     available = min(cycle_max, max(0, daily_max - used))
     if latest_remaining is not None:
         available = min(available, max(0, latest_remaining - reserve))
@@ -58,7 +65,9 @@ def main():
     from django.core.management import call_command
     from django.db.models import Sum
     from provider_data.management.commands.collect_bsd_global_enrichment import quota_remaining
+    from provider_data.archive_budget import bsd_unlimited
     from provider_data.models import Provider, ProviderFetchRun, ProviderRawSnapshot
+    paid = bsd_unlimited()
 
     lockfile = ROOT / "logs" / "magicscore_bsd_enrichment_safe.lock"
     lockfile.parent.mkdir(parents=True, exist_ok=True)
@@ -119,18 +128,20 @@ def main():
                 total=Sum("request_count"))["total"] or 0)
             budget = allowed_requests(
                 used=used, latest_remaining=remaining,
-                cycle_max=MAX_CYCLE_HTTP,
-                daily_max=DAILY_MAX,
+                cycle_max=MAX_CYCLE_HTTP if paid else min(3, MAX_CYCLE_HTTP),
+                daily_max=DAILY_MAX, unlimited=paid,
             )
-            budget = min(budget, max(0, LIVE_DAILY_HTTP - live_used))
+            if not paid:
+                budget = min(budget, max(0, LIVE_DAILY_HTTP - live_used))
             if budget <= 0:
-                print("BSD LIVE: SKIP quota cap used=%d/%d" %
-                      (live_used, LIVE_DAILY_HTTP))
+                print("BSD LIVE: SKIP quota cap used=%d/%s" %
+                      (live_used, "unlimited" if paid else LIVE_DAILY_HTTP))
                 return 0
             result = run_bsd_live(provider=provider, quota_left=budget,
                                   now=now)
-            print("BSD LIVE: used=%d/%d result=%s" %
-                  (live_used + result["http"], LIVE_DAILY_HTTP, result))
+            print("BSD LIVE: used=%d/%s result=%s" %
+                  (live_used + result["http"],
+                   "unlimited" if paid else LIVE_DAILY_HTTP, result))
             return 0
 
         # Distinct allocations: 540 non-LIVE + 180 LIVE, also enforce
@@ -140,16 +151,19 @@ def main():
         )
         historical_used = (runs.exclude(scope_key=VERSION).aggregate(
             total=Sum("request_count"))["total"] or 0)
-        budget = min(
-            allowed_requests(
-                used=used, latest_remaining=remaining, daily_max=DAILY_MAX,
-            ),
-            max(0, DAILY_MAX - LIVE_DAILY_HTTP - historical_used),
+        budget = allowed_requests(
+            used=used, latest_remaining=remaining, daily_max=DAILY_MAX,
+            unlimited=paid,
         )
+        if not paid:
+            budget = min(
+                budget, max(0, DAILY_MAX - LIVE_DAILY_HTTP - historical_used),
+            )
         print(
             "BSD ENRICHMENT: day=%s used=%d provider_remaining=%s "
             "cycle_budget=%d daily_cap=%d reserve=%d" %
-            (day.date(), used, remaining, budget, DAILY_MAX, PROVIDER_RESERVE)
+            (day.date(), used, remaining, budget,
+             "unlimited" if paid else DAILY_MAX, 0 if paid else PROVIDER_RESERVE)
         )
         if budget == 0:
             return 0
@@ -161,7 +175,7 @@ def main():
             "collect_bsd_global_enrichment",
             min_year=2023,
             max_requests=budget,
-            reserve=PROVIDER_RESERVE,
+            reserve=0 if paid else PROVIDER_RESERVE,
             sleep=0.4,
             limit_matches=100,
         )
