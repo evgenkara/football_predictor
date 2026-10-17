@@ -589,14 +589,14 @@ def run_live_all(*, links, now, options, final_statuses, log):
         elif batch:
             log("TARGETED: deferred/limited fallback; pending=%d" % len(target))
 
-        # Match Center receives up to 10 dedicated prematch XI calls per
+        # Match Center receives up to 20 dedicated prematch XI calls per
         # two-minute cycle. The LIVE scoreboard and missing-live targeted
         # reconciliation run first; leave one request for LIVE detail when
         # available. The existing per-cycle max_requests, verified provider
         # ledger, quota hold and future heartbeat reserves remain authoritative.
         prematch_due = _prematch_lineups_due(links, now)
         prematch_slots = min(
-            10,
+            20,
             max(
                 0, options["max_requests"] - client.request_count
                 - (1 if matched_ids else 0),
