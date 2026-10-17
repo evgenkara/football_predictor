@@ -194,7 +194,7 @@ class PrematchLineupSchedulingTests(TestCase):
             source.index("if batch and collector.quota_available()"),
             source.index("prematch_due = _prematch_lineups_due(links, now)"),
         )
-        self.assertIn("prematch_slots = min(\n            10,", source)
+        self.assertIn("prematch_slots = min(\n            20,", source)
         self.assertIn("capacity.details_allowed", source)
         self.assertIn("collector.quota_available()", source)
 
@@ -218,13 +218,13 @@ class PrematchLineupSchedulingTests(TestCase):
         self.assertEqual(due[0].match_id, self.link.match_id)
         self.assertEqual(_prematch_lineup_due(links, self.now), self.link)
 
-    def test_ten_prematch_requests_per_cycle_preserve_live_request_slot(self):
+    def test_twenty_prematch_requests_per_cycle_without_upstream_http(self):
         from football.models import ExternalMatchId
         from provider_data.models import ProviderRawSnapshot, ObservationPhase
         from data_collector.api_football.live_all_service import run_live_all
 
         links = [self.link]
-        for n in range(1, 15):
+        for n in range(1, 25):
             home = Team.objects.create(name=f"H{n}")
             away = Team.objects.create(name=f"A{n}")
             match = Match.objects.create(
@@ -284,20 +284,20 @@ class PrematchLineupSchedulingTests(TestCase):
             run_live_all(
                 links=links, now=self.now,
                 options={
-                    "max_requests": 12, "request_interval": 0,
+                    "max_requests": 24, "request_interval": 0,
                     "daily_reserve": 500, "max_fixtures": 20,
                 },
                 final_statuses=("finished", "cancelled"),
                 log=lambda *_: None,
             )
 
-        self.assertEqual(collector.client.request_count, 10)
-        self.assertEqual(collector._store_raw.call_count, 10)
+        self.assertEqual(collector.client.request_count, 20)
+        self.assertEqual(collector._store_raw.call_count, 20)
         self.assertEqual(
             ProviderRawSnapshot.objects.filter(
                 capability="lineups", phase=ObservationPhase.PREMATCH,
                 collector_version="match_center_prematch_xi_v2",
-            ).count(), 10,
+            ).count(), 20,
         )
 
 
