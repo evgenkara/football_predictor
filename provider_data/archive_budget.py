@@ -183,9 +183,10 @@ def _shared_match_center_floor(legacy):
     """Never let the unlimited archive spend reserved legacy LIVE capacity.
 
     A verified 75k provider tier makes historical archival possible, but the
-    exact same API key serves the separate 650-request Match Center budget.
-    Protect its remaining allocation AND the account safety floor. The
-    archive cannot decrement either reserve, including for its own LIVE jobs.
+    exact same API key serves the 650-request Match Center plus protected
+    odds workloads. Match Center's own DailyQuota requires these odds shares
+    to remain untouched. Protect the outstanding legacy allocations AND the
+    account safety floor, even for archive LIVE jobs.
     """
     if legacy is None:
         return 0
