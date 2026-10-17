@@ -867,6 +867,29 @@ class PrematchLiveCollectorTests(TestCase):
         )
         self.assertIsNone(self.due())
 
+    def test_prematch_raw_observation_has_verified_identity_and_phase(self):
+        from football.models import ExternalMatchId, ExternalProvider
+        from provider_data.live_observations import record_live_observation
+        from provider_data.models import ObservationPhase, ProviderCapabilityCode
+
+        ExternalMatchId.objects.create(
+            provider=ExternalProvider.API_FOOTBALL,
+            external_id=self.link.external_id, match=self.match,
+        )
+        row = record_live_observation(
+            provider_slug="api_football", provider_name="API-Football",
+            match=self.match, external_match_id=self.link.external_id,
+            capability=ProviderCapabilityCode.LINEUPS,
+            endpoint="fixtures/lineups",
+            parameters={"fixture": self.link.external_id},
+            payload={"response": []},
+            collector_version="match_center_prematch_xi_v1",
+            phase=ObservationPhase.PREMATCH,
+        )
+        self.assertEqual(row.phase, ObservationPhase.PREMATCH)
+        self.assertEqual(row.metadata["canonical_match_id"], self.match.pk)
+        self.assertEqual(row.semantic_status, "empty")
+
     def test_negative_http_receipt_prevents_immediate_retry(self):
         from data_collector.api_football.live_all_service import (
             _prematch_lineup_due,
