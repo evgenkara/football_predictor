@@ -943,7 +943,7 @@ class PrematchLiveCollectorTests(TestCase):
         self.assertEqual(collector.client.request_count, 1)
         self.assertEqual(
             ProviderRawSnapshot.objects.filter(
-                collector_version="match_center_prematch_xi_v1",
+                collector_version="match_center_prematch_xi_v2",
                 phase=ObservationPhase.PREMATCH,
             ).count(), 1,
         )

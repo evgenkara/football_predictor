@@ -9,9 +9,9 @@ User=karabass
 WorkingDirectory=/data/projects/football_predictor
 EnvironmentFile=-/data/projects/football_predictor/.env
 
-ExecStart=/data/projects/football_predictor/.venv/bin/python     manage.py sync_magicscore_match_center     --commit     --past-minutes 240     --future-minutes 90     --max-fixtures 60     --max-requests 40     --request-interval 0.25     --daily-reserve 1200     --live-interval-seconds 90     --overdue-interval-seconds 120     --upcoming-interval-seconds 900
+ExecStart=/usr/bin/bash /data/projects/football_predictor/scripts/magicscore_match_center_sync.sh
 
-TimeoutStartSec=120
+TimeoutStartSec=210
 UMask=0077
 NoNewPrivileges=true
 

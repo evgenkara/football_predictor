@@ -1,10 +1,24 @@
-# Post-backfill LIVE/RESEARCH. Sourced by both schedulers after PROJECT is set.
-# Live caps total 6200. Explicit repair adds at most 100; another 700 remains
-# unallocated beyond the mandatory 500-request provider safety margin.
+# Shared API-Football ledger. The 75k paid tier is never trusted from
+# configuration alone: reconcile.py must confirm it via authenticated /status
+# each UTC day before DailyQuota permits a charged request.
+# A smaller verified tier remains supported for safe rollback.
 export API_FOOTBALL_BUDGET_MODE=LIVE_RESEARCH
 export API_FOOTBALL_QUOTA_LEDGER="$PROJECT/logs/api_football_quota.json"
-# Kept equal to archive_policy.BUDGETS by the shell-policy regression test.
-export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100,"match_center":650}'
+# Keep legacy research allocations unchanged; Match Center grows only at 75k.
+export API_FOOTBALL_DAILY_LIMIT="${API_FOOTBALL_DAILY_LIMIT:-75000}"
+case "$API_FOOTBALL_DAILY_LIMIT" in
+  75000)
+    # 10k for all LIVE Match Center work: scores, events, statistics, XIs.
+    export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100,"match_center":10000}'
+    ;;
+  7500)
+    export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100,"match_center":650}'
+    ;;
+  *)
+    echo "SAFETY STOP: unsupported API_FOOTBALL_DAILY_LIMIT" >&2
+    return 1
+    ;;
+esac
 # Odds = daily pipeline 600 + 12 two-hour cycles * 150. All pages/HTTP retries
 # and whole-command retries debit the same persistent daily allocation.
 ODDS_DAILY_MAX=600

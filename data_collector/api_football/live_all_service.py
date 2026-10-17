@@ -151,8 +151,8 @@ def _live_subresource_due(links, now, data_type, *, interval_minutes, empty_minu
     return due[0][2] if due else None
 
 
-def _prematch_lineup_due(links, now):
-    """Find the nearest kick-off lacking confirmed XIs, starting at T-75.
+def _prematch_lineups_due(links, now):
+    """Find all upcoming kick-offs lacking confirmed XIs, starting at T-75.
 
     Poll only API-Football native verified links, never infer a team from its
     name. Full verified lineups are immutable pre-match, while an empty or
@@ -165,7 +165,7 @@ def _prematch_lineup_due(links, now):
         and now < link.match.start_timestamp <= now + timedelta(minutes=75)
     ]
     if not eligible:
-        return None
+        return []
     observations = {
         mid: (fetched, payload)
         for mid, fetched, payload in RawMatchData.objects.filter(
@@ -185,6 +185,7 @@ def _prematch_lineup_due(links, now):
         valid = [
             entry for entry in rows if isinstance(entry, dict)
             and isinstance(entry.get("team"), dict)
+            and entry["team"].get("id") is not None
             and isinstance(entry.get("startXI"), list)
             and len(entry["startXI"]) >= 11
         ] if isinstance(rows, list) else []
@@ -197,7 +198,12 @@ def _prematch_lineup_due(links, now):
             continue
         due.append((link.match.start_timestamp, link.match_id, link))
     due.sort(key=lambda item: (item[0], item[1]))
-    return due[0][2] if due else None
+    return [link for _kickoff, _mid, link in due]
+
+def _prematch_lineup_due(links, now):
+    """Compatibility helper for existing callers/tests."""
+    due = _prematch_lineups_due(links, now)
+    return due[0] if due else None
 
 
 def _next_live_detail(links, now):
@@ -543,74 +549,6 @@ def run_live_all(*, links, now, options, final_statuses, log):
                 client.quota, now, capacity.reserved_heartbeats
             )
         )
-        # PREMATCH XI: start from T-75, with one verified fixture per
-        # cycle. Never raise the global HTTP cap or spend heartbeat reserves.
-        # Normal LIVE Delta carries successfully stored RAW to production.
-        prematch_link = _prematch_lineup_due(links, now)
-        prematch_urgent = (
-            prematch_link is not None
-            and prematch_link.match.start_timestamp <= now + timedelta(minutes=30)
-        )
-
-        def attempt_prematch_lineup():
-            if prematch_link is None:
-                return
-            if not (
-                client.request_count < options["max_requests"]
-                and capacity.details_allowed
-                and _detail_budget_allows(
-                    client.quota, now, capacity.reserved_heartbeats
-                )
-                and collector.quota_available()
-            ):
-                log("PREMATCH XI: deferred match=%s requests=%s details_allowed=%s" % (
-                    prematch_link.match_id, client.request_count,
-                    capacity.details_allowed,
-                ))
-                return
-
-            from django.db import transaction
-            from provider_data.live_observations import record_live_observation
-
-            eid = str(prematch_link.external_id)
-            packet = collector._request(
-                "fixtures/lineups", {"fixture": eid}, use_cache=False,
-            )
-            rows = packet.get("response") if isinstance(packet, dict) else None
-            if (
-                not isinstance(rows, list) or packet.get("errors")
-                or any(not isinstance(entry, dict) for entry in rows)
-            ):
-                raise RuntimeError("PREMATCH LINEUPS: invalid provider reply")
-            # Do not attach late results to a completed or rescheduled match.
-            if Match.objects.filter(
-                pk=prematch_link.match_id, status__iexact="scheduled",
-            ).exists():
-                with transaction.atomic():
-                    record_live_observation(
-                        provider_slug="api_football", provider_name="API-Football",
-                        match=prematch_link.match, external_match_id=eid,
-                        capability=ProviderCapabilityCode.LINEUPS,
-                        endpoint="fixtures/lineups", parameters={"fixture": eid},
-                        payload=packet, collector_version="match_center_prematch_xi_v1",
-                        phase=ObservationPhase.PREMATCH,
-                    )
-                    collector._store_raw(
-                        prematch_link.match, RawMatchData.DataType.LINEUPS, packet,
-                    )
-                stats["detail_saved"] += 1
-                log("PREMATCH XI: match=%s rows=%d requests=%d" % (
-                    prematch_link.match_id, len(rows), client.request_count,
-                ))
-
-        # The score heartbeat is already handled above. In the final 30
-        # minutes, give XIs the next available guarded request unless a LIVE
-        # fixture is missing from the heartbeat and needs targeted rescue.
-        # Earlier (T-75..T-30) requests remain lower-priority/fair.
-        prematch_first = prematch_urgent and stats["missing_live"] == 0
-        if prematch_first:
-            attempt_prematch_lineup()
-
         # Share a contested second request: one cycle prioritizes missing
         # fixtures, the next refreshes timelines for mapped LIVE matches.
         fallback_turn = int(now.timestamp() // 180) % 2 == 0
@@ -651,12 +589,83 @@ def run_live_all(*, links, now, options, final_statuses, log):
         elif batch:
             log("TARGETED: deferred/limited fallback; pending=%d" % len(target))
 
-        # Outside the urgent window, or when critical LIVE rescue is due,
-        # use only the leftover guarded request and existing fair rotation.
-        if not prematch_first and (
-            not matched_ids or int(now.timestamp() // 180) % 3 == 0
-        ):
-            attempt_prematch_lineup()
+        # Match Center receives up to 20 dedicated prematch XI calls per
+        # two-minute cycle. The LIVE scoreboard and missing-live targeted
+        # reconciliation run first; leave one request for LIVE detail when
+        # available. The existing per-cycle max_requests, verified provider
+        # ledger, quota hold and future heartbeat reserves remain authoritative.
+        prematch_due = _prematch_lineups_due(links, now)
+        prematch_slots = min(
+            20,
+            max(
+                0, options["max_requests"] - client.request_count
+                - (1 if matched_ids else 0),
+            ),
+        )
+        prematch_checked = 0
+        for link in prematch_due[:prematch_slots]:
+            if not (
+                capacity.details_allowed
+                and _detail_budget_allows(
+                    client.quota, now, capacity.reserved_heartbeats
+                )
+                and collector.quota_available()
+            ):
+                log("PREMATCH XI: deferred pending=%d checked=%d requests=%d" % (
+                    len(prematch_due) - prematch_checked,
+                    prematch_checked, client.request_count,
+                ))
+                break
+
+            from django.db import transaction
+            from provider_data.live_observations import record_live_observation
+
+            eid = str(link.external_id)
+            packet = collector._request(
+                "fixtures/lineups", {"fixture": eid}, use_cache=False,
+            )
+            rows = packet.get("response") if isinstance(packet, dict) else None
+            if (
+                not isinstance(rows, list) or packet.get("errors")
+                or any(not isinstance(entry, dict) for entry in rows)
+            ):
+                raise RuntimeError("PREMATCH LINEUPS: invalid provider reply")
+
+            if Match.objects.filter(
+                pk=link.match_id, status__iexact="scheduled",
+            ).exists():
+                with transaction.atomic():
+                    record_live_observation(
+                        provider_slug="api_football", provider_name="API-Football",
+                        match=link.match, external_match_id=eid,
+                        capability=ProviderCapabilityCode.LINEUPS,
+                        endpoint="fixtures/lineups", parameters={"fixture": eid},
+                        payload=packet,
+                        collector_version="match_center_prematch_xi_v2",
+                        phase=ObservationPhase.PREMATCH,
+                    )
+                    collector._store_raw(
+                        link.match, RawMatchData.DataType.LINEUPS, packet,
+                    )
+                stats["detail_saved"] += 1
+                prematch_checked += 1
+                confirmed_ids = {
+                    str(entry["team"]["id"])
+                    for entry in rows
+                    if isinstance(entry.get("team"), dict)
+                    and entry["team"].get("id") is not None
+                    and isinstance(entry.get("startXI"), list)
+                    and len(entry["startXI"]) >= 11
+                }
+                log("PREMATCH XI: match=%s rows=%d requests=%d complete=%d" % (
+                    link.match_id, len(rows), client.request_count,
+                    int(len(confirmed_ids) >= 2),
+                ))
+        if len(prematch_due) > prematch_checked:
+            log("PREMATCH XI QUEUE: due=%d checked=%d pending=%d capacity=%d" % (
+                len(prematch_due), prematch_checked,
+                len(prematch_due) - prematch_checked, prematch_slots,
+            ))
 
         # One spare request: batch up to 20 detailed LIVE fixtures when
         # embedded subresources exist for this provider plan. If a probe
