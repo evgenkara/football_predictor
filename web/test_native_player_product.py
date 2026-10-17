@@ -871,3 +871,93 @@ class SyncedPlayerCardsProductTests(TestCase):
         )
         self.assertEqual(player_profile(711)["player"]["name"],
                          "Official Full Biography")
+
+class UnifiedPlayerCareerTests(TestCase):
+    """Production Player Center: no duplicate tables or invented seasons."""
+
+    def save_player(self, pid, endpoint, payload):
+        ProviderProductEntity.objects.create(
+            identity_hash=identity_hash("api_football", "player", pid, endpoint),
+            provider_slug="api_football", entity_type="player",
+            external_id=str(pid), source_endpoint=endpoint,
+            source_observation_id=1, source_receipt_id=1,
+            observed_at=timezone.now(), raw_sha256="b" * 64,
+            data=payload,
+        )
+
+    def test_squad_only_player_portrait_matches_match_lineup_provider_url(self):
+        self.save_player(
+            91234, "/players/squads",
+            {"id": 91234, "name": "Lineup Portrait", "number": 16},
+        )
+        profile = player_profile(91234)
+        url = "https://media.api-sports.io/football/players/91234.png"
+        self.assertEqual(profile["player"]["photo"], url)
+        response = self.client.get("/player/91234/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, url)
+        self.assertContains(response, 'onerror="this.hidden=true;this.nextElementSibling.hidden=false"')
+
+    def test_one_switchable_career_source_per_row_no_invented_seasons(self):
+        from web.models import WikimediaPlayerEnrichment
+
+        self.save_player(
+            91235, "/players", {
+                "player": {"id": 91235, "name": "Source Verified"},
+                "statistics": [
+                    {
+                        "team": {"id": 501, "name": "Valencia CF"},
+                        "league": {"id": 100, "name": "League", "season": 2026},
+                        "games": {"appearences": 16, "minutes": 1200},
+                        "goals": {"total": 3, "assists": 2},
+                    },
+                    {
+                        "team": {"id": 501, "name": "Valencia CF"},
+                        "league": {"id": 101, "name": "Cup", "season": 2026},
+                        "games": {"appearences": 2},
+                        "goals": {"total": 1},
+                    },
+                ],
+            },
+        )
+        WikimediaPlayerEnrichment.objects.create(
+            api_player_id=91235, wikidata_qid="Q123456", state="verified",
+            data={
+                "qid": "Q123456",
+                "career": [
+                    {
+                        "name": "France national under-21 football team",
+                        "names": {
+                            "en": "France national under-21 football team",
+                            "ru": "Молодёжная сборная Франции по футболу",
+                        },
+                        "from": 2011, "to": 2013, "matches": 7, "goals": 1,
+                    },
+                    {
+                        "name": "Arsenal",
+                        "names": {"en": "Arsenal", "ru": "Арсенал"},
+                        "from": 2008, "to": 2018, "matches": 160, "goals": 0,
+                    },
+                ],
+                "facts": {}, "biography": {},
+            },
+        )
+        profile = player_profile(91235)
+        self.assertEqual(len(profile["career_by_season"]), 1)
+        self.assertEqual(profile["career_by_season"][0]["appearances"], 18)
+        self.assertEqual(profile["career_by_season"][0]["goals"], 4)
+        self.assertEqual(len(profile["career_table"]["clubs"]), 2)
+        self.assertEqual(len(profile["career_table"]["national"]), 1)
+        self.assertEqual(
+            profile["career_table"]["national"][0]["period"], "2011–2013",
+        )
+        self.assertTrue(profile["career_table"]["national"][0]["is_period"])
+        self.assertEqual(profile["career_table"]["national"][0]["assists"], None)
+        page = self.client.get("/player/91235/")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'id="pc-career-clubs"')
+        self.assertContains(page, 'id="pc-career-national"')
+        self.assertContains(page, "pc-season-summary", count=2)
+        self.assertNotContains(page, "pc-advanced-stats")
+        self.assertNotContains(page, "Клубы в карьере")
+        self.assertContains(page, "Wikidata")
