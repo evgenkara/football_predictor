@@ -185,6 +185,7 @@ def _prematch_lineups_due(links, now):
         valid = [
             entry for entry in rows if isinstance(entry, dict)
             and isinstance(entry.get("team"), dict)
+            and entry["team"].get("id") is not None
             and isinstance(entry.get("startXI"), list)
             and len(entry["startXI"]) >= 11
         ] if isinstance(rows, list) else []
