@@ -879,6 +879,9 @@ class PrematchLiveCollectorTests(TestCase):
             external_id=self.link.external_id, match=self.match,
         )
         collector = MagicMock()
+        # The real collector exposes an integer BATCH_SIZE; plain MagicMock
+        # would make min(collector.BATCH_SIZE, 20) fail before any HTTP.
+        collector.BATCH_SIZE = 20
         collector.quota_available.return_value = True
         collector.client.quota.consumer = "match_center"
         collector.client.request_count = 0
