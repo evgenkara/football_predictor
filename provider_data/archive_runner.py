@@ -198,6 +198,7 @@ def _seed_through_today(provider, today):
     last = ProviderArchiveTask.objects.filter(
         provider=provider, resource_kind="date",
         resource_id__gte=START_DATE.isoformat(),
+        resource_id__lte=today.isoformat(),
     ).order_by("-resource_id").values_list(
         "resource_id", flat=True,
     ).first()
@@ -209,7 +210,7 @@ def _seed_through_today(provider, today):
     # The old historical archive is retained, but is not re-seeded by
     # a continuous product-focused worker.
     recent_from = today - timedelta(days=2)
-    seed(provider, start=max(recent_from, first_missing), end=today)
+    seed(provider, start=max(recent_from, min(first_missing, today)), end=today)
     seed_future_calendar(provider, today=today)
     reprioritize_date_backlog(provider, today=today)
 
