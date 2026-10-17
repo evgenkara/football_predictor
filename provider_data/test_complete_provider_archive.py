@@ -647,13 +647,14 @@ class CompleteArchiveTests(TestCase):
             }):
                 self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
 
-    def test_paid_api_plan_requires_real_header_to_upgrade_shared_ledger(self):
+    def test_paid_api_plan_requires_verified_status_to_upgrade_shared_ledger(self):
         import tempfile
         from pathlib import Path
         from datetime import datetime, timezone as UTC
         from data_collector.api_football.quota import DailyQuota
 
         enqueue(self.api, "/countries", {})
+        enqueue(self.api, "/status", {}, priority=-10)
         with tempfile.TemporaryDirectory() as dirname:
             ledger = Path(dirname) / "provider_quota.json"
             old_day = (datetime.now(UTC.utc) - timedelta(days=1)).date().isoformat()
@@ -673,7 +674,7 @@ class CompleteArchiveTests(TestCase):
                 result = run(
                     self.api, max_requests=1, pause_seconds=0,
                     request_fn=lambda *a, **k: fake_http(
-                        200, b'{"response":[],"errors":[]}',
+                        200, b'{"get":"status","errors":[],"response":{"subscription":{"active":true},"requests":{"limit_day":75000,"current":1001}}}',
                         {"x-ratelimit-requests-limit": "75000",
                          "x-ratelimit-requests-remaining": "73999"},
                     ),
@@ -681,8 +682,10 @@ class CompleteArchiveTests(TestCase):
                 with DailyQuota(ledger, "odds", {"odds": 500}).state() as state:
                     self.assertEqual(state["remaining"], 73999)
                     self.assertEqual(state["confirmed_api_limit"], 75000)
+                    self.assertEqual(state["quota_status_baselined_day"], datetime.now(UTC.utc).date().isoformat())
             self.assertEqual(result["success"], 1)
             self.assertEqual(json.loads(ledger.read_text())["used"]["full_archive"], 1)
+            self.assertEqual(ProviderArchiveReceipt.objects.get(provider=self.api).endpoint, "/status")
 
     def test_paid_plan_not_promoted_by_old_provider_header(self):
         import tempfile
@@ -703,7 +706,7 @@ class CompleteArchiveTests(TestCase):
                 "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
                 "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
             }):
-                run(
+                result = run(
                     self.api, max_requests=1, pause_seconds=0,
                     request_fn=lambda *a, **k: fake_http(
                         200, b'{"response":[],"errors":[]}',
@@ -712,8 +715,11 @@ class CompleteArchiveTests(TestCase):
                     ),
                 )
             state = json.loads(ledger.read_text())
-            self.assertEqual(state["remaining"], 1299)
+            self.assertEqual(state["remaining"], 1300)
+            self.assertEqual(result["requests"], 0)
+            self.assertEqual(result["status"], "PROVIDER_TIER_UNVERIFIED")
             self.assertNotIn("confirmed_api_limit", state)
+            self.assertFalse(ProviderArchiveReceipt.objects.filter(provider=self.api).exists())
 
     def test_paid_live_cap_reserves_2500_within_verified_api_quota(self):
         from provider_data.archive_models import ProviderArchiveDayUsage
@@ -810,7 +816,7 @@ class CompleteArchiveTests(TestCase):
                 response = run(
                     self.api, max_requests=1, pause_seconds=0,
                     request_fn=lambda *a, **k: fake_http(
-                        200, b'{"get":"status","errors":[],"response":{}}',
+                        200, b'{"get":"status","errors":[],"response":{"subscription":{"active":true},"requests":{"limit_day":75000,"current":1}}}',
                         {"x-ratelimit-requests-limit": "75000",
                          "x-ratelimit-requests-remaining": "74999",
                          "x-ratelimit-limit": "450",
@@ -826,13 +832,14 @@ class CompleteArchiveTests(TestCase):
                 )
                 # Historical requests are unblocked only by verified header.
                 self.assertEqual(debit(countries), (True, "OK"))
+                self.assertEqual(json.loads(ledger.read_text())["quota_status_baselined_day"], datetime.now(UTC.utc).date().isoformat())
             self.assertEqual(
                 json.loads(ledger.read_text())["confirmed_api_limit"], 75000,
             )
         self.assertEqual(
             ProviderArchiveReceipt.objects.get(
                 task=status,
-            ).body_bytes(), b'{"get":"status","errors":[],"response":{}}',
+            ).body_bytes(), b'{"get":"status","errors":[],"response":{"subscription":{"active":true},"requests":{"limit_day":75000,"current":1}}}',
         )
 
     def test_old_plan_status_cannot_override_paid_live_reserve(self):
