@@ -704,6 +704,117 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(profile["career_table"]["national"][0]["period"], "2026")
         self.assertIsNone(profile["career_table"]["national"][0]["goals"])
 
+    def test_neymar_276_mixed_provider_career_has_separate_verified_tabs(self):
+        # The supplied API-Football response is ordered national-first,
+        # but classification MUST depend on exact native ID, never order.
+        pid = 276
+        self.add("player", pid, "/players/profiles", {
+            "player": {"id": pid, "name": "Neymar Jr"},
+        })
+        self.add("player_team_history", pid, "/players/teams", {
+            "player_id": pid,
+            "teams": [
+                {"team": {"id": 6, "name": "Brazil"},
+                 "seasons": [2026, 2023, 2022, 2021, 2019, 2018,
+                             2017, 2016, 2015, 2014, 2013, 2012, 2011, 2010]},
+                {"team": {"id": 2932, "name": "Al-Hilal Saudi FC"},
+                 "seasons": [2024, 2023]},
+                {"team": {"id": 85, "name": "Paris Saint Germain"},
+                 "seasons": [2022, 2021, 2020, 2019, 2018, 2017]},
+                {"team": {"id": 529, "name": "Barcelona"},
+                 "seasons": [2016, 2015, 2014, 2013]},
+                {"team": {"id": 10171, "name": "Brazil U23"},
+                 "seasons": [2016, 2012]},
+                {"team": {"id": 128, "name": "Santos"},
+                 "seasons": [2012, 2011, 2010, 2009]},
+                {"team": {"id": 16200, "name": "Brazil U20"},
+                 "seasons": [2011]},
+                {"team": {"id": 12502, "name": "Brazil U17"},
+                 "seasons": [2009]},
+            ],
+        })
+        self.add("player", pid, "/players", {
+            "player": {"id": pid, "name": "Neymar Jr"},
+            "statistics": [
+                {"team": {"id": 6, "name": "Brazil"},
+                 "league": {"id": 1, "name": "World Cup", "season": 2026},
+                 "games": {"appearences": 2, "minutes": 180},
+                 "goals": {"total": 3}},
+                {"team": {"id": 85, "name": "Paris Saint Germain"},
+                 "league": {"id": 61, "name": "Ligue 1", "season": 2022},
+                 "games": {"appearences": 15},
+                 "goals": {"total": 12}},
+            ],
+        })
+        for team_id, name in (
+            (2932, "Al-Hilal Saudi FC"),
+            (85, "Paris Saint Germain"),
+            (529, "Barcelona"),
+            (128, "Santos"),
+        ):
+            self.add("team", team_id, "/teams", {
+                "team": {"id": team_id, "name": name, "national": False},
+            })
+        result = player_profile(pid)
+        clubs = result["career_table"]["clubs"]
+        national = result["career_table"]["national"]
+        self.assertEqual({x["team_id"] for x in clubs},
+                         {"2932", "85", "529", "128"})
+        self.assertEqual({x["team_id"] for x in national},
+                         {"6", "10171", "16200", "12502"})
+        self.assertFalse(result["career_table"]["unclassified"])
+        self.assertEqual(len(clubs), 16)
+        self.assertEqual(len(national), 18)
+        brazil = next(row for row in national
+                      if row["team_id"] == "6" and row["period"] == "2026")
+        self.assertEqual(brazil["appearances"], 2)
+        self.assertEqual(brazil["goals"], 3)
+        paris = next(row for row in clubs
+                     if row["team_id"] == "85" and row["period"] == "2022")
+        self.assertEqual(paris["goals"], 12)
+        self.assertEqual(result["latest_season"]["team_id"], 85)
+        page = self.client.get(player_url(pid))
+        self.assertContains(page, 'id="pc-career-national"')
+        self.assertContains(page, 'id="pc-career-clubs"')
+
+    def test_club_only_profile_hides_national_tab_without_inventing_career(self):
+        pid = 7105
+        self.add("player", pid, "/players/profiles", {
+            "player": {"id": pid, "name": "Domestic Midfielder"},
+        })
+        self.add("player_team_history", pid, "/players/teams", {
+            "player_id": pid,
+            "teams": [{"team": {"id": 511, "name": "Domestic FC"},
+                       "seasons": [2024, 2025, 2026]}],
+        })
+        self.add("team", 511, "/teams", {
+            "team": {"id": 511, "name": "Domestic FC", "national": False},
+        })
+        result = player_profile(pid)
+        self.assertEqual(len(result["career_table"]["clubs"]), 3)
+        self.assertFalse(result["career_table"]["national"])
+        page = self.client.get(player_url(pid))
+        self.assertContains(page, 'id="pc-career-clubs"')
+        self.assertNotContains(page, 'id="pc-career-national"')
+
+    def test_unknown_team_type_is_neither_club_nor_national_until_confirmed(self):
+        pid = 7106
+        self.add("player", pid, "/players/profiles", {
+            "player": {"id": pid, "name": "Unclassified International"},
+        })
+        self.add("player_team_history", pid, "/players/teams", {
+            "player_id": pid,
+            "teams": [{"team": {"id": 999777, "name": "Unknown Team"},
+                       "seasons": [2026]}],
+        })
+        result = player_profile(pid)
+        self.assertFalse(result["career_table"]["clubs"])
+        self.assertFalse(result["career_table"]["national"])
+        self.assertEqual(len(result["career_table"]["unclassified"]), 1)
+        page = self.client.get(player_url(pid))
+        self.assertContains(page, "Unknown Team")
+        self.assertNotContains(page, 'id="pc-career-national"')
+
     def test_team_history_does_not_accept_foreign_native_player_identity(self):
         self.add("player", 7102, "/players/profiles", {
             "player": {"id": 7102, "name": "Real Forward"},
@@ -1051,6 +1162,15 @@ class UnifiedPlayerCareerTests(TestCase):
                     },
                 ],
             },
+        )
+        ProviderProductEntity.objects.create(
+            identity_hash=identity_hash("api_football", "team", 501, "/teams"),
+            provider_slug="api_football", entity_type="team",
+            external_id="501", source_endpoint="/teams",
+            source_observation_id=2, source_receipt_id=2,
+            observed_at=timezone.now(), raw_sha256="c" * 64,
+            data={"team": {"id": 501, "name": "Valencia CF",
+                           "national": False}},
         )
         WikimediaPlayerEnrichment.objects.create(
             api_player_id=91235, wikidata_qid="Q123456", state="verified",
