@@ -159,6 +159,12 @@
           <div><strong>{{ season.period }}</strong>
             <span>{{ season.team|team_name_i18n }}</span>
             <small>{% if season.is_history_only %}{{ career_ui.membership_source }}{% else %}{{ career_ui.season_source }}{% endif %}</small>
+            {% if season.details %}
+            <span>
+              {% for detail in season.details %}{{ detail.league|tournament_name_i18n }}{% if not forloop.last %} · {% endif %}{% endfor %}
+            </span>
+            <span>{% translate "Матчи" %}: {{ season.appearances|default_if_none:"—" }} · {% translate "Голы" %}: {{ season.goals|default_if_none:"—" }}</span>
+            {% endif %}
           </div>
           {% endfor %}
         </div>
