@@ -1,10 +1,10 @@
 """Prioritize existing API-Football career tasks for players in upcoming matches.
 
-Source-only: recent saved squads and verified canonical match links. Also use
-recent verified match lineups. No HTTP, no new archive tasks, no quota edits,
-no inferred player/team identity and no changes to task status or due time.
+Source-only: recent saved squads and near-match API-Football-native fixtures
+from immutable RAW, plus verified canonical fixture links when available.
+No HTTP, new archive tasks, quota edits, name-identity joins or due-date edits.
 """
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as utc
 
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
@@ -55,9 +55,65 @@ def _target_priority(task, player_ids, year):
     return 30 if task.endpoint in ("/players/teams", "/players/seasons") else 34
 
 
+def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
+    """Use signed-by-provider native IDs, not local canonical match mappings.
+
+    Local archive collectors may have no ProviderMatchLink rows even when RAW
+    /fixtures and /players/squads are complete. Each candidate must contain
+    the SAME native fixture ID as its immutable source observation, a valid
+    kickoff in the target window, and two distinct native team IDs.
+    """
+    rows, seen = [], set()
+    records = (
+        ProviderArchiveEntityObservation.objects.filter(
+            provider=provider, entity_type="match",
+            receipt__endpoint="/fixtures",
+            receipt__http_status__gte=200,
+            receipt__http_status__lt=300,
+            observed_at__gte=now - timedelta(days=30),
+        ).only("external_id", "data", "observed_at")
+         .order_by("-observed_at", "-pk")[:scan_limit]
+    )
+    for obs in records.iterator(chunk_size=500):
+        data = obs.data
+        fixture = data.get("fixture") if isinstance(data, dict) else None
+        teams = data.get("teams") if isinstance(data, dict) else None
+        if not isinstance(fixture, dict) or not isinstance(teams, dict):
+            continue
+        fid = _id(fixture.get("id"))
+        home = teams.get("home")
+        away = teams.get("away")
+        home_id = _id(home.get("id")) if isinstance(home, dict) else None
+        away_id = _id(away.get("id")) if isinstance(away, dict) else None
+        if (fid != obs.external_id or not home_id or not away_id
+                or home_id == away_id or fid in seen):
+            continue
+        stamp = fixture.get("date")
+        if not isinstance(stamp, str):
+            continue
+        try:
+            kickoff = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if kickoff.tzinfo is None:
+            continue
+        kickoff = kickoff.astimezone(utc.utc)
+        if not now - timedelta(days=2) <= kickoff <= now + timedelta(days=14):
+            continue
+        seen.add(fid)
+        rows.append({
+            "external_match_id": fid, "external_home_team_id": home_id,
+            "external_away_team_id": away_id,
+            "match__start_timestamp": kickoff,
+        })
+        if len(rows) >= max_links:
+            break
+    return rows
+
+
 def find_active_players(provider, *, now, max_links=600, max_squads=500,
                         max_players=2500):
-    """Verified near-match teams -> exact recent native squad and lineup IDs."""
+    """Near-match exact native team IDs -> real recent squad/player IDs."""
     link_rows = list(
         ProviderMatchLink.objects.filter(
             provider=provider, is_safe=True, is_verified=True,
@@ -68,6 +124,15 @@ def find_active_players(provider, *, now, max_links=600, max_squads=500,
             "external_away_team_id", "match__start_timestamp",
         )[:max_links]
     )
+    # Do not depend on identity-resolution coverage in the local RAW collector.
+    # Dedup against canonical links by exact native fixture ID.
+    seen = {_id(row["external_match_id"]) for row in link_rows}
+    for raw in _recent_raw_fixture_rows(provider, now=now,
+                                        max_links=max_links):
+        if raw["external_match_id"] not in seen and len(link_rows) < max_links:
+            link_rows.append(raw)
+            seen.add(raw["external_match_id"])
+
     team_ids, recent_fixtures = set(), set()
     for row in link_rows:
         for field in ("external_home_team_id", "external_away_team_id"):
