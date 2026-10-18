@@ -63,6 +63,62 @@ class ProviderProductDeliveryTests(TestCase):
             data=data,
         )
 
+    def test_player_priority_stream_includes_only_career_team_types(self):
+        # New native team classifications must not sit behind a huge general
+        # archive cursor; old bulk club catalogue entries stay on that stream.
+        player = self.observation(native_id="701")
+        observations = []
+        for tid, kind, token in (
+            (6, "player_team_classification", "b"),
+            (85, "league_season", "c"),
+            (529, "team", "d"),
+        ):
+            params = (
+                {"league": 61, "season": 2026}
+                if kind == "league_season" else {"id": tid}
+            )
+            task = ProviderArchiveTask.objects.create(
+                provider=self.provider, endpoint="/teams",
+                params=params, resource_id=str(tid),
+                resource_kind=kind, request_hash=token * 64,
+            )
+            data = {"team": {
+                "id": tid, "name": "Brazil" if tid == 6 else "PSG",
+                "national": tid == 6,
+            }}
+            raw = json.dumps(data).encode()
+            receipt = ProviderArchiveReceipt.objects.create(
+                task=task, provider=self.provider, endpoint="/teams",
+                params=params, http_status=200,
+                raw_sha256=hashlib.sha256(raw).hexdigest(),
+                raw_body_gzip=b"", observed_at=timezone.now(),
+            )
+            observations.append(
+                ProviderArchiveEntityObservation.objects.create(
+                    provider=self.provider, receipt=receipt,
+                    entity_type="team", external_id=str(tid),
+                    source_pointer="/response/0",
+                    observed_at=timezone.now(), data=data,
+                )
+            )
+        page = export_provider_batch(after_id=0, player_only=True)
+        ids = {(row["entity_type"], row["external_id"])
+               for row in page["rows"]}
+        self.assertIn(("player", player.external_id), ids)
+        self.assertIn(("team", "6"), ids)
+        self.assertNotIn(("team", "85"), ids)
+        # Already captured exact-ID /teams metadata is also delivered.
+        self.assertIn(("team", "529"), ids)
+        self.assertEqual(page["through_id"], observations[2].pk)
+        result = import_provider_batch(page)
+        self.assertEqual(result["created"], 3)
+        national = ProviderProductEntity.objects.get(
+            provider_slug="api_football", entity_type="team",
+            external_id="6", source_endpoint="/teams",
+        )
+        self.assertIs(national.data["team"]["national"], True)
+        self.assertEqual(import_provider_batch(page)["created"], 0)
+
     def test_source_json_survives_v6_product_round_trip(self):
         obs = self.observation()
         section = export_provider_batch(after_id=0)
