@@ -46,6 +46,9 @@ cd "$HERE"
   provider_data.test_complete_provider_archive.CompleteArchiveTests.test_shared_archive_preserves_unused_match_center_and_provider_safety \
   provider_data.test_complete_provider_archive.CompleteArchiveTests.test_archive_cannot_steal_odds_headroom_that_match_center_needs \
   provider_data.test_complete_provider_archive.CompleteArchiveTests.test_paid_api_plan_requires_verified_status_to_upgrade_shared_ledger \
+  provider_data.test_complete_provider_archive.CompleteArchiveTests.test_paid_status_verification_works_inside_old_live_reserve \
+  provider_data.test_complete_provider_archive.CompleteArchiveTests.test_shared_archive_live_job_cannot_spend_match_center_reserve \
+  provider_data.test_active_player_career_priority \
   --noinput
 
 echo "===== PRECHECK: NONDESTRUCTIVE PATCHES ====="
