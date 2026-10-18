@@ -6,7 +6,7 @@ charges atomic even for overlapping clients. Lost responses are never refunded.
 import fcntl
 import json
 import os
-from .archive_policy import LIVE_CONSUMERS
+from .archive_policy import LIVE_CONSUMERS, BUDGETS
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -18,6 +18,35 @@ def configured_daily_limit():
     if raw not in ("7500", "75000"):
         raise ValueError("API_FOOTBALL_DAILY_LIMIT must be 7500 or 75000")
     return int(raw)
+
+
+# Protected allowance inside an authenticated, daily-verified 75k plan.
+# Do not enable on legacy 7.5k or merely configured (unverified) upgrades.
+PLAYER_CAREER_DAILY_RESERVE = 1500
+
+
+def paid_shared_floor(state, *, exempt=None, include_player_career=False):
+    """Unused guaranteed shares. Caller already owns the shared ledger lock.
+
+    Return None unless provider's /status verified 75k for this UTC day.
+    Exempt only the active legacy consumer's own slice; all remaining
+    slices, LIVE match_center and provider safety must survive.
+    """
+    if not (
+        state.get("confirmed_api_limit") == 75000
+        and state.get("quota_status_baselined_day") == state.get("day")
+    ):
+        return None
+    used = state.get("used") or {}
+    budgets = {**BUDGETS, "match_center": 10000}
+    floor = 500 + sum(
+        max(0, n - used.get(name, 0))
+        for name, n in budgets.items() if name != exempt
+    )
+    if include_player_career:
+        floor += max(0, PLAYER_CAREER_DAILY_RESERVE
+                     - used.get("player_career", 0))
+    return floor
 
 
 class QuotaPaused(Exception):
@@ -113,6 +142,14 @@ class DailyQuota:
             for consumer in protected_consumers:
                 if consumer != self.consumer:
                     protected += max(0, self.limits.get(consumer, 0) - state['used'].get(consumer, 0))
+            # Paid-plan consumers must not exhaust tomorrow's player career
+            # backlog or another consumer's guaranteed allowance. This is a
+            # share of the *existing* 75k daily pool, not extra entitlement.
+            paid_floor = paid_shared_floor(
+                state, exempt=self.consumer, include_player_career=True,
+            ) if self.daily_limit == 75000 else None
+            if paid_floor is not None:
+                protected = max(protected, paid_floor)
             if state['remaining'] <= max(reserve, protected):
                 raise QuotaPaused('daily_reserve', state['remaining'])
             state['used'][self.consumer] = used + 1
