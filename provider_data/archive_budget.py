@@ -226,7 +226,7 @@ def _is_player_career(task):
         )
     if task.resource_kind != "player" or task.endpoint not in (
         "/players/profiles", "/players/teams", "/players/seasons",
-        "/transfers", "/sidelined", "/trophies",
+        "/transfers", "/injuries", "/sidelined", "/trophies",
     ):
         return False
     return (
