@@ -96,9 +96,9 @@ class PaidCareerAllocationTests(TestCase):
         self.assertEqual(floor, 27000)
 
         def check(_):
-            self.assertEqual(debit(generic), (False, "MATCH_CENTER_RESERVE"))
+            self.assertEqual(debit(generic), (False, "PLAYER_CALENDAR_RESERVE"))
             self.assertEqual(debit(season), (True, "OK"))
-            self.assertEqual(debit(season), (False, "MATCH_CENTER_RESERVE"))
+            self.assertEqual(debit(season), (False, "PLAYER_CALENDAR_RESERVE"))
         _, resulting = self.ledger(self.state(left=floor + 1), check)
         self.assertEqual(resulting["remaining"], floor)
         self.assertEqual(resulting["used"]["player_career"], 1)
@@ -115,7 +115,7 @@ class PaidCareerAllocationTests(TestCase):
 
         def check(_):
             self.assertEqual(debit(fixture), (True, "OK"))
-            self.assertEqual(debit(fixture), (False, "MATCH_CENTER_RESERVE"))
+            self.assertEqual(debit(fixture), (False, "PLAYER_CALENDAR_RESERVE"))
         _, resulting = self.ledger(self.state(left=base + 1), check)
         self.assertEqual(resulting["used"]["calendar"], 1)
         self.assertEqual(resulting["used"].get("player_career", 0), 0)
@@ -136,9 +136,9 @@ class PaidCareerAllocationTests(TestCase):
         self.assertEqual(classify_task(squad), "player")
         base = share_floor(self.state(), protect_players=False)
         def check(_):
-            self.assertEqual(debit(wrong), (False, "MATCH_CENTER_RESERVE"))
+            self.assertEqual(debit(wrong), (False, "PLAYER_CALENDAR_RESERVE"))
             self.assertEqual(debit(good), (True, "OK"))
-            self.assertEqual(debit(squad), (False, "MATCH_CENTER_RESERVE"))
+            self.assertEqual(debit(squad), (False, "PLAYER_CALENDAR_RESERVE"))
         _, resulting = self.ledger(self.state(left=base + 1), check)
         self.assertEqual(resulting["used"]["player_career"], 1)
 
