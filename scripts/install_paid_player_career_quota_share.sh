@@ -18,7 +18,9 @@ cleanup() {
   if ((rc != 0 && RESTORE)); then
     echo "INSTALL ERROR: restoring backed-up source files"
     cp -p "$TMP/root-quota.py" "$SOURCE/data_collector/api_football/quota.py" || :
+    rm -f "$SOURCE/data_collector/api_football/paid_quota_policy.py" || :
     cp -p "$TMP/archive-quota.py" "$ARCHIVE/data_collector/api_football/quota.py" || :
+    rm -f "$ARCHIVE/data_collector/api_football/paid_quota_policy.py" || :
     cp -p "$TMP/archive-budget.py" "$ARCHIVE/provider_data/archive_budget.py" || :
     cp -p "$TMP/archive-runner.py" "$ARCHIVE/provider_data/archive_runner.py" || :
     if systemctl is-active --quiet "$UNIT"; then
@@ -47,11 +49,13 @@ cd "$HERE"
   --noinput
 
 echo "===== PRECHECK: NONDESTRUCTIVE PATCHES ====="
-git -C "$HERE" diff "$BASE" "$HEAD" -- data_collector/api_football/quota.py > "$TMP/quota.diff"
+git -C "$HERE" diff "$BASE" "$HEAD" -- data_collector/api_football/quota.py data_collector/api_football/paid_quota_policy.py > "$TMP/quota.diff"
 git -C "$HERE" diff "$BASE" "$HEAD" -- provider_data/archive_budget.py provider_data/archive_runner.py > "$TMP/archive.diff"
 test -s "$TMP/quota.diff"
 test -s "$TMP/archive.diff"
 
+test ! -e "$SOURCE/data_collector/api_football/paid_quota_policy.py"
+test ! -e "$ARCHIVE/data_collector/api_football/paid_quota_policy.py"
 git -C "$SOURCE" apply --check "$TMP/quota.diff"
 git -C "$ARCHIVE" apply --check "$TMP/quota.diff"
 git -C "$ARCHIVE" apply --check "$TMP/archive.diff"
@@ -70,7 +74,9 @@ git -C "$ARCHIVE" apply "$TMP/archive.diff"
 # Syntax check in active workers, without importing Django or using an API key.
 "$PY" -B -m py_compile \
   "$SOURCE/data_collector/api_football/quota.py" \
+  "$SOURCE/data_collector/api_football/paid_quota_policy.py" \
   "$ARCHIVE/data_collector/api_football/quota.py" \
+  "$ARCHIVE/data_collector/api_football/paid_quota_policy.py" \
   "$ARCHIVE/provider_data/archive_budget.py" \
   "$ARCHIVE/provider_data/archive_runner.py"
 
@@ -80,6 +86,6 @@ if systemctl is-active --quiet "$UNIT"; then
 fi
 
 RESTORE=0
-echo "PLAYER CAREER 1500/UTC-DAY GUARANTEE: INSTALLED"
+echo "LIVE 10000 + CALENDAR 4000 + PLAYER 48000 + RESEARCH 6300: INSTALLED"
 echo "LIVE/M20/ODDS RESERVES: PRESERVED"
 echo "EFFECTIVE AFTER NEXT VERIFIED PAID QUOTA BASELINE"
