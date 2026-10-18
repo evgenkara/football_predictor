@@ -207,6 +207,34 @@ def _shared_match_center_floor(legacy):
     return 500 + protected_odds + max(0, 650 - used.get("match_center", 0))
 
 
+def _is_player_career(task):
+    """Only exact API-Football player-native requests can spend career share."""
+    if task.provider.slug != "api_football":
+        return False
+    params = task.params
+    if not isinstance(params, dict) or not task.resource_id.isdecimal():
+        return False
+    rid = int(task.resource_id)
+    if rid <= 0:
+        return False
+    if task.endpoint == "/players" and task.resource_kind == "player_season":
+        season = params.get("season")
+        return (
+            type(params.get("id")) in (int, str)
+            and str(params["id"]) == str(rid)
+            and type(season) is int and 1900 <= season <= timezone.now().year
+        )
+    if task.resource_kind != "player" or task.endpoint not in (
+        "/players/profiles", "/players/teams", "/players/seasons",
+        "/transfers", "/sidelined", "/trophies",
+    ):
+        return False
+    return (
+        type(params.get("player")) in (int, str)
+        and str(params["player"]) == str(rid)
+    )
+
+
 def debit(task):
     """Atomic, pre-HTTP debit. Return (allowed, reason) with no network."""
     now = timezone.now()
@@ -270,7 +298,10 @@ def debit(task):
                         and not paid_status_probe):
                     return False, "LIVE_RESERVE"
             if legacy is not None and not paid_status_probe:
-                from data_collector.api_football.quota import configured_daily_limit
+                from data_collector.api_football.quota import (
+                    configured_daily_limit, paid_shared_floor,
+                    PLAYER_CAREER_DAILY_RESERVE,
+                )
                 if (configured_daily_limit() == 75000 and not (
                     legacy.get("confirmed_api_limit") == 75000
                     and legacy.get("quota_status_baselined_day")
@@ -284,10 +315,26 @@ def debit(task):
                 # other consumers before giving anything to full_archive.
                 # Check BOTH snapshots: provider receipt can be newer than
                 # the ledger, but neither is permission to bypass the other.
-                floor = _shared_match_center_floor(legacy)
-                if (legacy["remaining"] <= floor
-                        or (usage.upstream_remaining is not None
-                            and usage.upstream_remaining <= floor)):
+                base_floor = _shared_match_center_floor(legacy)
+                verified_paid = (
+                    configured_daily_limit() == 75000
+                    and paid_shared_floor(legacy) is not None
+                )
+                career = verified_paid and _is_player_career(task)
+                career_owed = (
+                    max(0, PLAYER_CAREER_DAILY_RESERVE
+                        - (legacy.get("used") or {}).get("player_career", 0))
+                    if verified_paid else 0
+                )
+                # Career work may consume only its reserved share above ALL
+                # existing reservations. Unrelated archive work cannot.
+                floor = base_floor if career else base_floor + career_owed
+                available = legacy["remaining"]
+                if usage.upstream_remaining is not None:
+                    available = min(available, usage.upstream_remaining)
+                if available <= floor:
+                    if not career and career_owed and available > base_floor:
+                        return False, "PLAYER_CAREER_RESERVE"
                     return False, "MATCH_CENTER_RESERVE"
                 if usage.upstream_remaining is None:
                     # Without a real provider header, the shared ledger is
@@ -312,6 +359,13 @@ def debit(task):
                 legacy["remaining"] = max(0, legacy["remaining"] - 1)
                 used = legacy["used"]
                 used["full_archive"] = used.get("full_archive", 0) + 1
+                if (
+                    task.provider.slug == "api_football"
+                    and configured_daily_limit() == 75000
+                    and paid_shared_floor(legacy) is not None
+                    and _is_player_career(task)
+                ):
+                    used["player_career"] = used.get("player_career", 0) + 1
             return True, "OK"
 
 
