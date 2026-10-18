@@ -782,7 +782,11 @@ class NativeFootballProductTests(TestCase):
         paris = next(row for row in clubs
                      if row["team_id"] == "85" and row["period"] == "2022")
         self.assertEqual(paris["goals"], 12)
-        self.assertEqual(result["latest_season"]["team_id"], 85)
+        # The snapshot is the most recent observed season, not the most
+        # recent *club* season. In this fixture Brazil 2026 is newer than
+        # Paris Saint Germain 2022; club/national career tabs stay separate.
+        self.assertEqual(result["latest_season"]["team_id"], 6)
+        self.assertEqual(result["latest_season"]["season"], 2026)
         page = self.client.get(player_url(pid))
         self.assertContains(page, 'id="pc-career-national"')
         self.assertContains(page, 'id="pc-career-clubs"')
