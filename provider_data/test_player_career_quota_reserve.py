@@ -4,7 +4,7 @@ All tests use local temporary ledgers and injected fake HTTP. No provider spend.
 """
 import json
 import os
-from datetime import timedelta, timezone as utc
+from datetime import date, timedelta, timezone as utc
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -31,6 +31,14 @@ class PaidPlayerCareerQuotaTests(TestCase):
             slug="api_football", name="API-Football",
         )
         self.day = timezone.now().astimezone(utc.utc).date().isoformat()
+        # Tests exercise the paid algorithm irrespective of today's rollout
+        # date. Production activates no earlier than 2026-10-19 UTC.
+        self.rollout = patch(
+            "data_collector.api_football.quota.PLAYER_CAREER_START_DAY",
+            date.fromisoformat(self.day),
+        )
+        self.rollout.start()
+        self.addCleanup(self.rollout.stop)
 
     def state(self, *, remaining=40000, used=None, verified=True):
         state = {"day": self.day, "remaining": remaining, "used": used or {}}
@@ -60,6 +68,21 @@ class PaidPlayerCareerQuotaTests(TestCase):
         return ProviderArchiveTask.objects.get(
             provider=self.provider, endpoint=endpoint, params=params,
         )
+
+    def test_rollout_does_not_reprice_2026_10_18_midday_live(self):
+        with patch(
+            "data_collector.api_football.quota.PLAYER_CAREER_START_DAY",
+            date(2026, 10, 19),
+        ):
+            earlier = {
+                "day": "2026-10-18", "remaining": 8289,
+                "confirmed_api_limit": 75000,
+                "quota_status_baselined_day": "2026-10-18",
+                "used": {"match_center": 1234},
+            }
+            self.assertIsNone(paid_shared_floor(
+                earlier, include_player_career=True,
+            ))
 
     def test_paid_consumers_protect_career_and_all_other_shares(self):
         budget = PLAYER_CAREER_DAILY_RESERVE
