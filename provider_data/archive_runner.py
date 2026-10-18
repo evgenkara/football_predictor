@@ -118,6 +118,8 @@ def _acquire(provider, *, quota_mode="all"):
             elif quota_mode == "player":
                 qs = qs.filter(
                     Q(resource_kind="player_season", endpoint="/players")
+                    | Q(resource_kind="player_team_classification",
+                        endpoint="/teams")
                     | Q(resource_kind="player",
                         endpoint__in=(
                             "/players/profiles", "/players/teams",

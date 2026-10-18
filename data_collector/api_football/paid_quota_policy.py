@@ -88,6 +88,9 @@ def classify_task(task, *, year=None):
         if (_ident(params.get("id")) == rid
                 and _season(params.get("season"), year)):
             return "player"
+    if (kind == "player_team_classification" and ep == "/teams"
+            and rid and _ident(params.get("id")) == rid):
+        return "player"
     if kind == "player" and rid and ep in (
         "/players/profiles", "/players/teams", "/players/seasons",
         "/transfers", "/injuries", "/sidelined", "/trophies",

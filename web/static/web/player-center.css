@@ -85,6 +85,13 @@
 .pc-career-section .pc-season-summary th:last-child{white-space:nowrap}
 .pc-source-tag{display:inline-block;padding:4px 7px;border:1px solid #335340;border-radius:6px;color:#bfe18e;font-size:10px;white-space:nowrap}
 .pc-source-tag.is-period{color:#a8bcb4;border-color:#394b43}
+.pc-pending-teams{margin:16px 0 12px;padding:12px 15px;border:1px solid #425340;border-radius:10px;background:#19251c}
+.pc-pending-teams summary{cursor:pointer;color:#d6e5ce;font-size:12px;font-weight:750}
+.pc-pending-teams[open] summary{margin-bottom:12px}
+.pc-pending-team-list{display:grid;gap:7px}
+.pc-pending-team-list>div{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:6px 0;border-bottom:1px solid #2b382f;font-size:12px}
+.pc-pending-team-list strong{color:#c6fa69}
+.pc-pending-team-list small{color:#90a090}
 .pc-season-breakdown{margin-top:7px}
 .pc-season-breakdown>summary{color:#bafa75;cursor:pointer;font-size:11px}
 .pc-competition-row{display:flex;flex-direction:column;gap:3px;padding:7px 0;border-bottom:1px solid #29372e;font-size:11px;color:#adbfb0}

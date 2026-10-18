@@ -14,6 +14,11 @@ from provider_data.product_models import ProviderProductEntity
 
 SOURCE = "API-Football"
 
+# Exact API-Football native IDs independently identified in the supplied
+# /players/teams sample. They are fallbacks when /teams metadata has not yet
+# arrived; never infer a national side from order, nationality or name.
+REVIEWED_NATIONAL_TEAM_IDS = frozenset({6, 10171, 16200, 12502})
+
 # All are EXACT IDs originating from the same API-Football namespace.
 # Match-derived cards are deliberately biography-only; season totals still
 # require full /players observations.
@@ -136,8 +141,39 @@ def _date_label(value):
     return parsed.strftime("%d.%m.%Y")
 
 
+def _team_national_flags(ids):
+    """Tri-state club/national classification by exact provider-native team ID.
+
+    /players/teams has no authoritative national flag. Prefer the newest
+    explicitly typed /teams observation with a matching native ID; a reviewed
+    four-ID fallback covers the user-supplied example. Unknown stays None,
+    never gets silently promoted into either career tab.
+    """
+    wanted = {str(value) for value in ids if str(value).isdigit() and int(value) > 0}
+    result = {
+        native_id: True for native_id in wanted
+        if int(native_id) in REVIEWED_NATIONAL_TEAM_IDS
+    }
+    confirmed = set()
+    if wanted:
+        for meta in (ProviderProductEntity.objects.filter(
+            provider_slug="api_football", entity_type="team",
+            source_endpoint="/teams", external_id__in=wanted,
+        ).order_by("-observed_at", "-source_observation_id")[:500]):
+            native_id = str(meta.external_id)
+            if native_id in confirmed:
+                continue
+            data = _dict(_dict(meta.data).get("team"))
+            if str(data.get("id") or "") != native_id:
+                continue
+            if type(data.get("national")) is bool:
+                result[native_id] = data["national"]
+                confirmed.add(native_id)
+    return result
+
+
 def _player_team_memberships(native_id):
-    """Official /players/teams club+season pairs; NEVER implied statistics."""
+    """Full /players/teams years: memberships only, never invented statistics."""
     from web.services.media import team_logo_url
 
     seen = set()
@@ -160,6 +196,7 @@ def _player_team_memberships(native_id):
             seasons = _dict(entry).get("seasons")
             if not isinstance(seasons, list):
                 continue
+            source_flag = team.get("national")
             for year in seasons[:120]:
                 if type(year) is not int or not 1900 <= year <= 2100:
                     continue
@@ -170,25 +207,8 @@ def _player_team_memberships(native_id):
                 memberships.append({
                     "season": year, "team": name, "team_id": native_team,
                     "team_logo": team_logo_url(str(native_team)),
-                    "is_national": team.get("national") is True,
+                    "is_national": source_flag if type(source_flag) is bool else None,
                 })
-    # The /players/teams payload usually has id/name/logo but no 'national'
-    # flag. Resolve that classification only from a second verified
-    # API-Football /teams record with the EXACT same native team ID.
-    ids = {str(x["team_id"]) for x in memberships}
-    national_ids = set()
-    if ids:
-        for meta in ProviderProductEntity.objects.filter(
-            provider_slug="api_football", entity_type="team",
-            source_endpoint="/teams", external_id__in=ids,
-        ).order_by("-observed_at")[:400]:
-            actual = _dict(_dict(meta.data).get("team"))
-            if (str(actual.get("id") or "") == meta.external_id
-                    and actual.get("national") is True):
-                national_ids.add(meta.external_id)
-    for member in memberships:
-        if str(member["team_id"]) in national_ids:
-            member["is_national"] = True
     return memberships[:200]
 
 
@@ -248,6 +268,8 @@ def _career_clubs(statistics, transfers, memberships=()):
     """Only clubs explicitly named in a season or verified transfer event."""
     clubs = {}
     for stat in statistics:
+        if stat.get("is_national") is not False:
+            continue
         name = stat["team"]
         if not name:
             continue
@@ -260,6 +282,8 @@ def _career_clubs(statistics, transfers, memberships=()):
             if name and key not in clubs:
                 clubs[key] = {"name": name, "season": None, "evidence": "transfer"}
     for member in memberships:
+        if member.get("is_national") is not False:
+            continue
         name = member["team"]
         key = name.casefold()
         if key not in clubs:
@@ -300,7 +324,7 @@ def _career_season_summary(statistics, memberships=()):
                 "team_logo": team_logo_url(native_id) if native_id else None,
                 "competitions": [],
                 "details": [],
-                "is_national": bool(item.get("is_national")),
+                "is_national": item.get("is_national"),
                 "is_history_only": False,
                 **{field: None for field in fields},
             }
@@ -322,6 +346,10 @@ def _career_season_summary(statistics, memberships=()):
         # Native team IDs, not matching spellings, prove a membership.
         # Two clubs or national sides can share the same display name.
         if key in by_team_season:
+            # Both endpoints refer to the same team/season ID. Prefer
+            # confirmed team type over a missing flag, without double-counting.
+            if by_team_season[key]["is_national"] is None:
+                by_team_season[key]["is_national"] = member["is_national"]
             continue
         by_team_season[key] = {
             "season": season, "team": member["team"],
@@ -359,7 +387,7 @@ def _unified_career_table(season_rows, wikimedia):
     whole-career *period* totals. Never split or combine the latter into
     invented seasons. Keep per-competition detail on the appropriate season.
     """
-    result = {"clubs": [], "national": []}
+    result = {"clubs": [], "national": [], "unclassified": []}
     for row in season_rows:
         item = {
             **row,
@@ -368,7 +396,11 @@ def _unified_career_table(season_rows, wikimedia):
             "is_period": False,
             "sort_year": row["season"],
         }
-        result["national" if row.get("is_national") else "clubs"].append(item)
+        bucket = (
+            "national" if row.get("is_national") is True else
+            "clubs" if row.get("is_national") is False else "unclassified"
+        )
+        result[bucket].append(item)
 
     for row in (wikimedia or {}).get("career") or []:
         if not isinstance(row, dict) or not str(row.get("name") or "").strip():
@@ -496,7 +528,10 @@ def player_profile(native_id):
             penalty, subs = _dict(item.get("penalty")), _dict(item.get("substitutes"))
             stats.append({
                 "team": _text(team.get("name")),
-                "is_national": team.get("national") is True,
+                "is_national": (
+                    team.get("national")
+                    if type(team.get("national")) is bool else None
+                ),
                 "team_id": team.get("id") if type(team.get("id")) is int and team["id"] > 0 else None,
                 "league": _text(league.get("name")),
                 "season": season, "position": _text(games.get("position"), 40),
@@ -564,8 +599,21 @@ def player_profile(native_id):
 
     transfers = player_transfers(native_id, limit=30)
     memberships = _player_team_memberships(native_id)
+    # A single native-ID map classifies BOTH archived /players statistics
+    # and /players/teams memberships, irrespective of observation order.
+    team_types = _team_national_flags(
+        [item["team_id"] for item in stats if item.get("team_id")]
+        + [item["team_id"] for item in memberships]
+    )
+    for item in (*stats, *memberships):
+        native_team_id = item.get("team_id")
+        if native_team_id and str(native_team_id) in team_types:
+            item["is_national"] = team_types[str(native_team_id)]
     seasonal_career = _career_season_summary(stats, memberships)
-
+    # The header reports the latest available season/competition, regardless
+    # of whether /teams has delivered the team type yet. The career tabs
+    # remain strictly typed; missing club/national metadata must not hide
+    # established rating, minutes, goals or other seasonal facts.
     # Read only verified offline cache. No Wikipedia requests in a page view.
     from django.utils.translation import get_language
     from web.services.wikimedia_enrichment import cached_enrichment
@@ -600,6 +648,8 @@ def player_profile(native_id):
     career_ui = {
         "ru": {
             "clubs": "Клубная карьера", "national": "Сборные",
+            "unverified": "Тип команды уточняется",
+            "unverified_note": "Клуб или сборная определяется по данным API-Football /teams.",
             "period": "Сезон / период", "source": "Источник", "season_source": "Матчевые данные",
             "details": "По турнирам", "empty": "Подтверждённых данных пока нет",
             "note": "Wikidata: показатели за весь период, не за отдельный сезон.",
@@ -607,6 +657,8 @@ def player_profile(native_id):
         },
         "uk": {
             "clubs": "Клубна кар'єра", "national": "Збірні",
+            "unverified": "Тип команди уточнюється",
+            "unverified_note": "Клуб або збірна визначаються за даними API-Football /teams.",
             "period": "Сезон / період", "source": "Джерело", "season_source": "Дані матчів",
             "details": "За турнірами", "empty": "Підтверджених даних поки немає",
             "note": "Wikidata: показники за весь період, а не окремий сезон.",
@@ -614,6 +666,8 @@ def player_profile(native_id):
         },
         "en": {
             "clubs": "Club career", "national": "National teams",
+            "unverified": "Team type pending verification",
+            "unverified_note": "Club or national-team identity is resolved from API-Football /teams.",
             "period": "Season / period", "source": "Source", "season_source": "Match data",
             "details": "Competitions", "empty": "No verified data yet",
             "note": "Wikidata figures cover an entire period, not a single season.",

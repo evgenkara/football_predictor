@@ -68,13 +68,14 @@
       <small>{% translate "Только подтверждённые показатели" %}</small>
     </div>
     <div class="pc-career-view">
-      <input class="pc-career-radio" type="radio" name="pc-career-view" id="pc-career-clubs" checked>
-      <input class="pc-career-radio" type="radio" name="pc-career-view" id="pc-career-national">
+      <input class="pc-career-radio" type="radio" name="pc-career-view" id="pc-career-clubs"{% if career_table.clubs or not career_table.national %} checked{% endif %}>
+      {% if career_table.national %}<input class="pc-career-radio" type="radio" name="pc-career-view" id="pc-career-national"{% if not career_table.clubs %} checked{% endif %}>{% endif %}
       <div class="pc-career-switch" aria-label="{{ career_ui.clubs }} / {{ career_ui.national }}">
         <label for="pc-career-clubs">{{ career_ui.clubs }} <span>{{ career_table.clubs|length }}</span></label>
-        <label for="pc-career-national">{{ career_ui.national }} <span>{{ career_table.national|length }}</span></label>
+        {% if career_table.national %}<label for="pc-career-national">{{ career_ui.national }} <span>{{ career_table.national|length }}</span></label>{% endif %}
       </div>
       {% for kind, rows in career_table.items %}
+      {% if kind != "unclassified" %}
       <div class="pc-career-pane is-{{ kind }}">
         {% if rows %}
         <div class="pc-table-scroll">
@@ -147,7 +148,28 @@
           <p class="pc-empty">{{ career_ui.empty }}</p>
         {% endif %}
       </div>
+      {% endif %}
       {% endfor %}
+      {% if career_table.unclassified %}
+      <details class="pc-pending-teams">
+        <summary>{{ career_ui.unverified }} ({{ career_table.unclassified|length }})</summary>
+        <p class="pc-disclaimer">{{ career_ui.unverified_note }}</p>
+        <div class="pc-pending-team-list">
+          {% for season in career_table.unclassified %}
+          <div><strong>{{ season.period }}</strong>
+            <span>{{ season.team|team_name_i18n }}</span>
+            <small>{% if season.is_history_only %}{{ career_ui.membership_source }}{% else %}{{ career_ui.season_source }}{% endif %}</small>
+            {% if season.details %}
+            <span>
+              {% for detail in season.details %}{{ detail.league|tournament_name_i18n }}{% if not forloop.last %} · {% endif %}{% endfor %}
+            </span>
+            <span>{% translate "Матчи" %}: {{ season.appearances|default_if_none:"—" }} · {% translate "Голы" %}: {{ season.goals|default_if_none:"—" }}</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
       {% if has_membership_history %}
       <p class="pc-disclaimer">{{ career_ui.stats_note }}</p>
       {% endif %}
