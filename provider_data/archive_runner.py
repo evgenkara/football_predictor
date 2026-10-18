@@ -105,7 +105,7 @@ def _acquire(provider, *, career_only=False):
                     endpoint__in=(
                         "/players/profiles", "/players/teams",
                         "/players/seasons", "/transfers",
-                        "/sidelined", "/trophies",
+                        "/injuries", "/sidelined", "/trophies",
                     ), params__has_key="player")
             )
         # Opt-in contemporary-first cutover: keep every immutable receipt
