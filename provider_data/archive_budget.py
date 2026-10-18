@@ -21,6 +21,10 @@ from django.utils import timezone
 
 from provider_data.archive_models import ProviderArchiveDayUsage, ProviderArchiveReceipt
 
+from data_collector.api_football.paid_quota_policy import (
+    active as paid_quota_active, classify_task, share_floor, MIN_BUFFER,
+)
+
 LIVE_DAILY_MAX = 500  # safe free-plan default
 LIVE_HEADROOM_PER_PROVIDER = 250  # safe free-plan default
 
@@ -284,10 +288,6 @@ def debit(task):
                 # other consumers before giving anything to full_archive.
                 # Check BOTH snapshots: provider receipt can be newer than
                 # the ledger, but neither is permission to bypass the other.
-                from data_collector.api_football.paid_quota_policy import (
-                    active as paid_quota_active, classify_task, share_floor,
-                    MIN_BUFFER,
-                )
                 if paid_quota_active(legacy, now=now):
                     category = classify_task(task, year=now.year)
                     # Future LIVE and Match Center, research/odds,
