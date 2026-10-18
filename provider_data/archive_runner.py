@@ -82,7 +82,7 @@ def _retry_delay(headers, *, default=3600):
     return default
 
 
-def _acquire(provider, *, career_only=False):
+def _acquire(provider, *, quota_mode="all"):
     now = timezone.now()
     with transaction.atomic():
         # Interrupted local process must not strand its cursor forever.
@@ -94,20 +94,42 @@ def _acquire(provider, *, career_only=False):
             provider=provider, status__in=("pending", "retry"),
             not_before__lte=now,
         )
-        if career_only:
-            # Once discretionary budget is exhausted, use the outstanding
-            # paid player share instead of repeatedly selecting old matches.
+        if provider.slug == "api_football" and quota_mode != "all":
             from django.db.models import Q
-            qs = qs.filter(
-                Q(resource_kind="player_season", endpoint="/players",
-                  params__has_key="id", params__has_key="season")
-                | Q(resource_kind="player",
-                    endpoint__in=(
-                        "/players/profiles", "/players/teams",
-                        "/players/seasons", "/transfers",
-                        "/injuries", "/sidelined", "/trophies",
-                    ), params__has_key="player")
-            )
+            # Restrict a fallback to a bounded class of source-native tasks.
+            # The atomic quota debit checks the exact native parameters.
+            if quota_mode == "calendar":
+                qs = qs.filter(
+                    Q(resource_kind="date", endpoint="/fixtures")
+                    | Q(resource_kind__in=("league_season", "team_season"),
+                        endpoint__in=(
+                            "/standings", "/fixtures", "/fixtures/rounds",
+                            "/teams", "/teams/statistics",
+                        ))
+                    | Q(resource_kind="team",
+                        endpoint__in=("/teams", "/teams/seasons"))
+                )
+            elif quota_mode == "player":
+                qs = qs.filter(
+                    Q(resource_kind="player_season", endpoint="/players")
+                    | Q(resource_kind="player",
+                        endpoint__in=(
+                            "/players/profiles", "/players/teams",
+                            "/players/seasons", "/transfers",
+                            "/injuries", "/sidelined", "/trophies",
+                        ))
+                    | Q(resource_kind="team",
+                        endpoint__in=("/players/squads", "/transfers",
+                                       "/injuries"))
+                    | Q(resource_kind__in=("team_season", "league_season"),
+                        endpoint__in=(
+                            "/players", "/players/topscorers",
+                            "/players/topassists", "/players/topyellowcards",
+                            "/players/topredcards",
+                        ))
+                )
+            else:
+                raise ValueError("Invalid archive quota mode")
         # Opt-in contemporary-first cutover: keep every immutable receipt
         # and pending task, but do not spend HTTP on old match-date pages.
         # Player career requests (resource_kind=player/player_season) remain.
@@ -301,7 +323,7 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
     if held_until is not None and held_until > timezone.now():
         counters["status"] = "PROVIDER_429_COOLDOWN"
         return counters
-    career_only = False
+    quota_mode = "all"
     with requests.Session() as session:
         while max_requests == 0 or counters["requests"] < max_requests:
             # No real HTTP while the workstation/DB may be out of space.
@@ -317,8 +339,11 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                     seed_day = now_day
                 # No automatic old fixture/event crawling. Preserve player
                 # and season-history tasks already queued for Player Center.
-            task = _acquire(provider, career_only=career_only)
+            task = _acquire(provider, quota_mode=quota_mode)
             if task is None:
+                if provider.slug == "api_football" and quota_mode == "calendar":
+                    quota_mode = "player"
+                    continue
                 break
             if provider.slug == "bsd_football":
                 # Concurrent workers must respect a 429 cooldown published
@@ -351,11 +376,15 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                     "status", "not_before", "last_error", "updated_at",
                 ))
                 counters["status"] = reason
-                # Only player careers may consume the separately protected
-                # paid share. Switch queue mode without touching original
-                # statuses, provider reservations or the shared ledger.
-                if reason == "PLAYER_CAREER_RESERVE":
-                    career_only = True
+                # When the discretionary historical pool is exhausted, try
+                # calendar first and then player tasks in their own protected
+                # shares. Debit still validates *all* provider reservations.
+                if (reason == "MATCH_CENTER_RESERVE"
+                        and provider.slug == "api_football"
+                        and quota_mode != "player"):
+                    quota_mode = (
+                        "calendar" if quota_mode == "all" else "player"
+                    )
                     continue
                 # A spent live allowance only affects live tasks; other
                 # historical requests should still use available quota.
