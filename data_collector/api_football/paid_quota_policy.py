@@ -10,7 +10,10 @@ from datetime import date, datetime, timezone
 
 from data_collector.api_football.archive_policy import BUDGETS
 
-START_DAY = date(2026, 10, 19)
+# Enable the paid allocation as soon as /status verifies 75k for the
+# current UTC day. Oct 19 was an artificial rollout date; the entitlement
+# was already available on Oct 18. Never infer the tier from configuration.
+START_DAY = date(2026, 10, 18)
 PAID_LIMIT = 75000
 MATCH_CENTER = 10000
 CALENDAR_TARGET = 4000

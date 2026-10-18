@@ -3,7 +3,7 @@
 """
 import json
 import os
-from datetime import date, timedelta, timezone as utc
+from datetime import date, datetime, timedelta, timezone as utc
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -65,7 +65,7 @@ class PaidCareerAllocationTests(TestCase):
 
     def test_roadmap_totals_and_legacy_guarantee(self):
         state = self.state()
-        self.assertEqual(START_DAY, date(2026, 10, 19))
+        self.assertEqual(START_DAY, date(2026, 10, 18))
         self.assertEqual(PLAYER_TARGET, 48000)
         self.assertEqual(CALENDAR_TARGET, 4000)
         self.assertEqual(MATCH_CENTER, 10000)
@@ -85,6 +85,31 @@ class PaidCareerAllocationTests(TestCase):
         _, resulting = self.ledger(self.state(left=odds_floor), check)
         self.assertEqual(resulting["used"]["odds"], 1)
         self.assertEqual(resulting["remaining"], odds_floor)
+
+    def test_oct18_paid_share_activates_only_after_authenticated_daily_status(self):
+        now = datetime(2026, 10, 18, 12, 15, tzinfo=utc.utc)
+        verified = {
+            "day": "2026-10-18", "remaining": 68500, "used": {},
+            "confirmed_api_limit": 75000,
+            "quota_status_baselined_day": "2026-10-18",
+        }
+        self.assertTrue(active(verified, now=now))
+        self.assertEqual(share_floor(verified, protect_players=False), 27000)
+        self.assertFalse(active(
+            {**verified, "quota_status_baselined_day": "2026-10-17"},
+            now=now,
+        ))
+        self.assertFalse(active(
+            {**verified, "confirmed_api_limit": 7500},
+            now=now,
+        ))
+        self.assertFalse(active(
+            {**verified, "quota_header_hold": {
+                "day": "2026-10-18", "reason": "header_anomaly",
+            }, "confirmed_api_limit": 7500},
+            now=now,
+        ))
+        self.assertFalse(active(verified, now=now + timedelta(days=1)))
 
     def test_player_uses_48000_pool_without_touching_live(self):
         season = self.task(
