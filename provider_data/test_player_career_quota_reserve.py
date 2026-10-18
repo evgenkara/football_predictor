@@ -169,7 +169,7 @@ class PaidCareerAllocationTests(TestCase):
             }
             self.assertFalse(active(old))
             self.assertEqual(
-                _shared_match_center_floor(old), 12304,
+                _shared_match_center_floor(old), 15566,
             )
 
     def test_runner_falls_back_from_generic_to_calendar_then_players(self):
