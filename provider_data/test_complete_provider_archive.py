@@ -862,8 +862,19 @@ class CompleteArchiveTests(TestCase):
                         scope="api_football",
                     ).upstream_limit, 75000,
                 )
-                # Historical requests are unblocked only by verified header.
-                self.assertEqual(debit(countries), (True, "OK"))
+                # Verification unlocks paid capacity, but the 2026-10-19
+                # player-first rollout no longer allows generic history to
+                # consume the protected 48k players / 4k calendar shares.
+                from data_collector.api_football.paid_quota_policy import (
+                    START_DAY,
+                )
+                if datetime.now(UTC.utc).date() >= START_DAY:
+                    self.assertEqual(
+                        debit(countries),
+                        (False, "PLAYER_CALENDAR_RESERVE"),
+                    )
+                else:
+                    self.assertEqual(debit(countries), (True, "OK"))
                 self.assertEqual(json.loads(ledger.read_text())["quota_status_baselined_day"], datetime.now(UTC.utc).date().isoformat())
             self.assertEqual(
                 json.loads(ledger.read_text())["confirmed_api_limit"], 75000,
