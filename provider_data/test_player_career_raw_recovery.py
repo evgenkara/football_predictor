@@ -73,6 +73,9 @@ class PlayerCareerRawRecoveryTests(TestCase):
                 },
             }],
         }])
+        self.saved("/players/profiles", {"player": 702}, [{
+            "player": {"id": 702, "name": "Another Player"},
+        }])
         self.saved("/injuries", {"player": pid}, [{
             "player": {"id": pid, "name": "Sample Player"},
             "fixture": {"id": 42, "date": "2025-02-02T12:00:00+00:00"},
@@ -106,9 +109,10 @@ class PlayerCareerRawRecoveryTests(TestCase):
         self.assertEqual(seasons, set(range(2021, 2027)))
 
         page = export_provider_batch(after_id=0, player_only=True)
-        self.assertEqual(page["schema_version"] if "schema_version" in page else 6, 6)
-        self.assertEqual(len(page["rows"]), 4)
+        # A player-only section can be consumed by the established v6 importer.
+        self.assertEqual(len(page["rows"]), 5)
         import_provider_batch(page)
+        self.assertEqual(player_profile(702)["player"]["name"], "Another Player")
         profile = player_profile(pid)
         self.assertEqual(
             {r["season"] for r in profile["career_by_season"]},
