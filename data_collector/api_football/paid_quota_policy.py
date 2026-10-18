@@ -106,6 +106,14 @@ def classify_task(task, *, year=None):
             and any(_ident(params.get(k)) == rid for k in ("team", "league"))):
         return "player"
 
+    # Per-fixture detail requires a verified current match link in the
+    # Django archive debit; source ID equality here is necessary, not enough.
+    if kind in ("fixture", "event") and ep in (
+        "/fixtures/events", "/fixtures/lineups",
+        "/fixtures/statistics", "/fixtures/players", "/injuries",
+    ) and rid and _ident(params.get("fixture")) == rid:
+        return "calendar"
+
     # Calendar / match-context requests must carry exact date or source
     # league/team ids. Legacy LIVE task spending stays separately protected.
     if kind == "date" and ep == "/fixtures":
