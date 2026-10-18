@@ -1,0 +1,211 @@
+"""Prioritize existing API-Football career tasks for players in upcoming matches.
+
+Source-only: recent saved squads and verified canonical match links. Also use
+recent verified match lineups. No HTTP, no new archive tasks, no quota edits,
+no inferred player/team identity and no changes to task status or due time.
+"""
+from datetime import timedelta
+
+from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
+
+from provider_data.archive_models import (
+    ProviderArchiveEntityObservation, ProviderArchiveTask,
+)
+from provider_data.archive_projection import fixture_player_cards
+from provider_data.models import Provider, ProviderMatchLink
+
+CAREER_ENDPOINTS = (
+    "/players", "/players/teams", "/players/seasons",
+    "/players/profiles", "/transfers", "/sidelined", "/trophies",
+)
+PENDING = ("pending", "retry")
+
+
+def _id(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int) and value > 0:
+        return str(value)
+    if isinstance(value, str) and value.isdecimal() and int(value) > 0:
+        return str(int(value))
+    return None
+
+
+def _target_priority(task, player_ids, year):
+    """Never infer identity solely from an unverified resource_id."""
+    if task.resource_id not in player_ids:
+        return None
+    params = task.params
+    if not isinstance(params, dict):
+        return None
+    if task.resource_kind == "player_season" and task.endpoint == "/players":
+        if _id(params.get("id")) != task.resource_id:
+            return None
+        season = params.get("season")
+        if type(season) is not int or not 1900 <= season <= year:
+            return None
+        return 31 if season >= year - 1 else 38
+    if task.resource_kind != "player" or task.endpoint not in CAREER_ENDPOINTS:
+        return None
+    if task.endpoint == "/players":
+        return None  # Only exact season-scoped tasks, never league-wide pages.
+    if _id(params.get("player")) != task.resource_id:
+        return None
+    return 30 if task.endpoint in ("/players/teams", "/players/seasons") else 34
+
+
+def find_active_players(provider, *, now, max_links=600, max_squads=500,
+                        max_players=2500):
+    """Verified near-match teams -> exact recent native squad and lineup IDs."""
+    link_rows = list(
+        ProviderMatchLink.objects.filter(
+            provider=provider, is_safe=True, is_verified=True,
+            match__start_timestamp__gte=now - timedelta(days=2),
+            match__start_timestamp__lte=now + timedelta(days=14),
+        ).order_by("match__start_timestamp", "pk").values(
+            "external_match_id", "external_home_team_id",
+            "external_away_team_id", "match__start_timestamp",
+        )[:max_links]
+    )
+    team_ids, recent_fixtures = set(), set()
+    for row in link_rows:
+        for field in ("external_home_team_id", "external_away_team_id"):
+            native = _id(row[field])
+            if native:
+                team_ids.add(native)
+        if row["match__start_timestamp"] >= now - timedelta(days=2):
+            native_fixture = _id(row["external_match_id"])
+            if native_fixture:
+                recent_fixtures.add(native_fixture)
+
+    player_ids = set()
+    sources = 0
+    if team_ids:
+        squads = ProviderArchiveEntityObservation.objects.filter(
+            provider=provider, entity_type="team_squad",
+            external_id__in=team_ids,
+            receipt__endpoint="/players/squads",
+            receipt__http_status__gte=200,
+            receipt__http_status__lt=300,
+            observed_at__gte=now - timedelta(days=90),
+        ).order_by("-observed_at", "-pk")[:max_squads]
+        latest_teams = set()
+        for obs in squads:
+            if obs.external_id in latest_teams:
+                continue
+            data = obs.data
+            team = data.get("team") if isinstance(data, dict) else None
+            if (not isinstance(team, dict)
+                    or _id(team.get("id")) != obs.external_id):
+                continue
+            latest_teams.add(obs.external_id)
+            sources += 1
+            people = data.get("players")
+            if not isinstance(people, list):
+                continue
+            for person in people:
+                if not isinstance(person, dict):
+                    continue
+                pid = _id(person.get("id"))
+                if pid and isinstance(person.get("name"), str) and person["name"].strip():
+                    player_ids.add(pid)
+                    if len(player_ids) >= max_players:
+                        return link_rows, team_ids, sources, player_ids
+
+    # Recent verified match details may cover club players whose squad index
+    # has not yet arrived. fixture_player_cards checks the recorded native IDs.
+    if recent_fixtures:
+        details = ProviderArchiveEntityObservation.objects.filter(
+            provider=provider,
+            entity_type__in=("match_lineups", "match_players"),
+            external_id__in=recent_fixtures,
+            observed_at__gte=now - timedelta(days=2),
+            receipt__http_status__gte=200,
+            receipt__http_status__lt=300,
+        ).select_related("receipt", "provider").order_by("-observed_at", "-pk")[:max_squads]
+        for obs in details:
+            if (not isinstance(obs.data, dict)
+                    or _id(obs.data.get("fixture_id")) != obs.external_id):
+                continue
+            for pid, _, _ in fixture_player_cards(obs.receipt, obs.data):
+                player_ids.add(pid)
+                if len(player_ids) >= max_players:
+                    return link_rows, team_ids, sources, player_ids
+    return link_rows, team_ids, sources, player_ids
+
+
+class Command(BaseCommand):
+    help = "Prioritize near-match players' already queued careers; HTTP=0."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--apply", action="store_true")
+        parser.add_argument("--max-players", type=int, default=2500)
+        parser.add_argument("--max-tasks", type=int, default=30000)
+
+    def handle(self, *args, **opts):
+        maximum = opts["max_players"]
+        max_tasks = opts["max_tasks"]
+        if not 1 <= maximum <= 5000 or not 1 <= max_tasks <= 100000:
+            raise CommandError("Unsafe priority limits")
+        provider = Provider.objects.filter(slug="api_football").first()
+        if provider is None:
+            raise CommandError("API-Football provider not registered")
+
+        now = timezone.now()
+        matches, teams, sources, players = find_active_players(
+            provider, now=now, max_players=maximum,
+        )
+        if not players:
+            self.stdout.write(
+                f"ACTIVE PLAYER CAREERS: matches={len(matches)} "
+                f"native_teams={len(teams)} squad_sources={sources} "
+                "players=0 promoted=0 HTTP=0"
+            )
+            return
+
+        tasks = ProviderArchiveTask.objects.filter(
+            provider=provider, status__in=PENDING,
+            resource_id__in=players,
+            resource_kind__in=("player", "player_season"),
+            endpoint__in=CAREER_ENDPOINTS,
+        ).only("id", "params", "resource_id", "resource_kind",
+               "endpoint", "priority")
+        changes = {30: [], 31: [], 34: [], 38: []}
+        scanned = 0
+        for task in tasks.iterator(chunk_size=500):
+            scanned += 1
+            if scanned > max_tasks:
+                raise CommandError(
+                    f"Safety cap {max_tasks} reached; no queue changes applied"
+                )
+            target = _target_priority(task, players, now.year)
+            if target is not None and task.priority > target:
+                changes[target].append(task.pk)
+
+        if not opts["apply"]:
+            self.stdout.write(
+                f"ACTIVE PLAYER CAREERS DRY RUN: matches={len(matches)} "
+                f"native_teams={len(teams)} squad_sources={sources} "
+                f"players={len(players)} queued={scanned} "
+                f"promotable={sum(map(len, changes.values()))} "
+                "HTTP=0 DB_WRITES=0"
+            )
+            return
+
+        updated = 0
+        # Existing queue entries only: leave running/done/blocked records,
+        # all deadlines and every legacy provider quota guard untouched.
+        for priority, ids in changes.items():
+            for offset in range(0, len(ids), 500):
+                updated += ProviderArchiveTask.objects.filter(
+                    pk__in=ids[offset:offset + 500],
+                    status__in=PENDING, priority__gt=priority,
+                ).update(priority=priority)
+
+        self.stdout.write(self.style.SUCCESS(
+            f"ACTIVE PLAYER CAREERS: matches={len(matches)} "
+            f"native_teams={len(teams)} squad_sources={sources} "
+            f"players={len(players)} queued={scanned} "
+            f"promoted={updated} HTTP=0 NEW_TASKS=0"
+        ))
