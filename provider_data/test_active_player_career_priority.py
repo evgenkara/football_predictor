@@ -1,0 +1,148 @@
+"""Priority is based on exact verified current matches and native IDs."""
+import gzip
+import json
+from datetime import timedelta
+from io import StringIO
+from unittest.mock import patch
+
+from django.core.management import call_command
+from django.test import TestCase
+from django.utils import timezone
+
+from football.models import Match, Season, Team, Tournament
+from provider_data.archive_models import (
+    ProviderArchiveEntityObservation, ProviderArchiveReceipt,
+    ProviderArchiveTask,
+)
+from provider_data.archive_plan import task_key
+from provider_data.models import Provider, ProviderMatchLink
+from provider_data.management.commands.prioritize_active_player_careers import (
+    find_active_players,
+)
+
+
+class ActivePlayerCareerPriorityTests(TestCase):
+    def setUp(self):
+        self.now = timezone.now()
+        self.api = Provider.objects.create(slug="api_football", name="API-Football")
+        self.home = Team.objects.create(name="Home")
+        self.away = Team.objects.create(name="Away")
+        league = Tournament.objects.create(name="League")
+        season = Season.objects.create(name="2026", tournament=league)
+        match = Match.objects.create(
+            home_team=self.home, away_team=self.away,
+            tournament=league, season=season,
+            start_timestamp=self.now + timedelta(days=1),
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.api, match=match, external_match_id="8001",
+            external_home_team_id="101", external_away_team_id="102",
+            is_verified=True, is_safe=True,
+        )
+        self.provider_task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/players/squads",
+            params={"team": "101"},
+            resource_kind="team", resource_id="101",
+            request_hash=task_key("/players/squads", {"team": "101"}),
+        )
+        raw = {"response": [{
+            "team": {"id": 101, "name": "Home"},
+            "players": [
+                {"id": 563, "name": "Player 563"},
+                {"id": 782, "name": "Player 782"},
+            ],
+        }]}
+        body = json.dumps(raw).encode()
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=self.provider_task,
+            endpoint="/players/squads", params={"team": "101"},
+            http_status=200, payload_json_valid=True,
+            raw_body_gzip=gzip.compress(body), raw_body_size=len(body),
+            raw_sha256="a" * 64, observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt, entity_type="team_squad",
+            external_id="101", source_pointer="/response/0",
+            observed_at=self.now, data=raw["response"][0],
+        )
+
+    def task(self, pid, endpoint, params, kind, status="pending",
+             priority=50, resource=None):
+        return ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint=endpoint, params=params,
+            resource_kind=kind, resource_id=str(resource or pid),
+            request_hash=task_key(endpoint, params),
+            status=status, priority=priority,
+        )
+
+    def test_eligible_squads_and_safe_priority_without_new_requests(self):
+        active_season = self.task(563, "/players",
+                                  {"id": 563, "season": self.now.year},
+                                  "player_season", priority=48)
+        older = self.task(563, "/players",
+                          {"id": 563, "season": 2018},
+                          "player_season", priority=48)
+        membership = self.task(563, "/players/teams",
+                               {"player": "563"}, "player")
+        transfer = self.task(782, "/transfers",
+                             {"player": "782"}, "player")
+        outsider = self.task(999, "/players/seasons",
+                             {"player": "999"}, "player")
+        blocked = self.task(782, "/sidelined",
+                            {"player": "782"}, "player", status="blocked")
+        spoofed = self.task(999, "/trophies",
+                            {"player": "999"}, "player", resource=563)
+
+        matches, teams, sources, players = find_active_players(self.api, now=self.now)
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(teams, {"101", "102"})
+        self.assertEqual(sources, 1)
+        self.assertEqual(players, {"563", "782"})
+
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("Provider HTTP forbidden")):
+            out = StringIO()
+            call_command("prioritize_active_player_careers", stdout=out)
+            self.assertIn("promotable=4", out.getvalue())
+            self.assertIn("DB_WRITES=0", out.getvalue())
+            self.assertEqual(ProviderArchiveTask.objects.get(pk=active_season.pk).priority, 48)
+
+            out = StringIO()
+            call_command("prioritize_active_player_careers",
+                         "--apply", stdout=out)
+            self.assertIn("promoted=4", out.getvalue())
+            self.assertIn("NEW_TASKS=0", out.getvalue())
+
+            again = StringIO()
+            call_command("prioritize_active_player_careers",
+                         "--apply", stdout=again)
+            self.assertIn("promoted=0", again.getvalue())
+
+        for task, expected in [
+            (active_season, 31), (older, 38), (membership, 30),
+            (transfer, 34), (outsider, 50), (blocked, 50), (spoofed, 50),
+        ]:
+            task.refresh_from_db()
+            self.assertEqual(task.priority, expected)
+        self.assertEqual(ProviderArchiveTask.objects.count(), 8)
+
+    def test_unverified_match_never_selects_or_reprioritizes_players(self):
+        ProviderMatchLink.objects.update(is_safe=False)
+        self.assertEqual(find_active_players(self.api, now=self.now)[-1], set())
+        task = self.task(563, "/players/seasons",
+                         {"player": "563"}, "player")
+        out = StringIO()
+        call_command("prioritize_active_player_careers", "--apply", stdout=out)
+        task.refresh_from_db()
+        self.assertEqual(task.priority, 50)
+        self.assertIn("players=0", out.getvalue())
+
+    def test_ignores_stale_or_cross_team_squad(self):
+        ProviderArchiveEntityObservation.objects.update(
+            observed_at=self.now - timedelta(days=120),
+        )
+        self.assertEqual(find_active_players(self.api, now=self.now)[-1], set())
+        ProviderArchiveEntityObservation.objects.update(
+            observed_at=self.now, external_id="987",
+        )
+        self.assertEqual(find_active_players(self.api, now=self.now)[-1], set())
