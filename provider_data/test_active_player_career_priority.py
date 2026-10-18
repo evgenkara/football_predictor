@@ -329,3 +329,25 @@ class ActivePlayerCareerPriorityTests(TestCase):
         self.assertTrue(ProviderArchiveTask.objects.filter(
             endpoint="/players/teams", params={"player": 563},
         ).exists())
+
+    def test_provider_status_is_requeued_next_utc_day_for_paid_verification(self):
+        from provider_data.archive_plan import enqueue
+        # An old completed static /status request used to remain done forever,
+        # preventing a new verified quota baseline on the 19th UTC.
+        enqueue(self.api, "/status", priority=10)
+        status = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/status",
+        )
+        self.assertEqual(status.refresh_seconds, 86400)
+        status.status = "done"
+        status.last_observed_at = self.now
+        status.save(update_fields=("status", "last_observed_at"))
+        enqueue(self.api, "/status", priority=10)
+        status.refresh_from_db()
+        self.assertEqual(status.status, "done")
+        status.last_observed_at = self.now - timedelta(days=1)
+        status.save(update_fields=("last_observed_at",))
+        enqueue(self.api, "/status", priority=10)
+        status.refresh_from_db()
+        self.assertEqual(status.status, "pending")
+        self.assertEqual(status.refresh_seconds, 86400)
