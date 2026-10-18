@@ -712,6 +712,38 @@ def expand(provider, task, payload):
                 for year in verified_years:
                     add("/players", {"id": int(player_id), "season": year},
                         priority=48, kind="player_season", rid=str(player_id))
+                if endpoint == "/players/teams":
+                    # The list does NOT expose a reliable club/national flag.
+                    # Backfill missing /teams?id=... classifications from the
+                    # exact native team IDs already returned by this player.
+                    # One request per previously unobserved team, deduplicated
+                    # globally by (endpoint, params); never per player/season.
+                    from provider_data.archive_models import (
+                        ProviderArchiveEntityObservation,
+                    )
+                    candidates = {
+                        int(team["id"]) for entry in rows[:100]
+                        for team in [entry.get("team") if isinstance(entry, dict) else None]
+                        if isinstance(team, dict)
+                        and type(team.get("id")) is int and team["id"] > 0
+                        and type(team.get("national")) is not bool
+                    }
+                    if candidates:
+                        found = {
+                            int(native_team_id)
+                            for native_team_id in (
+                                ProviderArchiveEntityObservation.objects.filter(
+                                    provider=provider,
+                                    entity_type="team",
+                                    external_id__in=[str(n) for n in candidates],
+                                    data__team__national__isnull=False,
+                                ).values_list("external_id", flat=True)
+                            )
+                        }
+                        for native_team_id in sorted(candidates - found):
+                            add("/teams", {"id": native_team_id},
+                                priority=32, kind="player_team_classification",
+                                rid=str(native_team_id))
         if endpoint == "/coachs":
             for row in rows:
                 cid = _id(row, "id")
