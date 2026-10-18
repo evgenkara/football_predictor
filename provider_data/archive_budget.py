@@ -313,7 +313,11 @@ def debit(task):
                 if usage.upstream_remaining is not None:
                     available = min(available, usage.upstream_remaining)
                 if available <= floor:
-                    return False, "MATCH_CENTER_RESERVE"
+                    return False, (
+                        "PLAYER_CALENDAR_RESERVE"
+                        if paid_quota_active(legacy, now=now)
+                        else "MATCH_CENTER_RESERVE"
+                    )
                 if usage.upstream_remaining is None:
                     # Without a real provider header, the shared ledger is
                     # the conservative account-level source of truth.
