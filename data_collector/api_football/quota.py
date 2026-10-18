@@ -23,6 +23,9 @@ def configured_daily_limit():
 # Protected allowance inside an authenticated, daily-verified 75k plan.
 # Do not enable on legacy 7.5k or merely configured (unverified) upgrades.
 PLAYER_CAREER_DAILY_RESERVE = 1500
+# Forward-only rollout: never retroactively change an in-progress 2026-10-18
+# paid quota day, which can already be inside the Match Center reserve.
+PLAYER_CAREER_START_DAY = date(2026, 10, 19)
 
 
 def paid_shared_floor(state, *, exempt=None, include_player_career=False):
@@ -32,6 +35,9 @@ def paid_shared_floor(state, *, exempt=None, include_player_career=False):
     Exempt only the active legacy consumer's own slice; all remaining
     slices, LIVE match_center and provider safety must survive.
     """
+    if (not isinstance(state.get("day"), str)
+            or state["day"] < PLAYER_CAREER_START_DAY.isoformat()):
+        return None
     if not (
         state.get("confirmed_api_limit") == 75000
         and state.get("quota_status_baselined_day") == state.get("day")
