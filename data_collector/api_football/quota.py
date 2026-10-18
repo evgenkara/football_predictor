@@ -20,6 +20,10 @@ def configured_daily_limit():
     return int(raw)
 
 
+# One shared policy for collector and archive; keep the name for compatibility.
+from .paid_quota_policy import active as paid_quota_active, share_floor as paid_shared_floor
+
+
 class QuotaPaused(Exception):
     def __init__(self, reason, remaining=None):
         self.reason = reason
@@ -113,6 +117,16 @@ class DailyQuota:
             for consumer in protected_consumers:
                 if consumer != self.consumer:
                     protected += max(0, self.limits.get(consumer, 0) - state['used'].get(consumer, 0))
+            # Paid-plan consumers must not exhaust tomorrow's player career
+            # backlog or another consumer's guaranteed allowance. This is a
+            # share of the *existing* 75k daily pool, not extra entitlement.
+            paid_floor = (
+                paid_shared_floor(state, exempt=self.consumer)
+                if self.daily_limit == 75000 and paid_quota_active(state)
+                else None
+            )
+            if paid_floor is not None:
+                protected = max(protected, paid_floor)
             if state['remaining'] <= max(reserve, protected):
                 raise QuotaPaused('daily_reserve', state['remaining'])
             state['used'][self.consumer] = used + 1

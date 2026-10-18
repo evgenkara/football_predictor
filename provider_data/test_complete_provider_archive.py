@@ -537,6 +537,7 @@ class CompleteArchiveTests(TestCase):
                 "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
                 "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
                 "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+                "API_FOOTBALL_DAILY_LIMIT": "7500",
             }):
                 # Exactly 500 account headroom plus 650 unspent
                 # Match Center slots belongs to LIVE, not full_archive.
@@ -584,6 +585,7 @@ class CompleteArchiveTests(TestCase):
                 "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
                 "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
                 "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+                "API_FOOTBALL_DAILY_LIMIT": "7500",
             }):
                 # 500 safety + 3600 unspent odds + 650 Match Center.
                 self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
@@ -644,6 +646,7 @@ class CompleteArchiveTests(TestCase):
                 "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
                 "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
                 "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+                "API_FOOTBALL_DAILY_LIMIT": "7500",
             }):
                 self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
 
@@ -862,8 +865,19 @@ class CompleteArchiveTests(TestCase):
                         scope="api_football",
                     ).upstream_limit, 75000,
                 )
-                # Historical requests are unblocked only by verified header.
-                self.assertEqual(debit(countries), (True, "OK"))
+                # Verification unlocks paid capacity, but the 2026-10-19
+                # player-first rollout no longer allows generic history to
+                # consume the protected 48k players / 4k calendar shares.
+                from data_collector.api_football.paid_quota_policy import (
+                    START_DAY,
+                )
+                if datetime.now(UTC.utc).date() >= START_DAY:
+                    self.assertEqual(
+                        debit(countries),
+                        (False, "PLAYER_CALENDAR_RESERVE"),
+                    )
+                else:
+                    self.assertEqual(debit(countries), (True, "OK"))
                 self.assertEqual(json.loads(ledger.read_text())["quota_status_baselined_day"], datetime.now(UTC.utc).date().isoformat())
             self.assertEqual(
                 json.loads(ledger.read_text())["confirmed_api_limit"], 75000,

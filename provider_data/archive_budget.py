@@ -21,6 +21,10 @@ from django.utils import timezone
 
 from provider_data.archive_models import ProviderArchiveDayUsage, ProviderArchiveReceipt
 
+from data_collector.api_football.paid_quota_policy import (
+    active as paid_quota_active, classify_task, share_floor,
+)
+
 LIVE_DAILY_MAX = 500  # safe free-plan default
 LIVE_HEADROOM_PER_PROVIDER = 250  # safe free-plan default
 
@@ -284,11 +288,43 @@ def debit(task):
                 # other consumers before giving anything to full_archive.
                 # Check BOTH snapshots: provider receipt can be newer than
                 # the ledger, but neither is permission to bypass the other.
-                floor = _shared_match_center_floor(legacy)
-                if (legacy["remaining"] <= floor
-                        or (usage.upstream_remaining is not None
-                            and usage.upstream_remaining <= floor)):
-                    return False, "MATCH_CENTER_RESERVE"
+                if paid_quota_active(legacy, now=now):
+                    category = classify_task(task, year=now.year)
+                    if category == "calendar" and task.resource_kind in (
+                        "fixture", "event",
+                    ):
+                        # Fixture detail can use calendar context quota only
+                        # for an exact verified contemporary match.
+                        from provider_data.models import ProviderMatchLink
+                        valid = ProviderMatchLink.objects.filter(
+                            provider=task.provider,
+                            external_match_id=task.resource_id,
+                            is_verified=True, is_safe=True,
+                            match__start_timestamp__gte=now - timedelta(days=2),
+                            match__start_timestamp__lte=now + timedelta(days=14),
+                        ).exists()
+                        if not valid:
+                            category = "other"
+                    # Future LIVE and Match Center, research/odds,
+                    # calendar, and provider safety remain protected.
+                    # Only player/calendar calls can spend their own shares.
+                    floor = share_floor(
+                        legacy, protect_players=(category != "player"),
+                        protect_calendar=(category != "calendar"),
+                    )
+                    # The 6.7k safety reserve remains untouched until a
+                    # verified remaining-day LIVE demand forecast is present.
+                else:
+                    floor = _shared_match_center_floor(legacy)
+                available = legacy["remaining"]
+                if usage.upstream_remaining is not None:
+                    available = min(available, usage.upstream_remaining)
+                if available <= floor:
+                    return False, (
+                        "PLAYER_CALENDAR_RESERVE"
+                        if paid_quota_active(legacy, now=now)
+                        else "MATCH_CENTER_RESERVE"
+                    )
                 if usage.upstream_remaining is None:
                     # Without a real provider header, the shared ledger is
                     # the conservative account-level source of truth.
@@ -312,6 +348,13 @@ def debit(task):
                 legacy["remaining"] = max(0, legacy["remaining"] - 1)
                 used = legacy["used"]
                 used["full_archive"] = used.get("full_archive", 0) + 1
+                if (task.provider.slug == "api_football"
+                        and paid_quota_active(legacy, now=now)):
+                    # Category was already verified before the debit.
+                    if category == "player":
+                        used["player_career"] = used.get("player_career", 0) + 1
+                    elif category == "calendar":
+                        used["calendar"] = used.get("calendar", 0) + 1
             return True, "OK"
 
 
