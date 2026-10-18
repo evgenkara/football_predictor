@@ -224,7 +224,8 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         # Only the exact single native team lookup is trustworthy as a
         # fast-tracked classification. Reject malformed or mismatched rows;
         # normal team catalogues remain on the general archive cursor.
-        if obs.entity_type == "team" and obs.receipt.endpoint == "/teams":
+        if (player_only and obs.entity_type == "team"
+                and obs.receipt.endpoint == "/teams"):
             params = obs.receipt.params
             team = obs.data.get("team") if isinstance(obs.data, dict) else None
             if (
