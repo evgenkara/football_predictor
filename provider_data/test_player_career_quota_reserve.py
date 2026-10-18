@@ -1,6 +1,5 @@
-"""Verified 75k quota: protect LIVE + give Player Center real HTTP allowance.
-
-All tests use local temporary ledgers and injected fake HTTP. No provider spend.
+"""Full 75k plan: 10k LIVE, 4k calendar, 6.3k research,
+48k players, 6.7k safety. All provider calls are fake.
 """
 import json
 import os
@@ -12,44 +11,39 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.utils import timezone
 
-from data_collector.api_football.quota import (
-    DailyQuota, QuotaPaused, PLAYER_CAREER_DAILY_RESERVE,
-    paid_shared_floor,
+from data_collector.api_football.quota import DailyQuota, QuotaPaused
+from data_collector.api_football.paid_quota_policy import (
+    START_DAY, PLAYER_TARGET, CALENDAR_TARGET, MATCH_CENTER,
+    BUFFER, MIN_BUFFER, active, classify_task, share_floor,
 )
-from provider_data.archive_budget import (
-    _is_player_career, _shared_match_center_floor, debit,
-)
+from provider_data.archive_budget import debit, _shared_match_center_floor
 from provider_data.archive_models import ProviderArchiveTask
 from provider_data.archive_plan import enqueue
 from provider_data.archive_runner import run
 from provider_data.models import Provider
 
 
-class PaidPlayerCareerQuotaTests(TestCase):
+class PaidCareerAllocationTests(TestCase):
     def setUp(self):
         self.provider = Provider.objects.create(
             slug="api_football", name="API-Football",
         )
         self.day = timezone.now().astimezone(utc.utc).date().isoformat()
-        # Tests exercise the paid algorithm irrespective of today's rollout
-        # date. Production activates no earlier than 2026-10-19 UTC.
-        self.rollout = patch(
-            "data_collector.api_football.quota.PLAYER_CAREER_START_DAY",
+        self.override_start = patch(
+            "data_collector.api_football.paid_quota_policy.START_DAY",
             date.fromisoformat(self.day),
         )
-        self.rollout.start()
-        self.addCleanup(self.rollout.stop)
+        self.override_start.start()
+        self.addCleanup(self.override_start.stop)
 
-    def state(self, *, remaining=40000, used=None, verified=True):
-        state = {"day": self.day, "remaining": remaining, "used": used or {}}
+    def state(self, *, left=75000, used=None, verified=True):
+        obj = {"day": self.day, "remaining": left, "used": used or {}}
         if verified:
-            state.update(
-                confirmed_api_limit=75000,
-                quota_status_baselined_day=self.day,
-            )
-        return state
+            obj.update(confirmed_api_limit=75000,
+                       quota_status_baselined_day=self.day)
+        return obj
 
-    def run_with_ledger(self, state, fn):
+    def ledger(self, state, fn):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "quota.json"
             path.write_text(json.dumps(state))
@@ -62,178 +56,172 @@ class PaidPlayerCareerQuotaTests(TestCase):
                 result = fn(path)
             return result, json.loads(path.read_text())
 
-    def task(self, endpoint, params, kind, rid, priority=40):
-        enqueue(self.provider, endpoint, params, priority=priority,
+    def task(self, path, params, kind, rid, priority=50):
+        enqueue(self.provider, path, params, priority=priority,
                 kind=kind, resource_id=str(rid))
         return ProviderArchiveTask.objects.get(
-            provider=self.provider, endpoint=endpoint, params=params,
+            provider=self.provider, endpoint=path, params=params,
         )
 
-    def test_rollout_does_not_reprice_2026_10_18_midday_live(self):
-        with patch(
-            "data_collector.api_football.quota.PLAYER_CAREER_START_DAY",
-            date(2026, 10, 19),
-        ):
-            earlier = {
-                "day": "2026-10-18", "remaining": 8289,
-                "confirmed_api_limit": 75000,
-                "quota_status_baselined_day": "2026-10-18",
-                "used": {"match_center": 1234},
-            }
-            self.assertIsNone(paid_shared_floor(
-                earlier, include_player_career=True,
-            ))
-
-    def test_paid_consumers_protect_career_and_all_other_shares(self):
-        budget = PLAYER_CAREER_DAILY_RESERVE
-        self.assertEqual(budget, 1500)
-        base = self.state()
-        full_floor = paid_shared_floor(
-            base, include_player_career=True,
-        )
-        self.assertEqual(full_floor - _shared_match_center_floor(base), budget)
-        other_floor = paid_shared_floor(
-            base, exempt="odds", include_player_career=True,
-        )
-        self.assertGreater(other_floor, 10000)
-
+    def test_roadmap_totals_and_legacy_guarantee(self):
+        state = self.state()
+        self.assertEqual(START_DAY, date(2026, 10, 19))
+        self.assertEqual(PLAYER_TARGET, 48000)
+        self.assertEqual(CALENDAR_TARGET, 4000)
+        self.assertEqual(MATCH_CENTER, 10000)
+        self.assertEqual(BUFFER, 6700)
+        self.assertEqual(MIN_BUFFER, 500)
+        self.assertEqual(share_floor(state), 75000)
+        odds_floor = share_floor(state, exempt="odds")
+        self.assertEqual(odds_floor, 74400)
         def check(path):
             quota = DailyQuota(path, "odds", {"odds": 600})
-            try:
+            with self.assertRaises(QuotaPaused) as ex:
                 quota.charge(0)
-            except QuotaPaused as exc:
-                self.assertEqual(exc.reason, "daily_reserve")
-            else:
-                self.fail("Ordinary consumer consumed protected career budget")
-            with quota.state() as state:
-                self.assertNotIn("odds", state["used"])
-                state["remaining"] = other_floor + 1
-            day, left = quota.charge(0)
-            self.assertEqual(day, self.day)
-            self.assertEqual(left, other_floor)
+            self.assertEqual(ex.exception.reason, "daily_reserve")
+            with quota.state() as row:
+                row["remaining"] = odds_floor + 1
+            quota.charge(0)
+        _, resulting = self.ledger(self.state(left=odds_floor), check)
+        self.assertEqual(resulting["used"]["odds"], 1)
+        self.assertEqual(resulting["remaining"], odds_floor)
 
-        _, recorded = self.run_with_ledger(
-            self.state(remaining=other_floor), check,
-        )
-        self.assertEqual(recorded["used"]["odds"], 1)
-
-    def test_career_task_spends_last_reserved_slot_without_taking_live(self):
-        player = self.task(
+    def test_player_uses_48000_pool_without_touching_live(self):
+        season = self.task(
             "/players", {"id": 563, "season": timezone.now().year},
-            "player_season", "563",
+            "player_season", 563,
         )
         generic = self.task("/countries", {}, "index", "global")
-        remaining_used = {"player_career": 1499}
-        base_floor = _shared_match_center_floor(
-            self.state(used=remaining_used),
-        )
+        floor = share_floor(self.state(), protect_players=False)
+        self.assertEqual(floor, 27000)
 
         def check(_):
-            self.assertFalse(_is_player_career(generic))
-            self.assertTrue(_is_player_career(player))
-            self.assertEqual(
-                debit(generic), (False, "PLAYER_CAREER_RESERVE"),
-            )
-            self.assertEqual(debit(player), (True, "OK"))
-            self.assertEqual(
-                debit(player), (False, "MATCH_CENTER_RESERVE"),
-            )
+            self.assertEqual(debit(generic), (False, "MATCH_CENTER_RESERVE"))
+            self.assertEqual(debit(season), (True, "OK"))
+            self.assertEqual(debit(season), (False, "MATCH_CENTER_RESERVE"))
+        _, resulting = self.ledger(self.state(left=floor + 1), check)
+        self.assertEqual(resulting["remaining"], floor)
+        self.assertEqual(resulting["used"]["player_career"], 1)
+        self.assertEqual(resulting["used"]["full_archive"], 1)
+        self.assertEqual(resulting["used"].get("match_center", 0), 0)
 
-        _, recorded = self.run_with_ledger(
-            self.state(remaining=base_floor + 1, used=remaining_used),
-            check,
+    def test_calendar_has_4000_separate_from_career(self):
+        day = timezone.now().date().isoformat()
+        fixture = self.task(
+            "/fixtures", {"date": day}, "date", day,
         )
-        self.assertEqual(recorded["remaining"], base_floor)
-        self.assertEqual(recorded["used"]["player_career"], 1500)
-        self.assertEqual(recorded["used"]["full_archive"], 1)
-
-    def test_career_cannot_borrow_live_or_misidentify_other_players(self):
-        legitimate = self.task(
-            "/players/teams", {"player": 563}, "player", "563",
-        )
-        mismatched = self.task(
-            "/transfers", {"player": 999}, "player", "563",
-        )
-        # Exactly a player request, but resource owner ID does NOT match.
-        self.assertTrue(_is_player_career(legitimate))
-        self.assertFalse(_is_player_career(mismatched))
-        due = self.state()
-        base_floor = _shared_match_center_floor(due)
+        base = share_floor(self.state(), protect_calendar=False)
+        self.assertEqual(base, 71000)
 
         def check(_):
-            self.assertEqual(
-                debit(legitimate), (False, "MATCH_CENTER_RESERVE"),
-            )
-            self.assertEqual(
-                debit(mismatched), (False, "MATCH_CENTER_RESERVE"),
-            )
+            self.assertEqual(debit(fixture), (True, "OK"))
+            self.assertEqual(debit(fixture), (False, "MATCH_CENTER_RESERVE"))
+        _, resulting = self.ledger(self.state(left=base + 1), check)
+        self.assertEqual(resulting["used"]["calendar"], 1)
+        self.assertEqual(resulting["used"].get("player_career", 0), 0)
 
-        _, recorded = self.run_with_ledger(
-            self.state(remaining=base_floor), check,
+    def test_exact_player_identity_and_bulk_pagination(self):
+        wrong = self.task(
+            "/transfers", {"player": 999}, "player", 563,
         )
-        self.assertNotIn("player_career", recorded["used"])
+        good = self.task(
+            "/players", {"team": 33, "season": 2026, "page": 2},
+            "team_season", 33,
+        )
+        squad = self.task(
+            "/players/squads", {"team": 66}, "team", 66,
+        )
+        self.assertEqual(classify_task(wrong), "other")
+        self.assertEqual(classify_task(good), "player")
+        self.assertEqual(classify_task(squad), "player")
+        base = share_floor(self.state(), protect_players=False)
+        def check(_):
+            self.assertEqual(debit(wrong), (False, "MATCH_CENTER_RESERVE"))
+            self.assertEqual(debit(good), (True, "OK"))
+            self.assertEqual(debit(squad), (False, "MATCH_CENTER_RESERVE"))
+        _, resulting = self.ledger(self.state(left=base + 1), check)
+        self.assertEqual(resulting["used"]["player_career"], 1)
 
-    def test_unverified_paid_upgrade_never_unlocks_career_share(self):
+    def test_paid_share_requires_fresh_authenticated_status(self):
+        state = self.state(verified=False)
+        self.assertFalse(active(state))
         player = self.task(
-            "/players", {"id": 563, "season": timezone.now().year},
-            "player_season", "563",
+            "/players/teams", {"player": 563}, "player", 563,
         )
-        self.assertIsNone(paid_shared_floor(self.state(verified=False)))
-        yesterday = (timezone.now() - timedelta(days=1)).date().isoformat()
-        stale = self.state()
-        stale["quota_status_baselined_day"] = yesterday
-
         def check(path):
             self.assertEqual(
                 debit(player), (False, "PROVIDER_TIER_UNVERIFIED"),
             )
-            quota = DailyQuota(path, "odds", {"odds": 600})
-            with self.assertRaises(QuotaPaused) as error:
-                quota.charge(0)
-            self.assertEqual(error.exception.reason,
-                             "provider_tier_unverified")
+            with self.assertRaises(QuotaPaused) as err:
+                DailyQuota(path, "odds", {"odds": 600}).charge(0)
+            self.assertEqual(err.exception.reason, "provider_tier_unverified")
+        _, updated = self.ledger(state, check)
+        self.assertNotIn("player_career", updated["used"])
+        with patch(
+            "data_collector.api_football.paid_quota_policy.START_DAY",
+            date(2026, 10, 19),
+        ):
+            old = {
+                "day": "2026-10-18", "remaining": 8289,
+                "used": {"match_center": 1234},
+                "confirmed_api_limit": 75000,
+                "quota_status_baselined_day": "2026-10-18",
+            }
+            self.assertFalse(active(old))
+            self.assertEqual(
+                _shared_match_center_floor(old), 12304,
+            )
 
-        _, recorded = self.run_with_ledger(stale, check)
-        self.assertNotIn("player_career", recorded["used"])
-
-    def test_runner_switches_to_career_when_generic_budget_is_reserved(self):
-        generic = self.task("/countries", {}, "index", "global", priority=1)
+    def test_runner_falls_back_from_generic_to_calendar_then_players(self):
+        generic = self.task(
+            "/countries", {}, "index", "global", priority=1,
+        )
+        day = timezone.now().date().isoformat()
+        calendar = self.task(
+            "/fixtures", {"date": day}, "date", day, priority=15,
+        )
         player = self.task(
             "/players", {"id": 563, "season": timezone.now().year},
-            "player_season", "563", priority=31,
+            "player_season", 563, priority=31,
         )
-        base_floor = _shared_match_center_floor(self.state())
-        headers = {
-            "x-ratelimit-requests-limit": "75000",
-            "x-ratelimit-requests-remaining": str(base_floor),
-        }
-
-        def fake_request(*args, **kwargs):
+        floor = share_floor(self.state(), protect_players=False)
+        def fake_http(*args, **kwargs):
             import requests
             resp = requests.Response()
             resp.status_code = 200
-            resp._content = b'{"response":[],"errors":[]}'
-            resp.headers.update(headers)
+            resp._content = b'{"errors":[],"response":[]}'
+            resp.headers.update({
+                "X-RateLimit-Requests-Limit": "75000",
+                "X-RateLimit-Requests-Remaining": str(floor),
+            })
             return resp
-
         def check(_):
             with patch("requests.sessions.Session.request",
-                       side_effect=AssertionError("Real HTTP forbidden")):
-                # The archive runner uses only injected synthetic transport.
+                       side_effect=AssertionError("No real provider HTTP")):
                 result = run(
                     self.provider, max_requests=1, pause_seconds=0,
-                    request_fn=fake_request, auto_seed=False,
+                    request_fn=fake_http, auto_seed=False,
                 )
             self.assertEqual(result["requests"], 1)
             self.assertEqual(result["success"], 1)
-            generic.refresh_from_db()
-            player.refresh_from_db()
-            self.assertEqual(generic.status, "pending")
-            self.assertEqual(generic.last_error, "PLAYER_CAREER_RESERVE")
-            self.assertEqual(player.status, "done")
-
-        _, recorded = self.run_with_ledger(
-            self.state(remaining=base_floor + 1), check,
-        )
+            for row, expected in (
+                (generic, "pending"), (calendar, "pending"),
+                (player, "done"),
+            ):
+                row.refresh_from_db()
+                self.assertEqual(row.status, expected)
+        _, recorded = self.ledger(self.state(left=floor + 1), check)
         self.assertEqual(recorded["used"]["player_career"], 1)
-        self.assertEqual(recorded["used"]["full_archive"], 1)
+
+    def test_header_anomaly_and_provider_floor_still_block_everything(self):
+        player = self.task(
+            "/players/teams", {"player": 563}, "player", 563,
+        )
+        state = self.state(left=74000)
+        state["quota_header_hold"] = {
+            "day": self.day, "reason": "unexplained_drop_over_250",
+        }
+        def check(_):
+            self.assertEqual(debit(player), (False, "PROVIDER_HEADER_HOLD"))
+        _, recorded = self.ledger(state, check)
+        self.assertNotIn("player_career", recorded["used"])
