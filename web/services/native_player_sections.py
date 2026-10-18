@@ -610,10 +610,10 @@ def player_profile(native_id):
         if native_team_id and str(native_team_id) in team_types:
             item["is_national"] = team_types[str(native_team_id)]
     seasonal_career = _career_season_summary(stats, memberships)
-    # Latest snapshot must be a confirmed club season, not a national
-    # fixture or an unclassified historical team.
-    latest = next((item for item in stats if item.get("is_national") is False), None)
-
+    # The header reports the latest available season/competition, regardless
+    # of whether /teams has delivered the team type yet. The career tabs
+    # remain strictly typed; missing club/national metadata must not hide
+    # established rating, minutes, goals or other seasonal facts.
     # Read only verified offline cache. No Wikipedia requests in a page view.
     from django.utils.translation import get_language
     from web.services.wikimedia_enrichment import cached_enrichment
