@@ -379,7 +379,7 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 # When the discretionary historical pool is exhausted, try
                 # calendar first and then player tasks in their own protected
                 # shares. Debit still validates *all* provider reservations.
-                if (reason == "MATCH_CENTER_RESERVE"
+                if (reason == "PLAYER_CALENDAR_RESERVE"
                         and provider.slug == "api_football"
                         and quota_mode != "player"):
                     quota_mode = (
