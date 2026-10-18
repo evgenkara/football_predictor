@@ -67,7 +67,7 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
     records = (
         ProviderArchiveEntityObservation.objects.filter(
             provider=provider, entity_type="match",
-            receipt__endpoint="/fixtures",
+            receipt__endpoint__in=("/fixtures", "/fixtures/headtohead"),
             receipt__http_status__gte=200,
             receipt__http_status__lt=300,
             observed_at__gte=now - timedelta(days=30),
