@@ -46,6 +46,9 @@ class NativeFootballProductTests(TestCase):
         )
 
     def create_player_sources(self):
+        self.add("team", 501, "/teams", {
+            "team": {"id": 501, "name": "Verified Club", "national": False},
+        })
         self.add("player", 701, "/players/profiles", {
             "player": {"id": 701, "name": "Verified Player",
                        "nationality": "Ukraine", "height": "182 cm",
@@ -157,6 +160,9 @@ class NativeFootballProductTests(TestCase):
 
     def test_player_profile_flag_and_localized_career_clubs(self):
         from django.utils.translation import override
+        self.add("team", 529, "/teams", {
+            "team": {"id": 529, "name": "Barcelona", "national": False},
+        })
         self.add("player", 7401, "/players/profiles", {
             "player": {"id": 7401, "name": "Verified Footballer",
                        "nationality": "Ukraine"},
@@ -593,6 +599,10 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(api.json()["player"]["position"], "Midfielder")
 
     def test_official_player_teams_expand_career_without_inventing_season_stats(self):
+        for tid, name in ((501, "Verified Club"), (777, "Previous FC")):
+            self.add("team", tid, "/teams", {
+                "team": {"id": tid, "name": name, "national": False},
+            })
         self.add("player", 7101, "/players/profiles", {
             "player": {"id": 7101, "name": "Career Winger"},
         })
@@ -874,6 +884,10 @@ class NativeFootballProductTests(TestCase):
         self.assertEqual(sum(row["goals"] for row in profile["career_by_season"]), 70)
 
     def test_career_table_one_row_per_year_and_club_across_competitions(self):
+        for tid, name in ((501, "Verified Club"), (777, "Prior FC")):
+            self.add("team", tid, "/teams", {
+                "team": {"id": tid, "name": name, "national": False},
+            })
         self.add("player", 9701, "/players/profiles", {
             "player": {"id": 9701, "name": "Career Example"},
         })
