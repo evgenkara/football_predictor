@@ -71,10 +71,15 @@ class ProviderProductDeliveryTests(TestCase):
         for tid, kind, token in (
             (6, "player_team_classification", "b"),
             (85, "league_season", "c"),
+            (529, "team", "d"),
         ):
+            params = (
+                {"league": 61, "season": 2026}
+                if kind == "league_season" else {"id": tid}
+            )
             task = ProviderArchiveTask.objects.create(
                 provider=self.provider, endpoint="/teams",
-                params={"id": tid}, resource_id=str(tid),
+                params=params, resource_id=str(tid),
                 resource_kind=kind, request_hash=token * 64,
             )
             data = {"team": {
@@ -84,7 +89,7 @@ class ProviderProductDeliveryTests(TestCase):
             raw = json.dumps(data).encode()
             receipt = ProviderArchiveReceipt.objects.create(
                 task=task, provider=self.provider, endpoint="/teams",
-                params={"id": tid}, http_status=200,
+                params=params, http_status=200,
                 raw_sha256=hashlib.sha256(raw).hexdigest(),
                 raw_body_gzip=b"", observed_at=timezone.now(),
             )
@@ -102,9 +107,11 @@ class ProviderProductDeliveryTests(TestCase):
         self.assertIn(("player", player.external_id), ids)
         self.assertIn(("team", "6"), ids)
         self.assertNotIn(("team", "85"), ids)
-        self.assertEqual(page["through_id"], observations[0].pk)
+        # Already captured exact-ID /teams metadata is also delivered.
+        self.assertIn(("team", "529"), ids)
+        self.assertEqual(page["through_id"], observations[2].pk)
         result = import_provider_batch(page)
-        self.assertEqual(result["created"], 2)
+        self.assertEqual(result["created"], 3)
         national = ProviderProductEntity.objects.get(
             provider_slug="api_football", entity_type="team",
             external_id="6", source_endpoint="/teams",
