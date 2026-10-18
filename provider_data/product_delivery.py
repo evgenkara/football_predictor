@@ -174,10 +174,15 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         # skipping those source IDs in the main monotonic cursor.
         queryset = queryset.filter(
             provider__slug="api_football",
-            entity_type__in=(
+        ).filter(
+            Q(entity_type__in=(
                 "player", "player_team_history", "transfer_history",
                 "injury", "sidelined", "player_trophies",
-            ),
+            ))
+            | Q(
+                entity_type="team", receipt__endpoint="/teams",
+                receipt__task__resource_kind="player_team_classification",
+            )
         )
     items = list(queryset[:limit + 1])
     scanned = items[:limit]
