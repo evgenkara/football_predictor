@@ -122,9 +122,15 @@ else:
 if sys.argv[3] == "player":
     assert all(
         row["provider_slug"] == "api_football"
-        and row["entity_type"] in (
-            "player", "player_team_history", "transfer_history",
-            "injury", "sidelined", "player_trophies",
+        and (
+            row["entity_type"] in (
+                "player", "player_team_history", "transfer_history",
+                "injury", "sidelined", "player_trophies",
+            )
+            or (
+                row["entity_type"] == "team"
+                and row["source_endpoint"] == "/teams"
+            )
         )
         for row in page["rows"]
     )
