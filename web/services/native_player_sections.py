@@ -612,9 +612,7 @@ def player_profile(native_id):
     seasonal_career = _career_season_summary(stats, memberships)
     # Latest snapshot must be a confirmed club season, not a national
     # fixture or an unclassified historical team.
-    latest_club = next((item for item in stats if item.get("is_national") is False), None)
-    if latest_club:
-        latest = latest_club
+    latest = next((item for item in stats if item.get("is_national") is False), None)
 
     # Read only verified offline cache. No Wikipedia requests in a page view.
     from django.utils.translation import get_language
