@@ -4,7 +4,7 @@
 .pc-breadcrumb a{color:#b6cbac}.pc-breadcrumb a:hover{color:#c8ff30}
 .pc-hero{display:grid;grid-template-columns:180px minmax(0,1fr);gap:30px;padding:30px;border:1px solid #2c3731;border-radius:20px;background:radial-gradient(ellipse at 0 0,#233727 0%,#121915 43%,#0c100f 100%);box-shadow:0 18px 65px #0003}
 .pc-portrait{width:180px;height:200px;display:grid;place-items:center;border-radius:16px;overflow:hidden;border:1px solid #425044;background:linear-gradient(150deg,#324734,#141c18);font-size:85px;font-weight:800;color:#bff966}
-.pc-portrait img{height:100%;width:100%;object-fit:contain;object-position:center bottom}
+.pc-portrait img{height:100%;width:100%;object-fit:cover;object-position:center center}
 .pc-hero-main{min-width:0}.pc-eyebrow{color:#bdff52;font-size:11px;letter-spacing:.13em;font-weight:800;margin:0 0 10px}.pc-eyebrow span{color:#758572}
 .pc-hero h1{font-size:clamp(27px,4vw,43px);line-height:1.15;margin:0 0 15px;color:#f6fff2;letter-spacing:-.045em}
 .pc-identifiers{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
