@@ -146,3 +146,84 @@ class ActivePlayerCareerPriorityTests(TestCase):
             observed_at=self.now, external_id="987",
         )
         self.assertEqual(find_active_players(self.api, now=self.now)[-1], set())
+
+    def test_native_saved_fixture_works_without_any_canonical_match_link(self):
+        # Local archive worktrees often have no verified ProviderMatchLink rows.
+        # Use only the API-Football fixture's exact source IDs and date.
+        ProviderMatchLink.objects.all().delete()
+        kickoff = self.now + timedelta(days=1)
+        row = {
+            "fixture": {"id": 8001, "date": kickoff.isoformat()},
+            "teams": {"home": {"id": 101}, "away": {"id": 102}},
+        }
+        params = {"date": kickoff.date().isoformat()}
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/fixtures", params=params,
+            request_hash=task_key("/fixtures", params),
+            resource_kind="date", resource_id=kickoff.date().isoformat(),
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task,
+            endpoint="/fixtures", params=params,
+            http_status=200, payload_json_valid=True,
+            observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt, entity_type="match",
+            external_id="8001", source_pointer="/response/0",
+            observed_at=self.now, data=row,
+        )
+        season_task = self.task(
+            563, "/players",
+            {"id": 563, "season": self.now.year},
+            "player_season", priority=48,
+        )
+        links, teams, sources, players = find_active_players(
+            self.api, now=self.now,
+        )
+        self.assertEqual(len(links), 1)
+        self.assertEqual(teams, {"101", "102"})
+        self.assertEqual(sources, 1)
+        self.assertEqual(players, {"563", "782"})
+        out = StringIO()
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            call_command("prioritize_active_player_careers",
+                         "--apply", stdout=out)
+        season_task.refresh_from_db()
+        self.assertEqual(season_task.priority, 31)
+        self.assertIn("promoted=1", out.getvalue())
+
+    def test_raw_fixture_rejects_old_and_mismatched_native_owner(self):
+        ProviderMatchLink.objects.all().delete()
+        due = self.now + timedelta(days=1)
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/fixtures",
+            params={"date": due.date().isoformat()},
+            request_hash=task_key("/fixtures", {"date": due.date().isoformat()}),
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/fixtures",
+            params={"date": due.date().isoformat()},
+            http_status=200, payload_json_valid=True,
+            observed_at=self.now,
+        )
+        observation = ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt, entity_type="match",
+            external_id="8001", source_pointer="/response/0",
+            observed_at=self.now, data={
+                "fixture": {"id": 8888, "date": due.isoformat()},
+                "teams": {"home": {"id": 101}, "away": {"id": 102}},
+            },
+        )
+        self.assertEqual(find_active_players(self.api, now=self.now)[-1], set())
+        observation.data["fixture"]["id"] = 8001
+        observation.data["fixture"]["date"] = (
+            self.now - timedelta(days=35)
+        ).isoformat()
+        observation.save(update_fields=["data"])
+        self.assertEqual(find_active_players(self.api, now=self.now)[-1], set())
+        observation.data["fixture"]["date"] = due.isoformat()
+        observation.observed_at = self.now - timedelta(days=45)
+        observation.save(update_fields=["data", "observed_at"])
+        self.assertEqual(find_active_players(self.api, now=self.now)[-1], set())
