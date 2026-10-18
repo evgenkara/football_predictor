@@ -181,7 +181,7 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
             ))
             | Q(
                 entity_type="team", receipt__endpoint="/teams",
-                receipt__task__resource_kind="player_team_classification",
+                receipt__params__has_key="id",
             )
         )
     items = list(queryset[:limit + 1])
@@ -221,6 +221,22 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
     # Otherwise 100% filtered pages can never catch up with the archive.
     through_id = after_id
     for obs in scanned:
+        # Only the exact single native team lookup is trustworthy as a
+        # fast-tracked classification. Reject malformed or mismatched rows;
+        # normal team catalogues remain on the general archive cursor.
+        if obs.entity_type == "team" and obs.receipt.endpoint == "/teams":
+            params = obs.receipt.params
+            team = obs.data.get("team") if isinstance(obs.data, dict) else None
+            if (
+                not isinstance(params, dict)
+                or str(params.get("id") or "") != obs.external_id
+                or not isinstance(team, dict)
+                or str(team.get("id") or "") != obs.external_id
+                or type(team.get("national")) is not bool
+            ):
+                skipped_count += 1
+                through_id = obs.pk
+                continue
         if (
             (obs.entity_type in PUBLIC_MATCH_KINDS
              and (obs.provider_id, obs.external_id) not in published_pairs)
