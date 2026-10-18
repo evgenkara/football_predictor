@@ -537,6 +537,7 @@ class CompleteArchiveTests(TestCase):
                 "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
                 "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
                 "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+                "API_FOOTBALL_DAILY_LIMIT": "7500",
             }):
                 # Exactly 500 account headroom plus 650 unspent
                 # Match Center slots belongs to LIVE, not full_archive.
@@ -584,6 +585,7 @@ class CompleteArchiveTests(TestCase):
                 "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
                 "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
                 "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+                "API_FOOTBALL_DAILY_LIMIT": "7500",
             }):
                 # 500 safety + 3600 unspent odds + 650 Match Center.
                 self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
@@ -644,6 +646,7 @@ class CompleteArchiveTests(TestCase):
                 "API_FOOTBALL_QUOTA_LEDGER": str(ledger_path),
                 "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
                 "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+                "API_FOOTBALL_DAILY_LIMIT": "7500",
             }):
                 self.assertEqual(debit(task), (False, "MATCH_CENTER_RESERVE"))
 
