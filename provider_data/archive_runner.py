@@ -82,7 +82,7 @@ def _retry_delay(headers, *, default=3600):
     return default
 
 
-def _acquire(provider):
+def _acquire(provider, *, career_only=False):
     now = timezone.now()
     with transaction.atomic():
         # Interrupted local process must not strand its cursor forever.
@@ -94,6 +94,20 @@ def _acquire(provider):
             provider=provider, status__in=("pending", "retry"),
             not_before__lte=now,
         )
+        if career_only:
+            # Once discretionary budget is exhausted, use the outstanding
+            # paid player share instead of repeatedly selecting old matches.
+            from django.db.models import Q
+            qs = qs.filter(
+                Q(resource_kind="player_season", endpoint="/players",
+                  params__has_key="id", params__has_key="season")
+                | Q(resource_kind="player",
+                    endpoint__in=(
+                        "/players/profiles", "/players/teams",
+                        "/players/seasons", "/transfers",
+                        "/sidelined", "/trophies",
+                    ), params__has_key="player")
+            )
         # Opt-in contemporary-first cutover: keep every immutable receipt
         # and pending task, but do not spend HTTP on old match-date pages.
         # Player career requests (resource_kind=player/player_season) remain.
@@ -287,6 +301,7 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
     if held_until is not None and held_until > timezone.now():
         counters["status"] = "PROVIDER_429_COOLDOWN"
         return counters
+    career_only = False
     with requests.Session() as session:
         while max_requests == 0 or counters["requests"] < max_requests:
             # No real HTTP while the workstation/DB may be out of space.
@@ -302,7 +317,7 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                     seed_day = now_day
                 # No automatic old fixture/event crawling. Preserve player
                 # and season-history tasks already queued for Player Center.
-            task = _acquire(provider)
+            task = _acquire(provider, career_only=career_only)
             if task is None:
                 break
             if provider.slug == "bsd_football":
@@ -336,6 +351,12 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                     "status", "not_before", "last_error", "updated_at",
                 ))
                 counters["status"] = reason
+                # Only player careers may consume the separately protected
+                # paid share. Switch queue mode without touching original
+                # statuses, provider reservations or the shared ledger.
+                if reason == "PLAYER_CAREER_RESERVE":
+                    career_only = True
+                    continue
                 # A spent live allowance only affects live tasks; other
                 # historical requests should still use available quota.
                 if reason.startswith("LIVE_DAILY_"):
