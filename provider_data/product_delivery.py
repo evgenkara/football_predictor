@@ -63,6 +63,19 @@ def identity_hash(slug, kind, native_id, endpoint, data=None):
                     scopes.add((season, str(league["id"]), str(team["id"])))
             if scopes:
                 parts.append(["season_club_v1", sorted(scopes)])
+        elif kind == "sidelined" and endpoint == "/sidelined":
+            # Each absence is its own provider-native fact. Without scope,
+            # the next /sidelined response overwrites all older periods in
+            # ProviderProductEntity for this same person.
+            start, end, reason = (
+                data.get("start"), data.get("end"), data.get("type")
+            )
+            if isinstance(start, str) and start.strip():
+                parts.append([
+                    "absence_v1", start.strip(),
+                    end.strip() if isinstance(end, str) else "",
+                    reason.strip() if isinstance(reason, str) else "",
+                ])
         elif kind == "injury" and endpoint == "/injuries":
             fixture = data.get("fixture")
             fid = fixture.get("id") if isinstance(fixture, dict) else None
@@ -114,7 +127,7 @@ def _confirmed_identity(obs):
 
 
 def export_provider_batch(*, after_id, limit=MAX_ROWS,
-                          max_bytes=MAX_BYTES):
+                          max_bytes=MAX_BYTES, player_only=False):
     """Read the next source observation IDs in order; no stored cursor side effects.
 
     The caller persists the through_id only after the remote Product Sync
@@ -128,6 +141,8 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         raise ValueError("Archive row limit out of bounds")
     if type(max_bytes) is not int or not 1024 <= max_bytes <= MAX_BYTES:
         raise ValueError("Archive payload limit out of bounds")
+    if type(player_only) is not bool:
+        raise ValueError("player_only must be boolean")
 
     # General transport starts in October, but the offline player-card
     # reindex may create NEW observation IDs from September fixture/squad
@@ -153,6 +168,17 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         .select_related("provider", "receipt")
         .order_by("id")
     )
+    if player_only:
+        # Independent priority cursor: full archive can be millions of
+        # observations behind; deliver current player careers without
+        # skipping those source IDs in the main monotonic cursor.
+        queryset = queryset.filter(
+            provider__slug="api_football",
+            entity_type__in=(
+                "player", "player_team_history", "transfer_history",
+                "injury", "sidelined", "player_trophies",
+            ),
+        )
     items = list(queryset[:limit + 1])
     scanned = items[:limit]
     from provider_data.publication_policy import (

@@ -14,12 +14,17 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--output", required=True)
         parser.add_argument("--after-id", type=int, required=True)
+        parser.add_argument(
+            "--player-only", action="store_true",
+            help="Independent priority cursor for API-Football player history",
+        )
 
     def handle(self, *args, **options):
         if options["after_id"] < 0:
             raise CommandError("--after-id must be nonnegative")
         payload = build_provider_archive_delta_payload(
             after_id=options["after_id"],
+            player_only=options["player_only"],
         )
         write_product_payload(payload, options["output"])
         section = payload["sections"][SECTION]

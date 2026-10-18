@@ -950,6 +950,9 @@ class CompleteArchiveTests(TestCase):
             with patch.dict("os.environ", {
                 key: "test-only",
                 "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
+                # This regression covers the legacy metered BSD/free mode.
+                # Paid BSD Unlimited is verified separately below.
+                "MAGICSCORE_BSD_UNLIMITED": "0",
                 "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "0",
             }):
                 result = run(
@@ -1027,7 +1030,10 @@ class CompleteArchiveTests(TestCase):
         self.assertTrue(headers["Authorization"].startswith("Token "))
 
     def test_bsd_catalog_and_date_seeding(self):
-        seed(self.bsd, start=START_DATE, end=START_DATE)
+        # Explicit legacy complete archive, not the paid CURRENT_ONLY
+        # environment of a real workstation executing this test suite.
+        with patch.dict(os.environ, {"MAGICSCORE_ARCHIVE_CURRENT_ONLY": "0"}):
+            seed(self.bsd, start=START_DATE, end=START_DATE)
         endpoints = set(ProviderArchiveTask.objects.filter(
             provider=self.bsd,
         ).values_list("endpoint", flat=True))
