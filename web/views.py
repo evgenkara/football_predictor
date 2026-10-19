@@ -542,9 +542,12 @@ def _home_matches(request, *, live_only):
     effective_plan = ProductEntitlementService.for_user(request.user).plan
 
     for match in matches:
+        match.web_pro_locked = not can_view(
+            match, effective_plan=effective_plan,
+        )
         predictions = (
             getattr(match, "_web_predictions", [])
-            if can_view(match, effective_plan=effective_plan) else []
+            if not match.web_pro_locked else []
         )
 
         match.web_prediction = (
