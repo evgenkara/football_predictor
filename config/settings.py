@@ -188,6 +188,13 @@ MAILERS = {
     },
 }
 
+# Dark launch only: do NOT hide current product or enable paid endpoints
+# until the single-plan billing integration and market validation are ready.
+# All PRO Analytics v2 surfaces must share this one rollout switch.
+MAGICSCORE_PRO_ANALYTICS_V2_ENABLED = (
+    os.environ.get("MAGICSCORE_PRO_ANALYTICS_V2_ENABLED", "0") == "1"
+)
+
 SECURE_SSL_REDIRECT = (
     os.environ.get("DJANGO_SECURE_SSL_REDIRECT", "0") == "1"
 )
