@@ -2012,3 +2012,18 @@ msgstr "Password changed successfully"
 
 msgid "Теперь можно войти в аккаунт с новым паролем."
 msgstr "You can now sign in with your new password."
+
+msgid "Здравствуйте!"
+msgstr "Hello!"
+
+msgid "Чтобы восстановить пароль Magicscore, перейдите по ссылке:"
+msgstr "Use the link below to reset your Magicscore password:"
+
+msgid "Ссылка действует один час и может быть использована только один раз."
+msgstr "This link expires in one hour and can only be used once."
+
+msgid "Если вы не запрашивали смену пароля, просто проигнорируйте письмо."
+msgstr "If you did not request a password reset, simply ignore this email."
+
+msgid "Восстановление пароля Magicscore"
+msgstr "Magicscore password reset"
