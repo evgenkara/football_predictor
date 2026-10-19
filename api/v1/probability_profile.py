@@ -4,6 +4,7 @@ This endpoint does not qualify, publish, or select paid predictions.
 MARKET_CONSENSUS is bookmaker-derived, never branded as a Magicscore model.
 """
 
+from django.conf import settings
 from django.db.models import F
 from django.utils import timezone
 from rest_framework.decorators import api_view
@@ -13,6 +14,7 @@ from football.models import Match
 from predictions.models import ApiFootballOddsSnapshot
 from predictions.services.prediction_engine_vnext.serving import predict_snapshot
 from predictions.services.product_records import product_prediction_queryset
+from predictions.services.pro_analytics_access import pro_analytics_access
 
 
 def _model_payload(match, now):
@@ -105,7 +107,17 @@ def probability_profile(request, match_id):
         )
 
     now = timezone.now()
-    return Response({
+    if settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED:
+        access = pro_analytics_access(match, request.user, now=now)
+        if not access.allowed:
+            response = Response({
+                "error": {"code": "pro_required", "message": "PRO required"},
+            }, status=403)
+            response["Cache-Control"] = "private, no-store"
+            response["Vary"] = "Cookie, Authorization"
+            return response
+
+    response = Response({
         "schema_version": 1,
         "match_id": match.pk,
         "kickoff": match.start_timestamp.isoformat(),
@@ -114,3 +126,7 @@ def probability_profile(request, match_id):
         "market": _market_payload(match, now),
         "qualification_status": "NOT_EVALUATED",
     })
+    if settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED:
+        response["Cache-Control"] = "private, no-store"
+        response["Vary"] = "Cookie, Authorization"
+    return response
