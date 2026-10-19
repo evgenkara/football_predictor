@@ -1,5 +1,6 @@
 from django.urls import path, re_path, reverse_lazy
 from django.contrib.auth import views as auth_views
+from .account_password_views import MagicscorePasswordResetView
 from django.views.generic import RedirectView
 
 from .legal_views import (
@@ -123,7 +124,7 @@ urlpatterns = [
     ),
     path(
         "account/password-reset/",
-        auth_views.PasswordResetView.as_view(
+        MagicscorePasswordResetView.as_view(
             template_name="web/account_password_reset.html",
             email_template_name="web/emails/password_reset.txt",
             subject_template_name="web/emails/password_reset_subject.txt",
