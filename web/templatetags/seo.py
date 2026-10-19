@@ -110,7 +110,14 @@ def seo_meta(context):
     )
     og_type = "website"
 
-    if route_name == "home":
+    if route_name == "live-matches":
+        title = _("LIVE футбол: матчи в прямом эфире | Magicscore")
+        description = _(
+            "Текущие футбольные матчи LIVE: счёт, минута игры "
+            "и переход к статистике встречи на Magicscore."
+        )
+
+    elif route_name == "home":
         title = _(
             "Футбол сегодня: матчи, прогнозы "
             "и вероятности | Magicscore"
