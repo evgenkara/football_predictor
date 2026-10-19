@@ -29,6 +29,7 @@ from predictions.services.product_records import (
 from predictions.services.product_entitlements import (
     ProductEntitlementService,
 )
+from predictions.services.pro_analytics_access import access_state, can_view
 
 from web.services.sponsor_slots import get_sponsor_ads
 from web.services.media import (
@@ -535,11 +536,12 @@ def _home_matches(request, *, live_only):
             .values_list("team_id", flat=True)
         )
 
+    effective_plan = ProductEntitlementService.for_user(request.user).plan
+
     for match in matches:
-        predictions = getattr(
-            match,
-            "_web_predictions",
-            [],
+        predictions = (
+            getattr(match, "_web_predictions", [])
+            if can_view(match, effective_plan=effective_plan) else []
         )
 
         match.web_prediction = (
@@ -910,17 +912,21 @@ def match_detail(request, match_id):
         or match.tournament_flag_url
     )
 
+    pro_access_state = access_state(match, request.user)
+    pro_visible = pro_access_state != "LOCKED"
+
     prediction = (
         product_prediction_queryset()
         .filter(match=match)
         .first()
+        if pro_visible else None
     )
 
-    official_pick = canonical_official_pick(
-        list(
-            product_official_pick_queryset()
-            .filter(match=match)
-        )
+    official_pick = (
+        canonical_official_pick(list(
+            product_official_pick_queryset().filter(match=match)
+        ))
+        if pro_visible else None
     )
 
     if (
@@ -961,16 +967,17 @@ def match_detail(request, match_id):
         match.start_timestamp - timedelta(seconds=1),
     )
 
-    analysis_payload = build_match_analysis_payload(
-        match,
-        analysis_as_of=analysis_as_of,
-        language=analysis_language,
-    )
-
-    analysis_narrative = render_match_analysis_narrative(
-        analysis_payload,
-        language=analysis_language,
-    )
+    analysis_narrative = None
+    if pro_visible:
+        analysis_payload = build_match_analysis_payload(
+            match,
+            analysis_as_of=analysis_as_of,
+            language=analysis_language,
+        )
+        analysis_narrative = render_match_analysis_narrative(
+            analysis_payload,
+            language=analysis_language,
+        )
 
     match_center = build_match_center(
         match
@@ -1011,6 +1018,7 @@ def match_detail(request, match_id):
             "analysis_narrative": (
                 analysis_narrative
             ),
+            "pro_access_state": pro_access_state,
             "match_state": (
                 _match_state(match)
             ),
