@@ -217,8 +217,10 @@ def account_center(request: HttpRequest) -> HttpResponse:
         "web/account.html",
         {
             "entitlement": entitlement,
-            "status_label": _status_label(
-                entitlement
+            "status_label": (
+                _("Бесплатный план")
+                if entitlement.plan == PLUS
+                else _status_label(entitlement)
             ),
             "plans": plans,
             "display_plan": current_plan,
