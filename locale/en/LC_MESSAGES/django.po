@@ -1892,3 +1892,123 @@ msgstr "Probabilities of multiple scorelines"
 
 msgid "Новые вероятности появятся только после проверки точности и калибровки на независимых матчах."
 msgstr "New probabilities will be shown only after accuracy and calibration are validated on independent matches."
+
+msgid "Футбольная информация бесплатно"
+msgstr "Football information for free"
+
+msgid "Бесплатно"
+msgstr "Free"
+
+msgid "Матчи, LIVE и результаты"
+msgstr "Fixtures, LIVE and results"
+
+msgid "Составы, таблицы и статистика"
+msgstr "Lineups, standings and statistics"
+
+msgid "Форма команд и краткий предматчевый обзор"
+msgstr "Team form and brief pre-match overview"
+
+msgid "Избранные команды и страницы игроков"
+msgstr "Favorite teams and player profiles"
+
+msgid "После финала: опубликованная аналитика матча"
+msgstr "Published match analysis after full time"
+
+msgid "Magicscore Analytics 2.0"
+msgstr "Magicscore Analytics 2.0"
+
+msgid "$5/мес. — планируемая цена"
+msgstr "$5/month — planned price"
+
+msgid "До матча: вероятности 1X2 и текстовая аналитика"
+msgstr "Before kickoff: 1X2 probabilities and written analysis"
+
+msgid "Тоталы, ОЗ и точный счёт — после подтверждения качества"
+msgstr "Totals, BTTS and exact score — after quality validation"
+
+msgid "Карточки, угловые и аналитика по таймам — в разработке"
+msgstr "Cards, corners and half-by-half analysis — in development"
+
+msgid "Единый доступ для сайта и будущего Android"
+msgstr "One account for website and future Android app"
+
+msgid "Этот email уже зарегистрирован. Войдите или восстановите пароль."
+msgstr "This email is already registered. Sign in or reset your password."
+
+msgid "Регистрация с таким email или логином уже существует."
+msgstr "An account with this email or username already exists."
+
+msgid "ПРОБНЫЙ ПЕРИОД ДО"
+msgstr "TRIAL UNTIL"
+
+msgid "Возможности PRO"
+msgstr "Explore PRO"
+
+msgid "Бесплатный футбол или аналитика PRO"
+msgstr "Free football or PRO analytics"
+
+msgid "Футбольные данные всегда бесплатны. Прогнозы до матча доступны в PRO, после подтверждённого финала — всем."
+msgstr "Football data is always free. Pre-match forecasts are for PRO; after the verified final whistle they become public."
+
+msgid "Оплата скоро"
+msgstr "Payments coming soon"
+
+msgid "PRO — единственная планируемая платная подписка. Оплата пока не включена; в будущем доступ будет общим для сайта и Android."
+msgstr "PRO is the only planned paid tier. Payments are not enabled yet; one subscription will cover the website and Android."
+
+msgid "Ваш прежний PLUS остаётся действующим до истечения срока, но новые тарифы PLUS больше не предлагаются. Аналитика до матча доступна только в PRO."
+msgstr "Your existing PLUS remains valid until expiration, but PLUS is no longer offered. Pre-match analytics require PRO."
+
+msgid "Вероятности 1X2 уже работают. Прогнозы тоталов, ОЗ и точного счёта проходят независимую проверку качества. Угловые и карточки будут добавлены позднее."
+msgstr "1X2 probabilities are available. Totals, BTTS and exact-score forecasts are undergoing independent quality checks. Corners and cards will follow."
+
+msgid "Забыли пароль?"
+msgstr "Forgot password?"
+
+msgid "Восстановление пароля — Magicscore"
+msgstr "Password reset — Magicscore"
+
+msgid "Восстановление пароля"
+msgstr "Reset your password"
+
+msgid "Укажите email аккаунта. Если он зарегистрирован, мы отправим ссылку для смены пароля."
+msgstr "Enter your account email. If it is registered, we will send a reset link."
+
+msgid "Отправить ссылку"
+msgstr "Send reset link"
+
+msgid "Вернуться ко входу"
+msgstr "Back to sign in"
+
+msgid "Проверьте почту"
+msgstr "Check your inbox"
+
+msgid "Если такой email зарегистрирован и аккаунт активен, письмо со ссылкой отправлено. Проверьте также папку «Спам»."
+msgstr "If the email belongs to an active account, a reset link has been sent. Check your spam folder too."
+
+msgid "Новый пароль — Magicscore"
+msgstr "New password — Magicscore"
+
+msgid "Установить новый пароль"
+msgstr "Set a new password"
+
+msgid "Новый пароль"
+msgstr "New password"
+
+msgid "Сохранить пароль"
+msgstr "Save password"
+
+msgid "Ссылка недействительна или уже использована. Запросите новую ссылку."
+msgstr "This link is invalid or has already been used. Request a new link."
+
+msgid "Повторить восстановление"
+msgstr "Request another link"
+
+msgid "Пароль изменён — Magicscore"
+msgstr "Password changed — Magicscore"
+
+msgid "Пароль успешно изменён"
+msgstr "Password changed successfully"
+
+msgid "Теперь можно войти в аккаунт с новым паролем."
+msgstr "You can now sign in with your new password."
