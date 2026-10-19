@@ -32,17 +32,21 @@ if ! flock -n 9; then
     exit 0
 fi
 
-# One existing Product Sync lock, TWO independently acknowledged cursors.
+# One existing Product Sync lock, THREE independently acknowledged cursors.
 # Prioritize player history without skipping old general archive data.
 PLAYER_CURSOR_FILE="$BASE/artifacts/provider_product_delivery/player_priority_v1.cursor"
+CAREER_CURSOR_FILE="$BASE/artifacts/provider_product_delivery/career_pre2025_v1.cursor"
 MAX_BATCHES="${MAGICSCORE_PROVIDER_DELIVERY_BATCHES_PER_RUN:-100}"
 PLAYER_BATCHES="${MAGICSCORE_PLAYER_DELIVERY_BATCHES_PER_RUN:-8}"
+CAREER_BATCHES="${MAGICSCORE_CAREER_DELIVERY_BATCHES_PER_RUN:-12}"
 [[ "$MAX_BATCHES" =~ ^[1-9][0-9]*$ ]] && (( MAX_BATCHES <= 100 )) || exit 2
 [[ "$PLAYER_BATCHES" =~ ^(0|[1-9][0-9]*)$ ]] && (( PLAYER_BATCHES <= 30 )) || exit 2
+[[ "$CAREER_BATCHES" =~ ^(0|[1-9][0-9]*)$ ]] && (( CAREER_BATCHES <= 30 )) || exit 2
 DEADLINE=$((SECONDS + 240))
-# Player priority must leave most of the existing 240s window for other
-# providers and normal backfill; both streams share the same remote lock.
-PLAYER_DEADLINE=$((SECONDS + 75))
+# Keep the old player stream and general archive moving even while fast
+# tracking old careers. One lock, 240s cap, no extra parallel imports.
+CAREER_DEADLINE=$((SECONDS + 45))
+PLAYER_DEADLINE=$((SECONDS + 120))
 tmp="$(mktemp /tmp/magicscore-provider-product.XXXXXX.json.gz)"
 trap 'rm -f "$tmp"' EXIT
 cd "$WT"
@@ -56,6 +60,10 @@ deliver_stream() {
         stream_cursor_file="$PLAYER_CURSOR_FILE"
         stream_max_batches="$PLAYER_BATCHES"
         selector=(--player-only)
+    elif [[ "$stream" == "career" ]]; then
+        stream_cursor_file="$CAREER_CURSOR_FILE"
+        stream_max_batches="$CAREER_BATCHES"
+        selector=(--career-only)
     fi
 cursor=0
 if [[ -f "$stream_cursor_file" ]]; then
@@ -77,6 +85,10 @@ start_cursor="$cursor"
 committed=0
 
 for ((batch=1; batch<=stream_max_batches; batch++)); do
+    if [[ "$stream" == "career" ]] && (( SECONDS >= CAREER_DEADLINE )); then
+        echo "CAREER DELIVERY: 45s priority share reached"
+        break
+    fi
     if [[ "$stream" == "player" ]] && (( SECONDS >= PLAYER_DEADLINE )); then
         echo "PLAYER DELIVERY: 75s priority share reached"
         break
@@ -119,6 +131,19 @@ elif skipped:
     assert page["through_id"] > page["after_id"]
 else:
     assert page["through_id"] == page["after_id"]
+if sys.argv[3] == "career":
+    assert all(
+        row["provider_slug"] == "api_football"
+        and (
+            row["entity_type"] == "player_team_history"
+            and row["source_endpoint"] == "/players/teams"
+            or row["entity_type"] == "player"
+            and row["source_endpoint"] == "/players"
+            or row["entity_type"] == "team"
+            and row["source_endpoint"] == "/teams"
+        )
+        for row in page["rows"]
+    )
 if sys.argv[3] == "player":
     assert all(
         row["provider_slug"] == "api_football"
@@ -165,8 +190,12 @@ echo "PROVIDER DELIVERY: $stream $committed batch(es); cursor $start_cursor -> $
 
 }
 
-# Player backlog may run ahead of the main archive but cannot consume all
-# the 240-second work window indefinitely (default: 8 batches).
+# Old seasons have a tiny dedicated cursor: no waiting behind unrelated
+# player cards, matches or years of raw receipts. ACK before cursor commit.
+if (( CAREER_BATCHES > 0 )); then
+    deliver_stream career
+fi
+# General player and archive streams remain monotonic and independent.
 if (( PLAYER_BATCHES > 0 )); then
     deliver_stream player
 fi

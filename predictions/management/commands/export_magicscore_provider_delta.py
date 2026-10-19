@@ -14,9 +14,14 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--output", required=True)
         parser.add_argument("--after-id", type=int, required=True)
-        parser.add_argument(
+        selector = parser.add_mutually_exclusive_group()
+        selector.add_argument(
             "--player-only", action="store_true",
             help="Independent priority cursor for API-Football player history",
+        )
+        selector.add_argument(
+            "--career-only", action="store_true",
+            help="Dedicated cursor for saved pre-2025 player seasons and memberships",
         )
 
     def handle(self, *args, **options):
@@ -25,6 +30,7 @@ class Command(BaseCommand):
         payload = build_provider_archive_delta_payload(
             after_id=options["after_id"],
             player_only=options["player_only"],
+            career_only=options["career_only"],
         )
         write_product_payload(payload, options["output"])
         section = payload["sections"][SECTION]

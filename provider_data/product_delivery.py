@@ -127,7 +127,8 @@ def _confirmed_identity(obs):
 
 
 def export_provider_batch(*, after_id, limit=MAX_ROWS,
-                          max_bytes=MAX_BYTES, player_only=False):
+                          max_bytes=MAX_BYTES, player_only=False,
+                          career_only=False):
     """Read the next source observation IDs in order; no stored cursor side effects.
 
     The caller persists the through_id only after the remote Product Sync
@@ -141,8 +142,10 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         raise ValueError("Archive row limit out of bounds")
     if type(max_bytes) is not int or not 1024 <= max_bytes <= MAX_BYTES:
         raise ValueError("Archive payload limit out of bounds")
-    if type(player_only) is not bool:
-        raise ValueError("player_only must be boolean")
+    if type(player_only) is not bool or type(career_only) is not bool:
+        raise ValueError("Stream selectors must be boolean")
+    if player_only and career_only:
+        raise ValueError("Player and career cursors must be independent")
 
     # General transport starts in October, but the offline player-card
     # reindex may create NEW observation IDs from September fixture/squad
@@ -168,6 +171,25 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         .select_related("provider", "receipt")
         .order_by("id")
     )
+    if career_only:
+        # A third, strictly narrower monotonic cursor lets genuinely saved
+        # pre-2025 player seasons and full /players/teams memberships reach
+        # Player Center immediately, even if the ordinary player cursor is
+        # months behind. The importer stays unchanged and idempotent.
+        # Native receipt season is mandatory: never mistake contemporary
+        # match-derived cards or 2025+ season snapshots for old career data.
+        old_seasons = list(range(1900, 2025))
+        queryset = queryset.filter(provider__slug="api_football").filter(
+            Q(entity_type="player_team_history",
+              receipt__endpoint="/players/teams")
+            | Q(entity_type="player", receipt__endpoint="/players",
+                receipt__params__season__in=(
+                    old_seasons + [str(y) for y in old_seasons]
+                ))
+            | Q(entity_type="team", receipt__endpoint="/teams",
+                receipt__params__has_key="id",
+                receipt__task__resource_kind="player_team_classification")
+        )
     if player_only:
         # Independent priority cursor: full archive can be millions of
         # observations behind; deliver current player careers without
@@ -224,7 +246,7 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         # Only the exact single native team lookup is trustworthy as a
         # fast-tracked classification. Reject malformed or mismatched rows;
         # normal team catalogues remain on the general archive cursor.
-        if (player_only and obs.entity_type == "team"
+        if ((player_only or career_only) and obs.entity_type == "team"
                 and obs.receipt.endpoint == "/teams"):
             params = obs.receipt.params
             team = obs.data.get("team") if isinstance(obs.data, dict) else None

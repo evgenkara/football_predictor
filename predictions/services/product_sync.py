@@ -1241,7 +1241,7 @@ def build_product_context_payload(
 
 
 def build_provider_archive_delta_payload(*, after_id, now=None,
-                                         player_only=False):
+                                         player_only=False, career_only=False):
     """Lightweight source-native batch through the existing Product Sync importer.
 
     No canonical match/roster export, no provider HTTP, schema v6 only.
@@ -1255,7 +1255,8 @@ def build_provider_archive_delta_payload(*, after_id, now=None,
         "generated_at": now or timezone.now(),
         "sections": {
             SECTION: export_provider_batch(after_id=after_id,
-                                           player_only=player_only),
+                                           player_only=player_only,
+                                           career_only=career_only),
         },
     }
 
