@@ -49,6 +49,7 @@ roots = {
 }
 forbidden_roots = {"artifacts", "cache", "backups", "docs", "datasets", "research", "scripts"}
 allowed_commands = {
+    "api/management/commands/set_magicscore_pro_access.py",
     "predictions/management/commands/import_magicscore_product.py",
     "web/management/commands/audit_team_logos.py",
     "web/management/commands/audit_product_integrity.py",
@@ -86,6 +87,17 @@ required = {
     "api/urls.py",
     "predictions/services/product_records.py",
     "predictions/services/pro_analytics_access.py",
+    "api/management/__init__.py",
+    "api/management/commands/__init__.py",
+    "api/management/commands/set_magicscore_pro_access.py",
+    "api/migrations/0002_productaccount_manual_pro_unique_email.py",
+    "web/account_password_views.py",
+    "web/templates/web/account_password_reset.html",
+    "web/templates/web/account_password_reset_done.html",
+    "web/templates/web/account_password_reset_confirm.html",
+    "web/templates/web/account_password_reset_complete.html",
+    "web/templates/web/emails/password_reset.txt",
+    "web/templates/web/emails/password_reset_subject.txt",
     "predictions/management/commands/import_magicscore_product.py",
     "provider_data/__init__.py",
     "provider_data/apps.py",
