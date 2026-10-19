@@ -4,6 +4,10 @@ from django.test import SimpleTestCase
 
 from predictions.services.pro_analytics_goals import (
     coherent_goal_market_candidate,
+    exact_score_probability,
+)
+from predictions.management.commands.evaluate_pro_goal_markets import (
+    evaluate_rows,
 )
 
 
@@ -59,3 +63,65 @@ class ProAnalyticsGoalCandidateTests(SimpleTestCase):
                     lambda_home=1.0, lambda_away=1.0,
                     target_1x2=(.35, .30, .35),
                 )
+
+
+    def test_exact_score_probability_matches_top5_for_one_joint_matrix(self):
+        values = coherent_goal_market_candidate(
+            lambda_home=1.62, lambda_away=1.12,
+            target_1x2=(.581, .235, .184),
+        )
+        for item in values["exact_score_top5"]:
+            score = exact_score_probability(
+                lambda_home=1.62, lambda_away=1.12,
+                target_1x2=(.581, .235, .184),
+                home_goals=item["home"], away_goals=item["away"],
+            )
+            self.assertAlmostEqual(score, item["p"], places=12)
+
+    def test_chronological_split_never_qualifies_small_history(self):
+        from datetime import datetime, timedelta, timezone
+        rows = [
+            {
+                "id": i + 1,
+                "kickoff": datetime(2025, 1, 1, tzinfo=timezone.utc)
+                           + timedelta(days=i),
+                "p_home": .4, "p_draw": .28, "p_away": .32,
+                "ad_lambda_home": 1.4, "ad_lambda_away": 1.15,
+                "sos_lambda_home": 1.35, "sos_lambda_away": 1.05,
+                "home_score": i % 3, "away_score": (i + 1) % 2,
+            }
+            for i in range(50)
+        ]
+        result = evaluate_rows(list(reversed(rows)))
+        self.assertEqual(result["status"], "SHADOW_NOT_QUALIFIED")
+        self.assertEqual(result["reason"], "INSUFFICIENT_CHRONOLOGICAL_TRAIN_TEST")
+        self.assertEqual((result["train"], result["test"]), (35, 15))
+
+    def test_chronological_out_of_time_reports_paired_brier_without_publishing(self):
+        from datetime import datetime, timedelta, timezone
+        rows = [
+            {
+                "id": i + 1,
+                "kickoff": datetime(2025, 1, 1, tzinfo=timezone.utc)
+                           + timedelta(days=i),
+                "p_home": .4, "p_draw": .28, "p_away": .32,
+                "ad_lambda_home": 1.4, "ad_lambda_away": 1.15,
+                "sos_lambda_home": 1.35, "sos_lambda_away": 1.05,
+                "home_score": i % 3, "away_score": (i + 1) % 2,
+            }
+            for i in range(140)
+        ]
+        with self.assertNumQueries(0):
+            result = evaluate_rows(list(reversed(rows)))
+        self.assertEqual(result["status"], "SHADOW_NOT_QUALIFIED")
+        self.assertEqual(result["reason"], "OUT_OF_TIME_DESCRIPTIVE_NOT_RELEASE_QUALIFICATION")
+        self.assertEqual(result["train"], 98)
+        self.assertEqual(result["test"], 42)
+        for version in ("ad", "sos"):
+            self.assertEqual(result["excluded_test_candidates"][version], 0)
+            for market in ("btts", "over_2_5", "home_over_1_5", "away_over_0_5"):
+                row = result["market_results"][version][market]
+                self.assertEqual(row["n"], 42)
+                self.assertIsNotNone(row["delta_brier"])
+                self.assertEqual(len(row["ci95"]), 2)
+            self.assertEqual(result["market_results"][version]["exact_score"]["n"], 42)
