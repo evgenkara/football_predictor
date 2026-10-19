@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as auth_logout
@@ -195,12 +196,34 @@ def account_center(request: HttpRequest) -> HttpResponse:
 
     plans = []
 
-    for key in (
-        FREE,
-        PLUS,
-        PRO,
-    ):
+    # PRO 2.0 has one paid plan. Existing PLUS trials remain in the
+    # entitlement ledger for backward compatibility, but are not sold.
+    visible_plans = (
+        (FREE, PRO)
+        if settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED
+        else (FREE, PLUS, PRO)
+    )
+    for key in visible_plans:
         presentation = PLAN_PRESENTATION[key]
+        if settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED and key == FREE:
+            presentation = {
+                **presentation,
+                "features": (
+                    _("Матчи, составы, статистика и LIVE"),
+                    _("Базовая форма команд"),
+                    _("Архив PRO-прогнозов после матчей"),
+                ),
+            }
+        elif settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED and key == PRO:
+            presentation = {
+                **presentation,
+                "features": (
+                    _("Полная предматчевая PRO-аналитика"),
+                    _("Исходы, ОЗ, общие и индивидуальные тоталы"),
+                    _("Вероятный счёт и расширенные объяснения"),
+                    _("Дополнительные рынки по мере проверки моделей"),
+                ),
+            }
 
         plans.append(
             {
