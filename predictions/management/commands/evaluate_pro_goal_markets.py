@@ -20,7 +20,8 @@ from predictions.services.pro_analytics_goals import (
 
 
 MARKETS = ("btts", "over_2_5", "home_over_1_5", "away_over_0_5")
-FINAL = ("FT", "AET", "PEN", "FINISHED")
+# Assess 90-minute outcomes only. AET/PEN final scores may include extra time
+# or shootouts and must not be mixed into regulation-goals markets.
 
 
 def _outcomes(row):
@@ -145,8 +146,6 @@ class Command(BaseCommand):
             artifact_fit_cutoff__lte=F("generated_at"),
         ).filter(
             Q(match__status__iexact="FT")
-            | Q(match__status__iexact="AET")
-            | Q(match__status__iexact="PEN")
             | Q(match__status__iexact="FINISHED")
         )
         if options["through"]:
