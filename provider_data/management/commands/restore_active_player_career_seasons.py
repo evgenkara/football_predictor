@@ -10,7 +10,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from provider_data.archive_models import (
-    ProviderArchiveEntityObservation, ProviderArchiveTask,
+    ProviderArchiveEntityObservation, ProviderArchiveReceipt,
+    ProviderArchiveTask,
 )
 from provider_data.archive_plan import enqueue, task_key
 from provider_data.management.commands.prioritize_active_player_careers import (
@@ -38,6 +39,50 @@ def _source_seasons(obs, pid, *, current_year):
         for year in (entry.get("seasons") if isinstance(entry.get("seasons"), list) else [])
         if type(year) is int and 1900 <= year < 2025 and year <= current_year
     }
+
+
+def _saved_raw_seasons(receipt, pid, year):
+    """Read immutable /players/teams or /players/seasons, verifying owner."""
+    params = receipt.params
+    task_params = receipt.task.params
+    if (not isinstance(params, dict) or not isinstance(task_params, dict)
+            or _id(params.get("player")) != pid
+            or _id(task_params.get("player")) != pid
+            or receipt.task.resource_id != pid):
+        return None
+    try:
+        payload = receipt.json()
+    except (ValueError, TypeError, OSError, EOFError):
+        return None
+    if not isinstance(payload, dict) or payload.get("errors"):
+        return None
+    echo = payload.get("parameters")
+    if isinstance(echo, dict) and echo.get("player") is not None:
+        if _id(echo["player"]) != pid:
+            return None
+    response = payload.get("response")
+    if not isinstance(response, list):
+        return None
+    if receipt.endpoint == "/players/teams":
+        if not all(isinstance(row, dict) for row in response):
+            return None
+        years = (
+            candidate
+            for row in response[:100]
+            for candidate in (
+                row.get("seasons")
+                if isinstance(row.get("seasons"), list) else []
+            )
+        )
+    elif receipt.endpoint == "/players/seasons":
+        years = iter(response)
+    else:
+        return None
+    return (
+        {x for x in years if type(x) is int and 1900 <= x < 2025
+         and x <= year},
+        payload,
+    )
 
 
 class Command(BaseCommand):
@@ -91,12 +136,49 @@ class Command(BaseCommand):
                         if isinstance(obs.receipt.params, dict) else False):
                     latest[pid] = valid
 
+        projected_players = set(latest)
+
+        # Older archive revisions stored complete gzip receipts before the
+        # searchable player_team_history projection existed. Recover from
+        # these original bytes instead of issuing duplicate provider requests.
+        raw_latest = {}
+        raw_to_project = []
+        raw_seen = 0
+        candidate_receipts = ProviderArchiveReceipt.objects.filter(
+            provider=provider, http_status=200, payload_json_valid=True,
+            endpoint__in=("/players/teams", "/players/seasons"),
+            task__resource_id__in=active,
+        ).select_related("task").order_by("-pk")[:50000]
+        for receipt in candidate_receipts.iterator(chunk_size=200):
+            raw_seen += 1
+            params = receipt.params
+            pid = _id(params.get("player")) if isinstance(params, dict) else None
+            if pid not in active:
+                continue
+            tag = (pid, receipt.endpoint)
+            if tag in raw_latest:
+                continue
+            result = _saved_raw_seasons(receipt, pid, now.year)
+            if result is None:
+                continue
+            years, payload = result
+            raw_latest[tag] = years
+            if receipt.endpoint == "/players/teams":
+                raw_to_project.append((receipt, pid, payload["response"]))
+            latest.setdefault(pid, set()).update(years)
+
+        # We must not invent old seasons for players without source history.
+        # Their existing lookup tasks need scheduling priority, not duplicate
+        # tasks. A /players/seasons fallback can discover earlier years even
+        # when /players/teams was previously empty.
         specs = []
         for pid in sorted(active, key=int):
-            if pid not in latest:
+            if (pid not in projected_players
+                    and (pid, "/players/teams") not in raw_latest):
                 specs.append(("/players/teams", {"player": int(pid)}, "player", pid, 30))
-                continue
-            for season in sorted(latest[pid], reverse=True):
+            if pid not in latest and (pid, "/players/seasons") not in raw_latest:
+                specs.append(("/players/seasons", {"player": int(pid)}, "player", pid, 30))
+            for season in sorted(latest.get(pid, ()), reverse=True):
                 specs.append((
                     "/players", {"id": int(pid), "season": season},
                     "player_season", pid, 38,
@@ -121,26 +203,86 @@ class Command(BaseCommand):
             spec for spec, key in zip(specs, keys) if key not in existing
         ]
 
+        # Promote only pending/retry native-ID requests. Completed and
+        # blocked rows must never be reopened. Include previously queued old
+        # /players season tasks even if membership RAW has not been indexed.
+        pending = ProviderArchiveTask.objects.filter(
+            provider=provider, status__in=("pending", "retry"),
+            resource_id__in=active,
+        ).filter(
+            endpoint__in=("/players/teams", "/players/seasons", "/players")
+        ).only("pk", "params", "endpoint", "resource_kind",
+               "resource_id", "priority")
+        priorities = {30: [], 38: []}
+        existing_due = 0
+        for task in pending.iterator(chunk_size=500):
+            existing_due += 1
+            if existing_due > cap:
+                raise CommandError("Active player backlog exceeds --max-tasks; no writes")
+            params = task.params
+            pid = task.resource_id
+            if not isinstance(params, dict):
+                continue
+            if (task.resource_kind == "player"
+                    and task.endpoint in ("/players/teams", "/players/seasons")
+                    and _id(params.get("player")) == pid):
+                if task.priority > 30:
+                    priorities[30].append(task.pk)
+            elif (task.resource_kind == "player_season"
+                  and task.endpoint == "/players"
+                  and _id(params.get("id")) == pid
+                  and type(params.get("season")) is int
+                  and 1900 <= params["season"] < 2025
+                  and task.priority > 38):
+                priorities[38].append(task.pk)
+
+        promoted_plan = sum(len(xs) for xs in priorities.values())
+        seasons_count = sum(len(xs) for xs in latest.values())
         if not opts["apply"]:
             self.stdout.write(
                 f"PLAYER PRE2025 DRY RUN: matches={len(matches)} "
                 f"squad_sources={sources} active={len(active)} "
-                f"saved_histories={len(latest)} "
+                f"saved_histories={len(latest)} raw_receipts_scanned={raw_seen} "
                 f"missing_history={len(active) - len(latest)} "
-                f"verified_pre2025_seasons={len(specs) - len(active) + len(latest)} "
-                f"missing_tasks={len(missing)} HTTP=0 DB_WRITES=0"
+                f"verified_pre2025_seasons={seasons_count} "
+                f"missing_tasks={len(missing)} priority_promotable={promoted_plan} "
+                "HTTP=0 DB_WRITES=0"
             )
             return
 
+        projected = 0
+        for receipt, pid, teams in raw_to_project:
+            # Older local archive workers may not yet support the newer
+            # projection code. Create the exact versioned native observation
+            # directly, with its original immutable receipt as provenance.
+            _, inserted = ProviderArchiveEntityObservation.objects.get_or_create(
+                provider=provider, receipt=receipt,
+                entity_type="player_team_history", external_id=pid,
+                source_pointer="/response",
+                defaults={
+                    "observed_at": receipt.observed_at,
+                    "data": {"player_id": int(pid), "teams": teams},
+                },
+            )
+            projected += int(inserted)
         created = 0
         for endpoint, params, kind, pid, priority in missing:
             created += enqueue(
                 provider, endpoint, params, priority=priority,
                 kind=kind, resource_id=pid,
             )
+        promoted = 0
+        for priority, ids in priorities.items():
+            for offset in range(0, len(ids), 500):
+                promoted += ProviderArchiveTask.objects.filter(
+                    pk__in=ids[offset:offset + 500], status__in=("pending", "retry"),
+                    priority__gt=priority,
+                ).update(priority=priority)
         self.stdout.write(self.style.SUCCESS(
             f"PLAYER PRE2025: active={len(active)} "
             f"saved_histories={len(latest)} "
+            f"verified_pre2025_seasons={seasons_count} "
             f"missing_tasks={len(missing)} created={created} "
+            f"promoted={promoted} source_reprojected={projected} "
             "HTTP=0 QUOTA_DEBITS=0 CURSOR_RESET=0"
         ))

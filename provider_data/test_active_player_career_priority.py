@@ -270,7 +270,7 @@ class ActivePlayerCareerPriorityTests(TestCase):
                 "restore_active_player_career_seasons", "--apply",
                 stdout=output,
             )
-            self.assertIn("created=2", output.getvalue())
+            self.assertIn("created=3", output.getvalue())
             self.assertTrue(ProviderArchiveTask.objects.filter(
                 provider=self.api, endpoint="/players",
                 params={"id": pid, "season": 2024},
@@ -330,3 +330,103 @@ class ActivePlayerCareerPriorityTests(TestCase):
             endpoint="/players/teams", params={"player": 563},
         ).exists())
 
+
+    def test_restore_saved_unprojected_gzip_receipt_and_promote_pending(self):
+        # Old worktrees may have the immutable /players/teams response, but
+        # never projected it as searchable player_team_history.
+        pid = 563
+        params = {"player": pid}
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/players/teams", params=params,
+            resource_kind="player", resource_id=str(pid), status="done",
+            request_hash=task_key("/players/teams", params),
+        )
+        payload = {
+            "parameters": {"player": "563"}, "errors": [],
+            "response": [{"team": {"id": 101, "name": "Home"},
+                          "seasons": [2010, 2018, 2024, 2025]}],
+        }
+        body = json.dumps(payload).encode("utf-8")
+        ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/players/teams",
+            params=params, http_status=200, payload_json_valid=True,
+            observed_at=self.now, raw_body_gzip=gzip.compress(body),
+            raw_body_size=len(body), raw_sha256="b" * 64,
+        )
+        old = self.task(
+            pid, "/players", {"id": pid, "season": 2018},
+            "player_season", status="pending", priority=48,
+        )
+        member = self.task(
+            782, "/players/teams", {"player": 782},
+            "player", status="pending", priority=50,
+        )
+        before = ProviderArchiveTask.objects.count()
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            out = StringIO()
+            call_command("restore_active_player_career_seasons", stdout=out)
+            self.assertIn("saved_histories=1", out.getvalue())
+            self.assertIn("verified_pre2025_seasons=3", out.getvalue())
+            self.assertIn("priority_promotable=2", out.getvalue())
+            self.assertEqual(ProviderArchiveTask.objects.count(), before)
+            self.assertFalse(ProviderArchiveEntityObservation.objects.filter(
+                entity_type="player_team_history").exists())
+
+            out = StringIO()
+            call_command("restore_active_player_career_seasons", "--apply",
+                         stdout=out)
+            self.assertIn("source_reprojected=1", out.getvalue())
+            self.assertIn("promoted=2", out.getvalue())
+            self.assertIn("created=3", out.getvalue())
+            self.assertTrue(ProviderArchiveTask.objects.filter(
+                endpoint="/players", params={"id": pid, "season": 2024},
+                resource_kind="player_season", status="pending",
+            ).exists())
+            self.assertTrue(ProviderArchiveTask.objects.filter(
+                endpoint="/players", params={"id": pid, "season": 2010},
+                resource_kind="player_season", status="pending",
+            ).exists())
+            old.refresh_from_db()
+            member.refresh_from_db()
+            self.assertEqual(old.priority, 38)
+            self.assertEqual(member.priority, 30)
+            self.assertTrue(ProviderArchiveEntityObservation.objects.filter(
+                entity_type="player_team_history", external_id="563",
+                data__player_id=563,
+            ).exists())
+            out = StringIO()
+            call_command("restore_active_player_career_seasons", "--apply",
+                         stdout=out)
+            self.assertIn("created=0", out.getvalue())
+            self.assertIn("source_reprojected=0", out.getvalue())
+
+    def test_restore_saved_receipt_rejects_wrong_echo(self):
+        pid = 563
+        params = {"player": pid}
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/players/teams", params=params,
+            resource_kind="player", resource_id=str(pid), status="done",
+            request_hash=task_key("/players/teams", params),
+        )
+        payload = {
+            "parameters": {"player": "999"}, "errors": [],
+            "response": [{"team": {"id": 101}, "seasons": [2011]}],
+        }
+        body = json.dumps(payload).encode("utf-8")
+        ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/players/teams",
+            params=params, http_status=200, payload_json_valid=True,
+            raw_body_gzip=gzip.compress(body),
+            raw_body_size=len(body), raw_sha256="c" * 64,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            call_command("restore_active_player_career_seasons",
+                         "--apply", stdout=StringIO())
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            endpoint="/players", params={"id": pid, "season": 2011},
+        ).exists())
+        self.assertFalse(ProviderArchiveEntityObservation.objects.filter(
+            entity_type="player_team_history",
+        ).exists())
