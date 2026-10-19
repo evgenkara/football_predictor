@@ -113,7 +113,9 @@ class ProAnalyticsV2AccessTests(TestCase):
             with patch(
                 "predictions.services.product_entitlements."
                 "ProductEntitlementService.for_user",
-                return_value=SimpleNamespace(plan=plan),
+                return_value=SimpleNamespace(
+                    plan=plan, as_dict=lambda: {"plan": plan.upper()},
+                ),
             ):
                 url = reverse("api_v1:pro-analytics", args=(self.upcoming.pk,))
                 response = self.client.get(url)
