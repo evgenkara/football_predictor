@@ -172,6 +172,11 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+# SMTP must be configured on VPS before activation of password reset.
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL", "Magicscore <no-reply@magicscore.pro>",
+)
+PASSWORD_RESET_TIMEOUT = 3600  # one-hour signed, single-use Django token
 
 MAILERS = {
     "default": {
