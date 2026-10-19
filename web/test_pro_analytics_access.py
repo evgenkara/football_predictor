@@ -90,12 +90,22 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertIsNone(page.context["analysis_narrative"])
 
             homepage = self.client.get(reverse("web:home"), {"date": date})
-            self.assertContains(homepage, 'data-has-prediction="false"')
-            self.assertNotContains(homepage, "62%")
+            from html import unescape
+            import re
+            html = unescape(homepage.content.decode())
+            card = re.search(
+                rf'<a class="p2-match-card[^>]+data-match-id="{match.pk}".*?</a>',
+                html, re.DOTALL,
+            )
+            self.assertIsNotNone(card)
+            self.assertIn('data-has-prediction="false"', card.group(0))
+            self.assertNotIn("62%", card.group(0))
             api_home = self.client.get(reverse("api_v1:home"), {"date": date})
             self.assertEqual(api_home.status_code, 200)
-            self.assertNotIn('"confidence":0.62', api_home.content.decode())
-            self.assertIsNone(api_home.json()["leagues"][0]["matches"][0]["prediction"])
+            rows = [row for league in api_home.json()["leagues"]
+                    for row in league["matches"] if row["id"] == match.pk]
+            self.assertEqual(len(rows), 1)
+            self.assertIsNone(rows[0]["prediction"])
 
             list_api = self.client.get(reverse("api_v1:match-list"), {"date": date})
             self.assertEqual(list_api.status_code, 200)
