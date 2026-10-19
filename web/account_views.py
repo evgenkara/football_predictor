@@ -6,6 +6,8 @@ from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django import forms
+from django.db import IntegrityError, transaction
+from django.db.models.functions import Lower, Trim
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -28,52 +30,51 @@ User = get_user_model()
 
 class ProductRegistrationForm(UserCreationForm):
     email = forms.EmailField(
-        required=False,
+        required=True,
         label="Email",
     )
 
     class Meta:
         model = User
-        fields = (
-            "username",
-            "email",
-        )
+        fields = ("username", "email")
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User._default_manager.alias(
+            normalized_email=Lower(Trim("email")),
+        ).filter(normalized_email=email).exists():
+            raise forms.ValidationError(
+                _("Этот email уже зарегистрирован. Войдите или восстановите пароль.")
+            )
+        return email
 
 
 PLAN_PRESENTATION = {
     FREE: {
         "name": "FREE",
-        "tagline": _("Футбол каждый день"),
+        "tagline": _("Футбольная информация бесплатно"),
+        "price": _("Бесплатно"),
         "features": (
-            _("Расписание и результаты"),
-            _("Базовые прогнозы"),
-            "Official Picks",
-            _("Страницы матчей"),
-        ),
-    },
-    PLUS: {
-        "name": "PLUS",
-        "tagline": _("Больше сильных сигналов"),
-        "features": (
-            _("Всё из FREE"),
-            _("High-confidence прогнозы"),
-            _("Мгновенные уведомления"),
-            _("Расширенная страница матча"),
+            _("Матчи, LIVE и результаты"),
+            _("Составы, таблицы и статистика"),
+            _("Форма команд и краткий предматчевый обзор"),
+            _("Избранные команды и страницы игроков"),
+            _("После финала: опубликованная аналитика матча"),
         ),
     },
     PRO: {
         "name": "PRO",
-        "tagline": _("Полный Magicscore Intelligence"),
+        "tagline": _("Magicscore Analytics 2.0"),
+        "price": _("$5/мес. — планируемая цена"),
         "features": (
-            _("Всё из PLUS"),
-            _("Totals и BTTS"),
-            _("Market odds и Market edge"),
-            "Value signals",
-            _("Полный PRO Match Center"),
+            _("Всё из FREE"),
+            _("До матча: вероятности 1X2 и текстовая аналитика"),
+            _("Тоталы, ОЗ и точный счёт — после подтверждения качества"),
+            _("Карточки, угловые и аналитика по таймам — в разработке"),
+            _("Единый доступ для сайта и будущего Android"),
         ),
     },
 }
-
 
 def _status_label(entitlement):
     return {
@@ -107,16 +108,17 @@ def account_register(request: HttpRequest) -> HttpResponse:
     )
 
     if request.method == "POST" and form.is_valid():
-        user = form.save()
-
-        auth_login(
-            request,
-            user,
-        )
-
-        return redirect(
-            "web:account"
-        )
+        try:
+            with transaction.atomic():
+                user = form.save()
+        except IntegrityError:
+            # DB index also protects concurrent/case-insensitive signups.
+            form.add_error("email", _(
+                "Регистрация с таким email или логином уже существует."
+            ))
+        else:
+            auth_login(request, user)
+            return redirect("web:account")
 
     return render(
         request,
@@ -195,11 +197,7 @@ def account_center(request: HttpRequest) -> HttpResponse:
 
     plans = []
 
-    for key in (
-        FREE,
-        PLUS,
-        PRO,
-    ):
+    for key in (FREE, PRO):
         presentation = PLAN_PRESENTATION[key]
 
         plans.append(
@@ -219,6 +217,7 @@ def account_center(request: HttpRequest) -> HttpResponse:
                 entitlement
             ),
             "plans": plans,
+            "legacy_plus": current_plan == PLUS,
             "favorites": favorites,
             "telegram_linked": bool(
                 account
