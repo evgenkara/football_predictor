@@ -176,6 +176,17 @@
             </a>
 
             <a
+                href="{% url 'web:live-matches' %}"
+                data-nav-item="live"
+                {% if request.resolver_match.url_name == "live-matches" %}
+                    class="active"
+                    aria-current="page"
+                {% endif %}
+            >
+                LIVE
+            </a>
+
+            <a
                 href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}"
                 class="premium-link"
             >
@@ -391,12 +402,17 @@
         {% translate "Матчи" %}
     </a>
 
-    <span class="mobile-nav-item is-disabled" aria-disabled="true">
+    <a
+        href="{% url 'web:live-matches' %}"
+        data-nav-item="live"
+        class="mobile-nav-item{% if request.resolver_match.url_name == "live-matches" %} active{% endif %}"
+        {% if request.resolver_match.url_name == "live-matches" %}aria-current="page"{% endif %}
+    >
         <span class="mobile-nav-icon">
             ◉
         </span>
         {% translate "Лайв" %}
-    </span>
+    </a>
 
     <span class="mobile-nav-item is-disabled" aria-disabled="true">
         <span class="mobile-nav-icon">
