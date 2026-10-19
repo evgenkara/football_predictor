@@ -17,6 +17,8 @@ class ProductAccount(models.Model):
         null=True,
         blank=True,
     )
+    # Explicitly granted by a trusted server command; no payment/Telegram mutation.
+    manual_pro_granted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
