@@ -56,6 +56,8 @@ class ProGoalTemporalValidationTests(SimpleTestCase):
         self.assertIsNotNone(first["exact_score"]["day_bootstrap_ci95"])
         self.assertEqual(first["exact_score"]["baseline"], "train_only_unconditional_independent_poisson")
         self.assertEqual(len(first["league_robustness"]["btts"]["top_leagues"]), 8)
+        self.assertEqual(len(first["league_robustness"]["exact_score"]["top_leagues"]), 8)
+        self.assertIn("delta_log_loss", first["league_robustness"]["exact_score"]["top_leagues"][0])
         # Reverse order cannot change cutoff boundaries or data provenance.
         again = evaluate_temporal_rows(list(reversed(original)))
         self.assertEqual(first, again)
