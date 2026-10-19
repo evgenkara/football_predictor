@@ -133,13 +133,16 @@ class ProductEntitlementService:
                 plan=PRO,
                 is_trial=False,
                 trial_ends_at=None,
-                subscription_status="admin",
+                subscription_status=(
+                    "admin" if entitlement.is_admin else "active"
+                ),
                 renews_at=None,
                 features={
                     feature: feature in PLAN_ENTITLEMENTS[PRO]
                     for feature in PRODUCT_FEATURES
                 },
-                is_admin=True,
+                # Manual PRO access is not a Django/Telegram admin grant.
+                is_admin=entitlement.is_admin,
             )
         return entitlement
 
