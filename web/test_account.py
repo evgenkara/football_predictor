@@ -277,6 +277,20 @@ class AccountRegistrationTests(TestCase):
         self.assertContains(response, "Этот email уже зарегистрирован.")
         self.assertFalse(User.objects.filter(username="dup-signup").exists())
 
+    def test_database_rejects_case_and_space_duplicate(self):
+        from django.db import IntegrityError, transaction
+        User.objects.create_user(
+            username="db-first", password="Strong2026!Pass",
+            email="DbCase@Example.com",
+        )
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                User.objects.create_user(
+                    username="db-duplicate", password="Strong2026!Pass",
+                    email=" dbcase@example.COM ",
+                )
+        self.assertFalse(User.objects.filter(username="db-duplicate").exists())
+
     def test_register_requires_email(self):
         response = self.client.post(
             reverse("web:account-register"),
