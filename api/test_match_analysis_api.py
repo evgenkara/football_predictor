@@ -1,4 +1,6 @@
 from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
@@ -27,6 +29,14 @@ from football.models import Match
 
 class MatchAnalysisApiTests(TestCase):
     def setUp(self):
+        # These are PRO data-contract tests; FREE/PLUS leakage is covered
+        # independently by web.test_pro_analytics_access.
+        grant = patch(
+            'predictions.services.product_entitlements.ProductEntitlementService.for_user',
+            return_value=SimpleNamespace(plan='pro'),
+        )
+        grant.start()
+        self.addCleanup(grant.stop)
         self.now = timezone.now()
 
         self.tournament = Tournament.objects.create(
