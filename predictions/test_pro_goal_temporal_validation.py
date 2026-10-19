@@ -32,11 +32,21 @@ def _history(days=140, per_day=24):
 
 class ProGoalTemporalValidationTests(SimpleTestCase):
     def test_insufficient_calendar_coverage_rejects_even_many_rows(self):
-        output = evaluate_temporal_rows(_history(days=42, per_day=50))
+        # 67 calendar days yield 25 training days after the two fixed
+        # 21-day windows: nonempty training, but below the 60-day minimum.
+        output = evaluate_temporal_rows(_history(days=67, per_day=50))
         self.assertEqual(output["status"], "SHADOW_NOT_QUALIFIED")
         self.assertEqual(output["reason"], "INSUFFICIENT_TEMPORAL_COVERAGE")
         self.assertFalse(output["auto_publish"])
+        self.assertEqual(output["train"]["n"], 25 * 50)
         self.assertLess(output["train"]["range"]["calendar_days"], MIN_TRAIN_DAYS)
+
+        # Exactly 42 days leaves no training rows. Its range must be None,
+        # and the validator must fail closed without dereferencing it.
+        empty_train = evaluate_temporal_rows(_history(days=42, per_day=50))
+        self.assertEqual(empty_train["reason"], "INSUFFICIENT_TEMPORAL_COVERAGE")
+        self.assertEqual(empty_train["train"]["n"], 0)
+        self.assertIsNone(empty_train["train"]["range"])
 
     def test_temporal_fit_is_independent_of_future_test_results(self):
         original = _history()
