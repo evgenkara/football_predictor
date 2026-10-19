@@ -161,8 +161,10 @@ class Command(BaseCommand):
             "home_score", "away_score", "match__home_score",
             "match__away_score",
         ]
+        # Choose the most recent settled samples, then evaluate them
+        # chronologically inside evaluate_rows() (never a random split).
         rows = [
-            row for row in queryset.order_by("kickoff", "pk")
+            row for row in queryset.order_by("-kickoff", "-pk")
             .values(*columns)[:limit]
             if row["home_score"] == row["match__home_score"]
             and row["away_score"] == row["match__away_score"]
