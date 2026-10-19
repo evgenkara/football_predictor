@@ -4,6 +4,7 @@ from collections import OrderedDict
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from django.conf import settings
 from django.db.models import Prefetch
 from django.utils import timezone
 from django.utils.translation import get_language
@@ -27,7 +28,10 @@ from football.models import (
     Team,
 )
 from predictions.services.product_entitlements import (
-    ProductEntitlementService,
+    PRO, ProductEntitlementService,
+)
+from predictions.services.pro_analytics_access import (
+    final_result_confirmed, pro_analytics_access,
 )
 from predictions.services.match_analysis import (
     build_match_analysis_payload,
@@ -213,12 +217,23 @@ def product_match_queryset():
     )
 
 
-def _attach_product_records(matches):
+def _attach_product_records(matches, *, user=None):
+    plan = (
+        ProductEntitlementService.for_user(user).plan
+        if settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED else None
+    )
     for match in matches:
         predictions = getattr(match, "_product_predictions", ())
         picks = getattr(match, "_product_official_picks", ())
         match.product_prediction = predictions[0] if predictions else None
         match.product_official_pick = _canonical_official_pick(picks)
+        if (
+            settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED
+            and plan != PRO
+            and not final_result_confirmed(match)
+        ):
+            match.product_prediction = None
+            match.product_official_pick = None
 
 
 MATCH_ANALYSIS_SAFETY_MARGIN = timedelta(seconds=1)
@@ -388,7 +403,7 @@ def home(request):
         .filter(start_timestamp__gte=start, start_timestamp__lt=end)
         .order_by("start_timestamp", "pk")
     )
-    _attach_product_records(matches)
+    _attach_product_records(matches, user=request.user)
 
     leagues = OrderedDict()
     for match in matches:
@@ -450,7 +465,7 @@ def team_detail(request, team_id):
     matches = list(
         product_match_queryset().filter(pk__in=ordered_ids)
     )
-    _attach_product_records(matches)
+    _attach_product_records(matches, user=request.user)
     matches_by_id = {match.pk: match for match in matches}
     recent_matches = [
         matches_by_id[match_id]
@@ -575,7 +590,7 @@ def match_list(request):
     queryset = queryset.order_by("start_timestamp", "pk")
     count = queryset.count()
     matches = list(queryset[:limit])
-    _attach_product_records(matches)
+    _attach_product_records(matches, user=request.user)
 
     return Response(
         {
@@ -602,7 +617,7 @@ def match_detail(request, match_id):
             status=404,
         )
 
-    _attach_product_records((match,))
+    _attach_product_records((match,), user=request.user)
     match_center = build_match_center(match)
     return Response(
         {
@@ -637,6 +652,18 @@ def match_analysis(request, match_id):
             },
             status=404,
         )
+
+    if settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED:
+        access = pro_analytics_access(match, request.user)
+        if not access.allowed:
+            response = Response({
+                "schema_version": 2,
+                "access": access.as_dict(),
+                "error": {"code": "pro_required"},
+            }, status=403)
+            response["Cache-Control"] = "private, no-store"
+            response["Vary"] = "Cookie, Authorization"
+            return response
 
     analysis_as_of = _match_analysis_as_of(
         match
@@ -709,6 +736,13 @@ def picks(request):
         .order_by("match__start_timestamp", "match_id", "pk")
     )
     rows = _canonical_official_picks(list(queryset))
+    if (
+        settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED
+        and ProductEntitlementService.for_user(request.user).plan != PRO
+    ):
+        rows = [
+            pick for pick in rows if final_result_confirmed(pick.match)
+        ]
 
     return Response(
         {
