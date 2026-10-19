@@ -221,6 +221,7 @@ def account_center(request: HttpRequest) -> HttpResponse:
                 entitlement
             ),
             "plans": plans,
+            "display_plan": current_plan,
             "favorites": favorites,
             "telegram_linked": bool(
                 account
