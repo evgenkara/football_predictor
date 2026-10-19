@@ -13,7 +13,6 @@ from provider_data.archive_models import (
     ProviderArchiveEntityObservation, ProviderArchiveReceipt,
     ProviderArchiveTask,
 )
-from provider_data.archive_projection import project_archive_entities
 from provider_data.archive_plan import enqueue, task_key
 from provider_data.management.commands.prioritize_active_player_careers import (
     find_active_players, _id,
@@ -137,6 +136,8 @@ class Command(BaseCommand):
                         if isinstance(obs.receipt.params, dict) else False):
                     latest[pid] = valid
 
+        projected_players = set(latest)
+
         # Older archive revisions stored complete gzip receipts before the
         # searchable player_team_history projection existed. Recover from
         # these original bytes instead of issuing duplicate provider requests.
@@ -163,7 +164,7 @@ class Command(BaseCommand):
             years, payload = result
             raw_latest[tag] = years
             if receipt.endpoint == "/players/teams":
-                raw_to_project.append((receipt, payload))
+                raw_to_project.append((receipt, pid, payload["response"]))
             latest.setdefault(pid, set()).update(years)
 
         # We must not invent old seasons for players without source history.
@@ -172,13 +173,8 @@ class Command(BaseCommand):
         # when /players/teams was previously empty.
         specs = []
         for pid in sorted(active, key=int):
-            if (pid not in latest or (pid, "/players/teams") not in raw_latest
-                    and not ProviderArchiveEntityObservation.objects.filter(
-                        provider=provider,
-                        entity_type="player_team_history",
-                        external_id=pid, receipt__endpoint="/players/teams",
-                        receipt__http_status=200,
-                    ).exists()):
+            if (pid not in projected_players
+                    and (pid, "/players/teams") not in raw_latest):
                 specs.append(("/players/teams", {"player": int(pid)}, "player", pid, 30))
             if pid not in latest and (pid, "/players/seasons") not in raw_latest:
                 specs.append(("/players/seasons", {"player": int(pid)}, "player", pid, 30))
@@ -255,10 +251,20 @@ class Command(BaseCommand):
             return
 
         projected = 0
-        for receipt, payload in raw_to_project:
-            # Idempotent unique observation key; release existing saved
-            # memberships to the Product Sync importer as well as queueing.
-            projected += project_archive_entities(receipt, payload)
+        for receipt, pid, teams in raw_to_project:
+            # Older local archive workers may not yet support the newer
+            # projection code. Create the exact versioned native observation
+            # directly, with its original immutable receipt as provenance.
+            _, inserted = ProviderArchiveEntityObservation.objects.get_or_create(
+                provider=provider, receipt=receipt,
+                entity_type="player_team_history", external_id=pid,
+                source_pointer="/response",
+                defaults={
+                    "observed_at": receipt.observed_at,
+                    "data": {"player_id": int(pid), "teams": teams},
+                },
+            )
+            projected += int(inserted)
         created = 0
         for endpoint, params, kind, pid, priority in missing:
             created += enqueue(
