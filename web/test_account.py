@@ -303,13 +303,14 @@ class PasswordResetAccountTests(TestCase):
             email="reset@example.com",
         )
 
-    @patch("django.core.mail.send_mail")
-    def test_unknown_email_does_not_enumerate_account(self, unused_mail):
+    def test_unknown_email_does_not_enumerate_account(self):
         from django.test import override_settings
         with override_settings(
-            EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+            MAILERS={"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend", "OPTIONS": {}}},
         ):
             from django.core import mail
+            from django.core.mail import get_connection
+            get_connection()
             response = self.client.post(reverse("web:password-reset"), {
                 "email": "absent@example.com",
             })
@@ -322,14 +323,16 @@ class PasswordResetAccountTests(TestCase):
         from urllib.parse import urlsplit
         import re
         with override_settings(
-            EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+            MAILERS={"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend", "OPTIONS": {}}},
         ):
+            from django.core.mail import get_connection
+            get_connection()
             response = self.client.post(reverse("web:password-reset"), {
                 "email": "reset@example.com",
             })
             self.assertEqual(response.status_code, 302)
             self.assertEqual(len(mail.outbox), 1)
-            url = re.search(r"https?://[^\\s]+", mail.outbox[0].body).group(0)
+            url = re.search(r"https?://[^\s]+", mail.outbox[0].body).group(0)
             token_url = urlsplit(url).path
             begin = self.client.get(token_url)
             self.assertEqual(begin.status_code, 302)
