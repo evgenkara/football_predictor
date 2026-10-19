@@ -1,0 +1,1 @@
+# Magicscore administration commands.
