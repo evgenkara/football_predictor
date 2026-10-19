@@ -21,6 +21,7 @@ MIN_TRAIN = 500
 MIN_CALIBRATION = 150
 MIN_TEST = 200
 MIN_TRAIN_DAYS = 60
+MIN_TRAIN_ACTIVE_DAYS = 30
 MIN_HOLDOUT_DAYS = 14
 MIN_LEAGUE_N = 50
 MIN_LEAGUES = 5
@@ -112,12 +113,17 @@ def _date_range(rows):
             "days_with_fixtures": len(set(dates))}
 
 
-def evaluate_temporal_rows(rows, *, calibration_days=21, test_days=21):
+def evaluate_temporal_rows(
+    rows, *, calibration_days=21, test_days=21, historical_rows=None,
+):
     """Train earlier -> tune on calendar calibration -> locked later test.
 
-    Defaults are chosen before seeing holdout scores. Never select a model on
-    test data. No record from the later split influences fit or calibration.
+    When historical_rows is supplied, the training-only prior is estimated
+    from actual verified FT scores *strictly before* calibration UTC day.
+    No historical synthetic SOS probabilities are inferred. The entire
+    available prospective forecast archive remains the calibration/test pool.
     """
+
     if calibration_days < MIN_HOLDOUT_DAYS or test_days < MIN_HOLDOUT_DAYS:
         raise ValueError("Calibration and test must cover >= 14 calendar days")
     ordered = sorted(rows, key=lambda r: (r["kickoff"], r["id"]))
@@ -133,14 +139,26 @@ def evaluate_temporal_rows(rows, *, calibration_days=21, test_days=21):
     latest = _day(ordered[-1]["kickoff"])
     test_start = latest - timedelta(days=test_days - 1)
     calibration_start = test_start - timedelta(days=calibration_days)
-    train = [r for r in ordered if _day(r["kickoff"]) < calibration_start]
+    if historical_rows is None:
+        train = [r for r in ordered if _day(r["kickoff"]) < calibration_start]
+        train_source = "settled_prospective_snapshots"
+    else:
+        # Independently enforce causal cutoff even if a caller mistakenly
+        # passes later matches. The training set contains only prior FT scores.
+        train = sorted(
+            (r for r in historical_rows
+             if _day(r["kickoff"]) < calibration_start),
+            key=lambda r: (r["kickoff"], r["id"]),
+        )
+        train_source = "historical_verified_ft_results"
     calibration = [r for r in ordered
                    if calibration_start <= _day(r["kickoff"]) < test_start]
     test = [r for r in ordered if _day(r["kickoff"]) >= test_start]
     result.update({
         "cutoffs": {"calibration_start_utc": calibration_start.isoformat(),
                     "test_start_utc": test_start.isoformat()},
-        "train": {"n": len(train), "range": _date_range(train)},
+        "train": {"n": len(train), "range": _date_range(train),
+                  "source": train_source},
         "calibration": {"n": len(calibration), "range": _date_range(calibration)},
         "test": {"n": len(test), "range": _date_range(test)},
     })
@@ -148,6 +166,7 @@ def evaluate_temporal_rows(rows, *, calibration_days=21, test_days=21):
             or len(test) < MIN_TEST
             or not result["train"]["range"]
             or result["train"]["range"]["calendar_days"] < MIN_TRAIN_DAYS
+            or result["train"]["range"]["days_with_fixtures"] < MIN_TRAIN_ACTIVE_DAYS
             or not result["calibration"]["range"]
             or result["calibration"]["range"]["days_with_fixtures"] < MIN_HOLDOUT_DAYS
             or not result["test"]["range"]

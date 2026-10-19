@@ -111,3 +111,68 @@ class ProGoalTemporalValidationTests(SimpleTestCase):
             self.assertAlmostEqual(p, from_two[name], places=12)
             self.assertTrue(0 <= p <= 1)
         self.assertLessEqual(scores["btts"], scores["away_over_0_5"] + 1e-12)
+
+
+    def test_historical_ft_prior_unlocks_genuine_calibration_without_fake_forecasts(self):
+        # Exactly 36 days of real *forecast* history cannot train v2.
+        recent = _history(days=36, per_day=32)
+        missing = evaluate_temporal_rows(recent)
+        self.assertEqual(missing["reason"], "INSUFFICIENT_TEMPORAL_COVERAGE")
+
+        # But older completed fixtures can build a prior before Jan 2, 2026.
+        history_start = datetime(2025, 9, 1, tzinfo=timezone.utc)
+        history = [
+            {"id": i + 1,
+             "kickoff": history_start + timedelta(days=i // 30,
+                                                  minutes=i % 30),
+             "home_score": i % 4,
+             "away_score": (i // 7) % 4}
+            for i in range(105 * 30)
+        ]
+        report = evaluate_temporal_rows(
+            recent, calibration_days=21, test_days=14,
+            historical_rows=history,
+        )
+        self.assertEqual(report["status"], "SHADOW_NOT_QUALIFIED")
+        self.assertFalse(report["auto_publish"])
+        self.assertEqual(report["reason"], "TEMPORAL_EVIDENCE_REQUIRES_PROSPECTIVE_CONFIRMATION")
+        self.assertEqual(report["train"]["source"], "historical_verified_ft_results")
+        self.assertEqual(report["train"]["n"], len(history))
+        self.assertEqual(report["calibration"]["n"], 21 * 32)
+        self.assertEqual(report["test"]["n"], 14 * 32)
+        self.assertEqual(report["eligible"]["test_rejected"], 0)
+        self.assertEqual(report["league_robustness"]["btts"]["leagues_with_50plus"], 8)
+        self.assertEqual(report["exact_score"]["baseline"], "train_only_unconditional_independent_poisson")
+        self.assertIn("evidence", report["exact_score"])
+        for market in ("btts", "over_2_5", "home_over_1_5", "away_over_0_5"):
+            self.assertEqual(report["markets"][market]["n"], 14 * 32)
+            self.assertIn("evidence", report["markets"][market])
+        # Deliberately inject a *later* match into historical input.
+        # The service must discard it before baseline fitting.
+        injected = history + [{
+            "id": 990000,
+            "kickoff": datetime(2026, 2, 1, tzinfo=timezone.utc),
+            "home_score": 200,
+            "away_score": 200,
+        }]
+        after = evaluate_temporal_rows(
+            recent, calibration_days=21, test_days=14,
+            historical_rows=injected,
+        )
+        self.assertEqual(report, after)
+
+    def test_historical_prior_never_skips_minimum_train_days(self):
+        recent = _history(days=36, per_day=24)
+        # 40 historical days are insufficient despite many matches.
+        short_history = [
+            {"id": i, "kickoff": datetime(2025, 12, 1, tzinfo=timezone.utc)
+             + timedelta(days=i // 30),
+             "home_score": i % 4, "away_score": (i // 3) % 3}
+            for i in range(40 * 30)
+        ]
+        result = evaluate_temporal_rows(
+            recent, calibration_days=21, test_days=14,
+            historical_rows=short_history,
+        )
+        self.assertEqual(result["reason"], "INSUFFICIENT_TEMPORAL_COVERAGE")
+        self.assertFalse(result["auto_publish"])
