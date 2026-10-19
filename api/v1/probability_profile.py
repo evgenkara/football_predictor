@@ -13,6 +13,7 @@ from football.models import Match
 from predictions.models import ApiFootballOddsSnapshot
 from predictions.services.prediction_engine_vnext.serving import predict_snapshot
 from predictions.services.product_records import product_prediction_queryset
+from predictions.services.pro_analytics_access import access_state
 
 
 def _model_payload(match, now):
@@ -105,7 +106,16 @@ def probability_profile(request, match_id):
         )
 
     now = timezone.now()
-    return Response({
+    state = access_state(match, request.user, now=now)
+    if state == "LOCKED":
+        response = Response({
+            "schema_version": 2,
+            "match_id": match.pk,
+            "access": {"state": "LOCKED", "required_plan": "PRO"},
+        })
+        response["Cache-Control"] = "private, no-store"
+        return response
+    response = Response({
         "schema_version": 1,
         "match_id": match.pk,
         "kickoff": match.start_timestamp.isoformat(),
@@ -113,4 +123,7 @@ def probability_profile(request, match_id):
         "v091": _model_payload(match, now),
         "market": _market_payload(match, now),
         "qualification_status": "NOT_EVALUATED",
+        "access": {"state": state},
     })
+    response["Cache-Control"] = "private, no-store"
+    return response
