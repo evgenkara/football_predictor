@@ -84,6 +84,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'web.pro_analytics_cache.ProAnalyticsPrivateCacheMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
