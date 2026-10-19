@@ -220,6 +220,9 @@ def sitemap_static(request):
         _absolute(
             reverse("web:home")
         ),
+        _absolute(
+            reverse("web:live-matches")
+        ),
     ]
 
     return _xml_response(
