@@ -4387,3 +4387,60 @@ header {
 @media (max-width: 640px) {
     .mc2-pro-locked { padding: 18px 14px; align-items: flex-start; }
 }
+
+
+/* PRO Goal Analytics 2.0: no fabricated market probabilities. */
+.mc2-goal-analytics {
+    margin-top: 14px;
+    padding: 22px;
+    border: 1px solid var(--mc2-line);
+    border-radius: 17px;
+    background: #101314;
+}
+.mc2-goal-analytics-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.mc2-goal-analytics-head h2 {
+    margin: 4px 0 6px;
+    font-size: 18px;
+    color: #f5f7f7;
+}
+.mc2-goal-analytics-head p:not(.mc2-reference-kicker),
+.mc2-goal-market-note {
+    color: #99a3a5;
+    font-size: 12px;
+    line-height: 1.6;
+}
+.mc2-goal-analytics-state {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border-radius: 100px;
+    border: 1px solid rgba(200, 255, 48, .22);
+    color: var(--mc2-lime);
+    font-size: 10px;
+    font-weight: 800;
+}
+.mc2-goal-market-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.mc2-goal-market-card {
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.075);
+    background: rgba(255,255,255,.022);
+}
+.mc2-goal-market-card h3 { margin: 0 0 7px; color: #e7eeee; font-size: 14px; }
+.mc2-goal-market-card p { margin: 0 0 12px; color: #a1abae; font-size: 12px; }
+.mc2-goal-market-card span { color: #b0b8b8; font-size: 11px; font-weight: 700; }
+.mc2-goal-market-note { margin: 12px 0 0; }
+@media (max-width: 640px) {
+    .mc2-goal-analytics { padding: 16px 13px; }
+    .mc2-goal-analytics-head { flex-direction: column; }
+    .mc2-goal-market-grid { grid-template-columns: minmax(0,1fr); }
+}
