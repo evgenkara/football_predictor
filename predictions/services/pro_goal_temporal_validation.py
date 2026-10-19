@@ -218,7 +218,9 @@ def evaluate_temporal_rows(rows, *, calibration_days=21, test_days=21):
             all_deltas[market].append((day, delta))
             league_deltas[market][league].append((day, delta))
         actual_p = max((1-alpha)*p0 + alpha*p1, EPS)
-        exact_deltas.append((day, -math.log(actual_p) + math.log(score_base)))
+        score_delta = -math.log(actual_p) + math.log(score_base)
+        exact_deltas.append((day, score_delta))
+        league_deltas["exact_score"][league].append((day, score_delta))
 
     score_result = _paired_interval(exact_deltas)
     result["exact_score"] = {
@@ -241,27 +243,25 @@ def evaluate_temporal_rows(rows, *, calibration_days=21, test_days=21):
             key=lambda x: -x[2],
         )
         n_worse = sum(delta > 0 for _, delta, _ in losses_by_league)
+        metric = ("delta_log_loss" if market == "exact_score"
+                  else "delta_brier")
         result["league_robustness"][market] = {
             "leagues_total": len(leagues),
             "leagues_with_50plus": len(losses_by_league),
             "leagues_worse_than_baseline": n_worse,
             "top_leagues": [{"tournament_id": label, "n": n,
-                             "delta_brier": round(delta, 6)}
+                             metric: round(delta, 6)}
                             for label, delta, n in losses_by_league[:12]],
         }
         # Strict evidence only, not approval or auto-publication.
-        ci = result["markets"][market]["day_bootstrap_ci95"]
+        metric_result = (result["exact_score"] if market == "exact_score"
+                         else result["markets"][market])
+        ci = metric_result["day_bootstrap_ci95"]
         robust = (len(losses_by_league) >= MIN_LEAGUES
                   and n_worse * 3 <= len(losses_by_league))
-        result["markets"][market]["evidence"] = (
+        metric_result["evidence"] = (
             "PASS_SHADOW_GATE" if ci and ci[1] < 0 and robust
             else "INSUFFICIENT_EVIDENCE"
         )
-    result["exact_score"]["evidence"] = (
-        "PASS_SHADOW_GATE" if score_result["day_bootstrap_ci95"]
-        and score_result["day_bootstrap_ci95"][1] < 0
-        and len({r["match__tournament_id"] for r, *_ in held_out}) >= MIN_LEAGUES
-        else "INSUFFICIENT_EVIDENCE"
-    )
     result["reason"] = "TEMPORAL_EVIDENCE_REQUIRES_PROSPECTIVE_CONFIRMATION"
     return result
