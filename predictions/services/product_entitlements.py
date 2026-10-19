@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.utils import timezone
@@ -125,7 +125,23 @@ class ProductEntitlementService:
             account = user.product_account
         except (AttributeError, ObjectDoesNotExist):
             return cls.for_subscriber(None, now=now)
-        return cls.for_subscriber(account.telegram_subscriber, now=now)
+        entitlement = cls.for_subscriber(account.telegram_subscriber, now=now)
+        if account.manual_pro_access:
+            # Explicit internal grant; do not edit billing or Telegram data.
+            return replace(
+                entitlement,
+                plan=PRO,
+                is_trial=False,
+                trial_ends_at=None,
+                subscription_status="admin",
+                renews_at=None,
+                features={
+                    feature: feature in PLAN_ENTITLEMENTS[PRO]
+                    for feature in PRODUCT_FEATURES
+                },
+                is_admin=True,
+            )
+        return entitlement
 
     @classmethod
     def for_subscriber(cls, subscriber, *, now=None):
