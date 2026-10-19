@@ -14,7 +14,7 @@ class UnavailableGoalProjection(ValueError):
     pass
 
 
-def _poisson(lambda_goals: float, max_goals: int = 20) -> list[float]:
+def _poisson(lambda_goals: float, max_goals: int = 30) -> list[float]:
     if not math.isfinite(lambda_goals) or not 0.2 <= lambda_goals <= 5.0:
         raise UnavailableGoalProjection("EXPECTED_GOALS_OUTSIDE_SUPPORTED_RANGE")
     values = [math.exp(-lambda_goals)]
