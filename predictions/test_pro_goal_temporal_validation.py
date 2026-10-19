@@ -61,8 +61,11 @@ class ProGoalTemporalValidationTests(SimpleTestCase):
         self.assertEqual(first, again)
         # Mutating *only* test outcomes must never change the fitted weight
         # or the training-only historical baseline.
+        test_start = datetime.fromisoformat(
+            first["cutoffs"]["test_start_utc"]
+        ).date()
         for row in original:
-            if row["kickoff"].date() >= datetime(2026, 4, 29).date():
+            if row["kickoff"].date() >= test_start:
                 row["home_score"] = 0
                 row["away_score"] = 0
         shifted = evaluate_temporal_rows(original)
