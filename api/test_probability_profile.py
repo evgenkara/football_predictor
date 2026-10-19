@@ -1,6 +1,7 @@
 """Contract checks for additive read-only probability-profile endpoint."""
 
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.test import TestCase
@@ -13,6 +14,15 @@ from predictions.services.product_sync import MODEL_VERSION, SNAPSHOT_LABEL
 
 
 class ProbabilityProfileApiTests(TestCase):
+    def setUp(self):
+        # The original response shape is the authenticated PRO contract.
+        grant = patch(
+            'predictions.services.product_entitlements.ProductEntitlementService.for_user',
+            return_value=SimpleNamespace(plan='pro'),
+        )
+        grant.start()
+        self.addCleanup(grant.stop)
+
     @classmethod
     def setUpTestData(cls):
         tournament = Tournament.objects.create(

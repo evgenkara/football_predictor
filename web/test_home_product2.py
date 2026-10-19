@@ -2,6 +2,8 @@ import re
 from datetime import datetime, time, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -71,7 +73,7 @@ class Product2HomeContractTests(TestCase):
         self.assertIn("Long Home United", card)
         self.assertIn("Away City", card)
         self.assertIn('data-has-prediction="false"', card)
-        self.assertIn("Вероятности пока недоступны", card)
+        self.assertIn("PRO Аналитика", card)
         self.assertNotIn("p2-probabilities", card)
         self.assertNotIn("p2-odds", card)
         self.assertNotIn("MAGICSCORE PICK", card)
@@ -108,7 +110,12 @@ class Product2HomeContractTests(TestCase):
             direct_p_away=.21,
         )
 
-        card = self._match_card(self._home())
+        # Contract: forecast cards are visible to PRO, never to anonymous.
+        with patch(
+            "web.views.ProductEntitlementService.for_user",
+            return_value=SimpleNamespace(plan="pro"),
+        ):
+            card = self._match_card(self._home())
         self.assertIn('data-has-prediction="true"', card)
         self.assertNotIn('data-has-odds=', card)
         self.assertIn("Вероятности Magicscore", card)
@@ -119,7 +126,11 @@ class Product2HomeContractTests(TestCase):
         # Old immutable snapshot must disappear if the match is rescheduled.
         self.match.start_timestamp += timedelta(minutes=30)
         self.match.save(update_fields=["start_timestamp"])
-        refreshed = self._match_card(self._home())
+        with patch(
+            "web.views.ProductEntitlementService.for_user",
+            return_value=SimpleNamespace(plan="pro"),
+        ):
+            refreshed = self._match_card(self._home())
         self.assertIn('data-has-prediction="false"', refreshed)
         self.assertIn("Вероятности пока недоступны", refreshed)
         self.assertNotIn("p2-probabilities", refreshed)

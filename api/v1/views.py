@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Prefetch
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.utils.translation import get_language
 from rest_framework.authentication import (
     BasicAuthentication,
@@ -29,6 +30,7 @@ from football.models import (
 from predictions.services.product_entitlements import (
     ProductEntitlementService,
 )
+from predictions.services.pro_analytics_access import access_state, can_view
 from predictions.services.match_analysis import (
     build_match_analysis_payload,
 )
@@ -213,10 +215,15 @@ def product_match_queryset():
     )
 
 
-def _attach_product_records(matches):
+def _attach_product_records(matches, *, user):
+    # One entitlement read per response, not one account DB query per match.
+    plan = ProductEntitlementService.for_user(user).plan
     for match in matches:
-        predictions = getattr(match, "_product_predictions", ())
-        picks = getattr(match, "_product_official_picks", ())
+        if can_view(match, effective_plan=plan):
+            predictions = getattr(match, "_product_predictions", ())
+            picks = getattr(match, "_product_official_picks", ())
+        else:
+            predictions, picks = (), ()
         match.product_prediction = predictions[0] if predictions else None
         match.product_official_pick = _canonical_official_pick(picks)
 
@@ -372,6 +379,7 @@ def favorite_detail(request, favorite_id):
     return Response(status=204)
 
 
+@never_cache
 @api_view(["GET"])
 @localized_api_view
 def home(request):
@@ -388,7 +396,7 @@ def home(request):
         .filter(start_timestamp__gte=start, start_timestamp__lt=end)
         .order_by("start_timestamp", "pk")
     )
-    _attach_product_records(matches)
+    _attach_product_records(matches, user=request.user)
 
     leagues = OrderedDict()
     for match in matches:
@@ -450,7 +458,7 @@ def team_detail(request, team_id):
     matches = list(
         product_match_queryset().filter(pk__in=ordered_ids)
     )
-    _attach_product_records(matches)
+    _attach_product_records(matches, user=request.user)
     matches_by_id = {match.pk: match for match in matches}
     recent_matches = [
         matches_by_id[match_id]
@@ -542,6 +550,7 @@ def native_player_detail(request, player_id):
     })
 
 
+@never_cache
 @api_view(["GET"])
 @localized_api_view
 def match_list(request):
@@ -575,7 +584,7 @@ def match_list(request):
     queryset = queryset.order_by("start_timestamp", "pk")
     count = queryset.count()
     matches = list(queryset[:limit])
-    _attach_product_records(matches)
+    _attach_product_records(matches, user=request.user)
 
     return Response(
         {
@@ -587,6 +596,7 @@ def match_list(request):
     )
 
 
+@never_cache
 @api_view(["GET"])
 @localized_api_view
 def match_detail(request, match_id):
@@ -602,22 +612,22 @@ def match_detail(request, match_id):
             status=404,
         )
 
-    _attach_product_records((match,))
+    _attach_product_records((match,), user=request.user)
     match_center = build_match_center(match)
-    return Response(
-        {
-            "schema_version": 1,
-            "generated_at": _generated_at(),
-            "match": serialize_match(match),
-            "prediction": serialize_prediction(match.product_prediction),
-            "official_pick": serialize_official_pick(
-                match.product_official_pick
-            ),
-            "sections": serialize_sections(match_center),
-        }
-    )
+    response = Response({
+        "schema_version": 1,
+        "generated_at": _generated_at(),
+        "match": serialize_match(match),
+        "prediction": serialize_prediction(match.product_prediction),
+        "official_pick": serialize_official_pick(match.product_official_pick),
+        "sections": serialize_sections(match_center),
+        "access": {"state": access_state(match, request.user)},
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
+@never_cache
 @api_view(["GET"])
 @localized_api_view
 def match_analysis(request, match_id):
@@ -638,6 +648,16 @@ def match_analysis(request, match_id):
             status=404,
         )
 
+    state = access_state(match, request.user)
+    if state == "LOCKED":
+        response = Response({
+            "schema_version": 2,
+            "access": {"state": "LOCKED", "required_plan": "PRO"},
+            "sections_available": ["1x2", "goal_totals", "btts", "score", "analysis"],
+        })
+        response["Cache-Control"] = "private, no-store"
+        return response
+
     analysis_as_of = _match_analysis_as_of(
         match
     )
@@ -655,15 +675,17 @@ def match_analysis(request, match_id):
         language=language,
     )
 
-    return Response(
-        {
-            "generated_at": _generated_at(),
-            **payload,
-            "narrative": narrative,
-        }
-    )
+    response = Response({
+        "generated_at": _generated_at(),
+        **payload,
+        "narrative": narrative,
+        "access": {"state": state},
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
+@never_cache
 @api_view(["GET"])
 @localized_api_view
 def picks(request):
@@ -709,13 +731,15 @@ def picks(request):
         .order_by("match__start_timestamp", "match_id", "pk")
     )
     rows = _canonical_official_picks(list(queryset))
+    plan = ProductEntitlementService.for_user(request.user).plan
+    rows = [pick for pick in rows if can_view(pick.match, effective_plan=plan)]
 
-    return Response(
-        {
-            "schema_version": 1,
-            "generated_at": _generated_at(),
-            "date": selected_date.isoformat(),
-            "count": len(rows),
-            "picks": [serialize_pick(pick) for pick in rows],
-        }
-    )
+    response = Response({
+        "schema_version": 1,
+        "generated_at": _generated_at(),
+        "date": selected_date.isoformat(),
+        "count": len(rows),
+        "picks": [serialize_pick(pick) for pick in rows],
+    })
+    response["Cache-Control"] = "private, no-store"
+    return response

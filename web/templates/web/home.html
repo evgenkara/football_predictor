@@ -224,7 +224,7 @@
                                                 {% if match.web_prediction.settled %}<span class="p2-result{% if match.web_prediction.correct %} is-correct{% else %} is-wrong{% endif %}">{% if match.web_prediction.correct %}✓{% else %}×{% endif %}</span>{% endif %}
                                             </div>
                                         {% else %}
-                                            <div class="p2-no-pick"><small>{% translate "Вероятности пока недоступны" %}</small></div>
+                                            <div class="p2-no-pick"><small>{% if match.web_pro_locked and match.web_state != "cancelled" %}{% translate "PRO Аналитика — доступно с PRO" %}{% else %}{% translate "Вероятности пока недоступны" %}{% endif %}</small></div>
                                         {% endif %}
                                     </div>
                                     <span class="p2-match-open" aria-hidden="true">›</span>

@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timedelta
 from unittest.mock import patch
+from types import SimpleNamespace
 import os
 from zoneinfo import ZoneInfo
 
@@ -185,7 +186,11 @@ class HomeExperienceTests(TestCase):
             direct_p_away=.13,
         )
 
-    def test_home_renders_grouped_matches_priority_and_prediction_states(self):
+    @patch(
+        'web.views.ProductEntitlementService.for_user',
+        return_value=SimpleNamespace(plan='pro'),
+    )
+    def test_home_renders_grouped_matches_priority_and_prediction_states(self, _pro):
         response = self.client.get(reverse("web:home"))
 
         self.assertEqual(response.status_code, 200)

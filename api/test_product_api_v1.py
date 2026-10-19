@@ -1,4 +1,6 @@
 from datetime import date, datetime, time, timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from django.test import TestCase
@@ -25,6 +27,16 @@ from api.v1.views import league_priority
 
 
 class ProductApiV1Tests(TestCase):
+    def setUp(self):
+        # Existing tests validate full PRO serialization; unauthenticated
+        # API redaction remains under separate strict access tests.
+        grant = patch(
+            'predictions.services.product_entitlements.ProductEntitlementService.for_user',
+            return_value=SimpleNamespace(plan='pro'),
+        )
+        grant.start()
+        self.addCleanup(grant.stop)
+
     @classmethod
     def setUpTestData(cls):
         cls.selected_date = timezone.localdate()
