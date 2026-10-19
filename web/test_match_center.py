@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 import os
 
@@ -284,7 +285,13 @@ class MatchCenterExperienceTests(TestCase):
             ]]}}]},
         )
 
-    def test_scheduled_match_prediction_and_canonical_official_pick_render(self):
+    @patch(
+        "web.views.ProductEntitlementService.for_user",
+        return_value=SimpleNamespace(
+            plan="pro", as_dict=lambda: {"plan": "PRO"},
+        ),
+    )
+    def test_scheduled_match_prediction_and_canonical_official_pick_render(self, _pro_entitlement):
         response = self.client.get(reverse("web:match-detail", args=(self.match.pk,)))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["official_pick"], self.current_pick)
@@ -345,7 +352,13 @@ class MatchCenterExperienceTests(TestCase):
         self.assertNotContains(response, MODEL_VERSION)
         self.assertNotContains(response, "EDGE")
 
-    def test_rescheduled_match_does_not_display_old_probabilities(self):
+    @patch(
+        "web.views.ProductEntitlementService.for_user",
+        return_value=SimpleNamespace(
+            plan="pro", as_dict=lambda: {"plan": "PRO"},
+        ),
+    )
+    def test_rescheduled_match_does_not_display_old_probabilities(self, _pro_entitlement):
         self.match.start_timestamp += timedelta(minutes=30)
         self.match.save(update_fields=["start_timestamp"])
 
@@ -358,7 +371,13 @@ class MatchCenterExperienceTests(TestCase):
         self.assertContains(response, "Прогноз пока недоступен")
         self.assertNotContains(response, 'mc2-reference-choice-probability')
 
-    def test_upcoming_match_has_lazy_read_only_market_comparison(self):
+    @patch(
+        "web.views.ProductEntitlementService.for_user",
+        return_value=SimpleNamespace(
+            plan="pro", as_dict=lambda: {"plan": "PRO"},
+        ),
+    )
+    def test_upcoming_match_has_lazy_read_only_market_comparison(self, _pro_entitlement):
         from unittest.mock import patch
 
         with patch("api.v1.probability_profile.predict_snapshot") as calculator:
@@ -376,7 +395,13 @@ class MatchCenterExperienceTests(TestCase):
         self.assertContains(response, "Букмекерский рынок")
         calculator.assert_not_called()
 
-    def test_sponsor_after_analysis_preserves_market_comparison(self):
+    @patch(
+        "web.views.ProductEntitlementService.for_user",
+        return_value=SimpleNamespace(
+            plan="pro", as_dict=lambda: {"plan": "PRO"},
+        ),
+    )
+    def test_sponsor_after_analysis_preserves_market_comparison(self, _pro_entitlement):
         with patch.dict(os.environ, {
             "MAGICSCORE_SPONSOR_MATCH_1_URL": "https://example.com/match",
             "MAGICSCORE_SPONSOR_MATCH_1_IMAGE": "https://example.com/match.webp",
@@ -401,7 +426,13 @@ class MatchCenterExperienceTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'data-probability-profile')
 
-    def test_match_analysis_narrative_is_rendered_cutoff_safe(self):
+    @patch(
+        "web.views.ProductEntitlementService.for_user",
+        return_value=SimpleNamespace(
+            plan="pro", as_dict=lambda: {"plan": "PRO"},
+        ),
+    )
+    def test_match_analysis_narrative_is_rendered_cutoff_safe(self, _pro_entitlement):
         response = self.client.get(
             reverse(
                 "web:match-detail",
