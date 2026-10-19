@@ -40,12 +40,12 @@
 
                 <span
                     class="account-plan-badge
-                    plan-{{ entitlement.plan }}"
+                    plan-{{ display_plan }}"
                 >
                     {% if entitlement.is_admin %}
                         PRO · ADMIN
                     {% else %}
-                        {{ entitlement.plan|upper }}
+                        {{ display_plan|upper }}
                     {% endif %}
                 </span>
             </div>
@@ -58,15 +58,6 @@
                 <small>{% translate "ТЕКУЩИЙ СТАТУС" %}</small>
                 <strong>{{ status_label }}</strong>
             </div>
-
-            {% if entitlement.is_trial and entitlement.trial_ends_at %}
-                <div>
-                    <small>{% translate "PLUS TRIAL ДО" %}</small>
-                    <strong>
-                        {{ entitlement.trial_ends_at|date:"d.m.Y" }}
-                    </strong>
-                </div>
-            {% endif %}
 
             {% if entitlement.renews_at %}
                 <div>
@@ -97,7 +88,7 @@
                     href="#plans"
                     class="account-primary-button"
                 >
-                    {% translate "Смотреть PREMIUM" %}
+                    {% translate "Узнать о PRO" %}
                 </a>
             {% else %}
                 <span class="account-pro-active">
@@ -132,14 +123,14 @@
         <div class="account-section-head">
             <div>
                 <p class="account-eyebrow">
-                    PREMIUM ACCESS
+                    PRO ANALYTICS 2.0
                 </p>
 
-                <h2>{% translate "Выберите уровень Magicscore" %}</h2>
+                <h2>{% translate "Magicscore: FREE и PRO" %}</h2>
             </div>
 
             <p>
-                {% translate "Один тариф действует для продуктового аккаунта Magicscore во всех клиентах." %}
+                {% translate "Футбольные данные доступны бесплатно. AI-прогнозы до начала матча — в PRO. После финального свистка аналитика становится публичной." %}
             </p>
         </div>
 
@@ -181,10 +172,6 @@
                         <span class="account-plan-action">
                             PRO
                         </span>
-                    {% elif plan.key == "plus" %}
-                        <span class="account-plan-action">
-                            PLUS
-                        </span>
                     {% else %}
                         <span class="account-plan-action is-muted">
                             FREE
@@ -204,7 +191,7 @@
                 <strong>{% translate "Один аккаунт Magicscore" %}</strong>
 
                 <p>
-                    {% translate "Ваш тариф и доступ будут синхронизированы между Web, Telegram и мобильным приложением." %}
+                    {% translate "Доступ PRO будет единым для сайта и будущего Android-приложения. Оплата пока не запущена." %}
                 </p>
             </div>
         </div>
