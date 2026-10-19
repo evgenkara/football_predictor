@@ -6,6 +6,7 @@ MARKET_CONSENSUS is bookmaker-derived, never branded as a Magicscore model.
 
 from django.db.models import F
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
@@ -95,6 +96,7 @@ def _market_payload(match, now):
     }
 
 
+@never_cache
 @api_view(["GET"])
 def probability_profile(request, match_id):
     """Expose independent model and market data without product promotion."""
