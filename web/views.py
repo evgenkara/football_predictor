@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.utils.translation import get_language, gettext_lazy as _
 
 from api.models import UserFavoriteTeam
@@ -381,10 +382,12 @@ def _attach_media(matches, tournaments):
         )
 
 
+@never_cache
 def home(request):
     return _home_matches(request, live_only=False)
 
 
+@never_cache
 def live_matches(request):
     """Dedicated current LIVE feed; read canonical matches only, no provider HTTP."""
     return _home_matches(request, live_only=True)
@@ -805,6 +808,7 @@ def _home_matches(request, *, live_only):
         )
 
 
+@never_cache
 def match_detail(request, match_id):
     from web.services.team_center import team_url
     from web.services.match_center import build_match_center
