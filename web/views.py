@@ -4,6 +4,7 @@ from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from django.conf import settings
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
@@ -29,6 +30,7 @@ from predictions.services.product_records import (
 from predictions.services.product_entitlements import (
     ProductEntitlementService,
 )
+from predictions.services.pro_analytics_access import pro_analytics_access
 
 from web.services.sponsor_slots import get_sponsor_ads
 from web.services.media import (
@@ -557,6 +559,14 @@ def _home_matches(request, *, live_only):
             else None
         )
 
+        match.web_pro_locked = (
+            settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED
+            and not pro_analytics_access(match, request.user).allowed
+        )
+        if match.web_pro_locked:
+            match.web_prediction = None
+            match.web_prediction_label = None
+
         match.web_state = _match_state(
             match
         )
@@ -954,23 +964,31 @@ def match_detail(request, match_id):
             )
         )
 
-    analysis_language = get_language() or "ru"
-
-    analysis_as_of = min(
-        timezone.now(),
-        match.start_timestamp - timedelta(seconds=1),
+    pro_analytics_locked = (
+        settings.MAGICSCORE_PRO_ANALYTICS_V2_ENABLED
+        and not pro_analytics_access(match, request.user).allowed
     )
-
-    analysis_payload = build_match_analysis_payload(
-        match,
-        analysis_as_of=analysis_as_of,
-        language=analysis_language,
-    )
-
-    analysis_narrative = render_match_analysis_narrative(
-        analysis_payload,
-        language=analysis_language,
-    )
+    analysis_narrative = None
+    if pro_analytics_locked:
+        prediction = None
+        prediction_label = None
+        official_pick = None
+        official_pick_label = None
+    else:
+        analysis_language = get_language() or "ru"
+        analysis_as_of = min(
+            timezone.now(),
+            match.start_timestamp - timedelta(seconds=1),
+        )
+        analysis_payload = build_match_analysis_payload(
+            match,
+            analysis_as_of=analysis_as_of,
+            language=analysis_language,
+        )
+        analysis_narrative = render_match_analysis_narrative(
+            analysis_payload,
+            language=analysis_language,
+        )
 
     match_center = build_match_center(
         match
@@ -1011,6 +1029,7 @@ def match_detail(request, match_id):
             "analysis_narrative": (
                 analysis_narrative
             ),
+            "pro_analytics_locked": pro_analytics_locked,
             "match_state": (
                 _match_state(match)
             ),
