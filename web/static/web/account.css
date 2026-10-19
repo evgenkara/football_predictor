@@ -307,7 +307,7 @@
     display: grid;
 
     grid-template-columns:
-        repeat(3, minmax(0, 1fr));
+        repeat(2, minmax(0, 1fr));
 
     gap: 12px;
 }
@@ -995,4 +995,19 @@
 
     font-size: 7.5px;
     line-height: 1.4;
+}
+
+
+/* One commercial tier: FREE data + PRO Analytics 2.0 */
+.account-plan-price { display: block; margin-top: 8px; color: var(--account-lime);
+    font-size: 12px; font-weight: 800; line-height: 1.4; }
+.account-pro-disclaimer, .account-legacy-notice { margin: 14px 0;
+    padding: 13px 16px; border: 1px solid rgba(200,255,48,.14); border-radius: 12px;
+    background: rgba(200,255,48,.025); color: #b8c4c1;
+    font-size: 12px; line-height: 1.65; }
+.account-legacy-notice { border-color: rgba(255,255,255,.12);
+    background: rgba(255,255,255,.018); }
+.account-login-card a.account-primary-button {
+    display: flex; align-items: center; justify-content: center;
+    text-decoration: none;
 }
