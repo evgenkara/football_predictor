@@ -260,7 +260,7 @@ def evaluate_temporal_rows(rows, *, calibration_days=21, test_days=21):
         robust = (len(losses_by_league) >= MIN_LEAGUES
                   and n_worse * 3 <= len(losses_by_league))
         metric_result["evidence"] = (
-            "PASS_SHADOW_GATE" if ci and ci[1] < 0 and robust
+            "PASS_SHADOW_GATE" if alpha > 0 and ci and ci[1] < 0 and robust
             else "INSUFFICIENT_EVIDENCE"
         )
     result["reason"] = "TEMPORAL_EVIDENCE_REQUIRES_PROSPECTIVE_CONFIRMATION"
