@@ -4369,3 +4369,21 @@ header {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* PRO Analytics: locked is a server-rendered replacement, not a CSS blur. */
+.mc2-pro-locked {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px 24px;
+    border: 1px solid rgba(199, 255, 25, .18);
+    border-radius: 14px;
+    background: rgba(199, 255, 25, .035);
+}
+.mc2-pro-locked > span { font-size: 28px; }
+.mc2-pro-locked h2 { margin: 0 0 8px; }
+.mc2-pro-locked p { margin: 0 0 12px; line-height: 1.55; }
+.mc2-pro-locked a { color: #c7ff19; font-weight: 800; }
+@media (max-width: 640px) {
+    .mc2-pro-locked { padding: 18px 14px; align-items: flex-start; }
+}
