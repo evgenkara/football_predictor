@@ -1814,3 +1814,30 @@ msgstr "Start typing a team or player name"
 #: web/templates/web/base.html
 msgid "Поиск команд, игроков и матчей"
 msgstr "Search teams, players and matches"
+
+msgid "Смотреть LIVE матчи"
+msgstr "View live matches"
+
+msgid "LIVE — Матчи в прямом эфире — Magicscore"
+msgstr "LIVE football matches — Magicscore"
+
+msgid "В прямом эфире"
+msgstr "Live now"
+
+msgid "LIVE матчи"
+msgstr "LIVE matches"
+
+msgid "Сейчас нет матчей в прямом эфире"
+msgstr "No matches are live right now"
+
+msgid "Когда матчи начнутся, они появятся здесь."
+msgstr "Live matches will appear here as they start."
+
+msgid "Смотреть расписание"
+msgstr "View fixtures"
+
+msgid "LIVE футбол: матчи в прямом эфире | Magicscore"
+msgstr "LIVE football scores and matches | Magicscore"
+
+msgid "Текущие футбольные матчи LIVE: счёт, минута игры и переход к статистике встречи на Magicscore."
+msgstr "Live football scores, match minutes and match statistics on Magicscore."

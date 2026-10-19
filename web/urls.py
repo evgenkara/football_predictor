@@ -18,7 +18,7 @@ from .seo_views import (
     sitemap_teams,
 )
 
-from .views import home, match_detail, match_live_state
+from .views import home, live_matches, match_detail, match_live_state
 from .team_views import team_detail
 from .native_player_views import native_player_detail
 from .search_views import search_api
@@ -154,6 +154,11 @@ urlpatterns = [
         "players/api-football/<int:player_id>/",
         RedirectView.as_view(pattern_name="web:native-player", permanent=True),
         name="native-player-legacy",
+    ),
+    path(
+        "live/",
+        live_matches,
+        name="live-matches",
     ),
     path(
         "",

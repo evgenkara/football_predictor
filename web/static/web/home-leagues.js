@@ -134,7 +134,11 @@
             (home?.dataset.defaultFavoriteLeagueIds || "").split(",")
         );
         const favorites = loadFavorites(storage, defaultIds);
-        const expanded = defaultExpanded(favorites);
+        // LIVE page opens all current competitions immediately, while the
+        // normal home still expands saved favorites only.
+        const expanded = home?.dataset.liveOnly === "true"
+            ? new Set(sections.map((section) => String(section.dataset.tournamentId)))
+            : defaultExpanded(favorites);
         const lists = Array.from(document.querySelectorAll("[data-tournament-list]"));
         const originalRows = new Map();
 

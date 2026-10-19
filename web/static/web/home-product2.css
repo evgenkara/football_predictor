@@ -380,7 +380,8 @@
     gap: 6px;
 }
 
-.p2-feed-summary span {
+.p2-feed-summary span,
+.p2-feed-summary a {
     padding: 5px 8px;
     border: 1px solid var(--p2-border);
     border-radius: var(--p2-radius-pill);
@@ -1214,4 +1215,35 @@
         overscroll-behavior-x: contain;
         -webkit-overflow-scrolling: touch;
     }
+}
+
+
+/* Dedicated LIVE feed reuses canonical home cards, without its hero/calendar. */
+.live-matches-page .p2-home-grid {
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-areas: "competitions feed";
+}
+.live-matches-page .p2-insights { display: none; }
+
+.p2-hero-proof a:hover,
+.p2-hero-proof a:focus-visible,
+.p2-feed-summary a.is-live:hover,
+.p2-feed-summary a.is-live:focus-visible {
+    color: #ff405a;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* LIVE minute (e.g. 67′), not the scheduled kickoff time, is red. */
+.p2-match-card.state-live .p2-match-time .p2-status--live {
+    color: #ff405a;
+    font-weight: 900;
+}
+
+@media (max-width: 1199px) {
+    .live-matches-page .p2-home-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "feed";
+    }
+    .live-matches-page .p2-competitions { display: none; }
 }

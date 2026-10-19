@@ -381,6 +381,15 @@ def _attach_media(matches, tournaments):
 
 
 def home(request):
+    return _home_matches(request, live_only=False)
+
+
+def live_matches(request):
+    """Dedicated current LIVE feed; read canonical matches only, no provider HTTP."""
+    return _home_matches(request, live_only=True)
+
+
+def _home_matches(request, *, live_only):
     requested_timezone, timezone_name = _requested_timezone(request)
     selected_date = _requested_date(request, requested_timezone)
     start, end = _day_bounds(selected_date, requested_timezone)
@@ -411,12 +420,29 @@ def home(request):
 
     prediction_qs = product_prediction_queryset()
 
-    base_matches = (
-        Match.objects
-        .filter(
+    if live_only:
+        # Include matches crossing the viewer's midnight. Limit the window
+        # to avoid showing indefinitely stale LIVE statuses if a provider
+        # feed briefly stops updating. Same status definition as match cards.
+        now = timezone.now()
+        status_values = {
+            variant
+            for status in LIVE_STATUSES
+            for variant in (status, status.lower(), status.title())
+        }
+        matches_query = Match.objects.filter(
+            status__in=status_values,
+            start_timestamp__gte=now - timedelta(hours=36),
+            start_timestamp__lte=now + timedelta(minutes=15),
+        )
+    else:
+        matches_query = Match.objects.filter(
             start_timestamp__gte=start,
             start_timestamp__lt=end,
         )
+
+    base_matches = (
+        matches_query
         .select_related(
             "home_team",
             "away_team",
@@ -772,6 +798,7 @@ def home(request):
                 "navigation_dates": navigation_dates,
                 "favorite_team_ids": favorite_team_ids,
                 "counts": counts,
+                "live_only": live_only,
             },
         )
 

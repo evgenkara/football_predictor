@@ -1,8 +1,8 @@
 {% extends "web/base.html" %}
 {% load static magicscore i18n entity_names %}
 
-{% block title %}{% translate "MagicScore — Матчи и прогнозы" %}{% endblock %}
-{% block body_class %}product2-home-page{% endblock %}
+{% block title %}{% if live_only %}{% translate "LIVE — Матчи в прямом эфире — Magicscore" %}{% else %}{% translate "MagicScore — Матчи и прогнозы" %}{% endif %}{% endblock %}
+{% block body_class %}product2-home-page{% if live_only %} live-matches-page{% endif %}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'web/home.css' %}?v={{ static_v }}">
@@ -11,7 +11,8 @@
 {% endblock %}
 
 {% block content %}
-<div class="p2-home" data-default-favorite-league-ids="{{ default_favorite_league_ids|join:',' }}">
+<div class="p2-home" data-default-favorite-league-ids="{{ default_favorite_league_ids|join:',' }}" data-live-only="{% if live_only %}true{% else %}false{% endif %}">
+    {% if not live_only %}
     <section class="p2-hero" aria-labelledby="home-title">
         <div class="p2-hero-copy">
             <p class="p2-eyebrow"><span aria-hidden="true"></span>{% translate "Футбольная аналитика" %}</p>
@@ -33,7 +34,7 @@
             <dl class="p2-hero-proof" aria-label="{% translate 'Данные выбранного дня' %}">
                 <div><dt>{{ counts.all }}</dt><dd>{% translate "матчи" %}</dd></div>
                 <div><dt>{{ counts.predictions }}</dt><dd>{% translate "с прогнозом" %}</dd></div>
-                <div><dt>{{ counts.live }}</dt><dd>{% translate "в эфире" %}</dd></div>
+                <div><dt><a href="{% url 'web:live-matches' %}" aria-label="{% translate 'Смотреть LIVE матчи' %}">{{ counts.live }}</a></dt><dd><a href="{% url 'web:live-matches' %}">{% translate "в эфире" %}</a></dd></div>
             </dl>
         </div>
 
@@ -47,6 +48,7 @@
             </div>
         </div>
     </section>
+    {% endif %}
 
     <div class="p2-home-grid">
         <aside class="p2-competitions" aria-labelledby="competitions-title">
@@ -55,13 +57,13 @@
                 <h2 id="competitions-title">{% translate "Турниры" %}</h2>
             </div>
             <nav class="p2-competition-list" data-tournament-list aria-label="{% translate 'Фильтр турниров' %}">
-                <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}" class="p2-competition-row{% if not selected_tournament %} is-active{% endif %}" {% if not selected_tournament %}aria-current="page"{% endif %}>
+                <a href="?{% if not live_only %}date={{ selected_date|date:'Y-m-d' }}&amp;{% endif %}timezone={{ selected_timezone }}" class="p2-competition-row{% if not selected_tournament %} is-active{% endif %}" {% if not selected_tournament %}aria-current="page"{% endif %}>
                     <span class="p2-competition-glyph" aria-hidden="true">◎</span>
                     <span>{% translate "Все матчи" %}</span>
                     <b>{{ counts.all }}</b>
                 </a>
                 {% for tournament in tournaments %}
-                    <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}&amp;tournament={{ tournament.id }}" class="p2-competition-row{% if selected_tournament == tournament.id|stringformat:'s' %} is-active{% endif %}" data-tournament-row data-tournament-id="{{ tournament.id }}" {% if selected_tournament == tournament.id|stringformat:'s' %}aria-current="page"{% endif %}>
+                    <a href="?{% if not live_only %}date={{ selected_date|date:'Y-m-d' }}&amp;{% endif %}timezone={{ selected_timezone }}&amp;tournament={{ tournament.id }}" class="p2-competition-row{% if selected_tournament == tournament.id|stringformat:'s' %} is-active{% endif %}" data-tournament-row data-tournament-id="{{ tournament.id }}" {% if selected_tournament == tournament.id|stringformat:'s' %}aria-current="page"{% endif %}>
                         <span class="p2-competition-logo" aria-hidden="true">
                             {% if tournament.web_logo_url %}
                                 <img src="{{ tournament.web_logo_url }}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>{{ tournament.web_display_name|tournament_name_i18n|slice:":1" }}</span>
@@ -81,11 +83,11 @@
         <section class="p2-feed" id="matches" aria-labelledby="matches-title">
             <header class="p2-feed-header">
                 <div data-tournament-list>
-                    <p class="p2-section-kicker">{% translate "Расписание" %}</p>
-                    <h1 id="matches-title">{% if selected_tournament_obj %}{{ selected_tournament_obj.web_display_name|tournament_name_i18n }}{% else %}{% translate "Матчи" %}{% endif %}</h1>
+                    <p class="p2-section-kicker">{% if live_only %}{% translate "В прямом эфире" %}{% else %}{% translate "Расписание" %}{% endif %}</p>
+                    <h1 id="matches-title">{% if live_only %}{% translate "LIVE матчи" %}{% elif selected_tournament_obj %}{{ selected_tournament_obj.web_display_name|tournament_name_i18n }}{% else %}{% translate "Матчи" %}{% endif %}</h1>
                 </div>
                 <div class="p2-feed-summary" aria-label="{% translate 'Статусы матчей' %}">
-                    {% if counts.live %}<span class="is-live">{{ counts.live }} LIVE</span>{% endif %}
+                    <a class="is-live" href="{% url 'web:live-matches' %}"{% if live_only %} aria-current="page"{% endif %}>{{ counts.live }} LIVE</a>
                     <span>{{ counts.upcoming }} {% translate "предст." %}</span>
                     <span>{{ counts.finished }} FT</span>
                 </div>
@@ -94,13 +96,14 @@
             <details class="p2-mobile-filter">
                 <summary><span aria-hidden="true">◎</span><span>{% if selected_tournament_obj %}{{ selected_tournament_obj.web_display_name|tournament_name_i18n }}{% else %}{% translate "Все турниры" %}{% endif %}</span><b>{{ counts.all }}</b></summary>
                 <div>
-                    <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}">{% translate "Все турниры" %}</a>
+                    <a href="?{% if not live_only %}date={{ selected_date|date:'Y-m-d' }}&amp;{% endif %}timezone={{ selected_timezone }}">{% translate "Все турниры" %}</a>
                     {% for tournament in tournaments %}
-                        <a href="?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}&amp;tournament={{ tournament.id }}" data-tournament-row data-tournament-id="{{ tournament.id }}">{{ tournament.web_display_title }} <small>{{ tournament.web_match_count }}</small></a>
+                        <a href="?{% if not live_only %}date={{ selected_date|date:'Y-m-d' }}&amp;{% endif %}timezone={{ selected_timezone }}&amp;tournament={{ tournament.id }}" data-tournament-row data-tournament-id="{{ tournament.id }}">{{ tournament.web_display_title }} <small>{{ tournament.web_match_count }}</small></a>
                     {% endfor %}
                 </div>
             </details>
 
+            {% if not live_only %}
             <div class="p2-date-calendar" data-p2-calendar>
     <div class="p2-date-controls">
         <button type="button" data-p2-date-step="-1" aria-label="{% translate 'Предыдущий день' %}">‹</button>
@@ -155,12 +158,13 @@
 
 })();
 </script>
+            {% endif %}
 
             <div class="p2-league-stack" data-tournament-list>
                 {% for group in match_groups %}
-                    <section class="p2-league is-collapsed" data-league-section data-tournament-row data-tournament-id="{{ group.tournament.id }}">
+                    <section class="p2-league{% if not live_only %} is-collapsed{% endif %}" data-league-section data-tournament-row data-tournament-id="{{ group.tournament.id }}">
                         <div class="p2-league-header">
-                            <button type="button" class="p2-league-toggle" data-league-toggle aria-expanded="false" aria-controls="league-matches-{{ group.tournament.id }}">
+                            <button type="button" class="p2-league-toggle" data-league-toggle aria-expanded="{% if live_only %}true{% else %}false{% endif %}" aria-controls="league-matches-{{ group.tournament.id }}">
                                 <span class="p2-league-identity">
                                     <span class="p2-league-logo" aria-hidden="true">
                                         {% if group.logo_url %}
@@ -181,7 +185,7 @@
                             <button type="button" class="p2-league-favorite" data-league-favorite aria-pressed="false" aria-label="{% translate 'Добавить турнир в избранное' %}" data-label-add="{% translate 'Добавить турнир в избранное' %}" data-label-remove="{% translate 'Удалить турнир из избранного' %}"><span aria-hidden="true">☆</span></button>
                         </div>
 
-                        <div class="p2-league-matches" id="league-matches-{{ group.tournament.id }}" hidden>
+                        <div class="p2-league-matches" id="league-matches-{{ group.tournament.id }}"{% if not live_only %} hidden{% endif %}>
                             {% for match in group.matches %}
                                 <a class="p2-match-card state-{{ match.web_state }}{% if match.web_has_favorite %} has-favorite{% endif %}" href="{% url 'web:match-detail' match.id %}" aria-label="{{ match.home_team|team_name_i18n }} — {{ match.away_team|team_name_i18n }}" data-match-id="{{ match.id }}" data-has-prediction="{% if match.web_prediction %}true{% else %}false{% endif %}">
                                     <div class="p2-match-time">
@@ -230,9 +234,10 @@
                     </section>
                 {% empty %}
                     <section class="p2-empty">
-                        <span aria-hidden="true">○</span><h2>{% translate "Матчей на эту дату пока нет" %}</h2>
-                        <p>{% translate "Выберите соседний день — расписание и прогнозы появятся здесь." %}</p>
-                        {% if not is_today %}<a href="?date={{ today|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}">{% translate "Вернуться к сегодняшним матчам" %}</a>{% endif %}
+                        <span aria-hidden="true">○</span><h2>{% if live_only %}{% translate "Сейчас нет матчей в прямом эфире" %}{% else %}{% translate "Матчей на эту дату пока нет" %}{% endif %}</h2>
+                        {% if live_only %}<p>{% translate "Когда матчи начнутся, они появятся здесь." %}</p><a href="{% url 'web:home' %}">{% translate "Смотреть расписание" %}</a>
+                        {% else %}<p>{% translate "Выберите соседний день — расписание и прогнозы появятся здесь." %}</p>
+                        {% if not is_today %}<a href="?date={{ today|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}">{% translate "Вернуться к сегодняшним матчам" %}</a>{% endif %}{% endif %}
                     </section>
                 {% endfor %}
             </div>
