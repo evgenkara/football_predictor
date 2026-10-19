@@ -19,21 +19,14 @@ def _pmf(lam: float, cap: int) -> list[float]:
     return values
 
 
-def coherent_goal_market_candidate(
+def _coherent_joint_matrix(
     *,
     lambda_home: float,
     lambda_away: float,
     target_1x2: tuple[float, float, float],
     goal_cap: int = 14,
-) -> dict:
-    """Generate internally consistent probability families.
-
-    Calibrate three disjoint 1/X/2 regions of a Poisson joint matrix to the
-    *existing immutable* production 1X2. Because the edge bin represents
-    cap+ rather than an exact goal count, bound tail mass before exposing
-    exact scores; otherwise reject. This is a modelling candidate, not an
-    empirical qualification or betting recommendation.
-    """
+) -> tuple[list[list[float]], float]:
+    """Disjoint-outcome reweighting over one joint matrix; no future data."""
     if not 8 <= goal_cap <= 30:
         raise ValueError("Invalid score grid size")
     ph, px, pa = tuple(float(x) for x in target_1x2)
@@ -45,20 +38,52 @@ def coherent_goal_market_candidate(
     tail = 1 - sum(home_pmf[:goal_cap]) * sum(away_pmf[:goal_cap])
     if tail > 1e-5:
         raise ValueError("Exact-score tail exceeds certified truncation limit")
-
-    # Exclude unbounded overflow cells; normalize surviving finite support.
     raw = [[home_pmf[i] * away_pmf[j] for j in range(goal_cap)]
            for i in range(goal_cap)]
-    denominators = [0.0, 0.0, 0.0]
+    den = [0.0, 0.0, 0.0]
     for i in range(goal_cap):
         for j in range(goal_cap):
-            denominators[0 if i > j else 1 if i == j else 2] += raw[i][j]
-    if any(x <= 0 for x in denominators):
+            den[0 if i > j else 1 if i == j else 2] += raw[i][j]
+    if any(x <= 0 for x in den):
         raise ValueError("Outcome region has no support")
-    factors = [ph / denominators[0], px / denominators[1],
-               pa / denominators[2]]
+    factors = (ph / den[0], px / den[1], pa / den[2])
     grid = [[raw[i][j] * factors[0 if i > j else 1 if i == j else 2]
              for j in range(goal_cap)] for i in range(goal_cap)]
+    return grid, tail
+
+
+def exact_score_probability(
+    *, lambda_home: float, lambda_away: float,
+    target_1x2: tuple[float, float, float],
+    home_goals: int, away_goals: int, goal_cap: int = 14,
+) -> float:
+    """Scoring-only helper for observed exact score; never uses actual in model."""
+    if (not isinstance(home_goals, int) or isinstance(home_goals, bool)
+            or not isinstance(away_goals, int) or isinstance(away_goals, bool)
+            or home_goals < 0 or away_goals < 0):
+        raise ValueError("Scores must be nonnegative integers")
+    grid, _ = _coherent_joint_matrix(
+        lambda_home=lambda_home, lambda_away=lambda_away,
+        target_1x2=target_1x2, goal_cap=goal_cap,
+    )
+    if home_goals >= goal_cap or away_goals >= goal_cap:
+        raise ValueError("Observed score lies beyond certified grid")
+    return grid[home_goals][away_goals]
+
+
+def coherent_goal_market_candidate(
+    *,
+    lambda_home: float,
+    lambda_away: float,
+    target_1x2: tuple[float, float, float],
+    goal_cap: int = 14,
+) -> dict:
+    """Coherent SHADOW market family; candidate not empirically qualified."""
+    grid, tail = _coherent_joint_matrix(
+        lambda_home=lambda_home, lambda_away=lambda_away,
+        target_1x2=target_1x2, goal_cap=goal_cap,
+    )
+    ph, px, pa = tuple(float(x) for x in target_1x2)
     totals = {
         f"over_{threshold}.5": sum(
             grid[i][j] for i in range(goal_cap) for j in range(goal_cap)
