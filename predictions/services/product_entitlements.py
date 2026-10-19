@@ -125,6 +125,21 @@ class ProductEntitlementService:
             account = user.product_account
         except (AttributeError, ObjectDoesNotExist):
             return cls.for_subscriber(None, now=now)
+
+        if account.manual_pro_granted_at is not None:
+            # Backend-only website grant, shared by web and Android API.
+            # Do not rewrite legacy Telegram payment/subscription history.
+            current = cls.for_subscriber(account.telegram_subscriber, now=now)
+            return ProductEntitlement(
+                plan=PRO,
+                is_trial=False,
+                trial_ends_at=None,
+                subscription_status="active",
+                renews_at=None,
+                features={name: name in PLAN_ENTITLEMENTS[PRO]
+                          for name in PRODUCT_FEATURES},
+                is_admin=current.is_admin,
+            )
         return cls.for_subscriber(account.telegram_subscriber, now=now)
 
     @classmethod
