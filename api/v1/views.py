@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Prefetch
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.utils.translation import get_language
 from rest_framework.authentication import (
     BasicAuthentication,
@@ -378,6 +379,7 @@ def favorite_detail(request, favorite_id):
     return Response(status=204)
 
 
+@never_cache
 @api_view(["GET"])
 @localized_api_view
 def home(request):
@@ -548,6 +550,7 @@ def native_player_detail(request, player_id):
     })
 
 
+@never_cache
 @api_view(["GET"])
 @localized_api_view
 def match_list(request):
@@ -593,6 +596,7 @@ def match_list(request):
     )
 
 
+@never_cache
 @api_view(["GET"])
 @localized_api_view
 def match_detail(request, match_id):
@@ -623,6 +627,7 @@ def match_detail(request, match_id):
     return response
 
 
+@never_cache
 @api_view(["GET"])
 @localized_api_view
 def match_analysis(request, match_id):
@@ -680,6 +685,7 @@ def match_analysis(request, match_id):
     return response
 
 
+@never_cache
 @api_view(["GET"])
 @localized_api_view
 def picks(request):
