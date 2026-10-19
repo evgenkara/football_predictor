@@ -297,7 +297,7 @@
     {% endif %}
 </section>
 
-    {% if prediction and pro_access_state != "LOCKED" %}
+    {% if prediction and pro_access_state != "LOCKED" and match_state != "cancelled" %}
     <section class="mc2-goal-analytics" data-pro-goal-markets aria-labelledby="goal-markets-title">
         <header class="mc2-goal-analytics-head">
             <div>
