@@ -58,11 +58,11 @@ class ProAnalyticsGoalCandidateTests(SimpleTestCase):
         from unittest.mock import patch
         with patch("requests.sessions.Session.request",
                    side_effect=AssertionError("No HTTP")):
-            with self.assertNumQueries(0):
-                coherent_goal_market_candidate(
-                    lambda_home=1.0, lambda_away=1.0,
-                    target_1x2=(.35, .30, .35),
-                )
+            # SimpleTestCase forbids database queries by default.
+            coherent_goal_market_candidate(
+                lambda_home=1.0, lambda_away=1.0,
+                target_1x2=(.35, .30, .35),
+            )
 
 
     def test_exact_score_probability_matches_top5_for_one_joint_matrix(self):
@@ -111,8 +111,8 @@ class ProAnalyticsGoalCandidateTests(SimpleTestCase):
             }
             for i in range(140)
         ]
-        with self.assertNumQueries(0):
-            result = evaluate_rows(list(reversed(rows)))
+        # SimpleTestCase rejects all database access, so no SQL may run.
+        result = evaluate_rows(list(reversed(rows)))
         self.assertEqual(result["status"], "SHADOW_NOT_QUALIFIED")
         self.assertEqual(result["reason"], "OUT_OF_TIME_DESCRIPTIVE_NOT_RELEASE_QUALIFICATION")
         self.assertEqual(result["train"], 98)
