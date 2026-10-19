@@ -1,0 +1,168 @@
+"""PRO disclosure gate: web + Android API share one strict policy, HTTP=0."""
+from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from football.models import Match, Season, Team, Tournament
+from predictions.models import MagicscorePredictionSnapshot
+from predictions.services.product_sync import MODEL_VERSION, SNAPSHOT_LABEL
+from predictions.services.pro_analytics_access import (
+    access_state, final_verified,
+)
+
+
+class ProAnalyticsAccessTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.league = Tournament.objects.create(
+            name="PRO Test League", country_code="ENG",
+        )
+        cls.season = Season.objects.create(
+            tournament=cls.league, name="2026/27",
+        )
+        cls.home_team = Team.objects.create(name="PRO Home")
+        cls.away_team = Team.objects.create(name="PRO Away")
+        now = timezone.now()
+        cls.upcoming = cls._match(now + timedelta(hours=3), "scheduled")
+        cls.inplay = cls._match(now - timedelta(minutes=40), "2H", 1, 0)
+        cls.finished = cls._match(now - timedelta(hours=6), "FT", 2, 1)
+        cls.fake_final = cls._match(now - timedelta(hours=4), "live", 2, 1)
+        cls.postponed = cls._match(now - timedelta(hours=5), "PST", 2, 1)
+        for match in (cls.upcoming, cls.inplay, cls.finished, cls.fake_final):
+            cls._prediction(match)
+
+    @classmethod
+    def _match(cls, kickoff, status, home=None, away=None):
+        return Match.objects.create(
+            tournament=cls.league, season=cls.season,
+            home_team=cls.home_team, away_team=cls.away_team,
+            start_timestamp=kickoff, status=status,
+            home_score=home, away_score=away,
+        )
+
+    @classmethod
+    def _prediction(cls, match):
+        cut = match.start_timestamp - timedelta(hours=3)
+        return MagicscorePredictionSnapshot.objects.create(
+            match=match, model_version=MODEL_VERSION,
+            snapshot_label=SNAPSHOT_LABEL,
+            kickoff=match.start_timestamp,
+            generated_at=cut,
+            data_cutoff=cut,
+            artifact_fit_cutoff=cut - timedelta(days=100),
+            p_home=.62, p_draw=.22, p_away=.16, predicted_outcome="H",
+            confidence=.62, high_confidence=False, hc_threshold=.8,
+            ad_p_home=.62, ad_p_draw=.22, ad_p_away=.16,
+            ad_lambda_home=1.6, ad_lambda_away=.8,
+            sos_p_home=.62, sos_p_draw=.22, sos_p_away=.16,
+            sos_lambda_home=1.6, sos_lambda_away=.8,
+            direct_p_home=.62, direct_p_draw=.22, direct_p_away=.16,
+        )
+
+    def test_strict_final_verification_and_reschedule(self):
+        self.assertEqual(access_state(self.upcoming, effective_plan="free"), "LOCKED")
+        self.assertEqual(access_state(self.inplay, effective_plan="free"), "LOCKED")
+        self.assertEqual(access_state(self.postponed, effective_plan="free"), "LOCKED")
+        self.assertEqual(access_state(self.fake_final, effective_plan="free"), "LOCKED")
+        self.assertFalse(final_verified(self.fake_final))
+        self.assertTrue(final_verified(self.finished))
+        self.assertEqual(access_state(self.finished, effective_plan="free"), "PUBLIC")
+        self.assertEqual(access_state(self.upcoming, effective_plan="plus"), "LOCKED")
+        self.assertEqual(access_state(self.upcoming, effective_plan="pro"), "PRO")
+
+    def test_free_web_and_all_api_surfaces_do_not_leak_pre_match(self):
+        match = self.upcoming
+        date = timezone.localtime(match.start_timestamp).date().isoformat()
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            page = self.client.get(reverse("web:match-detail", args=[match.pk]))
+            self.assertEqual(page.status_code, 200)
+            self.assertContains(page, 'data-pro-analytics-locked')
+            self.assertNotContains(page, "62%")
+            self.assertNotContains(page, "mc2-prediction-donut")
+            self.assertNotContains(page, "MAGICSCORE ANALYSIS")
+            self.assertNotContains(page, "data-probability-profile")
+            self.assertIsNone(page.context["prediction"])
+            self.assertIsNone(page.context["analysis_narrative"])
+
+            homepage = self.client.get(reverse("web:home"), {"date": date})
+            self.assertContains(homepage, 'data-has-prediction="false"')
+            self.assertNotContains(homepage, "62%")
+            api_home = self.client.get(reverse("api_v1:home"), {"date": date})
+            self.assertEqual(api_home.status_code, 200)
+            self.assertNotIn('"confidence":0.62', api_home.content.decode())
+            self.assertIsNone(api_home.json()["leagues"][0]["matches"][0]["prediction"])
+
+            list_api = self.client.get(reverse("api_v1:match-list"), {"date": date})
+            self.assertEqual(list_api.status_code, 200)
+            filtered = [x for x in list_api.json()["results"] if x["id"] == match.pk]
+            self.assertIsNone(filtered[0]["prediction"])
+
+            details = self.client.get(reverse("api_v1:match-detail", args=[match.pk]))
+            self.assertEqual(details.status_code, 200)
+            self.assertIsNone(details.json()["prediction"])
+            self.assertIsNone(details.json()["official_pick"])
+            self.assertEqual(details.json()["access"]["state"], "LOCKED")
+            self.assertIn("sections", details.json())
+
+            analysis = self.client.get(
+                reverse("api_v1:match-analysis", args=[match.pk]),
+            )
+            self.assertEqual(analysis.status_code, 200)
+            self.assertEqual(analysis.json()["access"]["state"], "LOCKED")
+            self.assertNotIn("prediction", analysis.json())
+            self.assertNotIn("narrative", analysis.json())
+
+            probability = self.client.get(
+                reverse("api_v1:probability-profile", args=[match.pk]),
+            )
+            self.assertEqual(probability.status_code, 200)
+            self.assertEqual(probability.json()["access"]["state"], "LOCKED")
+            self.assertNotIn("v091", probability.json())
+            self.assertNotIn("market", probability.json())
+
+    def test_pro_and_confirmed_finished_show_original_snapshot(self):
+        pro_entitlement = SimpleNamespace(
+            plan="pro", as_dict=lambda: {"plan": "PRO"},
+        )
+        with patch(
+            "predictions.services.product_entitlements.ProductEntitlementService.for_user",
+            return_value=pro_entitlement,
+        ):
+            html = self.client.get(reverse(
+                "web:match-detail", args=[self.upcoming.pk],
+            ))
+            self.assertEqual(html.status_code, 200)
+            self.assertContains(html, "62%")
+            self.assertContains(html, "MAGICSCORE ANALYSIS")
+            result = self.client.get(reverse(
+                "api_v1:match-detail", args=[self.upcoming.pk],
+            )).json()
+            self.assertEqual(result["prediction"]["probabilities"]["home"], .62)
+            self.assertEqual(result["access"]["state"], "PRO")
+        html = self.client.get(reverse(
+            "web:match-detail", args=[self.finished.pk],
+        ))
+        self.assertContains(html, "62%")
+        self.assertEqual(html.context["pro_access_state"], "PUBLIC")
+        api = self.client.get(reverse(
+            "api_v1:match-detail", args=[self.finished.pk],
+        )).json()
+        self.assertEqual(api["prediction"]["probabilities"]["home"], .62)
+        self.assertEqual(api["access"]["state"], "PUBLIC")
+
+    def test_final_with_invalid_old_kickoff_never_exposes_stale_model(self):
+        match = self.finished
+        match.start_timestamp = match.start_timestamp + timedelta(minutes=20)
+        match.save(update_fields=["start_timestamp"])
+        page = self.client.get(reverse("web:match-detail", args=[match.pk]))
+        self.assertEqual(page.status_code, 200)
+        self.assertIsNone(page.context["prediction"])
+        payload = self.client.get(reverse(
+            "api_v1:match-detail", args=[match.pk],
+        )).json()
+        self.assertIsNone(payload["prediction"])
