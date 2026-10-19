@@ -139,6 +139,8 @@ if sys.argv[3] == "career":
             and row["source_endpoint"] == "/players/teams"
             or row["entity_type"] == "player"
             and row["source_endpoint"] == "/players"
+            or row["entity_type"] == "team"
+            and row["source_endpoint"] == "/teams"
         )
         for row in page["rows"]
     )
