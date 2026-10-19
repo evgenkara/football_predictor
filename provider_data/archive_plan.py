@@ -106,11 +106,6 @@ def _refresh_seconds(provider, endpoint, params):
     """Live/current provider facts are revisited; old date windows are not."""
     today = _utc_today().isoformat()
     if provider.slug == "api_football":
-        if endpoint == "/status" and not params:
-            # One authenticated provider quota baseline per UTC day. Unlike
-            # immutable static dictionaries, today's 75k-tier entitlement
-            # cannot be inferred from yesterday's successful /status call.
-            return 86400
         if endpoint == "/fixtures" and params.get("live") == "all":
             return 120 if _live_details_enabled() else 600
         if endpoint == "/fixtures" and params.get("date"):
@@ -193,19 +188,6 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
                 obj.resource_id = str(resource_id)
                 updates.append("resource_id")
             if obj.status == "done" or not already_live:
-                obj.status = "pending"
-                obj.not_before = timezone.now()
-                updates.extend(("status", "not_before"))
-        elif (provider.slug == "api_football" and endpoint == "/status"
-              and not params):
-            if obj.refresh_seconds != 86400:
-                obj.refresh_seconds = 86400
-                updates.append("refresh_seconds")
-            previous_day = (
-                obj.last_observed_at.astimezone(UTC.utc).date()
-                if obj.last_observed_at is not None else None
-            )
-            if obj.status == "done" and previous_day != _utc_today():
                 obj.status = "pending"
                 obj.not_before = timezone.now()
                 updates.extend(("status", "not_before"))
