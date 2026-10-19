@@ -227,3 +227,106 @@ class ActivePlayerCareerPriorityTests(TestCase):
         observation.observed_at = self.now - timedelta(days=45)
         observation.save(update_fields=["data", "observed_at"])
         self.assertEqual(find_active_players(self.api, now=self.now)[-1], set())
+
+    def test_restore_pre2025_seasons_from_saved_player_teams_without_http(self):
+        import io
+        pid = 563
+        params = {"player": pid}
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/players/teams", params=params,
+            resource_kind="player", resource_id=str(pid),
+            request_hash=task_key("/players/teams", params),
+            status="done",
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/players/teams",
+            params=params, http_status=200, payload_json_valid=True,
+            observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt,
+            entity_type="player_team_history", external_id=str(pid),
+            source_pointer="/response", observed_at=self.now,
+            data={"player_id": pid, "teams": [
+                {"team": {"id": 101, "name": "Home"},
+                 "seasons": [2010, 2024, 2025, 2026, 2024]},
+            ]},
+        )
+        # This exact old-season request has already completed; never reopen.
+        existing = self.task(
+            pid, "/players", {"id": pid, "season": 2010},
+            "player_season", status="done",
+        )
+        before = ProviderArchiveTask.objects.count()
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            output = io.StringIO()
+            call_command("restore_active_player_career_seasons", stdout=output)
+            self.assertIn("HTTP=0 DB_WRITES=0", output.getvalue())
+            self.assertEqual(ProviderArchiveTask.objects.count(), before)
+
+            output = io.StringIO()
+            call_command(
+                "restore_active_player_career_seasons", "--apply",
+                stdout=output,
+            )
+            self.assertIn("created=2", output.getvalue())
+            self.assertTrue(ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/players",
+                params={"id": pid, "season": 2024},
+                resource_kind="player_season", resource_id=str(pid),
+                status="pending",
+            ).exists())
+            # The second active squad member lacks saved career history.
+            self.assertTrue(ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/players/teams",
+                params={"player": 782}, resource_kind="player",
+                resource_id="782",
+            ).exists())
+            self.assertFalse(ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/players",
+                params={"id": pid, "season": 2025},
+            ).exists())
+            existing.refresh_from_db()
+            self.assertEqual(existing.status, "done")
+            self.assertEqual(existing.priority, 50)
+
+            output = io.StringIO()
+            call_command(
+                "restore_active_player_career_seasons", "--apply",
+                stdout=output,
+            )
+            self.assertIn("created=0", output.getvalue())
+
+    def test_restore_career_rejects_mismatched_saved_player_identity(self):
+        params = {"player": 563}
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/players/teams", params=params,
+            request_hash=task_key("/players/teams", params),
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/players/teams",
+            params=params, http_status=200, observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt,
+            entity_type="player_team_history", external_id="563",
+            source_pointer="/response", observed_at=self.now,
+            data={"player_id": 999, "teams": [
+                {"team": {"id": 101}, "seasons": [2011]},
+            ]},
+        )
+        out = StringIO()
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            call_command(
+                "restore_active_player_career_seasons", "--apply",
+                stdout=out,
+            )
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            endpoint="/players", params={"id": 563, "season": 2011},
+        ).exists())
+        self.assertTrue(ProviderArchiveTask.objects.filter(
+            endpoint="/players/teams", params={"player": 563},
+        ).exists())
+
