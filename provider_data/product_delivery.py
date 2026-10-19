@@ -186,6 +186,9 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
                 receipt__params__season__in=(
                     old_seasons + [str(y) for y in old_seasons]
                 ))
+            | Q(entity_type="team", receipt__endpoint="/teams",
+                receipt__params__has_key="id",
+                receipt__task__resource_kind="player_team_classification")
         )
     if player_only:
         # Independent priority cursor: full archive can be millions of
@@ -243,7 +246,7 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         # Only the exact single native team lookup is trustworthy as a
         # fast-tracked classification. Reject malformed or mismatched rows;
         # normal team catalogues remain on the general archive cursor.
-        if (player_only and obs.entity_type == "team"
+        if ((player_only or career_only) and obs.entity_type == "team"
                 and obs.receipt.endpoint == "/teams"):
             params = obs.receipt.params
             team = obs.data.get("team") if isinstance(obs.data, dict) else None
