@@ -82,6 +82,7 @@ class ProAnalyticsAccessTests(TestCase):
             page = self.client.get(reverse("web:match-detail", args=[match.pk]))
             self.assertEqual(page.status_code, 200)
             self.assertContains(page, 'data-pro-analytics-locked')
+            self.assertNotContains(page, 'data-pro-goal-markets')
             self.assertNotContains(page, "62%")
             self.assertNotContains(page, "mc2-prediction-donut")
             self.assertNotContains(page, "MAGICSCORE ANALYSIS")
@@ -149,6 +150,9 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertEqual(html.status_code, 200)
             self.assertContains(html, "62%")
             self.assertContains(html, "MAGICSCORE ANALYSIS")
+            self.assertContains(html, 'data-pro-goal-markets')
+            self.assertContains(html, "Нет подтверждённой оценки", count=4)
+            self.assertNotContains(html, "SHADOW_NOT_QUALIFIED")
             result = self.client.get(reverse(
                 "api_v1:match-detail", args=[self.upcoming.pk],
             )).json()
@@ -159,6 +163,7 @@ class ProAnalyticsAccessTests(TestCase):
         ))
         self.assertContains(html, "62%")
         self.assertEqual(html.context["pro_access_state"], "PUBLIC")
+        self.assertContains(html, 'data-pro-goal-markets')
         api = self.client.get(reverse(
             "api_v1:match-detail", args=[self.finished.pk],
         )).json()
@@ -172,6 +177,7 @@ class ProAnalyticsAccessTests(TestCase):
         page = self.client.get(reverse("web:match-detail", args=[match.pk]))
         self.assertEqual(page.status_code, 200)
         self.assertIsNone(page.context["prediction"])
+        self.assertNotContains(page, 'data-pro-goal-markets')
         payload = self.client.get(reverse(
             "api_v1:match-detail", args=[match.pk],
         )).json()

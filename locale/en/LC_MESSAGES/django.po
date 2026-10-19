@@ -1853,3 +1853,42 @@ msgstr "Available with PRO"
 
 msgid "PRO Аналитика — доступно с PRO"
 msgstr "PRO Analytics — available with PRO"
+
+msgid "Аналитика голов и исходов"
+msgstr "Goals and outcomes analytics"
+
+msgid "Прогноз сформирован до начала матча. Непроверенные рынки не публикуются."
+msgstr "The forecast was made before kickoff. Unverified markets are not published."
+
+msgid "Проверка качества"
+msgstr "Quality review"
+
+msgid "Общие тоталы"
+msgstr "Match goal totals"
+
+msgid "Тотал больше и меньше 1,5 · 2,5 · 3,5"
+msgstr "Over and under 1.5 · 2.5 · 3.5"
+
+msgid "Нет подтверждённой оценки"
+msgstr "No validated estimate"
+
+msgid "Индивидуальные тоталы"
+msgstr "Team goal totals"
+
+msgid "Голы хозяев и гостей"
+msgstr "Home and away goals"
+
+msgid "Обе забьют"
+msgstr "Both teams to score"
+
+msgid "Вероятность голов обеих команд"
+msgstr "Probability both teams score"
+
+msgid "Точный счёт"
+msgstr "Exact score"
+
+msgid "Вероятности нескольких результатов"
+msgstr "Probabilities of multiple scorelines"
+
+msgid "Новые вероятности появятся только после проверки точности и калибровки на независимых матчах."
+msgstr "New probabilities will be shown only after accuracy and calibration are validated on independent matches."
