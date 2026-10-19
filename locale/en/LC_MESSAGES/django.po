@@ -1841,3 +1841,36 @@ msgstr "LIVE football scores and matches | Magicscore"
 
 msgid "Текущие футбольные матчи LIVE: счёт, минута игры и переход к статистике встречи на Magicscore."
 msgstr "Live football scores, match minutes and match statistics on Magicscore."
+
+msgid "PRO Аналитика"
+msgstr "PRO Analytics"
+
+msgid "Прогнозы, вероятности и расширенный анализ доступны по тарифу PRO до окончания матча."
+msgstr "Predictions, probabilities and advanced analysis require PRO until the match ends."
+
+msgid "Доступно с PRO"
+msgstr "Available with PRO"
+
+msgid "Аналитика доступна по подписке"
+msgstr "Analytics requires a subscription"
+
+msgid "Матчи, составы, статистика и LIVE"
+msgstr "Fixtures, lineups, statistics and LIVE"
+
+msgid "Базовая форма команд"
+msgstr "Basic team form"
+
+msgid "Архив PRO-прогнозов после матчей"
+msgstr "PRO forecast archive after full-time"
+
+msgid "Полная предматчевая PRO-аналитика"
+msgstr "Full PRO pre-match analysis"
+
+msgid "Исходы, ОЗ, общие и индивидуальные тоталы"
+msgstr "1X2, BTTS, match and team goal totals"
+
+msgid "Вероятный счёт и расширенные объяснения"
+msgstr "Likely scorelines and detailed explanations"
+
+msgid "Дополнительные рынки по мере проверки моделей"
+msgstr "Additional markets as models qualify"
