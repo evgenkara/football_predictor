@@ -123,7 +123,16 @@
     class="mc2-intelligence mc2-intelligence-v2 mc2-intelligence-reference"
     aria-labelledby="intelligence-title"
 >
-    {% if prediction %}
+    {% if pro_analytics_locked %}
+        <div class="mc2-pro-locked" data-pro-analytics-locked role="status">
+            <span aria-hidden="true">♕</span>
+            <div>
+                <h2 id="intelligence-title">{% translate "PRO Аналитика" %}</h2>
+                <p>{% translate "Прогнозы, вероятности и расширенный анализ доступны по тарифу PRO до окончания матча." %}</p>
+                <a href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}">{% translate "Доступно с PRO" %} →</a>
+            </div>
+        </div>
+    {% elif prediction %}
 
         <div class="mc2-intelligence-reference-grid">
 
@@ -283,7 +292,7 @@
 </section>
 
 
-    {% if match_state == "upcoming" %}
+    {% if match_state == "upcoming" and not pro_analytics_locked %}
     <details
         class="mc2-market-profile"
         data-probability-profile
