@@ -5,6 +5,7 @@ be served. New goal markets stay unavailable until a real qualification
 experiment approves the underlying joint distribution.
 """
 from django.conf import settings
+from django.db.models import F
 from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -36,7 +37,8 @@ def pro_analytics(request, match_id):
     if match is None:
         return _private(Response({"error": "not_found"}, status=404))
 
-    access = pro_analytics_access(match, request.user)
+    now = timezone.now()
+    access = pro_analytics_access(match, request.user, now=now)
     common = {
         "schema_version": 2,
         "match_id": match.pk,
@@ -51,7 +53,10 @@ def pro_analytics(request, match_id):
     snapshot = product_prediction_queryset().filter(
         match=match, kickoff=match.start_timestamp,
         generated_at__lt=match.start_timestamp,
+        generated_at__lte=now,
+        data_cutoff__lte=F("generated_at"),
         data_cutoff__lt=match.start_timestamp,
+        artifact_fit_cutoff__lte=F("generated_at"),
     ).first()
 
     if snapshot is None:
