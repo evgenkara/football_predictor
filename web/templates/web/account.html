@@ -61,7 +61,7 @@
 
             {% if entitlement.is_trial and entitlement.trial_ends_at %}
                 <div>
-                    <small>{% translate "PLUS TRIAL ДО" %}</small>
+                    <small>{% translate "ПРОБНЫЙ ПЕРИОД ДО" %}</small>
                     <strong>
                         {{ entitlement.trial_ends_at|date:"d.m.Y" }}
                     </strong>
@@ -97,7 +97,7 @@
                     href="#plans"
                     class="account-primary-button"
                 >
-                    {% translate "Смотреть PREMIUM" %}
+                    {% translate "Возможности PRO" %}
                 </a>
             {% else %}
                 <span class="account-pro-active">
@@ -132,16 +132,20 @@
         <div class="account-section-head">
             <div>
                 <p class="account-eyebrow">
-                    PREMIUM ACCESS
+                    MAGICSCORE PRO ANALYTICS 2.0
                 </p>
 
-                <h2>{% translate "Выберите уровень Magicscore" %}</h2>
+                <h2>{% translate "Бесплатный футбол или аналитика PRO" %}</h2>
             </div>
 
             <p>
-                {% translate "Один тариф действует для продуктового аккаунта Magicscore во всех клиентах." %}
+                {% translate "Футбольные данные всегда бесплатны. Прогнозы до матча доступны в PRO, после подтверждённого финала — всем." %}
             </p>
         </div>
+
+        {% if legacy_plus %}
+        <p class="account-legacy-notice">{% translate "Ваш прежний PLUS остаётся действующим до истечения срока, но новые тарифы PLUS больше не предлагаются. Аналитика до матча доступна только в PRO." %}</p>
+        {% endif %}
 
         <div class="account-plan-grid">
 
@@ -162,6 +166,7 @@
                     <div class="account-plan-card-head">
                         <strong>{{ plan.name }}</strong>
                         <span>{{ plan.tagline }}</span>
+                        <small class="account-plan-price">{{ plan.price }}</small>
                     </div>
 
                     <ul>
@@ -179,7 +184,7 @@
                         </span>
                     {% elif plan.key == "pro" %}
                         <span class="account-plan-action">
-                            PRO
+                            {% translate "Оплата скоро" %}
                         </span>
                     {% elif plan.key == "plus" %}
                         <span class="account-plan-action">
@@ -197,6 +202,8 @@
 
         </div>
 
+        <p class="account-pro-disclaimer">{% translate "Вероятности 1X2 уже работают. Прогнозы тоталов, ОЗ и точного счёта проходят независимую проверку качества. Угловые и карточки будут добавлены позднее." %}</p>
+
         <div class="account-payment-note">
             <span>♕</span>
 
@@ -204,7 +211,7 @@
                 <strong>{% translate "Один аккаунт Magicscore" %}</strong>
 
                 <p>
-                    {% translate "Ваш тариф и доступ будут синхронизированы между Web, Telegram и мобильным приложением." %}
+                    {% translate "PRO — единственная планируемая платная подписка. Оплата пока не включена; в будущем доступ будет общим для сайта и Android." %}
                 </p>
             </div>
         </div>
