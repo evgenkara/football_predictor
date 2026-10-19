@@ -346,3 +346,32 @@ class PasswordResetAccountTests(TestCase):
     def test_login_page_has_reset_link(self):
         response = self.client.get(reverse("web:account-login"))
         self.assertContains(response, reverse("web:password-reset"))
+
+
+class ManualProAccountTests(TestCase):
+    def test_grant_is_isolated_from_telegram_and_payment_records(self):
+        from api.models import ProductAccount
+        from predictions.services.product_entitlements import (
+            PRO, ProductEntitlementService,
+        )
+        user = User.objects.create_user(
+            username="private-pro", password="Strong2026!Pass",
+            email="private-pro@example.com",
+        )
+        self.assertEqual(ProductEntitlementService.for_user(user).plan, FREE)
+        account, _ = ProductAccount.objects.get_or_create(user=user)
+        account.manual_pro_access = True
+        account.save(update_fields=["manual_pro_access"])
+        entitlement = ProductEntitlementService.for_user(user)
+        self.assertEqual(entitlement.plan, PRO)
+        self.assertTrue(entitlement.is_admin)
+        self.assertFalse(entitlement.is_trial)
+        self.assertEqual(entitlement.subscription_status, "admin")
+        self.assertTrue(entitlement.features["btts"])
+        self.client.force_login(user)
+        response = self.client.get(reverse("web:account"))
+        self.assertContains(response, "PRO")
+        self.assertContains(response, "PRO · ADMIN")
+        account.manual_pro_access = False
+        account.save(update_fields=["manual_pro_access"])
+        self.assertEqual(ProductEntitlementService.for_user(user).plan, FREE)
