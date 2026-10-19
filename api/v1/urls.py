@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .probability_profile import probability_profile
+from .pro_analytics import pro_analytics
 
 from .views import (
     favorite_detail,
@@ -48,6 +49,15 @@ urlpatterns = [
         name="match-detail",
     ),
     path("matches/<int:match_id>/", match_detail),
+    path(
+        "matches/<int:match_id>/pro-analytics",
+        pro_analytics,
+        name="pro-analytics",
+    ),
+    path(
+        "matches/<int:match_id>/pro-analytics/",
+        pro_analytics,
+    ),
     path(
         "matches/<int:match_id>/probability-profile",
         probability_profile,
