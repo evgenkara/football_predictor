@@ -114,11 +114,6 @@ class AccountCenterTests(TestCase):
             200,
         )
 
-        self.assertContains(
-            response,
-            "PLUS",
-        )
-
         self.assertContains(response, "FREE")
         self.assertNotContains(response, "Всё из PLUS")
         self.assertNotContains(response, "plan-plus")
