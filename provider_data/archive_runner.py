@@ -82,7 +82,7 @@ def _retry_delay(headers, *, default=3600):
     return default
 
 
-def _acquire(provider, *, quota_mode="all"):
+def _acquire(provider, *, quota_mode="all", career_phase=None):
     now = timezone.now()
     with transaction.atomic():
         # Interrupted local process must not strand its cursor forever.
@@ -136,6 +136,16 @@ def _acquire(provider, *, quota_mode="all"):
                             "/players/topredcards",
                         ))
                 )
+                # During the protected player share, massive team-season pages
+                # must never starve native-ID career lookups and season rows.
+                # Existing quota debit and identity verification are unchanged.
+                if career_phase == "discovery":
+                    qs = qs.filter(resource_kind="player",
+                                   endpoint__in=("/players/teams", "/players/seasons"))
+                elif career_phase == "season":
+                    qs = qs.filter(resource_kind="player_season", endpoint="/players")
+                elif career_phase is not None:
+                    raise ValueError("Invalid player career phase")
             else:
                 raise ValueError("Invalid archive quota mode")
         # Opt-in contemporary-first cutover: keep every immutable receipt
@@ -347,7 +357,19 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                     seed_day = now_day
                 # No automatic old fixture/event crawling. Preserve player
                 # and season-history tasks already queued for Player Center.
-            task = _acquire(provider, quota_mode=quota_mode)
+            if provider.slug == "api_football" and quota_mode == "player":
+                # Equal opportunity for actual HTTP spend: one membership
+                # discovery, then one per-player season. If one class has
+                # no due jobs, safely use the other or the existing pool.
+                phase = "discovery" if counters["requests"] % 2 == 0 else "season"
+                alternate = "season" if phase == "discovery" else "discovery"
+                task = _acquire(provider, quota_mode="player", career_phase=phase)
+                if task is None:
+                    task = _acquire(provider, quota_mode="player", career_phase=alternate)
+                if task is None:
+                    task = _acquire(provider, quota_mode="player")
+            else:
+                task = _acquire(provider, quota_mode=quota_mode)
             if task is None:
                 if provider.slug == "api_football" and quota_mode == "calendar":
                     quota_mode = "player"
