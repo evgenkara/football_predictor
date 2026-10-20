@@ -4573,6 +4573,9 @@ header {
     border-color: rgba(199,255,25,.16);
     background: linear-gradient(115deg, rgba(199,255,25,.035), transparent 70%), #15191a;
 }
-.mc2-pro-factor-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.mc2-pro-factor-list li { position: relative; padding: 0 0 0 17px; color: #ccd4d4; font-size: 13px; line-height: 1.55; }
-.mc2-pro-factor-list li::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--mc2-lime); }
+.mc2-analysis-editorial-card p.mc2-pro-factor-prose {
+    white-space: pre-line;
+    color: #ccd4d4;
+    font-size: 13px;
+    line-height: 2;
+}
