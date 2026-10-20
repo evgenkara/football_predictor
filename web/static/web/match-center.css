@@ -4579,3 +4579,52 @@ header {
     font-size: 13px;
     line-height: 2;
 }
+
+
+/* PRO GOAL cards: research-only values, no second 1X2 hero. */
+.mc2-goal-market-source {
+    color: #99aaab; font-size: 11px; margin: -5px 0 15px;
+}
+.mc2-goal-prob-rows { display: grid; gap: 7px; margin-top: 9px; }
+.mc2-goal-prob-rows > div {
+    display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto;
+    align-items: center; gap: 6px; padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,.055);
+}
+.mc2-goal-prob-rows.team > div { grid-template-columns: minmax(0,1fr) auto; }
+.mc2-goal-prob-rows span { color: #bfc8c9; font-size: 12px; }
+.mc2-goal-prob-rows strong { color: #d9ff74; font-size: 14px; font-variant-numeric: tabular-nums; }
+.mc2-goal-market-card > p { margin-top: 12px; margin-bottom: 3px; }
+/* Head-to-head + each side's independent recent form */
+.mc2-recent-form-grid {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 12px; margin: 15px 0 21px;
+}
+.mc2-recent-form-team {
+    min-width: 0; padding: 15px; border-radius: 12px;
+    background: rgba(255,255,255,.025); border: 1px solid rgba(255,255,255,.065);
+}
+.mc2-recent-form-team h3 { color: #eff5f4; font-size: 13px; margin: 0 0 12px; }
+.mc2-recent-form-list { display: grid; gap: 7px; }
+.mc2-recent-form-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,.05);
+    color: #c6d1d1; text-decoration: none; font-size: 12px; min-width: 0;
+}
+.mc2-recent-form-row:hover { color: var(--mc2-lime); }
+.mc2-recent-form-row time { color: #8e9a9a; white-space: nowrap; font-size: 11px; }
+.mc2-recent-form-opponent { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc2-recent-form-row strong { color: #f1f4f4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mc2-recent-form-result {
+    width: 23px; height: 23px; flex: 0 0 23px;
+    display: grid; place-items: center; border-radius: 6px;
+    background: #30383a; color: #e6eaea; font-size: 11px; font-weight: 850;
+}
+.mc2-recent-form-result.is-W { color: #b7fa65; background: rgba(109,194,50,.17); }
+.mc2-recent-form-result.is-L { color: #ffb2ac; background: rgba(238,78,78,.15); }
+.mc2-recent-form-empty { color: #9ba7a7; font-size: 12px; line-height: 1.5; }
+.mc2-h2h-subtitle { margin: 16px 0 12px; color: #eef1f1; font-size: 15px; }
+@media (max-width: 720px) {
+    .mc2-recent-form-grid { grid-template-columns: 1fr; }
+    .mc2-recent-form-team { padding: 12px; }
+}
