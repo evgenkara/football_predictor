@@ -34,7 +34,6 @@ def _snapshot_group_rows(rows, market_code, selections, *, now, kickoff):
     for q in rows:
         if (q.provider not in PUBLIC_PROVIDERS or
                 not q.source_snapshot_key or not q.bookmaker or
-                not q.source_market_id or
                 q.captured_at is None or timezone.is_naive(q.captured_at) or
                 not now - MAX_QUOTE_AGE <= q.captured_at <= now or
                 not q.captured_at < kickoff or
