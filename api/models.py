@@ -17,6 +17,7 @@ class ProductAccount(models.Model):
         null=True,
         blank=True,
     )
+    manual_pro_access = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

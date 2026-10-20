@@ -1892,3 +1892,105 @@ msgstr "Probabilities of multiple scorelines"
 
 msgid "Новые вероятности появятся только после проверки точности и калибровки на независимых матчах."
 msgstr "New probabilities will be shown only after accuracy and calibration are validated on independent matches."
+
+msgid "Этот email уже зарегистрирован."
+msgstr "This email is already registered."
+
+msgid "Футбол в прямом эфире — бесплатно"
+msgstr "Live football, free"
+
+msgid "Расписание, результаты и LIVE"
+msgstr "Fixtures, results and LIVE"
+
+msgid "Составы, события и статистика матчей"
+msgstr "Lineups, events and match statistics"
+
+msgid "Команды, игроки, таблицы и форма"
+msgstr "Teams, players, standings and form"
+
+msgid "Краткая информация перед матчем"
+msgstr "Basic pre-match information"
+
+msgid "Полная AI-аналитика до матча"
+msgstr "Full AI analytics before kickoff"
+
+msgid "Все футбольные данные из FREE"
+msgstr "All FREE football data"
+
+msgid "Прогнозы 1X2 и вероятности исходов"
+msgstr "1X2 forecasts and outcome probabilities"
+
+msgid "ОЗ, общие и индивидуальные тоталы — после проверки качества"
+msgstr "BTTS, match and team totals — after validation"
+
+msgid "Точный счёт — после проверки качества"
+msgstr "Exact score — after validation"
+
+msgid "Карточки, угловые и дополнительный анализ — по мере готовности моделей"
+msgstr "Cards, corners and further analysis — when models are ready"
+
+msgid "Текстовый разбор и расширенная аналитика матча"
+msgstr "Written match analysis and detailed insights"
+
+msgid "После завершения матча аналитика открывается всем"
+msgstr "After full-time, analytics become public"
+
+msgid "Узнать о PRO"
+msgstr "Explore PRO"
+
+msgid "Magicscore: FREE и PRO"
+msgstr "Magicscore: FREE and PRO"
+
+msgid "Футбольные данные доступны бесплатно. AI-прогнозы до начала матча — в PRO. После финального свистка аналитика становится публичной."
+msgstr "Football data are free. Pre-match AI forecasts are in PRO. Analytics become public after full-time."
+
+msgid "Доступ PRO будет единым для сайта и будущего Android-приложения. Оплата пока не запущена."
+msgstr "PRO access will work across the website and future Android app. Payments are not available yet."
+
+msgid "Забыли пароль?"
+msgstr "Forgot password?"
+
+msgid "Восстановление пароля"
+msgstr "Reset password"
+
+msgid "Укажите email аккаунта. Если он существует, отправим ссылку для смены пароля."
+msgstr "Enter your account email. If it exists, we will send you a password reset link."
+
+msgid "Отправить ссылку"
+msgstr "Send reset link"
+
+msgid "Вернуться ко входу"
+msgstr "Back to sign in"
+
+msgid "Проверьте почту"
+msgstr "Check your email"
+
+msgid "Если аккаунт с таким email существует, мы отправили ссылку для восстановления. Проверьте также папку спама."
+msgstr "If an account exists for this email, a reset link has been sent. Also check your spam folder."
+
+msgid "Новый пароль"
+msgstr "New password"
+
+msgid "Изменить пароль"
+msgstr "Change password"
+
+msgid "Ссылка недействительна или уже использована. Запросите новую."
+msgstr "This link is invalid or has been used. Please request a new one."
+
+msgid "Пароль обновлён"
+msgstr "Password updated"
+
+msgid "Теперь вы можете войти с новым паролем."
+msgstr "You can now sign in with your new password."
+
+msgid "Вы запросили восстановление пароля Magicscore."
+msgstr "You requested a Magicscore password reset."
+
+msgid "Если вы не отправляли запрос, игнорируйте это письмо."
+msgstr "If you did not request this, ignore this email."
+
+msgid "Восстановление пароля Magicscore"
+msgstr "Magicscore password reset"
+
+msgid "Планируемая стоимость PRO — около $5 в месяц. Подключение подписки пока недоступно."
+msgstr "Planned PRO price is around $5 per month. Subscriptions are not available yet."

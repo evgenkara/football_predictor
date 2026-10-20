@@ -114,15 +114,11 @@ class AccountCenterTests(TestCase):
             200,
         )
 
-        self.assertContains(
-            response,
-            "PLUS",
-        )
-
-        self.assertContains(
-            response,
-            "Пробный период",
-        )
+        self.assertContains(response, "FREE")
+        self.assertNotContains(response, "Всё из PLUS")
+        self.assertNotContains(response, "plan-plus")
+        # Existing trial state stays in backend; no public PLUS offer.
+        self.assertEqual(response.context["entitlement"].plan, PLUS)
 
     def test_favorite_is_visible_and_removable(self):
         team = Team.objects.create(
@@ -262,3 +258,132 @@ class AccountRegistrationTests(TestCase):
             ),
             user.pk,
         )
+
+    def test_register_blocks_case_insensitive_duplicate_email(self):
+        User.objects.create_user(
+            username="existing-other", password="Strong2026!Pass",
+            email="Unique@Example.com",
+        )
+        response = self.client.post(
+            reverse("web:account-register"),
+            {
+                "username": "dup-signup",
+                "email": " unique@example.COM ",
+                "password1": "VeryStrongPass2026!",
+                "password2": "VeryStrongPass2026!",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Этот email уже зарегистрирован.")
+        self.assertFalse(User.objects.filter(username="dup-signup").exists())
+
+    def test_database_rejects_case_and_space_duplicate(self):
+        from django.db import IntegrityError, transaction
+        User.objects.create_user(
+            username="db-first", password="Strong2026!Pass",
+            email="DbCase@Example.com",
+        )
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                User.objects.create_user(
+                    username="db-duplicate", password="Strong2026!Pass",
+                    email=" dbcase@example.COM ",
+                )
+        self.assertFalse(User.objects.filter(username="db-duplicate").exists())
+
+    def test_register_requires_email(self):
+        response = self.client.post(
+            reverse("web:account-register"),
+            {
+                "username": "missing-email",
+                "email": "",
+                "password1": "VeryStrongPass2026!",
+                "password2": "VeryStrongPass2026!",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username="missing-email").exists())
+
+
+class PasswordResetAccountTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="reset-user", password="OriginalPass2026!",
+            email="reset@example.com",
+        )
+
+    def test_unknown_email_does_not_enumerate_account(self):
+        from django.test import override_settings
+        with override_settings(
+            MAILERS={"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend", "OPTIONS": {}}},
+        ):
+            from django.core import mail
+            from django.core.mail import get_connection
+            get_connection()
+            response = self.client.post(reverse("web:password-reset"), {
+                "email": "absent@example.com",
+            })
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(len(mail.outbox), 0)
+
+    def test_reset_token_from_mail_changes_password_once(self):
+        from django.test import override_settings
+        from django.core import mail
+        from urllib.parse import urlsplit
+        import re
+        with override_settings(
+            MAILERS={"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend", "OPTIONS": {}}},
+        ):
+            from django.core.mail import get_connection
+            get_connection()
+            response = self.client.post(reverse("web:password-reset"), {
+                "email": "reset@example.com",
+            })
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(len(mail.outbox), 1)
+            url = re.search(r"https?://[^\s]+", mail.outbox[0].body).group(0)
+            token_url = urlsplit(url).path
+            begin = self.client.get(token_url)
+            self.assertEqual(begin.status_code, 302)
+            confirm = begin.url
+            done = self.client.post(confirm, {
+                "new_password1": "ChangedStrongPass2026!",
+                "new_password2": "ChangedStrongPass2026!",
+            })
+            self.assertRedirects(done, reverse("web:password-reset-complete"))
+            self.user.refresh_from_db()
+            self.assertTrue(self.user.check_password("ChangedStrongPass2026!"))
+            self.assertNotEqual(self.client.get(token_url).status_code, 500)
+
+    def test_login_page_has_reset_link(self):
+        response = self.client.get(reverse("web:account-login"))
+        self.assertContains(response, reverse("web:password-reset"))
+
+
+class ManualProAccountTests(TestCase):
+    def test_grant_is_isolated_from_telegram_and_payment_records(self):
+        from api.models import ProductAccount
+        from predictions.services.product_entitlements import (
+            PRO, ProductEntitlementService,
+        )
+        user = User.objects.create_user(
+            username="private-pro", password="Strong2026!Pass",
+            email="private-pro@example.com",
+        )
+        self.assertEqual(ProductEntitlementService.for_user(user).plan, FREE)
+        account, _ = ProductAccount.objects.get_or_create(user=user)
+        account.manual_pro_access = True
+        account.save(update_fields=["manual_pro_access"])
+        entitlement = ProductEntitlementService.for_user(user)
+        self.assertEqual(entitlement.plan, PRO)
+        self.assertFalse(entitlement.is_admin)
+        self.assertFalse(entitlement.is_trial)
+        self.assertEqual(entitlement.subscription_status, "active")
+        self.assertTrue(entitlement.features["btts"])
+        self.client.force_login(user)
+        response = self.client.get(reverse("web:account"))
+        self.assertContains(response, "PRO")
+        self.assertNotContains(response, "PRO · ADMIN")
+        account.manual_pro_access = False
+        account.save(update_fields=["manual_pro_access"])
+        self.assertEqual(ProductEntitlementService.for_user(user).plan, FREE)

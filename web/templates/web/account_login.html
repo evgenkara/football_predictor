@@ -77,6 +77,10 @@
         </form>
 
         <div class="account-auth-switch">
+            <a href="{% url 'web:password-reset' %}">{% translate "Забыли пароль?" %}</a>
+        </div>
+
+        <div class="account-auth-switch">
             <span>{% translate "Нет аккаунта?" %}</span>
 
             <a href="{% url 'web:account-register' %}">

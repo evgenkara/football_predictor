@@ -1,3 +1,4 @@
+from django.contrib.auth import views as auth_views
 from django.urls import path, re_path
 from django.views.generic import RedirectView
 
@@ -114,6 +115,38 @@ urlpatterns = [
         "account/login/",
         account_login,
         name="account-login",
+    ),
+    path(
+        "account/password-reset/",
+        auth_views.PasswordResetView.as_view(
+            template_name="web/password_reset_form.html",
+            email_template_name="web/password_reset_email.txt",
+            subject_template_name="web/password_reset_subject.txt",
+            success_url="/account/password-reset/done/",
+        ),
+        name="password-reset",
+    ),
+    path(
+        "account/password-reset/done/",
+        auth_views.PasswordResetDoneView.as_view(
+            template_name="web/password_reset_done.html",
+        ),
+        name="password-reset-done",
+    ),
+    path(
+        "account/reset/<uidb64>/<token>/",
+        auth_views.PasswordResetConfirmView.as_view(
+            template_name="web/password_reset_confirm.html",
+            success_url="/account/reset/done/",
+        ),
+        name="password-reset-confirm",
+    ),
+    path(
+        "account/reset/done/",
+        auth_views.PasswordResetCompleteView.as_view(
+            template_name="web/password_reset_complete.html",
+        ),
+        name="password-reset-complete",
     ),
     path(
         "account/register/",

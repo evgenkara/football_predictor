@@ -173,6 +173,12 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL", "Magicscore <no-reply@magicscore.pro>"
+)
+PASSWORD_RESET_TIMEOUT = 3600  # One-time token valid for up to one hour.
+
+
 MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.smtp.EmailBackend",

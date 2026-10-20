@@ -61,8 +61,13 @@
                     type="email"
                     name="email"
                     autocomplete="email"
+                    required
+                    maxlength="254"
                     value="{{ form.email.value|default:'' }}"
                 >
+                {% if form.email.errors %}
+                    <small class="account-field-error">{{ form.email.errors|striptags }}</small>
+                {% endif %}
             </label>
 
             <label>

@@ -5,6 +5,7 @@ from django.contrib.auth import login as auth_login
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.db import IntegrityError, transaction
 from django import forms
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -28,9 +29,17 @@ User = get_user_model()
 
 class ProductRegistrationForm(UserCreationForm):
     email = forms.EmailField(
-        required=False,
+        required=True,
         label="Email",
     )
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                _("Этот email уже зарегистрирован.")
+            )
+        return email
 
     class Meta:
         model = User
@@ -43,33 +52,25 @@ class ProductRegistrationForm(UserCreationForm):
 PLAN_PRESENTATION = {
     FREE: {
         "name": "FREE",
-        "tagline": _("Футбол каждый день"),
+        "tagline": _("Футбол в прямом эфире — бесплатно"),
         "features": (
-            _("Расписание и результаты"),
-            _("Базовые прогнозы"),
-            "Official Picks",
-            _("Страницы матчей"),
-        ),
-    },
-    PLUS: {
-        "name": "PLUS",
-        "tagline": _("Больше сильных сигналов"),
-        "features": (
-            _("Всё из FREE"),
-            _("High-confidence прогнозы"),
-            _("Мгновенные уведомления"),
-            _("Расширенная страница матча"),
+            _("Расписание, результаты и LIVE"),
+            _("Составы, события и статистика матчей"),
+            _("Команды, игроки, таблицы и форма"),
+            _("Краткая информация перед матчем"),
         ),
     },
     PRO: {
         "name": "PRO",
-        "tagline": _("Полный Magicscore Intelligence"),
+        "tagline": _("Полная AI-аналитика до матча"),
         "features": (
-            _("Всё из PLUS"),
-            _("Totals и BTTS"),
-            _("Market odds и Market edge"),
-            "Value signals",
-            _("Полный PRO Match Center"),
+            _("Все футбольные данные из FREE"),
+            _("Прогнозы 1X2 и вероятности исходов"),
+            _("ОЗ, общие и индивидуальные тоталы — после проверки качества"),
+            _("Точный счёт — после проверки качества"),
+            _("Карточки, угловые и дополнительный анализ — по мере готовности моделей"),
+            _("Текстовый разбор и расширенная аналитика матча"),
+            _("После завершения матча аналитика открывается всем"),
         ),
     },
 }
@@ -107,7 +108,12 @@ def account_register(request: HttpRequest) -> HttpResponse:
     )
 
     if request.method == "POST" and form.is_valid():
-        user = form.save()
+        try:
+            with transaction.atomic():
+                user = form.save()
+        except IntegrityError:
+            form.add_error("email", _("Этот email уже зарегистрирован."))
+            return render(request, "web/account_register.html", {"form": form})
 
         auth_login(
             request,
@@ -191,15 +197,11 @@ def account_center(request: HttpRequest) -> HttpResponse:
             favorite.team
         )
 
-    current_plan = entitlement.plan
+    current_plan = entitlement.plan if entitlement.plan != PLUS else FREE
 
     plans = []
 
-    for key in (
-        FREE,
-        PLUS,
-        PRO,
-    ):
+    for key in (FREE, PRO):
         presentation = PLAN_PRESENTATION[key]
 
         plans.append(
@@ -215,10 +217,13 @@ def account_center(request: HttpRequest) -> HttpResponse:
         "web/account.html",
         {
             "entitlement": entitlement,
-            "status_label": _status_label(
-                entitlement
+            "status_label": (
+                _("Бесплатный план")
+                if entitlement.plan == PLUS
+                else _status_label(entitlement)
             ),
             "plans": plans,
+            "display_plan": current_plan,
             "favorites": favorites,
             "telegram_linked": bool(
                 account
