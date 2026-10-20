@@ -457,6 +457,8 @@
                                     📈
                                 {% elif section.type == "h2h" %}
                                     🤝
+                                {% elif section.type == "key_factors" %}
+                                    ✦
                                 {% else %}
                                     ✦
                                 {% endif %}
@@ -467,9 +469,17 @@
                             </h3>
                         </header>
 
+                        {% if section.type == "key_factors" and section.bullets %}
+                        <ul class="mc2-pro-factor-list">
+                            {% for factor in section.bullets %}
+                            <li>{{ factor }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
                         <p>
                             {{ section.text }}
                         </p>
+                        {% endif %}
                     </article>
                     {% endif %}
                 {% endfor %}
