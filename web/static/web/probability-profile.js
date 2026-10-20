@@ -36,6 +36,15 @@
         const modelAvailable = isProbabilities(modelVector);
 
         body.replaceChildren();
+        if (!marketAvailable) {
+            const reason = payload.market?.reason;
+            body.textContent = (reason === "NO_PREMATCH_ODDS"
+                ? panel.dataset.noOddsLabel
+                : reason === "AFTER_KICKOFF"
+                    ? panel.dataset.afterKickoffLabel
+                    : panel.dataset.unavailableLabel);
+            return;
+        }
         if (!modelAvailable && !marketAvailable) {
             body.textContent = panel.dataset.unavailableLabel;
             return;
