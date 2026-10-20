@@ -46,9 +46,12 @@ def build_lock(history):
     valid = []
     seen = set()
     for row in history:
-        ts = row["kickoff"].astimezone(timezone.utc)
+        ts = row["kickoff"]
+        if ts.tzinfo is None or ts.utcoffset() is None:
+            raise ValueError("Historical FT timestamp must be timezone-aware")
+        ts = ts.astimezone(timezone.utc)
         h, a = row["home_score"], row["away_score"]
-        if (ts >= PRIOR_END_EXCLUSIVE or ts.tzinfo is None
+        if (ts >= PRIOR_END_EXCLUSIVE
                 or type(h) is not int or type(a) is not int
                 or not 0 <= h < GRID or not 0 <= a < GRID):
             raise ValueError("Unsafe/invalid historical FT result in frozen prior")
@@ -132,7 +135,8 @@ def evaluate_frozen(rows, lock):
             continue
         seen.add(match_id)
         ts = row["kickoff"]
-        if (ts.tzinfo is None or ts.astimezone(timezone.utc) < FORWARD_START
+        if (ts.tzinfo is None or ts.utcoffset() is None
+                or ts.astimezone(timezone.utc) < FORWARD_START
                 or any(row[k] is None or row[k].tzinfo is None
                        for k in ("generated_at", "data_cutoff", "artifact_fit_cutoff"))
                 or not (row["data_cutoff"] <= row["generated_at"] < ts)
