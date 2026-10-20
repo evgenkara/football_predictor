@@ -612,8 +612,16 @@ class MatchAnalysisApiTests(TestCase):
             "standings",
             "form",
             "h2h",
+            "key_factors",
             "official_pick",
         }
+        # A genuine saved pre-match 1X2 prediction provides enough
+        # information to render the model-gap factor, even when
+        # historical form or standings are incomplete.
+        self.assertIn(
+            "key_factors",
+            {section["type"] for section in narrative["sections"]},
+        )
 
         for section in narrative["sections"]:
             self.assertEqual(
