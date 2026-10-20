@@ -29,12 +29,6 @@ class PaidCareerAllocationTests(TestCase):
             slug="api_football", name="API-Football",
         )
         self.day = timezone.now().astimezone(utc.utc).date().isoformat()
-        self.override_start = patch(
-            "data_collector.api_football.paid_quota_policy.START_DAY",
-            date.fromisoformat(self.day),
-        )
-        self.override_start.start()
-        self.addCleanup(self.override_start.stop)
 
     def state(self, *, left=75000, used=None, verified=True):
         obj = {"day": self.day, "remaining": left, "used": used or {}}
