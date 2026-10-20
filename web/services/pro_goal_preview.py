@@ -38,6 +38,7 @@ def goal_preview(snapshot, match, *, as_of=None):
     # The original SOS v3 prospective research protocol is unchanged.
     return {
         **result,
+        "btts_no": max(0.0, 1.0 - result["btts_yes"]),
         "source": "SAVED_SOS_PREMATCH_COMPONENT",
         "generated_at": snapshot.generated_at,
         "is_experimental": True,
