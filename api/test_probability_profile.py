@@ -9,7 +9,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from football.models import Match, Season, Team, Tournament
-from predictions.models import ApiFootballOddsSnapshot, MagicscorePredictionSnapshot
+from predictions.models import (
+    ApiFootballOddsSnapshot, CanonicalOddsQuote, MagicscorePredictionSnapshot,
+)
 from predictions.services.product_sync import MODEL_VERSION, SNAPSHOT_LABEL
 
 
@@ -149,3 +151,33 @@ class ProbabilityProfileApiTests(TestCase):
         self.assertEqual(payload["market"]["reason"], "IDENTITY_GRAPH_MISMATCH")
         self.assertEqual(payload["market"]["markets"], {})
         self.assertEqual(payload["qualification_status"], "NOT_EVALUATED")
+
+    def test_market_ready_from_delivered_normalized_quotes_without_raw(self):
+        now = timezone.now()
+        for bookmaker, odds in (
+            ("8", {"HOME": "1.80", "DRAW": "3.30", "AWAY": "4.10"}),
+            ("11", {"HOME": "1.90", "DRAW": "3.40", "AWAY": "3.90"}),
+        ):
+            for selection, odd in odds.items():
+                CanonicalOddsQuote.objects.create(
+                    match=self.match,
+                    provider="api_football", bookmaker=bookmaker,
+                    snapshot_label="M20_T1", period="FULL_TIME",
+                    market_family="RESULT_1X2", team_scope="NONE",
+                    selection=selection, line=None, decimal_odds=odd,
+                    source_market_id="1",
+                    captured_at=now - timedelta(minutes=15),
+                    source_snapshot_key=f"api_football:{bookmaker}",
+                    source_event_id="confirmed-fixture",
+                    normalizer_version="canonical_v2",
+                )
+        # This is the missing production case: no OfficialPick and no RAW.
+        self.assertEqual(ApiFootballOddsSnapshot.objects.count(), 0)
+        profile = self.client.get(self.url()).json()
+        self.assertEqual(profile["market"]["status"], "READY")
+        market = profile["market"]["markets"]["1X2"]
+        self.assertEqual(market["bookmaker_count"], 2)
+        self.assertEqual(set(market["probabilities"]), {"HOME", "DRAW", "AWAY"})
+        self.assertAlmostEqual(sum(market["probabilities"].values()), 1)
+        self.assertEqual(profile["v091"]["status"], "UNAVAILABLE")
+        self.assertEqual(profile["qualification_status"], "NOT_EVALUATED")

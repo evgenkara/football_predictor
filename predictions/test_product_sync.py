@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 from django.test import TestCase
 from django.utils import timezone
@@ -6,12 +7,14 @@ from django.utils import timezone
 from football.models import Match, RawMatchData, Season, Team, Tournament
 from predictions.models import (
     ApiFootballOddsSnapshot,
+    CanonicalOddsQuote,
     MagicscorePredictionSnapshot,
     OfficialPick,
 )
 from predictions.services.product_sync import (
     MODEL_VERSION,
     SNAPSHOT_LABEL,
+    PUBLIC_ODDS_SECTION,
     build_product_context_payload,
     build_product_payload,
     import_product_payload,
@@ -361,3 +364,71 @@ class ProductSyncContextTests(TestCase):
                 for result in second.values()
             )
         )
+
+
+    def _quote_for_product(self, match=None, *, provider="api_football",
+                           captured=None, selection="HOME"):
+        match = match or self.product_match
+        return CanonicalOddsQuote.objects.create(
+            match=match, provider=provider,
+            bookmaker="book-a", snapshot_label="M20_T1",
+            period="FULL_TIME", market_family="RESULT_1X2",
+            team_scope="NONE", line=None, selection=selection,
+            decimal_odds=Decimal("2.10"), source_market_id="1",
+            captured_at=captured or self.now - timedelta(hours=1),
+            source_snapshot_key=f"{provider}:source:test:{match.pk}",
+            source_event_id=str(match.pk),
+            source_provenance={"raw_full": "DO_NOT_SEND_TO_VPS"},
+            normalizer_version="test-v1",
+        )
+
+    def test_product_ships_current_normalized_odds_without_official_pick(self):
+        # A pre-match quote for an otherwise ordinary fixture must reach
+        # the site even when NO OfficialPick exists.
+        quote = self._quote_for_product(match=self.outside_raw_future_match)
+        old = self._quote_for_product(match=self.outside_raw_future_match,
+                                     provider="beton_altenar",
+                                     captured=self.now - timedelta(days=5))
+        discarded = self._quote_for_product(match=self.outside_raw_future_match,
+                                            provider="oddspapi")
+        payload = self.build_fast()
+        section = payload["sections"][PUBLIC_ODDS_SECTION]
+        self.assertIn(quote.pk, {row["id"] for row in section["rows"]})
+        self.assertNotIn(old.pk, {row["id"] for row in section["rows"]})
+        self.assertNotIn(discarded.pk, {row["id"] for row in section["rows"]})
+        self.assertNotIn("source_provenance", section["fields"])
+        self.assertNotIn("oddspapi_snapshot_id", section["fields"])
+        self.assertTrue(all("raw_full" not in str(row) for row in section["rows"]))
+
+    def test_optional_quote_section_is_idempotent_and_legacy_compatible(self):
+        quote = self._quote_for_product()
+        payload = self.build_fast()
+        self.assertIn(quote.pk, {
+            row["id"] for row in payload["sections"][PUBLIC_ODDS_SECTION]["rows"]
+        })
+        quote_pk = quote.pk
+        quote.delete()
+        first = import_product_payload(payload)
+        second = import_product_payload(payload)
+        self.assertEqual(first[PUBLIC_ODDS_SECTION]["created"], 1)
+        self.assertEqual(second[PUBLIC_ODDS_SECTION]["created"], 0)
+        self.assertEqual(second[PUBLIC_ODDS_SECTION]["updated"], 0)
+        self.assertEqual(
+            CanonicalOddsQuote.objects.get(pk=quote_pk).source_provenance, {}
+        )
+        # Existing collectors can keep delivering v5 before their source
+        # checkout is updated; web import must not block those packages.
+        del payload["sections"][PUBLIC_ODDS_SECTION]
+        result = import_product_payload(payload)
+        self.assertNotIn(PUBLIC_ODDS_SECTION, result)
+
+    def test_quote_import_rejects_mutation_of_existing_snapshot(self):
+        quote = self._quote_for_product()
+        payload = self.build_fast()
+        section = payload["sections"][PUBLIC_ODDS_SECTION]
+        row = next(r for r in section["rows"] if r["id"] == quote.pk)
+        row["decimal_odds"] = Decimal("1.55")
+        with self.assertRaisesRegex(RuntimeError, "Immutable prediction drift"):
+            import_product_payload(payload)
+        self.assertEqual(CanonicalOddsQuote.objects.get(pk=quote.pk).decimal_odds,
+                         quote.decimal_odds)
