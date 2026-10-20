@@ -610,6 +610,20 @@ def player_profile(native_id):
         if native_team_id and str(native_team_id) in team_types:
             item["is_national"] = team_types[str(native_team_id)]
     seasonal_career = _career_season_summary(stats, memberships)
+    # A season snapshot must use the SAME native team + year as the latest
+    # actual competition, but sum all known competitions for that club/year.
+    # Never aggregate two clubs in one season or guess national-team status.
+    latest_season_totals = next((
+        row for row in seasonal_career
+        if latest is not None
+        and row["season"] == latest["season"]
+        and (
+            (row.get("team_id") and str(row["team_id"]) == str(latest.get("team_id")))
+            or (not row.get("team_id") and not latest.get("team_id")
+                and row["team"] == latest["team"])
+        )
+        and not row["is_history_only"]
+    ), None)
     # The header reports the latest available season/competition, regardless
     # of whether /teams has delivered the team type yet. The career tabs
     # remain strictly typed; missing club/national metadata must not hide
@@ -709,6 +723,7 @@ def player_profile(native_id):
              "source", "wikidata", "disclaimer"), labels,
         )),
         "player": profile, "statistics": stats, "latest_season": latest,
+        "latest_season_totals": latest_season_totals,
         "career_by_season": seasonal_career,
         "career_table": _unified_career_table(seasonal_career, wm),
         "has_membership_history": bool(memberships),
