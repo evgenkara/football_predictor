@@ -48,18 +48,25 @@
   </nav>
 
   {% if latest_season %}
+  {% with season=latest_season_totals|default:latest_season %}
   <section class="pc-snapshot" aria-label="{% translate 'Последний доступный сезон' %}">
-    <div class="pc-snapshot-header"><span>{% translate "Последний доступный сезон" %}</span><small>{{ latest_season.league|tournament_name_i18n }} · {{ latest_season.season|default_if_none:"—" }}</small></div>
+    <div class="pc-snapshot-header">
+      <span>{% translate "Последний доступный сезон" %}</span>
+      <small>{% if latest_season_totals %}{{ season.team|team_name_i18n }} · {{ season.season|default_if_none:"—" }}{% else %}{{ latest_season.league|tournament_name_i18n }} · {{ latest_season.season|default_if_none:"—" }}{% endif %}</small>
+    </div>
     <div class="pc-snapshot-values">
-      <div><strong>{{ latest_season.appearances|default_if_none:"—" }}</strong><span>{% translate "Матчи" %}</span></div>
-      <div><strong>{{ latest_season.minutes|default_if_none:"—" }}</strong><span>{% translate "Минуты" %}</span></div>
-      <div><strong>{{ latest_season.goals|default_if_none:"—" }}</strong><span>{% translate "Голы" %}</span></div>
-      <div><strong>{{ latest_season.assists|default_if_none:"—" }}</strong><span>{% translate "Передачи" %}</span></div>
+      <div><strong>{{ season.appearances|default_if_none:"—" }}</strong><span>{% translate "Матчи" %}</span></div>
+      <div><strong>{{ season.minutes|default_if_none:"—" }}</strong><span>{% translate "Минуты" %}</span></div>
+      <div><strong>{{ season.goals|default_if_none:"—" }}</strong><span>{% translate "Голы" %}</span></div>
+      <div><strong>{{ season.assists|default_if_none:"—" }}</strong><span>{% translate "Передачи" %}</span></div>
+      {% if not latest_season_totals or latest_season_totals.competitions|length == 1 %}
       <div><strong>{{ latest_season.rating|default_if_none:"—" }}</strong><span>{% translate "Оценка" %}</span></div>
-      {% if latest_season.saves != None %}<div><strong>{{ latest_season.saves }}</strong><span>{{ career_ui.saves }}</span></div>{% endif %}
-      {% if latest_season.conceded != None %}<div><strong>{{ latest_season.conceded }}</strong><span>{{ career_ui.conceded }}</span></div>{% endif %}
+      {% endif %}
+      {% if season.saves != None %}<div><strong>{{ season.saves }}</strong><span>{{ career_ui.saves }}</span></div>{% endif %}
+      {% if season.conceded != None %}<div><strong>{{ season.conceded }}</strong><span>{{ career_ui.conceded }}</span></div>{% endif %}
     </div>
   </section>
+  {% endwith %}
   {% endif %}
 
   <section id="pc-statistics" class="pc-panel pc-career-section">

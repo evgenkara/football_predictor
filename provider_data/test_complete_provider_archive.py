@@ -498,6 +498,9 @@ class CompleteArchiveTests(TestCase):
             }))
             with patch.dict("os.environ", {
                 "API_FOOTBALL_API_KEY": "test-only",
+                # This test deliberately models the legacy 7,500 tier.
+                # An operator's paid 75k environment must not change it.
+                "API_FOOTBALL_DAILY_LIMIT": "7500",
                 "API_FOOTBALL_QUOTA_LEDGER": str(ledger),
                 "MAGICSCORE_ARCHIVE_LIVE_DAILY_MAX": "500",
                 "MAGICSCORE_ARCHIVE_SHARE_LEGACY_LEDGER": "1",
