@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import math
 from typing import Any
 
 
-RENDERER_VERSION = "match_analysis_narrative_v1.1"
+RENDERER_VERSION = "match_analysis_narrative_v1.2"
 
 SUPPORTED_LANGUAGES = {"ru", "en", "uk"}
 LANGUAGE_ALIASES = {
@@ -441,6 +442,100 @@ RICH_COPY = {
     },
 }
 
+
+
+# All new factors describe verified pre-match aggregates; none adds a
+# forecast, a probability, unseen injury news, or a causal explanation.
+FACTOR_COPY = {
+    "ru": {
+        "title": "Ключевые факторы перед матчем",
+        "form": "По последним {hn} матчам {home} набирал в среднем {hp} очка за игру, а {away} за {an} матчей — {ap}. {difference}",
+        "form_home": "На этом отрезке показатели хозяев выше.",
+        "form_away": "На этом отрезке показатели гостей выше.",
+        "form_neutral": "По этому показателю команды близки.",
+        "venue": "Домашние матчи {home} ({hn}): забито {hgf}, пропущено {hga} за игру. Выездные матчи {away} ({an}): забито {agf}, пропущено {aga} за игру.",
+        "margin": "В распределении 1X2 разница между двумя наиболее вероятными исходами составляет {gap} процентных пункта. Это не гарантия результата.",
+    },
+    "en": {
+        "title": "Key pre-match factors",
+        "form": "Across the latest {hn} matches, {home} averaged {hp} points per match; {away} averaged {ap} across {an}. {difference}",
+        "form_home": "The home side has the stronger record over these samples.",
+        "form_away": "The away side has the stronger record over these samples.",
+        "form_neutral": "The records are similar on this measure.",
+        "venue": "{home} at home ({hn} matches): {hgf} scored and {hga} conceded per game. {away} away ({an} matches): {agf} scored and {aga} conceded per game.",
+        "margin": "The difference between the two most likely 1X2 outcomes is {gap} percentage points. This does not guarantee the result.",
+    },
+    "uk": {
+        "title": "Ключові фактори перед матчем",
+        "form": "За останні {hn} матчів {home} набирав у середньому {hp} очка за гру, а {away} за {an} матчів — {ap}. {difference}",
+        "form_home": "На цьому відрізку показники господарів вищі.",
+        "form_away": "На цьому відрізку показники гостей вищі.",
+        "form_neutral": "За цим показником команди близькі.",
+        "venue": "Домашні матчі {home} ({hn}): забито {hgf}, пропущено {hga} за гру. Виїзні матчі {away} ({an}): забито {agf}, пропущено {aga} за гру.",
+        "margin": "Різниця між двома найімовірнішими результатами 1X2 становить {gap} відсоткового пункту. Це не гарантує результату.",
+    },
+}
+
+
+def _safe_count(value: Any) -> int | None:
+    """Accept only saved integer aggregate counts, never inferred values."""
+    return value if type(value) is int and 0 <= value <= 100000 else None
+
+
+def _factor_bullets(payload: dict[str, Any], *, home: str,
+                    away: str, language: str, form_allowed: bool) -> list[str]:
+    messages = FACTOR_COPY[language]
+    bullets = []
+    form = payload.get("form") or {}
+    h_form, a_form = form.get("home") or {}, form.get("away") or {}
+    keys = ("sample_size", "wins", "draws", "losses")
+    home_counts = [_safe_count(h_form.get(k)) for k in keys]
+    away_counts = [_safe_count(a_form.get(k)) for k in keys]
+    if (form_allowed and None not in home_counts + away_counts
+            and 3 <= home_counts[0] <= 20 and 3 <= away_counts[0] <= 20
+            and sum(home_counts[1:]) == home_counts[0]
+            and sum(away_counts[1:]) == away_counts[0]):
+        home_ppg = (3 * home_counts[1] + home_counts[2]) / home_counts[0]
+        away_ppg = (3 * away_counts[1] + away_counts[2]) / away_counts[0]
+        diff = home_ppg - away_ppg
+        label = ("form_home" if diff >= 0.45 else
+                 "form_away" if diff <= -0.45 else "form_neutral")
+        bullets.append(messages["form"].format(
+            hn=home_counts[0], an=away_counts[0],
+            home=home, away=away,
+            hp=f"{home_ppg:.2f}", ap=f"{away_ppg:.2f}",
+            difference=messages[label],
+        ))
+    standings = payload.get("standings") or {}
+    hsplit = (standings.get("home") or {}).get("home_split") or {}
+    asplit = (standings.get("away") or {}).get("away_split") or {}
+    keys = ("played", "goals_for", "goals_against")
+    hvals = [_safe_count(hsplit.get(k)) for k in keys]
+    avals = [_safe_count(asplit.get(k)) for k in keys]
+    if (None not in hvals + avals and 3 <= hvals[0] <= 100
+            and 3 <= avals[0] <= 100):
+        bullets.append(messages["venue"].format(
+            home=home, away=away, hn=hvals[0], an=avals[0],
+            hgf=f"{hvals[1]/hvals[0]:.2f}",
+            hga=f"{hvals[2]/hvals[0]:.2f}",
+            agf=f"{avals[1]/avals[0]:.2f}",
+            aga=f"{avals[2]/avals[0]:.2f}",
+        ))
+    prediction = payload.get("prediction") or {}
+    probabilities = prediction.get("probabilities") or {}
+    try:
+        candidates = [float(probabilities[name])
+                      for name in ("home", "draw", "away")]
+    except (ValueError, TypeError, KeyError):
+        candidates = []
+    if (len(candidates) == 3 and all(
+            math.isfinite(p) and 0 <= p <= 1 for p in candidates)
+            and abs(sum(candidates) - 1) < 1e-6):
+        top = sorted(candidates, reverse=True)
+        bullets.append(messages["margin"].format(
+            gap=f"{(top[0] - top[1]) * 100:.1f}",
+        ))
+    return bullets
 
 def _language(language: str | None) -> str:
     normalized = (language or "ru").lower()
@@ -986,6 +1081,18 @@ def render_match_analysis_narrative(
                 ),
             }
         )
+
+    factor_bullets = _factor_bullets(
+        payload, home=home, away=away,
+        language=lang, form_allowed=form_is_sufficient,
+    )
+    if factor_bullets:
+        sections.append({
+            "type": "key_factors",
+            "title": FACTOR_COPY[lang]["title"],
+            "text": " ".join(factor_bullets),
+            "bullets": factor_bullets,
+        })
 
     official_pick = payload.get("official_pick")
 
