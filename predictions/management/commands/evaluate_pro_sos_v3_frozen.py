@@ -127,10 +127,10 @@ class Command(BaseCommand):
                 data_cutoff__lt=F("kickoff"),
                 data_cutoff__lte=F("generated_at"),
                 artifact_fit_cutoff__lte=F("generated_at"),
-                artifact_fit_cutoff__lte=FORWARD_START,
             )
             .filter(Q(match__status__iexact="FT")
                     | Q(match__status__iexact="FINISHED"))
+            .filter(artifact_fit_cutoff__lte=FORWARD_START)
             .order_by("match_id", "-generated_at", "-pk")
             .values(
                 "id", "match_id", "kickoff", "generated_at", "data_cutoff",
