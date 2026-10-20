@@ -31,7 +31,14 @@
         const modelVector = model ? {
             H: model.home, D: model.draw, A: model.away,
         } : null;
-        const marketVector = market?.probabilities;
+        // The market consensus API publishes outcome IDs HOME/DRAW/AWAY,
+        // while the UI table uses H/D/A. Map explicitly; never substitute
+        // the Magicscore model vector for missing bookmaker quotes.
+        const marketVector = market?.probabilities ? {
+            H: market.probabilities.HOME,
+            D: market.probabilities.DRAW,
+            A: market.probabilities.AWAY,
+        } : null;
         const marketAvailable = isProbabilities(marketVector);
         const modelAvailable = isProbabilities(modelVector);
 
@@ -45,11 +52,6 @@
                     : panel.dataset.unavailableLabel);
             return;
         }
-        if (!modelAvailable && !marketAvailable) {
-            body.textContent = panel.dataset.unavailableLabel;
-            return;
-        }
-
         const table = document.createElement("table");
         table.className = "mc2-market-profile-table";
         const header = document.createElement("thead");
