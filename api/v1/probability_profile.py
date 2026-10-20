@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from football.models import Match
 from predictions.models import ApiFootballOddsSnapshot
 from predictions.services.prediction_engine_vnext.serving import predict_snapshot
+from predictions.services.public_market_consensus import public_market_consensus
 from predictions.services.product_records import product_prediction_queryset
 from predictions.services.pro_analytics_access import access_state
 
@@ -60,6 +61,19 @@ def _market_payload(match, now):
     if match.start_timestamp <= now:
         return {**empty, "reason": "AFTER_KICKOFF"}
 
+    # Preferred product path: normalized, verified bookmaker observations
+    # transported by Product Sync. Never mistake v0.9.1 model for a market.
+    consensus = public_market_consensus(match, as_of=now)
+    if consensus:
+        return {
+            "status": "READY",
+            "source": "MARKET_CONSENSUS",
+            "snapshot_id": None,
+            "markets": consensus,
+        }
+
+    # Legacy T24 fallback for installations that still carry full trusted
+    # raw receipts. Old export-only metadata (without raw) cannot qualify.
     snapshot = (
         ApiFootballOddsSnapshot.objects
         .filter(
