@@ -322,16 +322,10 @@
             <article class="mc2-goal-market-card" data-market="team-totals">
                 <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">⚽</span><span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span></div>
                 <h3>{% translate "Индивидуальные тоталы" %}</h3>
-                <p>{{ match.home_team|team_name_i18n }}</p>
-                <div class="mc2-goal-prob-rows team">
-                    {% for line in experimental_goals.home_totals %}
-                    <div><span>{% translate "ИТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong></div>
-                    {% endfor %}
-                </div>
-                <p>{{ match.away_team|team_name_i18n }}</p>
-                <div class="mc2-goal-prob-rows team">
-                    {% for line in experimental_goals.away_totals %}
-                    <div><span>{% translate "ИТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong></div>
+                <div class="mc2-goal-prob-team-head"><span>{% translate "Линия" %}</span><span>{{ match.home_team|team_name_i18n }}</span><span>{{ match.away_team|team_name_i18n }}</span></div>
+                <div class="mc2-goal-prob-rows team-comparison">
+                    {% for line in experimental_goals.team_total_rows %}
+                    <div><span>{% translate "ИТБ" %} {{ line.label }}</span><strong>{{ line.home|percentage:0 }}</strong><strong>{{ line.away|percentage:0 }}</strong></div>
                     {% endfor %}
                 </div>
             </article>
@@ -370,7 +364,8 @@
         data-outcome-label="{% translate 'Исход' %}"
         data-loading-label="{% translate 'Загрузка вероятностей…' %}"
         data-unavailable-label="{% translate 'Достоверные вероятности для сравнения недоступны' %}"
-        data-no-odds-label="{% translate 'Для этого матча нет подтверждённых предматчевых коэффициентов букмекеров.' %}"
+        data-no-odds-label="{% translate 'Для этого матча нет подходящего предматчевого снимка коэффициентов.' %}"
+        data-not-validated-label="{% translate 'Коэффициенты получены, но не прошли проверку источника, времени или количества букмекеров.' %}"
         data-after-kickoff-label="{% translate 'Предматчевое сравнение с букмекерами закрыто после начала игры.' %}"
         data-error-label="{% translate 'Не удалось загрузить данные' %}"
         data-bookmakers-label="{% translate 'Букмекеров' %}"
@@ -453,15 +448,8 @@
                             </h3>
                         </header>
 
-                        {% if section.type == "key_factors" %}
-                        <p class="mc2-pro-factor-prose">{{ section.text }}</p>
-                        {% else %}
-                        <p>
-                            {{ section.text }}
-                        </p>
-                        {% endif %>
+                        <p class="mc2-analysis-text">{{ section.text }}</p>
                     </article>
-                        {% endif %}
                     {% endif %}
                 {% endfor %}
             </div>

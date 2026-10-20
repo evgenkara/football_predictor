@@ -157,6 +157,8 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertContains(html, 'Экспериментально')
             self.assertContains(html, 'data-market="exact-score"')
             self.assertContains(html, 'data-market="team-totals"')
+            self.assertContains(html, 'mc2-goal-prob-rows team-comparison')
+            self.assertContains(html, 'data-not-validated-label')
             self.assertContains(html, 'ТБ 2.5')
             self.assertNotContains(html, "{% endif %}")
             self.assertContains(html, 'data-market="totals"')

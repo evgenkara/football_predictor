@@ -48,6 +48,14 @@ def goal_preview(snapshot, match, *, as_of=None):
             for label, key in (("1.5", "over_1.5"),
                                ("2.5", "over_2.5"), ("3.5", "over_3.5"))
         ],
+        # Paired team totals share the same goal threshold and display row.
+        "team_total_rows": [
+            {"label": label,
+             "home": result["team_total_over"]["home"][key],
+             "away": result["team_total_over"]["away"][key]}
+            for label, key in (("0.5", "over_0.5"), ("1.5", "over_1.5"),
+                               ("2.5", "over_2.5"))
+        ],
         "home_totals": [
             {"label": label, "over": result["team_total_over"]["home"][key]}
             for label, key in (("0.5", "over_0.5"), ("1.5", "over_1.5"),

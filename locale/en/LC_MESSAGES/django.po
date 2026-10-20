@@ -2072,3 +2072,12 @@ msgstr "Yes"
 
 msgid "Нет"
 msgstr "No"
+
+msgid "Линия"
+msgstr "Line"
+
+msgid "Для этого матча нет подходящего предматчевого снимка коэффициентов."
+msgstr "No eligible pre-match bookmaker odds snapshot is available for this match."
+
+msgid "Коэффициенты получены, но не прошли проверку источника, времени или количества букмекеров."
+msgstr "Bookmaker odds were found but did not pass source, timing or bookmaker-count checks."

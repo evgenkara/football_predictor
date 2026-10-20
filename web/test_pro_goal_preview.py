@@ -28,6 +28,14 @@ class ProGoalPreviewTests(SimpleTestCase):
         self.assertEqual(preview["source"], "SAVED_SOS_PREMATCH_COMPONENT")
         self.assertEqual(len(preview["exact_score_top5"]), 5)
         self.assertEqual(len(preview["totals"]), 3)
+        self.assertEqual(len(preview["team_total_rows"]), 3)
+        self.assertEqual(
+            [x["label"] for x in preview["team_total_rows"]],
+            ["0.5", "1.5", "2.5"],
+        )
+        for index, row in enumerate(preview["team_total_rows"]):
+            self.assertAlmostEqual(row["home"], preview["home_totals"][index]["over"])
+            self.assertAlmostEqual(row["away"], preview["away_totals"][index]["over"])
         self.assertAlmostEqual(preview["btts_yes"] + preview["btts_no"], 1)
         for row in preview["totals"]:
             self.assertAlmostEqual(row["over"] + row["under"], 1)

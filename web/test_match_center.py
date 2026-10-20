@@ -739,6 +739,20 @@ class MatchCenterExperienceTests(TestCase):
         self.assertTrue(all(x["result"] == "W" for x in form["home_recent_form"]))
         self.assertTrue(all(x["result"] == "L" for x in form["away_recent_form"]))
 
+    def test_draw_form_is_rendered_with_distinct_status(self):
+        draw = Match.objects.create(
+            tournament=self.tournament, season=self.season,
+            home_team=self.home_team, away_team=self.other_team,
+            start_timestamp=timezone.now() - timedelta(days=1),
+            status="finished", home_score=1, away_score=1,
+        )
+        response = self.client.get(reverse("web:match-detail", args=(self.match.pk,)))
+        self.assertEqual(response.status_code, 200)
+        form = response.context["match_center"]["home_recent_form"]
+        self.assertEqual(form[0]["match"].pk, draw.pk)
+        self.assertEqual(form[0]["result"], "D")
+        self.assertContains(response, "mc2-recent-form-result is-D")
+
     def test_recent_form_excludes_future_and_current_fixture(self):
         fake_late = Match.objects.create(
             tournament=self.tournament, season=self.season,
