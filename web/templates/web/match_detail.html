@@ -469,17 +469,13 @@
                             </h3>
                         </header>
 
-                        {% if section.type == "key_factors" and section.bullets %}
-                        <ul class="mc2-pro-factor-list">
-                            {% for factor in section.bullets %}
-                            <li>{{ factor }}</li>
-                            {% endfor %}
-                        </ul>
+                        {% if section.type == "key_factors" %}
+                        <p class="mc2-pro-factor-prose">{{ section.text }}</p>
                         {% else %}
                         <p>
                             {{ section.text }}
                         </p>
-                        {% endif %}
+                        {% endif %>
                     </article>
                     {% endif %}
                 {% endfor %}
