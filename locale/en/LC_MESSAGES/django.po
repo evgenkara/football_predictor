@@ -1994,3 +1994,21 @@ msgstr "Magicscore password reset"
 
 msgid "Планируемая стоимость PRO — около $5 в месяц. Подключение подписки пока недоступно."
 msgstr "Planned PRO price is around $5 per month. Subscriptions are not available yet."
+
+msgid "Сохранённый предматчевый прогноз. Каждый дополнительный рынок публикуется только после независимой проверки."
+msgstr "Saved pre-match forecast. Each additional market is published only after independent validation."
+
+msgid "Предматчевые данные"
+msgstr "Pre-match data"
+
+msgid "Дополнительные рынки"
+msgstr "Additional markets"
+
+msgid "Вероятности пока не подтверждены"
+msgstr "Probabilities not yet validated"
+
+msgid "На проверке"
+msgstr "Under validation"
+
+msgid "Подробный анализ матча"
+msgstr "Detailed match analysis"
