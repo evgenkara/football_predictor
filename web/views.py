@@ -32,6 +32,7 @@ from predictions.services.product_entitlements import (
 )
 from predictions.services.pro_analytics_access import access_state, can_view
 
+from web.services.pro_goal_preview import goal_preview
 from web.services.sponsor_slots import get_sponsor_ads
 from web.services.media import (
     country_flag_url,
@@ -929,6 +930,10 @@ def match_detail(request, match_id):
         if pro_visible else None
     )
 
+    # Research-only probabilities from SAVED pre-match SOS lambda values.
+    # This is NOT the frozen 0.75 SOS v3 ensemble; no re-fitting or HTTP.
+    experimental_goals = goal_preview(prediction, match) if pro_visible else None
+
     official_pick = (
         canonical_official_pick(list(
             product_official_pick_queryset().filter(match=match)
@@ -1010,6 +1015,7 @@ def match_detail(request, match_id):
         {
             "match": match,
             "prediction": prediction,
+            "experimental_goals": experimental_goals,
             "official_pick": official_pick,
             "official_pick_label": official_pick_label,
             "prediction_label": (

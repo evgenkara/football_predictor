@@ -2012,3 +2012,63 @@ msgstr "Under validation"
 
 msgid "Подробный анализ матча"
 msgstr "Detailed match analysis"
+
+msgid "Аналитика голов"
+msgstr "Goal analytics"
+
+msgid "Вероятности рассчитаны по сохранённому предматчевому прогнозу. Это экспериментальная модель распределения голов, не прошедшая независимую проверку."
+msgstr "Probabilities are derived from a saved pre-match prediction. This experimental goal distribution has not passed independent validation."
+
+msgid "Экспериментально"
+msgstr "Experimental"
+
+msgid "компонент распределения голов"
+msgstr "goal distribution component"
+
+msgid "Не проверено"
+msgstr "Unvalidated"
+
+msgid "ТБ"
+msgstr "Over"
+
+msgid "ТМ"
+msgstr "Under"
+
+msgid "ИТБ"
+msgstr "Team over"
+
+msgid "Наиболее вероятный счёт"
+msgstr "Most likely scores"
+
+msgid "Для этого матча нет корректных сохранённых предматчевых параметров голов."
+msgstr "No valid saved pre-match goal parameters are available for this match."
+
+msgid "Экспериментальные вероятности — не подтверждённая точность и не рекомендация для ставок. Оценка SOS v3 с весом 0,75 выполняется отдельно на новых матчах."
+msgstr "These experimental probabilities are not validated and are not betting advice. SOS v3 at weight 0.75 is assessed separately on new matches."
+
+msgid "ИСТОРИЯ И ФОРМА"
+msgstr "HISTORY AND FORM"
+
+msgid "Форма команд и очные встречи"
+msgstr "Recent form and head-to-head"
+
+msgid "Последние 5 матчей"
+msgstr "Last 5 matches"
+
+msgid "Нет подтверждённых завершённых матчей."
+msgstr "No verified completed matches available."
+
+msgid "Очных встреч нет, но форма обеих команд показана выше."
+msgstr "There are no head-to-head matches, but both teams' recent form is shown above."
+
+msgid "Для этого матча нет подтверждённых предматчевых коэффициентов букмекеров."
+msgstr "No verified pre-match bookmaker prices are available for this match."
+
+msgid "Предматчевое сравнение с букмекерами закрыто после начала игры."
+msgstr "Pre-match bookmaker comparison is unavailable after kickoff."
+
+msgid "Да"
+msgstr "Yes"
+
+msgid "Нет"
+msgstr "No"

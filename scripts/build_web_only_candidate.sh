@@ -139,6 +139,8 @@ def permitted(name):
             "predictions/services/pro_analytics_access.py",
             "predictions/services/match_analysis.py",
             "predictions/services/match_analysis_narrative.py",
+            # Pure coherent GOAL candidate, no HTTP/fitting/DB access.
+            "predictions/services/pro_analytics_goals.py",
             "predictions/management/__init__.py",
             "predictions/management/commands/__init__.py",
         } or name in allowed_commands:

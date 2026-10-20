@@ -302,79 +302,61 @@
         <header class="mc2-goal-analytics-head">
             <div>
                 <p class="mc2-reference-kicker">MAGICSCORE PRO ANALYTICS 2.0</p>
-                <h2 id="goal-markets-title">{% translate "Аналитика голов и исходов" %}</h2>
-                <p>{% translate "Сохранённый предматчевый прогноз. Каждый дополнительный рынок публикуется только после независимой проверки." %}</p>
+                <h2 id="goal-markets-title">{% translate "Аналитика голов" %}</h2>
+                <p>{% translate "Вероятности рассчитаны по сохранённому предматчевому прогнозу. Это экспериментальная модель распределения голов, не прошедшая независимую проверку." %}</p>
             </div>
-            <span class="mc2-goal-analytics-state">{% translate "Проверка качества" %}</span>
+            <span class="mc2-goal-analytics-state">{% translate "Экспериментально" %}</span>
         </header>
-
-        <div class="mc2-pro-viz-1x2" data-pro-1x2-visual aria-labelledby="pro-viz-1x2-title">
-            <div class="mc2-pro-viz-heading">
-                <div>
-                    <span class="mc2-pro-viz-tag">1X2 · MAGICSCORE</span>
-                    <h3 id="pro-viz-1x2-title">{% translate "Вероятности исходов" %}</h3>
-                </div>
-                <span class="mc2-pro-viz-available">{% translate "Предматчевые данные" %}</span>
-            </div>
-            <div class="mc2-pro-viz-outcomes">
-                <div class="mc2-pro-viz-outcome{% if prediction.predicted_outcome == 'H' %} is-leading{% endif %}">
-                    <div class="mc2-pro-viz-label"><span>{% translate "Победа хозяев" %}</span><strong>{{ prediction.p_home|percentage:0 }}</strong></div>
-                    <div class="mc2-pro-viz-track"><i style="width: {{ prediction.p_home|percentage:0 }};" aria-hidden="true"></i></div>
-                    <small>{{ match.home_team|team_name_i18n }}</small>
-                </div>
-                <div class="mc2-pro-viz-outcome{% if prediction.predicted_outcome == 'D' %} is-leading{% endif %}">
-                    <div class="mc2-pro-viz-label"><span>{% translate "Ничья" %}</span><strong>{{ prediction.p_draw|percentage:0 }}</strong></div>
-                    <div class="mc2-pro-viz-track"><i style="width: {{ prediction.p_draw|percentage:0 }};" aria-hidden="true"></i></div>
-                    <small>X</small>
-                </div>
-                <div class="mc2-pro-viz-outcome{% if prediction.predicted_outcome == 'A' %} is-leading{% endif %}">
-                    <div class="mc2-pro-viz-label"><span>{% translate "Победа гостей" %}</span><strong>{{ prediction.p_away|percentage:0 }}</strong></div>
-                    <div class="mc2-pro-viz-track"><i style="width: {{ prediction.p_away|percentage:0 }};" aria-hidden="true"></i></div>
-                    <small>{{ match.away_team|team_name_i18n }}</small>
-                </div>
-            </div>
-        </div>
-
-        <div class="mc2-pro-viz-subhead">
-            <h3>{% translate "Дополнительные рынки" %}</h3>
-            <span>{% translate "Вероятности пока не подтверждены" %}</span>
-        </div>
+        {% if experimental_goals %}
+        <p class="mc2-goal-market-source">SOS · {% translate "компонент распределения голов" %} · {{ experimental_goals.generated_at|localtime|date:"d.m.Y H:i" }}</p>
         <div class="mc2-goal-market-grid">
-            <article class="mc2-goal-market-card" data-market="totals" aria-label="{% translate 'Общие тоталы' %}">
-                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">∑</span><span class="mc2-goal-market-unavailable">{% translate "На проверке" %}</span></div>
+            <article class="mc2-goal-market-card" data-market="totals">
+                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">∑</span><span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span></div>
                 <h3>{% translate "Общие тоталы" %}</h3>
-                <p>{% translate "Тотал больше и меньше 1,5 · 2,5 · 3,5" %}</p>
-                <strong class="mc2-goal-market-blank" aria-hidden="true">—</strong>
-                <span class="mc2-goal-market-detail">{% translate "Нет подтверждённой оценки" %}</span>
+                <div class="mc2-goal-prob-rows">
+                    {% for line in experimental_goals.totals %}
+                    <div><span>{% translate "ТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong><span>{% translate "ТМ" %} {{ line.label }}</span><strong>{{ line.under|percentage:0 }}</strong></div>
+                    {% endfor %}
+                </div>
             </article>
-            <article class="mc2-goal-market-card" data-market="team-totals" aria-label="{% translate 'Индивидуальные тоталы' %}">
-                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">⚽</span><span class="mc2-goal-market-unavailable">{% translate "На проверке" %}</span></div>
+            <article class="mc2-goal-market-card" data-market="team-totals">
+                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">⚽</span><span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span></div>
                 <h3>{% translate "Индивидуальные тоталы" %}</h3>
-                <p>{% translate "Голы хозяев и гостей" %}</p>
-                <strong class="mc2-goal-market-blank" aria-hidden="true">—</strong>
-                <span class="mc2-goal-market-detail">{% translate "Нет подтверждённой оценки" %}</span>
+                <p>{{ match.home_team|team_name_i18n }}</p>
+                <div class="mc2-goal-prob-rows team">
+                    {% for line in experimental_goals.home_totals %}
+                    <div><span>{% translate "ИТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong></div>
+                    {% endfor %}
+                </div>
+                <p>{{ match.away_team|team_name_i18n }}</p>
+                <div class="mc2-goal-prob-rows team">
+                    {% for line in experimental_goals.away_totals %}
+                    <div><span>{% translate "ИТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong></div>
+                    {% endfor %}
+                </div>
             </article>
-            <article class="mc2-goal-market-card" data-market="btts" aria-label="{% translate 'Обе забьют' %}">
-                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">◎</span><span class="mc2-goal-market-unavailable">{% translate "На проверке" %}</span></div>
+            <article class="mc2-goal-market-card" data-market="btts">
+                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">◎</span><span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span></div>
                 <h3>{% translate "Обе забьют" %}</h3>
-                <p>{% translate "Вероятность голов обеих команд" %}</p>
-                <strong class="mc2-goal-market-blank" aria-hidden="true">—</strong>
-                <span class="mc2-goal-market-detail">{% translate "Нет подтверждённой оценки" %}</span>
+                <div class="mc2-goal-prob-rows">
+                    <div><span>{% translate "Да" %}</span><strong>{{ experimental_goals.btts_yes|percentage:0 }}</strong></div>
+                    <div><span>{% translate "Нет" %}</span><strong>{{ experimental_goals.btts_no|percentage:0 }}</strong></div>
+                </div>
             </article>
-            <article class="mc2-goal-market-card" data-market="exact-score" aria-label="{% translate 'Точный счёт' %}">
-                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">#</span><span class="mc2-goal-market-unavailable">{% translate "На проверке" %}</span></div>
-                <h3>{% translate "Точный счёт" %}</h3>
-                <p>{% translate "Вероятности нескольких результатов" %}</p>
-                <strong class="mc2-goal-market-blank" aria-hidden="true">—</strong>
-                <span class="mc2-goal-market-detail">{% translate "Нет подтверждённой оценки" %}</span>
+            <article class="mc2-goal-market-card" data-market="exact-score">
+                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">#</span><span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span></div>
+                <h3>{% translate "Наиболее вероятный счёт" %}</h3>
+                <div class="mc2-goal-prob-rows team">
+                    {% for score in experimental_goals.exact_score_top5 %}
+                    <div><span>{{ score.home }} : {{ score.away }}</span><strong>{{ score.p|percentage:0 }}</strong></div>
+                    {% endfor %}
+                </div>
             </article>
         </div>
-        <footer class="mc2-pro-viz-footer">
-            <p class="mc2-goal-market-note">{% translate "Новые вероятности появятся только после проверки точности и калибровки на независимых матчах." %}</p>
-            {% if analysis_narrative %}
-            <a href="#analysis" class="mc2-pro-viz-analysis-link">{% translate "Подробный анализ матча" %} →</a>
-            {% endif %}
-        </footer>
+        {% else %}
+        <p class="mc2-goal-market-note" data-pro-goal-unavailable>{% translate "Для этого матча нет корректных сохранённых предматчевых параметров голов." %}</p>
+        {% endif %}
+        <p class="mc2-goal-market-note">{% translate "Экспериментальные вероятности — не подтверждённая точность и не рекомендация для ставок. Оценка SOS v3 с весом 0,75 выполняется отдельно на новых матчах." %}</p>
     </section>
     {% endif %}
 
@@ -388,6 +370,8 @@
         data-outcome-label="{% translate 'Исход' %}"
         data-loading-label="{% translate 'Загрузка вероятностей…' %}"
         data-unavailable-label="{% translate 'Достоверные вероятности для сравнения недоступны' %}"
+        data-no-odds-label="{% translate 'Для этого матча нет подтверждённых предматчевых коэффициентов букмекеров.' %}"
+        data-after-kickoff-label="{% translate 'Предматчевое сравнение с букмекерами закрыто после начала игры.' %}"
         data-error-label="{% translate 'Не удалось загрузить данные' %}"
         data-bookmakers-label="{% translate 'Букмекеров' %}"
     >
@@ -598,9 +582,47 @@
         </section>
 
         <section id="h2h" class="mc2-section" aria-labelledby="h2h-title">
-            <header class="mc2-section-head"><div><p>{% translate "ИСТОРИЯ ВСТРЕЧ" %}</p><h2 id="h2h-title">{% translate "Последние H2H" %}</h2></div></header>
-            {% if match_center.h2h %}<div class="mc2-h2h-list">{% for h2h in match_center.h2h %}<a class="mc2-h2h" href="{% url 'web:match-detail' h2h.id %}"><div><time>{{ h2h.start_timestamp|localtime|date:"d.m.Y" }}</time><small>{{ h2h.tournament.name|tournament_name_i18n }}</small></div><span>{{ h2h.home_team|team_name_i18n }}</span><strong>{{ h2h.home_score|default_if_none:"—" }} : {{ h2h.away_score|default_if_none:"—" }}</strong><span>{{ h2h.away_team|team_name_i18n }}</span></a>{% endfor %}</div>
-            {% else %}<div class="mc2-empty"><strong>{% translate "Предыдущих встреч нет" %}</strong><span>{% translate "В базе пока нет завершённых очных матчей этих команд." %}</span></div>{% endif %}
+            <header class="mc2-section-head"><div><p>{% translate "ИСТОРИЯ И ФОРМА" %}</p><h2 id="h2h-title">{% translate "Форма команд и очные встречи" %}</h2></div></header>
+            <div class="mc2-recent-form-grid">
+                <article class="mc2-recent-form-team">
+                    <h3>{{ match.home_team|team_name_i18n }} · {% translate "Последние 5 матчей" %}</h3>
+                    {% if match_center.home_recent_form %}
+                    <div class="mc2-recent-form-list">
+                        {% for item in match_center.home_recent_form %}
+                        <a href="{% url 'web:match-detail' item.match.pk %}" class="mc2-recent-form-row">
+                            <span class="mc2-recent-form-result is-{{ item.result }}">{% if item.result == "W" %}{% translate "В" %}{% elif item.result == "D" %}{% translate "Н" %}{% else %}{% translate "П" %}{% endif %}</span>
+                            <time>{{ item.match.start_timestamp|localtime|date:"d.m" }}</time>
+                            <span class="mc2-recent-form-opponent">{{ item.opponent|team_name_i18n }}</span>
+                            <strong>{{ item.goals_for }} : {{ item.goals_against }}</strong>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}<p class="mc2-recent-form-empty">{% translate "Нет подтверждённых завершённых матчей." %}</p>{% endif %}
+                </article>
+                <article class="mc2-recent-form-team">
+                    <h3>{{ match.away_team|team_name_i18n }} · {% translate "Последние 5 матчей" %}</h3>
+                    {% if match_center.away_recent_form %}
+                    <div class="mc2-recent-form-list">
+                        {% for item in match_center.away_recent_form %}
+                        <a href="{% url 'web:match-detail' item.match.pk %}" class="mc2-recent-form-row">
+                            <span class="mc2-recent-form-result is-{{ item.result }}">{% if item.result == "W" %}{% translate "В" %}{% elif item.result == "D" %}{% translate "Н" %}{% else %}{% translate "П" %}{% endif %}</span>
+                            <time>{{ item.match.start_timestamp|localtime|date:"d.m" }}</time>
+                            <span class="mc2-recent-form-opponent">{{ item.opponent|team_name_i18n }}</span>
+                            <strong>{{ item.goals_for }} : {{ item.goals_against }}</strong>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}<p class="mc2-recent-form-empty">{% translate "Нет подтверждённых завершённых матчей." %}</p>{% endif %}
+                </article>
+            </div>
+            <h3 class="mc2-h2h-subtitle">{% translate "Последние H2H" %}</h3>
+            {% if match_center.h2h %}
+            <div class="mc2-h2h-list">
+                {% for h2h in match_center.h2h %}
+                <a class="mc2-h2h" href="{% url 'web:match-detail' h2h.id %}"><div><time>{{ h2h.start_timestamp|localtime|date:"d.m.Y" }}</time><small>{{ h2h.tournament.name|tournament_name_i18n }}</small></div><span>{{ h2h.home_team|team_name_i18n }}</span><strong>{{ h2h.home_score|default_if_none:"—" }} : {{ h2h.away_score|default_if_none:"—" }}</strong><span>{{ h2h.away_team|team_name_i18n }}</span></a>
+                {% endfor %}
+            </div>
+            {% else %}<p class="mc2-recent-form-empty">{% translate "Очных встреч нет, но форма обеих команд показана выше." %}</p>{% endif %}
         </section>
 
         {% if match_center.bracket.available or match_center.standings.available %}

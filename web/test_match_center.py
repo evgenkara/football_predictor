@@ -707,6 +707,51 @@ class MatchCenterExperienceTests(TestCase):
         self.assertContains(response, "Статистика недоступна")
         self.assertContains(response, "Составы пока недоступны")
 
+    def test_recent_five_form_shows_both_clubs_without_head_to_head(self):
+        # Recent form must work even for opponents who never met.
+        target = Match.objects.create(
+            tournament=self.tournament, season=self.season,
+            home_team=self.home_team, away_team=self.other_team,
+            start_timestamp=timezone.now() + timedelta(days=2),
+            status="scheduled",
+        )
+        third = Team.objects.create(name="Form Opponent")
+        for n in range(6):
+            Match.objects.create(
+                tournament=self.tournament, season=self.season,
+                home_team=self.home_team, away_team=third,
+                start_timestamp=timezone.now() - timedelta(days=n+1),
+                status="finished", home_score=2, away_score=0,
+            )
+            Match.objects.create(
+                tournament=self.tournament, season=self.season,
+                home_team=self.other_team, away_team=third,
+                start_timestamp=timezone.now() - timedelta(days=n+1),
+                status="finished", home_score=0, away_score=1,
+            )
+        response = self.client.get(reverse("web:match-detail", args=(target.pk,)))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Форма команд и очные встречи")
+        self.assertContains(response, "Последние 5 матчей", count=2)
+        form = response.context["match_center"]
+        self.assertEqual(len(form["home_recent_form"]), 5)
+        self.assertEqual(len(form["away_recent_form"]), 5)
+        self.assertTrue(all(x["result"] == "W" for x in form["home_recent_form"]))
+        self.assertTrue(all(x["result"] == "L" for x in form["away_recent_form"]))
+
+    def test_recent_form_excludes_future_and_current_fixture(self):
+        fake_late = Match.objects.create(
+            tournament=self.tournament, season=self.season,
+            home_team=self.home_team, away_team=self.other_team,
+            start_timestamp=self.match.start_timestamp + timedelta(days=1),
+            status="finished", home_score=9, away_score=0,
+        )
+        response = self.client.get(reverse("web:match-detail", args=(self.match.pk,)))
+        self.assertEqual(response.status_code, 200)
+        ids = [x["match"].pk for x in response.context["match_center"]["home_recent_form"]]
+        self.assertNotIn(self.match.pk, ids)
+        self.assertNotIn(fake_late.pk, ids)
+
     def test_h2h_and_standings_render_and_current_teams_are_emphasized(self):
         response = self.client.get(reverse("web:match-detail", args=(self.match.pk,)))
         self.assertContains(response, "Последние H2H")
