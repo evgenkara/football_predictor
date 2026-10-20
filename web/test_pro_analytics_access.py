@@ -90,6 +90,7 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertNotContains(page, "data-probability-profile")
             self.assertIsNone(page.context["prediction"])
             self.assertIsNone(page.context["analysis_narrative"])
+            self.assertIsNone(page.context["experimental_goals"])
 
             homepage = self.client.get(reverse("web:home"), {"date": date})
             from html import unescape
@@ -152,12 +153,16 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertContains(html, "62%")
             self.assertContains(html, "MAGICSCORE ANALYSIS")
             self.assertContains(html, 'data-pro-goal-markets')
-            self.assertContains(html, 'data-pro-1x2-visual')
-            self.assertContains(html, 'width: 62%;')
+            self.assertNotContains(html, 'data-pro-1x2-visual')
+            self.assertContains(html, 'Экспериментально')
+            self.assertContains(html, 'data-market="exact-score"')
+            self.assertContains(html, 'data-market="team-totals"')
+            self.assertContains(html, 'ТБ 2.5')
+            self.assertNotContains(html, "{% endif %}")
             self.assertContains(html, 'data-market="totals"')
             self.assertContains(html, 'data-market="btts"')
             self.assertNotContains(html, 'data-pro-goal-certified-probabilities')
-            self.assertContains(html, "Нет подтверждённой оценки", count=4)
+            self.assertContains(html, "Не проверено", count=4)
             self.assertNotContains(html, "SHADOW_NOT_QUALIFIED")
             result = self.client.get(reverse(
                 "api_v1:match-detail", args=[self.upcoming.pk],
