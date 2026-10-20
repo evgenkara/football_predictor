@@ -122,7 +122,14 @@ class GoalChallengerTests(SimpleTestCase):
         )
 
     def test_no_results_until_oct21_and_never_auto_publish(self):
-        report = evaluate_goal_challengers([], self.lock)
+        # The protocol's default cutoff is the *end* of its fixed 28d
+        # window; empty coverage then genuinely means insufficient data.
+        completed = evaluate_goal_challengers([], self.lock)
+        self.assertEqual(completed["status"], "INSUFFICIENT_COVERAGE")
+        # Before Oct 21, the same empty cohort is still collecting.
+        report = evaluate_goal_challengers(
+            [], self.lock, cutoff=START - timedelta(minutes=1),
+        )
         self.assertEqual(report["status"], "COLLECTING_FORWARD_MATCHES")
         self.assertEqual(report["new_matches"], 0)
         self.assertFalse(report["auto_publish"])
