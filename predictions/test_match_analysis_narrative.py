@@ -727,8 +727,11 @@ class MatchAnalysisNarrativeProductCopyTests(
                     if section["type"] == "key_factors"
                 ]
                 self.assertEqual(len(factors), 1)
-                self.assertEqual(len(factors[0]["bullets"]), 3)
-                form, venue, model = factors[0]["bullets"]
+                self.assertEqual(set(factors[0]), {"type", "title", "text"})
+                lines = factors[0]["text"].splitlines()
+                self.assertEqual(len(lines), 3)
+                self.assertTrue(all(line.startswith("• ") for line in lines))
+                form, venue, model = lines
                 self.assertIn("2.40", form)
                 self.assertIn("0.60", form)
                 self.assertIn("1.25", venue)
@@ -757,7 +760,7 @@ class MatchAnalysisNarrativeProductCopyTests(
         result = render_match_analysis_narrative(payload, language="ru")
         factors = next(s for s in result["sections"]
                        if s["type"] == "key_factors")
-        self.assertEqual(len(factors["bullets"]), 2)
+        self.assertEqual(len(factors["text"].splitlines()), 2)
         self.assertNotIn("2.40", factors["text"])
 
     def test_v12_factors_never_invent_market_probs_or_injuries(self):
