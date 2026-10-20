@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 from django.test import TestCase
 from django.utils import timezone
@@ -373,7 +374,7 @@ class ProductSyncContextTests(TestCase):
             bookmaker="book-a", snapshot_label="M20_T1",
             period="FULL_TIME", market_family="RESULT_1X2",
             team_scope="NONE", line=None, selection=selection,
-            decimal_odds="2.10", source_market_id="1",
+            decimal_odds=Decimal("2.10"), source_market_id="1",
             captured_at=captured or self.now - timedelta(hours=1),
             source_snapshot_key=f"{provider}:source:test:{match.pk}",
             source_event_id=str(match.pk),
@@ -405,6 +406,7 @@ class ProductSyncContextTests(TestCase):
         self.assertIn(quote.pk, {
             row["id"] for row in payload["sections"][PUBLIC_ODDS_SECTION]["rows"]
         })
+        quote_pk = quote.pk
         quote.delete()
         first = import_product_payload(payload)
         second = import_product_payload(payload)
@@ -412,7 +414,7 @@ class ProductSyncContextTests(TestCase):
         self.assertEqual(second[PUBLIC_ODDS_SECTION]["created"], 0)
         self.assertEqual(second[PUBLIC_ODDS_SECTION]["updated"], 0)
         self.assertEqual(
-            CanonicalOddsQuote.objects.get(pk=quote.pk).source_provenance, {}
+            CanonicalOddsQuote.objects.get(pk=quote_pk).source_provenance, {}
         )
         # Existing collectors can keep delivering v5 before their source
         # checkout is updated; web import must not block those packages.
@@ -425,7 +427,7 @@ class ProductSyncContextTests(TestCase):
         payload = self.build_fast()
         section = payload["sections"][PUBLIC_ODDS_SECTION]
         row = next(r for r in section["rows"] if r["id"] == quote.pk)
-        row["decimal_odds"] = "1.55"
+        row["decimal_odds"] = Decimal("1.55")
         with self.assertRaisesRegex(RuntimeError, "Immutable prediction drift"):
             import_product_payload(payload)
         self.assertEqual(CanonicalOddsQuote.objects.get(pk=quote.pk).decimal_odds,
