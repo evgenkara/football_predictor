@@ -49,7 +49,7 @@
                 ? panel.dataset.noOddsLabel
                 : reason === "AFTER_KICKOFF"
                     ? panel.dataset.afterKickoffLabel
-                    : panel.dataset.unavailableLabel);
+                    : panel.dataset.notValidatedLabel || panel.dataset.unavailableLabel);
             return;
         }
         const table = document.createElement("table");
