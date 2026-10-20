@@ -4444,3 +4444,126 @@ header {
     .mc2-goal-analytics-head { flex-direction: column; }
     .mc2-goal-market-grid { grid-template-columns: minmax(0,1fr); }
 }
+
+
+/* PRO Analytics 2.0 visual dashboard: genuine 1X2, unqualified goals hidden. */
+.mc2-pro-viz-1x2 {
+    padding: 20px;
+    margin-bottom: 21px;
+    border: 1px solid rgba(199,255,25,.14);
+    border-radius: 15px;
+    background: linear-gradient(130deg, rgba(199,255,25,.055), rgba(255,255,255,.012) 54%);
+}
+.mc2-pro-viz-heading, .mc2-pro-viz-label, .mc2-pro-viz-subhead,
+.mc2-goal-market-card-top, .mc2-pro-viz-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.mc2-pro-viz-tag {
+    display: block;
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: .13em;
+    color: var(--mc2-lime);
+}
+.mc2-pro-viz-heading h3 {
+    font-size: 17px;
+    margin: 6px 0 0;
+    color: #f6f8f8;
+}
+.mc2-pro-viz-available {
+    font-size: 11px;
+    font-weight: 700;
+    color: #bed8a6;
+    text-align: right;
+}
+.mc2-pro-viz-outcomes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 11px;
+    margin-top: 17px;
+}
+.mc2-pro-viz-outcome {
+    min-width: 0;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 11px;
+    padding: 14px;
+    background: rgba(3,7,8,.34);
+}
+.mc2-pro-viz-outcome.is-leading {
+    border-color: rgba(199,255,25,.31);
+    background: rgba(199,255,25,.045);
+}
+.mc2-pro-viz-label { align-items: start; }
+.mc2-pro-viz-label span { color: #c3cdce; font-weight: 700; font-size: 12px; line-height: 1.45; }
+.mc2-pro-viz-label strong { font-size: 24px; letter-spacing: -.04em; color: #f5f7f7; }
+.mc2-pro-viz-outcome.is-leading .mc2-pro-viz-label strong { color: var(--mc2-lime); }
+.mc2-pro-viz-track { height: 6px; margin-top: 11px; background: #2c3636; border-radius: 50px; overflow: hidden; }
+.mc2-pro-viz-track i { display: block; height: 100%; max-width: 100%; border-radius: 50px; background: #9da8a9; }
+.mc2-pro-viz-outcome.is-leading .mc2-pro-viz-track i { background: var(--mc2-lime); }
+.mc2-pro-viz-outcome small {
+    display: block;
+    margin-top: 9px;
+    color: #a2adae;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+.mc2-pro-viz-subhead { margin-bottom: 12px; }
+.mc2-pro-viz-subhead h3 { font-size: 15px; margin: 0; color: #eef2f2; }
+.mc2-pro-viz-subhead span { font-size: 11px; color: #9ba6a7; text-align: right; }
+.mc2-goal-market-card { min-height: 154px; }
+.mc2-goal-market-card-top { margin-bottom: 15px; }
+.mc2-goal-market-symbol {
+    display: inline-grid; place-items: center;
+    height: 33px; width: 33px;
+    border-radius: 9px;
+    border: 1px solid rgba(199,255,25,.16);
+    background: rgba(199,255,25,.045);
+    color: #d3edaf; font-size: 16px; font-weight: 850;
+}
+.mc2-goal-market-unavailable {
+    padding: 5px 8px;
+    border: 1px solid rgba(255,255,255,.10);
+    background: rgba(255,255,255,.02);
+    border-radius: 50px;
+    font-size: 10px !important;
+    color: #aab5b4 !important;
+    white-space: nowrap;
+}
+.mc2-goal-market-blank { display: block; font-size: 27px; color: #879395; line-height: 1.0; }
+.mc2-goal-market-detail { display: block; margin-top: 8px; font-size: 11px; color: #9da9aa; }
+.mc2-pro-viz-footer { align-items: flex-end; margin-top: 15px; }
+.mc2-pro-viz-footer .mc2-goal-market-note { margin: 0; max-width: 620px; }
+.mc2-pro-viz-analysis-link {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    color: var(--mc2-lime);
+}
+.mc2-pro-viz-analysis-link:hover { text-decoration: underline; }
+@media (max-width: 760px) {
+    .mc2-pro-viz-outcomes { gap: 6px; }
+    .mc2-pro-viz-outcome { padding: 10px 8px; }
+    .mc2-pro-viz-label { display: block; }
+    .mc2-pro-viz-label strong { display: block; margin-top: 5px; font-size: 20px; }
+}
+@media (max-width: 640px) {
+    .mc2-pro-viz-1x2 { padding: 14px 11px; }
+    .mc2-pro-viz-available { font-size: 10px; }
+    .mc2-pro-viz-heading h3 { font-size: 15px; }
+    .mc2-goal-market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .mc2-goal-market-card { min-height: 170px; padding: 12px; }
+    .mc2-goal-market-card h3 { font-size: 12px; }
+    .mc2-goal-market-card p { font-size: 11px; }
+    .mc2-pro-viz-footer { display: block; }
+    .mc2-pro-viz-analysis-link { display: inline-block; margin-top: 10px; }
+    .mc2-pro-viz-subhead { align-items: flex-start; }
+}
+@media (max-width: 350px) {
+    .mc2-goal-market-grid { grid-template-columns: 1fr; }
+    .mc2-pro-viz-label span { font-size: 10px; }
+    .mc2-pro-viz-label strong { font-size: 17px; }
+}
