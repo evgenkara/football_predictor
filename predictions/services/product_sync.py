@@ -10,7 +10,7 @@ from pathlib import Path
 from django.core.management.color import no_style
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection, transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from football.models import (
@@ -27,6 +27,7 @@ from web.services.media import official_pfl_logo_source
 
 from predictions.models import (
     ApiFootballOddsSnapshot,
+    CanonicalOddsQuote,
     MagicscorePredictionSnapshot,
     OfficialPick,
 )
@@ -82,6 +83,11 @@ MODEL_ORDER = (
     ),
 )
 
+# Additive opt-in section: older export files still import unchanged.
+# No provider RAW is transmitted to the site.
+PUBLIC_ODDS_SECTION = "predictions.CanonicalOddsQuote"
+PUBLIC_ODDS_PROVIDERS = ("api_football", "beton_altenar", "propline", "the_odds_api")
+
 EXCLUDED_FIELDS = {
     "football.Tournament": set(),
     "football.Team": {"raw_data"},
@@ -94,6 +100,7 @@ EXCLUDED_FIELDS = {
     # Official Pick freezes all publication-relevant odds values.
     # The raw bookmaker envelope is not required on the product VPS.
     "predictions.ApiFootballOddsSnapshot": {"raw_data"},
+    PUBLIC_ODDS_SECTION: {"source_provenance", "oddspapi_snapshot"},
     "predictions.MagicscorePredictionSnapshot": set(),
     "predictions.OfficialPick": set(),
 }
@@ -900,6 +907,29 @@ def build_product_payload(
         )
     )
 
+    # Explicitly ship only current, causal, normalized odds for website use.
+    # All providers have been matched upstream; no raw API receipts, oddsPapi,
+    # provider secrets or research artifacts go to VPS.
+    public_quotes = (
+        CanonicalOddsQuote.objects.filter(
+            match_id__in=match_ids,
+            match__start_timestamp__gt=now,
+            provider__in=PUBLIC_ODDS_PROVIDERS,
+            period="FULL_TIME",
+            team_scope="NONE",
+            captured_at__gte=now - timedelta(hours=48),
+            captured_at__lte=now,
+            captured_at__lt=F("match__start_timestamp"),
+            source_snapshot_key__isnull=False,
+        )
+        .exclude(source_snapshot_key="")
+        .filter(
+            Q(market_family__in=("RESULT_1X2", "BTTS"), line__isnull=True)
+            | Q(market_family="TOTALS", line=2.5)
+        )
+        .filter(Q(source_updated_at__isnull=True) | Q(source_updated_at__lte=now))
+    )
+
     sections = {
         **_canonical_dependency_sections(matches),
         "football.RawMatchData": _records(
@@ -916,6 +946,9 @@ def build_product_payload(
             "predictions.ApiFootballOddsSnapshot",
             ApiFootballOddsSnapshot,
             official_odds_snapshots,
+        ),
+        PUBLIC_ODDS_SECTION: _records(
+            PUBLIC_ODDS_SECTION, CanonicalOddsQuote, public_quotes,
         ),
         "predictions.MagicscorePredictionSnapshot": _records(
             "predictions.MagicscorePredictionSnapshot",
@@ -1381,6 +1414,8 @@ def _sync_section(
         immutable = set(
             MagicscorePredictionSnapshot.PREDICTION_FIELDS
         )
+    elif model is CanonicalOddsQuote:
+        immutable = set(_field_names(PUBLIC_ODDS_SECTION, CanonicalOddsQuote)) - {"id"}
 
     for raw_row in rows:
         row = _coerce_row(
@@ -1508,7 +1543,7 @@ def _reset_sequences():
     models = [
         model
         for _, model in MODEL_ORDER
-    ]
+    ] + [CanonicalOddsQuote]
 
     statements = (
         connection.ops.sequence_reset_sql(
@@ -1639,6 +1674,15 @@ def import_product_payload(
                 label=label,
                 model=model,
                 section=sections[label],
+            )
+
+        # Optional for backwards compatibility with the existing local
+        # collector release. Never block regular match/lineup product sync.
+        if PUBLIC_ODDS_SECTION in sections:
+            results[PUBLIC_ODDS_SECTION] = _sync_section(
+                label=PUBLIC_ODDS_SECTION,
+                model=CanonicalOddsQuote,
+                section=sections[PUBLIC_ODDS_SECTION],
             )
 
         results["web.TeamRoster"] = _import_public_rosters(
