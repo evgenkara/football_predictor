@@ -101,12 +101,26 @@ def _market_payload(match, now):
             "reason": response.get("reason"),
         }
 
+    # Legacy VNext yields H/D/A; the public API contract is HOME/DRAW/AWAY.
+    # Use an explicit lossless alias map; never derive odds from the model.
+    markets = dict(response["markets"])
+    if "1X2" in markets:
+        row = dict(markets["1X2"])
+        probabilities = row.get("probabilities") or {}
+        if set(probabilities) == {"H", "D", "A"}:
+            row["probabilities"] = {
+                "HOME": probabilities["H"],
+                "DRAW": probabilities["D"],
+                "AWAY": probabilities["A"],
+            }
+            markets["1X2"] = row
+
     return {
         "status": "READY",
         "source": "MARKET_CONSENSUS",
         "snapshot_id": snapshot.pk,
         "captured_at": snapshot.captured_at.isoformat(),
-        "markets": response["markets"],
+        "markets": markets,
     }
 
 
