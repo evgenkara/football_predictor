@@ -1090,8 +1090,7 @@ def render_match_analysis_narrative(
         sections.append({
             "type": "key_factors",
             "title": FACTOR_COPY[lang]["title"],
-            "text": " ".join(factor_bullets),
-            "bullets": factor_bullets,
+            "text": "\n".join("• " + factor for factor in factor_bullets),
         })
 
     official_pick = payload.get("official_pick")
