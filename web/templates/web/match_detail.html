@@ -303,33 +303,78 @@
             <div>
                 <p class="mc2-reference-kicker">MAGICSCORE PRO ANALYTICS 2.0</p>
                 <h2 id="goal-markets-title">{% translate "Аналитика голов и исходов" %}</h2>
-                <p>{% translate "Прогноз сформирован до начала матча. Непроверенные рынки не публикуются." %}</p>
+                <p>{% translate "Сохранённый предматчевый прогноз. Каждый дополнительный рынок публикуется только после независимой проверки." %}</p>
             </div>
             <span class="mc2-goal-analytics-state">{% translate "Проверка качества" %}</span>
         </header>
+
+        <div class="mc2-pro-viz-1x2" data-pro-1x2-visual aria-labelledby="pro-viz-1x2-title">
+            <div class="mc2-pro-viz-heading">
+                <div>
+                    <span class="mc2-pro-viz-tag">1X2 · MAGICSCORE</span>
+                    <h3 id="pro-viz-1x2-title">{% translate "Вероятности исходов" %}</h3>
+                </div>
+                <span class="mc2-pro-viz-available">{% translate "Предматчевые данные" %}</span>
+            </div>
+            <div class="mc2-pro-viz-outcomes">
+                <div class="mc2-pro-viz-outcome{% if prediction.predicted_outcome == 'H' %} is-leading{% endif %}">
+                    <div class="mc2-pro-viz-label"><span>{% translate "Победа хозяев" %}</span><strong>{{ prediction.p_home|percentage:0 }}</strong></div>
+                    <div class="mc2-pro-viz-track"><i style="width: {{ prediction.p_home|percentage:0 }};" aria-hidden="true"></i></div>
+                    <small>{{ match.home_team|team_name_i18n }}</small>
+                </div>
+                <div class="mc2-pro-viz-outcome{% if prediction.predicted_outcome == 'D' %} is-leading{% endif %}">
+                    <div class="mc2-pro-viz-label"><span>{% translate "Ничья" %}</span><strong>{{ prediction.p_draw|percentage:0 }}</strong></div>
+                    <div class="mc2-pro-viz-track"><i style="width: {{ prediction.p_draw|percentage:0 }};" aria-hidden="true"></i></div>
+                    <small>X</small>
+                </div>
+                <div class="mc2-pro-viz-outcome{% if prediction.predicted_outcome == 'A' %} is-leading{% endif %}">
+                    <div class="mc2-pro-viz-label"><span>{% translate "Победа гостей" %}</span><strong>{{ prediction.p_away|percentage:0 }}</strong></div>
+                    <div class="mc2-pro-viz-track"><i style="width: {{ prediction.p_away|percentage:0 }};" aria-hidden="true"></i></div>
+                    <small>{{ match.away_team|team_name_i18n }}</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="mc2-pro-viz-subhead">
+            <h3>{% translate "Дополнительные рынки" %}</h3>
+            <span>{% translate "Вероятности пока не подтверждены" %}</span>
+        </div>
         <div class="mc2-goal-market-grid">
-            <article class="mc2-goal-market-card">
+            <article class="mc2-goal-market-card" data-market="totals" aria-label="{% translate 'Общие тоталы' %}">
+                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">∑</span><span class="mc2-goal-market-unavailable">{% translate "На проверке" %}</span></div>
                 <h3>{% translate "Общие тоталы" %}</h3>
                 <p>{% translate "Тотал больше и меньше 1,5 · 2,5 · 3,5" %}</p>
-                <span>{% translate "Нет подтверждённой оценки" %}</span>
+                <strong class="mc2-goal-market-blank" aria-hidden="true">—</strong>
+                <span class="mc2-goal-market-detail">{% translate "Нет подтверждённой оценки" %}</span>
             </article>
-            <article class="mc2-goal-market-card">
+            <article class="mc2-goal-market-card" data-market="team-totals" aria-label="{% translate 'Индивидуальные тоталы' %}">
+                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">⚽</span><span class="mc2-goal-market-unavailable">{% translate "На проверке" %}</span></div>
                 <h3>{% translate "Индивидуальные тоталы" %}</h3>
                 <p>{% translate "Голы хозяев и гостей" %}</p>
-                <span>{% translate "Нет подтверждённой оценки" %}</span>
+                <strong class="mc2-goal-market-blank" aria-hidden="true">—</strong>
+                <span class="mc2-goal-market-detail">{% translate "Нет подтверждённой оценки" %}</span>
             </article>
-            <article class="mc2-goal-market-card">
+            <article class="mc2-goal-market-card" data-market="btts" aria-label="{% translate 'Обе забьют' %}">
+                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">◎</span><span class="mc2-goal-market-unavailable">{% translate "На проверке" %}</span></div>
                 <h3>{% translate "Обе забьют" %}</h3>
                 <p>{% translate "Вероятность голов обеих команд" %}</p>
-                <span>{% translate "Нет подтверждённой оценки" %}</span>
+                <strong class="mc2-goal-market-blank" aria-hidden="true">—</strong>
+                <span class="mc2-goal-market-detail">{% translate "Нет подтверждённой оценки" %}</span>
             </article>
-            <article class="mc2-goal-market-card">
+            <article class="mc2-goal-market-card" data-market="exact-score" aria-label="{% translate 'Точный счёт' %}">
+                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">#</span><span class="mc2-goal-market-unavailable">{% translate "На проверке" %}</span></div>
                 <h3>{% translate "Точный счёт" %}</h3>
                 <p>{% translate "Вероятности нескольких результатов" %}</p>
-                <span>{% translate "Нет подтверждённой оценки" %}</span>
+                <strong class="mc2-goal-market-blank" aria-hidden="true">—</strong>
+                <span class="mc2-goal-market-detail">{% translate "Нет подтверждённой оценки" %}</span>
             </article>
         </div>
-        <p class="mc2-goal-market-note">{% translate "Новые вероятности появятся только после проверки точности и калибровки на независимых матчах." %}</p>
+        <footer class="mc2-pro-viz-footer">
+            <p class="mc2-goal-market-note">{% translate "Новые вероятности появятся только после проверки точности и калибровки на независимых матчах." %}</p>
+            {% if analysis_narrative %}
+            <a href="#analysis" class="mc2-pro-viz-analysis-link">{% translate "Подробный анализ матча" %} →</a>
+            {% endif %}
+        </footer>
     </section>
     {% endif %}
 
@@ -412,6 +457,8 @@
                                     📈
                                 {% elif section.type == "h2h" %}
                                     🤝
+                                {% elif section.type == "key_factors" %}
+                                    ✦
                                 {% else %}
                                     ✦
                                 {% endif %}
@@ -422,10 +469,15 @@
                             </h3>
                         </header>
 
+                        {% if section.type == "key_factors" %}
+                        <p class="mc2-pro-factor-prose">{{ section.text }}</p>
+                        {% else %}
                         <p>
                             {{ section.text }}
                         </p>
+                        {% endif %>
                     </article>
+                        {% endif %}
                     {% endif %}
                 {% endfor %}
             </div>

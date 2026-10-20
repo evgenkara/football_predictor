@@ -461,7 +461,7 @@ class MatchAnalysisNarrativeProductCopyTests(
     def test_v11_renderer_version_is_explicit(self):
         self.assertEqual(
             RENDERER_VERSION,
-            "match_analysis_narrative_v1.1",
+            "match_analysis_narrative_v1.2",
         )
 
     def test_v11_rich_form_uses_aggregates_without_recomputing(
@@ -713,3 +713,62 @@ class MatchAnalysisNarrativeProductCopyTests(
             "Goals —",
             h2h["text"],
         )
+
+
+    def test_v12_key_factors_are_grounded_in_pre_match_aggregates(self):
+        payload = self._v11_payload()
+        for language in ("ru", "en", "uk"):
+            with self.subTest(language=language):
+                result = render_match_analysis_narrative(
+                    payload, language=language,
+                )
+                factors = [
+                    section for section in result["sections"]
+                    if section["type"] == "key_factors"
+                ]
+                self.assertEqual(len(factors), 1)
+                self.assertEqual(set(factors[0]), {"type", "title", "text"})
+                lines = factors[0]["text"].splitlines()
+                self.assertEqual(len(lines), 3)
+                self.assertTrue(all(line.startswith("• ") for line in lines))
+                form, venue, model = lines
+                self.assertIn("2.40", form)
+                self.assertIn("0.60", form)
+                self.assertIn("1.25", venue)
+                self.assertIn("0.75", venue)
+                self.assertIn("48.0", model)
+                self.assertNotIn("0-0-5", factors[0]["text"])
+                self.assertNotIn("5-0-0", factors[0]["text"])
+
+    def test_v12_missing_or_inconsistent_samples_are_not_extrapolated(self):
+        payload = self._v11_payload()
+        payload["form"]["home"]["wins"] = 99
+        payload["standings"]["home"]["home_split"]["played"] = 0
+        prediction = payload["prediction"]
+        prediction["probabilities"] = {
+            "home": 0.8, "draw": 0.8, "away": -0.6,
+        }
+        report = render_match_analysis_narrative(payload, language="en")
+        self.assertNotIn(
+            "key_factors",
+            {section["type"] for section in report["sections"]},
+        )
+
+    def test_v12_ignores_form_when_data_quality_gate_rejects_it(self):
+        payload = self._v11_payload()
+        payload["data_quality"]["warnings"].append("insufficient_home_form")
+        result = render_match_analysis_narrative(payload, language="ru")
+        factors = next(s for s in result["sections"]
+                       if s["type"] == "key_factors")
+        self.assertEqual(len(factors["text"].splitlines()), 2)
+        self.assertNotIn("2.40", factors["text"])
+
+    def test_v12_factors_never_invent_market_probs_or_injuries(self):
+        report = render_match_analysis_narrative(
+            self._v11_payload(), language="en",
+        )
+        factors = next(s for s in report["sections"]
+                       if s["type"] == "key_factors")
+        self.assertNotIn("BTTS", factors["text"])
+        self.assertNotIn("injur", factors["text"].lower())
+        self.assertNotIn("over 2.5", factors["text"].lower())

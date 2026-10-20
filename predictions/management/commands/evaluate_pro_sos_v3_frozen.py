@@ -15,6 +15,7 @@ from django.utils import timezone as dj_timezone
 from football.models import Match
 from predictions.models import MagicscorePredictionSnapshot
 from predictions.services.product_sync import MODEL_VERSION, SNAPSHOT_LABEL
+from predictions.services.pro_goal_challengers import evaluate_goal_challengers
 from predictions.services.pro_sos_v3_frozen import (
     FORWARD_START, GRID, PRIOR_END_EXCLUSIVE,
     build_lock, evaluate_frozen, lock_digest, validate_lock,
@@ -27,6 +28,8 @@ class Command(BaseCommand):
             "No HTTP, no DB writes, no publication.")
 
     def add_arguments(self, parser):
+        parser.add_argument("--compare-challengers", action="store_true",
+                            help="Also score two predeclared Oct 21–Nov 17 candidates")
         parser.add_argument("--freeze", action="store_true",
                             help="Create the lock file once; fails if it exists")
         parser.add_argument("--lock-file", default=(
@@ -135,7 +138,8 @@ class Command(BaseCommand):
             .values(
                 "id", "match_id", "kickoff", "generated_at", "data_cutoff",
                 "artifact_fit_cutoff", "p_home", "p_draw", "p_away",
-                "sos_lambda_home", "sos_lambda_away", "home_score",
+                "sos_lambda_home", "sos_lambda_away",
+                "ad_lambda_home", "ad_lambda_away", "home_score",
                 "away_score", "match__home_score", "match__away_score",
                 "match__tournament_id",
             )[:opts["limit"]]
@@ -157,4 +161,9 @@ class Command(BaseCommand):
         self.stdout.write("PRO SOS V3 FIXED 0.75: " + json.dumps(
             report, sort_keys=True, ensure_ascii=False, allow_nan=False,
         ))
+        if opts["compare_challengers"]:
+            rivals = evaluate_goal_challengers(rows, lock, cutoff=end_exclusive)
+            self.stdout.write("PRO GOAL CHALLENGERS: " + json.dumps(
+                rivals, sort_keys=True, ensure_ascii=False, allow_nan=False,
+            ))
         self.stdout.write("HTTP=0 DB_WRITES=0 ALPHA_SEARCH=0 MODEL_PUBLICATION=0")
