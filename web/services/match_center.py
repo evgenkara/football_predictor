@@ -2123,32 +2123,54 @@ def _build_standings(match, team_ids):
 
 
 def _build_h2h(match):
+    # Finished meetings strictly before the current kickoff, not arbitrary
+    # later results seen when a user visits a historical fixture.
+    cutoff = min(match.start_timestamp, timezone.now())
     return list(
-        Match.objects
-        .filter(
-            Q(
-                home_team_id=match.home_team_id,
-                away_team_id=match.away_team_id,
-            )
-            |
-            Q(
-                home_team_id=match.away_team_id,
-                away_team_id=match.home_team_id,
-            )
+        Match.objects.filter(
+            Q(home_team_id=match.home_team_id, away_team_id=match.away_team_id)
+            | Q(home_team_id=match.away_team_id, away_team_id=match.home_team_id),
+            start_timestamp__lt=cutoff,
+            status="finished",
+            home_score__isnull=False,
+            away_score__isnull=False,
         )
         .exclude(pk=match.pk)
-        .filter(
-            status="finished",
-        )
-        .select_related(
-            "home_team",
-            "away_team",
-            "tournament",
-        )
-        .order_by(
-            "-start_timestamp"
-        )[:5]
+        .select_related("home_team", "away_team", "tournament")
+        .order_by("-start_timestamp", "-pk")[:5]
     )
+
+
+def _build_recent_team_form(match, team_id):
+    """Last five verified FT games against ANY opponent, never the target."""
+    cutoff = min(match.start_timestamp, timezone.now())
+    fixtures = (
+        Match.objects.filter(
+            Q(home_team_id=team_id) | Q(away_team_id=team_id),
+            start_timestamp__lt=cutoff,
+            status="finished",
+            home_score__isnull=False,
+            away_score__isnull=False,
+        )
+        .exclude(pk=match.pk)
+        .select_related("home_team", "away_team", "tournament")
+        .order_by("-start_timestamp", "-pk")[:5]
+    )
+    rows = []
+    for fixture in fixtures:
+        at_home = fixture.home_team_id == team_id
+        goals_for = fixture.home_score if at_home else fixture.away_score
+        goals_against = fixture.away_score if at_home else fixture.home_score
+        rows.append({
+            "match": fixture,
+            "opponent": fixture.away_team if at_home else fixture.home_team,
+            "goals_for": goals_for,
+            "goals_against": goals_against,
+            "result": ("W" if goals_for > goals_against else
+                       "L" if goals_for < goals_against else "D"),
+            "at_home": at_home,
+        })
+    return rows
 
 
 def _fixture_round(match):
@@ -2607,6 +2629,8 @@ def build_match_center(match):
             away_lineup,
         ),
         "h2h": _build_h2h(match),
+        "home_recent_form": _build_recent_team_form(match, match.home_team_id),
+        "away_recent_form": _build_recent_team_form(match, match.away_team_id),
         "standings": standings,
         "bracket": bracket,
         "has_events": bool(events),
