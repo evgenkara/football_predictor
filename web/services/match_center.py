@@ -2131,7 +2131,7 @@ def _build_h2h(match):
             Q(home_team_id=match.home_team_id, away_team_id=match.away_team_id)
             | Q(home_team_id=match.away_team_id, away_team_id=match.home_team_id),
             start_timestamp__lt=cutoff,
-            status="finished",
+            status__in=("finished", "FINISHED", "FT", "AET", "PEN"),
             home_score__isnull=False,
             away_score__isnull=False,
         )
@@ -2148,7 +2148,7 @@ def _build_recent_team_form(match, team_id):
         Match.objects.filter(
             Q(home_team_id=team_id) | Q(away_team_id=team_id),
             start_timestamp__lt=cutoff,
-            status="finished",
+            status__in=("finished", "FINISHED", "FT", "AET", "PEN"),
             home_score__isnull=False,
             away_score__isnull=False,
         )
