@@ -238,6 +238,75 @@ class PaidCareerAllocationTests(TestCase):
         _, recorded = self.ledger(self.state(left=floor + 1), check)
         self.assertEqual(recorded["used"]["player_career"], 1)
 
+    def test_paid_fallback_alternates_history_and_exact_seasons_before_team_pages(self):
+        # Actual symptom from 20 Oct: thousands of generic team requests,
+        # zero /players/teams and zero season-scoped player requests.
+        generic = self.task(
+            "/countries", {}, "index", "global", priority=-10,
+        )
+        bulk = self.task(
+            "/players", {"team": 33, "season": timezone.now().year},
+            "team_season", 33, priority=5,
+        )
+        membership = self.task(
+            "/players/teams", {"player": 563}, "player", 563, priority=30,
+        )
+        season = self.task(
+            "/players", {"id": 563, "season": timezone.now().year - 1},
+            "player_season", 563, priority=38,
+        )
+        floor = share_floor(self.state(), protect_players=False)
+        def fake_http(*args, **kwargs):
+            import requests
+            response = requests.Response()
+            response.status_code = 200
+            response._content = b'{"errors":[],"response":[]}'
+            response.headers.update({
+                "X-RateLimit-Requests-Limit": "75000",
+                "X-RateLimit-Requests-Remaining": str(floor + 2),
+            })
+            return response
+        def check(_):
+            with patch("requests.sessions.Session.request",
+                       side_effect=AssertionError("No external provider HTTP")):
+                result = run(self.provider, max_requests=2,
+                             pause_seconds=0, request_fn=fake_http,
+                             auto_seed=False)
+            self.assertEqual(result["requests"], 2)
+            self.assertEqual(result["success"], 2)
+            for task, status in (
+                (generic, "pending"),
+                (bulk, "pending"),
+                (membership, "done"),
+                (season, "done"),
+            ):
+                task.refresh_from_db()
+                self.assertEqual(task.status, status)
+        _, state = self.ledger(self.state(left=floor + 2), check)
+        self.assertEqual(state["used"]["player_career"], 2)
+        self.assertEqual(state["used"].get("calendar", 0), 0)
+
+    def test_phase_acquisition_never_treats_team_pages_as_player_history(self):
+        from provider_data.archive_runner import _acquire
+
+        generic = self.task(
+            "/players", {"team": 33, "season": timezone.now().year},
+            "team_season", 33, priority=2,
+        )
+        discovery = self.task(
+            "/players/teams", {"player": 563}, "player", 563, priority=30,
+        )
+        season = self.task(
+            "/players", {"id": 563, "season": timezone.now().year - 2},
+            "player_season", 563, priority=38,
+        )
+        first = _acquire(self.provider, quota_mode="player", career_phase="discovery")
+        self.assertEqual(first.pk, discovery.pk)
+        second = _acquire(self.provider, quota_mode="player", career_phase="season")
+        self.assertEqual(second.pk, season.pk)
+        generic.refresh_from_db()
+        self.assertEqual(generic.status, "pending")
+
     def test_header_anomaly_and_provider_floor_still_block_everything(self):
         player = self.task(
             "/players/teams", {"player": 563}, "player", 563,
