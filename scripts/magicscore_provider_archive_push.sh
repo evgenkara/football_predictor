@@ -22,8 +22,17 @@ fi
 test -x "$PY"
 test -r "$KEY"
 test -f "$WT/.env"
-test "$(git -C "$WT" rev-parse HEAD)" = \
-     "$(git -C "$WT" rev-parse origin/main)"
+# A pinned source-native delivery checkout must remain valid across unrelated
+# GitHub merges. Never compare a long-lived deployment pin to moving main.
+EXPECTED_SHA="${MAGICSCORE_PROVIDER_DELIVERY_SHA:-}"
+if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "PROVIDER DELIVERY: missing immutable MAGICSCORE_PROVIDER_DELIVERY_SHA" >&2
+    exit 1
+fi
+if [[ "$(git -C "$WT" rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+    echo "PROVIDER DELIVERY: pinned checkout SHA mismatch" >&2
+    exit 1
+fi
 test -z "$(git -C "$WT" status --porcelain --untracked-files=no)"
 
 exec 9>"$LOCK"
