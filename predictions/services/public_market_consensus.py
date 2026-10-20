@@ -48,8 +48,10 @@ def _snapshot_group_rows(rows, market_code, selections, *, now, kickoff):
         if not isfinite(odd) or odd <= 1:
             continue
         source = (q.provider, q.bookmaker)
-        snapshot = (q.source_snapshot_key, q.source_event_id,
-                    q.source_market_id)
+        # The canonical market family already isolates 1X2/BTTS/OU2.5.
+        # Group all selections of one source/event/receipt; never split one
+        # verified market because provider-native per-side IDs differ.
+        snapshot = (q.source_snapshot_key, q.source_event_id)
         groups[(source, snapshot)].append(q)
     latest = {}
     for (source, snapshot), bucket in groups.items():
