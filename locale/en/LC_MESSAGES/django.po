@@ -2066,3 +2066,9 @@ msgstr "No verified pre-match bookmaker prices are available for this match."
 
 msgid "Предматчевое сравнение с букмекерами закрыто после начала игры."
 msgstr "Pre-match bookmaker comparison is unavailable after kickoff."
+
+msgid "Да"
+msgstr "Yes"
+
+msgid "Нет"
+msgstr "No"
