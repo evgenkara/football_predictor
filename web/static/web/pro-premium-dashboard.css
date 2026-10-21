@@ -691,3 +691,12 @@
     .mspro-goal-markets .mspro-market-card[data-market="team-totals"] { grid-column: auto; }
     .mspro-set-piece-markets .mspro-markets { grid-template-columns: 1fr; }
 }
+
+
+/* If the stored narrative has no qualified key factors, three cards fill the row
+   instead of reserving a visually empty fourth column. */
+@media (min-width: 901px) {
+    .mspro-goal-markets .mspro-markets:not(:has(.mspro-insight-card)) {
+        grid-template-columns: repeat(3,minmax(0,1fr));
+    }
+}
