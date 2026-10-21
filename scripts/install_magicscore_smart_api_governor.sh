@@ -10,7 +10,7 @@ SERVICE=magicscore-match-center-sync.service
 ARCH_SERVICE=magicscore-full-archive@api_football.service
 BASE=a4b2c79e21f210d36618445bd9e882a97fbab773
 REF=refs/pull/138/head
-EXPECTED="\${MAGICSCORE_SMART_EXPECTED_SHA:-}"
+EXPECTED="${MAGICSCORE_SMART_EXPECTED_SHA:-}"
 test -n "$EXPECTED" || { echo "Set MAGICSCORE_SMART_EXPECTED_SHA" >&2; exit 2; }
 test -x "$PY" && test -f "$ROOT/.env" && test -f "$ARCH/provider_data/archive_budget.py"
 TMP=$(mktemp -d /tmp/magicscore-smart.XXXXXXXX)
