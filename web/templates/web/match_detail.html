@@ -131,12 +131,20 @@
         </header>
         <p class="mc2-reference-empty">{% translate "Прогноз пока недоступен" %}</p>
     {% elif pro_access_state == "LOCKED" %}
-        <div class="mc2-pro-locked" data-pro-analytics-locked>
-            <span aria-hidden="true">🔒</span>
+        <div class="mc2-pro-locked mspro-paywall" data-pro-analytics-locked>
+            <span class="mspro-paywall-icon" aria-hidden="true">✦</span>
             <div>
+                <p class="mspro-paywall-kicker">MAGICSCORE PRO</p>
                 <h2 id="intelligence-title">{% translate "PRO Аналитика" %}</h2>
                 <p>{% translate "Прогнозы и расширенный анализ доступны по тарифу PRO. После завершения матча аналитика откроется всем." %}</p>
-                <a href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}">{% translate "Доступно с PRO" %} →</a>
+                <div class="mspro-paywall-topics" aria-label="{% translate 'Вероятности исходов' %}">
+                    <span>{% translate "Вероятности исходов" %}</span>
+                    <span>{% translate "Общие тоталы" %}</span>
+                    <span>{% translate "Обе забьют" %}</span>
+                    <span>{% translate "Угловые" %}</span>
+                    <span>{% translate "Жёлтые карточки" %}</span>
+                </div>
+                <a href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}">{% translate "Доступно с PRO" %} <span aria-hidden="true">→</span></a>
             </div>
         </div>
     {% elif prediction %}
