@@ -59,6 +59,23 @@ def share_floor(state, *, exempt=None, protect_players=True,
     return floor
 
 
+def priority_floor(state, lane):
+    """Protect fixed product budgets by value: P0 LIVE, P1 calendar, P2 player.
+
+    LIVE may preempt unspent player reservation, but not calendar, legacy
+    allowances or safety. Calendar may also preempt unspent player reserve,
+    but protects LIVE. Player preserves all other product commitments.
+    Separate atomic debit checks enforce the 10k/4k/48k hard lane caps.
+    """
+    if lane == "live":
+        return share_floor(state, exempt="match_center", protect_players=False)
+    if lane == "calendar":
+        return share_floor(state, protect_calendar=False, protect_players=False)
+    if lane == "player":
+        return share_floor(state, protect_players=False)
+    raise ValueError("Unknown paid-plan priority lane")
+
+
 def _ident(value):
     if type(value) is int and value > 0:
         return str(value)
