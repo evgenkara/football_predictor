@@ -6,6 +6,7 @@
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'web/player-center.css' %}?v={{ static_v }}">
     <link rel="stylesheet" href="{% static 'web/match-center.css' %}?v={{ static_v }}">
+    <link rel="stylesheet" href="{% static 'web/pro-premium-dashboard.css' %}?v={{ static_v }}">
     <link rel="stylesheet" href="{% static 'web/sponsor-slots.css' %}?v={{ static_v }}">
 {% endblock %}
 
@@ -297,114 +298,154 @@
     {% endif %}
 </section>
 
-    {% if prediction and pro_access_state != "LOCKED" and match_state != "cancelled" %}
-    <section class="mc2-goal-analytics" data-pro-goal-markets aria-labelledby="goal-markets-title">
-        <header class="mc2-goal-analytics-head">
-            <div>
-                <p class="mc2-reference-kicker">MAGICSCORE PRO ANALYTICS 2.0</p>
-                <h2 id="goal-markets-title">{% translate "Аналитика голов" %}</h2>
-                <p>{% translate "Вероятности рассчитаны по сохранённому предматчевому прогнозу. Это экспериментальная модель распределения голов, не прошедшая независимую проверку." %}</p>
-            </div>
-            <span class="mc2-goal-analytics-state">{% translate "Экспериментально" %}</span>
-        </header>
-        {% if experimental_goals %}
-        <p class="mc2-goal-market-source">SOS · {% translate "компонент распределения голов" %} · {{ experimental_goals.generated_at|localtime|date:"d.m.Y H:i" }}</p>
-        <div class="mc2-goal-market-grid">
-            <article class="mc2-goal-market-card" data-market="totals">
-                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">∑</span><span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span></div>
-                <h3>{% translate "Общие тоталы" %}</h3>
-                <div class="mc2-goal-prob-rows">
-                    {% for line in experimental_goals.totals %}
-                    <div><span>{% translate "ТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong><span>{% translate "ТМ" %} {{ line.label }}</span><strong>{{ line.under|percentage:0 }}</strong></div>
-                    {% endfor %}
-                </div>
-            </article>
-            <article class="mc2-goal-market-card" data-market="team-totals">
-                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">⚽</span><span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span></div>
-                <h3>{% translate "Индивидуальные тоталы" %}</h3>
-                <div class="mc2-goal-prob-team-head"><span>{% translate "Линия" %}</span><span>{{ match.home_team|team_name_i18n }}</span><span>{{ match.away_team|team_name_i18n }}</span></div>
-                <div class="mc2-goal-prob-rows team-comparison">
-                    {% for line in experimental_goals.team_total_rows %}
-                    <div><span>{% translate "ИТБ" %} {{ line.label }}</span><strong>{{ line.home|percentage:0 }}</strong><strong>{{ line.away|percentage:0 }}</strong></div>
-                    {% endfor %}
-                </div>
-            </article>
-            <article class="mc2-goal-market-card" data-market="btts">
-                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">◎</span><span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span></div>
-                <h3>{% translate "Обе забьют" %}</h3>
-                <div class="mc2-goal-prob-rows">
-                    <div><span>{% translate "Да" %}</span><strong>{{ experimental_goals.btts_yes|percentage:0 }}</strong></div>
-                    <div><span>{% translate "Нет" %}</span><strong>{{ experimental_goals.btts_no|percentage:0 }}</strong></div>
-                </div>
-            </article>
-            <article class="mc2-goal-market-card" data-market="exact-score">
-                <div class="mc2-goal-market-card-top"><span class="mc2-goal-market-symbol" aria-hidden="true">#</span><span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span></div>
-                <h3>{% translate "Наиболее вероятный счёт" %}</h3>
-                <div class="mc2-goal-prob-rows team">
-                    {% for score in experimental_goals.exact_score_top5 %}
-                    <div><span>{{ score.home }} : {{ score.away }}</span><strong>{{ score.p|percentage:0 }}</strong></div>
-                    {% endfor %}
-                </div>
-            </article>
-        </div>
-        {% else %}
-        <p class="mc2-goal-market-note" data-pro-goal-unavailable>{% translate "Для этого матча нет корректных сохранённых предматчевых параметров голов." %}</p>
-        {% endif %}
-        <p class="mc2-goal-market-note">{% translate "Экспериментальные вероятности — не подтверждённая точность и не рекомендация для ставок. Оценка SOS v3 с весом 0,75 выполняется отдельно на новых матчах." %}</p>
-    </section>
-    {% endif %}
-
     {% if pro_access_state != "LOCKED" and match_state != "cancelled" %}
-    <section class="mc2-goal-analytics" data-pro-set-piece-markets aria-labelledby="set-piece-markets-title">
-        <header class="mc2-goal-analytics-head">
+    <section class="mspro-dashboard" data-pro-premium-dashboard aria-labelledby="mspro-dashboard-title">
+        <header class="mspro-head">
             <div>
-                <p class="mc2-reference-kicker">MAGICSCORE PRO ANALYTICS 2.0</p>
-                <h2 id="set-piece-markets-title">{% translate "Угловые и жёлтые карточки" %}</h2>
-                <p>{% translate "Ожидаемое количество и вероятности тоталов по предыдущим завершённым матчам команд и лиги. Экспериментальная модель — точность ещё не подтверждена." %}</p>
+                <p class="mspro-eyebrow"><span class="mspro-crown" aria-hidden="true">✦</span> MAGICSCORE PRO</p>
+                <h2 id="mspro-dashboard-title">{% if MATCH_LANGUAGE_CODE == "uk" %}Преміум-аналітика матчу{% elif MATCH_LANGUAGE_CODE == "en" %}Premium match analytics{% else %}Премиум-аналитика матча{% endif %}</h2>
+                <p class="mspro-subtitle">
+                    {% if MATCH_LANGUAGE_CODE == "uk" %}Імовірності, результативність і статистичні оцінки{% elif MATCH_LANGUAGE_CODE == "en" %}Probabilities, scoring and statistical insights{% else %}Вероятности, результативность и статистические оценки{% endif %}
+                </p>
             </div>
-            <span class="mc2-goal-analytics-state">{% translate "Экспериментально" %}</span>
+            <span class="mspro-premium-mark">{% translate "Доступно с PRO" %}</span>
         </header>
-        <div class="mc2-goal-market-grid">
-            <article class="mc2-goal-market-card" data-market="corners">
-                <div class="mc2-goal-market-card-top">
-                    <span class="mc2-goal-market-symbol" aria-hidden="true">⌁</span>
-                    <span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span>
-                </div>
-                <h3>{% translate "Угловые" %}</h3>
-                {% if experimental_counts.corners %}
-                    <p class="mc2-goal-market-source">{% translate "Ожидаемый тотал" %}: <strong>{{ experimental_counts.corners.expected_total }}</strong>
-                    · {{ match.home_team|team_name_i18n }} {{ experimental_counts.corners.expected_home }}
-                    / {{ match.away_team|team_name_i18n }} {{ experimental_counts.corners.expected_away }}</p>
-                    <div class="mc2-goal-prob-rows">
-                        {% for line in experimental_counts.corners.lines %}
-                        <div><span>{% translate "ТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong><span>{% translate "ТМ" %} {{ line.label }}</span><strong>{{ line.under|percentage:0 }}</strong></div>
-                        {% endfor %}
+
+        {% if prediction %}
+        <div class="mspro-outcome" aria-label="{% translate 'Вероятности исходов' %}">
+            <div class="mspro-outcome-lead">
+                <div class="mspro-ring" style="--ms-probability:{{ prediction.confidence|percentage:0 }};" role="img" aria-label="{% blocktranslate with p=prediction.confidence|percentage:0 %}Вероятность {{ p }}{% endblocktranslate %}">
+                    <div class="mspro-ring-inner">
+                        <strong>{{ prediction.confidence|percentage:0 }}</strong>
+                        <span>{{ prediction_label }}</span>
                     </div>
-                {% else %}
-                    <p class="mc2-goal-market-note">{% translate "Недостаточно завершённых матчей с достоверной статистикой угловых." %}</p>
-                {% endif %}
-            </article>
-            <article class="mc2-goal-market-card" data-market="yellow-cards">
-                <div class="mc2-goal-market-card-top">
-                    <span class="mc2-goal-market-symbol" aria-hidden="true">▣</span>
-                    <span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span>
                 </div>
-                <h3>{% translate "Жёлтые карточки" %}</h3>
-                {% if experimental_counts.yellow_cards %}
-                    <p class="mc2-goal-market-source">{% translate "Ожидаемый тотал" %}: <strong>{{ experimental_counts.yellow_cards.expected_total }}</strong>
-                    · {{ match.home_team|team_name_i18n }} {{ experimental_counts.yellow_cards.expected_home }}
-                    / {{ match.away_team|team_name_i18n }} {{ experimental_counts.yellow_cards.expected_away }}</p>
-                    <div class="mc2-goal-prob-rows">
-                        {% for line in experimental_counts.yellow_cards.lines %}
-                        <div><span>{% translate "ТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong><span>{% translate "ТМ" %} {{ line.label }}</span><strong>{{ line.under|percentage:0 }}</strong></div>
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <p class="mc2-goal-market-note">{% translate "Недостаточно завершённых матчей с достоверной статистикой жёлтых карточек." %}</p>
-                {% endif %}
-            </article>
+                <div class="mspro-lead-copy">
+                    <span class="mspro-card-kicker">{% translate "Прогноз матча" %}</span>
+                    <strong>{{ prediction_description }}</strong>
+                    <small>{% translate "Вероятности исходов" %}</small>
+                </div>
+            </div>
+            <div class="mspro-outcome-bars">
+                <div class="mspro-outcome-row" style="--ms-probability:{{ prediction.p_home|percentage:0 }};">
+                    <div class="mspro-row-label"><span>1 · {{ match.home_team|team_name_i18n }}</span><strong>{{ prediction.p_home|percentage:0 }}</strong></div>
+                    <div class="mspro-track"><i></i></div>
+                </div>
+                <div class="mspro-outcome-row is-draw" style="--ms-probability:{{ prediction.p_draw|percentage:0 }};">
+                    <div class="mspro-row-label"><span>X · {% translate "Ничья" %}</span><strong>{{ prediction.p_draw|percentage:0 }}</strong></div>
+                    <div class="mspro-track"><i></i></div>
+                </div>
+                <div class="mspro-outcome-row is-away" style="--ms-probability:{{ prediction.p_away|percentage:0 }};">
+                    <div class="mspro-row-label"><span>2 · {{ match.away_team|team_name_i18n }}</span><strong>{{ prediction.p_away|percentage:0 }}</strong></div>
+                    <div class="mspro-track"><i></i></div>
+                </div>
+            </div>
         </div>
-        <p class="mc2-goal-market-note">{% translate "Статистика только до начала матча (предыдущие встречи). Для сыгранных матчей это ретроспективная оценка, а не сохранённый прогноз. Не является рекомендацией для ставок." %}</p>
+        {% endif %}
+
+        {% if prediction %}
+        <div data-pro-goal-markets class="mspro-goal-markets">
+            {% if experimental_goals %}
+            <div class="mspro-markets" data-mspro-goal-grid>
+                <article class="mspro-market-card" data-market="totals">
+                    <header class="mspro-card-head"><span aria-hidden="true" class="mspro-icon">⚽</span><h3>{% translate "Общие тоталы" %}</h3><small>{% translate "Не проверено" %}</small></header>
+                    <div class="mspro-lines">
+                        {% for line in experimental_goals.totals %}
+                        <div class="mspro-line" style="--ms-over:{{ line.over|percentage:0 }};">
+                            <div class="mspro-split">
+                                <span>{% translate "ТБ" %} {{ line.label }} <strong>{{ line.over|percentage:0 }}</strong></span>
+                                <span>{% translate "ТМ" %} {{ line.label }} <strong>{{ line.under|percentage:0 }}</strong></span>
+                            </div>
+                            <div class="mspro-segment"><i></i></div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </article>
+
+                <article class="mspro-market-card" data-market="btts">
+                    <header class="mspro-card-head"><span aria-hidden="true" class="mspro-icon">◎</span><h3>{% translate "Обе забьют" %}</h3><small>{% translate "Не проверено" %}</small></header>
+                    <div class="mspro-btts-values" style="--ms-over:{{ experimental_goals.btts_yes|percentage:0 }};">
+                        <div class="mspro-btts-choice is-primary"><span>{% translate "Да" %}</span><strong>{{ experimental_goals.btts_yes|percentage:0 }}</strong></div>
+                        <div class="mspro-btts-choice"><span>{% translate "Нет" %}</span><strong>{{ experimental_goals.btts_no|percentage:0 }}</strong></div>
+                    </div>
+                    <div class="mspro-segment mspro-btts-track" style="--ms-over:{{ experimental_goals.btts_yes|percentage:0 }};"><i></i></div>
+                </article>
+
+                <article class="mspro-market-card" data-market="exact-score">
+                    <header class="mspro-card-head"><span aria-hidden="true" class="mspro-icon">▦</span><h3>{% translate "Наиболее вероятный счёт" %}</h3><small>{% translate "Не проверено" %}</small></header>
+                    <div class="mc2-goal-prob-rows team mspro-score-rows">
+                        {% for score in experimental_goals.exact_score_top5 %}
+                        <div><span>{{ score.home }} : {{ score.away }}</span><div class="mspro-score-track" style="--ms-probability:{{ score.p|percentage:0 }};"><i></i></div><strong>{{ score.p|percentage:0 }}</strong></div>
+                        {% endfor %}
+                    </div>
+                </article>
+
+                <article class="mspro-market-card" data-market="team-totals">
+                    <header class="mspro-card-head"><span aria-hidden="true" class="mspro-icon">◉</span><h3>{% translate "Индивидуальные тоталы" %}</h3><small>{% translate "Не проверено" %}</small></header>
+                    <div class="mc2-goal-prob-team-head mspro-team-head"><span>{% translate "Линия" %}</span><span>{{ match.home_team|team_name_i18n }}</span><span>{{ match.away_team|team_name_i18n }}</span></div>
+                    <div class="mc2-goal-prob-rows team-comparison mspro-team-rows">
+                        {% for line in experimental_goals.team_total_rows %}
+                        <div><span>{% translate "ИТБ" %} {{ line.label }}</span><strong>{{ line.home|percentage:0 }}</strong><strong>{{ line.away|percentage:0 }}</strong></div>
+                        {% endfor %}
+                    </div>
+                </article>
+            </div>
+            {% else %}
+            <p class="mspro-unavailable" data-pro-goal-unavailable>{% translate "Для этого матча нет корректных сохранённых предматчевых параметров голов." %}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="mspro-set-piece-markets" data-pro-set-piece-markets>
+            <div class="mspro-markets mspro-markets-bottom">
+                <article class="mspro-market-card" data-market="corners">
+                    <header class="mspro-card-head"><span aria-hidden="true" class="mspro-icon">⚑</span><h3>{% translate "Угловые" %}</h3><small>{% translate "Не проверено" %}</small></header>
+                    {% if experimental_counts.corners %}
+                    <p class="mspro-expected">{% translate "Ожидаемый тотал" %} <strong>{{ experimental_counts.corners.expected_total }}</strong></p>
+                    <div class="mspro-lines">
+                        {% for line in experimental_counts.corners.lines %}
+                        <div class="mspro-line" style="--ms-over:{{ line.over|percentage:0 }};">
+                            <div class="mspro-split">
+                                <span>{% translate "ТБ" %} {{ line.label }} <strong>{{ line.over|percentage:0 }}</strong></span>
+                                <span>{% translate "ТМ" %} {{ line.label }} <strong>{{ line.under|percentage:0 }}</strong></span>
+                            </div>
+                            <div class="mspro-segment"><i></i></div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <p class="mspro-team-split">{{ match.home_team|team_name_i18n }} {{ experimental_counts.corners.expected_home }} · {{ match.away_team|team_name_i18n }} {{ experimental_counts.corners.expected_away }}</p>
+                    {% else %}
+                    <p class="mspro-unavailable">{% translate "Недостаточно завершённых матчей с достоверной статистикой угловых." %}</p>
+                    {% endif %}
+                </article>
+
+                <article class="mspro-market-card" data-market="yellow-cards">
+                    <header class="mspro-card-head"><span aria-hidden="true" class="mspro-icon mspro-yellow-icon">▮</span><h3>{% translate "Жёлтые карточки" %}</h3><small>{% translate "Не проверено" %}</small></header>
+                    {% if experimental_counts.yellow_cards %}
+                    <p class="mspro-expected">{% translate "Ожидаемый тотал" %} <strong>{{ experimental_counts.yellow_cards.expected_total }}</strong></p>
+                    <div class="mspro-lines">
+                        {% for line in experimental_counts.yellow_cards.lines %}
+                        <div class="mspro-line" style="--ms-over:{{ line.over|percentage:0 }};">
+                            <div class="mspro-split">
+                                <span>{% translate "ТБ" %} {{ line.label }} <strong>{{ line.over|percentage:0 }}</strong></span>
+                                <span>{% translate "ТМ" %} {{ line.label }} <strong>{{ line.under|percentage:0 }}</strong></span>
+                            </div>
+                            <div class="mspro-segment"><i></i></div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <p class="mspro-team-split">{{ match.home_team|team_name_i18n }} {{ experimental_counts.yellow_cards.expected_home }} · {{ match.away_team|team_name_i18n }} {{ experimental_counts.yellow_cards.expected_away }}</p>
+                    {% else %}
+                    <p class="mspro-unavailable">{% translate "Недостаточно завершённых матчей с достоверной статистикой жёлтых карточек." %}</p>
+                    {% endif %}
+                </article>
+            </div>
+        </div>
+
+        <footer class="mspro-footer">
+            <span class="mspro-risk-label">{% translate "Экспериментально" %}</span>
+            <p>{% translate "Статистика только до начала матча (предыдущие встречи). Для сыгранных матчей это ретроспективная оценка, а не сохранённый прогноз. Не является рекомендацией для ставок." %}</p>
+        </footer>
     </section>
     {% endif %}
 
