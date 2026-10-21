@@ -85,7 +85,7 @@ git -C "$ARCH" apply --check "$TMP/quota.patch"
 git -C "$ARCH" apply --check "$TMP/archive.patch"
 git -C "$ROOT" apply --check "$TMP/wrapper.patch"
 bash -n "$WT/scripts/magicscore_match_center_sync.sh"
-systemd-analyze calendar '*-*-* *:00/3:00' >/dev/null
+systemd-analyze calendar '*-*-* *:00/2:00' >/dev/null
 echo "INSTALL_PREFLIGHT=PASS"
 
 mkdir "$TMP/backup"
