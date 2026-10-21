@@ -213,6 +213,13 @@ class ProAnalyticsAccessTests(TestCase):
                     )
                     self.assertEqual(page.status_code, 200)
                     self.assertContains(page, 'data-pro-premium-dashboard')
+                    self.assertContains(page, 'data-pro-forecast')
+                    self.assertContains(page, 'class="mspro-forecast-pick"')
+                    self.assertContains(page, 'class="mspro-forecast-option is-selected"')
+                    self.assertNotContains(page, 'mc2-reference-donut')
+                    self.assertEqual(
+                        page.content.decode().count('class="mspro-ring"'), 1,
+                    )
                     self.assertContains(page, heading)
                     self.assertContains(page, 'class="mspro-ring"')
                     self.assertContains(page, "--ms-probability:62%")
@@ -240,6 +247,7 @@ class ProAnalyticsAccessTests(TestCase):
         ))
         self.assertContains(free, 'data-pro-analytics-locked')
         self.assertNotContains(free, "data-pro-premium-dashboard")
+        self.assertNotContains(free, 'data-pro-forecast')
         self.assertNotContains(free, "data-pro-goal-markets")
         self.assertNotContains(free, "data-pro-set-piece-markets")
 
