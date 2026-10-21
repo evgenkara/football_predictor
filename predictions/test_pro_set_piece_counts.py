@@ -66,6 +66,21 @@ class ProSetPieceCountTests(SimpleTestCase):
                                  kickoff=self.kickoff), baseline,
         )
 
+    def test_late_backfill_is_never_used_as_historical_prematch_feature(self):
+        baseline = predict_from_history(
+            self.history, home_id=1, away_id=2, kickoff=self.kickoff,
+        )
+        late = [
+            {**row, "observed_at": self.kickoff + timedelta(hours=1)}
+            for row in self.history
+        ]
+        refused = predict_from_history(
+            late, home_id=1, away_id=2, kickoff=self.kickoff,
+        )
+        self.assertIsNotNone(baseline["corners"])
+        self.assertIsNone(refused["corners"])
+        self.assertIsNone(refused["yellow_cards"])
+
     def test_missing_card_data_never_becomes_zero(self):
         only_corners = [{**r, "home_yellow_cards": None,
                          "away_yellow_cards": None} for r in self.history]
@@ -100,6 +115,7 @@ class ProSetPieceCountTests(SimpleTestCase):
             row = {**old,
                    "match_id": 1000 + i,
                    "kickoff": first + timedelta(days=i),
+                   "observed_at": first + timedelta(days=i, hours=1),
                    "tournament_id": 11}
             rows.append(row)
         result = evaluate(rows)
