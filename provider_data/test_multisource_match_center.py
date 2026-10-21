@@ -100,6 +100,38 @@ class MultiProviderDeliveryTests(TestCase):
         self.assertEqual(full["home_lineup"]["pitch_players"], [])
         self.assertEqual(self._project(apply=True)["goal_api.statistics.unchanged"], 1)
 
+    def test_targeted_projection_does_not_touch_unselected_match(self):
+        from django.core.management import call_command
+        from unittest.mock import patch
+
+        # Fully normalized and strictly verified GOAL observations are
+        # already stored. Only the requested canonical match may be changed.
+        another = Match.objects.create(
+            home_team=self.match.home_team,
+            away_team=self.match.away_team,
+            tournament=self.match.tournament, season=self.match.season,
+            status="live", start_timestamp=self.match.start_timestamp,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            call_command(
+                "rescue_live_multisource_details",
+                "--match-ids", str(another.pk),
+                "--apply",
+            )
+        self.assertEqual(RawMatchData.objects.count(), 0)
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            call_command(
+                "rescue_live_multisource_details",
+                "--match-ids", str(self.match.pk),
+                "--apply",
+            )
+        self.assertEqual(RawMatchData.objects.count(), 2)
+        self.assertEqual(
+            RawMatchData.objects.filter(match=self.match).count(), 2,
+        )
+
     def test_existing_api_football_stats_always_win(self):
         self._project(apply=True)
         RawMatchData.objects.create(
