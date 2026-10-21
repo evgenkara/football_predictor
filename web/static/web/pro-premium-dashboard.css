@@ -700,3 +700,111 @@
         grid-template-columns: repeat(3,minmax(0,1fr));
     }
 }
+
+
+/* Premium dashboard polish: primary lime for the pick; steel-blue and cyan
+   for secondary metrics.  No model probabilities or access rules are changed. */
+.mspro-dashboard {
+    --mspro-accent-primary:#b8ef3d;
+    --mspro-accent-secondary:#4bc3ce;
+    --mspro-accent-muted:#819ba7;
+}
+.mc2-page .mspro-dashboard {
+    border-color:rgba(75,176,186,.27);
+    background:
+        radial-gradient(ellipse at 100% 0%,rgba(49,133,147,.11),transparent 51%),
+        linear-gradient(142deg,#0d1a1d,#0c171b 58%,#101e22);
+}
+.mspro-dashboard .mspro-icon,
+.mspro-dashboard .mspro-eyebrow,
+.mspro-dashboard .mspro-card-kicker,
+.mspro-dashboard .mspro-expected strong { color:var(--mspro-accent-secondary); }
+.mspro-dashboard .mspro-crown,
+.mspro-dashboard .mspro-icon {
+    border-color:rgba(75,195,206,.27);
+    background:rgba(75,195,206,.055);
+}
+.mspro-dashboard .mspro-icon.mspro-yellow-icon { color:#e2c46b; }
+.mspro-dashboard .mspro-segment i,
+.mspro-dashboard .mspro-score-track i { background:linear-gradient(90deg,#307d96,#4bc3ce); }
+.mspro-dashboard .mspro-btts-choice.is-primary {
+    border-color:rgba(75,195,206,.32);
+    background:rgba(75,195,206,.055);
+}
+.mspro-dashboard .mspro-btts-choice.is-primary strong { color:#8bdae2; }
+.mspro-dashboard .mspro-insight-card {
+    border-color:rgba(75,195,206,.26);
+    background:linear-gradient(135deg,rgba(75,195,206,.07),#132128);
+}
+.mspro-dashboard .mspro-insight-card > header span,
+.mspro-dashboard .mspro-insight-card h3 { color:#8bdbe0; }
+.mspro-dashboard .mspro-risk-label {
+    color:#bdcbd0;
+    border-color:rgba(130,158,172,.22);
+    background:rgba(130,158,172,.05);
+}
+.mspro-dashboard .mspro-outcome-row.is-away .mspro-track i { background:#598eae; }
+.mspro-dashboard .mspro-outcome-row.is-draw .mspro-track i { background:#96a9b3; }
+.mspro-dashboard .mspro-market-card { border-color:rgba(123,169,183,.18); }
+
+/* Two genuinely independent horizontal scales, one for over and one for under.
+   Do not use a common single fill or a cumulative stacked bar. */
+.mspro-dashboard .mspro-dual-bars {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:clamp(10px,1.7vw,20px);
+}
+.mspro-dashboard .mspro-dual-side { min-width:0; }
+.mspro-dashboard .mspro-dual-label {
+    display:flex;align-items:baseline;justify-content:space-between;gap:5px;
+    margin:0 0 6px;color:#b9cdd0;font-size:11px;
+}
+.mspro-dashboard .mspro-dual-label span { overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.mspro-dashboard .mspro-dual-label strong {
+    color:#8bd9e0;font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.mspro-dashboard .mspro-dual-side.is-under .mspro-dual-label strong { color:#a9bbcc; }
+.mspro-dashboard .mspro-dual-track {
+    height:7px;overflow:hidden;border-radius:10px;background:#293d46;
+}
+.mspro-dashboard .mspro-dual-track i {
+    display:block;height:100%;width:var(--ms-level);border-radius:inherit;
+    background:linear-gradient(90deg,#367d93,#4cc5d0);
+}
+.mspro-dashboard .mspro-dual-side.is-under .mspro-dual-track i {
+    background:linear-gradient(90deg,#5e7b92,#9cb2c6);
+}
+.mspro-dashboard .mspro-set-piece-markets .mspro-line {
+    padding-bottom:9px;
+    border-bottom:1px solid rgba(128,172,180,.10);
+}
+.mspro-dashboard .mspro-set-piece-markets .mspro-line:last-child {
+    padding-bottom:0;border-bottom:0;
+}
+
+/* Narrative is part of the one PRO panel, not a second floating widget. */
+.mc2-page .mspro-dashboard .mspro-narrative {
+    margin:16px 0 0;
+    padding:16px 0 0;
+    border:0;
+    border-top:1px solid rgba(75,176,186,.25);
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+    overflow:visible;
+}
+.mspro-dashboard .mspro-narrative .mc2-analysis-head .mc2-kicker { color:#7ad4dd; }
+.mspro-dashboard .mspro-narrative .mc2-analysis-summary {
+    border-color:rgba(75,195,206,.22);
+    background:linear-gradient(90deg,rgba(75,195,206,.07),rgba(75,195,206,.015));
+}
+.mspro-dashboard .mspro-narrative .mc2-analysis-summary-mark { color:#7ad4dd; }
+.mspro-dashboard .mspro-narrative .mc2-analysis-editorial-card {
+    border-color:rgba(114,166,178,.20);
+    background:linear-gradient(145deg,#111f24,#10191d);
+}
+@media (max-width:600px) {
+    .mspro-dashboard .mspro-dual-bars { gap:10px; }
+    .mspro-dashboard .mspro-dual-label { font-size:10px;flex-wrap:wrap; }
+    .mc2-page .mspro-dashboard .mspro-narrative { margin-top:13px;padding-top:13px; }
+}
