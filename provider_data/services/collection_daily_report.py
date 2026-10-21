@@ -193,26 +193,47 @@ def build_report(day, *, ledger_path, root, state_dir):
         receipt__task__resource_kind="player_season",
         observed_at__gte=low, observed_at__lt=high,
     ).exclude(data__statistics=[]).exclude(data__statistics__isnull=True)
-    seasons = base_seasons.values(
+    today_pairs = set(base_seasons.values_list(
         "external_id", "receipt__params__season",
-    ).distinct().count()
-    histories = ProviderArchiveEntityObservation.objects.filter(
+    ).distinct())
+    earlier_pairs = set()
+    if today_pairs:
+        players = {pid for pid, _ in today_pairs}
+        earlier_pairs = set(ProviderArchiveEntityObservation.objects.filter(
+            provider__slug="api_football",
+            entity_type="player", receipt__endpoint="/players",
+            receipt__task__resource_kind="player_season",
+            external_id__in=players, observed_at__lt=low,
+        ).exclude(data__statistics=[]).exclude(data__statistics__isnull=True).values_list(
+            "external_id", "receipt__params__season",
+        ).distinct())
+    new_seasons = len(today_pairs - earlier_pairs)
+    history_rows = ProviderArchiveEntityObservation.objects.filter(
         provider__slug="api_football", entity_type="player_team_history",
         observed_at__gte=low, observed_at__lt=high,
-    ).exclude(data__teams=[]).values("external_id").distinct().count()
+    ).exclude(data__teams=[])
+    history_ids = set(history_rows.values_list("external_id", flat=True).distinct())
+    already_history_ids = set(
+        ProviderArchiveEntityObservation.objects.filter(
+            provider__slug="api_football", entity_type="player_team_history",
+            external_id__in=history_ids, observed_at__lt=low,
+        ).exclude(data__teams=[]).values_list("external_id", flat=True).distinct()
+    )
+    new_histories = len(history_ids - already_history_ids)
     queue = list(ProviderArchiveTask.objects.filter(
         provider__slug="api_football",
         resource_kind__in=("player", "player_season"),
     ).values("status").annotate(n=Count("id")).order_by())
     pending = sum(x["n"] for x in queue if x["status"] in ("pending", "retry"))
     lines.extend(["", "👤 Полная карьера игроков:",
-                  f"Новые подтверждённые пары игрок×сезон со статистикой: {seasons:,}",
-                  f"Игроков с новой историей клубов: {histories:,}",
+                  f"Впервые заполнено игрок×сезон со статистикой: {new_seasons:,}",
+                  f"Получено/обновлено таких пар за сутки: {len(today_pairs):,}",
+                  f"Впервые появились истории клубов игроков: {new_histories:,}",
                   f"Остаток очереди player/player_season: {pending:,}"])
     transport, cursors = _recent_delivery(day, root, state_dir)
     lines.extend(["", *transport])
-    if not seasons:
-        lines.append("⚠ За сутки новых полных сезонных записей не появилось")
+    if not new_seasons:
+        lines.append("⚠ За сутки впервые заполненных сезонных записей нет")
     if not sources.get("api_football", {}).get("n"):
         lines.append("⚠ Нет архивных HTTP API-Football за сутки")
     lines.append("HTTP/RAW/проекция/ACK — разные стадии; пустой ответ не считается карьерой.")
