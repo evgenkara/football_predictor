@@ -103,9 +103,14 @@ class PrioritizeProSetPieceHistoryTests(TestCase):
         self.assertTrue(all(t.status == "pending" for t in tasks))
         self.assertTrue(all(t.params["fixture"] < 100004 for t in tasks))
 
+        # The next invocation must advance to the next missing fixture,
+        # not waste the first three slots on tasks created previously.
         second = self.run_command(apply=True, limit=3)
-        self.assertEqual(second["tasks"].get("created", 0), 0)
-        self.assertEqual(ProviderArchiveTask.objects.count(), 3)
+        self.assertEqual(second["tasks"].get("created", 0), 1)
+        self.assertEqual(ProviderArchiveTask.objects.count(), 4)
+        third = self.run_command(apply=True, limit=3)
+        self.assertEqual(third["tasks"].get("created", 0), 0)
+        self.assertEqual(ProviderArchiveTask.objects.count(), 4)
 
     def test_does_not_restart_completed_archive_tasks(self):
         newest = max(self.matches, key=lambda m: m.start_timestamp)
@@ -121,10 +126,12 @@ class PrioritizeProSetPieceHistoryTests(TestCase):
             resource_kind="fixture", resource_id=native,
         )
         outcome = self.run_command(apply=True, limit=1)
-        self.assertEqual(outcome["tasks"]["already_done_blocked_or_running"], 1)
+        self.assertEqual(outcome["coverage"]["skipped_done_blocked_or_running"], 1)
+        self.assertEqual(outcome["tasks"]["created"], 1)
         done.refresh_from_db()
         self.assertEqual(done.status, "done")
         self.assertEqual(done.priority, 50)
+        self.assertEqual(ProviderArchiveTask.objects.count(), 2)
 
     def test_existing_pending_task_promoted_without_duplicate(self):
         newest = max(self.matches, key=lambda m: m.start_timestamp)
@@ -143,6 +150,26 @@ class PrioritizeProSetPieceHistoryTests(TestCase):
         self.assertEqual(outcome["tasks"]["promoted"], 1)
         pending.refresh_from_db()
         self.assertEqual(pending.priority, ARCHIVE_PRIORITY)
+
+    def test_cap_fills_actionable_jobs_after_existing_completed_jobs(self):
+        for fixture in self.matches[:3]:
+            native = ExternalMatchId.objects.get(match=fixture).external_id
+            ProviderArchiveTask.objects.create(
+                provider=self.provider,
+                request_hash=task_key(
+                    "/fixtures/statistics", {"fixture": int(native)}
+                ),
+                endpoint="/fixtures/statistics",
+                params={"fixture": int(native)}, priority=50,
+                status="done", resource_kind="fixture", resource_id=native,
+            )
+        dry = self.run_command(limit=1)
+        self.assertEqual(dry["tasks"]["planned"], 1)
+        self.assertEqual(dry["coverage"]["skipped_done_blocked_or_running"], 3)
+        self.assertEqual(dry["tasks"]["new_task_candidates"], 1)
+        outcome = self.run_command(apply=True, limit=1)
+        self.assertEqual(outcome["tasks"]["created"], 1)
+        self.assertEqual(ProviderArchiveTask.objects.count(), 4)
 
     def test_current_only_keeps_only_targeted_verified_old_fixture(self):
         import os
