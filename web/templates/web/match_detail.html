@@ -354,6 +354,60 @@
     </section>
     {% endif %}
 
+    {% if pro_access_state != "LOCKED" and match_state != "cancelled" %}
+    <section class="mc2-goal-analytics" data-pro-set-piece-markets aria-labelledby="set-piece-markets-title">
+        <header class="mc2-goal-analytics-head">
+            <div>
+                <p class="mc2-reference-kicker">MAGICSCORE PRO ANALYTICS 2.0</p>
+                <h2 id="set-piece-markets-title">{% translate "Угловые и жёлтые карточки" %}</h2>
+                <p>{% translate "Ожидаемое количество и вероятности тоталов по предыдущим завершённым матчам команд и лиги. Экспериментальная модель — точность ещё не подтверждена." %}</p>
+            </div>
+            <span class="mc2-goal-analytics-state">{% translate "Экспериментально" %}</span>
+        </header>
+        <div class="mc2-goal-market-grid">
+            <article class="mc2-goal-market-card" data-market="corners">
+                <div class="mc2-goal-market-card-top">
+                    <span class="mc2-goal-market-symbol" aria-hidden="true">⌁</span>
+                    <span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span>
+                </div>
+                <h3>{% translate "Угловые" %}</h3>
+                {% if experimental_counts.corners %}
+                    <p class="mc2-goal-market-source">{% translate "Ожидаемый тотал" %}: <strong>{{ experimental_counts.corners.expected_total }}</strong>
+                    · {{ match.home_team|team_name_i18n }} {{ experimental_counts.corners.expected_home }}
+                    / {{ match.away_team|team_name_i18n }} {{ experimental_counts.corners.expected_away }}</p>
+                    <div class="mc2-goal-prob-rows">
+                        {% for line in experimental_counts.corners.lines %}
+                        <div><span>{% translate "ТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong><span>{% translate "ТМ" %} {{ line.label }}</span><strong>{{ line.under|percentage:0 }}</strong></div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="mc2-goal-market-note">{% translate "Недостаточно завершённых матчей с достоверной статистикой угловых." %}</p>
+                {% endif %}
+            </article>
+            <article class="mc2-goal-market-card" data-market="yellow-cards">
+                <div class="mc2-goal-market-card-top">
+                    <span class="mc2-goal-market-symbol" aria-hidden="true">▣</span>
+                    <span class="mc2-goal-market-unavailable">{% translate "Не проверено" %}</span>
+                </div>
+                <h3>{% translate "Жёлтые карточки" %}</h3>
+                {% if experimental_counts.yellow_cards %}
+                    <p class="mc2-goal-market-source">{% translate "Ожидаемый тотал" %}: <strong>{{ experimental_counts.yellow_cards.expected_total }}</strong>
+                    · {{ match.home_team|team_name_i18n }} {{ experimental_counts.yellow_cards.expected_home }}
+                    / {{ match.away_team|team_name_i18n }} {{ experimental_counts.yellow_cards.expected_away }}</p>
+                    <div class="mc2-goal-prob-rows">
+                        {% for line in experimental_counts.yellow_cards.lines %}
+                        <div><span>{% translate "ТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong><span>{% translate "ТМ" %} {{ line.label }}</span><strong>{{ line.under|percentage:0 }}</strong></div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="mc2-goal-market-note">{% translate "Недостаточно завершённых матчей с достоверной статистикой жёлтых карточек." %}</p>
+                {% endif %}
+            </article>
+        </div>
+        <p class="mc2-goal-market-note">{% translate "Статистика только до начала матча (предыдущие встречи). Для сыгранных матчей это ретроспективная оценка, а не сохранённый прогноз. Не является рекомендацией для ставок." %}</p>
+    </section>
+    {% endif %}
+
     {% if match_state == "upcoming" and pro_access_state != "LOCKED" %}
     <details
         class="mc2-market-profile"

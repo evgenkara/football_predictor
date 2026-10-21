@@ -83,6 +83,7 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertEqual(page.status_code, 200)
             self.assertContains(page, 'data-pro-analytics-locked')
             self.assertNotContains(page, 'data-pro-goal-markets')
+            self.assertNotContains(page, 'data-pro-set-piece-markets')
             self.assertNotContains(page, 'data-pro-1x2-visual')
             self.assertNotContains(page, "62%")
             self.assertNotContains(page, "mc2-prediction-donut")
@@ -91,6 +92,7 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertIsNone(page.context["prediction"])
             self.assertIsNone(page.context["analysis_narrative"])
             self.assertIsNone(page.context["experimental_goals"])
+            self.assertIsNone(page.context["experimental_counts"])
 
             homepage = self.client.get(reverse("web:home"), {"date": date})
             from html import unescape
@@ -153,6 +155,7 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertContains(html, "62%")
             self.assertContains(html, "MAGICSCORE ANALYSIS")
             self.assertContains(html, 'data-pro-goal-markets')
+            self.assertContains(html, 'data-pro-set-piece-markets')
             self.assertNotContains(html, 'data-pro-1x2-visual')
             self.assertContains(html, 'Экспериментально')
             self.assertContains(html, 'data-market="exact-score"')
@@ -164,7 +167,7 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertContains(html, 'data-market="totals"')
             self.assertContains(html, 'data-market="btts"')
             self.assertNotContains(html, 'data-pro-goal-certified-probabilities')
-            self.assertContains(html, "Не проверено", count=4)
+            self.assertContains(html, "Не проверено", count=6)
             self.assertNotContains(html, "SHADOW_NOT_QUALIFIED")
             result = self.client.get(reverse(
                 "api_v1:match-detail", args=[self.upcoming.pk],
