@@ -11,6 +11,7 @@ from django.test import SimpleTestCase, TestCase
 
 from data_collector.api_football.live_all_service import (
     _detail_budget_allows,
+    _adaptive_detail_slots,
     _live_detail_batch,
     _prematch_lineup_due,
     _prematch_lineups_due,
@@ -55,6 +56,17 @@ class LiveDetailTests(SimpleTestCase):
         ]
         self.assertEqual(sorted(set(sum(groups, [])), key=int), ids)
         self.assertTrue(all(len(group) <= 20 for group in groups))
+
+    def test_high_concurrency_details_get_bounded_fair_slots(self):
+        # Forty-three current games can receive more than one detail call
+        # per tick, without consuming the next score heartbeat reserve.
+        self.assertEqual(_adaptive_detail_slots(43, 24, 2, True), 18)
+        self.assertEqual(_adaptive_detail_slots(6, 24, 1, True), 3)
+        self.assertEqual(_adaptive_detail_slots(1, 24, 1, True), 2)
+        self.assertEqual(_adaptive_detail_slots(43, 24, 23, True), 1)
+        self.assertEqual(_adaptive_detail_slots(43, 24, 24, True), 0)
+        self.assertEqual(_adaptive_detail_slots(43, 24, 1, False), 0)
+        self.assertEqual(_adaptive_detail_slots(0, 24, 1, True), 0)
 
     def test_budget_protects_future_heartbeat(self):
         now = datetime(2026, 10, 11, 19, 25, tzinfo=timezone.utc)
