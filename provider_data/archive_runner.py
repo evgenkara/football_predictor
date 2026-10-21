@@ -139,9 +139,12 @@ def _acquire(provider, *, quota_mode="all", career_phase=None):
                 # During the protected player share, massive team-season pages
                 # must never starve native-ID career lookups and season rows.
                 # Existing quota debit and identity verification are unchanged.
-                if career_phase == "discovery":
-                    qs = qs.filter(resource_kind="player",
-                                   endpoint__in=("/players/teams", "/players/seasons"))
+                if career_phase == "teams":
+                    # /players/teams must not queue behind hundreds of
+                    # thousands of lower-priority /players/seasons tasks.
+                    qs = qs.filter(resource_kind="player", endpoint="/players/teams")
+                elif career_phase == "seasons":
+                    qs = qs.filter(resource_kind="player", endpoint="/players/seasons")
                 elif career_phase == "season":
                     qs = qs.filter(resource_kind="player_season", endpoint="/players")
                 elif career_phase is not None:
@@ -358,14 +361,20 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 # No automatic old fixture/event crawling. Preserve player
                 # and season-history tasks already queued for Player Center.
             if provider.slug == "api_football" and quota_mode == "player":
-                # Equal opportunity for actual HTTP spend: one membership
-                # discovery, then one per-player season. If one class has
-                # no due jobs, safely use the other or the existing pool.
-                phase = "discovery" if counters["requests"] % 2 == 0 else "season"
-                alternate = "season" if phase == "discovery" else "discovery"
-                task = _acquire(provider, quota_mode="player", career_phase=phase)
-                if task is None:
-                    task = _acquire(provider, quota_mode="player", career_phase=alternate)
+                # Three independently protected, due-only native-ID
+                # workloads. Memberships used to starve behind the
+                # /players/seasons discovery queue (zero memberships despite
+                # hundreds of completed exact player seasons).
+                phases = ("teams", "season", "seasons")
+                turn = counters["requests"] % len(phases)
+                task = None
+                for offset in range(len(phases)):
+                    task = _acquire(
+                        provider, quota_mode="player",
+                        career_phase=phases[(turn + offset) % len(phases)],
+                    )
+                    if task is not None:
+                        break
                 if task is None:
                     task = _acquire(provider, quota_mode="player")
             else:
