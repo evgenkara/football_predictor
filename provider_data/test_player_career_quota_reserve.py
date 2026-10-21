@@ -80,6 +80,44 @@ class PaidCareerAllocationTests(TestCase):
         self.assertEqual(resulting["used"]["odds"], 1)
         self.assertEqual(resulting["remaining"], odds_floor)
 
+    def test_live_own_budget_preempts_unused_player_reserve_under_shortfall(self):
+        # Production-shaped read-only reproduction on an isolated JSON ledger:
+        # 27,000 upstream left, 26,413 player used, no LIVE spent yet.
+        # 38,587 full floor traps LIVE; 17,000 preserves all non-player shares.
+        used = {"player_career": 26413, "match_center": 0, "calendar": 0}
+        state = self.state(left=27000, used=used)
+        self.assertEqual(share_floor(state, exempt="match_center"), 38587)
+        self.assertEqual(
+            share_floor(state, exempt="match_center", protect_players=False),
+            17000,
+        )
+
+        def exercise(path):
+            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            day, remaining = quota.charge(500)
+            self.assertEqual(day, self.day)
+            self.assertEqual(remaining, 26999)
+            with quota.state() as row:
+                row["remaining"] = 17000
+            with self.assertRaises(QuotaPaused) as exc:
+                quota.charge(500)
+            self.assertEqual(exc.exception.reason, "daily_reserve")
+
+        _, result = self.ledger(state, exercise)
+        self.assertEqual(result["remaining"], 17000)
+        self.assertEqual(result["used"]["match_center"], 1)
+        self.assertEqual(result["used"]["player_career"], 26413)
+
+    def test_live_priority_never_bypasses_verified_daily_share_cap(self):
+        used = {"player_career": 26413, "match_center": 10000}
+        def exercise(path):
+            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            with self.assertRaises(QuotaPaused) as exc:
+                quota.charge(500)
+            self.assertEqual(exc.exception.reason, "consumer_daily_budget")
+        _, result = self.ledger(self.state(left=27000, used=used), exercise)
+        self.assertEqual(result["remaining"], 27000)
+
     def test_oct18_paid_share_activates_only_after_authenticated_daily_status(self):
         now = datetime(2026, 10, 18, 12, 15, tzinfo=utc.utc)
         verified = {
