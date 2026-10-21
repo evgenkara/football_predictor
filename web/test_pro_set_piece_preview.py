@@ -65,6 +65,148 @@ class ProSetPiecePreviewTests(TestCase):
                 away_yellow_cards=1+i % 4,
             )
 
+    def test_canonical_fixture_id_rescues_saved_postmatch_archive(self):
+        # PR #131 queues history by football.ExternalMatchId; archived
+        # /fixtures/statistics must then be usable without creating an
+        # unrelated ProviderMatchLink for every canonical match.
+        from football.models import ExternalMatchId
+        from provider_data.models import Provider
+        from provider_data.archive_models import (
+            ProviderArchiveTask, ProviderArchiveReceipt,
+            ProviderArchiveEntityObservation,
+        )
+        from predictions.services.pro_set_piece_history import (
+            FINISHED, load_set_piece_rows,
+        )
+
+        raw_rows = list(RawMatchData.objects.filter(
+            match__tournament=self.league, data_type="statistics",
+        ).values("match_id", "data"))
+        self.assertEqual(len(raw_rows), 60)
+        RawMatchData.objects.filter(
+            match__tournament=self.league, data_type="statistics",
+        ).delete()
+        at = timezone.now()
+        qs = Match.objects.filter(
+            tournament=self.league, status__in=FINISHED,
+        ).order_by("-start_timestamp", "-pk")
+        baseline, _ = load_set_piece_rows(qs, limit=100)
+        self.assertEqual(len(baseline), 0)
+
+        provider = Provider.objects.create(
+            slug="api_football", name="API-Football",
+        )
+        for i, old in enumerate(raw_rows):
+            native = str(800000 + i)
+            ExternalMatchId.objects.create(
+                match_id=old["match_id"], provider="api_football",
+                external_id=native,
+            )
+            task = ProviderArchiveTask.objects.create(
+                provider=provider,
+                endpoint="/fixtures/statistics",
+                params={"fixture": int(native)},
+                request_hash=f"{i+1:064x}",
+            )
+            receipt = ProviderArchiveReceipt.objects.create(
+                provider=provider, task=task,
+                endpoint="/fixtures/statistics",
+                params={"fixture": int(native)},
+                http_status=200, payload_json_valid=True,
+                observed_at=at - timedelta(minutes=1),
+                raw_sha256="a" * 64,
+            )
+            ProviderArchiveEntityObservation.objects.create(
+                provider=provider, receipt=receipt,
+                entity_type="match_statistics",
+                external_id=native,
+                source_pointer="/response",
+                observed_at=receipt.observed_at,
+                data={
+                    "fixture_id": int(native),
+                    "response": old["data"]["response"],
+                },
+            )
+
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No external HTTP")):
+            rows, sources = load_set_piece_rows(qs, limit=100)
+            self.assertEqual(len(rows), 60)
+            self.assertEqual(sources["verified_archive"], 60)
+            forecast = set_piece_preview(self.target, as_of=at)
+        self.assertIsNotNone(forecast["corners"])
+        self.assertIsNotNone(forecast["yellow_cards"])
+
+    def test_canonical_archive_requires_exact_receipt_team_and_postmatch(self):
+        from football.models import ExternalMatchId
+        from provider_data.models import Provider
+        from provider_data.archive_models import (
+            ProviderArchiveTask, ProviderArchiveReceipt,
+            ProviderArchiveEntityObservation,
+        )
+        from predictions.services.pro_set_piece_history import load_set_piece_rows
+
+        historical = Match.objects.filter(
+            tournament=self.league, status="FT",
+        ).order_by("-pk").first()
+        raw = RawMatchData.objects.get(
+            match=historical, data_type="statistics",
+        )
+        data = raw.data
+        raw.delete()  # cascades normalized statistics for only this match
+        native = "900001"
+        ExternalMatchId.objects.create(
+            match=historical, provider="api_football",
+            external_id=native,
+        )
+        provider = Provider.objects.create(
+            slug="api_football", name="API-Football",
+        )
+        task = ProviderArchiveTask.objects.create(
+            provider=provider, endpoint="/fixtures/statistics",
+            params={"fixture": int(native)},
+            request_hash="b" * 64,
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=provider, task=task, endpoint="/fixtures/statistics",
+            params={"fixture": 123456},  # mismatched saved request
+            http_status=200, payload_json_valid=True,
+            observed_at=timezone.now(), raw_sha256="a" * 64,
+        )
+        observation = ProviderArchiveEntityObservation.objects.create(
+            provider=provider, receipt=receipt,
+            entity_type="match_statistics", external_id=native,
+            source_pointer="/response", observed_at=receipt.observed_at,
+            data={"fixture_id": int(native), "response": data["response"]},
+        )
+        qs = Match.objects.filter(pk=historical.pk)
+        rows, _ = load_set_piece_rows(qs, limit=1)
+        self.assertEqual(rows, [])
+
+        receipt.params = {"fixture": int(native)}
+        receipt.save(update_fields=["params"])
+        incorrect = [dict(x) for x in data["response"]]
+        incorrect[1] = {**incorrect[1], "team": {"id": 123456}}
+        observation.data = {
+            "fixture_id": int(native), "response": incorrect,
+        }
+        observation.save(update_fields=["data"])
+        rows, _ = load_set_piece_rows(qs, limit=1)
+        self.assertEqual(rows, [])
+
+        observation.data = {
+            "fixture_id": int(native), "response": data["response"],
+        }
+        observation.observed_at = historical.start_timestamp + timedelta(hours=1)
+        observation.save(update_fields=["data", "observed_at"])
+        rows, _ = load_set_piece_rows(qs, limit=1)
+        self.assertEqual(rows, [])
+
+        observation.observed_at = timezone.now()
+        observation.save(update_fields=["observed_at"])
+        rows, _ = load_set_piece_rows(qs, limit=1)
+        self.assertEqual(len(rows), 1)
+
     def test_canonical_raw_fallback_when_normalized_stats_absent(self):
         frozen_as_of = timezone.now()
         prior = set_piece_preview(self.target, as_of=frozen_as_of)
