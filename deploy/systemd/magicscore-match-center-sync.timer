@@ -1,10 +1,10 @@
 [Unit]
-Description=Run Magicscore LIVE Match Center every 3 minutes
+Description=Run Magicscore LIVE Match Center every 2 minutes
 
 [Timer]
 # Calendar recurrence survives service restarts and reports a concrete NEXT.
 # Within each tick the quota planner decides if an HTTP request is due.
-OnCalendar=*-*-* *:00/3:00
+OnCalendar=*-*-* *:00/2:00
 AccuracySec=10s
 RandomizedDelaySec=8s
 Persistent=false
