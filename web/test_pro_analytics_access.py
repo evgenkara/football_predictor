@@ -153,7 +153,7 @@ class ProAnalyticsAccessTests(TestCase):
             ))
             self.assertEqual(html.status_code, 200)
             self.assertContains(html, "62%")
-            self.assertContains(html, "MAGICSCORE ANALYSIS")
+            self.assertContains(html, "РАЗБОР МАТЧА")
             self.assertContains(html, 'data-pro-goal-markets')
             self.assertContains(html, 'data-pro-set-piece-markets')
             self.assertNotContains(html, 'data-pro-1x2-visual')
