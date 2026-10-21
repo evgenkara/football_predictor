@@ -186,6 +186,62 @@ class ProAnalyticsAccessTests(TestCase):
         self.assertEqual(api["prediction"]["probabilities"]["home"], .62)
         self.assertEqual(api["access"]["state"], "PUBLIC")
 
+    def test_premium_dashboard_copy_charts_and_three_languages(self):
+        from django.utils.translation import override
+
+        entitlement = SimpleNamespace(
+            plan="pro", as_dict=lambda: {"plan": "PRO"},
+        )
+        headings = {
+            "ru": "Премиум-аналитика матча",
+            "en": "Premium match analytics",
+            "uk": "Преміум-аналітика матчу",
+        }
+        with patch(
+            "predictions.services.product_entitlements."
+            "ProductEntitlementService.for_user",
+            return_value=entitlement,
+        ), patch(
+            "requests.sessions.Session.request",
+            side_effect=AssertionError("Premium dashboard cannot fetch providers"),
+        ):
+            for language, heading in headings.items():
+                with self.subTest(language=language), override(language):
+                    page = self.client.get(reverse(
+                        "web:match-detail", args=[self.upcoming.pk],
+                    ))
+                    self.assertEqual(page.status_code, 200)
+                    self.assertContains(page, 'data-pro-premium-dashboard')
+                    self.assertContains(page, heading)
+                    self.assertContains(page, 'class="mspro-ring"')
+                    self.assertContains(page, "--ms-probability:62%")
+                    self.assertContains(page, 'data-market="totals"')
+                    self.assertContains(page, 'data-market="btts"')
+                    self.assertContains(page, 'data-market="exact-score"')
+                    self.assertContains(page, 'data-market="team-totals"')
+                    self.assertContains(page, 'data-market="corners"')
+                    self.assertContains(page, 'data-market="yellow-cards"')
+                    self.assertNotContains(page, "ANALYTICS 2.0")
+                    self.assertNotContains(page, "SOS ·")
+                    self.assertNotContains(page, "SHADOW_NOT_QUALIFIED")
+                    self.assertNotContains(page, "{% endif %}")
+
+        # Public after the exact final is verified: same data, no PRO CTA.
+        finished = self.client.get(reverse(
+            "web:match-detail", args=[self.finished.pk],
+        ))
+        self.assertContains(finished, "data-pro-premium-dashboard")
+        self.assertNotContains(finished, 'class="mspro-premium-mark"')
+
+        # Paywall remains in force before kickoff for anonymous visitors.
+        free = self.client.get(reverse(
+            "web:match-detail", args=[self.upcoming.pk],
+        ))
+        self.assertContains(free, 'data-pro-analytics-locked')
+        self.assertNotContains(free, "data-pro-premium-dashboard")
+        self.assertNotContains(free, "data-pro-goal-markets")
+        self.assertNotContains(free, "data-pro-set-piece-markets")
+
     def test_final_with_invalid_old_kickoff_never_exposes_stale_model(self):
         match = self.finished
         match.start_timestamp = match.start_timestamp + timedelta(minutes=20)
