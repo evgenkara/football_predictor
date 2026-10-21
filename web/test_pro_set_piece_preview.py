@@ -1,0 +1,101 @@
+"""PRO set-piece UI integration: source cutoff, data coverage and paywall."""
+from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from football.models import Match, MatchStatistics, RawMatchData, Season, Team, Tournament
+from web.services.pro_set_piece_preview import set_piece_preview
+
+
+class ProSetPiecePreviewTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.league = Tournament.objects.create(name="Count Test League")
+        cls.season = Season.objects.create(
+            name="2026", tournament=cls.league,
+        )
+        cls.teams = [Team.objects.create(name=f"Count Team {i}")
+                     for i in range(1, 7)]
+        cls.kickoff = timezone.now() + timedelta(days=2)
+        cls.target = Match.objects.create(
+            home_team=cls.teams[0], away_team=cls.teams[1],
+            tournament=cls.league, season=cls.season,
+            start_timestamp=cls.kickoff, status="NS",
+        )
+        for i in range(60):
+            home, away = (
+                (cls.teams[0], cls.teams[2]) if i % 3 == 0 else
+                (cls.teams[3], cls.teams[1]) if i % 3 == 1 else
+                (cls.teams[4], cls.teams[5])
+            )
+            historical = Match.objects.create(
+                home_team=home, away_team=away,
+                tournament=cls.league, season=cls.season,
+                start_timestamp=cls.kickoff - timedelta(days=100-i),
+                status="FT", home_score=1, away_score=1,
+            )
+            raw = RawMatchData.objects.create(
+                match=historical, provider="api_football",
+                data_type="statistics", data={"response": []},
+            )
+            MatchStatistics.objects.create(
+                match=historical, provider="api_football",
+                raw_source=raw, home_corners=3+i % 5,
+                away_corners=2+i % 4,
+                home_yellow_cards=1+i % 3,
+                away_yellow_cards=1+i % 4,
+            )
+
+    def test_only_completed_past_matches_affect_probabilities(self):
+        prior = set_piece_preview(self.target)
+        self.assertIsNotNone(prior["corners"])
+        self.assertIsNotNone(prior["yellow_cards"])
+        latest = Match.objects.create(
+            home_team=self.teams[0], away_team=self.teams[1],
+            tournament=self.league, season=self.season,
+            start_timestamp=self.kickoff - timedelta(hours=2),
+            status="FT", home_score=2, away_score=2,
+        )
+        raw = RawMatchData.objects.create(
+            match=latest, provider="api_football",
+            data_type="statistics", data={"response": []},
+        )
+        MatchStatistics.objects.create(
+            match=latest, provider="api_football", raw_source=raw,
+            home_corners=50, away_corners=50,
+            home_yellow_cards=50, away_yellow_cards=50,
+        )
+        self.assertEqual(set_piece_preview(self.target), prior)
+
+    def test_free_page_avoids_probability_and_data_query(self):
+        with patch("web.views.set_piece_preview",
+                   side_effect=AssertionError("Free users cannot fetch count model")):
+            page = self.client.get(reverse("web:match-detail",
+                                           args=[self.target.pk]))
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, "data-pro-set-piece-markets")
+        self.assertIsNone(page.context["experimental_counts"])
+
+    def test_pro_page_shows_both_experimental_market_families(self):
+        entitlement = SimpleNamespace(
+            plan="pro", as_dict=lambda: {"plan": "PRO"},
+        )
+        with patch(
+            "predictions.services.product_entitlements."
+            "ProductEntitlementService.for_user",
+            return_value=entitlement,
+        ), patch("requests.sessions.Session.request",
+                 side_effect=AssertionError("No external provider HTTP")):
+            page = self.client.get(reverse("web:match-detail",
+                                           args=[self.target.pk]))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'data-pro-set-piece-markets')
+        self.assertContains(page, 'data-market="corners"')
+        self.assertContains(page, 'data-market="yellow-cards"')
+        self.assertContains(page, "7.5")
+        self.assertContains(page, "4.5")
+        self.assertContains(page, "Экспериментально")
