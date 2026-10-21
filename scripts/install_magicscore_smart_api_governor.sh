@@ -27,6 +27,7 @@ cleanup() {
     echo "ROLLBACK: restoring collector and archive source" >&2
     if ((MODIFIED)); then
       cp -p "$TMP/backup/root_quota" "$ROOT/data_collector/api_football/quota.py" || :
+      cp -p "$TMP/backup/root_live" "$ROOT/data_collector/api_football/live_all_service.py" || :
       cp -p "$TMP/backup/root_paid" "$ROOT/data_collector/api_football/paid_quota_policy.py" || :
       cp -p "$TMP/backup/root_wrapper" "$ROOT/scripts/magicscore_match_center_sync.sh" || :
       cp -p "$TMP/backup/archive_quota" "$ARCH/data_collector/api_football/quota.py" || :
@@ -77,10 +78,12 @@ git -C "$WT" diff "$BASE" "$HEAD" -- \
   data_collector/api_football/paid_quota_policy.py > "$TMP/quota.patch"
 git -C "$WT" diff "$BASE" "$HEAD" -- \
   provider_data/archive_budget.py provider_data/archive_runner.py > "$TMP/archive.patch"
+git -C "$WT" diff "$BASE" "$HEAD" -- data_collector/api_football/live_all_service.py > "$TMP/live.patch"
 git -C "$WT" diff "$BASE" "$HEAD" -- \
   scripts/magicscore_match_center_sync.sh > "$TMP/wrapper.patch"
-for patch in quota archive wrapper; do test -s "$TMP/$patch.patch"; done
+for patch in quota archive wrapper live; do test -s "$TMP/$patch.patch"; done
 git -C "$ROOT" apply --check "$TMP/quota.patch"
+git -C "$ROOT" apply --check "$TMP/live.patch"
 git -C "$ARCH" apply --check "$TMP/quota.patch"
 git -C "$ARCH" apply --check "$TMP/archive.patch"
 git -C "$ROOT" apply --check "$TMP/wrapper.patch"
@@ -90,6 +93,7 @@ echo "INSTALL_PREFLIGHT=PASS"
 
 mkdir "$TMP/backup"
 cp -p "$ROOT/data_collector/api_football/quota.py" "$TMP/backup/root_quota"
+cp -p "$ROOT/data_collector/api_football/live_all_service.py" "$TMP/backup/root_live"
 cp -p "$ROOT/data_collector/api_football/paid_quota_policy.py" "$TMP/backup/root_paid"
 cp -p "$ROOT/scripts/magicscore_match_center_sync.sh" "$TMP/backup/root_wrapper"
 cp -p "$ARCH/data_collector/api_football/quota.py" "$TMP/backup/archive_quota"
@@ -107,11 +111,13 @@ sudo systemctl stop "$SERVICE"
 if ((ARCH_ACTIVE)); then sudo systemctl stop "$ARCH_SERVICE"; fi
 MODIFIED=1
 git -C "$ROOT" apply "$TMP/quota.patch"
+git -C "$ROOT" apply "$TMP/live.patch"
 git -C "$ARCH" apply "$TMP/quota.patch"
 git -C "$ARCH" apply "$TMP/archive.patch"
 git -C "$ROOT" apply "$TMP/wrapper.patch"
 "$PY" -B -m py_compile \
   "$ROOT/data_collector/api_football/quota.py" \
+  "$ROOT/data_collector/api_football/live_all_service.py" \
   "$ARCH/data_collector/api_football/quota.py" \
   "$ARCH/provider_data/archive_budget.py" \
   "$ARCH/provider_data/archive_runner.py"
