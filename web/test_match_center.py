@@ -471,16 +471,27 @@ class MatchCenterExperienceTests(TestCase):
 
         self.assertContains(
             response,
-            "MAGICSCORE ANALYSIS",
+            "РАЗБОР МАТЧА",
         )
         self.assertContains(
             response,
-            'class="mc2-analysis mc2-analysis-v3"',
+            'class="mc2-analysis mc2-analysis-v3 mspro-narrative" data-pro-narrative',
         )
         self.assertContains(
             response,
             'class="mc2-analysis-summary"',
         )
+        # Assert one joined PRO surface, with bookmaker profile remaining lazy.
+        rendered = response.content.decode()
+        self.assertLess(
+            rendered.index('data-pro-premium-dashboard'),
+            rendered.index('data-pro-narrative'),
+        )
+        self.assertLess(
+            rendered.index('data-pro-narrative'),
+            rendered.index('data-probability-profile'),
+        )
+        self.assertEqual(rendered.count('data-pro-narrative'), 1)
         self.assertContains(
             response,
             'data-analysis-section="model_view"',
