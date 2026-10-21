@@ -125,6 +125,22 @@ class DailyQuota:
                 if self.daily_limit == 75000 and paid_quota_active(state)
                 else None
             )
+            if (
+                paid_floor is not None
+                and self.consumer == "match_center"
+                and state["remaining"] <= paid_floor
+            ):
+                # Match Center owns an already-capped 10k daily share. If
+                # upstream remaining fell below the sum of promised shares,
+                # restore LIVE service from the still-unused *player* reserve.
+                # Keep calendar, legacy/odds and the full paid safety buffer.
+                # Do not touch provider /status verification, anomaly hold,
+                # actual upstream remaining or the per-consumer daily cap.
+                paid_floor = paid_shared_floor(
+                    state,
+                    exempt=self.consumer,
+                    protect_players=False,
+                )
             if paid_floor is not None:
                 protected = max(protected, paid_floor)
             if state['remaining'] <= max(reserve, protected):
