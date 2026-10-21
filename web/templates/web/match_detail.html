@@ -308,7 +308,7 @@
                     {% if MATCH_LANGUAGE_CODE == "uk" %}Імовірності, результативність і статистичні оцінки{% elif MATCH_LANGUAGE_CODE == "en" %}Probabilities, scoring and statistical insights{% else %}Вероятности, результативность и статистические оценки{% endif %}
                 </p>
             </div>
-            <span class="mspro-premium-mark">{% translate "Доступно с PRO" %}</span>
+            {% if pro_access_state == "PRO" %}<span class="mspro-premium-mark">{% translate "Доступно с PRO" %}</span>{% endif %}
         </header>
 
         {% if prediction %}
