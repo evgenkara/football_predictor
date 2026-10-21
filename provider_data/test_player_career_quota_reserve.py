@@ -221,9 +221,13 @@ class PaidCareerAllocationTests(TestCase):
 
         def check(_):
             self.assertEqual(debit(fixture), (True, "OK"))
-            self.assertEqual(debit(fixture), (False, "PLAYER_CALENDAR_RESERVE"))
-        _, resulting = self.ledger(self.state(left=base + 1), check)
-        self.assertEqual(resulting["used"]["calendar"], 1)
+            self.assertEqual(debit(fixture), (False, "CALENDAR_DAILY_BUDGET"))
+        # P1 can take its reserved last request, but never exceed 4k even
+        # when a large part of the P2 career reservation is unused.
+        _, resulting = self.ledger(
+            self.state(left=base + 1, used={"calendar": 3999}), check,
+        )
+        self.assertEqual(resulting["used"]["calendar"], 4000)
         self.assertEqual(resulting["used"].get("player_career", 0), 0)
 
     def test_exact_player_identity_and_bulk_pagination(self):
