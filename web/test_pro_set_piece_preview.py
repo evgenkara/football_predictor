@@ -197,6 +197,10 @@ class ProSetPiecePreviewTests(TestCase):
         qs = Match.objects.filter(
             tournament=self.league, status__in=FINISHED,
         ).order_by("-start_timestamp", "-pk")
+        baseline, _ = load_set_piece_rows(
+            qs, limit=100, include_verified_multisource=False,
+        )
+        self.assertEqual(len(baseline), 0)
         rows, counts = load_set_piece_rows(qs, limit=100)
         self.assertEqual(len(rows), 60)
         self.assertGreaterEqual(counts["verified_multi_source"], 60)
