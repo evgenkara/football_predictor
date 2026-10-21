@@ -17,13 +17,14 @@ TMP=$(mktemp -d /tmp/magicscore-smart.XXXXXXXX)
 WT="$TMP/wt"
 MODIFIED=0
 TIMER_CHANGED=0
+CUTOVER_STARTED=0
 ARCH_ACTIVE=0
 if systemctl is-active --quiet "$ARCH_SERVICE"; then ARCH_ACTIVE=1; fi
 
 cleanup() {
   rc=$?
   trap - EXIT
-  if ((rc != 0)); then
+  if ((rc != 0 && CUTOVER_STARTED)); then
     echo "ROLLBACK: restoring collector and archive source" >&2
     if ((MODIFIED)); then
       cp -p "$TMP/backup/root_quota" "$ROOT/data_collector/api_football/quota.py" || :
@@ -46,6 +47,8 @@ cleanup() {
     sudo systemctl daemon-reload || :
     if ((ARCH_ACTIVE)); then sudo systemctl start "$ARCH_SERVICE" || :; fi
     sudo systemctl restart "$TIMER" || :
+  elif ((rc != 0)); then
+    echo "PRECHECK_FAILED: collectors, units, and quota ledger unchanged" >&2
   fi
   if test -d "$WT"; then git -C "$ROOT" worktree remove --force "$WT" >/dev/null 2>&1 || :; fi
   rm -rf "$TMP"
@@ -106,6 +109,7 @@ if test -f "/etc/systemd/system/$TIMER.d/70-live-calendar.conf"; then
 fi
 
 echo "===== 4. SAFE LOCAL CUTOVER ====="
+CUTOVER_STARTED=1
 sudo systemctl stop "$TIMER"
 sudo systemctl stop "$SERVICE"
 if ((ARCH_ACTIVE)); then sudo systemctl stop "$ARCH_SERVICE"; fi
