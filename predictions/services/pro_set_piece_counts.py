@@ -61,7 +61,7 @@ def _rate(items, league_rate):
     return (sum(items) + PRIOR_MATCHES * league_rate) / (len(items) + PRIOR_MATCHES)
 
 
-def predict_from_history(history, *, home_id, away_id, kickoff):
+def predict_from_history(history, *, home_id, away_id, kickoff, as_of=None):
     """Predict using only completed, earlier same-league matches.
 
     history: dicts with kickoff, home_team_id, away_team_id, and measured
@@ -73,7 +73,10 @@ def predict_from_history(history, *, home_id, away_id, kickoff):
             or kickoff is None or kickoff.tzinfo is None):
         raise ValueError("Fixture requires distinct native canonical teams and aware kickoff")
 
-    cutoff = kickoff - SETTLEMENT_GAP
+    if as_of is not None:
+        if as_of.tzinfo is None or as_of > kickoff:
+            raise ValueError("Prediction as_of must be aware and before kickoff")
+    cutoff = min(kickoff - SETTLEMENT_GAP, as_of or kickoff)
     earliest = kickoff - timedelta(days=HISTORY_DAYS)
     earlier = sorted(
         (r for r in history if r["kickoff"].tzinfo is not None
@@ -91,7 +94,7 @@ def predict_from_history(history, *, home_id, away_id, kickoff):
         "version": MODEL_VERSION,
         "status": "SHADOW_NOT_QUALIFIED",
         "is_experimental": True,
-        "as_of": kickoff,
+        "as_of": as_of or kickoff,
         "history_cutoff": cutoff,
         "corners": None,
         "yellow_cards": None,
