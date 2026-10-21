@@ -7,7 +7,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from football.models import Match, MatchStatistics, RawMatchData, Season, Team, Tournament
+from football.models import (
+    ExternalTeamId, Match, MatchStatistics, RawMatchData, Season, Team, Tournament,
+)
 from web.services.pro_set_piece_preview import set_piece_preview
 
 
@@ -20,6 +22,10 @@ class ProSetPiecePreviewTests(TestCase):
         )
         cls.teams = [Team.objects.create(name=f"Count Team {i}")
                      for i in range(1, 7)]
+        for team in cls.teams:
+            ExternalTeamId.objects.create(
+                team=team, provider="api_football", external_id=str(team.pk + 10000),
+            )
         cls.kickoff = timezone.now() + timedelta(days=2)
         cls.target = Match.objects.create(
             home_team=cls.teams[0], away_team=cls.teams[1],
@@ -40,7 +46,16 @@ class ProSetPiecePreviewTests(TestCase):
             )
             raw = RawMatchData.objects.create(
                 match=historical, provider="api_football",
-                data_type="statistics", data={"response": []},
+                data_type="statistics", data={"response": [
+                    {"team": {"id": home.pk + 10000}, "statistics": [
+                        {"type": "Corner Kicks", "value": 3+i % 5},
+                        {"type": "Yellow Cards", "value": 1+i % 3},
+                    ]},
+                    {"team": {"id": away.pk + 10000}, "statistics": [
+                        {"type": "Corner Kicks", "value": 2+i % 4},
+                        {"type": "Yellow Cards", "value": 1+i % 4},
+                    ]},
+                ]},
             )
             MatchStatistics.objects.create(
                 match=historical, provider="api_football",
@@ -49,6 +64,39 @@ class ProSetPiecePreviewTests(TestCase):
                 home_yellow_cards=1+i % 3,
                 away_yellow_cards=1+i % 4,
             )
+
+    def test_canonical_raw_fallback_when_normalized_stats_absent(self):
+        prior = set_piece_preview(self.target)
+        self.assertIsNotNone(prior["corners"])
+        self.assertIsNotNone(prior["yellow_cards"])
+        MatchStatistics.objects.all().delete()
+        self.assertEqual(set_piece_preview(self.target), prior)
+
+    def test_wrong_provider_team_id_cannot_generate_false_stats(self):
+        from predictions.services.pro_set_piece_history import parse_provider_fixture_stats
+        valid = {"response": [
+            {"team": {"id": 11}, "statistics": [
+                {"type": "Corner Kicks", "value": 4},
+                {"type": "Yellow Cards", "value": 0},
+            ]},
+            {"team": {"id": 22}, "statistics": [
+                {"type": "Corner Kicks", "value": 8},
+                {"type": "Yellow Cards", "value": None},
+            ]},
+        ]}
+        self.assertEqual(parse_provider_fixture_stats(
+            valid, home_native="11", away_native="22",
+        )["home_yellow_cards"], 0)
+        self.assertIsNone(parse_provider_fixture_stats(
+            valid, home_native="11", away_native="22",
+        )["away_yellow_cards"])
+        self.assertIsNone(parse_provider_fixture_stats(
+            valid, home_native="11", away_native="33",
+        ))
+        self.assertIsNone(parse_provider_fixture_stats(
+            {"response": [valid["response"][0]] * 2},
+            home_native="11", away_native="22",
+        ))
 
     def test_only_completed_past_matches_affect_probabilities(self):
         prior = set_piece_preview(self.target)
