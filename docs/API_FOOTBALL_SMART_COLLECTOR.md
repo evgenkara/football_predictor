@@ -31,6 +31,10 @@ fires every two minutes; a real `fixtures?live=all` HTTP request is scheduled
 only when the projected 2/4/6-minute freshness interval requires it.
 Dedicated event/statistics/XI calls use verified fixture IDs, source-observation
 cooldowns, and leave enough LIVE allocation for remaining projected heartbeats.
+Rather than one slow detail request per tick, the queue receives 2..18
+dedicated requests per tick when many matches are simultaneously LIVE, always
+bounded by the original 24-request per-cycle cap, verified shared quota and
+future-heartbeat reserve. Pre-match XI tasks use the remaining tick capacity.
 Prematch confirmed XIs take priority in the T-75-minute window. No invented
 statistics or cross-provider player IDs.
 
