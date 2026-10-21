@@ -808,3 +808,110 @@
     .mspro-dashboard .mspro-dual-label { font-size:10px;flex-wrap:wrap; }
     .mc2-page .mspro-dashboard .mspro-narrative { margin-top:13px;padding-top:13px; }
 }
+
+
+/* PRO polish v3 — explicit hierarchy, clarity and a restrained luminous icon set. */
+.mc2-page .mspro-forecast-copy { padding-inline-start:clamp(8px,1.2vw,16px); }
+.mc2-page .mspro-outcome .mspro-lead-copy { padding-inline-start:clamp(6px,.85vw,12px); }
+.mc2-page .mspro-dashboard .mspro-narrative .mc2-analysis-head { padding-inline-start:12px; }
+
+/* Shared independent over/under tracks for goals, corners and yellow cards. */
+.mspro-dashboard .mspro-goal-markets [data-market="totals"] .mspro-dual-label {
+    flex-wrap:wrap;
+    align-content:start;
+    min-height:25px;
+    line-height:1.2;
+}
+.mspro-dashboard .mspro-goal-markets [data-market="totals"] .mspro-dual-label span {
+    white-space:normal;
+    overflow:visible;
+    text-overflow:clip;
+}
+.mspro-dashboard .mspro-goal-markets [data-market="totals"] .mspro-line {
+    padding-bottom:8px;
+    border-bottom:1px solid rgba(110,158,172,.12);
+}
+.mspro-dashboard .mspro-goal-markets [data-market="totals"] .mspro-line:last-child { border-bottom:0;padding-bottom:0; }
+
+/* Team totals: two club-specific surfaces, with a percentage per actual club. */
+.mspro-dashboard .mspro-team-total-grid {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:clamp(10px,2vw,22px);
+    margin-top:10px;
+}
+.mspro-dashboard .mspro-team-total-column {
+    min-width:0;
+    padding:11px 13px 12px;
+    border:1px solid rgba(87,153,171,.22);
+    border-radius:11px;
+    background:linear-gradient(135deg,rgba(53,141,169,.06),rgba(12,23,28,.35));
+}
+.mspro-dashboard .mspro-team-total-column.is-away {
+    border-color:rgba(139,156,183,.22);
+    background:linear-gradient(135deg,rgba(112,142,175,.055),rgba(12,23,28,.35));
+}
+.mspro-dashboard .mspro-team-total-club {display:grid;gap:4px;min-width:0;padding-bottom:11px;margin-bottom:9px;border-bottom:1px solid rgba(137,172,186,.16);}
+.mspro-dashboard .mspro-team-total-club span {
+    font-size:9px;letter-spacing:.12em;color:#67c8d6;font-weight:800;
+}
+.mspro-dashboard .mspro-team-total-column.is-away .mspro-team-total-club span {color:#a5bdd9;}
+.mspro-dashboard .mspro-team-total-club strong {
+    font-size:clamp(12px,1.4vw,15px);line-height:1.3;color:#f0f8fa;
+    white-space:normal;overflow-wrap:anywhere;
+}
+.mspro-dashboard .mspro-team-total-line {margin-top:10px;min-width:0;}
+.mspro-dashboard .mspro-team-total-label {
+    display:flex;align-items:baseline;justify-content:space-between;gap:7px;
+    margin-bottom:5px;font-size:11px;color:#bdd0d4;
+}
+.mspro-dashboard .mspro-team-total-label strong {
+    color:#7cdae7;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;
+}
+.mspro-dashboard .mspro-team-total-column.is-away .mspro-team-total-label strong {color:#afc6df;}
+.mspro-dashboard .mspro-team-total-track {
+    display:block;height:7px;overflow:hidden;border-radius:999px;background:#263b45;
+}
+.mspro-dashboard .mspro-team-total-track i {
+    display:block;height:100%;width:var(--ms-level);border-radius:inherit;
+    background:linear-gradient(90deg,#2f839c,#56c7db);
+}
+.mspro-dashboard .mspro-team-total-column.is-away .mspro-team-total-track i {
+    background:linear-gradient(90deg,#6388af,#b0c7dd);
+}
+
+/* Stronger, immediately legible accent icons at the top-left of each market. */
+.mspro-dashboard .mspro-card-head .mspro-icon {
+    width:32px;height:32px;
+    border-radius:10px;
+    font-size:19px;
+    font-weight:900;
+    color:#9eeaf2;
+    border:1px solid rgba(80,208,231,.48);
+    background:linear-gradient(145deg,rgba(60,185,211,.25),rgba(20,71,89,.30));
+    box-shadow:inset 0 1px rgba(255,255,255,.14),0 0 13px rgba(45,197,220,.12);
+    text-shadow:0 0 11px rgba(94,219,239,.42);
+}
+.mspro-dashboard [data-market="btts"] .mspro-icon,
+.mspro-dashboard [data-market="team-totals"] .mspro-icon {
+    color:#bdf476;
+    border-color:rgba(166,232,97,.5);
+    background:linear-gradient(145deg,rgba(151,212,58,.19),rgba(42,73,29,.24));
+    box-shadow:inset 0 1px rgba(255,255,255,.09),0 0 13px rgba(167,221,55,.12);
+}
+.mspro-dashboard [data-market="exact-score"] .mspro-icon,
+.mspro-dashboard [data-market="yellow-cards"] .mspro-icon {
+    color:#ffdc78;
+    border-color:rgba(249,195,81,.5);
+    background:linear-gradient(145deg,rgba(234,179,68,.21),rgba(79,53,25,.28));
+    box-shadow:inset 0 1px rgba(255,255,255,.13),0 0 12px rgba(239,178,70,.12);
+    text-shadow:0 0 11px rgba(255,219,113,.38);
+}
+@media(max-width:600px){
+    .mc2-page .mspro-forecast-copy {padding-inline-start:8px;}
+    .mc2-page .mspro-outcome .mspro-lead-copy {padding-inline-start:6px;}
+    .mc2-page .mspro-dashboard .mspro-narrative .mc2-analysis-head {padding-inline-start:8px;}
+    .mspro-dashboard .mspro-team-total-grid {grid-template-columns:1fr;gap:9px;}
+    .mspro-dashboard .mspro-team-total-column {padding:10px 11px;}
+    .mspro-dashboard .mspro-card-head .mspro-icon {width:30px;height:30px;font-size:18px;}
+}
