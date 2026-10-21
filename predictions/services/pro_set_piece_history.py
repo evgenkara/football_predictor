@@ -9,6 +9,7 @@ No provider calls, model training, database writes, or fuzzy team matching.
 from __future__ import annotations
 
 from collections import Counter
+from datetime import timedelta
 
 from football.models import (
     ExternalMatchId, ExternalTeamId, MatchStatistics, RawMatchData,
@@ -157,6 +158,12 @@ def load_set_piece_rows(matches, *, limit=3000):
     def from_json(match_id, payload, source, observed_at):
         row = base.get(match_id)
         if not row:
+            return
+        # Archived detail may be an in-play partial statistic, even if the
+        # canonical match has since finished. Never treat it as final.
+        if (source in ("synced_archive", "verified_archive")
+                and (observed_at is None
+                     or observed_at < row["kickoff"] + timedelta(hours=3))):
             return
         values = parse_provider_fixture_stats(
             payload,
