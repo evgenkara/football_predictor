@@ -51,13 +51,11 @@ def normalize(rel, data):
     if end < 0:
         raise ValueError("Unknown PR136 quota block end")
     block = src[pos:end]
-    for guard in (
-        "# Match Center owns an already-capped 10k daily share.",
-        "# Keep calendar, legacy/odds and the full paid safety buffer.",
-        "paid_floor = paid_shared_floor(", "protect_players=False,",
-    ):
-        if guard not in block:
-            raise ValueError("Unknown LIVE override; cannot replace safely")
+    # Do not silently discard any unrelated custom code inside this block.
+    # Reconciliation is permitted only for the *exact* historical PR136 edit.
+    expected_pr136 = "            if (\n                paid_floor is not None\n                and self.consumer == \"match_center\"\n                and state[\"remaining\"] <= paid_floor\n            ):\n                # Match Center owns an already-capped 10k daily share. If\n                # upstream remaining fell below the sum of promised shares,\n                # restore LIVE service from the still-unused *player* reserve.\n                # Keep calendar, legacy/odds and the full paid safety buffer.\n                # Do not touch provider /status verification, anomaly hold,\n                # actual upstream remaining or the per-consumer daily cap.\n                paid_floor = paid_shared_floor(\n                    state,\n                    exempt=self.consumer,\n                    protect_players=False,\n                )\n"
+    if block != expected_pr136:
+        raise ValueError("Local LIVE override differs from exact PR136; refusing merge")
     return (src[:pos] + src[end:]).encode(), "PR136_reconciled"
 
 def merge(local, base, target, parent):
