@@ -90,3 +90,25 @@ class ProSetPieceCountTests(SimpleTestCase):
         with self.assertRaises(ValueError):
             predict_from_history(self.history, home_id=1,
                                  away_id=1, kickoff=self.kickoff)
+
+    def test_walk_forward_evaluation_does_not_certify_itself(self):
+        from predictions.management.commands.evaluate_pro_set_pieces import evaluate
+        first = self.history[0]["kickoff"]
+        rows = []
+        for i in range(160):
+            old = self.history[i % 90]
+            row = {**old,
+                   "match_id": 1000 + i,
+                   "kickoff": first + timedelta(days=i),
+                   "tournament_id": 11}
+            rows.append(row)
+        result = evaluate(rows)
+        self.assertEqual(result["status"], "SHADOW_NOT_QUALIFIED")
+        self.assertFalse(result["auto_publish"])
+        self.assertIsNotNone(result["holdout"])
+        self.assertGreater(
+            result["markets"]["corners"]["over_8.5"]["n"], 0,
+        )
+        self.assertGreater(
+            result["markets"]["yellow_cards"]["over_4.5"]["n"], 0,
+        )
