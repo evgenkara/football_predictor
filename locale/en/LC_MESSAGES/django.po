@@ -2081,3 +2081,27 @@ msgstr "No eligible pre-match bookmaker odds snapshot is available for this matc
 
 msgid "Коэффициенты получены, но не прошли проверку источника, времени или количества букмекеров."
 msgstr "Bookmaker odds were found but did not pass source, timing or bookmaker-count checks."
+
+#: web/templates/web/match_detail.html
+msgid "Недостаточно завершённых матчей с достоверной статистикой жёлтых карточек."
+msgstr "Not enough completed matches with reliable yellow-card statistics."
+
+#: web/templates/web/match_detail.html
+msgid "Недостаточно завершённых матчей с достоверной статистикой угловых."
+msgstr "Not enough completed matches with reliable corner-kick statistics."
+
+#: web/templates/web/match_detail.html
+msgid "Ожидаемое количество и вероятности тоталов по предыдущим завершённым матчам команд и лиги. Экспериментальная модель — точность ещё не подтверждена."
+msgstr "Expected counts and total probabilities based on previous completed matches of the teams and league. Experimental model — accuracy has not yet been validated."
+
+#: web/templates/web/match_detail.html
+msgid "Ожидаемый тотал"
+msgstr "Expected total"
+
+#: web/templates/web/match_detail.html
+msgid "Статистика только до начала матча (предыдущие встречи). Для сыгранных матчей это ретроспективная оценка, а не сохранённый прогноз. Не является рекомендацией для ставок."
+msgstr "Only statistics available before kickoff (previous matches) are used. For completed fixtures this is a retrospective estimate, not a saved prediction. This is not betting advice."
+
+#: web/templates/web/match_detail.html
+msgid "Угловые и жёлтые карточки"
+msgstr "Corners and yellow cards"
