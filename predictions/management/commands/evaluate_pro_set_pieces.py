@@ -10,7 +10,8 @@ import json
 from statistics import mean
 
 from django.core.management.base import BaseCommand
-from football.models import MatchStatistics
+from football.models import Match
+from predictions.services.pro_set_piece_history import FINISHED, load_set_piece_rows
 from predictions.services.pro_set_piece_counts import (
     HISTORY_DAYS, SETTLEMENT_GAP, TARGETS, _shape, _valid_count,
     negative_binomial_over, predict_from_history,
@@ -97,26 +98,14 @@ class Command(BaseCommand):
         max_matches = options["max_matches"]
         if not 100 <= max_matches <= 20000:
             raise ValueError("--max-matches must be in [100, 20000]")
-        qs = (MatchStatistics.objects.filter(
-            provider="api_football", match__status__in=("FT", "AET", "PEN"),
-            match__home_score__isnull=False,
-            match__away_score__isnull=False,
-        ).order_by("-match__start_timestamp", "-match_id").values(
-            "match_id", "match__start_timestamp", "match__tournament_id",
-            "match__home_team_id", "match__away_team_id",
-            "home_corners", "away_corners",
-            "home_yellow_cards", "away_yellow_cards",
-        )[:max_matches])
-        rows = [{
-            "match_id": obj["match_id"],
-            "kickoff": obj["match__start_timestamp"],
-            "tournament_id": obj["match__tournament_id"],
-            "home_team_id": obj["match__home_team_id"],
-            "away_team_id": obj["match__away_team_id"],
-            "home_corners": obj["home_corners"],
-            "away_corners": obj["away_corners"],
-            "home_yellow_cards": obj["home_yellow_cards"],
-            "away_yellow_cards": obj["away_yellow_cards"],
-        } for obj in qs]
-        self.stdout.write(json.dumps(evaluate(rows), ensure_ascii=False,
+        qs = Match.objects.filter(
+            status__in=FINISHED,
+            home_score__isnull=False, away_score__isnull=False,
+        ).order_by("-start_timestamp", "-pk")
+        rows, sources = load_set_piece_rows(qs, limit=max_matches)
+        report = evaluate(rows)
+        report["source_observations"] = sources
+        report["eligible_matches"] = len(rows)
+        report["cohort_size"] = min(max_matches, qs.count())
+        self.stdout.write(json.dumps(report, ensure_ascii=False,
                                      indent=2, sort_keys=True))
