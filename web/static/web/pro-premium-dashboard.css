@@ -1,0 +1,702 @@
+/* Magicscore PRO — match-intelligence product surface.
+   Real, entitlement-gated probabilities only. All charts pure CSS; no HTTP.
+   Loaded after match-center.css, scoped to .mspro-* to protect LIVE/lineups. */
+.mspro-dashboard {
+    --mspro-lime: #c8ff30;
+    --mspro-muted: #98a6a5;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin: 14px 0 0;
+    padding: clamp(15px, 2.5vw, 25px);
+    border: 1px solid rgba(175, 246, 73, .21);
+    border-radius: 19px;
+    color: #f2f8f4;
+    background:
+        radial-gradient(ellipse at 100% 0, rgba(131, 240, 72, .092), transparent 47%),
+        linear-gradient(157deg, #111b19 0%, #101719 45%, #0d1416 100%);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, .25), inset 0 1px rgba(255,255,255,.035);
+}
+.mspro-dashboard *, .mspro-dashboard *::before, .mspro-dashboard *::after { box-sizing: border-box; }
+.mspro-dashboard :where(h2, h3, p) { margin-top: 0; }
+.mspro-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 17px;
+}
+.mspro-head > div { min-width: 0; }
+.mspro-eyebrow {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    color: var(--mspro-lime);
+    font-size: 10px;
+    line-height: 1.4;
+    font-weight: 850;
+    letter-spacing: .14em;
+    margin: 0 0 7px;
+}
+.mspro-crown {
+    width: 24px;
+    height: 24px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid rgba(200,255,48,.32);
+    background: rgba(200,255,48,.08);
+    border-radius: 50%;
+    font-size: 14px;
+    letter-spacing: 0;
+}
+.mspro-head h2 {
+    font-size: clamp(19px, 2.5vw, 26px);
+    line-height: 1.15;
+    letter-spacing: -.04em;
+    font-weight: 800;
+    color: #f9fefb;
+    margin: 0 0 5px;
+}
+.mspro-subtitle { margin: 0; font-size: 12px; line-height: 1.55; color: #a4b8b1; }
+.mspro-premium-mark {
+    flex: 0 0 auto;
+    border: 1px solid rgba(200,255,48,.28);
+    border-radius: 10px;
+    padding: 10px 13px;
+    background: rgba(200,255,48,.065);
+    color: var(--mspro-lime);
+    font-weight: 800;
+    font-size: 11px;
+    white-space: nowrap;
+}
+.mspro-outcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 18px;
+    padding: 18px;
+    margin-bottom: 11px;
+    border: 1px solid rgba(200,255,48,.15);
+    border-radius: 15px;
+    background:
+        linear-gradient(110deg, rgba(200,255,48,.065), rgba(255,255,255,.012) 56%),
+        rgba(5, 13, 14, .63);
+}
+.mspro-outcome-lead { display: flex; align-items: center; min-width: 0; gap: 15px; }
+.mspro-ring {
+    width: clamp(100px, 12vw, 137px);
+    aspect-ratio: 1;
+    flex: 0 0 auto;
+    padding: 9px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: conic-gradient(var(--mspro-lime) var(--ms-probability), rgba(255,255,255,.12) 0);
+    box-shadow: 0 0 24px rgba(177,255,25,.12);
+}
+.mspro-ring-inner {
+    width: 100%; height: 100%;
+    background: #141d1b;
+    border-radius: 50%;
+    display: flex;
+    align-items: center; justify-content: center;
+    flex-direction: column;
+    gap: 2px;
+}
+.mspro-ring-inner strong { font-size: clamp(22px, 3vw, 32px); line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: #fff; }
+.mspro-ring-inner span { color: var(--mspro-lime); font-size: 12px; font-weight: 900; }
+.mspro-lead-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.mspro-card-kicker { font-size: 10px; font-weight: 850; color: var(--mspro-lime); letter-spacing: .03em; }
+.mspro-lead-copy > strong { color: #f9fdf9; font-size: 16px; line-height: 1.35; font-weight: 800; overflow-wrap: anywhere; }
+.mspro-lead-copy small { color: #94a8a1; font-size: 11px; }
+.mspro-outcome-bars { display: flex; flex-direction: column; justify-content: center; gap: 11px; min-width: 0; }
+.mspro-row-label { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.mspro-row-label span { color: #d8e0de; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; }
+.mspro-row-label strong { color: #ecfce1; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mspro-track, .mspro-score-track { height: 7px; overflow: hidden; background: rgba(255,255,255,.105); border-radius: 100px; }
+.mspro-track i, .mspro-score-track i {
+    display: block; height: 100%; width: var(--ms-probability);
+    border-radius: inherit;
+    background: linear-gradient(90deg,#94d530,#c8ff30);
+}
+.mspro-outcome-row.is-draw .mspro-track i { background: #9caab8; }
+.mspro-outcome-row.is-away .mspro-track i { background: #7f98c4; }
+.mspro-goal-markets, .mspro-set-piece-markets { min-width: 0; }
+.mspro-markets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 11px;
+    margin-top: 11px;
+}
+.mspro-market-card {
+    min-width: 0;
+    border: 1px solid rgba(225,255,255,.085);
+    border-radius: 13px;
+    background: linear-gradient(145deg, rgba(27,36,37,.9), rgba(14,22,24,.95));
+    padding: 15px 15px 13px;
+    box-shadow: inset 0 1px rgba(255,255,255,.026);
+}
+.mspro-card-head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 27px;
+    margin-bottom: 11px;
+}
+.mspro-icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 27px; height: 27px;
+    border: 1px solid rgba(200,255,48,.19);
+    color: var(--mspro-lime);
+    border-radius: 8px;
+    font-size: 15px;
+    background: rgba(200,255,48,.045);
+}
+.mspro-yellow-icon { color: #ffd54b; }
+.mspro-card-head h3 { margin: 0; flex: 1 1 auto; min-width: 0; color: #f6fbf7; font-size: 13px; line-height: 1.3; font-weight: 800; }
+.mspro-card-head > small {
+    flex: 0 0 auto;
+    font-size: 9px;
+    font-weight: 650;
+    color: #a8b6ad;
+    line-height: 1.2;
+    border-radius: 6px;
+    background: rgba(255,255,255,.045);
+    padding: 5px 6px;
+}
+.mspro-lines { display: grid; gap: 9px; }
+.mspro-line { min-width: 0; }
+.mspro-split { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 9px; }
+.mspro-split span {
+    display: flex;
+    gap: 5px;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 650;
+    min-width: 0;
+    color: #b9c9c5;
+    font-variant-numeric: tabular-nums;
+}
+.mspro-split strong { color: #e7f7db; font-weight: 800; white-space: nowrap; }
+.mspro-split span:first-child strong { color: var(--mspro-lime); }
+.mspro-segment {
+    height: 5px;
+    margin-top: 6px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: #637984;
+}
+.mspro-segment i { display: block; height: 100%; width: var(--ms-over); background: var(--mspro-lime); border-radius: 5px; }
+.mspro-btts-values { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+.mspro-btts-choice {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: flex-start;
+    padding: 11px;
+    border: 1px solid rgba(255,255,255,.085);
+    border-radius: 9px;
+    background: rgba(255,255,255,.025);
+    font-variant-numeric: tabular-nums;
+}
+.mspro-btts-choice.is-primary {
+    border-color: rgba(200,255,48,.31);
+    background: rgba(200,255,48,.055);
+}
+.mspro-btts-choice span { color: #b9c9c5; font-size: 11px; }
+.mspro-btts-choice strong { color: #f2f8f3; font-size: 23px; line-height: 1.1; }
+.mspro-btts-choice.is-primary strong { color: var(--mspro-lime); }
+.mspro-btts-track { margin-top: 13px; height: 7px; }
+.mspro-dashboard .mspro-score-rows > div {
+    grid-template-columns: minmax(35px,auto) minmax(40px,1fr) auto;
+    gap: 10px;
+    padding: 7px 0;
+}
+.mspro-score-rows .mspro-score-track { height: 5px; }
+.mspro-dashboard .mspro-score-rows > div strong { font-size: 13px; }
+.mspro-dashboard .mspro-score-rows > div span { font-weight: 750; }
+.mspro-team-head, .mspro-team-rows > div { display: grid; grid-template-columns: minmax(0,.75fr) repeat(2,minmax(0,1fr)); gap: 8px; align-items: center; }
+.mspro-team-head {
+    padding-bottom: 9px;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.mspro-team-head span {
+    color: #a2b4af;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mspro-team-head span:not(:first-child) { text-align: right; }
+.mspro-dashboard .mspro-team-rows > div {
+    grid-template-columns: minmax(0,.75fr) repeat(2,minmax(0,1fr));
+    gap: 8px;
+}
+.mspro-dashboard .mspro-team-rows > div strong { text-align: right; }
+.mspro-expected {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin: 0 0 13px;
+    color: #adbfba;
+    font-size: 11px;
+}
+.mspro-expected strong { font-size: 23px; line-height: 1; color: var(--mspro-lime); font-variant-numeric: tabular-nums; }
+.mspro-team-split {
+    overflow-wrap: anywhere;
+    color: #91a5a0;
+    font-size: 10px;
+    line-height: 1.5;
+    margin: 12px 0 0;
+}
+.mspro-unavailable { color: #91a5a0; margin: 0; font-size: 12px; line-height: 1.6; }
+.mspro-goal-markets > .mspro-unavailable { padding: 15px; margin: 0 0 10px; border: 1px dashed rgba(255,255,255,.13); border-radius: 9px; }
+.mspro-footer {
+    display: flex; align-items: flex-start; gap: 11px;
+    margin-top: 16px;
+    padding-top: 13px;
+    border-top: 1px solid rgba(255,255,255,.08);
+}
+.mspro-risk-label {
+    flex: 0 0 auto;
+    color: #d1f3a7;
+    background: rgba(200,255,48,.075);
+    border: 1px solid rgba(200,255,48,.16);
+    border-radius: 20px;
+    padding: 5px 8px;
+    font-size: 10px;
+    font-weight: 750;
+}
+.mspro-footer p { margin: 2px 0 0; font-size: 11px; line-height: 1.55; color: #90a09e; }
+/* Existing read-only bookmaker comparison becomes a companion premium panel.
+   No mocked market data and no auto-opened external API request. */
+.mspro-dashboard + .mc2-market-profile {
+    border: 1px solid rgba(176,255,65,.17);
+    background: linear-gradient(140deg, #151e1e, #101617);
+    box-shadow: 0 10px 26px rgba(0,0,0,.17);
+}
+.mspro-dashboard + .mc2-market-profile > summary { color: #e7f3e4; }
+/* Compact layout on tablets and phones; numerical labels never overlap. */
+@media (max-width: 750px) {
+    .mspro-outcome { gap: 12px; padding: 14px; }
+    .mspro-ring { width: 103px; }
+    .mspro-lead-copy > strong { font-size: 14px; }
+    .mspro-market-card { padding: 12px 11px; }
+}
+@media (max-width: 600px) {
+    .mspro-dashboard { padding: 14px 10px; border-radius: 16px; }
+    .mspro-head { align-items: flex-start; margin-bottom: 12px; }
+    .mspro-head h2 { font-size: 19px; }
+    .mspro-subtitle { font-size: 11px; }
+    .mspro-premium-mark { padding: 7px 8px; font-size: 9px; }
+    .mspro-outcome { grid-template-columns: minmax(0,1fr); gap: 13px; }
+    .mspro-outcome-lead { gap: 15px; }
+    .mspro-ring { width: 105px; }
+    .mspro-outcome-bars { gap: 9px; }
+    .mspro-markets { gap: 8px; }
+    .mspro-card-head { gap: 6px; align-items: flex-start; flex-wrap: wrap; }
+    .mspro-card-head h3 { font-size: 12px; }
+    .mspro-card-head > small { font-size: 9px; margin-left: auto; }
+    .mspro-split { gap: 6px; }
+    .mspro-split span { font-size: 10px; }
+    .mspro-expected strong { font-size: 20px; }
+    .mspro-footer { display: block; }
+    .mspro-footer p { margin-top: 8px; }
+}
+@media (max-width: 380px) {
+    .mspro-dashboard { padding: 12px 9px; }
+    .mspro-head { display: block; }
+    .mspro-premium-mark { display: inline-block; margin-top: 9px; }
+    .mspro-markets { grid-template-columns: minmax(0,1fr); }
+    .mspro-card-head { flex-wrap: nowrap; }
+    .mspro-split span { font-size: 11px; }
+    .mspro-outcome { padding: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mspro-dashboard *, .mspro-dashboard *::before, .mspro-dashboard *::after { transition: none !important; animation: none !important; }
+}
+
+/* Free-user product preview: communicate what PRO includes, never its values. */
+.mc2-page .mspro-paywall {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    padding: clamp(17px, 3vw, 25px);
+    border: 1px solid rgba(200,255,48,.23);
+    border-radius: 18px;
+    background:
+        radial-gradient(ellipse at 100% 0, rgba(154,255,48,.10), transparent 55%),
+        linear-gradient(135deg, #121c19, #0f1618);
+}
+.mspro-paywall-icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 37px;
+    height: 37px;
+    border: 1px solid rgba(200,255,48,.38);
+    border-radius: 50%;
+    color: #c8ff30;
+    background: rgba(200,255,48,.08);
+    font-size: 19px;
+}
+.mspro-paywall > div { min-width: 0; }
+.mspro-paywall-kicker {
+    color: #c8ff30 !important;
+    font-size: 10px !important;
+    font-weight: 850;
+    letter-spacing: .12em;
+    margin: 0 0 4px !important;
+}
+.mspro-paywall-topics {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin: 13px 0 14px;
+}
+.mspro-paywall-topics span {
+    padding: 6px 9px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 8px;
+    background: rgba(255,255,255,.036);
+    color: #c2d0ca;
+    font-size: 11px;
+}
+.mc2-page .mspro-paywall a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 9px;
+    padding: 11px 15px;
+    background: #c8ff30;
+    color: #172000;
+    font-weight: 850;
+    font-size: 12px;
+    text-decoration: none;
+}
+.mc2-page .mspro-paywall a:hover { background: #d9ff6f; }
+@media (max-width: 400px) {
+    .mc2-page .mspro-paywall { padding: 16px 12px; gap: 11px; }
+    .mspro-paywall-icon { width: 32px; height: 32px; }
+}
+
+
+/* MAGICSCORE PRO reference-composition v2.
+   Inspired by the approved neon match-dashboard screenshot.
+   Does not calculate new probabilities or affect providers/access control. */
+.mc2-page .mspro-forecast-wrap {
+    padding: 13px 16px;
+    overflow: visible;
+    border-color: rgba(175,255,40,.36);
+    border-radius: 17px;
+    background:
+        radial-gradient(ellipse at 99% 0, rgba(155,242,39,.12), transparent 45%),
+        linear-gradient(115deg, #10201b 0%, #0a1316 55%, #0e1b16 100%);
+    box-shadow: inset 0 1px rgba(255,255,255,.055), 0 11px 36px rgba(0,0,0,.25);
+}
+.mc2-page .mspro-forecast-wrap::before { width: 0; }
+.mspro-forecast {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, .91fr) minmax(260px, 1.4fr);
+    gap: clamp(10px, 1.5vw, 20px);
+    align-items: stretch;
+}
+.mspro-forecast-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+.mc2-page .mspro-forecast-copy h2 {
+    margin: 0 0 7px;
+    color: #baff2b;
+    font-size: clamp(15px, 1.8vw, 20px);
+    font-weight: 850;
+    letter-spacing: -.02em;
+}
+.mspro-forecast-copy p {
+    margin: 0 0 7px;
+    color: #bfcdcb;
+    font-size: 12px;
+    line-height: 1.4;
+}
+.mspro-forecast-copy small {
+    color: #839b91;
+    font-size: 11px;
+    line-height: 1.35;
+}
+.mspro-forecast-pick {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 11px;
+    border: 1.5px solid #baff25;
+    border-radius: 15px;
+    background: radial-gradient(ellipse at 50% 25%, rgba(171,255,41,.19), transparent 85%), #101d16;
+    box-shadow: 0 0 17px rgba(183,255,38,.21), inset 0 0 20px rgba(183,255,38,.055);
+}
+.mspro-forecast-pick > span {
+    color: #c4ff57;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .08em;
+    text-align: center;
+}
+.mspro-forecast-pick-value {
+    display: flex;
+    align-items: center;
+    gap: clamp(6px, 1.5vw, 15px);
+}
+.mspro-forecast-pick-value > strong {
+    color: #baff27;
+    font: 850 clamp(28px,3.3vw,39px)/1 "Space Grotesk",sans-serif;
+    text-shadow: 0 0 19px rgba(175,255,30,.37);
+}
+.mspro-forecast-pick-value > b {
+    display: block;
+    padding: 9px;
+    border: 1px solid rgba(169,228,180,.13);
+    border-radius: 10px;
+    background: #21332b;
+    color: #fff;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+.mspro-forecast-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 9px;
+    min-width: 0;
+}
+.mspro-forecast-option {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 11px 9px;
+    border: 1px solid rgba(183,233,220,.16);
+    border-radius: 12px;
+    background: linear-gradient(145deg, #121e1e,#0e191b);
+}
+.mspro-forecast-option.is-selected {
+    border-color: rgba(186,255,40,.55);
+    background: linear-gradient(145deg, #1b311c,#101c19);
+}
+.mspro-forecast-option > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 5px;
+}
+.mspro-forecast-option strong,.mspro-forecast-option b {
+    color: #ecf4f2;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+}
+.mspro-forecast-option.is-selected strong,.mspro-forecast-option.is-selected b { color: #c2ff39; }
+.mspro-forecast-track {
+    display: block;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: rgba(152,175,173,.20);
+}
+.mspro-forecast-track i {
+    display: block;
+    width: var(--outcome-p);
+    height: 100%;
+    border-radius: inherit;
+    background: #91a6ba;
+}
+.mspro-forecast-option.is-selected .mspro-forecast-track i {
+    background: linear-gradient(90deg,#a2eb21,#c8ff42);
+    box-shadow: 0 0 12px #c8ff42;
+}
+.mspro-forecast-option small {
+    color: #a2b7af;
+    font-size: 10px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mc2-page .mspro-dashboard {
+    margin-top: 11px;
+    padding: clamp(13px,2vw,20px);
+    border-color: rgba(154,240,74,.28);
+    border-radius: 17px;
+    background:
+        radial-gradient(ellipse at 0% 0%,rgba(74,181,87,.12),transparent 45%),
+        radial-gradient(ellipse at 100% 95%,rgba(65,155,82,.10),transparent 48%),
+        linear-gradient(140deg,#0c1a19 0%,#0b1618 60%,#0e1c17 100%);
+    box-shadow: 0 19px 42px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.025);
+}
+.mspro-head {
+    align-items: center;
+    margin-bottom: 12px;
+}
+.mspro-head h2 {
+    font-size: clamp(18px,2.35vw,23px);
+    letter-spacing: -.02em;
+}
+.mspro-head .mspro-eyebrow {
+    color: #baff29;
+    font-size: 10px;
+    margin-bottom: 6px;
+}
+.mspro-head .mspro-premium-mark {
+    color: #cbff44;
+    border-color: rgba(190,255,42,.5);
+    background: linear-gradient(135deg,#1d3115,#111f17);
+    box-shadow: inset 0 1px rgba(255,255,255,.07);
+}
+.mspro-outcome {
+    grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);
+    align-items: center;
+    margin-bottom: 0;
+    padding: clamp(12px,1.8vw,18px);
+    border-color: rgba(151,201,175,.16);
+    background: linear-gradient(130deg,#0e1a1a,#111c1e);
+    border-radius: 12px;
+}
+.mspro-ring {
+    width: clamp(109px,13vw,150px);
+    padding: 10px;
+    background: conic-gradient(#b8ff20 var(--ms-probability),#273637 0);
+    box-shadow: 0 0 0 5px rgba(167,209,195,.06),0 0 23px rgba(160,255,31,.20);
+}
+.mspro-ring-inner { background: #121c1c; }
+.mspro-ring-inner strong { font-size: clamp(27px,3.3vw,36px); }
+.mspro-ring-inner span { font-size: 13px; }
+.mspro-track { height: 9px; background: #25363a; }
+.mspro-row-label strong { color: #f7fbfa; font-size: 16px; }
+.mspro-outcome-bars { gap: 13px; }
+.mspro-row-label span { color: #d5e3df; font-size: 12px; }
+.mspro-market-card {
+    min-height: 0;
+    padding: 13px 11px 12px;
+    border-color: rgba(152,191,187,.18);
+    border-radius: 12px;
+    background: linear-gradient(152deg,#111e20,#0d191a);
+}
+.mspro-markets {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    align-items: stretch;
+    gap: 9px;
+    margin-top: 10px;
+}
+.mspro-card-head { align-items: center; gap: 6px; min-height: 24px; margin-bottom: 10px; }
+.mspro-card-head h3 { font-size: 12px; }
+.mspro-icon {
+    width: 24px; height: 24px;
+    color: #caff3c;
+    border-color: rgba(201,255,37,.12);
+    background: rgba(185,255,47,.03);
+}
+.mspro-card-head > small {
+    color: #99aba4;
+    background: rgba(157,188,179,.08);
+    font-size: 9px;
+    line-height: 1;
+    padding: 4px;
+}
+.mspro-segment { height: 6px; background: #38474e; }
+.mspro-segment i { background: linear-gradient(90deg,#9bdc1c,#b9ff2e); }
+.mspro-line { padding: 0 0 5px; }
+.mspro-line:last-child { padding: 0; }
+.mspro-insight-card {
+    min-width: 0;
+    padding: 13px 12px;
+    border: 1px solid rgba(177,255,45,.3);
+    border-radius: 12px;
+    background: linear-gradient(145deg,rgba(177,255,45,.085),rgba(18,37,28,.85));
+}
+.mspro-insight-card > header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.mspro-insight-card > header span {
+    color: #c9ff32;
+    font-size: 22px;
+}
+.mspro-insight-card h3 { margin: 0; color: #dcff72; font-size: 12px; line-height: 1.3; }
+.mspro-insight-card p { margin: 0; color: #b9cfc3; font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; }
+.mspro-goal-markets .mspro-market-card[data-market="team-totals"] {
+    grid-column: 1 / -1;
+    padding: 11px 14px 13px;
+}
+.mspro-goal-markets .mspro-market-card[data-market="team-totals"] .mspro-team-rows {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    column-gap: 16px;
+}
+.mspro-set-piece-markets .mspro-markets {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.mspro-btts-choice { min-height: 63px; }
+.mspro-btts-choice strong { font-size: 22px; }
+.mspro-expected { margin-bottom: 8px; }
+.mspro-expected strong { font-size: 22px; }
+.mspro-score-rows .mspro-score-track { min-width: 24px; }
+.mspro-dashboard + .mc2-market-profile {
+    border: 1px solid rgba(173,247,44,.27);
+    border-radius: 13px;
+    background: linear-gradient(120deg,#0e1b1b,#101f17);
+}
+.mspro-footer {
+    margin-top: 11px;
+    padding-top: 10px;
+}
+@media (max-width: 900px) {
+    .mspro-forecast { grid-template-columns: minmax(0,1fr) minmax(150px,1fr); }
+    .mspro-forecast-options { grid-column: 1 / -1; }
+    .mspro-markets { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .mspro-insight-card { grid-column: auto; }
+}
+@media (max-width: 600px) {
+    .mc2-page .mspro-forecast-wrap { padding: 10px; border-radius: 14px; }
+    .mspro-forecast { gap: 9px; }
+    .mspro-forecast-copy h2 { font-size: 15px; }
+    .mspro-forecast-copy small { display: none; }
+    .mspro-forecast-pick-value > strong { font-size: 27px; }
+    .mspro-forecast-pick-value > b { padding: 6px; font-size: 14px; }
+    .mspro-forecast-pick > span { font-size: 8px; }
+    .mspro-forecast-option { padding: 9px; }
+    .mspro-forecast-option b { font-size: 15px; }
+    .mspro-forecast-option small { font-size: 9px; }
+    .mc2-page .mspro-dashboard { padding: 12px 9px; }
+    .mspro-outcome { grid-template-columns: 1fr; gap: 18px; }
+    .mspro-ring { width: 107px; }
+    .mspro-lead-copy > strong { font-size: 13px; }
+    .mspro-markets { gap: 8px; }
+    .mspro-market-card { padding: 11px 9px; }
+    .mspro-insight-card { padding: 10px; }
+    .mspro-goal-markets .mspro-market-card[data-market="team-totals"] .mspro-team-rows { grid-template-columns: 1fr; }
+}
+@media (max-width: 410px) {
+    .mspro-forecast { grid-template-columns: minmax(0,.82fr) minmax(0,1fr); }
+    .mspro-forecast-copy p { font-size: 10px; }
+    .mspro-forecast-pick { padding: 8px 5px; }
+    .mspro-forecast-options { gap: 5px; }
+    .mspro-forecast-option { padding: 8px 6px; }
+    .mspro-forecast-option strong,.mspro-forecast-option b { font-size: 12px; }
+    .mspro-markets { grid-template-columns: minmax(0,1fr); }
+    .mspro-goal-markets .mspro-market-card[data-market="team-totals"] { grid-column: auto; }
+    .mspro-set-piece-markets .mspro-markets { grid-template-columns: 1fr; }
+}
+
+
+/* If the stored narrative has no qualified key factors, three cards fill the row
+   instead of reserving a visually empty fourth column. */
+@media (min-width: 901px) {
+    .mspro-goal-markets .mspro-markets:not(:has(.mspro-insight-card)) {
+        grid-template-columns: repeat(3,minmax(0,1fr));
+    }
+}
