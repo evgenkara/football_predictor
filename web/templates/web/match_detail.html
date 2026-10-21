@@ -315,12 +315,17 @@
                     <p class="mspro-expected">{% translate "Ожидаемый тотал" %} <strong>{{ experimental_counts.corners.expected_total }}</strong></p>
                     <div class="mspro-lines">
                         {% for line in experimental_counts.corners.lines %}
-                        <div class="mspro-line" style="--ms-over:{{ line.over|percentage:0 }};">
-                            <div class="mspro-split">
-                                <span>{% translate "ТБ" %} {{ line.label }} <strong>{{ line.over|percentage:0 }}</strong></span>
-                                <span>{% translate "ТМ" %} {{ line.label }} <strong>{{ line.under|percentage:0 }}</strong></span>
+                        <div class="mspro-line">
+                            <div class="mspro-dual-bars" data-pro-split-bars>
+                                <div class="mspro-dual-side is-over" style="--ms-level:{{ line.over|percentage:0 }};">
+                                    <div class="mspro-dual-label"><span>{% translate "ТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong></div>
+                                    <div class="mspro-dual-track"><i></i></div>
+                                </div>
+                                <div class="mspro-dual-side is-under" style="--ms-level:{{ line.under|percentage:0 }};">
+                                    <div class="mspro-dual-label"><span>{% translate "ТМ" %} {{ line.label }}</span><strong>{{ line.under|percentage:0 }}</strong></div>
+                                    <div class="mspro-dual-track"><i></i></div>
+                                </div>
                             </div>
-                            <div class="mspro-segment"><i></i></div>
                         </div>
                         {% endfor %}
                     </div>
@@ -336,12 +341,17 @@
                     <p class="mspro-expected">{% translate "Ожидаемый тотал" %} <strong>{{ experimental_counts.yellow_cards.expected_total }}</strong></p>
                     <div class="mspro-lines">
                         {% for line in experimental_counts.yellow_cards.lines %}
-                        <div class="mspro-line" style="--ms-over:{{ line.over|percentage:0 }};">
-                            <div class="mspro-split">
-                                <span>{% translate "ТБ" %} {{ line.label }} <strong>{{ line.over|percentage:0 }}</strong></span>
-                                <span>{% translate "ТМ" %} {{ line.label }} <strong>{{ line.under|percentage:0 }}</strong></span>
+                        <div class="mspro-line">
+                            <div class="mspro-dual-bars" data-pro-split-bars>
+                                <div class="mspro-dual-side is-over" style="--ms-level:{{ line.over|percentage:0 }};">
+                                    <div class="mspro-dual-label"><span>{% translate "ТБ" %} {{ line.label }}</span><strong>{{ line.over|percentage:0 }}</strong></div>
+                                    <div class="mspro-dual-track"><i></i></div>
+                                </div>
+                                <div class="mspro-dual-side is-under" style="--ms-level:{{ line.under|percentage:0 }};">
+                                    <div class="mspro-dual-label"><span>{% translate "ТМ" %} {{ line.label }}</span><strong>{{ line.under|percentage:0 }}</strong></div>
+                                    <div class="mspro-dual-track"><i></i></div>
+                                </div>
                             </div>
-                            <div class="mspro-segment"><i></i></div>
                         </div>
                         {% endfor %}
                     </div>
@@ -357,6 +367,81 @@
             <span class="mspro-risk-label">{% translate "Экспериментально" %}</span>
             <p>{% translate "Статистика только до начала матча (предыдущие встречи). Для сыгранных матчей это ретроспективная оценка, а не сохранённый прогноз. Не является рекомендацией для ставок." %}</p>
         </footer>
+
+        {% if analysis_narrative %}
+        <section
+            id="analysis"
+            class="mc2-analysis mc2-analysis-v3 mspro-narrative" data-pro-narrative
+            aria-labelledby="analysis-title"
+        >
+            <header class="mc2-analysis-head">
+                <div>
+                    <p class="mc2-kicker">{% if MATCH_LANGUAGE_CODE == "uk" %}РОЗБІР МАТЧУ{% elif MATCH_LANGUAGE_CODE == "en" %}MATCH INSIGHTS{% else %}РАЗБОР МАТЧА{% endif %}</p>
+
+                    <h2 id="analysis-title">
+                        {{ analysis_narrative.title }}
+                    </h2>
+                </div>
+            </header>
+
+            {% if analysis_narrative.summary %}
+                <div class="mc2-analysis-summary">
+                    <span
+                        class="mc2-analysis-summary-mark"
+                        aria-hidden="true"
+                    >
+                        ✦
+                    </span>
+
+                    <p>
+                        {{ analysis_narrative.summary }}
+                    </p>
+                </div>
+            {% endif %}
+
+            {% if analysis_narrative.sections %}
+                <div class="mc2-analysis-editorial">
+                    {% for section in analysis_narrative.sections %}
+                        {% if section.type != "official_pick" %}
+                        {% if section.type != "key_factors" or not experimental_goals %}
+                        <article
+                            class="mc2-analysis-editorial-card is-{{ section.type }}"
+                            data-analysis-section="{{ section.type }}"
+                        >
+                            <header>
+                                <span
+                                    class="mc2-analysis-emoji"
+                                    aria-hidden="true"
+                                >
+                                    {% if section.type == "model_view" %}
+                                        🔮
+                                    {% elif section.type == "standings" %}
+                                        📊
+                                    {% elif section.type == "form" %}
+                                        📈
+                                    {% elif section.type == "h2h" %}
+                                        🤝
+                                    {% elif section.type == "key_factors" %}
+                                        ✦
+                                    {% else %}
+                                        ✦
+                                    {% endif %}
+                                </span>
+
+                                <h3>
+                                    {{ section.title }}
+                                </h3>
+                            </header>
+
+                            <p class="mc2-analysis-text">{{ section.text }}</p>
+                        </article>
+                        {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+        {% endif %}
     </section>
     {% endif %}
 
@@ -386,81 +471,6 @@
         <div class="mc2-market-profile-content" data-probability-body aria-live="polite"></div>
         <noscript>{% translate "Для сравнения вероятностей требуется JavaScript." %}</noscript>
     </details>
-    {% endif %}
-
-    {% if analysis_narrative %}
-    <section
-        id="analysis"
-        class="mc2-analysis mc2-analysis-v3"
-        aria-labelledby="analysis-title"
-    >
-        <header class="mc2-analysis-head">
-            <div>
-                <p class="mc2-kicker">
-                    MAGICSCORE ANALYSIS
-                </p>
-
-                <h2 id="analysis-title">
-                    {{ analysis_narrative.title }}
-                </h2>
-            </div>
-        </header>
-
-        {% if analysis_narrative.summary %}
-            <div class="mc2-analysis-summary">
-                <span
-                    class="mc2-analysis-summary-mark"
-                    aria-hidden="true"
-                >
-                    ✦
-                </span>
-
-                <p>
-                    {{ analysis_narrative.summary }}
-                </p>
-            </div>
-        {% endif %}
-
-        {% if analysis_narrative.sections %}
-            <div class="mc2-analysis-editorial">
-                {% for section in analysis_narrative.sections %}
-                    {% if section.type != "official_pick" %}
-                    <article
-                        class="mc2-analysis-editorial-card is-{{ section.type }}"
-                        data-analysis-section="{{ section.type }}"
-                    >
-                        <header>
-                            <span
-                                class="mc2-analysis-emoji"
-                                aria-hidden="true"
-                            >
-                                {% if section.type == "model_view" %}
-                                    🔮
-                                {% elif section.type == "standings" %}
-                                    📊
-                                {% elif section.type == "form" %}
-                                    📈
-                                {% elif section.type == "h2h" %}
-                                    🤝
-                                {% elif section.type == "key_factors" %}
-                                    ✦
-                                {% else %}
-                                    ✦
-                                {% endif %}
-                            </span>
-
-                            <h3>
-                                {{ section.title }}
-                            </h3>
-                        </header>
-
-                        <p class="mc2-analysis-text">{{ section.text }}</p>
-                    </article>
-                    {% endif %}
-                {% endfor %}
-            </div>
-        {% endif %}
-    </section>
     {% endif %}
 
     {% if match_sponsor_ad %}
