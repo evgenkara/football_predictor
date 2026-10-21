@@ -151,6 +151,14 @@ def _live_subresource_due(links, now, data_type, *, interval_minutes, empty_minu
     return due[0][2] if due else None
 
 
+def _adaptive_detail_slots(live_count, max_requests, used_requests, details_allowed):
+    """Bound provider detail calls to load, free cycle room and future heartbeat reserve."""
+    if not details_allowed or live_count <= 0:
+        return 0
+    free = max(0, max_requests - used_requests)
+    return min(18, max(2, ceil(live_count / 2)), free)
+
+
 def _prematch_lineups_due(links, now):
     """Find all upcoming kick-offs lacking confirmed XIs, starting at T-75.
 
@@ -206,14 +214,14 @@ def _prematch_lineup_due(links, now):
     return due[0] if due else None
 
 
-def _next_live_detail(links, now):
+def _next_live_detail(links, now, *, rotation=0):
     """One quota-bounded dedicated call per slot; no phantom embedded detail."""
     if not links:
         return None
-    # Two event, two statistics and two lineup slots in each six-cycle
-    # rotation. Fair order, unchanged HTTP budget.
+    # Rotate lanes within a high-concurrency tick. Negative provider polls
+    # and materialized RAW both count toward each fixture's due cooldown.
     lanes = ("events", "statistics", "lineups", "events", "statistics", "lineups")
-    preferred = lanes[int(now.timestamp() // 180) % len(lanes)]
+    preferred = lanes[(int(now.timestamp() // 120) + rotation) % len(lanes)]
     order = [preferred] + [name for name in ("events", "statistics", "lineups")
                            if name != preferred]
     for lane in order:
@@ -595,13 +603,27 @@ def run_live_all(*, links, now, options, final_statuses, log):
         # available. The existing per-cycle max_requests, verified provider
         # ledger, quota hold and future heartbeat reserves remain authoritative.
         prematch_due = _prematch_lineups_due(links, now)
+        # A single dedicated request per two-minute tick makes 40+ active
+        # fixtures wait hours for detailed stats and incidents. Allocate
+        # bounded P0 detail slots ahead of the pre-match XI queue, while
+        # preserving the future-heartbeat reserve and 24-request tick cap.
+        live_detail_count = Match.objects.filter(
+            pk__in=[by_external[eid].match_id for eid in matched_ids],
+            status__iexact="live",
+        ).count() if matched_ids else 0
+        live_detail_slots = _adaptive_detail_slots(
+            live_detail_count, options["max_requests"],
+            client.request_count, detail_budget,
+        )
         prematch_slots = min(
-            20,
-            max(
+            20, max(
                 0, options["max_requests"] - client.request_count
-                - (1 if matched_ids else 0),
+                - live_detail_slots,
             ),
         )
+        log("LIVE DETAIL PLAN: active=%d slots=%d prematch_slots=%d" % (
+            live_detail_count, live_detail_slots, prematch_slots,
+        ))
         prematch_checked = 0
         for link in prematch_due[:prematch_slots]:
             if not (
@@ -709,8 +731,23 @@ def run_live_all(*, links, now, options, final_statuses, log):
                 from django.db import transaction
                 from provider_data.live_observations import record_live_observation
 
-                next_detail = _next_live_detail(confirmed, now)
-                if next_detail is not None:
+                # Each accepted response advances its own cooldown before
+                # choosing the next verified match. Keep live fixtures fair.
+                for rotation in range(live_detail_slots):
+                    if (
+                        client.request_count >= options["max_requests"]
+                        or not _detail_budget_allows(
+                            client.quota, datetime.now(utc_timezone.utc),
+                            capacity.reserved_heartbeats,
+                        )
+                        or not collector.quota_available()
+                    ):
+                        break
+                    next_detail = _next_live_detail(
+                        confirmed, datetime.now(utc_timezone.utc), rotation=rotation,
+                    )
+                    if next_detail is None:
+                        break
                     link, kind = next_detail
                     capability = {
                         RawMatchData.DataType.EVENT: ProviderCapabilityCode.EVENTS,
