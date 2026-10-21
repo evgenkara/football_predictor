@@ -147,7 +147,7 @@ class PaidCareerAllocationTests(TestCase):
             self.assertEqual(debit(fixture), (False, "CALENDAR_DAILY_BUDGET"))
             self.assertEqual(debit(player), (False, "PLAYER_DAILY_BUDGET"))
         state = self.state(
-            left=27500,
+            left=23000,
             used={"calendar": 4000, "player_career": 48000},
         )
         self.ledger(state, check)
