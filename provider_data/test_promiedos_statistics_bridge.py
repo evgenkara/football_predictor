@@ -75,6 +75,23 @@ class PromiedosStatisticsBridgeTests(TestCase):
         self.assertIn("promiedos", [x["provider"] for x in raws])
         self.assertEqual(project_gamecenter_statistics(now=self.now), (1, 0, 1))
 
+    def test_explicit_target_excludes_other_matches(self):
+        missing_pk = self.match.pk + 1000
+        self.assertEqual(
+            project_gamecenter_statistics(
+                now=self.now, match_ids={missing_pk},
+            ), (0, 0, 0),
+        )
+        self.assertFalse(RawMatchData.objects.exists())
+        self.assertEqual(
+            project_gamecenter_statistics(
+                now=self.now, match_ids={self.match.pk},
+            ), (1, 1, 0),
+        )
+        self.assertEqual(
+            RawMatchData.objects.filter(match=self.match, provider="promiedos").count(), 1,
+        )
+
     def test_unverified_native_link_does_not_project(self):
         self.link.is_verified = False
         self.link.save(update_fields=["is_verified"])
