@@ -65,6 +65,85 @@ class ProSetPiecePreviewTests(TestCase):
                 away_yellow_cards=1+i % 4,
             )
 
+    def test_saved_archive_reindex_increases_usable_history_without_http(self):
+        import gzip
+        import hashlib
+        import json
+        from io import StringIO
+        from django.core.management import call_command
+        from football.models import ExternalMatchId
+        from provider_data.models import Provider
+        from provider_data.archive_models import (
+            ProviderArchiveReceipt, ProviderArchiveTask,
+            ProviderArchiveEntityObservation,
+        )
+
+        raw_rows = list(RawMatchData.objects.filter(
+            match__tournament=self.league, data_type="statistics",
+        ).values("match_id", "data", "match__start_timestamp"))
+        self.assertEqual(len(raw_rows), 60)
+        RawMatchData.objects.filter(
+            match__tournament=self.league, data_type="statistics",
+        ).delete()
+
+        provider = Provider.objects.create(
+            slug="api_football", name="API-Football",
+        )
+        for index, source in enumerate(raw_rows):
+            native_fixture = 800000 + index
+            ExternalMatchId.objects.create(
+                provider="api_football",
+                match_id=source["match_id"],
+                external_id=str(native_fixture),
+            )
+            task = ProviderArchiveTask.objects.create(
+                provider=provider,
+                endpoint="/fixtures/statistics",
+                params={"fixture": native_fixture},
+                request_hash=hashlib.sha256(str(native_fixture).encode()).hexdigest(),
+            )
+            payload = source["data"]
+            wire = json.dumps(payload).encode()
+            ProviderArchiveReceipt.objects.create(
+                provider=provider, task=task,
+                endpoint="/fixtures/statistics",
+                params={"fixture": native_fixture},
+                observed_at=source["match__start_timestamp"] + timedelta(hours=4),
+                http_status=200, payload_json_valid=True,
+                raw_body_gzip=gzip.compress(wire),
+                raw_body_size=len(wire),
+                raw_sha256=hashlib.sha256(wire).hexdigest(),
+            )
+
+        as_of = timezone.now()
+        self.assertIsNone(set_piece_preview(self.target, as_of=as_of)["corners"])
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            dry = StringIO()
+            call_command("reindex_set_piece_archive",
+                         max_receipts=100, stdout=dry)
+            self.assertEqual(json.loads(dry.getvalue())["qualified_unindexed_receipts"], 60)
+            self.assertEqual(ProviderArchiveEntityObservation.objects.count(), 0)
+
+            out = StringIO()
+            call_command("reindex_set_piece_archive",
+                         max_receipts=100, apply=True, stdout=out)
+            report = json.loads(out.getvalue())
+            self.assertEqual(report["new_archive_index_rows"], 60)
+            self.assertEqual(report["usable_matched_before"], 0)
+            self.assertEqual(report["usable_matched_after"], 60)
+            self.assertEqual(report["new_usable_matched"], 60)
+            self.assertEqual(report["provider_http"], 0)
+
+            result = set_piece_preview(self.target, as_of=as_of)
+            self.assertIsNotNone(result["corners"])
+            self.assertIsNotNone(result["yellow_cards"])
+            second = StringIO()
+            call_command("reindex_set_piece_archive",
+                         max_receipts=100, apply=True, stdout=second)
+            self.assertEqual(json.loads(second.getvalue())["new_archive_index_rows"], 0)
+            self.assertEqual(ProviderArchiveEntityObservation.objects.count(), 60)
+
     def test_canonical_raw_fallback_when_normalized_stats_absent(self):
         frozen_as_of = timezone.now()
         prior = set_piece_preview(self.target, as_of=frozen_as_of)
