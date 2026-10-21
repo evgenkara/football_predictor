@@ -81,6 +81,7 @@ echo "===== 3. SAFE RECONCILIATION OF BOTH LOCAL SOURCE TREES ====="
 "$PY" -B "$WT/scripts/magicscore_smart_merge_stage.py" stage \
   --root "$ROOT" --archive "$ARCH" --output "$TMP/stage" \
   --worktree "$WT" --base "$BASE" --head "$HEAD"
+bash -n "$WT/scripts/install_magicscore_smart_api_governor.sh"
 bash -n "$TMP/stage/root/scripts/magicscore_match_center_sync.sh"
 systemd-analyze calendar '*-*-* *:00/2:00' >/dev/null
 echo "STAGE_PREFLIGHT=PASS"
@@ -147,7 +148,13 @@ sudo journalctl -u "$SERVICE" -n 150 --no-pager | \
   grep -E 'SMART LIVE PLAN:|LIVE CAPACITY:|LIVE DETAIL PLAN:|LIVE ALL RESULT:|LIVE ALL: quota pause:' | tail -20 || :
 
 echo "===== 6. ENABLE TIMER AND VERIFY EFFECTIVE SYSTEMD STATE ====="
-if ((ARCH_ACTIVE)); then sudo systemctl start "$ARCH_SERVICE"; fi
+if ((ARCH_ACTIVE)); then
+  sudo systemctl start "$ARCH_SERVICE"
+  systemctl is-active --quiet "$ARCH_SERVICE" || {
+    echo "ARCHIVE ERROR: player-career worker is not active" >&2
+    exit 6
+  }
+fi
 sudo systemctl start "$TIMER"
 systemctl is-active --quiet "$TIMER"
 # Query effective systemd calendar values, not just the installed text file.
@@ -174,6 +181,11 @@ for ((attempt=0; attempt<120; attempt++)); do
     sleep 2
     continue
   fi
+  # Accept a short systemd state-notification race after oneshot exit.
+  if [[ "$TIMER_STATE" == running && "$SERVICE_STATE" == inactive && $attempt -lt 3 ]]; then
+    sleep 2
+    continue
+  fi
   echo "TIMING ERROR: unexpected timer/service states: $TIMER_STATE / $SERVICE_STATE; NEXT=$NEXT" >&2
   systemctl show "$TIMER" -p TimersCalendar -p NextElapseUSecRealtime -p SubState >&2 || :
   exit 4
@@ -182,6 +194,12 @@ if [[ "$TIMER_STATE" != waiting || -z "$NEXT" || "$NEXT" == n/a ]]; then
   echo "TIMING ERROR: no scheduled NEXT after bounded LIVE cycle" >&2
   exit 4
 fi
+# If the timer has fired another cycle during verification, it must also
+# have finished successfully before considering this release healthy.
+test "$(systemctl show "$SERVICE" -p Result --value)" = success || {
+  echo "LIVE SERVICE ERROR: timer-triggered cycle failed" >&2
+  exit 5
+}
 echo "TIMER_STATE=$TIMER_STATE"
 echo "TIMER_NEXT=$NEXT"
 echo "SMART GOVERNOR=INSTALLED QUOTA_LEDGER=UNCHANGED VPS=UNTOUCHED"
