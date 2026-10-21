@@ -10,7 +10,9 @@ from __future__ import annotations
 
 from collections import Counter
 
-from football.models import ExternalTeamId, MatchStatistics, RawMatchData
+from football.models import (
+    ExternalMatchId, ExternalTeamId, MatchStatistics, RawMatchData,
+)
 from provider_data.product_models import ProviderProductEntity
 from provider_data.models import ProviderMatchLink
 from provider_data.archive_models import ProviderArchiveEntityObservation
@@ -180,9 +182,26 @@ def load_set_piece_rows(matches, *, limit=3000):
         from_json(product["canonical_id"], product["data"], "synced_archive",
                   product["observed_at"])
 
-    # Local archival JSON index is not itself a canonical fixture source:
-    # only exact, verified, safe ProviderMatchLink identifies the match.
+    # Most canonical API-Football fixtures are linked by ExternalMatchId,
+    # not by the optional provider-hub ProviderMatchLink. Both are native-ID
+    # authorities. Refuse conflicting joins; native team IDs must also match.
     verified = {}
+    conflicts = set()
+
+    def record_link(native_fixture, match_id):
+        native_fixture = str(native_fixture or "")
+        if not native_fixture.isdigit() or int(native_fixture) <= 0:
+            return
+        if native_fixture in verified and verified[native_fixture] != match_id:
+            conflicts.add(native_fixture)
+        else:
+            verified[native_fixture] = match_id
+
+    for link in ExternalMatchId.objects.filter(
+        match_id__in=ids, provider="api_football",
+    ).values("match_id", "external_id"):
+        record_link(link["external_id"], link["match_id"])
+
     for link in ProviderMatchLink.objects.filter(
         match_id__in=ids, provider__slug="api_football",
         is_verified=True, is_safe=True,
@@ -200,11 +219,11 @@ def load_set_piece_rows(matches, *, limit=3000):
                     and str(link["external_away_team_id"]) !=
                     str(native_by_team.get(base[match_id]["away_team_id"])))):
             continue
-        if native_fixture in verified and verified[native_fixture] != match_id:
-            verified[native_fixture] = None
-        else:
-            verified[native_fixture] = match_id
-    verified = {native: mid for native, mid in verified.items() if mid is not None}
+        record_link(native_fixture, match_id)
+    verified = {
+        native: mid for native, mid in verified.items()
+        if native not in conflicts
+    }
     if verified:
         for archived in ProviderArchiveEntityObservation.objects.filter(
             provider__slug="api_football", entity_type="match_statistics",
