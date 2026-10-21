@@ -53,7 +53,9 @@ def evaluate(rows):
             )
             earlier = [x for x in history
                        if row["kickoff"] - timedelta(days=HISTORY_DAYS)
-                       <= x["kickoff"] < row["kickoff"] - SETTLEMENT_GAP]
+                       <= x["kickoff"] < row["kickoff"] - SETTLEMENT_GAP
+                       and x.get("observed_at") is not None
+                       and x["observed_at"] < row["kickoff"] - SETTLEMENT_GAP]
             for metric, (hf, af, lines) in TARGETS.items():
                 candidate = preview[metric]
                 if not candidate or not (_valid_count(row.get(hf), metric=metric)
