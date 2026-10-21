@@ -40,6 +40,7 @@ cleanup() {
   exit "$rc"
 }
 trap cleanup EXIT
+trap 'exit 130' INT TERM
 
 echo "===== 1. PINNED GITHUB CODE ====="
 git -C "$ROOT" fetch origin refs/pull/139/head
