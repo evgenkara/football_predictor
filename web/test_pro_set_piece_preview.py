@@ -66,16 +66,18 @@ class ProSetPiecePreviewTests(TestCase):
             )
 
     def test_canonical_raw_fallback_when_normalized_stats_absent(self):
-        prior = set_piece_preview(self.target)
+        frozen_as_of = timezone.now()
+        prior = set_piece_preview(self.target, as_of=frozen_as_of)
         self.assertIsNotNone(prior["corners"])
         self.assertIsNotNone(prior["yellow_cards"])
         MatchStatistics.objects.all().delete()
-        self.assertEqual(set_piece_preview(self.target), prior)
+        self.assertEqual(set_piece_preview(self.target, as_of=frozen_as_of), prior)
 
     def test_verified_product_sync_stats_rescue_unpopulated_normalized_table(self):
         from provider_data.product_models import ProviderProductEntity
         from django.utils import timezone
-        original = set_piece_preview(self.target)
+        frozen_as_of = timezone.now()
+        original = set_piece_preview(self.target, as_of=frozen_as_of)
         raws = list(RawMatchData.objects.filter(
             data_type="statistics", match__tournament=self.league,
         ).values("match_id", "data"))
@@ -91,14 +93,14 @@ class ProSetPiecePreviewTests(TestCase):
                 source_endpoint="/fixtures/statistics",
                 source_observation_id=index + 1,
                 source_receipt_id=index + 1,
-                observed_at=timezone.now(),
+                observed_at=frozen_as_of - timedelta(microseconds=1),
                 raw_sha256="1"*64,
                 data={"fixture_id": 700000+index,
                       "response": item["data"]["response"]},
                 canonical_model="football.match",
                 canonical_id=item["match_id"],
             )
-        self.assertEqual(set_piece_preview(self.target), original)
+        self.assertEqual(set_piece_preview(self.target, as_of=frozen_as_of), original)
 
     def test_wrong_provider_team_id_cannot_generate_false_stats(self):
         from predictions.services.pro_set_piece_history import parse_provider_fixture_stats
@@ -127,7 +129,8 @@ class ProSetPiecePreviewTests(TestCase):
         ))
 
     def test_only_completed_past_matches_affect_probabilities(self):
-        prior = set_piece_preview(self.target)
+        frozen_as_of = timezone.now()
+        prior = set_piece_preview(self.target, as_of=frozen_as_of)
         self.assertIsNotNone(prior["corners"])
         self.assertIsNotNone(prior["yellow_cards"])
         latest = Match.objects.create(
@@ -145,7 +148,7 @@ class ProSetPiecePreviewTests(TestCase):
             home_corners=50, away_corners=50,
             home_yellow_cards=50, away_yellow_cards=50,
         )
-        self.assertEqual(set_piece_preview(self.target), prior)
+        self.assertEqual(set_piece_preview(self.target, as_of=frozen_as_of), prior)
 
     def test_prospective_snapshot_respects_creation_time_and_is_immutable(self):
         from django.core.management import call_command
