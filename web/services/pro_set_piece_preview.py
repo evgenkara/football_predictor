@@ -30,6 +30,8 @@ def set_piece_preview(match):
         )
         .exclude(pk=match.pk)
         .order_by("-start_timestamp", "-pk")
+        .only("id", "start_timestamp", "tournament_id",
+              "home_team_id", "away_team_id")
     )
     history, _sources = load_set_piece_rows(older, limit=600)
     return predict_from_history(
