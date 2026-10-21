@@ -200,11 +200,38 @@ def _acquire(provider, *, quota_mode="all", career_phase=None):
                 is_verified=True, is_safe=True,
                 match__start_timestamp__gte=now - timedelta(days=2),
             )
+            # A tightly bounded, explicit forecast-history task may use
+            # the normal provider quota machinery while CURRENT_ONLY remains
+            # enabled. Its canonical fixture ID must be verified through
+            # football.ExternalMatchId and the match must have completed
+            # within the model's frozen 540-day lookback. All unrelated old
+            # event/fixture jobs remain blocked by CURRENT_ONLY.
+            targeted_history = Q(pk__in=[])
+            if provider.slug == "api_football":
+                from football.models import ExternalMatchId
+                confirmed_history = ExternalMatchId.objects.filter(
+                    provider="api_football",
+                    external_id=OuterRef("resource_id"),
+                    match__status__in=("FT", "AET", "PEN", "FINISHED", "finished"),
+                    match__home_score__isnull=False,
+                    match__away_score__isnull=False,
+                    match__start_timestamp__gte=now - timedelta(days=540),
+                    match__start_timestamp__lt=now - timedelta(hours=5),
+                )
+                qs = qs.alias(
+                    _history_confirmed=Exists(confirmed_history),
+                )
+                targeted_history = Q(
+                    endpoint="/fixtures/statistics",
+                    resource_kind="fixture", priority=49,
+                    _history_confirmed=True,
+                )
             qs = qs.alias(
                 _current_verified=Exists(verified_current),
             ).exclude(
                 Q(resource_kind__in=("event", "fixture"))
                 & ~Q(_current_verified=True)
+                & ~targeted_history
             )
         qs = qs.order_by("priority", "not_before", "pk")
         if connection.features.has_select_for_update_skip_locked:
