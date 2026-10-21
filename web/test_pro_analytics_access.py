@@ -160,7 +160,10 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertContains(html, 'Экспериментально')
             self.assertContains(html, 'data-market="exact-score"')
             self.assertContains(html, 'data-market="team-totals"')
-            self.assertContains(html, 'mc2-goal-prob-rows team-comparison')
+            self.assertContains(html, 'data-pro-team-total-clarity')
+            self.assertContains(html, 'data-team-side="home"')
+            self.assertContains(html, 'data-team-side="away"')
+            self.assertGreaterEqual(html.content.decode().count('data-pro-split-bars'), 3)
             self.assertContains(html, 'data-not-validated-label')
             self.assertContains(html, 'ТБ 2.5')
             self.assertNotContains(html, "{% endif %}")
@@ -197,6 +200,17 @@ class ProAnalyticsAccessTests(TestCase):
             "en": "Premium match analytics",
             "uk": "Преміум-аналітика матчу",
         }
+        visible_labels = {
+            "ru": ("Общие тоталы", "Обе забьют", "Наиболее вероятный счёт",
+                   "Индивидуальные тоталы", "ИСТОРИЯ И ФОРМА",
+                   "Форма команд и очные встречи", "П1"),
+            "en": ("Match goal totals", "Both teams to score", "Most likely scores",
+                   "Team goal totals", "HISTORY AND FORM",
+                   "Recent form and head-to-head", "W1"),
+            "uk": ("Загальні тотали", "Обидві заб'ють", "Найімовірніший рахунок",
+                   "Індивідуальні тотали", "ІСТОРІЯ ТА ФОРМА",
+                   "Форма команд і особисті зустрічі", "П1"),
+        }
         narrative_labels = {
             "ru": "РАЗБОР МАТЧА",
             "en": "MATCH INSIGHTS",
@@ -226,6 +240,11 @@ class ProAnalyticsAccessTests(TestCase):
                         page.content.decode().count('class="mspro-ring"'), 1,
                     )
                     self.assertContains(page, heading)
+                    for label in visible_labels[language][:4]:
+                        self.assertContains(page, f"<h3>{label}</h3>")
+                    self.assertContains(page, visible_labels[language][4])
+                    self.assertContains(page, visible_labels[language][5])
+                    self.assertContains(page, f"<strong>{visible_labels[language][6]}</strong>")
                     self.assertContains(page, narrative_labels[language])
                     self.assertContains(page, 'data-pro-narrative')
                     self.assertContains(page, 'class="mspro-ring"')
@@ -236,6 +255,10 @@ class ProAnalyticsAccessTests(TestCase):
                     self.assertContains(page, 'data-market="team-totals"')
                     self.assertContains(page, 'data-market="corners"')
                     self.assertContains(page, 'data-market="yellow-cards"')
+                    self.assertContains(page, 'data-pro-team-total-clarity')
+                    self.assertContains(page, 'data-team-side="home"')
+                    self.assertContains(page, 'data-team-side="away"')
+                    self.assertGreaterEqual(page.content.decode().count('data-pro-split-bars'), 3)
                     self.assertNotContains(page, "ANALYTICS 2.0")
                     self.assertNotContains(page, "SOS ·")
                     self.assertNotContains(page, "SHADOW_NOT_QUALIFIED")
