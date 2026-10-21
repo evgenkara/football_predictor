@@ -121,7 +121,7 @@
     </section>
 
     <section
-    class="mc2-intelligence mc2-intelligence-v2 mc2-intelligence-reference"
+    class="mc2-intelligence mc2-intelligence-v2 mc2-intelligence-reference{% if prediction and pro_access_state != 'LOCKED' %} mspro-forecast-wrap{% endif %}"
     aria-labelledby="intelligence-title"
 >
     {% if match_state == "cancelled" %}
@@ -148,145 +148,37 @@
             </div>
         </div>
     {% elif prediction %}
-
-        <div class="mc2-intelligence-reference-grid">
-
-            <header class="mc2-intelligence-reference-head">
-                <p class="mc2-reference-kicker">
-                    MAGICSCORE INTELLIGENCE
-                </p>
-
-                <h2 id="intelligence-title">
-                    {% translate "Прогноз матча" %}
-                </h2>
-
-                <p class="mc2-reference-subtitle">
-                    {% translate "Вероятности исходов" %}
-                    · Magicscore
-                </p>
-            </header>
-
-
-            <div class="mc2-reference-choice">
-
-                <span class="mc2-reference-choice-label">
-                    {% translate "НАИБОЛЕЕ ВЕРОЯТНЫЙ ИСХОД" %}
-                </span>
-
-                <div class="mc2-reference-choice-main">
-                    <strong>
-                        {{ prediction_label }}
-                    </strong>
-
-                    <span class="mc2-reference-choice-probability">
-                        {{ prediction.confidence|percentage:0 }}
-                    </span>
-                </div>
-
-                <span class="mc2-reference-choice-description">
-                    {{ prediction_description }}
-                </span>
-
+        <div class="mspro-forecast" data-pro-forecast>
+            <div class="mspro-forecast-copy">
+                <h2 id="intelligence-title">{% translate "Прогноз матча" %}</h2>
+                <p>{% translate "Вероятности исходов" %} · Magicscore</p>
+                <small>{{ prediction_description }}</small>
             </div>
-
-
-            <div
-                class="mc2-outcome-bar mc2-reference-alternatives"
-                aria-label="{% translate 'Вероятности исходов' %}"
-            >
-
-                {% if prediction.predicted_outcome != "H" %}
-                    <article
-                        class="mc2-reference-outcome"
-                        style="--outcome-p: {{ prediction.p_home|percentage:0 }};"
-                    >
-                        <div class="mc2-reference-outcome-top">
-                            <strong>П1</strong>
-
-                            <b>
-                                {{ prediction.p_home|percentage:0 }}
-                            </b>
-                        </div>
-
-                        <div class="mc2-reference-mini-track">
-                            <span></span>
-                        </div>
-
-                        <small>
-                            {{ match.home_team|team_name_i18n }}
-                        </small>
-                    </article>
-                {% endif %}
-
-
-                {% if prediction.predicted_outcome != "D" %}
-                    <article
-                        class="mc2-reference-outcome"
-                        style="--outcome-p: {{ prediction.p_draw|percentage:0 }};"
-                    >
-                        <div class="mc2-reference-outcome-top">
-                            <strong>X</strong>
-
-                            <b>
-                                {{ prediction.p_draw|percentage:0 }}
-                            </b>
-                        </div>
-
-                        <div class="mc2-reference-mini-track">
-                            <span></span>
-                        </div>
-
-                        <small>
-                            {% translate "Ничья" %}
-                        </small>
-                    </article>
-                {% endif %}
-
-
-                {% if prediction.predicted_outcome != "A" %}
-                    <article
-                        class="mc2-reference-outcome"
-                        style="--outcome-p: {{ prediction.p_away|percentage:0 }};"
-                    >
-                        <div class="mc2-reference-outcome-top">
-                            <strong>П2</strong>
-
-                            <b>
-                                {{ prediction.p_away|percentage:0 }}
-                            </b>
-                        </div>
-
-                        <div class="mc2-reference-mini-track">
-                            <span></span>
-                        </div>
-
-                        <small>
-                            {{ match.away_team|team_name_i18n }}
-                        </small>
-                    </article>
-                {% endif %}
-
-            </div>
-
-
-            <div
-                class="mc2-prediction-donut mc2-reference-donut"
-                style="--prediction-p: {{ prediction.confidence|percentage:0 }};"
-                aria-label="{% blocktranslate with confidence=prediction.confidence|percentage:0 %}Вероятность {{ confidence }}{% endblocktranslate %}"
-            >
-                <div>
-                    <strong>
-                        {{ prediction.confidence|percentage:0 }}
-                    </strong>
-
-                    <span>
-                        MODEL
-                    </span>
+            <div class="mspro-forecast-pick">
+                <span>{% translate "НАИБОЛЕЕ ВЕРОЯТНЫЙ ИСХОД" %}</span>
+                <div class="mspro-forecast-pick-value">
+                    <strong>{{ prediction_label }}</strong>
+                    <b>{{ prediction.confidence|percentage:0 }}</b>
                 </div>
             </div>
-
+            <div class="mspro-forecast-options" aria-label="{% translate 'Вероятности исходов' %}">
+                <article class="mspro-forecast-option{% if prediction.predicted_outcome == 'H' %} is-selected{% endif %}" style="--outcome-p:{{ prediction.p_home|percentage:0 }};">
+                    <div><strong>П1</strong><b>{{ prediction.p_home|percentage:0 }}</b></div>
+                    <span class="mspro-forecast-track"><i></i></span>
+                    <small>{{ match.home_team|team_name_i18n }}</small>
+                </article>
+                <article class="mspro-forecast-option{% if prediction.predicted_outcome == 'D' %} is-selected{% endif %}" style="--outcome-p:{{ prediction.p_draw|percentage:0 }};">
+                    <div><strong>X</strong><b>{{ prediction.p_draw|percentage:0 }}</b></div>
+                    <span class="mspro-forecast-track"><i></i></span>
+                    <small>{% translate "Ничья" %}</small>
+                </article>
+                <article class="mspro-forecast-option{% if prediction.predicted_outcome == 'A' %} is-selected{% endif %}" style="--outcome-p:{{ prediction.p_away|percentage:0 }};">
+                    <div><strong>П2</strong><b>{{ prediction.p_away|percentage:0 }}</b></div>
+                    <span class="mspro-forecast-track"><i></i></span>
+                    <small>{{ match.away_team|team_name_i18n }}</small>
+                </article>
+            </div>
         </div>
-
     {% else %}
 
         <header class="mc2-intelligence-reference-head">
@@ -387,6 +279,17 @@
                         {% endfor %}
                     </div>
                 </article>
+
+                {% if analysis_narrative.sections %}
+                    {% for section in analysis_narrative.sections %}
+                        {% if section.type == "key_factors" %}
+                <aside class="mspro-insight-card" aria-label="{{ section.title }}">
+                    <header><span aria-hidden="true">✦</span><h3>{{ section.title }}</h3></header>
+                    <p>{{ section.text }}</p>
+                </aside>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
 
                 <article class="mspro-market-card" data-market="team-totals">
                     <header class="mspro-card-head"><span aria-hidden="true" class="mspro-icon">◉</span><h3>{% translate "Индивидуальные тоталы" %}</h3><small>{% translate "Не проверено" %}</small></header>
