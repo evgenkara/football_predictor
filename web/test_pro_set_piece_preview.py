@@ -72,6 +72,34 @@ class ProSetPiecePreviewTests(TestCase):
         MatchStatistics.objects.all().delete()
         self.assertEqual(set_piece_preview(self.target), prior)
 
+    def test_verified_product_sync_stats_rescue_unpopulated_normalized_table(self):
+        from provider_data.product_models import ProviderProductEntity
+        from django.utils import timezone
+        original = set_piece_preview(self.target)
+        raws = list(RawMatchData.objects.filter(
+            data_type="statistics", match__tournament=self.league,
+        ).values("match_id", "data"))
+        RawMatchData.objects.filter(
+            data_type="statistics", match__tournament=self.league,
+        ).delete()  # test DB only; cascade drops all normalized rows
+        for index, item in enumerate(raws):
+            ProviderProductEntity.objects.create(
+                identity_hash=f"{index+1:064x}",
+                provider_slug="api_football",
+                entity_type="match_statistics",
+                external_id=str(700000+index),
+                source_endpoint="/fixtures/statistics",
+                source_observation_id=index + 1,
+                source_receipt_id=index + 1,
+                observed_at=timezone.now(),
+                raw_sha256="1"*64,
+                data={"fixture_id": 700000+index,
+                      "response": item["data"]["response"]},
+                canonical_model="football.match",
+                canonical_id=item["match_id"],
+            )
+        self.assertEqual(set_piece_preview(self.target), original)
+
     def test_wrong_provider_team_id_cannot_generate_false_stats(self):
         from predictions.services.pro_set_piece_history import parse_provider_fixture_stats
         valid = {"response": [
