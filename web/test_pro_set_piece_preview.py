@@ -144,6 +144,146 @@ class ProSetPiecePreviewTests(TestCase):
             self.assertEqual(json.loads(second.getvalue())["new_archive_index_rows"], 0)
             self.assertEqual(ProviderArchiveEntityObservation.objects.count(), 60)
 
+    def test_verified_saved_bsd_goal_history_adds_new_usable_matches(self):
+        from provider_data.models import (
+            Provider, ProviderMatchLink, ProviderMatchStatisticsObservation,
+            ProviderRawSnapshot,
+        )
+        old = list(RawMatchData.objects.filter(
+            match__tournament=self.league, data_type="statistics",
+        ).values("match_id", "data", "match__start_timestamp"))
+        RawMatchData.objects.filter(
+            match__tournament=self.league, data_type="statistics",
+        ).delete()
+        provider_bsd = Provider.objects.create(
+            slug="bsd_football", name="BSD Football",
+        )
+        provider_goal = Provider.objects.create(
+            slug="goal_api", name="GOAL API",
+        )
+        for index, record in enumerate(old):
+            provider = provider_bsd if index % 2 == 0 else provider_goal
+            native_match = str(900000 + index)
+            ProviderMatchLink.objects.create(
+                provider=provider, match_id=record["match_id"],
+                external_match_id=native_match,
+                is_verified=True, is_safe=True,
+            )
+            blocks = record["data"]["response"]
+            by_home = {x["type"]: x["value"] for x in blocks[0]["statistics"]}
+            by_away = {x["type"]: x["value"] for x in blocks[1]["statistics"]}
+            snapshot = ProviderRawSnapshot.objects.create(
+                provider=provider, capability="team_match_stats",
+                phase="postmatch", semantic_status="success",
+                external_match_id=native_match,
+                fetched_at=timezone.now(),
+            )
+            ProviderMatchStatisticsObservation.objects.create(
+                snapshot=snapshot, provider=provider,
+                match_id=record["match_id"],
+                external_match_id=native_match,
+                normalization_version="fixture_v1",
+                stats={
+                    "home_corners": by_home["Corner Kicks"],
+                    "away_corners": by_away["Corner Kicks"],
+                    "home_yellow_cards": by_home["Yellow Cards"],
+                    "away_yellow_cards": by_away["Yellow Cards"],
+                },
+            )
+
+        from predictions.services.pro_set_piece_history import (
+            load_set_piece_rows, FINISHED,
+        )
+        qs = Match.objects.filter(
+            tournament=self.league, status__in=FINISHED,
+        ).order_by("-start_timestamp", "-pk")
+        rows, counts = load_set_piece_rows(qs, limit=100)
+        self.assertEqual(len(rows), 60)
+        self.assertGreaterEqual(counts["verified_multi_source"], 60)
+        forecast = set_piece_preview(self.target)
+        self.assertIsNotNone(forecast["corners"])
+        self.assertIsNotNone(forecast["yellow_cards"])
+
+    def test_multisource_conflict_cannot_invent_historical_count(self):
+        from provider_data.models import (
+            Provider, ProviderMatchLink, ProviderMatchStatisticsObservation,
+            ProviderRawSnapshot,
+        )
+        original = Match.objects.filter(
+            tournament=self.league, status="FT",
+        ).order_by("-pk").first()
+        RawMatchData.objects.filter(
+            match__tournament=self.league, data_type="statistics",
+        ).delete()
+        for slug, value in (("bsd_football", 5), ("goal_api", 8)):
+            provider = Provider.objects.create(slug=slug, name=slug)
+            native = str(912000 if slug == "bsd_football" else 912001)
+            ProviderMatchLink.objects.create(
+                provider=provider, match=original,
+                external_match_id=native, is_verified=True, is_safe=True,
+            )
+            snapshot = ProviderRawSnapshot.objects.create(
+                provider=provider, capability="team_match_stats",
+                phase="postmatch", semantic_status="success",
+                external_match_id=native, fetched_at=timezone.now(),
+            )
+            ProviderMatchStatisticsObservation.objects.create(
+                provider=provider, snapshot=snapshot, match=original,
+                external_match_id=native, normalization_version="v1",
+                stats={
+                    "home_corners": value, "away_corners": 3,
+                    "home_yellow_cards": 2, "away_yellow_cards": 1,
+                },
+            )
+        from predictions.services.pro_set_piece_history import (
+            load_set_piece_rows,
+        )
+        rows, sources = load_set_piece_rows(
+            Match.objects.filter(pk=original.pk), limit=1,
+        )
+        self.assertEqual(len(rows), 1)  # matching yellow-card pair only
+        self.assertIsNone(rows[0]["home_corners"])
+        self.assertIsNone(rows[0]["away_corners"])
+        self.assertEqual(rows[0]["home_yellow_cards"], 2)
+        self.assertEqual(sources["cross_provider_conflict"], 1)
+
+    def test_multisource_rejects_unverified_canonical_links(self):
+        from provider_data.models import (
+            Provider, ProviderMatchLink, ProviderMatchStatisticsObservation,
+            ProviderRawSnapshot,
+        )
+        original = Match.objects.filter(
+            tournament=self.league, status="FT",
+        ).order_by("-pk").first()
+        RawMatchData.objects.filter(
+            match__tournament=self.league, data_type="statistics",
+        ).delete()
+        provider = Provider.objects.create(slug="bsd_football", name="BSD")
+        ProviderMatchLink.objects.create(
+            provider=provider, match=original, external_match_id="913000",
+            is_verified=False, is_safe=False,
+        )
+        snapshot = ProviderRawSnapshot.objects.create(
+            provider=provider, capability="team_match_stats",
+            phase="postmatch", semantic_status="success",
+            external_match_id="913000", fetched_at=timezone.now(),
+        )
+        ProviderMatchStatisticsObservation.objects.create(
+            provider=provider, snapshot=snapshot, match=original,
+            external_match_id="913000", normalization_version="v1",
+            stats={
+                "home_corners": 5, "away_corners": 3,
+                "home_yellow_cards": 2, "away_yellow_cards": 1,
+            },
+        )
+        from predictions.services.pro_set_piece_history import (
+            load_set_piece_rows,
+        )
+        rows, _ = load_set_piece_rows(
+            Match.objects.filter(pk=original.pk), limit=1,
+        )
+        self.assertEqual(rows, [])
+
     def test_canonical_raw_fallback_when_normalized_stats_absent(self):
         frozen_as_of = timezone.now()
         prior = set_piece_preview(self.target, as_of=frozen_as_of)
