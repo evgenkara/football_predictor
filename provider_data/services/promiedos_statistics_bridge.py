@@ -98,20 +98,28 @@ def normalize_gamecenter_statistics(payload, match):
     ]
 
 
-def project_gamecenter_statistics(now=None, *, limit=250):
+def project_gamecenter_statistics(now=None, *, limit=250, match_ids=None):
     """One bounded DB-only pass. Returns (eligible, updated, skipped)."""
     now = now or timezone.now()
     if not 1 <= limit <= 500:
         raise ValueError("Invalid match cap")
+    allowed_ids = None if match_ids is None else set(match_ids)
+    if allowed_ids is not None and (not allowed_ids or
+            len(allowed_ids) > 100 or
+            any(type(pk) is not int or pk <= 0 for pk in allowed_ids)):
+        raise ValueError("Invalid targeted match IDs")
+    links_qs = ProviderMatchLink.objects.filter(
+        provider__slug=PROVIDER,
+        provider__is_enabled=True,
+        is_safe=True, is_verified=True,
+        match__status__in=("live", "finished"),
+        match__start_timestamp__gte=now - timedelta(hours=30),
+        match__start_timestamp__lte=now,
+    )
+    if allowed_ids is not None:
+        links_qs = links_qs.filter(match_id__in=allowed_ids)
     links = list(
-        ProviderMatchLink.objects.filter(
-            provider__slug=PROVIDER,
-            provider__is_enabled=True,
-            is_safe=True, is_verified=True,
-            match__status__in=("live", "finished"),
-            match__start_timestamp__gte=now - timedelta(hours=30),
-            match__start_timestamp__lte=now,
-        ).select_related(
+        links_qs.select_related(
             "match", "match__home_team", "match__away_team",
         ).order_by("-match__start_timestamp", "pk")[:limit]
     )
