@@ -54,6 +54,14 @@ echo "===== 2. ONE DJANGO TEST GATE (HTTP=0) ====="
 echo "REPORT_TESTS=PASS"
 
 echo "===== 3. STAGE READ-ONLY BEFORE CUTOVER ====="
+# Confirm existing technical bot credentials without sending a message.
+(cd "$WT"; "$PY" -B manage.py shell -c '
+from data_collector.notifications.telegram import TelegramNotifier
+n=TelegramNotifier()
+if not n.enabled:
+    raise SystemExit("TECH_TELEGRAM_NOT_CONFIGURED")
+print("TECH_TELEGRAM_CONFIG=PASS")
+')
 "$PY" -B - "$ROOT" "$ARCH" "$TMP" <<'PYCODE'
 import ast, hashlib, pathlib, sys
 root, arch, temp = map(pathlib.Path, sys.argv[1:])
@@ -138,4 +146,4 @@ echo "===== 6. ENABLE 09:00 EUROPE/KYIV TECH TELEGRAM ====="
 sudo systemctl enable --now "$REPORT.timer"
 systemctl is-active --quiet "$REPORT.timer"
 systemctl list-timers "$REPORT.timer" --no-pager
-echo "DAILY_TELEGRAM_REPORT=INSTALLED PROVIDER_HTTP=0 VPS_UNCHANGED"
+echo "DAILY_TELEGRAM_REPORT=INSTALLED REPORT_PROVIDER_HTTP=0 EXISTING_WORKERS=RESUMED VPS_CODE=UNCHANGED"
