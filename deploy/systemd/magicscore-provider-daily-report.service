@@ -1,0 +1,25 @@
+[Unit]
+Description=Magicscore daily provider quota and Player Center report to TECH Telegram
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor_full_archive
+EnvironmentFile=/data/projects/football_predictor/.env
+Environment=API_FOOTBALL_QUOTA_LEDGER=/data/projects/football_predictor/logs/api_football_quota.json
+Environment=MAGICSCORE_COLLECTOR_ROOT=/data/projects/football_predictor
+ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py send_collection_telegram_report
+TimeoutStartSec=300
+MemoryMax=900M
+MemorySwapMax=256M
+CPUQuota=50%
+Nice=10
+NoNewPrivileges=true
+UMask=0077
+Restart=on-failure
+RestartSec=15min
+StartLimitIntervalSec=2h
+StartLimitBurst=4
+
