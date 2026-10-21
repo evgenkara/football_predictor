@@ -93,6 +93,39 @@ class DailyCollectionReportTests(TestCase):
                     self.assertIn("TELEGRAM=0 WRITES=0", stream.getvalue())
             self.assertFalse((root / "logs/magicscore_provider_daily_reports").exists())
 
+    def test_telegram_retry_and_exactly_one_committed_report_per_day(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch.dict("os.environ", {
+                "MAGICSCORE_COLLECTOR_ROOT": str(root),
+                "API_FOOTBALL_QUOTA_LEDGER": str(root / "quota.json"),
+            }):
+                with patch(
+                    "provider_data.management.commands.send_collection_telegram_report.TelegramNotifier"
+                ) as notifier:
+                    bot = notifier.return_value
+                    bot.enabled = True
+                    bot.send.side_effect = [False, True]
+                    from django.core.management.base import CommandError
+                    with self.assertRaises(CommandError):
+                        call_command(
+                            "send_collection_telegram_report",
+                            date=self.day.isoformat(),
+                        )
+                    folder = root / "logs/magicscore_provider_daily_reports"
+                    marker = folder / (self.day.isoformat() + ".json")
+                    self.assertFalse(marker.exists())
+                    call_command(
+                        "send_collection_telegram_report",
+                        date=self.day.isoformat(),
+                    )
+                    self.assertTrue(marker.exists())
+                    call_command(
+                        "send_collection_telegram_report",
+                        date=self.day.isoformat(),
+                    )
+                    self.assertEqual(bot.send.call_count, 2)
+
     def test_invalid_or_future_date_rejected(self):
         from django.core.management.base import CommandError
         with self.assertRaises(CommandError):
