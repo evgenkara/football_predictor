@@ -1,7 +1,8 @@
 """One read-only chronological backtest of corner/yellow count probabilities.
 
 Example: python manage.py evaluate_pro_set_pieces --max-matches 5000
-No fitting on the holdout, DB writes, HTTP, odds, or release promotion.
+Walk-forward updates use only earlier match results; no DB writes, HTTP, odds,
+future labels, parameter tuning on the test, or automatic release promotion.
 """
 from collections import defaultdict
 from datetime import timedelta
@@ -17,7 +18,7 @@ from predictions.services.pro_set_piece_counts import (
 
 
 def evaluate(rows):
-    """Last 25% of chronological UTC match days is untouched OOT holdout."""
+    """Last 25% of UTC dates is evaluated prequentially (walk-forward OOT)."""
     rows = sorted(rows, key=lambda x: (x["kickoff"], x["match_id"]))
     result = {
         "status": "SHADOW_NOT_QUALIFIED", "auto_publish": False,
