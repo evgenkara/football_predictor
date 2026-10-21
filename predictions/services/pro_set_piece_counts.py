@@ -78,6 +78,11 @@ def predict_from_history(history, *, home_id, away_id, kickoff):
     earlier = sorted(
         (r for r in history if r["kickoff"].tzinfo is not None
          and earliest <= r["kickoff"] < cutoff
+         and (
+             r.get("observed_at") is None  # pure function historical inputs
+             or (r["observed_at"].tzinfo is not None
+                 and r["observed_at"] < cutoff)
+         )
          and r["home_team_id"] != r["away_team_id"]),
         key=lambda r: (r["kickoff"], r.get("match_id", 0)),
         reverse=True,
