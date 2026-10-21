@@ -23,6 +23,8 @@ from provider_data.archive_models import ProviderArchiveDayUsage, ProviderArchiv
 
 from data_collector.api_football.paid_quota_policy import (
     active as paid_quota_active, classify_task, share_floor,
+    priority_floor as paid_priority_floor,
+    CALENDAR_TARGET, PLAYER_TARGET,
 )
 
 LIVE_DAILY_MAX = 500  # safe free-plan default
@@ -308,10 +310,19 @@ def debit(task):
                     # Future LIVE and Match Center, research/odds,
                     # calendar, and provider safety remain protected.
                     # Only player/calendar calls can spend their own shares.
-                    floor = share_floor(
-                        legacy, protect_players=(category != "player"),
-                        protect_calendar=(category != "calendar"),
-                    )
+                    if category == "calendar":
+                        # 4k P1 remains a hard cap even though it may
+                        # preempt unspent P2 player reservation.
+                        if legacy["used"].get("calendar", 0) >= CALENDAR_TARGET:
+                            return False, "CALENDAR_DAILY_BUDGET"
+                        floor = paid_priority_floor(legacy, "calendar")
+                    elif category == "player":
+                        if legacy["used"].get("player_career", 0) >= PLAYER_TARGET:
+                            return False, "PLAYER_DAILY_BUDGET"
+                        floor = paid_priority_floor(legacy, "player")
+                    else:
+                        # Never lend any product reservation to P3 tasks.
+                        floor = share_floor(legacy)
                     # The 6.7k safety reserve remains untouched until a
                     # verified remaining-day LIVE demand forecast is present.
                 else:

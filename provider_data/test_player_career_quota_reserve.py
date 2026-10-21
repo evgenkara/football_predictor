@@ -14,7 +14,7 @@ from django.utils import timezone
 from data_collector.api_football.quota import DailyQuota, QuotaPaused
 from data_collector.api_football.paid_quota_policy import (
     START_DAY, PLAYER_TARGET, CALENDAR_TARGET, MATCH_CENTER,
-    BUFFER, MIN_BUFFER, active, classify_task, share_floor,
+    BUFFER, MIN_BUFFER, active, classify_task, share_floor, priority_floor,
 )
 from provider_data.archive_budget import debit, _shared_match_center_floor
 from provider_data.archive_models import ProviderArchiveTask
@@ -80,6 +80,93 @@ class PaidCareerAllocationTests(TestCase):
         self.assertEqual(resulting["used"]["odds"], 1)
         self.assertEqual(resulting["remaining"], odds_floor)
 
+    def test_paid_priority_floors_reproduce_real_incident(self):
+        state = self.state(
+            left=27000,
+            used={"player_career": 26413, "calendar": 0, "match_center": 0},
+        )
+        self.assertEqual(share_floor(state, exempt="match_center"), 38587)
+        self.assertEqual(priority_floor(state, "live"), 17000)
+        self.assertEqual(priority_floor(state, "calendar"), 23000)
+        self.assertEqual(priority_floor(state, "player"), 27000)
+
+    def test_live_spends_own_capped_share_even_if_player_shortfall(self):
+        state = self.state(
+            left=27000,
+            used={"player_career": 26413, "match_center": 0},
+        )
+        def check(path):
+            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            _day, remaining = quota.charge(500)
+            self.assertEqual(remaining, 26999)
+            with quota.state() as row:
+                row["remaining"] = 17000
+            with self.assertRaises(QuotaPaused) as err:
+                quota.charge(500)
+            self.assertEqual(err.exception.reason, "daily_reserve")
+        _, result = self.ledger(state, check)
+        self.assertEqual(result["used"]["match_center"], 1)
+        self.assertEqual(result["used"]["player_career"], 26413)
+
+    def test_live_does_not_bypass_own_10k_limit(self):
+        state = self.state(
+            left=27000,
+            used={"player_career": 26413, "match_center": 10000},
+        )
+        def check(path):
+            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            with self.assertRaises(QuotaPaused) as err:
+                quota.charge(500)
+            self.assertEqual(err.exception.reason, "consumer_daily_budget")
+        self.ledger(state, check)
+
+    def test_calendar_receives_its_four_thousand_when_players_spent_early(self):
+        fixture = self.task(
+            "/fixtures", {"date": self.day}, "date", self.day,
+        )
+        state = self.state(
+            left=27000,
+            used={"player_career": 26413, "match_center": 0, "calendar": 0},
+        )
+        def check(_):
+            self.assertEqual(debit(fixture), (True, "OK"))
+        _, result = self.ledger(state, check)
+        self.assertEqual(result["remaining"], 26999)
+        self.assertEqual(result["used"]["calendar"], 1)
+        self.assertEqual(result["used"].get("match_center", 0), 0)
+
+    def test_calendar_and_player_hard_limits_survive_priority(self):
+        fixture = self.task(
+            "/fixtures", {"date": self.day}, "date", self.day,
+        )
+        player = self.task(
+            "/players", {"id": 563, "season": timezone.now().year},
+            "player_season", 563,
+        )
+        def check(_):
+            self.assertEqual(debit(fixture), (False, "CALENDAR_DAILY_BUDGET"))
+            self.assertEqual(debit(player), (False, "PLAYER_DAILY_BUDGET"))
+        state = self.state(
+            left=23000,
+            used={"calendar": 4000, "player_career": 48000},
+        )
+        self.ledger(state, check)
+
+    def test_priority_does_not_override_daily_provider_hold(self):
+        state = self.state(
+            left=27000,
+            used={"player_career": 26413},
+        )
+        state["quota_header_hold"] = {
+            "day": self.day, "reason": "unexplained_drop_over_250",
+        }
+        def check(path):
+            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            with self.assertRaises(QuotaPaused) as err:
+                quota.charge(500)
+            self.assertEqual(err.exception.reason, "provider_header_anomaly")
+        self.ledger(state, check)
+
     def test_oct18_paid_share_activates_only_after_authenticated_daily_status(self):
         now = datetime(2026, 10, 18, 12, 15, tzinfo=utc.utc)
         verified = {
@@ -134,9 +221,13 @@ class PaidCareerAllocationTests(TestCase):
 
         def check(_):
             self.assertEqual(debit(fixture), (True, "OK"))
-            self.assertEqual(debit(fixture), (False, "PLAYER_CALENDAR_RESERVE"))
-        _, resulting = self.ledger(self.state(left=base + 1), check)
-        self.assertEqual(resulting["used"]["calendar"], 1)
+            self.assertEqual(debit(fixture), (False, "CALENDAR_DAILY_BUDGET"))
+        # P1 can take its reserved last request, but never exceed 4k even
+        # when a large part of the P2 career reservation is unused.
+        _, resulting = self.ledger(
+            self.state(left=base + 1, used={"calendar": 3999}), check,
+        )
+        self.assertEqual(resulting["used"]["calendar"], 4000)
         self.assertEqual(resulting["used"].get("player_career", 0), 0)
 
     def test_exact_player_identity_and_bulk_pagination(self):
@@ -191,7 +282,7 @@ class PaidCareerAllocationTests(TestCase):
             # never recalculate them against a later UTC baseline.
             self.assertIsInstance(old["remaining"], int)
 
-    def test_runner_falls_back_from_generic_to_calendar_then_players(self):
+    def test_runner_prefers_calendar_when_generic_is_fully_reserved(self):
         generic = self.task(
             "/countries", {}, "index", "global", priority=1,
         )
@@ -223,14 +314,62 @@ class PaidCareerAllocationTests(TestCase):
                 )
             self.assertEqual(result["requests"], 1)
             self.assertEqual(result["success"], 1)
-            for row, expected in (
-                (generic, "pending"), (calendar, "pending"),
-                (player, "done"),
-            ):
+            for row in (generic, calendar, player):
                 row.refresh_from_db()
-                self.assertEqual(row.status, expected)
+            self.assertEqual(generic.status, "pending")
+            self.assertEqual(player.status, "pending")
+            self.assertEqual(player.attempts, 0)
+            # /fixtures?date=today is a recurring 5-minute calendar task:
+            # successful HTTP explicitly requeues it as pending, not done.
+            self.assertEqual(calendar.status, "pending")
+            self.assertEqual(calendar.attempts, 1)
+            self.assertGreater(
+                calendar.not_before,
+                timezone.now() + timedelta(minutes=2),
+            )
+            self.assertEqual(calendar.last_http_status, 200)
         _, recorded = self.ledger(self.state(left=floor + 1), check)
-        self.assertEqual(recorded["used"]["player_career"], 1)
+        self.assertEqual(recorded["used"]["calendar"], 1)
+        self.assertEqual(recorded["used"].get("player_career", 0), 0)
+
+    def test_runner_continues_player_after_calendar_cap(self):
+        self.task("/countries", {}, "index", "global", priority=1)
+        calendar = self.task(
+            "/fixtures", {"date": self.day}, "date", self.day, priority=15,
+        )
+        player = self.task(
+            "/players", {"id": 563, "season": timezone.now().year},
+            "player_season", 563, priority=31,
+        )
+        def fake_http(*args, **kwargs):
+            import requests
+            resp = requests.Response()
+            resp.status_code = 200
+            resp._content = b'{"errors":[],"response":[]}'
+            resp.headers.update({
+                "X-RateLimit-Requests-Limit": "75000",
+                "X-RateLimit-Requests-Remaining": "70999",
+            })
+            return resp
+
+        def check(_):
+            with patch("requests.sessions.Session.request",
+                       side_effect=AssertionError("No real provider HTTP")):
+                result = run(
+                    self.provider, max_requests=1,
+                    pause_seconds=0, request_fn=fake_http, auto_seed=False,
+                )
+            self.assertEqual(result["requests"], 1)
+            calendar.refresh_from_db()
+            player.refresh_from_db()
+            self.assertEqual(calendar.status, "pending")
+            self.assertEqual(calendar.last_error, "CALENDAR_DAILY_BUDGET")
+            self.assertEqual(player.status, "done")
+        _, final = self.ledger(
+            self.state(left=71000, used={"calendar": 4000}), check,
+        )
+        self.assertEqual(final["used"]["player_career"], 1)
+        self.assertEqual(final["used"]["calendar"], 4000)
 
     def test_paid_fallback_alternates_history_and_exact_seasons_before_team_pages(self):
         # Actual symptom from 20 Oct: thousands of generic team requests,

@@ -21,7 +21,11 @@ def configured_daily_limit():
 
 
 # One shared policy for collector and archive; keep the name for compatibility.
-from .paid_quota_policy import active as paid_quota_active, share_floor as paid_shared_floor
+from .paid_quota_policy import (
+    active as paid_quota_active,
+    share_floor as paid_shared_floor,
+    priority_floor as paid_priority_floor,
+)
 
 
 class QuotaPaused(Exception):
@@ -126,6 +130,11 @@ class DailyQuota:
                 else None
             )
             if paid_floor is not None:
+                if self.consumer == "match_center":
+                    # LIVE's own 10k limit is checked above. A player
+                    # reservation cannot prevent these P0 requests, even
+                    # after upstream headers reduce the shared balance.
+                    paid_floor = paid_priority_floor(state, "live")
                 protected = max(protected, paid_floor)
             if state['remaining'] <= max(reserve, protected):
                 raise QuotaPaused('daily_reserve', state['remaining'])

@@ -34,7 +34,20 @@ with quota.state() as state:
         and state.get("quota_status_baselined_day") == datetime.now(timezone.utc).date().isoformat()
     ):
         raise SystemExit("SAFETY STOP: 75k entitlement not verified by API-Football /status")
+    from data_collector.api_football.paid_quota_policy import (
+        active, priority_floor, MATCH_CENTER,
+    )
+    used = state["used"].get("match_center", 0)
+    verified = active(state)
     print("MATCH CENTER QUOTA:", quota.limits["match_center"], "daily provider:", quota.daily_limit)
+    print(
+        "SMART LIVE PLAN:",
+        "verified=%d" % verified,
+        "provider_remaining=%d" % state["remaining"],
+        "live_remaining=%d" % max(0, MATCH_CENTER - used),
+        "protected_floor=%s" % (priority_floor(state, "live") if verified else "UNVERIFIED"),
+        "provider_header_hold=%d" % bool(state.get("quota_header_hold")),
+    )
 PYQUOTA
 
 # Preserve the provider collection process exit status (pipefail).
