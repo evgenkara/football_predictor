@@ -147,6 +147,56 @@ class ProSetPiecePreviewTests(TestCase):
         )
         self.assertEqual(set_piece_preview(self.target), prior)
 
+    def test_prospective_snapshot_respects_creation_time_and_is_immutable(self):
+        from django.core.management import call_command
+        from io import StringIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import json
+
+        old_as_of = timezone.now() - timedelta(hours=1)
+        preview = set_piece_preview(self.target, as_of=old_as_of)
+        self.assertIsNone(preview["corners"])
+        self.assertIsNone(preview["yellow_cards"])
+        with TemporaryDirectory() as td:
+            buf = StringIO()
+            call_command(
+                "record_pro_set_pieces", output_dir=td,
+                max_hours_ahead=72, limit=10,
+                stdout=buf,
+            )
+            dry = json.loads(buf.getvalue())
+            self.assertEqual(dry["ready"], 1)
+            self.assertEqual(dry["written"], 0)
+            self.assertEqual(list(Path(td).glob("*.json")), [])
+            buf = StringIO()
+            call_command(
+                "record_pro_set_pieces", output_dir=td,
+                max_hours_ahead=72, limit=10, apply=True,
+                stdout=buf,
+            )
+            result = json.loads(buf.getvalue())
+            self.assertEqual(result["written"], 1)
+            file = next(Path(td).glob("*.json"))
+            first = file.read_bytes()
+            saved = json.loads(first)
+            self.assertEqual(saved["match_id"], self.target.pk)
+            self.assertEqual(saved["status"], "SHADOW_NOT_QUALIFIED")
+            self.assertLess(saved["generated_at"], saved["kickoff"])
+            self.assertLessEqual(saved["data_cutoff"], saved["generated_at"])
+            self.assertIsNotNone(saved["predictions"]["corners"])
+            self.assertIsNotNone(saved["predictions"]["yellow_cards"])
+            buf = StringIO()
+            call_command(
+                "record_pro_set_pieces", output_dir=td,
+                max_hours_ahead=72, limit=10, apply=True,
+                stdout=buf,
+            )
+            retry = json.loads(buf.getvalue())
+            self.assertEqual(retry["already"], 1)
+            self.assertEqual(retry["written"], 0)
+            self.assertEqual(file.read_bytes(), first)
+
     def test_free_page_avoids_probability_and_data_query(self):
         with patch("web.views.set_piece_preview",
                    side_effect=AssertionError("Free users cannot fetch count model")):
