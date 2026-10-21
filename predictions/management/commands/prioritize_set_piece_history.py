@@ -6,7 +6,7 @@ until real source JSON proves them. The existing archive runner owns quota,
 reserve, pacing, and producer-wide request scheduling.
 """
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 import json
 
 from django.core.management.base import BaseCommand, CommandError
@@ -168,7 +168,7 @@ class Command(BaseCommand):
                         provider, "/fixtures/statistics", params,
                         priority=ARCHIVE_PRIORITY, kind="fixture",
                         resource_id=str(native),
-                        source_since=timezone.now().date(),
+                        source_since=date.fromisoformat(plan["kickoff"]),
                     )
                     outcome["created"] += created
 
