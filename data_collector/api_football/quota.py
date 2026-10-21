@@ -74,6 +74,17 @@ class DailyQuota:
             if state['day'] > day:
                 raise ValueError('Quota ledger is in the future')
             if state['day'] < day:
+                # Capture the final prior-day accounting before the existing
+                # fail-closed rollover. No HTTP or quota credit occurs here.
+                try:
+                    from .quota_daily_archive import archive_closed_day
+                    archive_closed_day(self.path, state)
+                except OSError:
+                    # Reporting must NEVER stop LIVE/provider clients.
+                    import logging
+                    logging.getLogger(__name__).warning(
+                        "API-Football daily quota history could not be saved"
+                    )
                 # Fail closed after UTC reset: archive confirms the paid plan
                 # from real HTTP headers before increasing this allowance.
                 state = {'day': day, 'remaining': 7500, 'used': {}}

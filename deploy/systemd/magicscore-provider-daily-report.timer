@@ -1,0 +1,11 @@
+[Unit]
+Description=Technical Telegram report on completed UTC-day provider collection
+
+[Timer]
+OnCalendar=*-*-* 09:00:00 Europe/Kyiv
+AccuracySec=60s
+Persistent=true
+Unit=magicscore-provider-daily-report.service
+
+[Install]
+WantedBy=timers.target
