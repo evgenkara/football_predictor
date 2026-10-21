@@ -135,16 +135,53 @@ TIMER_CHANGED=1
 sudo install -m 0644 "$WT/deploy/systemd/magicscore-match-center-sync.timer" "/etc/systemd/system/$TIMER"
 sudo install -m 0644 -D "$WT/deploy/systemd/magicscore-match-center-sync.timer.d/70-live-calendar.conf" "/etc/systemd/system/$TIMER.d/70-live-calendar.conf"
 sudo systemctl daemon-reload
-if ((ARCH_ACTIVE)); then sudo systemctl start "$ARCH_SERVICE"; fi
-sudo systemctl restart "$TIMER"
-systemctl is-active --quiet "$TIMER"
-test "$(systemctl show "$TIMER" -p SubState --value)" = running
-NEXT=$(systemctl show "$TIMER" -p NextElapseUSecRealtime --value)
-test -n "$NEXT" || { echo "TIMING ERROR: NEXT is empty" >&2; exit 4; }
-echo "===== 5. ONE LIVE SERVICE CYCLE ====="
+echo "===== 5. ONE LIVE SERVICE CYCLE (TIMER STILL STOPPED) ====="
+# Finish this oneshot BEFORE enabling the periodic timer: checking NEXT
+# while systemd's timer is in SubState=running is a false failure.
 sudo systemctl start "$SERVICE"
-test "$(systemctl show "$SERVICE" -p Result --value)" = success
+test "$(systemctl show "$SERVICE" -p Result --value)" = success || {
+  echo "LIVE SERVICE ERROR: manual cycle was not successful" >&2
+  exit 5
+}
 sudo journalctl -u "$SERVICE" -n 150 --no-pager | \
-  grep -E 'SMART LIVE PLAN:|LIVE CAPACITY:|LIVE ALL RESULT:|LIVE ALL: quota pause:' | tail -16 || :
+  grep -E 'SMART LIVE PLAN:|LIVE CAPACITY:|LIVE DETAIL PLAN:|LIVE ALL RESULT:|LIVE ALL: quota pause:' | tail -20 || :
+
+echo "===== 6. ENABLE TIMER AND VERIFY EFFECTIVE SYSTEMD STATE ====="
+if ((ARCH_ACTIVE)); then sudo systemctl start "$ARCH_SERVICE"; fi
+sudo systemctl start "$TIMER"
+systemctl is-active --quiet "$TIMER"
+# Query effective systemd calendar values, not just the installed text file.
+EFFECTIVE_CALENDAR="$(systemctl show "$TIMER" -p TimersCalendar --value)"
+if [[ "$EFFECTIVE_CALENDAR" != *"OnCalendar=*-*-* *:00/2:00"* ]]; then
+  echo "TIMING ERROR: effective two-minute OnCalendar is missing" >&2
+  systemctl show "$TIMER" -p ActiveState -p SubState -p TimersCalendar -p TimersMonotonic -p NextElapseUSecRealtime >&2 || :
+  exit 4
+fi
+NEXT=
+for ((attempt=0; attempt<120; attempt++)); do
+  NEXT="$(systemctl show "$TIMER" -p NextElapseUSecRealtime --value)"
+  TIMER_STATE="$(systemctl show "$TIMER" -p SubState --value)"
+  SERVICE_STATE="$(systemctl show "$SERVICE" -p ActiveState --value)"
+  if [[ "$TIMER_STATE" == waiting && -n "$NEXT" && "$NEXT" != n/a ]]; then
+    break
+  fi
+  # systemd reports no NEXT while the timer-triggered oneshot is running;
+  # wait for it to deactivate instead of prematurely rolling back.
+  if [[ "$TIMER_STATE" == running && ( "$SERVICE_STATE" == activating || "$SERVICE_STATE" == active ) ]]; then
+    if ((attempt == 0)); then
+      echo "TIMER_TRIGGERED_DURING_VERIFICATION: waiting for active LIVE cycle"
+    fi
+    sleep 2
+    continue
+  fi
+  echo "TIMING ERROR: unexpected timer/service states: $TIMER_STATE / $SERVICE_STATE; NEXT=$NEXT" >&2
+  systemctl show "$TIMER" -p TimersCalendar -p NextElapseUSecRealtime -p SubState >&2 || :
+  exit 4
+done
+if [[ "$TIMER_STATE" != waiting || -z "$NEXT" || "$NEXT" == n/a ]]; then
+  echo "TIMING ERROR: no scheduled NEXT after bounded LIVE cycle" >&2
+  exit 4
+fi
+echo "TIMER_STATE=$TIMER_STATE"
 echo "TIMER_NEXT=$NEXT"
 echo "SMART GOVERNOR=INSTALLED QUOTA_LEDGER=UNCHANGED VPS=UNTOUCHED"
