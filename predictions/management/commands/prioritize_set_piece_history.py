@@ -67,7 +67,6 @@ def planned_missing_stat_tasks(*, max_candidates=5000, max_tasks=25, now=None):
     }
     covered, _ = load_set_piece_rows(
         matches, limit=len(matches),
-        include_verified_multisource=False,
     )
     by_id = {r["match_id"]: r for r in covered}
     missing = defaultdict(list)
