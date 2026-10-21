@@ -75,40 +75,81 @@ def merge(local, base, target, parent):
         )
     return result.stdout
 
-def validate(rel, data):
+def validate(tree, rel, data):
+    """Validate collector and archive guarantees at their actual enforcement points.
+
+    Root collector sends provider HTTP via DailyQuota. Archive HTTP uses
+    archive_budget.debit under its own locked ledger; archive quota.py may
+    legitimately lack the root-only provider_tier_unverified *reason*.
+    Its archive_budget.py MUST independently enforce that very same /status
+    and paid-plan authorization, rather than silently relaxing protection.
+    """
     src = data.decode("utf-8")
-    required = {
-        "data_collector/api_football/quota.py": (
+    by_file = {
+        ("root", "data_collector/api_football/quota.py"): (
             'paid_priority_floor(state, "live")',
-            "priority_floor as paid_priority_floor", "provider_header_anomaly",
-            "provider_tier_unverified", "consumer_daily_budget",
+            "priority_floor as paid_priority_floor",
+            "provider_header_anomaly",
+            "provider_tier_unverified",
+            "consumer_daily_budget",
+            "quota_header_hold",
         ),
-        "data_collector/api_football/paid_quota_policy.py": (
-            "def priority_floor(state, lane):", 'if lane == "calendar":',
+        ("archive", "data_collector/api_football/quota.py"): (
+            'paid_priority_floor(state, "live")',
+            "priority_floor as paid_priority_floor",
+            "quota_header_hold",
+            "def charge(self, reserve):",
+            "def state(self):",
         ),
-        "data_collector/api_football/live_all_service.py": (
+        ("root", "data_collector/api_football/paid_quota_policy.py"): (
+            "def priority_floor(state, lane):",
+            'if lane == "calendar":',
+            'if lane == "live":',
+        ),
+        ("archive", "data_collector/api_football/paid_quota_policy.py"): (
+            "def priority_floor(state, lane):",
+            'if lane == "calendar":',
+            'if lane == "live":',
+        ),
+        ("root", "data_collector/api_football/live_all_service.py"): (
             "def _adaptive_detail_slots(",
             "for rotation in range(live_detail_slots):",
             "capacity.reserved_heartbeats",
         ),
-        "provider_data/archive_budget.py": (
-            "CALENDAR_DAILY_BUDGET", "PLAYER_DAILY_BUDGET",
+        ("archive", "provider_data/archive_budget.py"): (
+            "CALENDAR_DAILY_BUDGET",
+            "PLAYER_DAILY_BUDGET",
             'paid_priority_floor(legacy, "player")',
+            'paid_priority_floor(legacy, "calendar")',
+            "PROVIDER_TIER_UNVERIFIED",
+            "quota_status_baselined_day",
+            "confirmed_api_limit",
+            "quota_header_hold",
+            "paid_quota_active(legacy",
         ),
-        "provider_data/archive_runner.py": ("CALENDAR_DAILY_BUDGET",),
-        "scripts/magicscore_match_center_sync.sh": (
-            "SMART LIVE PLAN:", "--live-all",
+        ("archive", "provider_data/archive_runner.py"): (
+            "CALENDAR_DAILY_BUDGET",
+            'quota_mode = "player"',
+        ),
+        ("root", "scripts/magicscore_match_center_sync.sh"): (
+            "SMART LIVE PLAN:",
+            "--live-all",
+            "api_football_quota_reconcile.py",
         ),
     }
-    for key in required.get(rel, ()):
+    expected = by_file.get((tree, rel))
+    if expected is None:
+        raise ValueError(f"Unknown staged file {tree}/{rel}")
+    for key in expected:
         if key not in src:
-            raise ValueError(f"Missing required logic in {rel}: {key}")
+            raise ValueError(f"Missing required {tree} invariant in {rel}: {key}")
     if rel.endswith(".py"):
-        ast.parse(src, filename=rel)
+        ast.parse(src, filename=f"{tree}/{rel}")
     elif rel.endswith(".sh"):
         cmd = subprocess.run(["bash", "-n"], input=data, capture_output=True)
         if cmd.returncode:
             raise ValueError("Invalid shell: " + cmd.stderr.decode()[:300])
+
 
 def stage(args):
     manifest = []
@@ -121,7 +162,7 @@ def stage(args):
         normalized, policy = normalize(rel, current)
         with tempfile.TemporaryDirectory(dir=args.output) as tmp:
             merged = merge(normalized, old, new, Path(tmp))
-        validate(rel, merged)
+        validate(tree, rel, merged)
         staged = args.output / tree / rel
         staged.parent.mkdir(parents=True, exist_ok=True)
         staged.write_bytes(merged)
