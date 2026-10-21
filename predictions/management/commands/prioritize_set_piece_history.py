@@ -89,11 +89,55 @@ def planned_missing_stat_tasks(*, max_candidates=5000, max_tasks=25, now=None):
         counters["missing_yellow" if "yellow_cards" in missing_metrics else "yellow_covered"] += 1
         missing[match.tournament_id].append((match, canonical, tuple(missing_metrics)))
 
+    # First classify the WHOLE missing cohort against the existing queue.
+    # Otherwise the first 25 missing matches may all have already-completed
+    # tasks, and each run would select the same 25 unproductive slots.
+    hashes = {
+        task_key("/fixtures/statistics", {"fixture": int(native)})
+        for items in missing.values()
+        for _, native, _ in items
+    }
+    existing_by_hash = {
+        row["request_hash"]: row
+        for row in ProviderArchiveTask.objects.filter(
+            provider__slug="api_football",
+            request_hash__in=hashes,
+        ).values("request_hash", "status", "priority", "resource_kind",
+                 "resource_id")
+    }
+    actionable = defaultdict(list)
+    for league, items in missing.items():
+        for match, native, metrics in items:
+            key = task_key("/fixtures/statistics", {"fixture": int(native)})
+            old = existing_by_hash.get(key)
+            if old is None:
+                action = "create"
+            elif old["status"] not in ("pending", "retry"):
+                counters["skipped_done_blocked_or_running"] += 1
+                continue
+            elif old["priority"] == ARCHIVE_PRIORITY:
+                counters["already_prioritized"] += 1
+                continue
+            elif old["priority"] < ARCHIVE_PRIORITY:
+                counters["higher_priority_already"] += 1
+                continue
+            elif (old["resource_kind"] != "fixture"
+                  or old["resource_id"] != native):
+                # CURRENT_ONLY exception is deliberately restricted to
+                # exact canonical fixture tasks. Do not promote ill-typed
+                # tasks that the archive runner would still filter out.
+                counters["invalid_existing_task_identity"] += 1
+                continue
+            else:
+                action = "promote"
+            actionable[league].append((match, native, metrics, action))
+    counters["actionable_candidates"] = sum(map(len, actionable.values()))
+
     # Deterministic round-robin across leagues to avoid consuming a whole
     # tranche on a single competition; newest first within each league.
     planned = []
     league_order = sorted(
-        missing, key=lambda league: (
+        actionable, key=lambda league: (
             PRIORITY_NATIVE_LEAGUES.index(league_map[league]), league
         ),
     )
@@ -101,13 +145,13 @@ def planned_missing_stat_tasks(*, max_candidates=5000, max_tasks=25, now=None):
     while len(planned) < max_tasks and league_order:
         remain = []
         for league in league_order:
-            group = missing[league]
+            group = actionable[league]
             if index < len(group):
-                match, native, metrics = group[index]
+                match, native, metrics, action = group[index]
                 planned.append({
                     "match_id": match.pk, "native_fixture": native,
                     "league_native": league_map[league],
-                    "missing": metrics,
+                    "missing": metrics, "action": action,
                     "kickoff": match.start_timestamp.date().isoformat(),
                 })
                 if len(planned) >= max_tasks:
