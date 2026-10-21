@@ -16,6 +16,7 @@ from datetime import timedelta
 import json
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db.models import Exists, OuterRef
 
 from football.models import ExternalMatchId, ExternalTeamId, Match
 from provider_data.archive_models import (
@@ -140,7 +141,16 @@ class Command(BaseCommand):
         )
         if before:
             qs = qs.filter(pk__lt=before)
-        receipts = list(qs.select_related("provider").order_by("-pk")[:limit])
+        # Spend the bounded scan on actual INDEX GAPS rather than the many
+        # already-projected recent receipts (FK receipt_id has an index).
+        present = ProviderArchiveEntityObservation.objects.filter(
+            receipt_id=OuterRef("pk"), entity_type="match_statistics",
+        )
+        receipts = list(
+            qs.annotate(already_indexed=Exists(present))
+            .filter(already_indexed=False)
+            .select_related("provider").order_by("-pk")[:limit]
+        )
         accepted, rejects = candidates_from_saved_receipts(receipts)
 
         # Metrics are for the exact touched cohort, not the full repository.
