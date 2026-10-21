@@ -67,7 +67,9 @@ def parse_provider_fixture_stats(payload, *, home_native, away_native):
     }
 
 
-def _apply(existing, values):
+def _apply(existing, values, available_at):
+    if available_at is None or available_at.tzinfo is None:
+        return False
     if not isinstance(values, dict):
         return False
     changed = False
@@ -76,6 +78,9 @@ def _apply(existing, values):
         if existing.get(field) is None and _numeric(val) is not None:
             # Per-metric ceiling is checked when evaluating each target.
             existing[field] = _numeric(val)
+            # All used measurements must have been archived by this point.
+            old = existing.get("observed_at")
+            existing["observed_at"] = max(old, available_at) if old else available_at
             changed = True
     return changed
 
@@ -99,21 +104,22 @@ def load_set_piece_rows(matches, *, limit=3000):
             "home_team_id": m.home_team_id,
             "away_team_id": m.away_team_id,
             **dict.fromkeys(FIELDS),
+            "observed_at": None,
         }
         for m in cohort
     }
     touched = Counter()
 
-    def write(match_id, values, source):
+    def write(match_id, values, source, observed_at):
         if match_id not in base:
             return
-        if _apply(base[match_id], values):
+        if _apply(base[match_id], values, observed_at):
             touched[source] += 1
 
     for stats in MatchStatistics.objects.filter(
             match_id__in=ids, provider="api_football").values(
-            "match_id", *FIELDS):
-        write(stats["match_id"], stats, "normalized")
+            "match_id", "raw_source__fetched_at", *FIELDS):
+        write(stats["match_id"], stats, "normalized", stats["raw_source__fetched_at"])
 
     team_ids = {t for m in cohort for t in (m.home_team_id, m.away_team_id)}
     native_by_team = {}
@@ -125,7 +131,7 @@ def load_set_piece_rows(matches, *, limit=3000):
         else:
             native_by_team[team_pk] = str(native_id)
 
-    def from_json(match_id, payload, source):
+    def from_json(match_id, payload, source, observed_at):
         row = base.get(match_id)
         if not row:
             return
@@ -134,13 +140,13 @@ def load_set_piece_rows(matches, *, limit=3000):
             home_native=native_by_team.get(row["home_team_id"]),
             away_native=native_by_team.get(row["away_team_id"]),
         )
-        write(match_id, values, source)
+        write(match_id, values, source, observed_at)
 
     for raw in RawMatchData.objects.filter(
             match_id__in=ids, provider="api_football",
             data_type="statistics",
-    ).values("match_id", "data"):
-        from_json(raw["match_id"], raw["data"], "canonical_raw")
+    ).values("match_id", "data", "fetched_at"):
+        from_json(raw["match_id"], raw["data"], "canonical_raw", raw["fetched_at"])
 
     # Importer may have verified the match link in a different database.
     # Its stored canonical_id is allowed only for this exact match entity.
@@ -149,8 +155,9 @@ def load_set_piece_rows(matches, *, limit=3000):
         provider_slug="api_football", entity_type="match_statistics",
         source_endpoint="/fixtures/statistics",
     ).order_by("-observed_at", "-source_observation_id").values(
-        "canonical_id", "data")[:min(20000, len(ids) * 6)]:
-        from_json(product["canonical_id"], product["data"], "synced_archive")
+        "canonical_id", "data", "observed_at")[:min(20000, len(ids) * 6)]:
+        from_json(product["canonical_id"], product["data"], "synced_archive",
+                  product["observed_at"])
 
     # Local archival JSON index is not itself a canonical fixture source:
     # only exact, verified, safe ProviderMatchLink identifies the match.
@@ -184,13 +191,14 @@ def load_set_piece_rows(matches, *, limit=3000):
             receipt__http_status=200,
             external_id__in=list(verified),
         ).order_by("-observed_at", "-pk").values(
-            "external_id", "data")[:min(20000, len(verified) * 6)]:
+            "external_id", "data", "observed_at")[:min(20000, len(verified) * 6)]:
             native_fixture = archived["external_id"]
             payload = archived["data"]
             if (not isinstance(payload, dict)
                     or str(payload.get("fixture_id") or "") != native_fixture):
                 continue
-            from_json(verified[native_fixture], payload, "verified_archive")
+            from_json(verified[native_fixture], payload, "verified_archive",
+                      archived["observed_at"])
 
     # A match is useful only if two team counts exist for at least one target.
     eligible = [
