@@ -16,7 +16,7 @@ from provider_data.models import ProviderMatchLink
 from provider_data.archive_models import ProviderArchiveEntityObservation
 from predictions.services.pro_set_piece_counts import TARGETS, _valid_count
 
-FINISHED = ("FT", "AET", "PEN")
+FINISHED = ("FT", "AET", "PEN", "FINISHED", "finished")
 FIELDS = ("home_corners", "away_corners", "home_yellow_cards", "away_yellow_cards")
 
 
