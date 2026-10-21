@@ -15,7 +15,9 @@ from football.models import (
     ExternalMatchId, ExternalTeamId, MatchStatistics, RawMatchData,
 )
 from provider_data.product_models import ProviderProductEntity
-from provider_data.models import ProviderMatchLink
+from provider_data.models import (
+    ProviderMatchLink, ProviderMatchStatisticsObservation,
+)
 from provider_data.archive_models import ProviderArchiveEntityObservation
 from predictions.services.pro_set_piece_counts import TARGETS, _valid_count
 
@@ -246,6 +248,76 @@ def load_set_piece_rows(matches, *, limit=3000):
                 continue
             from_json(verified[native_fixture], payload, "verified_archive",
                       archived["observed_at"])
+
+    # Already-normalized GOAL/BSD match statistics may cover older fixtures
+    # missing in API-Football. Use only verified and safe canonical match links;
+    # never combine home/away values from different provider records.
+    sources = ("bsd_football", "goal_api")
+    verified_links = {
+        (link["match_id"], link["provider_id"], link["external_match_id"])
+        for link in ProviderMatchLink.objects.filter(
+            match_id__in=ids,
+            provider__slug__in=sources,
+            is_safe=True, is_verified=True,
+        ).values("match_id", "provider_id", "external_match_id")
+    }
+    candidates = {}
+    for item in ProviderMatchStatisticsObservation.objects.filter(
+        match_id__in=ids, provider__slug__in=sources,
+        snapshot__semantic_status__in=("success", "partial"),
+    ).order_by("-snapshot__fetched_at", "-pk").values(
+        "match_id", "provider_id", "provider__slug",
+        "external_match_id", "snapshot__external_match_id",
+        "snapshot__fetched_at", "snapshot__phase",
+        "stats", "conflicts",
+    ):
+        match_id = item["match_id"]
+        original = base.get(match_id)
+        if not original:
+            continue
+        native = item["external_match_id"]
+        if ((match_id, item["provider_id"], native) not in verified_links
+                or item["snapshot__external_match_id"] != native):
+            continue
+        observed = item["snapshot__fetched_at"]
+        if (observed is None or observed.tzinfo is None
+                or observed < original["kickoff"] + timedelta(hours=3)
+                or item["snapshot__phase"] == "live"):
+            continue
+        stats = item["stats"]
+        conflicts = item["conflicts"]
+        if not isinstance(stats, dict) or not isinstance(conflicts, dict):
+            continue
+        for metric, (home_field, away_field, _) in TARGETS.items():
+            # No half-count fallback: mixed-provider sides would contaminate
+            # totals. If API-Football supplied only one side, leave the
+            # incomplete pair unavailable until same-source evidence exists.
+            if original.get(home_field) is not None or original.get(away_field) is not None:
+                continue
+            provider = item["provider__slug"]
+            name = "Corners" if metric == "corners" else "Yellow Cards"
+            if any(name.lower() in str(key).lower() for key in conflicts):
+                continue
+            home = stats.get(home_field)
+            away = stats.get(away_field)
+            if (not _valid_count(home, metric=metric)
+                    or not _valid_count(away, metric=metric)):
+                continue
+            key = (match_id, metric)
+            bucket = candidates.setdefault(key, {})
+            # Prefer latest finalized saved observation of each provider.
+            bucket.setdefault(provider, ((home, away), observed))
+
+    for (match_id, metric), by_provider in candidates.items():
+        pairs = {values[0] for values in by_provider.values()}
+        if len(pairs) != 1:
+            touched["cross_provider_conflict"] += 1
+            continue
+        pair = next(iter(pairs))
+        time = max(values[1] for values in by_provider.values())
+        h, a, _ = TARGETS[metric]
+        if _apply(base[match_id], {h: pair[0], a: pair[1]}, time):
+            touched["verified_multi_source"] += 1
 
     # A match is useful only if two team counts exist for at least one target.
     eligible = [
