@@ -144,6 +144,38 @@ class PrioritizeProSetPieceHistoryTests(TestCase):
         pending.refresh_from_db()
         self.assertEqual(pending.priority, ARCHIVE_PRIORITY)
 
+    def test_current_only_keeps_only_targeted_verified_old_fixture(self):
+        import os
+        from provider_data.archive_runner import _acquire
+        newest = max(self.matches, key=lambda m: m.start_timestamp)
+        native = ExternalMatchId.objects.get(match=newest).external_id
+        targeted = ProviderArchiveTask.objects.create(
+            provider=self.provider,
+            request_hash=task_key(
+                "/fixtures/statistics", {"fixture": int(native)},
+            ),
+            endpoint="/fixtures/statistics",
+            params={"fixture": int(native)},
+            priority=ARCHIVE_PRIORITY, status="pending",
+            resource_kind="fixture", resource_id=native,
+        )
+        ProviderArchiveTask.objects.create(
+            provider=self.provider,
+            request_hash=task_key(
+                "/fixtures/statistics", {"fixture": 989898},
+            ),
+            endpoint="/fixtures/statistics",
+            params={"fixture": 989898},
+            priority=1, status="pending",
+            resource_kind="fixture", resource_id="989898",
+        )
+        with patch.dict(os.environ, {"MAGICSCORE_ARCHIVE_CURRENT_ONLY": "1"}):
+            actual = _acquire(self.provider, quota_mode="all")
+        self.assertIsNotNone(actual)
+        self.assertEqual(actual.pk, targeted.pk)
+        actual.refresh_from_db()
+        self.assertEqual(actual.status, "running")
+
     def test_fixtures_need_exact_native_ids_and_correct_status(self):
         planned, counts = planned_missing_stat_tasks(
             max_candidates=30, max_tasks=20,
