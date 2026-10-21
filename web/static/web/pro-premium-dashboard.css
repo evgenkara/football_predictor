@@ -316,3 +316,66 @@
 @media (prefers-reduced-motion: reduce) {
     .mspro-dashboard *, .mspro-dashboard *::before, .mspro-dashboard *::after { transition: none !important; animation: none !important; }
 }
+
+/* Free-user product preview: communicate what PRO includes, never its values. */
+.mc2-page .mspro-paywall {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    padding: clamp(17px, 3vw, 25px);
+    border: 1px solid rgba(200,255,48,.23);
+    border-radius: 18px;
+    background:
+        radial-gradient(ellipse at 100% 0, rgba(154,255,48,.10), transparent 55%),
+        linear-gradient(135deg, #121c19, #0f1618);
+}
+.mspro-paywall-icon {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 37px;
+    height: 37px;
+    border: 1px solid rgba(200,255,48,.38);
+    border-radius: 50%;
+    color: #c8ff30;
+    background: rgba(200,255,48,.08);
+    font-size: 19px;
+}
+.mspro-paywall > div { min-width: 0; }
+.mspro-paywall-kicker {
+    color: #c8ff30 !important;
+    font-size: 10px !important;
+    font-weight: 850;
+    letter-spacing: .12em;
+    margin: 0 0 4px !important;
+}
+.mspro-paywall-topics {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin: 13px 0 14px;
+}
+.mspro-paywall-topics span {
+    padding: 6px 9px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 8px;
+    background: rgba(255,255,255,.036);
+    color: #c2d0ca;
+    font-size: 11px;
+}
+.mc2-page .mspro-paywall a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 9px;
+    padding: 11px 15px;
+    background: #c8ff30;
+    color: #172000;
+    font-weight: 850;
+    font-size: 12px;
+    text-decoration: none;
+}
+.mc2-page .mspro-paywall a:hover { background: #d9ff6f; }
+@media (max-width: 400px) {
+    .mc2-page .mspro-paywall { padding: 16px 12px; gap: 11px; }
+    .mspro-paywall-icon { width: 32px; height: 32px; }
+}
