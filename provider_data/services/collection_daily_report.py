@@ -34,9 +34,16 @@ def _integer(value):
 def quota_summary(day, ledger_path):
     """The retired ledger is authoritative; current-day counters are not."""
     path = Path(ledger_path).parent / "api_football_quota_days" / (day.isoformat() + ".json")
-    if not path.is_file():
-        return ["API-Football: итогового журнала квот нет (точный расход недоступен)"]
-    item = json.loads(path.read_text(encoding="utf-8"))
+    if path.is_file():
+        item = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        # If there were NO provider calls after midnight, the old ledger
+        # can still be the final previous-day state. Only accept the exact
+        # requested date; never read today's counters as yesterday's total.
+        live = Path(ledger_path)
+        item = json.loads(live.read_text(encoding="utf-8")) if live.exists() else {}
+        if item.get("day") != day.isoformat():
+            return ["API-Football: итогового журнала квот нет (точный расход недоступен)"]
     if item.get("day") != day.isoformat() or not isinstance(item.get("used"), dict):
         raise ValueError("Invalid saved quota day")
     used = item["used"]
