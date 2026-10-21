@@ -1,12 +1,11 @@
 [Unit]
-Description=Run Magicscore Match Center sync every 2 minutes
+Description=Run Magicscore Match Center sync every 3 minutes
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=2min
+OnCalendar=*-*-* *:0/3:00
 AccuracySec=10s
 RandomizedDelaySec=8s
-Persistent=true
+Persistent=false
 
 [Install]
 WantedBy=timers.target
