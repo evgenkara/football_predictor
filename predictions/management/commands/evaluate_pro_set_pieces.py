@@ -55,12 +55,12 @@ def evaluate(rows):
                        <= x["kickoff"] < row["kickoff"] - SETTLEMENT_GAP]
             for metric, (hf, af, lines) in TARGETS.items():
                 candidate = preview[metric]
-                if not candidate or not (_valid_count(row.get(hf))
-                                         and _valid_count(row.get(af))):
+                if not candidate or not (_valid_count(row.get(hf), metric=metric)
+                                         and _valid_count(row.get(af), metric=metric)):
                     continue
                 totals = [x[hf] + x[af] for x in earlier
-                          if _valid_count(x.get(hf))
-                          and _valid_count(x.get(af))]
+                          if _valid_count(x.get(hf), metric=metric)
+                          and _valid_count(x.get(af), metric=metric)]
                 if len(totals) < 30:
                     continue
                 prior_mean = mean(totals)
