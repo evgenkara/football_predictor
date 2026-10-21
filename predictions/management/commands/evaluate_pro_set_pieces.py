@@ -91,7 +91,11 @@ def evaluate(rows):
                     )
         history.append(row)
 
-    result["reason"] = "DESCRIPTIVE_OUT_OF_TIME_ONLY_NOT_CERTIFIED"
+    result["reason"] = (
+        "DESCRIPTIVE_OUT_OF_TIME_ONLY_NOT_CERTIFIED"
+        if outcomes else "NO_CAUSALLY_ELIGIBLE_HOLDOUT_PREDICTIONS"
+    )
+    result["total_scored_market_observations"] = sum(len(x) for x in outcomes.values())
     for (metric, threshold), pairs in outcomes.items():
         a, b = mean(x[0] for x in pairs), mean(x[1] for x in pairs)
         result["markets"][metric][f"over_{threshold}.5"] = {
@@ -127,8 +131,8 @@ class Command(BaseCommand):
         report["cohort_coverage"] = {
             "first_selected_kickoff": rows[0]["kickoff"].isoformat() if rows else None,
             "last_selected_kickoff": rows[-1]["kickoff"].isoformat() if rows else None,
-            "fraction_eligible": round(len(rows) / min(max_matches, qs.count()), 4)
-            if rows else 0.0,
+            "fraction_eligible": round(len(rows) / report["cohort_size"], 4)
+            if report["cohort_size"] else 0.0,
         }
         self.stdout.write(json.dumps(report, ensure_ascii=False,
                                      indent=2, sort_keys=True))
