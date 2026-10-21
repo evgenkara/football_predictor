@@ -207,9 +207,10 @@ class ProAnalyticsAccessTests(TestCase):
         ):
             for language, heading in headings.items():
                 with self.subTest(language=language), override(language):
-                    page = self.client.get(reverse(
-                        "web:match-detail", args=[self.upcoming.pk],
-                    ))
+                    page = self.client.get(
+                        reverse("web:match-detail", args=[self.upcoming.pk]),
+                        HTTP_ACCEPT_LANGUAGE=language,
+                    )
                     self.assertEqual(page.status_code, 200)
                     self.assertContains(page, 'data-pro-premium-dashboard')
                     self.assertContains(page, heading)
