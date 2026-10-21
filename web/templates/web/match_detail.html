@@ -163,7 +163,7 @@
             </div>
             <div class="mspro-forecast-options" aria-label="{% translate 'Вероятности исходов' %}">
                 <article class="mspro-forecast-option{% if prediction.predicted_outcome == 'H' %} is-selected{% endif %}" style="--outcome-p:{{ prediction.p_home|percentage:0 }};">
-                    <div><strong>П1</strong><b>{{ prediction.p_home|percentage:0 }}</b></div>
+                    <div><strong>{% if MATCH_LANGUAGE_CODE == "en" %}1{% else %}П1{% endif %}</strong><b>{{ prediction.p_home|percentage:0 }}</b></div>
                     <span class="mspro-forecast-track"><i></i></span>
                     <small>{{ match.home_team|team_name_i18n }}</small>
                 </article>
@@ -173,7 +173,7 @@
                     <small>{% translate "Ничья" %}</small>
                 </article>
                 <article class="mspro-forecast-option{% if prediction.predicted_outcome == 'A' %} is-selected{% endif %}" style="--outcome-p:{{ prediction.p_away|percentage:0 }};">
-                    <div><strong>П2</strong><b>{{ prediction.p_away|percentage:0 }}</b></div>
+                    <div><strong>{% if MATCH_LANGUAGE_CODE == "en" %}2{% else %}П2{% endif %}</strong><b>{{ prediction.p_away|percentage:0 }}</b></div>
                     <span class="mspro-forecast-track"><i></i></span>
                     <small>{{ match.away_team|team_name_i18n }}</small>
                 </article>
