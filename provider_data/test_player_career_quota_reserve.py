@@ -14,7 +14,7 @@ from django.utils import timezone
 from data_collector.api_football.quota import DailyQuota, QuotaPaused
 from data_collector.api_football.paid_quota_policy import (
     START_DAY, PLAYER_TARGET, CALENDAR_TARGET, MATCH_CENTER,
-    BUFFER, MIN_BUFFER, active, classify_task, share_floor,
+    BUFFER, MIN_BUFFER, active, classify_task, share_floor, priority_floor,
 )
 from provider_data.archive_budget import debit, _shared_match_center_floor
 from provider_data.archive_models import ProviderArchiveTask
@@ -79,6 +79,93 @@ class PaidCareerAllocationTests(TestCase):
         _, resulting = self.ledger(self.state(left=odds_floor), check)
         self.assertEqual(resulting["used"]["odds"], 1)
         self.assertEqual(resulting["remaining"], odds_floor)
+
+    def test_paid_priority_floors_reproduce_real_incident(self):
+        state = self.state(
+            left=27000,
+            used={"player_career": 26413, "calendar": 0, "match_center": 0},
+        )
+        self.assertEqual(share_floor(state, exempt="match_center"), 38587)
+        self.assertEqual(priority_floor(state, "live"), 17000)
+        self.assertEqual(priority_floor(state, "calendar"), 23000)
+        self.assertEqual(priority_floor(state, "player"), 27000)
+
+    def test_live_spends_own_capped_share_even_if_player_shortfall(self):
+        state = self.state(
+            left=27000,
+            used={"player_career": 26413, "match_center": 0},
+        )
+        def check(path):
+            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            _day, remaining = quota.charge(500)
+            self.assertEqual(remaining, 26999)
+            with quota.state() as row:
+                row["remaining"] = 17000
+            with self.assertRaises(QuotaPaused) as err:
+                quota.charge(500)
+            self.assertEqual(err.exception.reason, "daily_reserve")
+        _, result = self.ledger(state, check)
+        self.assertEqual(result["used"]["match_center"], 1)
+        self.assertEqual(result["used"]["player_career"], 26413)
+
+    def test_live_does_not_bypass_own_10k_limit(self):
+        state = self.state(
+            left=27000,
+            used={"player_career": 26413, "match_center": 10000},
+        )
+        def check(path):
+            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            with self.assertRaises(QuotaPaused) as err:
+                quota.charge(500)
+            self.assertEqual(err.exception.reason, "consumer_daily_budget")
+        self.ledger(state, check)
+
+    def test_calendar_receives_its_four_thousand_when_players_spent_early(self):
+        fixture = self.task(
+            "/fixtures", {"date": self.day}, "date", self.day,
+        )
+        state = self.state(
+            left=27000,
+            used={"player_career": 26413, "match_center": 0, "calendar": 0},
+        )
+        def check(_):
+            self.assertEqual(debit(fixture), (True, "OK"))
+        _, result = self.ledger(state, check)
+        self.assertEqual(result["remaining"], 26999)
+        self.assertEqual(result["used"]["calendar"], 1)
+        self.assertEqual(result["used"].get("match_center", 0), 0)
+
+    def test_calendar_and_player_hard_limits_survive_priority(self):
+        fixture = self.task(
+            "/fixtures", {"date": self.day}, "date", self.day,
+        )
+        player = self.task(
+            "/players", {"id": 563, "season": timezone.now().year},
+            "player_season", 563,
+        )
+        def check(_):
+            self.assertEqual(debit(fixture), (False, "CALENDAR_DAILY_BUDGET"))
+            self.assertEqual(debit(player), (False, "PLAYER_DAILY_BUDGET"))
+        state = self.state(
+            left=27500,
+            used={"calendar": 4000, "player_career": 48000},
+        )
+        self.ledger(state, check)
+
+    def test_priority_does_not_override_daily_provider_hold(self):
+        state = self.state(
+            left=27000,
+            used={"player_career": 26413},
+        )
+        state["quota_header_hold"] = {
+            "day": self.day, "reason": "unexplained_drop_over_250",
+        }
+        def check(path):
+            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            with self.assertRaises(QuotaPaused) as err:
+                quota.charge(500)
+            self.assertEqual(err.exception.reason, "provider_header_anomaly")
+        self.ledger(state, check)
 
     def test_oct18_paid_share_activates_only_after_authenticated_daily_status(self):
         now = datetime(2026, 10, 18, 12, 15, tzinfo=utc.utc)
