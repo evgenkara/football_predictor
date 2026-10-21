@@ -87,6 +87,10 @@ required = {
     "api/urls.py",
     "predictions/services/product_records.py",
     "predictions/services/pro_analytics_access.py",
+    # Import dependency of web.services.pro_set_piece_preview.
+    "predictions/services/pro_set_piece_counts.py",
+    "predictions/services/pro_set_piece_history.py",
+    "web/services/pro_set_piece_preview.py",
     "predictions/management/commands/import_magicscore_product.py",
     "provider_data/__init__.py",
     "provider_data/apps.py",
@@ -143,6 +147,10 @@ def permitted(name):
             "predictions/services/match_analysis_narrative.py",
             # Pure coherent GOAL candidate, no HTTP/fitting/DB access.
             "predictions/services/pro_analytics_goals.py",
+            # Read-only PRO corners/cards prediction from saved historical
+            # statistics. Local prospective recorder stays on workstation.
+            "predictions/services/pro_set_piece_counts.py",
+            "predictions/services/pro_set_piece_history.py",
             "predictions/management/__init__.py",
             "predictions/management/commands/__init__.py",
         } or name in allowed_commands:
@@ -260,6 +268,12 @@ from django.core.management import call_command
 call_command("check")
 call_command("makemigrations", check=True, dry_run=True, verbosity=1)
 call_command("collectstatic", dry_run=True, interactive=False, verbosity=0)
+from predictions.services.pro_set_piece_counts import predict_from_history
+from predictions.services.pro_set_piece_history import load_set_piece_rows
+from web.services.pro_set_piece_preview import set_piece_preview
+assert callable(predict_from_history) and callable(load_set_piece_rows)
+assert callable(set_piece_preview)
+print("UNPACKED PRO SET-PIECE READ-ONLY IMPORTS: PASS")
 print("UNPACKED WEB RUNTIME: PASS")
 PY
 )
