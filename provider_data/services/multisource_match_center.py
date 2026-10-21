@@ -145,22 +145,30 @@ def _allowed(observation, now):
     ).exists()
 
 
-def project_multisource_details(*, now=None, limit=200, apply=False):
+def project_multisource_details(*, now=None, limit=200, apply=False, match_ids=None):
     """Return per-provider counts; preview never writes. No network."""
     now = now or timezone.now()
     if not 1 <= limit <= 500:
         raise ValueError("limit must be 1..500")
+    allowed_ids = None if match_ids is None else set(match_ids)
+    if allowed_ids is not None and (not allowed_ids or
+            len(allowed_ids) > 100 or
+            any(type(pk) is not int or pk <= 0 for pk in allowed_ids)):
+        raise ValueError("Invalid targeted match IDs")
     rows = []
     for model, kind in (
         (ProviderMatchStatisticsObservation, "statistics"),
         (ProviderMatchLineupObservation, "lineups"),
     ):
-        rows.extend((kind, o) for o in model.objects.filter(
+        candidates = model.objects.filter(
             match__start_timestamp__gte=now - timedelta(hours=30),
             match__start_timestamp__lte=now,
             snapshot__fetched_at__gte=now - timedelta(hours=48),
             snapshot__fetched_at__lte=now,
-        ).select_related(
+        )
+        if allowed_ids is not None:
+            candidates = candidates.filter(match_id__in=allowed_ids)
+        rows.extend((kind, o) for o in candidates.select_related(
             "provider", "snapshot", "match", "match__home_team", "match__away_team",
         ).order_by("-snapshot__fetched_at", "-pk")[:limit])
     # Deterministic latest snapshot per (provider, match, capability).
