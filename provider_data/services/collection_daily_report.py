@@ -149,12 +149,36 @@ def build_report(day, *, ledger_path, root, state_dir):
                      ", ".join(f"{k}={n:,}" for k, n in top[:8]))
         if len(top) > 8:
             lines.append(f"Ещё endpoint: {len(top)-8}")
+        productive = dict(
+            ProviderArchiveEntityObservation.objects.filter(
+                provider__slug="api_football",
+                receipt__observed_at__gte=low,
+                receipt__observed_at__lt=high,
+            ).values("receipt__endpoint").annotate(
+                n=Count("receipt_id", distinct=True),
+            ).values_list("receipt__endpoint", "n")
+        )
+        # A receipt is 'yielding' if any typed archive entity was projected;
+        # a 200/empty response is not automatically useful.
+        nonyielding = [
+            (endpoint, total - min(total, productive.get(endpoint, 0)), total)
+            for endpoint, total in top if total >= 10
+        ]
+        if nonyielding:
+            lines.append(
+                "HTTP без типизированных данных: " + ", ".join(
+                    f"{ep}={empty:,}/{all_:,}" for ep, empty, all_
+                    in sorted(nonyielding, key=lambda x: -x[1])[:5]
+                )
+            )
     # Separate non-archive fetch-run counters and RAW: they may overlap
     # with archival receipts, so they are never summed into an HTTP grand total.
     fetches = list(ProviderFetchRun.objects.filter(
         started_at__gte=low, started_at__lt=high,
     ).values("provider__slug").annotate(
         req=Sum("request_count"), runs=Count("id"),
+        successful=Sum("success_count"), empty=Sum("empty_count"),
+        failed=Sum("error_count"),
     ).order_by())
     snapshots = list(ProviderRawSnapshot.objects.filter(
         fetched_at__gte=low, fetched_at__lt=high,
@@ -164,7 +188,9 @@ def build_report(day, *, ledger_path, root, state_dir):
         for row in fetches:
             lines.append(
                 f"{row['provider__slug']}: {row['req'] or 0:,} запросов "
-                f"по fetch-run / {row['runs']:,} запусков"
+                f"({row['successful'] or 0:,} успешных, "
+                f"{row['empty'] or 0:,} пустых, {row['failed'] or 0:,} ошибок)"
+                f" / {row['runs']:,} запусков"
             )
         lines.append("Сохранённые RAW snapshots: " + (
             ", ".join(f"{r['provider__slug']}={r['n']:,}" for r in snapshots)
