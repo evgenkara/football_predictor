@@ -75,24 +75,15 @@ echo "===== 2. ONE OFFLINE DJANGO GATE ====="
   --noinput)
 echo "TEST_GATE=PASS"
 
-echo "===== 3. PRECHECK BOTH RUNNING SOURCE TREES ====="
-git -C "$WT" diff "$BASE" "$HEAD" -- \
-  data_collector/api_football/quota.py \
-  data_collector/api_football/paid_quota_policy.py > "$TMP/quota.patch"
-git -C "$WT" diff "$BASE" "$HEAD" -- \
-  provider_data/archive_budget.py provider_data/archive_runner.py > "$TMP/archive.patch"
-git -C "$WT" diff "$BASE" "$HEAD" -- data_collector/api_football/live_all_service.py > "$TMP/live.patch"
-git -C "$WT" diff "$BASE" "$HEAD" -- \
-  scripts/magicscore_match_center_sync.sh > "$TMP/wrapper.patch"
-for patch in quota archive wrapper live; do test -s "$TMP/$patch.patch"; done
-git -C "$ROOT" apply --check "$TMP/quota.patch"
-git -C "$ROOT" apply --check "$TMP/live.patch"
-git -C "$ARCH" apply --check "$TMP/quota.patch"
-git -C "$ARCH" apply --check "$TMP/archive.patch"
-git -C "$ROOT" apply --check "$TMP/wrapper.patch"
-bash -n "$WT/scripts/magicscore_match_center_sync.sh"
+echo "===== 3. SAFE RECONCILIATION OF BOTH LOCAL SOURCE TREES ====="
+# Three-way stage against pinned GitHub base; one known PR136 LIVE override
+# is replaced in the staged copy only. Unknown conflicts fail before cutover.
+"$PY" -B "$WT/scripts/magicscore_smart_merge_stage.py" stage \
+  --root "$ROOT" --archive "$ARCH" --output "$TMP/stage" \
+  --worktree "$WT" --base "$BASE" --head "$HEAD"
+bash -n "$TMP/stage/root/scripts/magicscore_match_center_sync.sh"
 systemd-analyze calendar '*-*-* *:00/2:00' >/dev/null
-echo "INSTALL_PREFLIGHT=PASS"
+echo "STAGE_PREFLIGHT=PASS"
 
 mkdir "$TMP/backup"
 cp -p "$ROOT/data_collector/api_football/quota.py" "$TMP/backup/root_quota"
@@ -113,12 +104,26 @@ CUTOVER_STARTED=1
 sudo systemctl stop "$TIMER"
 sudo systemctl stop "$SERVICE"
 if ((ARCH_ACTIVE)); then sudo systemctl stop "$ARCH_SERVICE"; fi
+# Catch concurrent source modifications after preflight and BEFORE writes.
+"$PY" -B "$WT/scripts/magicscore_smart_merge_stage.py" verify \
+  --root "$ROOT" --archive "$ARCH" --output "$TMP/stage"
 MODIFIED=1
-git -C "$ROOT" apply "$TMP/quota.patch"
-git -C "$ROOT" apply "$TMP/live.patch"
-git -C "$ARCH" apply "$TMP/quota.patch"
-git -C "$ARCH" apply "$TMP/archive.patch"
-git -C "$ROOT" apply "$TMP/wrapper.patch"
+cp -p "$TMP/stage/root/data_collector/api_football/quota.py" \
+  "$ROOT/data_collector/api_football/quota.py"
+cp -p "$TMP/stage/root/data_collector/api_football/paid_quota_policy.py" \
+  "$ROOT/data_collector/api_football/paid_quota_policy.py"
+cp -p "$TMP/stage/root/data_collector/api_football/live_all_service.py" \
+  "$ROOT/data_collector/api_football/live_all_service.py"
+cp -p "$TMP/stage/root/scripts/magicscore_match_center_sync.sh" \
+  "$ROOT/scripts/magicscore_match_center_sync.sh"
+cp -p "$TMP/stage/archive/data_collector/api_football/quota.py" \
+  "$ARCH/data_collector/api_football/quota.py"
+cp -p "$TMP/stage/archive/data_collector/api_football/paid_quota_policy.py" \
+  "$ARCH/data_collector/api_football/paid_quota_policy.py"
+cp -p "$TMP/stage/archive/provider_data/archive_budget.py" \
+  "$ARCH/provider_data/archive_budget.py"
+cp -p "$TMP/stage/archive/provider_data/archive_runner.py" \
+  "$ARCH/provider_data/archive_runner.py"
 "$PY" -B -m py_compile \
   "$ROOT/data_collector/api_football/quota.py" \
   "$ROOT/data_collector/api_football/live_all_service.py" \
