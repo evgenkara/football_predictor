@@ -317,11 +317,15 @@ class MatchCenterExperienceTests(TestCase):
         )
         self.assertContains(
             response,
-            'mc2-prediction-donut',
+            'class="mspro-forecast-pick"',
         )
         self.assertContains(
             response,
-            'mc2-outcome-bar',
+            'class="mspro-forecast-options"',
+        )
+        self.assertContains(
+            response,
+            'class="mspro-ring"',
         )
         self.assertContains(
             response,
