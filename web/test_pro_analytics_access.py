@@ -153,7 +153,7 @@ class ProAnalyticsAccessTests(TestCase):
             ))
             self.assertEqual(html.status_code, 200)
             self.assertContains(html, "62%")
-            self.assertContains(html, "MAGICSCORE ANALYSIS")
+            self.assertContains(html, "РАЗБОР МАТЧА")
             self.assertContains(html, 'data-pro-goal-markets')
             self.assertContains(html, 'data-pro-set-piece-markets')
             self.assertNotContains(html, 'data-pro-1x2-visual')
@@ -197,6 +197,11 @@ class ProAnalyticsAccessTests(TestCase):
             "en": "Premium match analytics",
             "uk": "Преміум-аналітика матчу",
         }
+        narrative_labels = {
+            "ru": "РАЗБОР МАТЧА",
+            "en": "MATCH INSIGHTS",
+            "uk": "РОЗБІР МАТЧУ",
+        }
         with patch(
             "predictions.services.product_entitlements."
             "ProductEntitlementService.for_user",
@@ -221,6 +226,8 @@ class ProAnalyticsAccessTests(TestCase):
                         page.content.decode().count('class="mspro-ring"'), 1,
                     )
                     self.assertContains(page, heading)
+                    self.assertContains(page, narrative_labels[language])
+                    self.assertContains(page, 'data-pro-narrative')
                     self.assertContains(page, 'class="mspro-ring"')
                     self.assertContains(page, "--ms-probability:62%")
                     self.assertContains(page, 'data-market="totals"')
@@ -247,6 +254,7 @@ class ProAnalyticsAccessTests(TestCase):
         ))
         self.assertContains(free, 'data-pro-analytics-locked')
         self.assertNotContains(free, "data-pro-premium-dashboard")
+        self.assertNotContains(free, 'data-pro-narrative')
         self.assertNotContains(free, 'data-pro-forecast')
         self.assertNotContains(free, "data-pro-goal-markets")
         self.assertNotContains(free, "data-pro-set-piece-markets")
