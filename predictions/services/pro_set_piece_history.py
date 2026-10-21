@@ -9,8 +9,11 @@ No provider calls, model training, database writes, or fuzzy team matching.
 from __future__ import annotations
 
 from collections import Counter
+from datetime import timedelta
 
-from football.models import ExternalTeamId, MatchStatistics, RawMatchData
+from football.models import (
+    ExternalMatchId, ExternalTeamId, MatchStatistics, RawMatchData,
+)
 from provider_data.product_models import ProviderProductEntity
 from provider_data.models import ProviderMatchLink
 from provider_data.archive_models import ProviderArchiveEntityObservation
@@ -180,9 +183,27 @@ def load_set_piece_rows(matches, *, limit=3000):
         from_json(product["canonical_id"], product["data"], "synced_archive",
                   product["observed_at"])
 
-    # Local archival JSON index is not itself a canonical fixture source:
-    # only exact, verified, safe ProviderMatchLink identifies the match.
+    # Product archive and the canonical football fixture registry use
+    # different identity tables. The former is optional: many ordinary
+    # API-Football fixtures have only ExternalMatchId. Both links are exact,
+    # provider-native IDs, NOT name/date fuzzy matches.
     verified = {}
+    collisions = set()
+
+    def record_fixture(native, match_id):
+        native = str(native or "")
+        if not native.isdigit() or int(native) <= 0:
+            return
+        if native in verified and verified[native] != match_id:
+            collisions.add(native)
+        else:
+            verified[native] = match_id
+
+    for native, match_id in ExternalMatchId.objects.filter(
+        match_id__in=ids, provider="api_football",
+    ).values_list("external_id", "match_id"):
+        record_fixture(native, match_id)
+
     for link in ProviderMatchLink.objects.filter(
         match_id__in=ids, provider__slug="api_football",
         is_verified=True, is_safe=True,
@@ -192,34 +213,47 @@ def load_set_piece_rows(matches, *, limit=3000):
     ):
         native_fixture = str(link["external_match_id"])
         match_id = link["match_id"]
-        if (not native_fixture or not native_fixture.isdigit()
-                or (link["external_home_team_id"]
-                    and str(link["external_home_team_id"]) !=
-                    str(native_by_team.get(base[match_id]["home_team_id"])))
-                or (link["external_away_team_id"]
-                    and str(link["external_away_team_id"]) !=
-                    str(native_by_team.get(base[match_id]["away_team_id"])))):
+        if ((link["external_home_team_id"]
+             and str(link["external_home_team_id"]) !=
+             str(native_by_team.get(base[match_id]["home_team_id"])))
+            or (link["external_away_team_id"]
+                and str(link["external_away_team_id"]) !=
+                str(native_by_team.get(base[match_id]["away_team_id"])))):
             continue
-        if native_fixture in verified and verified[native_fixture] != match_id:
-            verified[native_fixture] = None
-        else:
-            verified[native_fixture] = match_id
-    verified = {native: mid for native, mid in verified.items() if mid is not None}
+        record_fixture(native_fixture, match_id)
+
+    verified = {
+        native: mid for native, mid in verified.items()
+        if native not in collisions
+    }
     if verified:
         for archived in ProviderArchiveEntityObservation.objects.filter(
             provider__slug="api_football", entity_type="match_statistics",
             receipt__endpoint="/fixtures/statistics",
             receipt__http_status=200,
+            receipt__payload_json_valid=True,
             external_id__in=list(verified),
         ).order_by("-observed_at", "-pk").values(
-            "external_id", "data", "observed_at")[:min(20000, len(verified) * 6)]:
+            "external_id", "data", "observed_at",
+            "receipt__params",
+        )[:min(20000, len(verified) * 6)]:
             native_fixture = archived["external_id"]
             payload = archived["data"]
-            if (not isinstance(payload, dict)
-                    or str(payload.get("fixture_id") or "") != native_fixture):
+            receipt_params = archived["receipt__params"]
+            match_row = base[verified[native_fixture]]
+            observed_at = archived["observed_at"]
+            # An in-play snapshot must never be presented as the final
+            # statistic of a match that later completed. Old data becomes
+            # usable no earlier than its real recorded observation time.
+            if (not isinstance(receipt_params, dict)
+                    or str(receipt_params.get("fixture") or "") != native_fixture
+                    or not isinstance(payload, dict)
+                    or str(payload.get("fixture_id") or "") != native_fixture
+                    or observed_at is None or observed_at.tzinfo is None
+                    or observed_at < match_row["kickoff"] + timedelta(hours=4)):
                 continue
             from_json(verified[native_fixture], payload, "verified_archive",
-                      archived["observed_at"])
+                      observed_at)
 
     # A match is useful only if two team counts exist for at least one target.
     eligible = [
