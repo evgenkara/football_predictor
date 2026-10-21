@@ -147,4 +147,19 @@ echo "===== 6. ENABLE 09:00 EUROPE/KYIV TECH TELEGRAM ====="
 sudo systemctl enable --now "$REPORT.timer"
 systemctl is-active --quiet "$REPORT.timer"
 systemctl list-timers "$REPORT.timer" --no-pager
+# An actual Telegram acknowledgement now is better than discovering a
+# missing chat permission at 09:00 tomorrow. Does not call football APIs.
+"$PY" -B - <<'PYCODE'
+from dotenv import load_dotenv
+load_dotenv("/data/projects/football_predictor/.env")
+from data_collector.notifications.telegram import TelegramNotifier
+bot = TelegramNotifier()
+if not bot.send(
+    "✅ Magicscore: ежедневный технический отчёт по сбору источников "
+    "включён. Каждый день в 09:00 по Киеву за завершённые UTC-сутки. "
+    "LIVE и квоты не изменены."
+):
+    raise SystemExit("TECH_TELEGRAM_TEST_SEND_FAILED")
+print("TECH_TELEGRAM_TEST_SEND=PASS")
+PYCODE
 echo "DAILY_TELEGRAM_REPORT=INSTALLED REPORT_PROVIDER_HTTP=0 EXISTING_WORKERS=RESUMED VPS_CODE=UNCHANGED"
