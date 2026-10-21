@@ -282,7 +282,7 @@ class PaidCareerAllocationTests(TestCase):
             # never recalculate them against a later UTC baseline.
             self.assertIsInstance(old["remaining"], int)
 
-    def test_runner_falls_back_from_generic_to_calendar_then_players(self):
+    def test_runner_prefers_calendar_when_generic_is_fully_reserved(self):
         generic = self.task(
             "/countries", {}, "index", "global", priority=1,
         )
@@ -315,13 +315,13 @@ class PaidCareerAllocationTests(TestCase):
             self.assertEqual(result["requests"], 1)
             self.assertEqual(result["success"], 1)
             for row, expected in (
-                (generic, "pending"), (calendar, "pending"),
-                (player, "done"),
+                (generic, "pending"), (calendar, "done"),
+                (player, "pending"),
             ):
                 row.refresh_from_db()
                 self.assertEqual(row.status, expected)
         _, recorded = self.ledger(self.state(left=floor + 1), check)
-        self.assertEqual(recorded["used"]["player_career"], 1)
+        self.assertEqual(recorded["used"]["calendar"], 1)
 
     def test_paid_fallback_alternates_history_and_exact_seasons_before_team_pages(self):
         # Actual symptom from 20 Oct: thousands of generic team requests,
