@@ -16,6 +16,7 @@ MIN_VENUE_MATCHES = 3
 PRIOR_MATCHES = 8
 HISTORY_DAYS = 540
 SETTLEMENT_GAP = timedelta(hours=5)
+MAX_VALID_TOTAL = {"corners": 35, "yellow_cards": 20}
 TARGETS = {
     "corners": ("home_corners", "away_corners", (7, 8, 9, 10)),
     "yellow_cards": ("home_yellow_cards", "away_yellow_cards", (3, 4, 5, 6)),
@@ -50,8 +51,10 @@ def _shape(totals):
     return max(0.75, min(1_000_000.0, m * m / (v - m)))
 
 
-def _valid_count(value):
-    return type(value) is int and 0 <= value <= 60
+def _valid_count(value, *, metric=None):
+    # Reject implausibly high source totals without treating bad data as zero.
+    ceiling = MAX_VALID_TOTAL.get(metric, 60)
+    return type(value) is int and 0 <= value <= ceiling
 
 
 def _rate(items, league_rate):
@@ -90,7 +93,8 @@ def predict_from_history(history, *, home_id, away_id, kickoff):
     }
     for metric, (hf, af, lines) in TARGETS.items():
         rows = [r for r in earlier
-                if _valid_count(r.get(hf)) and _valid_count(r.get(af))]
+                if _valid_count(r.get(hf), metric=metric)
+                and _valid_count(r.get(af), metric=metric)]
         if len(rows) < MIN_LEAGUE_MATCHES:
             continue
         base_home = mean(r[hf] for r in rows)
