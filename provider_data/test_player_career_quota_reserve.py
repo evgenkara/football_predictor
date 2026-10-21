@@ -323,6 +323,45 @@ class PaidCareerAllocationTests(TestCase):
         _, recorded = self.ledger(self.state(left=floor + 1), check)
         self.assertEqual(recorded["used"]["calendar"], 1)
 
+    def test_runner_continues_player_after_calendar_cap(self):
+        self.task("/countries", {}, "index", "global", priority=1)
+        calendar = self.task(
+            "/fixtures", {"date": self.day}, "date", self.day, priority=15,
+        )
+        player = self.task(
+            "/players", {"id": 563, "season": timezone.now().year},
+            "player_season", 563, priority=31,
+        )
+        def fake_http(*args, **kwargs):
+            import requests
+            resp = requests.Response()
+            resp.status_code = 200
+            resp._content = b'{"errors":[],"response":[]}'
+            resp.headers.update({
+                "X-RateLimit-Requests-Limit": "75000",
+                "X-RateLimit-Requests-Remaining": "70999",
+            })
+            return resp
+
+        def check(_):
+            with patch("requests.sessions.Session.request",
+                       side_effect=AssertionError("No real provider HTTP")):
+                result = run(
+                    self.provider, max_requests=1,
+                    pause_seconds=0, request_fn=fake_http, auto_seed=False,
+                )
+            self.assertEqual(result["requests"], 1)
+            calendar.refresh_from_db()
+            player.refresh_from_db()
+            self.assertEqual(calendar.status, "pending")
+            self.assertEqual(calendar.last_error, "CALENDAR_DAILY_BUDGET")
+            self.assertEqual(player.status, "done")
+        _, final = self.ledger(
+            self.state(left=71000, used={"calendar": 4000}), check,
+        )
+        self.assertEqual(final["used"]["player_career"], 1)
+        self.assertEqual(final["used"]["calendar"], 4000)
+
     def test_paid_fallback_alternates_history_and_exact_seasons_before_team_pages(self):
         # Actual symptom from 20 Oct: thousands of generic team requests,
         # zero /players/teams and zero season-scoped player requests.
