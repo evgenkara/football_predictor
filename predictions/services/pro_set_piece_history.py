@@ -116,10 +116,14 @@ def load_set_piece_rows(matches, *, limit=3000):
         if _apply(base[match_id], values, observed_at):
             touched[source] += 1
 
-    for stats in MatchStatistics.objects.filter(
-            match_id__in=ids, provider="api_football").values(
-            "match_id", "raw_source__fetched_at", *FIELDS):
-        write(stats["match_id"], stats, "normalized", stats["raw_source__fetched_at"])
+    # A legacy normalizer can convert a missing card field to 0. Trust
+    # normalized counts only when the native full-time RAW explicitly proves
+    # the same figure for both source-native teams.
+    normalized = list(MatchStatistics.objects.filter(
+        match_id__in=ids, provider="api_football",
+    ).values(
+        "match_id", "raw_source__fetched_at", "raw_source__data", *FIELDS,
+    ))
 
     team_ids = {t for m in cohort for t in (m.home_team_id, m.away_team_id)}
     native_by_team = {}
@@ -130,6 +134,23 @@ def load_set_piece_rows(matches, *, limit=3000):
             native_by_team[team_pk] = None  # ambiguous: never guess ID
         else:
             native_by_team[team_pk] = str(native_id)
+
+    for stats in normalized:
+        row = base.get(stats["match_id"])
+        expected = parse_provider_fixture_stats(
+            stats["raw_source__data"],
+            home_native=native_by_team.get(row["home_team_id"]),
+            away_native=native_by_team.get(row["away_team_id"]),
+        )
+        if expected is not None:
+            proven = {
+                field: stats[field]
+                if expected[field] is not None and stats[field] == expected[field]
+                else None
+                for field in FIELDS
+            }
+            write(stats["match_id"], proven, "normalized",
+                  stats["raw_source__fetched_at"])
 
     def from_json(match_id, payload, source, observed_at):
         row = base.get(match_id)
