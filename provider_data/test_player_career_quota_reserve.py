@@ -314,14 +314,23 @@ class PaidCareerAllocationTests(TestCase):
                 )
             self.assertEqual(result["requests"], 1)
             self.assertEqual(result["success"], 1)
-            for row, expected in (
-                (generic, "pending"), (calendar, "done"),
-                (player, "pending"),
-            ):
+            for row in (generic, calendar, player):
                 row.refresh_from_db()
-                self.assertEqual(row.status, expected)
+            self.assertEqual(generic.status, "pending")
+            self.assertEqual(player.status, "pending")
+            self.assertEqual(player.attempts, 0)
+            # /fixtures?date=today is a recurring 5-minute calendar task:
+            # successful HTTP explicitly requeues it as pending, not done.
+            self.assertEqual(calendar.status, "pending")
+            self.assertEqual(calendar.attempts, 1)
+            self.assertGreater(
+                calendar.not_before,
+                timezone.now() + timedelta(minutes=2),
+            )
+            self.assertEqual(calendar.last_http_status, 200)
         _, recorded = self.ledger(self.state(left=floor + 1), check)
         self.assertEqual(recorded["used"]["calendar"], 1)
+        self.assertEqual(recorded["used"].get("player_career", 0), 0)
 
     def test_runner_continues_player_after_calendar_cap(self):
         self.task("/countries", {}, "index", "global", priority=1)
