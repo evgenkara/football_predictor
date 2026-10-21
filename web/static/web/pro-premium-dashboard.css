@@ -379,3 +379,315 @@
     .mc2-page .mspro-paywall { padding: 16px 12px; gap: 11px; }
     .mspro-paywall-icon { width: 32px; height: 32px; }
 }
+
+
+/* MAGICSCORE PRO reference-composition v2.
+   Inspired by the approved neon match-dashboard screenshot.
+   Does not calculate new probabilities or affect providers/access control. */
+.mc2-page .mspro-forecast-wrap {
+    padding: 13px 16px;
+    overflow: visible;
+    border-color: rgba(175,255,40,.36);
+    border-radius: 17px;
+    background:
+        radial-gradient(ellipse at 99% 0, rgba(155,242,39,.12), transparent 45%),
+        linear-gradient(115deg, #10201b 0%, #0a1316 55%, #0e1b16 100%);
+    box-shadow: inset 0 1px rgba(255,255,255,.055), 0 11px 36px rgba(0,0,0,.25);
+}
+.mc2-page .mspro-forecast-wrap::before { width: 0; }
+.mspro-forecast {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(160px, .91fr) minmax(260px, 1.4fr);
+    gap: clamp(10px, 1.5vw, 20px);
+    align-items: stretch;
+}
+.mspro-forecast-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+.mc2-page .mspro-forecast-copy h2 {
+    margin: 0 0 7px;
+    color: #baff2b;
+    font-size: clamp(15px, 1.8vw, 20px);
+    font-weight: 850;
+    letter-spacing: -.02em;
+}
+.mspro-forecast-copy p {
+    margin: 0 0 7px;
+    color: #bfcdcb;
+    font-size: 12px;
+    line-height: 1.4;
+}
+.mspro-forecast-copy small {
+    color: #839b91;
+    font-size: 11px;
+    line-height: 1.35;
+}
+.mspro-forecast-pick {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 11px;
+    border: 1.5px solid #baff25;
+    border-radius: 15px;
+    background: radial-gradient(ellipse at 50% 25%, rgba(171,255,41,.19), transparent 85%), #101d16;
+    box-shadow: 0 0 17px rgba(183,255,38,.21), inset 0 0 20px rgba(183,255,38,.055);
+}
+.mspro-forecast-pick > span {
+    color: #c4ff57;
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: .08em;
+    text-align: center;
+}
+.mspro-forecast-pick-value {
+    display: flex;
+    align-items: center;
+    gap: clamp(6px, 1.5vw, 15px);
+}
+.mspro-forecast-pick-value > strong {
+    color: #baff27;
+    font: 850 clamp(28px,3.3vw,39px)/1 "Space Grotesk",sans-serif;
+    text-shadow: 0 0 19px rgba(175,255,30,.37);
+}
+.mspro-forecast-pick-value > b {
+    display: block;
+    padding: 9px;
+    border: 1px solid rgba(169,228,180,.13);
+    border-radius: 10px;
+    background: #21332b;
+    color: #fff;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+.mspro-forecast-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 9px;
+    min-width: 0;
+}
+.mspro-forecast-option {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 11px 9px;
+    border: 1px solid rgba(183,233,220,.16);
+    border-radius: 12px;
+    background: linear-gradient(145deg, #121e1e,#0e191b);
+}
+.mspro-forecast-option.is-selected {
+    border-color: rgba(186,255,40,.55);
+    background: linear-gradient(145deg, #1b311c,#101c19);
+}
+.mspro-forecast-option > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 5px;
+}
+.mspro-forecast-option strong,.mspro-forecast-option b {
+    color: #ecf4f2;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+}
+.mspro-forecast-option.is-selected strong,.mspro-forecast-option.is-selected b { color: #c2ff39; }
+.mspro-forecast-track {
+    display: block;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: rgba(152,175,173,.20);
+}
+.mspro-forecast-track i {
+    display: block;
+    width: var(--outcome-p);
+    height: 100%;
+    border-radius: inherit;
+    background: #91a6ba;
+}
+.mspro-forecast-option.is-selected .mspro-forecast-track i {
+    background: linear-gradient(90deg,#a2eb21,#c8ff42);
+    box-shadow: 0 0 12px #c8ff42;
+}
+.mspro-forecast-option small {
+    color: #a2b7af;
+    font-size: 10px;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mc2-page .mspro-dashboard {
+    margin-top: 11px;
+    padding: clamp(13px,2vw,20px);
+    border-color: rgba(154,240,74,.28);
+    border-radius: 17px;
+    background:
+        radial-gradient(ellipse at 0% 0%,rgba(74,181,87,.12),transparent 45%),
+        radial-gradient(ellipse at 100% 95%,rgba(65,155,82,.10),transparent 48%),
+        linear-gradient(140deg,#0c1a19 0%,#0b1618 60%,#0e1c17 100%);
+    box-shadow: 0 19px 42px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.025);
+}
+.mspro-head {
+    align-items: center;
+    margin-bottom: 12px;
+}
+.mspro-head h2 {
+    font-size: clamp(18px,2.35vw,23px);
+    letter-spacing: -.02em;
+}
+.mspro-head .mspro-eyebrow {
+    color: #baff29;
+    font-size: 10px;
+    margin-bottom: 6px;
+}
+.mspro-head .mspro-premium-mark {
+    color: #cbff44;
+    border-color: rgba(190,255,42,.5);
+    background: linear-gradient(135deg,#1d3115,#111f17);
+    box-shadow: inset 0 1px rgba(255,255,255,.07);
+}
+.mspro-outcome {
+    grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);
+    align-items: center;
+    margin-bottom: 0;
+    padding: clamp(12px,1.8vw,18px);
+    border-color: rgba(151,201,175,.16);
+    background: linear-gradient(130deg,#0e1a1a,#111c1e);
+    border-radius: 12px;
+}
+.mspro-ring {
+    width: clamp(109px,13vw,150px);
+    padding: 10px;
+    background: conic-gradient(#b8ff20 var(--ms-probability),#273637 0);
+    box-shadow: 0 0 0 5px rgba(167,209,195,.06),0 0 23px rgba(160,255,31,.20);
+}
+.mspro-ring-inner { background: #121c1c; }
+.mspro-ring-inner strong { font-size: clamp(27px,3.3vw,36px); }
+.mspro-ring-inner span { font-size: 13px; }
+.mspro-track { height: 9px; background: #25363a; }
+.mspro-row-label strong { color: #f7fbfa; font-size: 16px; }
+.mspro-outcome-bars { gap: 13px; }
+.mspro-row-label span { color: #d5e3df; font-size: 12px; }
+.mspro-market-card {
+    min-height: 0;
+    padding: 13px 11px 12px;
+    border-color: rgba(152,191,187,.18);
+    border-radius: 12px;
+    background: linear-gradient(152deg,#111e20,#0d191a);
+}
+.mspro-markets {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    align-items: stretch;
+    gap: 9px;
+    margin-top: 10px;
+}
+.mspro-card-head { align-items: center; gap: 6px; min-height: 24px; margin-bottom: 10px; }
+.mspro-card-head h3 { font-size: 12px; }
+.mspro-icon {
+    width: 24px; height: 24px;
+    color: #caff3c;
+    border-color: rgba(201,255,37,.12);
+    background: rgba(185,255,47,.03);
+}
+.mspro-card-head > small {
+    color: #99aba4;
+    background: rgba(157,188,179,.08);
+    font-size: 9px;
+    line-height: 1;
+    padding: 4px;
+}
+.mspro-segment { height: 6px; background: #38474e; }
+.mspro-segment i { background: linear-gradient(90deg,#9bdc1c,#b9ff2e); }
+.mspro-line { padding: 0 0 5px; }
+.mspro-line:last-child { padding: 0; }
+.mspro-insight-card {
+    min-width: 0;
+    padding: 13px 12px;
+    border: 1px solid rgba(177,255,45,.3);
+    border-radius: 12px;
+    background: linear-gradient(145deg,rgba(177,255,45,.085),rgba(18,37,28,.85));
+}
+.mspro-insight-card > header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.mspro-insight-card > header span {
+    color: #c9ff32;
+    font-size: 22px;
+}
+.mspro-insight-card h3 { margin: 0; color: #dcff72; font-size: 12px; line-height: 1.3; }
+.mspro-insight-card p { margin: 0; color: #b9cfc3; font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; }
+.mspro-goal-markets .mspro-market-card[data-market="team-totals"] {
+    grid-column: 1 / -1;
+    padding: 11px 14px 13px;
+}
+.mspro-goal-markets .mspro-market-card[data-market="team-totals"] .mspro-team-rows {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    column-gap: 16px;
+}
+.mspro-set-piece-markets .mspro-markets {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.mspro-btts-choice { min-height: 63px; }
+.mspro-btts-choice strong { font-size: 22px; }
+.mspro-expected { margin-bottom: 8px; }
+.mspro-expected strong { font-size: 22px; }
+.mspro-score-rows .mspro-score-track { min-width: 24px; }
+.mspro-dashboard + .mc2-market-profile {
+    border: 1px solid rgba(173,247,44,.27);
+    border-radius: 13px;
+    background: linear-gradient(120deg,#0e1b1b,#101f17);
+}
+.mspro-footer {
+    margin-top: 11px;
+    padding-top: 10px;
+}
+@media (max-width: 900px) {
+    .mspro-forecast { grid-template-columns: minmax(0,1fr) minmax(150px,1fr); }
+    .mspro-forecast-options { grid-column: 1 / -1; }
+    .mspro-markets { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .mspro-insight-card { grid-column: auto; }
+}
+@media (max-width: 600px) {
+    .mc2-page .mspro-forecast-wrap { padding: 10px; border-radius: 14px; }
+    .mspro-forecast { gap: 9px; }
+    .mspro-forecast-copy h2 { font-size: 15px; }
+    .mspro-forecast-copy small { display: none; }
+    .mspro-forecast-pick-value > strong { font-size: 27px; }
+    .mspro-forecast-pick-value > b { padding: 6px; font-size: 14px; }
+    .mspro-forecast-pick > span { font-size: 8px; }
+    .mspro-forecast-option { padding: 9px; }
+    .mspro-forecast-option b { font-size: 15px; }
+    .mspro-forecast-option small { font-size: 9px; }
+    .mc2-page .mspro-dashboard { padding: 12px 9px; }
+    .mspro-outcome { grid-template-columns: 1fr; gap: 18px; }
+    .mspro-ring { width: 107px; }
+    .mspro-lead-copy > strong { font-size: 13px; }
+    .mspro-markets { gap: 8px; }
+    .mspro-market-card { padding: 11px 9px; }
+    .mspro-insight-card { padding: 10px; }
+    .mspro-goal-markets .mspro-market-card[data-market="team-totals"] .mspro-team-rows { grid-template-columns: 1fr; }
+}
+@media (max-width: 410px) {
+    .mspro-forecast { grid-template-columns: minmax(0,.82fr) minmax(0,1fr); }
+    .mspro-forecast-copy p { font-size: 10px; }
+    .mspro-forecast-pick { padding: 8px 5px; }
+    .mspro-forecast-options { gap: 5px; }
+    .mspro-forecast-option { padding: 8px 6px; }
+    .mspro-forecast-option strong,.mspro-forecast-option b { font-size: 12px; }
+    .mspro-markets { grid-template-columns: minmax(0,1fr); }
+    .mspro-goal-markets .mspro-market-card[data-market="team-totals"] { grid-column: auto; }
+    .mspro-set-piece-markets .mspro-markets { grid-template-columns: 1fr; }
+}
