@@ -225,6 +225,7 @@ def account_center(request: HttpRequest) -> HttpResponse:
             "plans": plans,
             "display_plan": current_plan,
             "favorites": favorites,
+            "paddle_checkout_available": __import__("web.services.paddle_billing", fromlist=["checkout_enabled"]).checkout_enabled(),
             "telegram_linked": bool(
                 account
                 and account.telegram_subscriber_id
