@@ -167,7 +167,14 @@ def save_odds_observation(link, observation):
             return snapshot, "terminal"
 
         # Re-read canonical provenance after the request as it may have changed.
-        current = ExternalMatchId.objects.select_related("match").get(pk=link.pk)
+        current = (
+            ExternalMatchId.objects.select_related("match")
+            .only(
+                "id", "provider", "external_id", "match_id",
+                "match__id", "match__start_timestamp",
+            )
+            .get(pk=link.pk)
+        )
         if (
             ExternalMatchId.objects.filter(match_id=link.match_id, provider=PROVIDER).count() != 1
             or current.provider != PROVIDER
@@ -280,7 +287,9 @@ class ProspectiveContextCollector:
 
     def run(self):
         try:
-            links = list(self._candidate_links())
+            # Stream lean match identities, not potentially large Match.raw_data
+            # / Season.raw_data payloads for every fixture in the T24 window.
+            links = list(self._candidate_links().iterator(chunk_size=256))
             self.candidates = len(links)
 
             existing = dict(
@@ -687,7 +696,13 @@ class ProspectiveContextCollector:
                 match__start_timestamp__lte=max_time,
                 match__start_timestamp__gt=self.now,
             )
-            .select_related("match", "match__season")
+            # Match.raw_data and Season.raw_data can be enormous.  All uses
+            # below need only the canonical match's kickoff and season ID.
+            .select_related("match")
+            .only(
+                "id", "provider", "external_id", "match_id",
+                "match__id", "match__season_id", "match__start_timestamp",
+            )
             .order_by("match__start_timestamp", "pk")
         )
 
