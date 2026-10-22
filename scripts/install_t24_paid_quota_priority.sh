@@ -16,10 +16,9 @@ SERVICE=magicscore-t24-odds.service
 cd "$ROOT"
 test -e .git && test -x .venv/bin/python
 test -f .env && test -f logs/api_football_quota.json
-
-# Pause only the T24 timer while changing the shared Python implementation.
-sudo systemctl disable --now "$TIMER"
-echo "T24_TIMER=PAUSED"
+TIMER_WAS_ACTIVE="$(systemctl show "$TIMER" -p ActiveState --value --no-pager)"
+TIMER_WAS_ENABLED="$(systemctl is-enabled "$TIMER" 2>/dev/null || true)"
+TIMER_PAUSED=0
 TMP="$(mktemp -d /tmp/magicscore-t24-quota.XXXXXXXX)"
 WT="$TMP/pr"
 APPLIED=0
@@ -31,7 +30,18 @@ finish() {
             cp -p "$TMP/original.$item.py" \
                 "$ROOT/data_collector/api_football/$item.py" || :
         done
-        echo "T24_QUOTA_ROLLBACK=ORIGINAL_SOURCES_RESTORED TIMER=DISABLED" >&2
+        echo "T24_QUOTA_ROLLBACK=ORIGINAL_SOURCES_RESTORED" >&2
+    fi
+    if ((rc != 0 && TIMER_PAUSED)); then
+        # Restore the operator's original timer state on ANY failure,
+        # including a failed preflight, lock timeout or unsuccessful smoke.
+        if [[ "$TIMER_WAS_ENABLED" == enabled ]]; then
+            sudo systemctl enable "$TIMER" >/dev/null 2>&1 || :
+        fi
+        if [[ "$TIMER_WAS_ACTIVE" == active ]]; then
+            sudo systemctl start "$TIMER" >/dev/null 2>&1 || :
+        fi
+        echo "T24_QUOTA_ROLLBACK=PREVIOUS_TIMER_STATE_RESTORED" >&2
     fi
     if [[ -d "$WT" ]]; then
         git -C "$ROOT" worktree remove --force "$WT" >/dev/null 2>&1 || :
@@ -81,7 +91,7 @@ print("T24_QUOTA_SAFETY=PASS LIVE/CALENDAR/BUFFER/PLAYER_CAP=UNCHANGED")
 PY
 
 test "$(systemctl show "$SERVICE" -p LoadState --value --no-pager)" = loaded
-test "$(systemctl show "$TIMER" -p ActiveState --value --no-pager)" = inactive
+test "$TIMER_WAS_ACTIVE" = active
 test -f /etc/magicscore/api-football-t24-odds.sh
 sudo grep -Fq 'API_FOOTBALL_QUOTA_CONSUMER=odds' \
     /etc/magicscore/api-football-t24-odds.sh
@@ -90,6 +100,13 @@ sudo grep -Fq -- '--skip-research-archive' \
 # Observe existing finite memory limit. No further cgroup changes.
 test "$(systemctl show "$SERVICE" -p MemoryMax --value --no-pager)" = 2097152000
 echo "T24_QUOTA_PREFLIGHT=PASS"
+
+# Stop only T24 AFTER all read-only preflight checks have succeeded.
+# Mark first so even a partial systemctl failure restores prior state.
+TIMER_PAUSED=1
+sudo systemctl disable --now "$TIMER"
+test "$(systemctl show "$TIMER" -p ActiveState --value --no-pager)" = inactive
+echo "T24_TIMER=PAUSED"
 
 echo "===== 3. INSTALL TWO TARGETED PYTHON CHANGES ====="
 # Use the same odds collection file lock; never hold it across the smoke.
@@ -155,4 +172,5 @@ echo "T24_QUOTA_SMOKE=SUCCESS"
 sudo systemctl enable --now "$TIMER"
 test "$(systemctl show "$TIMER" -p ActiveState --value --no-pager)" = active
 APPLIED=0
+TIMER_PAUSED=0
 echo "T24_QUOTA_PRIORITY=INSTALLED TIMER=ACTIVE OTHER_QUOTAS=UNCHANGED VPS=UNTOUCHED"
