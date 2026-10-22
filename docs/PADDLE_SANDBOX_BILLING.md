@@ -24,7 +24,16 @@ this phase. Do not copy private keys or webhook secrets to GitHub or chat.
   URL must be verified/accepted by Paddle; use your publicly reachable
   `/account/checkout/` route **only after deploying a nonproduction test host**.
 * Paddle Sandbox → Notifications → create destination to
-  `https://YOUR-STAGING-HOST/billing/paddle/webhook/`.
+  `https://YOUR-SANDBOX-TUNNEL.trycloudflare.com/billing/paddle/webhook/`.
+* For local verification **never tunnel directly to Django DEBUG=1 on port 8000**.
+  Run `python scripts/paddle_sandbox_webhook_relay.py` on port 8765 and
+  `cloudflared tunnel --url http://127.0.0.1:8765` in another terminal.
+  The relay forwards only signed-looking webhook POST requests to localhost
+  and strips all Django response bodies, preventing public debug tracebacks.
+  It does **not** replace Paddle HMAC verification.
+* Sandbox notifications require a public URL. Quick Tunnel hostnames change
+  each time the tunnel restarts. Update or deactivate the Paddle destination
+  when stopping the test tunnel. Never point it at production.
 * Events: `subscription.created`, `subscription.updated`, and other
   subscription lifecycle notifications (activated, canceled, paused, past_due,
   resumed, trialing).
