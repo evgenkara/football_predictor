@@ -1,4 +1,7 @@
 [Unit]
+# Prevent a renewed OOM/failure storm if fixture cardinality increases.
+StartLimitIntervalSec=3600
+StartLimitBurst=2
 Description=Magicscore T24 API-Football odds for PRO predictions
 Wants=network-online.target
 After=network-online.target postgresql.service
