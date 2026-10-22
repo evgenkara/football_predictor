@@ -24,7 +24,7 @@
     const status = document.getElementById("paddle-checkout-state");
     if (!window.Paddle) {
         button.disabled = true;
-        status.textContent = "{% translate 'Сервис оплаты сейчас недоступен.' %}";
+        status.textContent = "{% filter escapejs %}{% translate 'Сервис оплаты сейчас недоступен.' %}{% endfilter %}";
         return;
     }
     Paddle.Environment.set("sandbox");
@@ -32,7 +32,7 @@
         token: config.token,
         eventCallback: function (event) {
             if (event.name === "checkout.completed") {
-                status.textContent = "{% translate 'Оплата отправлена. Доступ активируется после подтверждения Paddle.' %}";
+                status.textContent = "{% filter escapejs %}{% translate 'Оплата отправлена. Доступ активируется после подтверждения Paddle.' %}{% endfilter %}";
                 button.disabled = true;
             }
         }
