@@ -51,9 +51,10 @@ class T24ActivationTests(unittest.TestCase):
         self.assertIn("odds|", output)
         for flag in (
             "--hours-min 22", "--hours-max 30", "--max-requests 12",
-            "--daily-reserve 500", "--run-log",
+            "--daily-reserve 500",
         ):
             self.assertIn(flag, output)
+        self.assertNotIn("--run-log", output)
 
     def test_transport_failure_reaches_systemd(self):
         result, output = self._run(failure=True)
