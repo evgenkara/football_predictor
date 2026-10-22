@@ -115,6 +115,22 @@ echo "===== 4. SINGLE OFFLINE TEST GATE ON ACTIVE LOCAL CODE ====="
 PYTHONPATH="$ROOT" "$ROOT/.venv/bin/python" -B \
     "$WT/tests/safe/test_paid_t24_odds_priority.py" -v
 echo "T24_QUOTA_TEST_GATE=PASS"
+# Read-only ledger projection: distinguish provider exhaustion from a
+# product priority blockage. No provider call or quota credit happens here.
+PYTHONPATH="$ROOT" "$ROOT/.venv/bin/python" -B - <<'PY'
+import json
+from pathlib import Path
+from data_collector.api_football.paid_quota_policy import (
+    active, priority_floor,
+)
+state = json.loads(Path("logs/api_football_quota.json").read_text())
+if active(state):
+    floor = priority_floor(state, "odds")
+    left = state["remaining"]
+    print(f"T24_QUOTA_FORECAST=VERIFIED remaining={left} protected_floor={floor} odds_headroom={max(0,left-floor)}")
+else:
+    print("T24_QUOTA_FORECAST=UNVERIFIED provider /status baseline required before any debit")
+PY
 
 echo "===== 5. ONE REAL T24 CYCLE; MAX 12 PAID API REQUESTS ====="
 SINCE="$(date '+%Y-%m-%d %H:%M:%S')"
@@ -125,8 +141,15 @@ if ! sudo systemctl start "$SERVICE"; then
     echo "T24_QUOTA_SMOKE=FAILED; reverting sources and keeping timer disabled" >&2
     exit 5
 fi
-journalctl -u "$SERVICE" --since "$SINCE" --no-pager -o cat \
+JOURNAL="$(journalctl -u "$SERVICE" --since "$SINCE" --no-pager -o cat)"
+printf '%s\n' "$JOURNAL" \
     | grep -E '^T24 ODDS:|^Candidates:|^Created:|^Available:|^API requests:|^Daily remaining:|^Stop reason:|^ODDS_MICROSTRUCTURE' || :
+REQUESTS="$(printf '%s\n' "$JOURNAL" | awk '/^API requests:/ {print $3}' | tail -1)"
+if [[ "$REQUESTS" =~ ^[0-9]+$ && "$REQUESTS" -gt 0 ]]; then
+    echo "T24_QUOTA_CAPTURE=HTTP_ATTEMPTED requests=$REQUESTS"
+else
+    echo "T24_QUOTA_CAPTURE=NO_HTTP_OR_UNOBSERVED (see stop reason above)"
+fi
 echo "T24_QUOTA_SMOKE=SUCCESS"
 
 sudo systemctl enable --now "$TIMER"
