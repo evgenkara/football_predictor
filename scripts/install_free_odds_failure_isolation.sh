@@ -73,11 +73,39 @@ done
 sudo bash -n "$TARGET"
 test -f "$ROOT/.env"
 # Product Sync and free-odds must agree on ONE immutable delivery commit.
-# Only check presence; never print the .env value or token.
-if ! grep -Eq '^MAGICSCORE_PROVIDER_DELIVERY_SHA=[^[:space:]]+' "$ROOT/.env"; then
-    echo "ODDS_PRECHECK=REFUSED delivery pin missing from .env" >&2
+# Validate with dotenv, as the systemd service reads this same .env; never
+# log any credential, pin value, or Python exception body.
+"$ROOT/.venv/bin/python" -B - "$ROOT" <<'PY' || {
+from dotenv import dotenv_values
+from pathlib import Path
+import re
+import subprocess
+import sys
+root = Path(sys.argv[1])
+pin = dotenv_values(root / ".env").get("MAGICSCORE_PROVIDER_DELIVERY_SHA")
+if not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{40}", pin):
+    print("ODDS_PRECHECK=REFUSED missing delivery pin", file=sys.stderr)
+    raise SystemExit(3)
+wt = "/data/projects/football_predictor_delivery"
+head = subprocess.run(
+    ["git", "-C", wt, "rev-parse", "HEAD"],
+    text=True, capture_output=True, check=False,
+)
+if head.returncode or head.stdout.strip() != pin:
+    print("ODDS_PRECHECK=REFUSED delivery HEAD differs from configured pin", file=sys.stderr)
+    raise SystemExit(3)
+moving = subprocess.run(
+    ["git", "-C", wt, "rev-parse", "origin/main"],
+    text=True, capture_output=True, check=False,
+)
+status = (
+    "MATCH" if moving.returncode == 0 and moving.stdout.strip() == pin
+    else "DIFFERENT_OR_UNAVAILABLE"
+)
+print("DELIVERY_PIN=VERIFIED MOVING_MAIN=" + status)
+PY
     exit 3
-fi
+}
 sudo cp -p "$TARGET" "$TMP/original"
 BEFORE="$(sudo sha256sum "$TARGET" | awk '{print $1}')"
 echo "ODDS_PRECHECK=PASS runtime=$TARGET"
