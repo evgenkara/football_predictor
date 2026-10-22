@@ -30,7 +30,28 @@ cd "$PROJECT"
 # Both providers are admitted through their own DB quota ledgers:
 # PropLine: 900 rolling/day; The Odds API: 380 conservative credits/30d.
 # Missing keys and explicit provider kill switches continue to block HTTP.
-"$PY" -B manage.py collect_soccer_odds_feeds --apply --source the_odds_api
-"$PY" -B manage.py collect_soccer_odds_feeds --apply --source propline
-"$PY" -B manage.py collect_propline_extended --apply
+# Provider-specific outages must never suppress other independently
+# quota-guarded providers. Each management command retains its own source
+# permission, rate-limit, and credential checks. A failed source is still
+# reported to systemd as a failed cycle after all three were attempted.
+failed=0
+run_source() {
+    local label="$1"
+    shift
+    echo "FREE ODDS: START source=$label"
+    if "$PY" -B manage.py "$@"; then
+        echo "FREE ODDS: OK source=$label"
+    else
+        local rc=$?
+        echo "FREE ODDS: FAILED source=$label exit=$rc" >&2
+        failed=1
+    fi
+}
+run_source the_odds_api collect_soccer_odds_feeds --apply --source the_odds_api
+run_source propline collect_soccer_odds_feeds --apply --source propline
+run_source propline_extended collect_propline_extended --apply
+if ((failed)); then
+    echo "FREE ODDS: partial failure; successful sources were not skipped" >&2
+    exit 1
+fi
 echo "FREE ODDS: bounded cycle finished; no model/product promotion"
