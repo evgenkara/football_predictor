@@ -72,38 +72,50 @@ for needle in \
 done
 sudo bash -n "$TARGET"
 test -f "$ROOT/.env"
-# Product Sync and free-odds must agree on ONE immutable delivery commit.
-# Validate with dotenv, as the systemd service reads this same .env; never
-# log any credential, pin value, or Python exception body.
-"$ROOT/.venv/bin/python" -B - "$ROOT" <<'PY' || {
-from dotenv import dotenv_values
+DELIVERY=/data/projects/football_predictor_delivery
+# The delivery worktree is deliberately pinned by the deployed code, not
+# by the moving origin/main ref. Its actual clean commit becomes the new
+# free-odds-only embedded immutable pin. No .env edits or Product Sync changes.
+DELIVERY_SHA="$(git -C "$DELIVERY" rev-parse --verify 'HEAD^{commit}')" || {
+    echo "ODDS_PRECHECK=REFUSED delivery checkout unavailable" >&2
+    exit 3
+}
+if [[ ! "$DELIVERY_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "ODDS_PRECHECK=REFUSED invalid delivery commit" >&2
+    exit 3
+fi
+DELIVERY_DIRTY="$(git -C "$DELIVERY" status --porcelain --untracked-files=no)" || {
+    echo "ODDS_PRECHECK=REFUSED cannot inspect delivery cleanliness" >&2
+    exit 3
+}
+if [[ -n "$DELIVERY_DIRTY" ]]; then
+    echo "ODDS_PRECHECK=REFUSED delivery has modified tracked files" >&2
+    exit 3
+fi
+MOVING_MAIN="$(git -C "$DELIVERY" rev-parse --verify origin/main 2>/dev/null)" || MOVING_MAIN=""
+if [[ "$MOVING_MAIN" == "$DELIVERY_SHA" ]]; then
+    echo "DELIVERY_PIN=VERIFIED MOVING_MAIN=MATCH"
+else
+    echo "DELIVERY_PIN=VERIFIED MOVING_MAIN=DIFFERENT_OR_UNAVAILABLE"
+fi
+# Substitute exactly one placeholder with this exact SHA before making
+# any change to /etc. Refuse missing/duplicated template markers.
+"$ROOT/.venv/bin/python" -B - \
+    "$WT/scripts/magicscore_free_odds_from_delivery.sh" \
+    "$TMP/staged" "$DELIVERY_SHA" <<'PY'
 from pathlib import Path
 import re
-import subprocess
 import sys
-root = Path(sys.argv[1])
-pin = dotenv_values(root / ".env").get("MAGICSCORE_PROVIDER_DELIVERY_SHA")
-if not isinstance(pin, str) or not re.fullmatch(r"[0-9a-f]{40}", pin):
-    print("ODDS_PRECHECK=REFUSED missing delivery pin", file=sys.stderr)
-    raise SystemExit(3)
-wt = "/data/projects/football_predictor_delivery"
-head = subprocess.run(
-    ["git", "-C", wt, "rev-parse", "HEAD"],
-    text=True, capture_output=True, check=False,
-)
-if head.returncode or head.stdout.strip() != pin:
-    print("ODDS_PRECHECK=REFUSED delivery HEAD differs from configured pin", file=sys.stderr)
-    raise SystemExit(3)
-moving = subprocess.run(
-    ["git", "-C", wt, "rev-parse", "origin/main"],
-    text=True, capture_output=True, check=False,
-)
-status = (
-    "MATCH" if moving.returncode == 0 and moving.stdout.strip() == pin
-    else "DIFFERENT_OR_UNAVAILABLE"
-)
-print("DELIVERY_PIN=VERIFIED MOVING_MAIN=" + status)
+src, dest, sha = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+placeholder = "__MAGICSCORE_FREE_ODDS_DELIVERY_COMMIT__"
+data = src.read_text(encoding="utf-8")
+if not re.fullmatch(r"[0-9a-f]{40}", sha) or data.count(placeholder) != 1:
+    raise SystemExit("ODDS_PRECHECK=REFUSED invalid immutable-pin template")
+dest.write_text(data.replace(placeholder, sha), encoding="utf-8")
 PY
+bash -n "$TMP/staged"
+grep -Fq "PIN=\"$DELIVERY_SHA\"" "$TMP/staged" || {
+    echo "ODDS_PRECHECK=REFUSED installed pin differs from checked HEAD" >&2
     exit 3
 }
 sudo cp -p "$TARGET" "$TMP/original"
@@ -122,8 +134,8 @@ if [[ "$CURRENT" != "$BEFORE" ]]; then
     exit 3
 fi
 sudo install -m 0755 \
-    "$WT/scripts/magicscore_free_odds_from_delivery.sh" \
-    "$TARGET.new.$$"
+    "$TMP/staged" \
+    "$TARGET.new.$"
 CHANGED=1
 sudo mv -f "$TARGET.new.$$" "$TARGET"
 sudo bash -n "$TARGET"
