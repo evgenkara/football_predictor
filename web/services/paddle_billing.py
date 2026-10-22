@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import json
 import time
+import uuid
 
 from django.conf import settings
 from django.db import transaction
@@ -141,7 +141,6 @@ def process_subscription_event(event):
                 return "ignored"
             intent_value = custom_data.get("magicscore_checkout_intent")
             try:
-                import uuid
                 intent_id = uuid.UUID(str(intent_value))
             except (ValueError, AttributeError, TypeError):
                 return "ignored"
