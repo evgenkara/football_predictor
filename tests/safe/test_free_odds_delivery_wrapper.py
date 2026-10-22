@@ -42,7 +42,11 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
             )
             runner.chmod(0o755)
             source = (REPO / "scripts/magicscore_free_odds_from_delivery.sh").read_text()
-            source = source.replace(
+            marker = "__MAGICSCORE_FREE_ODDS_DELIVERY_COMMIT__"
+            self.assertEqual(source.count(marker), 1)
+            # Mirror the installer: inject a real immutable SHA into a
+            # standalone runtime script, never into the Django .env file.
+            source = source.replace(marker, pin).replace(
                 "BASE=/data/projects/football_predictor", f"BASE={base}", 1,
             ).replace(
                 "WT=/data/projects/football_predictor_delivery", f"WT={wt}", 1,
@@ -54,7 +58,7 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
                 **os.environ,
                 "PATH": str(mockbin) + ":" + os.environ["PATH"],
                 "MAGICSCORE_FREE_ODDS_COLLECT_ENABLED": "1",
-                "MAGICSCORE_PROVIDER_DELIVERY_SHA": pin,
+                "MAGICSCORE_PROVIDER_DELIVERY_SHA": "",  # deliberately absent from root .env
                 "TEST_CHECKOUT": checkout,
                 "TEST_LOG": str(log),
                 "TEST_FAIL": fail,
@@ -82,7 +86,12 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
         result, calls = self.run_wrapper(pin="")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(calls, [])
-        self.assertIn("missing immutable", result.stderr)
+        self.assertIn("immutable delivery commit not installed", result.stderr)
+
+    def test_installed_commit_is_enforced_without_provider_env(self):
+        result, calls = self.run_wrapper(pin=PIN, checkout=PIN)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(calls), 3)
 
     def test_checkout_mismatch_fails_closed_without_provider_calls(self):
         result, calls = self.run_wrapper(checkout="a" * 40)
