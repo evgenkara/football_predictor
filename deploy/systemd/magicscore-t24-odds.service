@@ -11,6 +11,7 @@ Type=oneshot
 User=karabass
 WorkingDirectory=/data/projects/football_predictor
 EnvironmentFile=/data/projects/football_predictor/.env
+Environment=PYTHONUNBUFFERED=1
 ExecStart=/bin/bash /etc/magicscore/api-football-t24-odds.sh
 TimeoutStartSec=300
 MemoryMax=2000M
