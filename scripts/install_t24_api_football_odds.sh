@@ -9,6 +9,7 @@ EXPECTED="${MAGICSCORE_T24_EXPECTED_SHA:-}"
     exit 2
 }
 test -e "$ROOT/.git" && test -x "$ROOT/.venv/bin/python"
+cd "$ROOT"
 
 TMP="$(mktemp -d /tmp/magicscore-t24-odds.XXXXXXXX)"
 WT="$TMP/worktree"
