@@ -24,7 +24,7 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="PaddleSubscription",
             fields=[
-                ("id", models.BigAutoField(primary_key=True, serialize=False)),
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
                 ("subscription_id", models.CharField(max_length=96, unique=True)),
                 ("customer_id", models.CharField(max_length=96, blank=True)),
                 ("price_id", models.CharField(max_length=96)),
@@ -39,7 +39,7 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="PaddleBillingEvent",
             fields=[
-                ("id", models.BigAutoField(primary_key=True, serialize=False)),
+                ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
                 ("event_id", models.CharField(max_length=96, unique=True)),
                 ("event_type", models.CharField(max_length=64)),
                 ("processed_at", models.DateTimeField(auto_now_add=True)),
