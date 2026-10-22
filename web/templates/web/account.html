@@ -169,9 +169,13 @@
                             {% translate "Активен" %}
                         </span>
                     {% elif plan.key == "pro" %}
-                        <span class="account-plan-action">
-                            PRO
-                        </span>
+                        {% if paddle_checkout_available %}
+                            <a class="account-plan-action" href="{% url 'web:paddle-checkout' %}">
+                                {% translate "Оформить PRO — $6/мес." %}
+                            </a>
+                        {% else %}
+                            <span class="account-plan-action">PRO</span>
+                        {% endif %}
                     {% else %}
                         <span class="account-plan-action is-muted">
                             FREE
@@ -185,7 +189,7 @@
         </div>
 
         <p class="account-pro-price-note">
-            {% translate "Планируемая стоимость PRO — около $5 в месяц. Подключение подписки пока недоступно." %}
+            {% translate "Стоимость PRO — $6 в месяц. Оплата пока доступна только в тестовой среде." %}
         </p>
 
         <div class="account-payment-note">

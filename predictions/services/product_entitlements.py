@@ -121,12 +121,17 @@ class ProductEntitlementService:
 
     @classmethod
     def for_user(cls, user, *, now=None):
+        from web.services.paddle_billing import paid_pro_subscription
+
         try:
             account = user.product_account
         except (AttributeError, ObjectDoesNotExist):
-            return cls.for_subscriber(None, now=now)
-        entitlement = cls.for_subscriber(account.telegram_subscriber, now=now)
-        if account.manual_pro_access:
+            account = None
+        entitlement = cls.for_subscriber(
+            account.telegram_subscriber if account else None, now=now,
+        )
+        paddle_paid = paid_pro_subscription(user, now=now)
+        if (account and account.manual_pro_access) or paddle_paid:
             # Explicit internal grant; do not edit billing or Telegram data.
             return replace(
                 entitlement,
@@ -136,7 +141,9 @@ class ProductEntitlementService:
                 subscription_status=(
                     "admin" if entitlement.is_admin else "active"
                 ),
-                renews_at=None,
+                renews_at=(
+                    paddle_paid.current_period_ends_at if paddle_paid else None
+                ),
                 features={
                     feature: feature in PLAN_ENTITLEMENTS[PRO]
                     for feature in PRODUCT_FEATURES

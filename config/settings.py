@@ -326,3 +326,20 @@ PROVIDER_RAW_ROOT = _provider_data_os.environ.get(
     "PROVIDER_RAW_ROOT",
     "/data/magicscore/provider_raw",
 )
+
+
+# Paddle Sandbox: opt-in for local/nonproduction testing ONLY.
+# Debug gate in the billing service prevents test payments from granting
+# access on production. Never put webhook secrets in source control.
+MAGICSCORE_PADDLE_SANDBOX_ENABLED = (
+    os.environ.get("MAGICSCORE_PADDLE_SANDBOX_ENABLED", "0") == "1"
+)
+MAGICSCORE_PADDLE_SANDBOX_PRICE_ID = (
+    "pri_01m5hqdxm6tqsqxcj6y1z4vp4d"
+)
+MAGICSCORE_PADDLE_SANDBOX_CLIENT_TOKEN = os.environ.get(
+    "MAGICSCORE_PADDLE_SANDBOX_CLIENT_TOKEN", ""
+).strip()
+MAGICSCORE_PADDLE_SANDBOX_WEBHOOK_SECRET = os.environ.get(
+    "MAGICSCORE_PADDLE_SANDBOX_WEBHOOK_SECRET", ""
+).strip()

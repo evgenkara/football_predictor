@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
 
@@ -43,3 +45,31 @@ class UserFavoriteTeam(models.Model):
                 name="unique_product_user_favorite_team",
             ),
         ]
+
+
+class PaddleCheckoutIntent(models.Model):
+    """Opaque server-created checkout identity, never a browser-provided user ID."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    claimed_subscription_id = models.CharField(max_length=96, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class PaddleSubscription(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    subscription_id = models.CharField(max_length=96, unique=True)
+    customer_id = models.CharField(max_length=96, blank=True)
+    price_id = models.CharField(max_length=96)
+    status = models.CharField(max_length=32, default="unknown")
+    current_period_ends_at = models.DateTimeField(null=True, blank=True)
+    last_event_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class PaddleBillingEvent(models.Model):
+    event_id = models.CharField(max_length=96, unique=True)
+    subscription = models.ForeignKey(PaddleSubscription, on_delete=models.CASCADE)
+    event_type = models.CharField(max_length=64)
+    processed_at = models.DateTimeField(auto_now_add=True)

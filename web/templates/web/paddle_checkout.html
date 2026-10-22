@@ -1,0 +1,50 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Оформление Magicscore PRO" %}{% endblock %}
+
+{% block content %}
+<section class="shell" style="max-width:760px;margin:60px auto;padding:24px">
+    <h1>{% translate "Magicscore PRO" %}</h1>
+    <p>{% translate "Расширенная футбольная аналитика — $6 в месяц." %}</p>
+    <p>{% translate "Тестовый режим: реальные деньги не списываются." %}</p>
+    <button id="paddle-checkout-open" type="button" class="account-primary-button">
+        {% translate "Открыть тестовую оплату" %}
+    </button>
+    <p id="paddle-checkout-state" role="status" aria-live="polite"></p>
+    <p><a href="{% url 'web:account' %}">{% translate "Вернуться в профиль" %}</a></p>
+</section>
+{{ checkout_config|json_script:"magicscore-paddle-config" }}
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<script>
+(function () {
+    "use strict";
+    const config = JSON.parse(document.getElementById("magicscore-paddle-config").textContent);
+    const button = document.getElementById("paddle-checkout-open");
+    const status = document.getElementById("paddle-checkout-state");
+    if (!window.Paddle) {
+        button.disabled = true;
+        status.textContent = "{% filter escapejs %}{% translate 'Сервис оплаты сейчас недоступен.' %}{% endfilter %}";
+        return;
+    }
+    Paddle.Environment.set("sandbox");
+    Paddle.Initialize({
+        token: config.token,
+        eventCallback: function (event) {
+            if (event.name === "checkout.completed") {
+                status.textContent = "{% filter escapejs %}{% translate 'Оплата отправлена. Доступ активируется после подтверждения Paddle.' %}{% endfilter %}";
+                button.disabled = true;
+            }
+        }
+    });
+    button.addEventListener("click", function () {
+        Paddle.Checkout.open({
+            items: [{ priceId: config.priceId, quantity: 1 }],
+            customer: config.email ? {email: config.email} : undefined,
+            customData: {magicscore_checkout_intent: config.intent},
+            settings: {displayMode: "overlay", theme: "dark"}
+        });
+    });
+}());
+</script>
+{% endblock %}
