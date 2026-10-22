@@ -28,6 +28,7 @@ from .tiktok_views import (
     tiktok_account_connect,
     tiktok_oauth_callback,
 )
+from .billing_views import paddle_checkout, paddle_webhook
 from .account_views import (
     account_center,
     account_favorite_delete,
@@ -41,6 +42,8 @@ app_name = "web"
 
 
 urlpatterns = [
+    path("account/checkout/", paddle_checkout, name="paddle-checkout"),
+    path("billing/paddle/webhook/", paddle_webhook, name="paddle-webhook"),
     path(
         "tiktok/oauth/callback/",
         tiktok_oauth_callback,
