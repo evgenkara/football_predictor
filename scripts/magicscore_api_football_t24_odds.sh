@@ -26,6 +26,7 @@ echo "T24 ODDS: START $(date --iso-8601=seconds) consumer=odds cap=$ODDS_DAILY_M
     --hours-max 30 \
     --max-requests 12 \
     --request-interval 0.35 \
+    --skip-research-archive \
     --daily-reserve "$SAFETY_RESERVE"
 # Do NOT supply --run-log: the legacy command loads the entire accumulated
 # JSONL journal into RAM twice (on startup, then while computing diagnostics).
