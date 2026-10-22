@@ -43,6 +43,7 @@ echo "===== 2. ONE OFFLINE TEST GATE ====="
     "$ROOT/.venv/bin/python" -B -m unittest discover -s tests/safe \
         -p 'test_free_odds*.py' -v
     bash -n scripts/magicscore_free_odds_from_delivery.sh
+    bash -n scripts/install_free_odds_failure_isolation.sh
 )
 echo "ODDS_TEST_GATE=PASS"
 
