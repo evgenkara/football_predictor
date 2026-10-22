@@ -92,6 +92,41 @@ class PaddleSandboxTests(TestCase):
         self.assertEqual(self.webhook(event, secret="wrong").status_code, 401)
         self.assertEqual(ProductEntitlementService.for_user(self.user).plan, FREE)
 
+    def test_signed_paddle_simulator_event_is_acked_without_grant(self):
+        # Actual Paddle simulator sends ntfsimevt_ ids, not evt_.
+        event = self.event(event_id="ntfsimevt_" + uuid.uuid4().hex[:26])
+        response = self.webhook(event)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["result"], "simulated")
+        self.assertEqual(PaddleSubscription.objects.count(), 0)
+        self.assertEqual(PaddleBillingEvent.objects.count(), 0)
+        self.assertEqual(ProductEntitlementService.for_user(self.user).plan, FREE)
+
+    def test_simulator_payload_without_identity_is_acknowledged(self):
+        event = {
+            "event_id": "ntfsimevt_" + uuid.uuid4().hex[:26],
+            "event_type": "subscription.created",
+            "occurred_at": timezone.now().isoformat(),
+            "data": {"id": "sub_simulation", "custom_data": None},
+        }
+        response = self.webhook(event)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["result"], "simulated")
+        self.assertFalse(PaddleCheckoutIntent.objects.filter(
+            claimed_subscription_id__isnull=False,
+        ).exclude(claimed_subscription_id="").exists())
+        self.assertEqual(PaddleSubscription.objects.count(), 0)
+
+    def test_unsigned_simulator_event_is_still_rejected(self):
+        event = self.event(event_id="ntfsimevt_" + uuid.uuid4().hex[:26])
+        response = self.client.post(
+            reverse("web:paddle-webhook"),
+            data=json.dumps(event),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(PaddleSubscription.objects.count(), 0)
+
     def test_expired_signature_is_rejected(self):
         response = self.webhook(self.event(), signed_time=int(time.time()) - 1000)
         self.assertEqual(response.status_code, 401)
