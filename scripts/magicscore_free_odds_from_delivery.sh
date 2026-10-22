@@ -19,11 +19,19 @@ if [[ ! "$PIN" =~ ^[0-9a-f]{40}$ ]]; then
     echo "FREE ODDS: missing immutable MAGICSCORE_PROVIDER_DELIVERY_SHA" >&2
     exit 1
 fi
-if [[ "$(git -C "$WT" rev-parse HEAD)" != "$PIN" ]]; then
+ACTUAL_HEAD="$(git -C "$WT" rev-parse HEAD)" || {
+    echo "FREE ODDS: delivery worktree inaccessible" >&2
+    exit 1
+}
+if [[ "$ACTUAL_HEAD" != "$PIN" ]]; then
     echo "FREE ODDS: delivery checkout differs from immutable pin" >&2
     exit 1
 fi
-if [[ -n "$(git -C "$WT" status --porcelain --untracked-files=no)" ]]; then
+DIRTY="$(git -C "$WT" status --porcelain --untracked-files=no)" || {
+    echo "FREE ODDS: cannot verify worktree cleanliness" >&2
+    exit 1
+}
+if [[ -n "$DIRTY" ]]; then
     echo "FREE ODDS: delivery checkout contains tracked modifications" >&2
     exit 1
 fi
