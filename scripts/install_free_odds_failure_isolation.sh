@@ -67,7 +67,7 @@ actual = sys.argv[1]
 pattern = (
     r"(?<![a-zA-Z0-9_/])"
     r"(/data/projects/football_predictor(?:_[A-Za-z0-9_-]+)?"
-    r"/scripts/magicscore_free_odds_cycle\\.sh)"
+    r"/scripts/magicscore_free_odds_cycle[.]sh)"
     r"(?![a-zA-Z0-9_/])"
 )
 found = set(re.findall(pattern, actual))
