@@ -109,6 +109,12 @@ def process_subscription_event(event):
     Unknown subscriptions require a fresh server-issued intent and the exact
     configured price. Event IDs are unique and written transactionally.
     """
+    # Paddle's webhook simulator uses ntfsimevt_ instead of evt_. Treat
+    # these as signed connectivity tests only: HTTP 200, never any DB write
+    # or subscription grant, even if simulated custom_data matches an intent.
+    event_id = event.get("event_id")
+    if isinstance(event_id, str) and event_id.startswith("ntfsimevt_"):
+        return "simulated"
     if event.get("event_type") not in SUBSCRIPTION_EVENTS:
         return "ignored"
     data = event.get("data")
