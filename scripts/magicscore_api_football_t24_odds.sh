@@ -26,6 +26,9 @@ echo "T24 ODDS: START $(date --iso-8601=seconds) consumer=odds cap=$ODDS_DAILY_M
     --hours-max 30 \
     --max-requests 12 \
     --request-interval 0.35 \
-    --daily-reserve "$SAFETY_RESERVE" \
-    --run-log "$PROJECT/logs/api_football_odds_runs.jsonl"
+    --daily-reserve "$SAFETY_RESERVE"
+# Do NOT supply --run-log: the legacy command loads the entire accumulated
+# JSONL journal into RAM twice (on startup, then while computing diagnostics).
+# This dedicated timer uses systemd's append-only journal for ODDS_RUN_JSON
+# instead. The existing JSONL archive is not changed or truncated.
 echo "T24 ODDS: FINISHED"
