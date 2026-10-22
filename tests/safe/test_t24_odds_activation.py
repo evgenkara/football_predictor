@@ -51,7 +51,7 @@ class T24ActivationTests(unittest.TestCase):
         self.assertIn("odds|", output)
         for flag in (
             "--hours-min 22", "--hours-max 30", "--max-requests 12",
-            "--daily-reserve 500",
+            "--daily-reserve 500", "--skip-research-archive",
         ):
             self.assertIn(flag, output)
         self.assertNotIn("--run-log", output)
@@ -68,6 +68,7 @@ class T24ActivationTests(unittest.TestCase):
         self.assertIn("MemoryMax=2000M", service)
         self.assertIn("MemorySwapMax=0", service)
         self.assertIn("StartLimitBurst=2", service)
+        self.assertIn("Environment=PYTHONUNBUFFERED=1", service)
         self.assertIn("OnCalendar=*-*-* *:04,19,34,49:00", timer)
         policy = (REPO / "scripts/api_football_quota_policy.sh").read_text()
         self.assertIn('"odds":600', policy)
