@@ -134,6 +134,20 @@ if [[ "$CURRENT" != "$BEFORE" ]]; then
     echo "ODDS_INSTALL=REFUSED runtime modified concurrently" >&2
     exit 3
 fi
+# The delivery worktree must still be the same clean commit when the new
+# pinned wrapper is published. A concurrent checkout does not get blessed.
+CURRENT_DELIVERY_SHA="$(git -C "$DELIVERY" rev-parse --verify 'HEAD^{commit}')" || {
+    echo "ODDS_INSTALL=REFUSED delivery disappeared" >&2
+    exit 3
+}
+CURRENT_DELIVERY_DIRTY="$(git -C "$DELIVERY" status --porcelain --untracked-files=no)" || {
+    echo "ODDS_INSTALL=REFUSED cannot recheck delivery status" >&2
+    exit 3
+}
+if [[ "$CURRENT_DELIVERY_SHA" != "$DELIVERY_SHA" || -n "$CURRENT_DELIVERY_DIRTY" ]]; then
+    echo "ODDS_INSTALL=REFUSED delivery changed after precheck" >&2
+    exit 3
+fi
 sudo install -m 0755 \
     "$TMP/staged" \
     "$TARGET.new.$"
