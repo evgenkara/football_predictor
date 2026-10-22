@@ -51,14 +51,41 @@ echo "ODDS_TEST_GATE=PASS"
 echo "===== 3. COMPATIBILITY PRECHECK ====="
 git -C "$WT" show "$BASE:scripts/magicscore_free_odds_cycle.sh" > "$TMP/base"
 git -C "$WT" show "$EXPECTED:scripts/magicscore_free_odds_cycle.sh" > "$TMP/new"
-# Runtime script is absent on some workstations, although the installed
-# systemd service still references it. Restore only when the ACTUAL loaded
-# systemd ExecStart names this exact target; do not create an unrelated file.
-UNIT_EXEC="$(systemctl show magicscore-free-odds.service -p ExecStart --value)"
-if [[ "$UNIT_EXEC" != *"/bin/bash $TARGET"* ]]; then
-  echo "ODDS_PRECHECK=REFUSED effective systemd ExecStart differs from $TARGET" >&2
+# Resolve the script from systemd's effective ExecStart, not a brittle
+# assumption about whether bash lives at /bin/bash or /usr/bin/bash.
+# Only an exact Magicscore filename under a known football_predictor
+# worktree can be installed; never overwrite an unknown runtime command.
+test "$(systemctl show magicscore-free-odds.service -p LoadState --value)" = loaded || {
+  echo "ODDS_PRECHECK=REFUSED free-odds systemd unit not loaded" >&2
   exit 3
-fi
+}
+UNIT_EXEC="$(systemctl show magicscore-free-odds.service -p ExecStart --value)"
+UNIT_TARGET="$("$ROOT/.venv/bin/python" - "$UNIT_EXEC" <<'PY'
+import re
+import sys
+actual = sys.argv[1]
+pattern = (
+    r"(?<![a-zA-Z0-9_/])"
+    r"(/data/projects/football_predictor(?:_[A-Za-z0-9_-]+)?"
+    r"/scripts/magicscore_free_odds_cycle\\.sh)"
+    r"(?![a-zA-Z0-9_/])"
+)
+found = set(re.findall(pattern, actual))
+if len(found) != 1:
+    raise SystemExit(3)
+print(found.pop())
+PY
+)" || {
+  echo "ODDS_PRECHECK=REFUSED effective unit does not reference an approved Magicscore free-odds script" >&2
+  echo "SYSTEMD_SCRIPT_PATH: unavailable or nonstandard; no files changed" >&2
+  exit 3
+}
+TARGET="$UNIT_TARGET"
+test -d "$(dirname "$TARGET")" || {
+  echo "ODDS_PRECHECK=REFUSED unit script directory is missing" >&2
+  exit 3
+}
+echo "ODDS_SYSTEMD_TARGET=$TARGET"
 if [[ -L "$TARGET" ]]; then
   echo "ODDS_PRECHECK=REFUSED symlink runtime source" >&2
   exit 3
