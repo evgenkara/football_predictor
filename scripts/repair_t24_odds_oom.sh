@@ -5,6 +5,7 @@ set -Eeuo pipefail
 umask 077
 ROOT=/data/projects/football_predictor
 SOURCE="$ROOT/data_collector/api_football/prospective.py"
+SCRIPT=/etc/magicscore/api-football-t24-odds.sh
 UNIT=/etc/systemd/system/magicscore-t24-odds.service
 SERVICE=magicscore-t24-odds.service
 TIMER=magicscore-t24-odds.timer
@@ -25,7 +26,9 @@ finish() {
     rc=$?
     trap - EXIT
     if ((rc != 0 && APPLIED)); then
+        sudo systemctl disable --now "$TIMER" >/dev/null 2>&1 || :
         cp -p "$TMP/original.py" "$SOURCE" || :
+        sudo cp -p "$TMP/original.t24.sh" "$SCRIPT" || :
         sudo cp -p "$TMP/original.service" "$UNIT" || :
         sudo systemctl daemon-reload || :
         echo "T24_REPAIR=ROLLBACK_COMPLETE TIMER=DISABLED" >&2
@@ -66,7 +69,7 @@ echo "===== 3. OFFLINE SOURCE/UNIT COMPATIBILITY ====="
 test -w "$SOURCE" && test -f "$ROOT/.env"
 test "$(systemctl show "$SERVICE" -p LoadState --value --no-pager)" = loaded
 test "$(systemctl show "$TIMER" -p ActiveState --value --no-pager)" = inactive
-test -f /etc/magicscore/api-football-t24-odds.sh
+test -f "$SCRIPT"
 test -f "$UNIT"
 git -C "$WT" show "$BASE:data_collector/api_football/prospective.py" > "$TMP/base.py"
 git -C "$WT" show "$EXPECTED:data_collector/api_football/prospective.py" > "$TMP/target.py"
@@ -87,11 +90,23 @@ assert '"match__season_id"' in source
 print("T24_SPARSE_QUERY=PASS")
 PY
 git -C "$WT" show "$PREVIOUS:deploy/systemd/magicscore-t24-odds.service" > "$TMP/previous.service"
+git -C "$WT" show "$PREVIOUS:scripts/magicscore_api_football_t24_odds.sh" > "$TMP/previous.t24.sh"
 sudo cp -p "$UNIT" "$TMP/original.service"
+sudo cp -p "$SCRIPT" "$TMP/original.t24.sh"
 sudo cmp -s "$TMP/previous.service" "$UNIT" || {
     echo "T24_REPAIR=REFUSED installed unit differs from known PR #143 baseline" >&2
     exit 3
 }
+sudo cmp -s "$TMP/previous.t24.sh" "$SCRIPT" || {
+    echo "T24_REPAIR=REFUSED installed capture script differs from PR #143 baseline" >&2
+    exit 3
+}
+# Existing legacy file remains immutable; the new periodic run omits the
+# unbounded --run-log full-history replay, retaining ODDS_RUN_JSON in journal.
+if grep -Eq '^[[:space:]]*--run-log([[:space:]]|$)' "$WT/scripts/magicscore_api_football_t24_odds.sh"; then
+    echo "T24_REPAIR=REFUSED new collector still loads accumulated JSONL" >&2
+    exit 3
+fi
 grep -Fxq 'MemoryMax=2000M' "$WT/deploy/systemd/magicscore-t24-odds.service"
 grep -Fxq 'MemorySwapMax=0' "$WT/deploy/systemd/magicscore-t24-odds.service"
 test "$(sudo sha256sum "$UNIT" | awk '{print $1}')" = \
@@ -102,13 +117,16 @@ echo "===== 4. APPLY SPARSE QUERY + CONSTRAINED 2G SYSTEMD MEMORY ====="
 APPLIED=1
 install -m 0644 "$TMP/merged.py" "$SOURCE.new.$BASHPID"
 mv -f "$SOURCE.new.$BASHPID" "$SOURCE"
+sudo install -m 0755 "$WT/scripts/magicscore_api_football_t24_odds.sh" "$SCRIPT"
 sudo install -m 0644 "$WT/deploy/systemd/magicscore-t24-odds.service" "$UNIT"
 sudo systemctl daemon-reload
 test "$(systemctl show "$SERVICE" -p MemoryMax --value --no-pager)" = 2097152000
 test "$(systemctl show "$SERVICE" -p MemorySwapMax --value --no-pager)" = 0
-echo "T24_SPARSE_CODE=INSTALLED MEMORY_HARD_LIMIT=2000M SWAP=0"
+echo "T24_SPARSE_CODE=INSTALLED LEGACY_JSONL_REPLAY=DISABLED MEMORY_HARD_LIMIT=2000M SWAP=0"
 
 echo "===== 5. ONE REAL T24 CYCLE (AT MOST 12 PAID HTTP) ====="
+# Previous memory kills may have exhausted systemd's start-rate counter.
+sudo systemctl reset-failed "$SERVICE"
 if ! sudo systemctl start "$SERVICE"; then
     journalctl -u "$SERVICE" -n 45 --no-pager -o cat || :
     echo "T24_SMOKE=FAILED; rolling back; timer stays disabled" >&2
