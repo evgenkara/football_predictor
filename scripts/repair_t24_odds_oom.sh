@@ -10,7 +10,7 @@ SERVICE=magicscore-t24-odds.service
 TIMER=magicscore-t24-odds.timer
 BASE=0e3c4749af1b7b88a8b2d17496e78594a467df29
 PREVIOUS=dec5f019d81f1929c7482b1b0e490e44d76b3b09
-EXPECTED="\${MAGICSCORE_T24_OOM_EXPECTED_SHA:-}"
+EXPECTED="${MAGICSCORE_T24_OOM_EXPECTED_SHA:-}"
 [[ "$EXPECTED" =~ ^[a-f0-9]{40}$ ]] || { echo "T24_REPAIR=REFUSED missing pin"; exit 2; }
 cd "$ROOT"
 
