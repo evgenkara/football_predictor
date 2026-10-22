@@ -146,6 +146,13 @@ class DailyQuota:
                     # reservation cannot prevent these P0 requests, even
                     # after upstream headers reduce the shared balance.
                     paid_floor = paid_priority_floor(state, "live")
+                elif self.consumer == "odds":
+                    # Product T24's existing 600/day allowance is P1. The
+                    # P2 player share can no longer starve it while actual
+                    # provider balance still covers LIVE, calendar, other
+                    # legacy budgets and the full 6700 safety buffer.
+                    # This exception does not apply to odds_retry/M20.
+                    paid_floor = paid_priority_floor(state, "odds")
                 protected = max(protected, paid_floor)
             if state['remaining'] <= max(reserve, protected):
                 raise QuotaPaused('daily_reserve', state['remaining'])
