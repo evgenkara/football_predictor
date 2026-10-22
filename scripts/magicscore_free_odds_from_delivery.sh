@@ -14,9 +14,13 @@ if [[ "${MAGICSCORE_FREE_ODDS_COLLECT_ENABLED:-0}" != "1" ]]; then
     exit 0
 fi
 
-PIN="${MAGICSCORE_PROVIDER_DELIVERY_SHA:-}"
+# The installer substitutes this placeholder with the exact clean delivery
+# worktree commit. The installed file therefore needs no env configuration,
+# cannot accidentally follow moving origin/main, and fails closed if copied
+# directly from source without pin injection.
+PIN="__MAGICSCORE_FREE_ODDS_DELIVERY_COMMIT__"
 if [[ ! "$PIN" =~ ^[0-9a-f]{40}$ ]]; then
-    echo "FREE ODDS: missing immutable MAGICSCORE_PROVIDER_DELIVERY_SHA" >&2
+    echo "FREE ODDS: immutable delivery commit not installed" >&2
     exit 1
 fi
 ACTUAL_HEAD="$(git -C "$WT" rev-parse HEAD)" || {
