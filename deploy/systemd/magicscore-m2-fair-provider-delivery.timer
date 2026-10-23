@@ -1,0 +1,12 @@
+[Unit]
+Description=Hourly fair provider-native delivery for all nine Magicscore sources
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=20m
+Persistent=true
+AccuracySec=5m
+Unit=magicscore-m2-fair-provider-delivery.service
+
+[Install]
+WantedBy=timers.target
