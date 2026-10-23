@@ -29,6 +29,14 @@ FIRST_DATE = date(2026, 10, 1)
 MAX_ROWS = 300
 MAX_BYTES = 12_000_000
 
+# Equal independent delivery lanes. Zero rows is an honest empty lane,
+# not a reason to spend HTTP or force a guessed provider identity.
+M2_SOURCES = (
+    "api_football", "bsd_football", "goal_api",
+    "jleague_official", "promiedos", "pfl_official",
+    "beton_altenar", "the_odds_api", "propline",
+)
+
 
 def data_sha256(data):
     return hashlib.sha256(json.dumps(
@@ -128,7 +136,7 @@ def _confirmed_identity(obs):
 
 def export_provider_batch(*, after_id, limit=MAX_ROWS,
                           max_bytes=MAX_BYTES, player_only=False,
-                          career_only=False):
+                          career_only=False, provider_slug=None):
     """Read the next source observation IDs in order; no stored cursor side effects.
 
     The caller persists the through_id only after the remote Product Sync
@@ -146,6 +154,11 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         raise ValueError("Stream selectors must be boolean")
     if player_only and career_only:
         raise ValueError("Player and career cursors must be independent")
+    if provider_slug is not None and (
+        type(provider_slug) is not str or provider_slug not in M2_SOURCES
+        or player_only or career_only
+    ):
+        raise ValueError("M2 source selector must be one known independent provider")
 
     # General transport starts in October, but the offline player-card
     # reindex may create NEW observation IDs from September fixture/squad
@@ -171,6 +184,8 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
         .select_related("provider", "receipt")
         .order_by("id")
     )
+    if provider_slug is not None:
+        queryset = queryset.filter(provider__slug=provider_slug)
     if career_only:
         # A third, strictly narrower monotonic cursor lets genuinely saved
         # pre-2025 player seasons and full /players/teams memberships reach

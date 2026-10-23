@@ -1,0 +1,20 @@
+[Unit]
+Description=Magicscore M2 equal-priority provider-native data delivery (9 sources)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor_m2_delivery
+EnvironmentFile=-/data/projects/football_predictor/.env
+ExecStart=/bin/bash /data/projects/football_predictor_m2_delivery/scripts/magicscore_m2_fair_provider_push.sh
+TimeoutStartSec=360s
+MemoryMax=1200M
+MemorySwapMax=512M
+CPUQuota=60%
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal

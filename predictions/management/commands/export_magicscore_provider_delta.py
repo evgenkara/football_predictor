@@ -5,7 +5,7 @@ from predictions.services.product_sync import (
     build_provider_archive_delta_payload,
     write_product_payload,
 )
-from provider_data.product_delivery import SECTION
+from provider_data.product_delivery import SECTION, M2_SOURCES
 
 
 class Command(BaseCommand):
@@ -23,6 +23,10 @@ class Command(BaseCommand):
             "--career-only", action="store_true",
             help="Dedicated cursor for saved pre-2025 player seasons and memberships",
         )
+        selector.add_argument(
+            "--provider", choices=M2_SOURCES,
+            help="M2: independent fair-delivery cursor for one source",
+        )
 
     def handle(self, *args, **options):
         if options["after_id"] < 0:
@@ -31,6 +35,7 @@ class Command(BaseCommand):
             after_id=options["after_id"],
             player_only=options["player_only"],
             career_only=options["career_only"],
+            provider_slug=options["provider"],
         )
         write_product_payload(payload, options["output"])
         section = payload["sections"][SECTION]
