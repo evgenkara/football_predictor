@@ -238,6 +238,8 @@ class Command(BaseCommand):
         parser.add_argument("--limit", type=int, default=2)
         parser.add_argument("--history-root", default="cache/beton_altenar/history")
         parser.add_argument("--normalized-root", default="cache/beton_altenar/normalized")
+        parser.add_argument("--lock-file", default=None,
+                            help="Optional shared lock when normalizing from a detached worktree")
 
     def handle(self, *args, **options):
         limit = options["limit"]
@@ -258,9 +260,10 @@ class Command(BaseCommand):
         if not pending:
             self.stdout.write("BETON NORMALIZE: ALL_ARCHIVES_ALREADY_NORMALIZED")
             return
-        logs = Path(settings.BASE_DIR) / "logs"
-        logs.mkdir(exist_ok=True, parents=True)
-        with (logs / "beton_normalize.lock").open("a") as lock:
+        lock_file = (Path(options["lock_file"]) if options["lock_file"]
+                     else Path(settings.BASE_DIR) / "logs/beton_normalize.lock")
+        lock_file.parent.mkdir(exist_ok=True, parents=True)
+        with lock_file.open("a") as lock:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
