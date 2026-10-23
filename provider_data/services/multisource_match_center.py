@@ -178,7 +178,7 @@ def project_multisource_details(
     # Old match replay is explicit/targeted, never part of the scheduled
     # three-day projector. This bounds surprise database writes.
     if historical_days > 3 and match_ids is None:
-        raise ValueError("historical replay beyond 3 days requires match_ids")
+        raise ValueError("historical_days > 3 requires match_ids")
     if historical_days and limit < 2:
         raise ValueError("historical replay requires limit >= 2")
     allowed_ids = None if match_ids is None else set(match_ids)
