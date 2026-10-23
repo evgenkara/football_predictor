@@ -166,14 +166,19 @@ def project_multisource_details(
 ):
     """Project recent facts and optionally missing finished-match BSD/GOAL facts.
 
-    Historical replay is limited to the full Product Sync's three-day match
-    window, and is missing-first per (match, provider, capability). HTTP=0.
+    Default scheduled replay stays within three days. A separately targeted
+    manually approved finished-match historical delivery may extend to 365
+    days; it never relaxes LIVE freshness. HTTP=0.
     """
     now = now or timezone.now()
     if not 1 <= limit <= 500:
         raise ValueError("limit must be 1..500")
-    if type(historical_days) is not int or not 0 <= historical_days <= 3:
-        raise ValueError("historical_days must be 0..3")
+    if type(historical_days) is not int or not 0 <= historical_days <= 365:
+        raise ValueError("historical_days must be 0..365")
+    # Old match replay is explicit/targeted, never part of the scheduled
+    # three-day projector. This bounds surprise database writes.
+    if historical_days > 3 and match_ids is None:
+        raise ValueError("historical_days > 3 requires match_ids")
     if historical_days and limit < 2:
         raise ValueError("historical replay requires limit >= 2")
     allowed_ids = None if match_ids is None else set(match_ids)
