@@ -186,7 +186,7 @@ def _quote_key(quote):
     )
 
 
-def run_once(*, apply=False, limit=30, now=None):
+def run_once(*, apply=False, limit=30, now=None, provider_slug=None):
     """Replay RAW until every native event is resolved; never re-fetch provider.
 
     A feed snapshot can contain hundreds of events. Marking it complete after
@@ -196,9 +196,12 @@ def run_once(*, apply=False, limit=30, now=None):
     """
     if not 1 <= limit <= 200:
         raise ValueError("limit must be 1..200")
+    if provider_slug is not None and provider_slug not in PROVIDERS:
+        raise ValueError("Unsupported source-specific free-odds lane")
     now = now or timezone.now()
+    eligible_providers = (provider_slug,) if provider_slug is not None else PROVIDERS
     qs = (ProviderRawSnapshot.objects.filter(
-        provider__slug__in=PROVIDERS,
+        provider__slug__in=eligible_providers,
         capability="odds", semantic_status="success", fetched_at__lte=now,
     ).filter(
         # JSON paths absent in ProviderSnapshotProcessing are SQL NULL.
@@ -322,7 +325,10 @@ class Command(BaseCommand):
     def add_arguments(self,parser):
         parser.add_argument("--apply",action="store_true")
         parser.add_argument("--limit",type=int,default=30)
+        parser.add_argument("--provider",choices=PROVIDERS,
+                            help="M2: independently scheduled free-odds lane")
 
     def handle(self,*args,**opts):
-        result=run_once(apply=opts["apply"],limit=opts["limit"])
+        result=run_once(apply=opts["apply"],limit=opts["limit"],
+                        provider_slug=opts["provider"])
         self.stdout.write("FREE ODDS CANONICAL: "+repr(result))
