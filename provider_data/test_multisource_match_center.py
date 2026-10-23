@@ -478,6 +478,34 @@ class MultiProviderDeliveryTests(TestCase):
         ))
         self.assertFalse(RawMatchData.objects.filter(match=self.match).exists())
 
+    def test_m1_replay_prefers_latest_snapshot_before_work_cap(self):
+        self._finished_historical()
+        newer = ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="team_match_stats",
+            external_match_id="native-777", semantic_status="success",
+            fetched_at=self.stats_snapshot.fetched_at + timedelta(minutes=15),
+            payload={"preserved": "newer"},
+        )
+        ProviderMatchStatisticsObservation.objects.create(
+            snapshot=newer, provider=self.provider,
+            match=self.match, external_match_id="native-777",
+            normalization_version="goal_stats_v1",
+            stats={
+                "home_shots": 12, "away_shots": 4,
+                "home_possession": 60, "away_possession": 40,
+            }, available_pair_count=2,
+        )
+        # Only one historical candidate is permitted per capability.
+        report = project_multisource_details(
+            now=self.now, apply=True, historical_days=3, limit=2,
+        )
+        self.assertEqual(report["goal_api.statistics.updated"], 1)
+        row = RawMatchData.objects.get(
+            match=self.match, provider="goal_api", data_type="statistics",
+        )
+        self.assertEqual(row.data["_source"]["snapshot_id"], newer.pk)
+        self.assertEqual(row.data["response"][0]["statistics"][0]["value"], 12)
+
     def test_m1_preserves_prior_provider_raw_when_replaying_history(self):
         self._finished_historical()
         previous = {"response": [{"team": {"name": "East United"},
