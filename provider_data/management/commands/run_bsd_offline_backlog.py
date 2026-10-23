@@ -99,13 +99,18 @@ def drain_bsd_backlog(*, apply=False, state_file=DEFAULT_STATE,
     with _exclusive_state(path):
         state = _load_state(path)
         deadline = time.monotonic() + max_seconds
-        for name, cursor_key, scanned_key, executor in STAGES:
+        for position, (name, cursor_key, scanned_key, executor) in enumerate(STAGES):
             summary = Counter()
             batches = 0
             finished = False
             cursor = state[cursor_key]
+            # Reserve time for downstream archive recovery even if a very
+            # large identity backlog remains eligible. Unused identity time
+            # is available to archive when the first phase ends early.
+            stage_deadline = (deadline - max_seconds / 2
+                              if position == 0 else deadline)
             for _ in range(batches_per_phase):
-                if time.monotonic() >= deadline:
+                if time.monotonic() >= stage_deadline:
                     summary["deadline_reached"] = 1
                     break
                 kwargs = {
