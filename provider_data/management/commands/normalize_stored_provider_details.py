@@ -138,7 +138,7 @@ class Command(BaseCommand):
         if not 1 <= limit <= MAX_PER_CYCLE:
             raise CommandError("limit must be 1..80")
 
-        if options["provider"] is not None:
+        if options.get("provider") is not None:
             slug = options["provider"]
             planned = [(slug, snap) for snap in candidates(slug, limit)]
         else:
