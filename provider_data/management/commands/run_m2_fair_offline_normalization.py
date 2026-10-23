@@ -30,6 +30,11 @@ DEFAULT_STATE = (
 )
 DEFAULT_LOCK = "/tmp/magicscore-m2-fair-offline-normalize.lock"
 MAX_JOURNAL = 350
+# Immutable BETON files are shared by the main collector and detached
+# normalization worktrees. Never silently scan an empty sibling cache.
+SOURCE_ROOT = Path(os.environ.get(
+    "MAGICSCORE_COLLECTOR_ROOT", "/data/projects/football_predictor",
+))
 
 # One fair bounded slot for EACH named source; no provider calls, no fuzzy IDs.
 # The GOAL/J.League and free-odds commands keep their original mixed behavior
@@ -61,7 +66,12 @@ OFFLINE_TASKS = {
     ),
     "beton_altenar": (
         "normalize_beton_altenar_history",
-        {"limit": 5},
+        {
+            "limit": 5,
+            "history_root": str(SOURCE_ROOT / "cache/beton_altenar/history"),
+            "normalized_root": str(SOURCE_ROOT / "cache/beton_altenar/normalized"),
+            "lock_file": str(SOURCE_ROOT / "logs/beton_normalize.lock"),
+        },
     ),
     "the_odds_api": (
         "materialize_free_soccer_odds",
