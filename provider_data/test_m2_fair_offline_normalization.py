@@ -170,8 +170,12 @@ class SourceScopedOfflineCommandTests(SimpleTestCase):
         with patch(path + ".candidates", return_value=[]) as candidates:
             call_command("normalize_stored_provider_details", "--limit", "40",
                          "--no-project", stdout=StringIO())
-        self.assertEqual([c.args for c in candidates.call_args_list],
+        args = [c.args for c in candidates.call_args_list]
+        self.assertEqual(args[:2],
                          [("goal_api", 20), ("jleague_official", 20)])
+        # Old mixed mode retains its spare-capacity refill behavior.
+        self.assertEqual(args[2:],
+                         [("goal_api", 40), ("jleague_official", 40)])
 
     def test_beton_detached_worktree_uses_shared_source_and_lock(self):
         from provider_data.management.commands.run_m2_fair_offline_normalization import (
