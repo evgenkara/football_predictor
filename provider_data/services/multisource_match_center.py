@@ -201,14 +201,13 @@ def project_multisource_details(
         ).order_by("-snapshot__fetched_at", "-pk")[:recent_limit])
 
         if historical_days and limit > recent_limit:
-            # Do not let old already-delivered rows permanently starve the
-            # older backlog. The verified per-provider product record is
-            # enough for this missing-first M1 replay; later refresh is M2.
+            # Do not let existing product rows starve missing history.
+            # In M1 we never replace ANY pre-existing provider/kind record:
+            # reconciliation of legacy projections and refresh belongs to M2.
             published = RawMatchData.objects.filter(
                 match_id=OuterRef("match_id"),
                 provider=OuterRef("provider__slug"),
                 data_type=kind,
-                data___source__normalizer=VERSION,
             )
             verified = ProviderMatchLink.objects.filter(
                 provider_id=OuterRef("provider_id"),
