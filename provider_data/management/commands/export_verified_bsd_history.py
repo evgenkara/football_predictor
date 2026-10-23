@@ -118,6 +118,8 @@ class Command(BaseCommand):
         parser.add_argument("--days", type=int, default=365)
         parser.add_argument("--after-match-id", type=int, default=0)
         parser.add_argument("--limit", type=int, default=100)
+        parser.add_argument("--skip-empty", action="store_true",
+                            help="For the automatic cursor runner: skip already-blocked pages")
 
     def handle(self, *args, **opts):
         days = opts["days"]
@@ -169,7 +171,14 @@ class Command(BaseCommand):
         # not be presented as a delivered/updated Match Center fixture.
         shipped_matches = {row["match_id"] for row in section["rows"]}
         if not shipped_matches:
-            raise CommandError("No verified archive-backed BSD data to export")
+            if not opts["skip_empty"]:
+                raise CommandError("No verified archive-backed BSD data to export")
+            result["exported_matches"] = 0
+            result["exported_raw"] = 0
+            result["unpublished_selected"] = len(match_ids)
+            self.stdout.write("BSD HISTORY PRODUCT EMPTY: " +
+                              json.dumps(result, sort_keys=True))
+            return
         if len(shipped_matches) != len(match_ids):
             # Malformed/partial archived XI must not block delivery of other
             # verified fixtures from this same bounded page. Rebuild exact
