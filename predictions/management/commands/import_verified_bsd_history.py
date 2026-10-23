@@ -87,7 +87,9 @@ def _strict_payload(payload):
         raise ValueError("Unmatched history dependency")
     # Production Match identity must already be canonical. Never create Match
     # from historical packages; different names/scores are always blocked.
-    production = Match.objects.in_bulk(match_ids)
+    production = Match.objects.select_related(
+        "home_team", "away_team"
+    ).in_bulk(match_ids)
     if len(production) != len(match_ids):
         raise ValueError("Historical Match missing on VPS")
     now = timezone.now()
@@ -102,6 +104,14 @@ def _strict_payload(payload):
         stamp = parse_datetime(row["data"]["_source"]["snapshot_fetched_at"])
         if stamp < match.start_timestamp:
             raise ValueError("BSD snapshot predates fixture kickoff")
+        for side, team in zip(
+            row["data"]["response"], (match.home_team, match.away_team),
+        ):
+            if (not isinstance(side, dict)
+                    or not isinstance(side.get("team"), dict)
+                    or str(side["team"].get("name") or "").strip().casefold()
+                    != team.name.strip().casefold()):
+                raise ValueError("BSD response team identity mismatch")
         existing = RawMatchData.objects.filter(
             match_id=match.pk, provider="bsd_football", data_type=row["data_type"],
         ).first()
