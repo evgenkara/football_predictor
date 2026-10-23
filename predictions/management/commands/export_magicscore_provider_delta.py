@@ -23,6 +23,13 @@ class Command(BaseCommand):
             "--career-only", action="store_true",
             help="Dedicated cursor for saved pre-2025 player seasons and memberships",
         )
+        selector.add_argument(
+            "--provider", choices=(
+                "api_football", "bsd_football", "goal_api",
+                "jleague_official", "promiedos", "pfl_official",
+                "beton_altenar", "the_odds_api", "propline",
+            ), help="M2: independent fair-delivery cursor for one source",
+        )
 
     def handle(self, *args, **options):
         if options["after_id"] < 0:
@@ -31,6 +38,7 @@ class Command(BaseCommand):
             after_id=options["after_id"],
             player_only=options["player_only"],
             career_only=options["career_only"],
+            provider_slug=options["provider"],
         )
         write_product_payload(payload, options["output"])
         section = payload["sections"][SECTION]
