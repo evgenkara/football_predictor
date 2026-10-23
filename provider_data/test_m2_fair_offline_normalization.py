@@ -173,6 +173,33 @@ class SourceScopedOfflineCommandTests(SimpleTestCase):
         self.assertEqual([c.args for c in candidates.call_args_list],
                          [("goal_api", 20), ("jleague_official", 20)])
 
+    def test_beton_detached_worktree_uses_shared_source_and_lock(self):
+        from provider_data.management.commands.run_m2_fair_offline_normalization import (
+            OFFLINE_TASKS, SOURCE_ROOT,
+        )
+        opts = OFFLINE_TASKS["beton_altenar"][1]
+        self.assertEqual(
+            opts["history_root"],
+            str(SOURCE_ROOT / "cache/beton_altenar/history"),
+        )
+        self.assertEqual(
+            opts["lock_file"], str(SOURCE_ROOT / "logs/beton_normalize.lock"),
+        )
+        with TemporaryDirectory() as folder:
+            folder = Path(folder)
+            source = folder / "history"
+            source.mkdir()
+            output = StringIO()
+            call_command(
+                "normalize_beton_altenar_history",
+                "--history-root", str(source),
+                "--normalized-root", str(folder / "out"),
+                "--lock-file", str(folder / "lock"),
+                stdout=output,
+            )
+            self.assertIn("ALL_ARCHIVES_ALREADY_NORMALIZED", output.getvalue())
+            self.assertFalse((folder / "lock").exists())
+
     def test_odds_provider_selector_rejects_other_sources(self):
         from provider_data.management.commands.materialize_free_soccer_odds import (
             run_once,
