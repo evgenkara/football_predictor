@@ -1,0 +1,12 @@
+[Unit]
+Description=Hourly ACK-gated verified BSD historical data delivery
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=25m
+Persistent=true
+AccuracySec=5m
+Unit=magicscore-m1-bsd-history-delivery.service
+
+[Install]
+WantedBy=timers.target

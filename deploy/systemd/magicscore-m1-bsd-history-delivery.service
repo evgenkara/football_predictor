@@ -1,0 +1,20 @@
+[Unit]
+Description=Magicscore M1 verified BSD history delivery to VPS via create-only importer
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor_m1_delivery
+EnvironmentFile=-/data/projects/football_predictor/.env
+ExecStart=/bin/bash /data/projects/football_predictor_m1_delivery/scripts/magicscore_bsd_history_auto_push.sh
+TimeoutStartSec=360s
+MemoryMax=1200M
+MemorySwapMax=512M
+CPUQuota=60%
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal
