@@ -123,3 +123,12 @@ class StrictBSDHistoricalImportTests(TestCase):
         bad["sections"]["predictions.OfficialPick"]["rows"].append({"id": 999})
         with self.assertRaisesRegex(ValueError, "Forbidden non-BSD"):
             import_verified_bsd(bad)
+
+    def test_response_wrong_team_order_is_rejected(self):
+        bad = deepcopy(self.payload)
+        row = bad["sections"]["football.RawMatchData"]["rows"][0]
+        row["data"]["response"].reverse()
+        with self.assertRaisesRegex(ValueError, "team identity mismatch"):
+            import_verified_bsd(bad)
+        self.assertEqual(RawMatchData.objects.get(pk=self.original.pk).data,
+                         self.original.data)
