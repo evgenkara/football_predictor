@@ -221,7 +221,8 @@ def _normalized(*, apply):
     results["goal_identity"] = _run_command(
         "verify_goal_api_identity", apply=True, limit=200)
     results["multisource"] = _run_command(
-        "project_verified_multisource_details", apply=True)
+        "project_verified_multisource_details", apply=True,
+        historical_days=3)
     results["beton_altenar"] = _run_command(
         "normalize_beton_altenar_history", apply=True, limit=2)
     results["free_odds_identity"] = _run_command(
