@@ -174,6 +174,8 @@ def project_multisource_details(
         raise ValueError("limit must be 1..500")
     if type(historical_days) is not int or not 0 <= historical_days <= 3:
         raise ValueError("historical_days must be 0..3")
+    if historical_days and limit < 2:
+        raise ValueError("historical replay requires limit >= 2")
     allowed_ids = None if match_ids is None else set(match_ids)
     if allowed_ids is not None and (not allowed_ids or
             len(allowed_ids) > 100 or
