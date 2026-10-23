@@ -128,35 +128,43 @@ class Command(BaseCommand):
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--limit", type=int, default=40)
         parser.add_argument("--no-project", action="store_true")
+        parser.add_argument(
+            "--provider", choices=("goal_api", "jleague_official"),
+            help="M2: select one independently scheduled offline provider lane",
+        )
 
     def handle(self, *args, **options):
         limit = options["limit"]
         if not 1 <= limit <= MAX_PER_CYCLE:
             raise CommandError("limit must be 1..80")
 
-        # Fair guaranteed slots prevent a busy GOAL backlog starving J.League.
-        goal_limit = (limit + 1) // 2
-        jleague_limit = limit - goal_limit
-        planned = [
-            ("goal_api", snap)
-            for snap in candidates("goal_api", goal_limit)
-        ] + [
-            ("jleague_official", snap)
-            for snap in candidates("jleague_official", jleague_limit)
-        ]
-        spare = limit - len(planned)
-        if spare:
-            first = {snap.pk for slug, snap in planned if slug == "goal_api"}
-            second = {snap.pk for slug, snap in planned if slug == "jleague_official"}
-            for slug, seen in (("goal_api", first), ("jleague_official", second)):
-                if not spare:
-                    break
-                for snap in candidates(slug, min(limit, spare + len(seen))):
-                    if snap.pk not in seen:
-                        planned.append((slug, snap))
-                        spare -= 1
-                        if not spare:
-                            break
+        if options["provider"] is not None:
+            slug = options["provider"]
+            planned = [(slug, snap) for snap in candidates(slug, limit)]
+        else:
+            # Existing mixed scheduled job retains its fair GOAL/J.League split.
+            goal_limit = (limit + 1) // 2
+            jleague_limit = limit - goal_limit
+            planned = [
+                ("goal_api", snap)
+                for snap in candidates("goal_api", goal_limit)
+            ] + [
+                ("jleague_official", snap)
+                for snap in candidates("jleague_official", jleague_limit)
+            ]
+            spare = limit - len(planned)
+            if spare:
+                first = {snap.pk for slug, snap in planned if slug == "goal_api"}
+                second = {snap.pk for slug, snap in planned if slug == "jleague_official"}
+                for slug, seen in (("goal_api", first), ("jleague_official", second)):
+                    if not spare:
+                        break
+                    for snap in candidates(slug, min(limit, spare + len(seen))):
+                        if snap.pk not in seen:
+                            planned.append((slug, snap))
+                            spare -= 1
+                            if not spare:
+                                break
 
         output = Counter()
         output["selected"] = len(planned)
