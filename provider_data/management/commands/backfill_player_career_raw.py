@@ -65,9 +65,13 @@ class Command(BaseCommand):
                 raise CommandError("Archive checkpoint must be absolute")
             after = max(after, _read_checkpoint(checkpoint))
 
+        permitted_endpoints = (
+            PROJECTABLE if options["skip_discovery"]
+            else (*PROJECTABLE, "/players/seasons")
+        )
         base = ProviderArchiveReceipt.objects.filter(
             provider__slug="api_football",
-            endpoint__in=(*PROJECTABLE, "/players/seasons"),
+            endpoint__in=permitted_endpoints,
             http_status__gte=200, http_status__lt=300,
             payload_json_valid=True,
         )
