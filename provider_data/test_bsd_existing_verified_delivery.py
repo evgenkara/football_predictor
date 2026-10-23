@@ -63,7 +63,7 @@ class ProvenExistingBSDDeliveryTests(TestCase):
             self.archive[kind] = archived
             self.legacy[kind] = old
             if kind == "statistics":
-                for snap, shots in ((old, 7), (archived, 9)):
+                for snap, shots in ((old, 7), (archived, 7)):
                     ProviderMatchStatisticsObservation.objects.create(
                         provider=self.bsd, match=self.match,
                         external_match_id=self.link.external_match_id,
@@ -196,3 +196,26 @@ class ProvenExistingBSDDeliveryTests(TestCase):
         for args in ({"days": 0}, {"limit": 101}, {"after_match_id": -1}):
             with self.assertRaises(ValueError):
                 preview_verified_existing(**args)
+
+    def test_newer_archive_disagreement_prevents_legacy_delivery(self):
+        newer = ProviderMatchStatisticsObservation.objects.get(
+            snapshot=self.archive["statistics"]
+        )
+        newer.stats = {**newer.stats, "home_shots": 9}
+        newer.save(update_fields=["stats"])
+        rows, stats = preview_verified_existing(now=self.now)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(stats["archive_stat_conflict"], 1)
+        self.assertEqual(rows[0].data_type, "lineups")
+
+    def test_newer_archive_xi_disagreement_prevents_delivery(self):
+        archive = ProviderMatchLineupObservation.objects.get(
+            snapshot=self.archive["lineups"]
+        )
+        player = archive.players.filter(side="home", starter=True).first()
+        player.player_name = "Incorrect Replacement"
+        player.save(update_fields=["player_name"])
+        rows, stats = preview_verified_existing(now=self.now)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(stats["archive_xi_conflict"], 1)
+        self.assertEqual(rows[0].data_type, "statistics")
