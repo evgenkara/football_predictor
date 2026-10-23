@@ -18,10 +18,13 @@ class Command(ProspectiveContextCommand):
         parser.add_argument('--run-log', help='Append timestamped JSONL results; retain same-day exhausted quota.')
         parser.add_argument('--initial-daily-remaining', type=int,
                             help='Conservative known quota ceiling for bounded verification.')
+        parser.add_argument('--skip-research-archive', action='store_true',
+                            help='Do not run optional full-history SQLite research replay during bounded scheduled capture.')
 
     def handle(self, *args, **options):
         self.started_at = timezone.now().isoformat()
         self.run_log = options['run_log']
+        self.skip_research_archive = bool(options['skip_research_archive'])
         self.initial_remaining = options['initial_daily_remaining']
         if self.initial_remaining is not None and self.initial_remaining < 0:
             raise CommandError('--initial-daily-remaining must be >= 0')
@@ -56,7 +59,9 @@ class Command(ProspectiveContextCommand):
         # Archive the already persisted T24 payload. No provider request is
         # made here, and an archive failure must never retry the odds fetch.
         archive_dir = Path('artifacts/model_arena/odds_microstructure_v1')
-        if (archive_dir / 'freeze.json').exists():
+        if getattr(self, 'skip_research_archive', False):
+            self.stdout.write('ODDS_MICROSTRUCTURE_ARCHIVE=DEFERRED_FOR_SCHEDULED_CAPTURE')
+        elif (archive_dir / 'freeze.json').exists():
             try:
                 from predictions.services.model_arena.odds_microstructure import archive_new_snapshots
                 archive_result = archive_new_snapshots(archive_dir)

@@ -71,6 +71,12 @@ def priority_floor(state, lane):
         return share_floor(state, exempt="match_center", protect_players=False)
     if lane == "calendar":
         return share_floor(state, protect_calendar=False, protect_players=False)
+    if lane == "odds":
+        # A paid T24 product capture spends its OWN 600/day share and may
+        # preempt unspent P2 player work, but NEVER the P0 LIVE allocation,
+        # P1 calendar, other legacy/odds pools, or the full 6.7k buffer.
+        # This is not a new entitlement or a quota top-up.
+        return share_floor(state, exempt="odds", protect_players=False)
     if lane == "player":
         return share_floor(state, protect_players=False)
     raise ValueError("Unknown paid-plan priority lane")

@@ -1,0 +1,12 @@
+[Unit]
+Description=Capture pre-match T24 odds every 15 minutes
+
+[Timer]
+OnCalendar=*-*-* *:04,19,34,49:00
+Persistent=true
+AccuracySec=30s
+RandomizedDelaySec=15s
+Unit=magicscore-t24-odds.service
+
+[Install]
+WantedBy=timers.target

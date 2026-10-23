@@ -144,6 +144,38 @@ class ProspectiveCollectorTestBase(TestCase):
         return collector.run()
 
 
+
+class SparseProspectiveCandidateTests(ProspectiveCollectorTestBase):
+    """Fetch the metadata needed for T24 without loading huge fixture JSON."""
+
+    def test_select_related_match_defers_raw_and_does_not_join_season(self):
+        match, _ = self.make_fixture(hours=24)
+        Match.objects.filter(pk=match.pk).update(
+            raw_data={"large_payload": "x" * 100_000},
+        )
+        collector = ProspectiveContextCollector(
+            kind="odds", client=FakeClient(), now=self.now,
+        )
+        query = collector._candidate_links()
+        matches = list(query.iterator(chunk_size=256))
+        self.assertEqual(len(matches), 1)
+        selected = matches[0]
+        self.assertEqual(selected.match_id, match.pk)
+        self.assertEqual(selected.match.start_timestamp, match.start_timestamp)
+        self.assertEqual(selected.match.season_id, self.season.pk)
+        self.assertIn("raw_data", selected.match.get_deferred_fields())
+        self.assertNotIn("season", selected.match._state.fields_cache)
+
+    def test_sparse_link_keeps_source_identity(self):
+        _, original = self.make_fixture(hours=24)
+        collector = ProspectiveContextCollector(
+            kind="odds", client=FakeClient(), now=self.now,
+        )
+        (selected,) = list(collector._candidate_links().iterator(chunk_size=256))
+        self.assertEqual(selected.external_id, original.external_id)
+        self.assertEqual(selected.provider, ExternalProvider.API_FOOTBALL)
+
+
 class InjuryProspectiveCollectorTests(ProspectiveCollectorTestBase):
     def test_only_fixture_inside_window_is_candidate(self):
         inside, _ = self.make_fixture(hours=24)
