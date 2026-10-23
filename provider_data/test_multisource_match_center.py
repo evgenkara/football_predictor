@@ -478,6 +478,23 @@ class MultiProviderDeliveryTests(TestCase):
         ))
         self.assertFalse(RawMatchData.objects.filter(match=self.match).exists())
 
+    def test_m1_preserves_prior_provider_raw_when_replaying_history(self):
+        self._finished_historical()
+        previous = {"response": [{"team": {"name": "East United"},
+                                   "statistics": [{"type": "Total Shots", "value": 99}]}]}
+        prior = RawMatchData.objects.create(
+            match=self.match, provider="goal_api",
+            data_type="statistics", data=previous,
+        )
+        projected = project_multisource_details(
+            now=self.now, historical_days=3, apply=True,
+        )
+        self.assertNotIn("goal_api.statistics.updated", projected)
+        prior.refresh_from_db()
+        self.assertEqual(prior.data, previous)
+        # Another missing capability from that provider is still recoverable.
+        self.assertEqual(projected["goal_api.lineups.updated"], 1)
+
     def test_m1_historical_sync_excludes_unverified_and_unbounded_raw(self):
         self._finished_historical()
         RawMatchData.objects.create(
