@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.test import TestCase
 from django.utils import timezone
 
-from football.models import ExternalMatchId, Match, Season, Team, Tournament
+from football.models import ExternalMatchId, Match, RawMatchData, Season, Team, Tournament
 from provider_data.models import Provider, ProviderMatchLink
 from provider_data.management.commands.verify_goal_api_identity import verify
 
@@ -135,4 +135,67 @@ class GoalApiIndependentIdentityTests(TestCase):
             is_safe=True, is_verified=False,
             evidence=dict(self.link.evidence),
         )
+        self.assertEqual(verify(apply=True).get("verified_links", 0), 0)
+
+
+    def _saved_api_fixture(self, *, fixture_id=123456, offset_seconds=0,
+                           home="Northern United", away="Southern Town"):
+        RawMatchData.objects.update_or_create(
+            match=self.match, provider="api_football", data_type="fixture",
+            defaults={"data": {"response": [{
+                "fixture": {
+                    "id": fixture_id,
+                    "date": (self.match.start_timestamp
+                             + timedelta(seconds=offset_seconds)).isoformat(),
+                },
+                "teams": {"home": {"name": home}, "away": {"name": away}},
+            }]}}
+        )
+
+    def test_saved_independent_fixture_proves_goal_without_crosswalk(self):
+        from unittest.mock import patch
+        ExternalMatchId.objects.filter(match=self.match).delete()
+        self._saved_api_fixture()
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("GOAL verification made HTTP")):
+            self.assertEqual(verify(apply=False)["ready"], 1)
+            self.assertFalse(self.link.is_verified)
+            result = verify(apply=True)
+        self.assertEqual(result["verified_links"], 1)
+        self.assertEqual(result["http"], 0)
+        self.link.refresh_from_db()
+        self.assertEqual(
+            self.link.evidence["independent_id_source"],
+            "RawMatchData.api_football.fixture",
+        )
+        self.assertEqual(
+            self.link.evidence["verified_rule"],
+            "goal_api_independent_saved_api_fixture_v1",
+        )
+
+    def test_saved_fixture_id_date_and_oriented_team_must_agree(self):
+        ExternalMatchId.objects.filter(match=self.match).delete()
+        for kw in (
+            {"fixture_id": 999999},
+            {"offset_seconds": 180},
+            {"home": "Southern Town", "away": "Northern United"},
+        ):
+            self._saved_api_fixture(**kw)
+            self.assertEqual(verify(apply=True).get("verified_links", 0), 0)
+            self.link.refresh_from_db()
+            self.assertFalse(self.link.is_verified)
+
+    def test_saved_fixture_cannot_override_conflicting_independent_id(self):
+        ExternalMatchId.objects.filter(match=self.match).update(external_id="222222")
+        self._saved_api_fixture()
+        self.assertEqual(verify(apply=True).get("verified_links", 0), 0)
+        self.link.refresh_from_db()
+        self.assertFalse(self.link.is_verified)
+
+    def test_match_pk_is_not_goal_identity_evidence(self):
+        ExternalMatchId.objects.filter(match=self.match).delete()
+        evidence = dict(self.link.evidence)
+        evidence["apiId"] = self.match.pk
+        self.link.evidence = evidence
+        self.link.save(update_fields=["evidence"])
         self.assertEqual(verify(apply=True).get("verified_links", 0), 0)
