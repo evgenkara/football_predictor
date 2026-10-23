@@ -1,0 +1,21 @@
+[Unit]
+Description=Magicscore M2 nine-source fair offline RAW-to-typed normalization
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor_m2_normalization
+EnvironmentFile=-/data/projects/football_predictor/.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py run_m2_fair_offline_normalization --apply --max-seconds 180
+TimeoutStartSec=300s
+MemoryHigh=800M
+MemoryMax=1200M
+MemorySwapMax=256M
+CPUQuota=50%
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal
