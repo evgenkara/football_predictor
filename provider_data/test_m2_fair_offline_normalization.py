@@ -146,3 +146,33 @@ class FairNineOfflineTests(SimpleTestCase):
             m2.OFFLINE_TASKS["the_odds_api"][1]["provider"], "the_odds_api")
         self.assertEqual(
             m2.OFFLINE_TASKS["propline"][1]["provider"], "propline")
+
+
+class SourceScopedOfflineCommandTests(SimpleTestCase):
+    def test_goal_and_jleague_each_get_only_their_own_queue(self):
+        path = "provider_data.management.commands.normalize_stored_provider_details"
+        for provider in ("goal_api", "jleague_official"):
+            output = StringIO()
+            with patch(path + ".candidates", return_value=[]) as candidates:
+                call_command(
+                    "normalize_stored_provider_details",
+                    "--provider", provider, "--limit", "40",
+                    "--no-project", stdout=output,
+                )
+            candidates.assert_called_once_with(provider, 40)
+            self.assertIn("HTTP=0", output.getvalue())
+
+    def test_existing_default_mixed_mode_still_splits_slots(self):
+        path = "provider_data.management.commands.normalize_stored_provider_details"
+        with patch(path + ".candidates", return_value=[]) as candidates:
+            call_command("normalize_stored_provider_details", "--limit", "40",
+                         "--no-project", stdout=StringIO())
+        self.assertEqual([c.args for c in candidates.call_args_list],
+                         [("goal_api", 20), ("jleague_official", 20)])
+
+    def test_odds_provider_selector_rejects_other_sources(self):
+        from provider_data.management.commands.materialize_free_soccer_odds import (
+            run_once,
+        )
+        with self.assertRaisesRegex(ValueError, "Unsupported source-specific"):
+            run_once(provider_slug="api_football")
