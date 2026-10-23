@@ -10,6 +10,7 @@ import gzip
 import hashlib
 import io
 import json
+import zlib
 from collections import Counter
 from datetime import timedelta
 
@@ -41,7 +42,7 @@ def _read_receipt(receipt):
         if hashlib.sha256(raw).hexdigest() != receipt.raw_sha256:
             return None
         payload = json.loads(raw)
-    except (OSError, UnicodeError, ValueError, EOFError):
+    except (OSError, UnicodeError, ValueError, EOFError, zlib.error):
         return None
     return payload if isinstance(payload, dict) else None
 
@@ -134,7 +135,11 @@ def recover_saved_bsd_match_details(*, apply=False, limit=250, after_link_id=0, 
                     current = ProviderMatchLink.objects.select_for_update().get(pk=link.pk)
                     if (not current.is_safe or not current.is_verified
                             or current.match_id != link.match_id
-                            or current.external_match_id != native_id):
+                            or current.external_match_id != native_id
+                            or current.match.status != "finished"
+                            or current.source_kickoff is None
+                            or abs((current.source_kickoff
+                                    - current.match.start_timestamp).total_seconds()) > 300):
                         summary["identity_race_blocked"] += 1
                         break
                     if ProviderRawSnapshot.objects.filter(
