@@ -195,12 +195,10 @@ class FairNineOfflineTests(SimpleTestCase):
     def test_cli_all_source_timeouts_fail_unit_without_starvation(self):
         with TemporaryDirectory() as tmp:
             state, lock = self.paths(tmp)
-            with patch.object(m2, "_execute_source", side_effect=lambda command,
-                              args, *, apply, timeout: (
-                                  (_ for _ in ()).throw(
-                                      subprocess.TimeoutExpired(command, timeout)
-                                  )
-                              )):
+            def always_timeout(command, args, *, apply, timeout):
+                raise subprocess.TimeoutExpired(command, timeout)
+
+            with patch.object(m2, "_execute_source", side_effect=always_timeout):
                 with self.assertRaisesRegex(CommandError, "All attempted"):
                     call_command(
                         "run_m2_fair_offline_normalization",
