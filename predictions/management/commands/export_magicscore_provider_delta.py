@@ -5,7 +5,7 @@ from predictions.services.product_sync import (
     build_provider_archive_delta_payload,
     write_product_payload,
 )
-from provider_data.product_delivery import SECTION
+from provider_data.product_delivery import SECTION, M2_SOURCES
 
 
 class Command(BaseCommand):
@@ -24,11 +24,8 @@ class Command(BaseCommand):
             help="Dedicated cursor for saved pre-2025 player seasons and memberships",
         )
         selector.add_argument(
-            "--provider", choices=(
-                "api_football", "bsd_football", "goal_api",
-                "jleague_official", "promiedos", "pfl_official",
-                "beton_altenar", "the_odds_api", "propline",
-            ), help="M2: independent fair-delivery cursor for one source",
+            "--provider", choices=M2_SOURCES,
+            help="M2: independent fair-delivery cursor for one source",
         )
 
     def handle(self, *args, **options):
