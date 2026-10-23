@@ -238,9 +238,15 @@ def project_multisource_details(
                 )
             if allowed_ids is not None:
                 history = history.filter(match_id__in=allowed_ids)
+            # PostgreSQL DISTINCT ON selects the latest observation once
+            # per canonical match/provider before applying the work cap.
+            # Without this, 100 snapshots of one fixture can starve 100
+            # other missing fixtures on every scheduled replay.
             rows.extend((kind, o) for o in history.select_related(
                 *related,
-            ).order_by("-snapshot__fetched_at", "-pk")[:limit - recent_limit])
+            ).order_by(
+                "provider_id", "match_id", "-snapshot__fetched_at", "-pk",
+            ).distinct("provider_id", "match_id")[:limit - recent_limit])
     # Deterministic latest snapshot per (provider, match, capability).
     seen, counters = set(), Counter()
     for kind, obj in sorted(rows, key=lambda row: (row[1].snapshot.fetched_at, row[1].pk), reverse=True):
