@@ -213,15 +213,15 @@ def _normalized(*, apply):
     results["bsd"] = _run_command(
         "normalize_bsd_football_details", apply=True, limit=40,
         recent_hours=72)
+    # GOAL links must be independently verified *before* normalization and
+    # product projection, never promoted from a typed row alone. HTTP=0.
+    results["goal_identity"] = _run_command(
+        "verify_goal_api_identity", apply=True, limit=200)
     results["goal_jleague"] = _run_command(
         "normalize_stored_provider_details", apply=True,
         limit=40, no_project=True)
     results["promiedos"] = _run_command(
         "project_promiedos_match_statistics", apply=True)
-    # Unlock already stored GOAL details only with independent exact
-    # API-Football fixture-ID corroboration. Zero provider requests.
-    results["goal_identity"] = _run_command(
-        "verify_goal_api_identity", apply=True, limit=200)
     results["multisource"] = _run_command(
         "project_verified_multisource_details", apply=True,
         historical_days=3)

@@ -125,6 +125,10 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
+        parser.add_argument("--from-archive", action="store_true",
+                            help="Replay exact saved BSD /events/<id>/{stats,lineups}/; HTTP=0")
+        parser.add_argument("--after-link-id", type=int, default=0,
+                            help="Restart after an exact verified ProviderMatchLink PK")
         parser.add_argument("--limit", type=int, default=250)
         parser.add_argument("--recent-hours", type=int, default=0,
                             help="Limit to source snapshots fetched recently; 0 = all")
@@ -136,6 +140,21 @@ class Command(BaseCommand):
         recent_hours = opts["recent_hours"]
         if not 0 <= recent_hours <= 720:
             raise ValueError("BSD recent-hours must be 0..720")
+        if opts["from_archive"]:
+            from provider_data.services.bsd_archive_recovery import (
+                recover_saved_bsd_match_details,
+            )
+            report = recover_saved_bsd_match_details(
+                apply=opts["apply"], limit=limit,
+                after_link_id=opts["after_link_id"],
+            )
+            self.stdout.write("BSD ARCHIVE RECOVERY: %s HTTP=0 %s" % (
+                "APPLY" if opts["apply"] else "PREVIEW",
+                dict(sorted(report.items())),
+            ))
+            return
+        if opts["after_link_id"] != 0:
+            raise ValueError("--after-link-id requires --from-archive")
         provider = Provider.objects.filter(slug="bsd_football", is_enabled=True).first()
         if provider is None:
             self.stdout.write("BSD NORMALIZE: provider disabled")
