@@ -455,7 +455,7 @@ class MultiProviderDeliveryTests(TestCase):
         blocked = project_multisource_details(
             now=self.now, historical_days=3, apply=True,
         )
-        self.assertEqual(blocked["goal_api.statistics.blocked"], 1)
+        self.assertFalse(blocked)  # SQL excludes unverified history before cap.
         self.assertFalse(RawMatchData.objects.filter(match=self.match).exists())
 
         self.link.is_verified = True
