@@ -48,7 +48,12 @@ SOURCE_ROOT = Path(os.environ.get(
 OFFLINE_TASKS = {
     "api_football": (
         "reindex_fixture_archive_details",
-        {"max_receipts": 50},
+        {
+            "max_receipts": 200,
+            "checkpoint_file": str(
+                SOURCE_ROOT / "artifacts/m2_fair_offline_v1/api_fixture_archive.json"
+            ),
+        },
     ),
     "bsd_football": (
         "normalize_bsd_football_details",
@@ -81,11 +86,11 @@ OFFLINE_TASKS = {
     ),
     "the_odds_api": (
         "materialize_free_soccer_odds",
-        {"limit": 50, "provider": "the_odds_api"},
+        {"limit": 10, "provider": "the_odds_api"},
     ),
     "propline": (
         "materialize_free_soccer_odds",
-        {"limit": 50, "provider": "propline"},
+        {"limit": 10, "provider": "propline"},
     ),
 }
 if set(OFFLINE_TASKS) != set(M2_SOURCES):

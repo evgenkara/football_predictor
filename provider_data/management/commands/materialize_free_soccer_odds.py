@@ -30,13 +30,42 @@ def _norm(value):
     return " ".join(str(value or "").strip().casefold().split())
 
 
-def verified_match(provider_id, row):
+def cached_verified_links(provider_id, rows):
+    """One bounded indexed lookup per chunk, not one DB query per odds event.
+
+    Store at most two matches per native ID: a second match makes identity
+    ambiguous and must remain blocked. The original strict verified_match
+    proof, including kickoff and oriented home/away team names, is unchanged.
+    """
+    ids = sorted({
+        native for row in rows if isinstance(row, dict)
+        for native in [str(row.get("id") or "").strip()]
+        if native and len(native) <= 128
+    })
+    result = {native: [] for native in ids}
+    for start in range(0, len(ids), 400):
+        matches = ProviderMatchLink.objects.filter(
+            provider_id=provider_id,
+            external_match_id__in=ids[start:start + 400],
+            is_safe=True, is_verified=True,
+        ).select_related("match__home_team", "match__away_team")
+        for link in matches.iterator(chunk_size=200):
+            found = result[link.external_match_id]
+            if len(found) < 2:
+                found.append(link)
+    return result
+
+
+def verified_match(provider_id, row, *, cached_links=None):
     eid=str(row.get("id") or "").strip()
     if not eid or len(eid)>128:
         return None
-    links=list(ProviderMatchLink.objects.filter(
-        provider_id=provider_id,external_match_id=eid,is_safe=True,is_verified=True
-    ).select_related("match__home_team","match__away_team")[:2])
+    if cached_links is None:
+        links=list(ProviderMatchLink.objects.filter(
+            provider_id=provider_id,external_match_id=eid,is_safe=True,is_verified=True
+        ).select_related("match__home_team","match__away_team")[:2])
+    else:
+        links=cached_links.get(eid, [])
     if len(links)!=1:
         return None
     link=links[0]
@@ -241,6 +270,7 @@ def run_once(*, apply=False, limit=30, now=None, provider_slug=None):
                     progress.processed_at = now
                     progress.save(update_fields=["metadata", "processed_at"])
             continue
+        native_links = cached_verified_links(snap.provider_id, rows)
         raw_quotes = []
         unresolved = 0
         invalid_rows = 0
@@ -249,7 +279,9 @@ def run_once(*, apply=False, limit=30, now=None, provider_slug=None):
             if not isinstance(row, dict):
                 invalid_rows += 1
                 continue
-            match = verified_match(snap.provider_id, row)
+            match = verified_match(
+                snap.provider_id, row, cached_links=native_links,
+            )
             if match is None:
                 unresolved += 1
                 counts["unverified"] += 1

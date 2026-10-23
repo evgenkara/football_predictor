@@ -7,6 +7,10 @@ responses whose fixture ID lives in receipt.params.
 This command does NOT call providers or change any canonical football data.
 """
 from django.core.management.base import BaseCommand, CommandError
+from pathlib import Path
+import json
+import os
+import tempfile
 from django.db.models import Exists, Max, OuterRef
 
 from provider_data.archive_models import (
@@ -17,6 +21,40 @@ from provider_data.archive_projection import (
 )
 
 
+def _read_checkpoint(path):
+    if path.is_symlink():
+        raise CommandError("Archive checkpoint must not be a symlink")
+    if not path.exists():
+        return 0
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise CommandError("Invalid archive checkpoint") from exc
+    if (not isinstance(data, dict) or data.get("version") != 1
+            or type(data.get("after_id")) is not int
+            or data["after_id"] < 0):
+        raise CommandError("Invalid archive checkpoint cursor")
+    return data["after_id"]
+
+
+def _write_checkpoint(path, cursor):
+    if path.is_symlink():
+        raise CommandError("Archive checkpoint must not be a symlink")
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=path.name + ".", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump({"version": 1, "after_id": cursor}, stream)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(name, 0o600)
+        os.replace(name, path)
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
+
+
 class Command(BaseCommand):
     help = "Offline, idempotent fixture details archive reindex; HTTP=0."
 
@@ -25,12 +63,20 @@ class Command(BaseCommand):
         parser.add_argument("--after-id", type=int, default=0)
         parser.add_argument("--max-receipts", type=int, default=0,
                             help="0 = all saved eligible receipts up to startup high watermark")
+        parser.add_argument("--checkpoint-file", default=None,
+                            help="Durable archive receipt cursor, advanced only on successful apply")
 
     def handle(self, *args, **opts):
         after = opts["after_id"]
         maximum = opts["max_receipts"]
         if after < 0 or maximum < 0:
             raise CommandError("Invalid archive cursor/limit")
+        checkpoint = None
+        if opts["checkpoint_file"] is not None:
+            checkpoint = Path(opts["checkpoint_file"])
+            if not checkpoint.is_absolute():
+                raise CommandError("Archive checkpoint must be an absolute path")
+            after = max(after, _read_checkpoint(checkpoint))
 
         query = ProviderArchiveReceipt.objects.filter(
             provider__slug="api_football",
@@ -83,6 +129,12 @@ class Command(BaseCommand):
                 self.stdout.write(f"REINDEX progress={processed} cursor={cursor} projected={projected}")
             if maximum and processed >= maximum:
                 break
+
+        # Only a completed bounded batch may advance this cursor. Any
+        # timeout/error before this point leaves the last durable cursor
+        # unchanged; partially inserted observations are idempotent.
+        if checkpoint is not None and cursor > after:
+            _write_checkpoint(checkpoint, cursor)
 
         self.stdout.write(self.style.SUCCESS(
             f"ARCHIVE DETAILS REINDEX: processed={processed} "
