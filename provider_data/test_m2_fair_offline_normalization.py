@@ -8,7 +8,10 @@ from unittest.mock import patch
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
+from django.utils import timezone
+
+from provider_data.models import Provider, ProviderRawSnapshot
 
 from provider_data.management.commands import run_m2_fair_offline_normalization as m2
 from provider_data.product_delivery import M2_SOURCES
@@ -176,3 +179,30 @@ class SourceScopedOfflineCommandTests(SimpleTestCase):
         )
         with self.assertRaisesRegex(ValueError, "Unsupported source-specific"):
             run_once(provider_slug="api_football")
+
+
+class TwoIndependentFreeOddsOfflineTests(TestCase):
+    def test_one_source_does_not_consume_other_source_raw(self):
+        from provider_data.management.commands.materialize_free_soccer_odds import (
+            run_once,
+        )
+        for slug in ("the_odds_api", "propline"):
+            provider = Provider.objects.create(
+                slug=slug, name=slug, is_enabled=True,
+            )
+            ProviderRawSnapshot.objects.create(
+                provider=provider, capability="odds",
+                external_match_id="", semantic_status="success",
+                fetched_at=timezone.now(), payload={"data": []},
+            )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("M2 must not call provider HTTP")):
+            for slug in ("the_odds_api", "propline"):
+                single = run_once(
+                    apply=False, limit=50, provider_slug=slug,
+                )
+                self.assertEqual(single["snapshots"], 1)
+                self.assertEqual(single["http"], 0)
+                self.assertEqual(single["model_promotions"], 0)
+            mixed = run_once(apply=False, limit=50)
+            self.assertEqual(mixed["snapshots"], 2)
