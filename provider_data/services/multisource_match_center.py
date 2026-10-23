@@ -11,6 +11,7 @@ from collections import Counter
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Exists, F, OuterRef
 from django.utils import timezone
 
 from football.models import Match, RawMatchData
@@ -117,7 +118,7 @@ def lineup_rows(observation, match):
     return result
 
 
-def _allowed(observation, now):
+def _allowed(observation, now, *, historical_days=0):
     s = observation.snapshot
     m = observation.match
     if (
@@ -130,8 +131,23 @@ def _allowed(observation, now):
         or s.semantic_status != "success"
         or timezone.is_naive(s.fetched_at)
         or s.fetched_at > now
-        or s.fetched_at < now - timedelta(hours=48)
         or m.status not in ("live", "finished")
+        or timezone.is_naive(m.start_timestamp)
+    ):
+        return False
+
+    # Historical M1 is finished-only, BSD/GOAL-only, and strictly post-kickoff.
+    # Never relax the 12-minute LIVE freshness gate or admit predicted XI.
+    history_allowed = (
+        historical_days > 0
+        and observation.provider.slug in ("bsd_football", "goal_api")
+        and m.status == "finished"
+        and now - timedelta(days=historical_days) <= m.start_timestamp
+        < now - timedelta(hours=30)
+        and m.start_timestamp <= s.fetched_at
+    )
+    if not history_allowed and (
+        s.fetched_at < now - timedelta(hours=48)
         or not now - timedelta(hours=30) <= m.start_timestamp <= now
         or (m.status == "live" and s.fetched_at < now - timedelta(minutes=12))
     ):
@@ -145,32 +161,94 @@ def _allowed(observation, now):
     ).exists()
 
 
-def project_multisource_details(*, now=None, limit=200, apply=False, match_ids=None):
-    """Return per-provider counts; preview never writes. No network."""
+def project_multisource_details(
+    *, now=None, limit=200, apply=False, match_ids=None, historical_days=0,
+):
+    """Project recent facts and optionally missing finished-match BSD/GOAL facts.
+
+    Historical replay is limited to the full Product Sync's three-day match
+    window, and is missing-first per (match, provider, capability). HTTP=0.
+    """
     now = now or timezone.now()
     if not 1 <= limit <= 500:
         raise ValueError("limit must be 1..500")
+    if type(historical_days) is not int or not 0 <= historical_days <= 3:
+        raise ValueError("historical_days must be 0..3")
+    if historical_days and limit < 2:
+        raise ValueError("historical replay requires limit >= 2")
     allowed_ids = None if match_ids is None else set(match_ids)
     if allowed_ids is not None and (not allowed_ids or
             len(allowed_ids) > 100 or
             any(type(pk) is not int or pk <= 0 for pk in allowed_ids)):
         raise ValueError("Invalid targeted match IDs")
     rows = []
+    related = (
+        "provider", "snapshot", "match", "match__home_team", "match__away_team",
+    )
     for model, kind in (
         (ProviderMatchStatisticsObservation, "statistics"),
         (ProviderMatchLineupObservation, "lineups"),
     ):
-        candidates = model.objects.filter(
+        recent = model.objects.filter(
             match__start_timestamp__gte=now - timedelta(hours=30),
             match__start_timestamp__lte=now,
             snapshot__fetched_at__gte=now - timedelta(hours=48),
             snapshot__fetched_at__lte=now,
         )
         if allowed_ids is not None:
-            candidates = candidates.filter(match_id__in=allowed_ids)
-        rows.extend((kind, o) for o in candidates.select_related(
-            "provider", "snapshot", "match", "match__home_team", "match__away_team",
-        ).order_by("-snapshot__fetched_at", "-pk")[:limit])
+            recent = recent.filter(match_id__in=allowed_ids)
+        recent_limit = limit if not historical_days else max(1, limit // 2)
+        rows.extend((kind, o) for o in recent.select_related(
+            *related,
+        ).order_by("-snapshot__fetched_at", "-pk")[:recent_limit])
+
+        if historical_days and limit > recent_limit:
+            # Do not let existing product rows starve missing history.
+            # In M1 we never replace ANY pre-existing provider/kind record:
+            # reconciliation of legacy projections and refresh belongs to M2.
+            published = RawMatchData.objects.filter(
+                match_id=OuterRef("match_id"),
+                provider=OuterRef("provider__slug"),
+                data_type=kind,
+            )
+            verified = ProviderMatchLink.objects.filter(
+                provider_id=OuterRef("provider_id"),
+                match_id=OuterRef("match_id"),
+                external_match_id=OuterRef("external_match_id"),
+                is_safe=True, is_verified=True,
+            )
+            history = model.objects.filter(
+                provider__slug__in=("bsd_football", "goal_api"),
+                match__status="finished",
+                match__start_timestamp__gte=now - timedelta(days=historical_days),
+                match__start_timestamp__lt=now - timedelta(hours=30),
+                snapshot__fetched_at__gte=F("match__start_timestamp"),
+                snapshot__fetched_at__lte=now,
+            ).annotate(
+                _already_published=Exists(published),
+                _identity_verified=Exists(verified),
+            ).filter(
+                _already_published=False, _identity_verified=True,
+            )
+            # No empty typed observations ahead of useful facts in the
+            # bounded history queue; final semantic checks remain below.
+            if kind == "statistics":
+                history = history.filter(available_pair_count__gte=2)
+            else:
+                history = history.filter(
+                    home_starter_count__gte=7, away_starter_count__gte=7,
+                )
+            if allowed_ids is not None:
+                history = history.filter(match_id__in=allowed_ids)
+            # PostgreSQL DISTINCT ON selects the latest observation once
+            # per canonical match/provider before applying the work cap.
+            # Without this, 100 snapshots of one fixture can starve 100
+            # other missing fixtures on every scheduled replay.
+            rows.extend((kind, o) for o in history.select_related(
+                *related,
+            ).order_by(
+                "provider_id", "match_id", "-snapshot__fetched_at", "-pk",
+            ).distinct("provider_id", "match_id")[:limit - recent_limit])
     # Deterministic latest snapshot per (provider, match, capability).
     seen, counters = set(), Counter()
     for kind, obj in sorted(rows, key=lambda row: (row[1].snapshot.fetched_at, row[1].pk), reverse=True):
@@ -180,7 +258,7 @@ def project_multisource_details(*, now=None, limit=200, apply=False, match_ids=N
             continue
         seen.add(key)
         counters[f"{label}.seen"] += 1
-        if not _allowed(obj, now):
+        if not _allowed(obj, now, historical_days=historical_days):
             counters[f"{label}.blocked"] += 1
             continue
         response = statistics_rows(obj, obj.match) if kind == "statistics" else lineup_rows(obj, obj.match)
@@ -206,7 +284,7 @@ def project_multisource_details(*, now=None, limit=200, apply=False, match_ids=N
             # Revalidate link after acquiring match lock.
             locked = Match.objects.select_for_update().get(pk=obj.match_id)
             obj.match = locked
-            if not _allowed(obj, timezone.now()):
+            if not _allowed(obj, timezone.now(), historical_days=historical_days):
                 counters[f"{label}.race_blocked"] += 1
                 continue
             prior = RawMatchData.objects.filter(
