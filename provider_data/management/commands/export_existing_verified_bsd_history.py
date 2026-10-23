@@ -95,6 +95,58 @@ def _validate_existing(row, *, now):
         or not 7 <= obs.away_starter_count <= 11
     ):
         return "incomplete_lineup"
+    # Even a perfectly reproducible old snapshot may conflict with a later
+    # confirmed archive receipt. Never silently prefer either version.
+    archive = model.objects.filter(
+        match_id=match.pk, provider_id=obs.provider_id,
+        external_match_id=obs.external_match_id,
+        snapshot__collector_version=SOURCE_VERSION,
+        snapshot__semantic_status="success",
+        snapshot__fetched_at__gte=match.start_timestamp,
+        snapshot__fetched_at__lte=now,
+    ).select_related("snapshot").order_by(
+        "-snapshot__fetched_at", "-pk"
+    ).first()
+    if archive is None:
+        return "archive_not_correlated"
+    other = (statistics_rows(archive, match)
+             if row.data_type == "statistics"
+             else lineup_rows(archive, match))
+    if not other:
+        return "archive_content_incomplete"
+    if row.data_type == "statistics":
+        shared = 0
+        for original_side, archive_side in zip(response, other):
+            old_fields = {
+                metric["type"]: metric["value"]
+                for metric in original_side["statistics"]
+            }
+            new_fields = {
+                metric["type"]: metric["value"]
+                for metric in archive_side["statistics"]
+            }
+            for metric in old_fields.keys() & new_fields.keys():
+                shared += 1
+                if old_fields[metric] != new_fields[metric]:
+                    return "archive_stat_conflict"
+        if shared < 2:
+            return "archive_no_shared_metrics"
+    else:
+        for old_side, new_side in zip(response, other):
+            old_formation = old_side.get("formation")
+            new_formation = new_side.get("formation")
+            if old_formation and new_formation and old_formation != new_formation:
+                return "archive_formation_conflict"
+            old_starters = {
+                (p["player"]["name"].strip().casefold(), p["player"].get("number"))
+                for p in old_side.get("startXI", [])
+            }
+            new_starters = {
+                (p["player"]["name"].strip().casefold(), p["player"].get("number"))
+                for p in new_side.get("startXI", [])
+            }
+            if old_starters != new_starters:
+                return "archive_xi_conflict"
     return "verified"
 
 
