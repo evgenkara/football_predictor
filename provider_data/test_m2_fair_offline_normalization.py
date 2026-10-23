@@ -1,0 +1,148 @@
+"""M2: nine fair no-provider-HTTP offline normalization slots."""
+import fcntl
+import json
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import SimpleTestCase
+
+from provider_data.management.commands import run_m2_fair_offline_normalization as m2
+from provider_data.product_delivery import M2_SOURCES
+
+
+class FairNineOfflineTests(SimpleTestCase):
+    def paths(self, directory):
+        return Path(directory) / "state.json", Path(directory) / "exclusive.lock"
+
+    def test_full_pass_calls_every_provider_once_without_http(self):
+        with TemporaryDirectory() as tmp:
+            state, lock = self.paths(tmp)
+            calls = []
+
+            def fake_call(command, **kwargs):
+                calls.append((command, kwargs))
+                self.assertIn("apply", kwargs)
+                kwargs["stdout"].write(command + " HTTP=0")
+
+            with patch.object(m2, "call_command", side_effect=fake_call):
+                result = m2.run_fair_offline(
+                    apply=True, state_file=str(state), lock_file=str(lock),
+                )
+            self.assertEqual(result["attempted_sources"], 9)
+            self.assertEqual(result["failed_sources"], 0)
+            self.assertEqual(list(result["providers"]), list(M2_SOURCES))
+            self.assertEqual(len(calls), 9)
+            self.assertTrue(all(c["apply"] for _, c in calls))
+            self.assertEqual(json.loads(state.read_text())["next_source"], 1)
+            self.assertEqual(result["next_first_source"], "bsd_football")
+            self.assertEqual(result["http_to_providers"], 0)
+            self.assertEqual(result["model_promotions"], 0)
+
+    def test_next_run_rotates_start_and_is_not_starved_by_busy_api(self):
+        with TemporaryDirectory() as tmp:
+            state, lock = self.paths(tmp)
+            calls = []
+            with patch.object(m2, "call_command",
+                              side_effect=lambda command, **kwargs: calls.append(command)):
+                first = m2.run_fair_offline(
+                    apply=True, state_file=str(state), lock_file=str(lock))
+                second = m2.run_fair_offline(
+                    apply=True, state_file=str(state), lock_file=str(lock))
+            self.assertEqual(first["attempted_sources"], 9)
+            self.assertEqual(list(second["providers"])[0], "bsd_football")
+            self.assertEqual(json.loads(state.read_text())["next_source"], 2)
+
+    def test_preview_is_read_only_and_preserves_rotation(self):
+        with TemporaryDirectory() as tmp:
+            state, lock = self.paths(tmp)
+            with patch.object(m2, "call_command") as run:
+                result = m2.run_fair_offline(
+                    state_file=str(state), lock_file=str(lock))
+            self.assertEqual(result["mode"], "PREVIEW")
+            self.assertFalse(state.exists())
+            self.assertEqual(run.call_count, 9)
+            self.assertTrue(all(
+                c.kwargs["apply"] is False for c in run.call_args_list
+            ))
+
+    def test_bad_source_does_not_block_other_eight(self):
+        with TemporaryDirectory() as tmp:
+            state, lock = self.paths(tmp)
+            calls = []
+
+            def fake(command, **kwargs):
+                calls.append(command)
+                if kwargs.get("provider") == "jleague_official":
+                    raise RuntimeError("Corrupt saved Japanese payload")
+
+            with patch.object(m2, "call_command", side_effect=fake):
+                result = m2.run_fair_offline(
+                    apply=True, state_file=str(state), lock_file=str(lock))
+            self.assertEqual(result["attempted_sources"], 9)
+            self.assertEqual(result["failed_sources"], 1)
+            self.assertEqual(result["providers"]["jleague_official"]["status"], "FAILED")
+            self.assertEqual(result["providers"]["propline"]["status"], "APPLIED")
+            self.assertEqual(len(calls), 9)
+
+    def test_deadline_limits_work_and_rotation_prevents_starvation(self):
+        with TemporaryDirectory() as tmp:
+            state, lock = self.paths(tmp)
+            ticks = [0]
+
+            def fake_call(command, **kwargs):
+                ticks[0] += 200
+
+            with patch.object(m2, "call_command", side_effect=fake_call):
+                with patch.object(m2.time, "monotonic", side_effect=lambda: ticks[0]):
+                    first = m2.run_fair_offline(
+                        apply=True, state_file=str(state), lock_file=str(lock),
+                        max_seconds=180)
+                    second = m2.run_fair_offline(
+                        apply=True, state_file=str(state), lock_file=str(lock),
+                        max_seconds=180)
+            self.assertEqual(first["attempted_sources"], 1)
+            self.assertEqual(first["providers"]["bsd_football"]["status"],
+                             "DEFERRED_TIME_BUDGET")
+            self.assertEqual(list(second["providers"])[0], "bsd_football")
+            self.assertEqual(second["attempted_sources"], 1)
+
+    def test_lock_and_state_corruption_fail_closed(self):
+        with TemporaryDirectory() as tmp:
+            state, lock = self.paths(tmp)
+            with lock.open("w") as held:
+                fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with self.assertRaisesRegex(ValueError, "running"):
+                    m2.run_fair_offline(state_file=str(state), lock_file=str(lock))
+            state.write_text('{"version":1,"next_source":99}')
+            with self.assertRaisesRegex(ValueError, "rotation cursor"):
+                m2.run_fair_offline(state_file=str(state), lock_file=str(lock))
+
+    def test_cli_fails_if_provider_lane_failed(self):
+        with TemporaryDirectory() as tmp:
+            state, lock = self.paths(tmp)
+            with patch.object(m2, "call_command",
+                              side_effect=RuntimeError("Simulated failure")):
+                with self.assertRaisesRegex(CommandError, "source failures: 9"):
+                    call_command(
+                        "run_m2_fair_offline_normalization",
+                        "--state-file", str(state),
+                        "--lock-file", str(lock),
+                        stdout=StringIO(),
+                    )
+
+    def test_whitelist_has_all_nine_without_unrestricted_collectors(self):
+        self.assertEqual(set(m2.OFFLINE_TASKS), set(M2_SOURCES))
+        self.assertEqual(len(m2.OFFLINE_TASKS), 9)
+        for name, args in m2.OFFLINE_TASKS.values():
+            self.assertFalse(name.startswith("collect_"))
+            self.assertFalse(name.startswith("sync_"))
+            self.assertNotIn("force", args)
+            self.assertNotIn("auto_promote", args)
+        self.assertEqual(
+            m2.OFFLINE_TASKS["the_odds_api"][1]["provider"], "the_odds_api")
+        self.assertEqual(
+            m2.OFFLINE_TASKS["propline"][1]["provider"], "propline")
