@@ -11,7 +11,8 @@ runs. Existing projectors own their own pending queues and idempotence.
 from __future__ import annotations
 
 import fcntl
-import io
+import subprocess
+import sys
 import json
 import os
 import tempfile
@@ -19,7 +20,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from django.core.management import call_command
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from provider_data.product_delivery import M2_SOURCES
@@ -30,6 +31,11 @@ DEFAULT_STATE = (
 )
 DEFAULT_LOCK = "/tmp/magicscore-m2-fair-offline-normalize.lock"
 MAX_JOURNAL = 350
+# Each subprocess gets a strict wall-clock slot. Unlike a Python elapsed-time
+# check around call_command(), it can stop a blocked DB query mid-operation.
+MAX_SOURCE_SECONDS = 18
+PG_STATEMENT_TIMEOUT_MS = 14000
+PG_LOCK_TIMEOUT_MS = 3000
 # Immutable BETON files are shared by the main collector and detached
 # normalization worktrees. Never silently scan an empty sibling cache.
 SOURCE_ROOT = Path(os.environ.get(
@@ -129,6 +135,46 @@ def _lock(path):
         os.close(fd)
 
 
+def _execute_source(command, args, *, apply, timeout):
+    """Run only allowlisted, existing offline commands in a killable child.
+
+    Each child has its own Django DB connection. subprocess.run() kills and
+    reaps the child when it overruns the deadline, instead of allowing one
+    provider to freeze the entire nine-source systemd unit.
+    """
+    flags = []
+    for key, value in args.items():
+        flag = "--" + key.replace("_", "-")
+        if type(value) is bool:
+            if value:
+                flags.append(flag)
+        elif type(value) in (int, str):
+            flags.extend((flag, str(value)))
+        else:
+            raise ValueError("Unsupported offline source argument")
+    if apply:
+        flags.append("--apply")
+    env = os.environ.copy()
+    # Kill long PostgreSQL statements rather than leaving sessions waiting
+    # behind another collector or import transaction indefinitely.
+    env["PGOPTIONS"] = (
+        env.get("PGOPTIONS", "") + " "
+        f"-c statement_timeout={PG_STATEMENT_TIMEOUT_MS} "
+        f"-c lock_timeout={PG_LOCK_TIMEOUT_MS}"
+    ).strip()
+    completed = subprocess.run(
+        [sys.executable, "-B", "manage.py", command, *flags],
+        cwd=str(settings.BASE_DIR),
+        env=env, text=True, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, timeout=timeout, check=False,
+    )
+    if completed.returncode != 0:
+        raise RuntimeError(
+            f"Offline {command} exited with status {completed.returncode}"
+        )
+    return (completed.stdout or "").strip()[-MAX_JOURNAL:]
+
+
 def run_fair_offline(*, apply=False, state_file=DEFAULT_STATE,
                      lock_file=DEFAULT_LOCK, max_seconds=180):
     if type(apply) is not bool or type(max_seconds) is not int or not 15 <= max_seconds <= 300:
@@ -149,25 +195,36 @@ def run_fair_offline(*, apply=False, state_file=DEFAULT_STATE,
         deadline = time.monotonic() + max_seconds
         reports = {}
         failed = 0
+        timed_out = 0
         attempted = 0
         for offset in range(len(M2_SOURCES)):
             source = M2_SOURCES[(first + offset) % len(M2_SOURCES)]
-            if time.monotonic() >= deadline:
+            time_left = deadline - time.monotonic()
+            if time_left < 4:
                 reports[source] = {"status": "DEFERRED_TIME_BUDGET"}
                 continue
             command, args = OFFLINE_TASKS[source]
-            stdout, stderr = io.StringIO(), io.StringIO()
+            # Preserve equal capacity for yet-unserved lanes.
+            remaining_lanes = len(M2_SOURCES) - offset
+            slot = min(MAX_SOURCE_SECONDS, max(3.0,
+                                              time_left / remaining_lanes - 1))
             attempted += 1
             try:
-                # All commands have a preview mode, opt-in apply, and offline
-                # source selectors; never permit a collector HTTP command here.
-                call_command(
-                    command, apply=apply, stdout=stdout, stderr=stderr, **args,
+                # Explicit offline allowlist and child-process lifetime bound.
+                output = _execute_source(
+                    command, args, apply=apply, timeout=slot,
                 )
                 reports[source] = {
                     "status": "APPLIED" if apply else "PREVIEW",
                     "command": command,
-                    "result": stdout.getvalue().strip()[-MAX_JOURNAL:],
+                    "result": output,
+                }
+            except subprocess.TimeoutExpired:
+                timed_out += 1
+                reports[source] = {
+                    "status": "DEFERRED_TIMEOUT",
+                    "command": command,
+                    "limit_seconds": round(slot, 1),
                 }
             except Exception as exc:
                 failed += 1
@@ -186,6 +243,7 @@ def run_fair_offline(*, apply=False, state_file=DEFAULT_STATE,
             ),
             "attempted_sources": attempted,
             "failed_sources": failed,
+            "timed_out_sources": timed_out,
             "providers": reports,
         }
 
@@ -212,6 +270,14 @@ class Command(BaseCommand):
         self.stdout.write("M2 FAIR OFFLINE: " + json.dumps(
             report, ensure_ascii=False, sort_keys=True,
         ))
-        if report["failed_sources"]:
-            raise CommandError("M2 offline source failures: " +
-                               str(report["failed_sources"]))
+        if (report["attempted_sources"] and
+                report["failed_sources"] + report["timed_out_sources"]
+                == report["attempted_sources"]):
+            raise CommandError("All attempted M2 provider slots failed or timed out")
+        if report["failed_sources"] or report["timed_out_sources"]:
+            self.stderr.write(
+                "M2 OFFLINE PARTIAL: "
+                f"failed={report['failed_sources']} "
+                f"timed_out={report['timed_out_sources']} "
+                "(other sources continue on their own slots)"
+            )
