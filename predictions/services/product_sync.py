@@ -838,30 +838,47 @@ def build_product_payload(
     )
     standings_tournament_ids.discard(None)
 
-    match_center_raw = (
-        RawMatchData.objects
-        .filter(
-            match_id__in=match_center_match_ids,
-        ).filter(
-            Q(
-                provider="api_football",
-                data_type__in=(
-                    RawMatchData.DataType.FIXTURE,
-                    RawMatchData.DataType.EVENT,
-                    RawMatchData.DataType.STATISTICS,
-                    RawMatchData.DataType.LINEUPS,
-                    RawMatchData.DataType.PLAYERS,
-                ),
-            )
-            | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
-            | Q(
-                data_type__in=(
-                    RawMatchData.DataType.STATISTICS,
-                    RawMatchData.DataType.LINEUPS,
-                ),
-                data___source__normalizer="verified_multisource_match_center_v1",
+    # Keep canonical / LIVE RAW within the existing 30-hour bound.
+    # M1 additionally delivers only already-verified BSD/GOAL stats/XI for
+    # finished matches in this export's ordinary bounded past_days window.
+    # This does not replicate the full historical provider RAW archive.
+    historic_verified_raw = Q(
+        match_id__in=product_matches.filter(
+            status="finished",
+            start_timestamp__lt=match_center_start,
+        ).values("pk"),
+        provider__in=("bsd_football", "goal_api"),
+        data_type__in=(
+            RawMatchData.DataType.STATISTICS,
+            RawMatchData.DataType.LINEUPS,
+        ),
+        data___source__normalizer="verified_multisource_match_center_v1",
+    )
+    match_center_raw = RawMatchData.objects.filter(
+        (
+            Q(match_id__in=match_center_match_ids)
+            & (
+                Q(
+                    provider="api_football",
+                    data_type__in=(
+                        RawMatchData.DataType.FIXTURE,
+                        RawMatchData.DataType.EVENT,
+                        RawMatchData.DataType.STATISTICS,
+                        RawMatchData.DataType.LINEUPS,
+                        RawMatchData.DataType.PLAYERS,
+                    ),
+                )
+                | Q(provider="promiedos", data_type=RawMatchData.DataType.STATISTICS)
+                | Q(
+                    data_type__in=(
+                        RawMatchData.DataType.STATISTICS,
+                        RawMatchData.DataType.LINEUPS,
+                    ),
+                    data___source__normalizer="verified_multisource_match_center_v1",
+                )
             )
         )
+        | historic_verified_raw
     )
 
     standings = (
