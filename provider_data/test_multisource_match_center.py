@@ -368,6 +368,131 @@ class MultiProviderDeliveryTests(TestCase):
             "Ball Possession", {x["key"] for x in live["statistics"]}
         )
 
+    def _finished_historical(self, *, days_ago=2):
+        kickoff = self.now - timedelta(days=days_ago)
+        self.match.status = "finished"
+        self.match.start_timestamp = kickoff
+        self.match.save(update_fields=["status", "start_timestamp"])
+        self.link.source_kickoff = kickoff
+        self.link.save(update_fields=["source_kickoff"])
+        for snap in (self.stats_snapshot, self.lineup_snapshot):
+            snap.fetched_at = kickoff + timedelta(hours=3)
+            snap.save(update_fields=["fetched_at"])
+
+    def _assert_finished_replay_reaches_product(self, provider_slug):
+        from io import StringIO
+        from unittest.mock import patch
+        from django.core.management import call_command
+
+        self._finished_historical()
+        self.assertFalse(project_multisource_details(
+            now=self.now, apply=True,
+        ))
+        self.assertFalse(RawMatchData.objects.filter(match=self.match).exists())
+
+        preview = project_multisource_details(
+            now=self.now, historical_days=3,
+        )
+        self.assertEqual(preview[provider_slug + ".statistics.eligible"], 1)
+        self.assertEqual(preview[provider_slug + ".lineups.eligible"], 1)
+        self.assertFalse(RawMatchData.objects.filter(match=self.match).exists())
+
+        # Existing normalized saved RAW only. No new provider/network calls.
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("M1 attempted HTTP")):
+            stdout = StringIO()
+            call_command(
+                "project_verified_multisource_details",
+                apply=True, historical_days=3, stdout=stdout,
+            )
+        self.assertIn("HTTP=0", stdout.getvalue())
+        self.assertEqual(RawMatchData.objects.filter(
+            match=self.match, provider=provider_slug,
+        ).count(), 2)
+
+        center = build_match_center(self.match)
+        self.assertEqual(
+            {row["key"]: row for row in center["statistics"]}["Total Shots"]["home"],
+            9,
+        )
+        self.assertEqual(center["statistics_field_sources"]["Total Shots"]["home"],
+                         provider_slug)
+        self.assertEqual(center["lineup_source"], provider_slug)
+
+        full = build_product_payload(now=self.now)
+        shipped = [
+            row for row in full["sections"]["football.RawMatchData"]["rows"]
+            if row["provider"] == provider_slug
+        ]
+        self.assertEqual({row["data_type"] for row in shipped},
+                         {"statistics", "lineups"})
+        self.assertTrue(all(row["match_id"] == self.match.pk for row in shipped))
+        self.assertEqual(
+            {row["data"]["_source"]["snapshot_id"] for row in shipped},
+            {self.stats_snapshot.pk, self.lineup_snapshot.pk},
+        )
+
+        # Missing-first idempotence: already-shipped history does not block
+        # the next missing fixture or generate duplicate product facts.
+        again = project_multisource_details(
+            now=self.now, apply=True, historical_days=3,
+        )
+        self.assertNotIn(provider_slug + ".statistics.updated", again)
+        self.assertEqual(RawMatchData.objects.filter(match=self.match).count(), 2)
+
+    def test_m1_finished_goal_raw_to_match_center_and_product(self):
+        self._assert_finished_replay_reaches_product("goal_api")
+
+    def test_m1_finished_bsd_raw_to_match_center_and_product(self):
+        self.provider.slug = "bsd_football"
+        self.provider.save(update_fields=["slug"])
+        self._assert_finished_replay_reaches_product("bsd_football")
+
+    def test_m1_historical_rejects_unverified_prekickoff_and_live(self):
+        self._finished_historical()
+        self.link.is_verified = False
+        self.link.save(update_fields=["is_verified"])
+        blocked = project_multisource_details(
+            now=self.now, historical_days=3, apply=True,
+        )
+        self.assertEqual(blocked["goal_api.statistics.blocked"], 1)
+        self.assertFalse(RawMatchData.objects.filter(match=self.match).exists())
+
+        self.link.is_verified = True
+        self.link.save(update_fields=["is_verified"])
+        for snap in (self.stats_snapshot, self.lineup_snapshot):
+            snap.fetched_at = self.match.start_timestamp - timedelta(hours=1)
+            snap.save(update_fields=["fetched_at"])
+        self.assertFalse(project_multisource_details(
+            now=self.now, historical_days=3, apply=True,
+        ))
+        self.assertFalse(RawMatchData.objects.filter(match=self.match).exists())
+
+        for snap in (self.stats_snapshot, self.lineup_snapshot):
+            snap.fetched_at = self.match.start_timestamp + timedelta(hours=3)
+            snap.save(update_fields=["fetched_at"])
+        self.match.status = "live"
+        self.match.save(update_fields=["status"])
+        self.assertFalse(project_multisource_details(
+            now=self.now, historical_days=3, apply=True,
+        ))
+        self.assertFalse(RawMatchData.objects.filter(match=self.match).exists())
+
+    def test_m1_historical_sync_excludes_unverified_and_unbounded_raw(self):
+        self._finished_historical()
+        RawMatchData.objects.create(
+            match=self.match, provider="unsupported_provider",
+            data_type="statistics",
+            data={"response": [{"team": {"name": "East United"}}]},
+        )
+        old = build_product_payload(now=self.now)
+        self.assertFalse([
+            row for row in old["sections"]["football.RawMatchData"]["rows"]
+            if row["provider"] == "unsupported_provider"
+        ])
+        with self.assertRaisesMessage(ValueError, "historical_days"):
+            project_multisource_details(now=self.now, historical_days=4)
+
     def test_no_events_are_invented(self):
         self._project(apply=True)
         self.assertFalse(
