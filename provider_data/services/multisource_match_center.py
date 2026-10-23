@@ -210,6 +210,12 @@ def project_multisource_details(
                 data_type=kind,
                 data___source__normalizer=VERSION,
             )
+            verified = ProviderMatchLink.objects.filter(
+                provider_id=OuterRef("provider_id"),
+                match_id=OuterRef("match_id"),
+                external_match_id=OuterRef("external_match_id"),
+                is_safe=True, is_verified=True,
+            )
             history = model.objects.filter(
                 provider__slug__in=("bsd_football", "goal_api"),
                 match__status="finished",
@@ -217,9 +223,20 @@ def project_multisource_details(
                 match__start_timestamp__lt=now - timedelta(hours=30),
                 snapshot__fetched_at__gte=F("match__start_timestamp"),
                 snapshot__fetched_at__lte=now,
-            ).annotate(_already_published=Exists(published)).filter(
-                _already_published=False,
+            ).annotate(
+                _already_published=Exists(published),
+                _identity_verified=Exists(verified),
+            ).filter(
+                _already_published=False, _identity_verified=True,
             )
+            # No empty typed observations ahead of useful facts in the
+            # bounded history queue; final semantic checks remain below.
+            if kind == "statistics":
+                history = history.filter(available_pair_count__gte=2)
+            else:
+                history = history.filter(
+                    home_starter_count__gte=7, away_starter_count__gte=7,
+                )
             if allowed_ids is not None:
                 history = history.filter(match_id__in=allowed_ids)
             rows.extend((kind, o) for o in history.select_related(
