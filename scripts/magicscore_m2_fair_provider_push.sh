@@ -83,7 +83,7 @@ for ((offset=0; offset<9; offset++)); do
     set -Eeuo pipefail
     rm -f "$TMP"
     "$PY" -B manage.py export_magicscore_provider_delta \
-      --provider "$slug" --after-id "$CURSOR" --output "$TMP" >/dev/null
+      --provider "$slug" --after-id "$CURSOR" --output "$TMP" >/dev/null || exit 1
 
     next="$("$PY" - "$TMP" "$CURSOR" "$slug" <<'PY'
 import gzip, json, sys
@@ -110,7 +110,7 @@ else:
     assert s["through_id"] == s["after_id"]
 print(s["through_id"])
 PY
-)"
+)" || exit 1
     if [[ "$next" == "$CURSOR" ]]; then
       echo "M2 $slug EMPTY cursor=$CURSOR"
       exit 0
@@ -120,10 +120,10 @@ PY
     # durable cursor never skips a page when the importer is unavailable.
     rsync -az --chmod=F640 \
       -e "ssh -i $SSH_KEY -o BatchMode=yes -o StrictHostKeyChecking=yes" \
-      "$TMP" "$REMOTE:$REMOTE_FILE"
+      "$TMP" "$REMOTE:$REMOTE_FILE" || exit 1
     ssh -i "$SSH_KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
-      "$REMOTE" 'sudo /usr/bin/systemctl start magicscore-product-import.service'
-    atomic_cursor "$CURSOR_FILE" "$next"
+      "$REMOTE" 'sudo /usr/bin/systemctl start magicscore-product-import.service' || exit 1
+    atomic_cursor "$CURSOR_FILE" "$next" || exit 1
     echo "M2 $slug ACK cursor=$CURSOR->$next"
   ); then
     FAILED=$((FAILED + 1))
