@@ -208,9 +208,11 @@ def _normalized(*, apply):
         return "PREVIEW_ONLY"
     results = {}
     # Existing normalizers and projections, no new provider HTTP.
+    # Keep the existing per-cycle CPU bound while covering the three-day
+    # finished-match Product Sync window for M1 offline replay.
     results["bsd"] = _run_command(
         "normalize_bsd_football_details", apply=True, limit=40,
-        recent_hours=48)
+        recent_hours=72)
     results["goal_jleague"] = _run_command(
         "normalize_stored_provider_details", apply=True,
         limit=40, no_project=True)
