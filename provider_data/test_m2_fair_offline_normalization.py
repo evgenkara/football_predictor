@@ -1,6 +1,7 @@
 """M2: nine fair no-provider-HTTP offline normalization slots."""
 import fcntl
 import json
+import subprocess
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -26,12 +27,11 @@ class FairNineOfflineTests(SimpleTestCase):
             state, lock = self.paths(tmp)
             calls = []
 
-            def fake_call(command, **kwargs):
-                calls.append((command, kwargs))
-                self.assertIn("apply", kwargs)
-                kwargs["stdout"].write(command + " HTTP=0")
+            def fake_call(command, args, *, apply, timeout):
+                calls.append((command, {"apply": apply, "timeout": timeout}))
+                return command + " HTTP=0"
 
-            with patch.object(m2, "call_command", side_effect=fake_call):
+            with patch.object(m2, "_execute_source", side_effect=fake_call):
                 result = m2.run_fair_offline(
                     apply=True, state_file=str(state), lock_file=str(lock),
                 )
@@ -49,8 +49,8 @@ class FairNineOfflineTests(SimpleTestCase):
         with TemporaryDirectory() as tmp:
             state, lock = self.paths(tmp)
             calls = []
-            with patch.object(m2, "call_command",
-                              side_effect=lambda command, **kwargs: calls.append(command)):
+            with patch.object(m2, "_execute_source",
+                              side_effect=lambda command, args, *, apply, timeout: calls.append(command) or "OK"):
                 first = m2.run_fair_offline(
                     apply=True, state_file=str(state), lock_file=str(lock))
                 second = m2.run_fair_offline(
@@ -62,7 +62,7 @@ class FairNineOfflineTests(SimpleTestCase):
     def test_preview_is_read_only_and_preserves_rotation(self):
         with TemporaryDirectory() as tmp:
             state, lock = self.paths(tmp)
-            with patch.object(m2, "call_command") as run:
+            with patch.object(m2, "_execute_source") as run:
                 result = m2.run_fair_offline(
                     state_file=str(state), lock_file=str(lock))
             self.assertEqual(result["mode"], "PREVIEW")
@@ -77,12 +77,13 @@ class FairNineOfflineTests(SimpleTestCase):
             state, lock = self.paths(tmp)
             calls = []
 
-            def fake(command, **kwargs):
+            def fake(command, args, *, apply, timeout):
                 calls.append(command)
-                if kwargs.get("provider") == "jleague_official":
+                if args.get("provider") == "jleague_official":
                     raise RuntimeError("Corrupt saved Japanese payload")
+                return "OK"
 
-            with patch.object(m2, "call_command", side_effect=fake):
+            with patch.object(m2, "_execute_source", side_effect=fake):
                 result = m2.run_fair_offline(
                     apply=True, state_file=str(state), lock_file=str(lock))
             self.assertEqual(result["attempted_sources"], 9)
@@ -96,10 +97,11 @@ class FairNineOfflineTests(SimpleTestCase):
             state, lock = self.paths(tmp)
             ticks = [0]
 
-            def fake_call(command, **kwargs):
+            def fake_call(command, args, *, apply, timeout):
                 ticks[0] += 200
+                return "OK"
 
-            with patch.object(m2, "call_command", side_effect=fake_call):
+            with patch.object(m2, "_execute_source", side_effect=fake_call):
                 with patch.object(m2.time, "monotonic", side_effect=lambda: ticks[0]):
                     first = m2.run_fair_offline(
                         apply=True, state_file=str(state), lock_file=str(lock),
@@ -127,9 +129,79 @@ class FairNineOfflineTests(SimpleTestCase):
     def test_cli_fails_if_provider_lane_failed(self):
         with TemporaryDirectory() as tmp:
             state, lock = self.paths(tmp)
-            with patch.object(m2, "call_command",
+            with patch.object(m2, "_execute_source",
                               side_effect=RuntimeError("Simulated failure")):
-                with self.assertRaisesRegex(CommandError, "source failures: 9"):
+                with self.assertRaisesRegex(CommandError, "All attempted M2 provider slots failed"):
+                    call_command(
+                        "run_m2_fair_offline_normalization",
+                        "--state-file", str(state),
+                        "--lock-file", str(lock),
+                        stdout=StringIO(),
+                    )
+
+    def test_hung_api_is_cancelled_and_all_other_sources_still_run(self):
+        with TemporaryDirectory() as tmp:
+            state, lock = self.paths(tmp)
+            seen = []
+
+            def source(command, args, *, apply, timeout):
+                seen.append(command)
+                self.assertLessEqual(timeout, m2.MAX_SOURCE_SECONDS)
+                if command == "reindex_fixture_archive_details":
+                    raise subprocess.TimeoutExpired(cmd=command, timeout=timeout)
+                return "HTTP=0"
+
+            with patch.object(m2, "_execute_source", side_effect=source):
+                report = m2.run_fair_offline(
+                    apply=True, state_file=str(state), lock_file=str(lock),
+                )
+            self.assertEqual(report["attempted_sources"], 9)
+            self.assertEqual(report["timed_out_sources"], 1)
+            self.assertEqual(report["failed_sources"], 0)
+            self.assertEqual(len(seen), 9)
+            self.assertEqual(
+                report["providers"]["api_football"]["status"],
+                "DEFERRED_TIMEOUT",
+            )
+            self.assertEqual(report["providers"]["propline"]["status"],
+                             "APPLIED")
+            self.assertEqual(json.loads(state.read_text())["next_source"], 1)
+
+    def test_child_process_has_real_deadline_and_database_query_limits(self):
+        import sys
+        from django.conf import settings
+        completed = type("Done", (), {"returncode": 0, "stdout": "HTTP=0"})()
+        with patch.object(m2.subprocess, "run", return_value=completed) as execute:
+            result = m2._execute_source(
+                "normalize_stored_provider_details",
+                {"provider": "goal_api", "limit": 50,
+                 "no_project": True},
+                apply=True, timeout=12.0,
+            )
+        self.assertEqual(result, "HTTP=0")
+        args, kwargs = execute.call_args
+        self.assertEqual(args[0][:4], [
+            sys.executable, "-B", "manage.py",
+            "normalize_stored_provider_details",
+        ])
+        self.assertIn("--provider", args[0])
+        self.assertIn("--no-project", args[0])
+        self.assertIn("--apply", args[0])
+        self.assertEqual(kwargs["timeout"], 12.0)
+        self.assertEqual(kwargs["cwd"], str(settings.BASE_DIR))
+        self.assertIn("statement_timeout=14000", kwargs["env"]["PGOPTIONS"])
+        self.assertIn("lock_timeout=3000", kwargs["env"]["PGOPTIONS"])
+
+    def test_cli_all_source_timeouts_fail_unit_without_starvation(self):
+        with TemporaryDirectory() as tmp:
+            state, lock = self.paths(tmp)
+            with patch.object(m2, "_execute_source", side_effect=lambda command,
+                              args, *, apply, timeout: (
+                                  (_ for _ in ()).throw(
+                                      subprocess.TimeoutExpired(command, timeout)
+                                  )
+                              )):
+                with self.assertRaisesRegex(CommandError, "All attempted"):
                     call_command(
                         "run_m2_fair_offline_normalization",
                         "--state-file", str(state),
