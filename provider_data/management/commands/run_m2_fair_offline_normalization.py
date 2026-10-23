@@ -93,6 +93,24 @@ OFFLINE_TASKS = {
         {"limit": 10, "provider": "propline"},
     ),
 }
+# Secondary OFFLINE facts are served *instead of*, not in addition to,
+# the regular provider task. Thus each provider still owns one bounded slot.
+SECONDARY_SOURCE_TASKS = {
+    "api_football": (
+        "backfill_player_career_raw",
+        {
+            "max_receipts": 75,
+            "checkpoint_file": str(
+                SOURCE_ROOT / "artifacts/m2_fair_offline_v1/api_player_career.json"
+            ),
+            "skip_discovery": True,
+        },
+    ),
+    "bsd_football": (
+        "project_bsd_stored_rosters",
+        {"limit": 50},
+    ),
+}
 if set(OFFLINE_TASKS) != set(M2_SOURCES):
     raise RuntimeError("M2 nine-source registry is not fully covered")
 
@@ -111,12 +129,26 @@ def _read_index(path):
     return value["next_source"]
 
 
-def _write_index(path, index):
+def _read_turns(path):
+    # Backwards compatible with already installed version-1 rotation files
+    # containing only version and next_source.
+    if not path.exists():
+        return 0
+    data = json.loads(path.read_text(encoding="utf-8"))
+    turns = data.get("source_turns", 0)
+    if type(turns) is not int or turns < 0:
+        raise ValueError("Invalid offline subtask rotation")
+    return turns
+
+
+def _write_index(path, index, *, turns=0):
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=path.name + ".", dir=str(path.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            json.dump({"version": 1, "next_source": index}, stream)
+            json.dump({
+                "version": 1, "next_source": index, "source_turns": turns,
+            }, stream)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
@@ -193,10 +225,13 @@ def run_fair_offline(*, apply=False, state_file=DEFAULT_STATE,
 
     with _lock(lock):
         first = _read_index(state)
+        turns = _read_turns(state)
         if apply:
-            # Pre-rotate, before any provider action; failures cannot keep one
-            # provider at the front forever. The task queues remain retryable.
-            _write_index(state, (first + 1) % len(M2_SOURCES))
+            # Pre-rotate both source order and each source's own alternate
+            # offline task. A stalled task cannot permanently monopolize
+            # its provider's next slot.
+            _write_index(state, (first + 1) % len(M2_SOURCES),
+                         turns=turns + 1)
         deadline = time.monotonic() + max_seconds
         reports = {}
         failed = 0
@@ -208,7 +243,11 @@ def run_fair_offline(*, apply=False, state_file=DEFAULT_STATE,
             if time_left < 4:
                 reports[source] = {"status": "DEFERRED_TIME_BUDGET"}
                 continue
-            command, args = OFFLINE_TASKS[source]
+            command, args = (
+                SECONDARY_SOURCE_TASKS[source]
+                if turns % 2 == 1 and source in SECONDARY_SOURCE_TASKS
+                else OFFLINE_TASKS[source]
+            )
             # Preserve equal capacity for yet-unserved lanes.
             remaining_lanes = len(M2_SOURCES) - offset
             slot = min(MAX_SOURCE_SECONDS, max(3.0,

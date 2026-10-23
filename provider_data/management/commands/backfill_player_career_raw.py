@@ -7,6 +7,11 @@ season requests for the exact native player ID. The ordinary archive worker
 will execute those tasks only when its existing quota guard permits.
 """
 from types import SimpleNamespace
+from pathlib import Path
+
+from provider_data.management.commands.reindex_fixture_archive_details import (
+    _read_checkpoint, _write_checkpoint,
+)
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -43,16 +48,30 @@ class Command(BaseCommand):
         parser.add_argument("--after-id", type=int, default=0)
         parser.add_argument("--max-receipts", type=int, default=0,
                             help="0 = entire eligible backlog at startup")
+        parser.add_argument("--checkpoint-file", default=None,
+                            help="Durable resume cursor after successful batch")
+        parser.add_argument("--skip-discovery", action="store_true",
+                            help="Offline M2: index only saved facts; do not enqueue new API tasks")
 
     def handle(self, *args, **options):
         after = options["after_id"]
         maximum = options["max_receipts"]
         if after < 0 or maximum < 0:
             raise CommandError("Archive cursor and limit must be nonnegative")
+        checkpoint = None
+        if options["checkpoint_file"] is not None:
+            checkpoint = Path(options["checkpoint_file"])
+            if not checkpoint.is_absolute():
+                raise CommandError("Archive checkpoint must be absolute")
+            after = max(after, _read_checkpoint(checkpoint))
 
+        permitted_endpoints = (
+            PROJECTABLE if options["skip_discovery"]
+            else (*PROJECTABLE, "/players/seasons")
+        )
         base = ProviderArchiveReceipt.objects.filter(
             provider__slug="api_football",
-            endpoint__in=(*PROJECTABLE, "/players/seasons"),
+            endpoint__in=permitted_endpoints,
             http_status__gte=200, http_status__lt=300,
             payload_json_valid=True,
         )
@@ -61,11 +80,15 @@ class Command(BaseCommand):
         already_indexed = ProviderArchiveEntityObservation.objects.filter(
             receipt_id=OuterRef("pk"), entity_type__in=KINDS,
         )
-        # Replay official season discovery even for already indexed receipts.
-        # It is safe: enqueue() deduplicates exact endpoint+params.
+        # When requested, avoid scheduling future paid tasks. Discovery
+        # receipts themselves are not projection candidates, except for
+        # /players/teams, whose saved history is a useful typed fact.
+        replay_discovery = (
+            () if options["skip_discovery"] else DISCOVERY
+        )
         remaining = (base.filter(pk__gt=after, pk__lte=high)
                      .annotate(indexed=Exists(already_indexed))
-                     .filter(Q(indexed=False) | Q(endpoint__in=DISCOVERY))
+                     .filter(Q(indexed=False) | Q(endpoint__in=replay_discovery))
                      .order_by("pk"))
 
         if not options["apply"]:
@@ -95,7 +118,7 @@ class Command(BaseCommand):
             with transaction.atomic():
                 if receipt.endpoint in PROJECTABLE:
                     candidates += project_archive_entities(receipt, payload)
-                if receipt.endpoint in DISCOVERY:
+                if receipt.endpoint in DISCOVERY and not options["skip_discovery"]:
                     # Use the recorded request, not IDs guessed from player
                     # names or potentially modified task metadata.
                     source = SimpleNamespace(
@@ -113,6 +136,11 @@ class Command(BaseCommand):
                     f"PLAYER CAREER RAW progress={processed} cursor={cursor} "
                     f"projected_candidates={candidates} queued_seasons={scheduled}"
                 )
+
+        # Never acknowledge a failed/aborted batch. Already projected
+        # observations are idempotent and will be checked again upon retry.
+        if checkpoint is not None and cursor > after:
+            _write_checkpoint(checkpoint, cursor)
 
         self.stdout.write(self.style.SUCCESS(
             f"PLAYER CAREER RAW: processed={processed} "
