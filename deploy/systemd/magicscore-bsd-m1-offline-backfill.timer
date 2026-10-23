@@ -1,0 +1,12 @@
+[Unit]
+Description=Hourly bounded and resumable M1 BSD offline backfill
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=15m
+Persistent=true
+AccuracySec=5m
+Unit=magicscore-bsd-m1-offline-backfill.service
+
+[Install]
+WantedBy=timers.target
