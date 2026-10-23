@@ -1,0 +1,18 @@
+[Unit]
+Description=Magicscore M1 create-only import of verified historical BSD facts
+After=postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=oneshot
+User=magicscore
+Group=magicscore
+WorkingDirectory=/opt/magicscore/app
+ExecStart=/opt/magicscore/bin/env_exec.py /opt/magicscore/.venv/bin/python -B manage.py import_verified_bsd_history --input /var/lib/magicscore-sync/inbox/product.json.gz
+TimeoutStartSec=300s
+MemoryMax=1200M
+MemorySwapMax=256M
+NoNewPrivileges=true
+UMask=0077
+StandardOutput=journal
+StandardError=journal
