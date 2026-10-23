@@ -171,11 +171,20 @@ class Command(BaseCommand):
         if not shipped_matches:
             raise CommandError("No verified archive-backed BSD data to export")
         if len(shipped_matches) != len(match_ids):
-            raise CommandError(
-                "At least one selected fixture has no publishable BSD RAW; "
-                "no payload exported"
+            # Malformed/partial archived XI must not block delivery of other
+            # verified fixtures from this same bounded page. Rebuild exact
+            # dependencies for the publishable subset only.
+            subset = build_live_delta_payload(
+                now=timezone.now(), since=now - timedelta(minutes=1),
+                explicit_match_ids=sorted(shipped_matches), max_matches=100,
             )
-        result["exported_raw"] = len(section["rows"])
+            subset["sections"]["football.RawMatchData"]["rows"] = [
+                row for row in section["rows"]
+                if row["match_id"] in shipped_matches
+            ]
+            payload = subset
+        result["unpublished_selected"] = len(match_ids) - len(shipped_matches)
+        result["exported_raw"] = len(payload["sections"]["football.RawMatchData"]["rows"])
         result["exported_matches"] = len(shipped_matches)
         write_product_payload(payload, opts["output"])
         result["output"] = opts["output"]
