@@ -11,7 +11,7 @@ import hashlib
 import json
 import os
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
@@ -116,8 +116,16 @@ def collect(features, targets, now, stdout):
             if row is None:
                 continue
             if (row["match_id"] in seen or row["decision"] <= frozen_at
-                    or row["decision"] > now or row["kickoff"] <= now):
+                    or row["decision"] > now or row["kickoff"] <= now
+                    or now-row["decision"] > timedelta(minutes=15)):
                 continue
+            # The decision uses live-available reference quotes, never a
+            # matrix quote already old by the time this job actually runs.
+            row["markets"] = {
+                market: state for market, state in row["markets"].items()
+                if all(now-q["captured"] <= timedelta(minutes=15)
+                       for q in state["quotes"].values())
+            }
             active.append(row)
         ids = [r["match_id"] for r in active]
         if len(ids) != len(set(ids)):
@@ -137,10 +145,15 @@ def collect(features, targets, now, stdout):
             if all(t.get(engine.LABELS[m]) in engine.MARKETS[m] for m in engine.MARKETS):
                 lookup[mid] = {m: t[engine.LABELS[m]] for m in engine.MARKETS}
         decisions = []
+        calibration_day = None
+        fitted = {}
         for row in sorted(active, key=lambda r: (r["decision"], r["match_id"])):
-            history = [(old, lookup[mid]) for mid, old in feature_map.items()
-                       if mid in lookup and old["kickoff"]+engine.EMBARGO <= row["decision"]]
-            fitted = {m: engine.fit_evidence(history, m) for m in engine.MARKETS}
+            day = row["decision"].date()
+            if day != calibration_day:
+                history = [(old, lookup[mid]) for mid, old in feature_map.items()
+                           if mid in lookup and old["kickoff"]+engine.EMBARGO <= row["decision"]]
+                fitted = {m: engine.fit_evidence(history, m) for m in engine.MARKETS}
+                calibration_day = day
             decisions.append(engine.choose(row, fitted))
         for d in decisions:
             d.update({"freeze_engine_sha256": actual, "experiment": EXPERIMENT,
