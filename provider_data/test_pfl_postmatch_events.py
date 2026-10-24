@@ -257,7 +257,7 @@ class PFLTimelineTests(TestCase):
         )
         mixed = card(
             "69", "icon-autogoal", "Другий Андрій",
-            "Перший Андрій", "Резервний Олег",
+            "Другий Георгій", "Запасний Андрій",
         )
         # Two visible incident glyphs, one expanded pane of player rows.
         mixed = mixed.replace(
@@ -267,7 +267,7 @@ class PFLTimelineTests(TestCase):
         html = (
             "<html><body>"
             + mixed
-            + card("79", "icon-ball", "Другий Богдан")
+            + card("79", "icon-ball", "Запасний Андрій")
             + "</body></html>"
         )
         rows = match_event_response(self.link, html, xi)
@@ -276,11 +276,11 @@ class PFLTimelineTests(TestCase):
             [(e["time"]["elapsed"], e["detail"], e["team"]["name"])
              for e in rows],
             [(69, "Own Goal", "Чернігів"),
-             (69, "Substitution", "Нива"),
+             (69, "Substitution", "Чернігів"),
              (79, "Normal Goal", "Чернігів")],
         )
         self.assertEqual(rows[0]["player"]["name"], "Другий Андрій")
-        self.assertEqual(rows[1]["assist"]["name"], "Резервний Олег")
+        self.assertEqual(rows[1]["assist"]["name"], "Запасний Андрій")
         rendered = _build_events(rows, self.match, {})
         self.assertEqual(rendered[0]["side"], "away")
         self.assertEqual(rendered[0]["goal_score"], "1:0")
@@ -292,7 +292,7 @@ class PFLTimelineTests(TestCase):
 
         # The scorer must be on the field at 69'. Unrecognized mixed glyphs
         # or ambiguous group sizes must reject everything.
-        invalid = html.replace("Другий Андрій", "Резервний Олег")
+        invalid = html.replace("Другий Андрій", "Запасний Андрій")
         with self.assertRaises(ValueError):
             match_event_response(self.link, invalid, xi)
         with self.assertRaisesRegex(ValueError, "Unknown official timeline icon"):
@@ -302,7 +302,7 @@ class PFLTimelineTests(TestCase):
         with self.assertRaisesRegex(ValueError, "Ambiguous official timeline players"):
             match_event_response(
                 self.link, html.replace(
-                    '<div class="row">Резервний Олег</div>', ""
+                    '<div class="row">Запасний Андрій</div>', ""
                 ), xi,
             )
 
