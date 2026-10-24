@@ -7,6 +7,8 @@ ROOT="${MAGICSCORE_PFL_WORKTREE:-/data/projects/football_predictor}"
 PY="${MAGICSCORE_PFL_PYTHON:-/data/projects/football_predictor/.venv/bin/python}"
 OUTBOX="${MAGICSCORE_PFL_OUTBOX:-/data/projects/.magicscore-pfl-outbox}"
 SEND="${MAGICSCORE_PFL_SEND:-0}"
+BACKFILL="${MAGICSCORE_PFL_BACKFILL:-0}"
+SEND_ONLY="${MAGICSCORE_PFL_SEND_ONLY:-0}"
 TARGET="${MAGICSCORE_PFL_SYNC_TARGET:-magicsync@173.212.235.213}"
 KEY="${MAGICSCORE_PFL_SYNC_KEY:-/home/karabass/.ssh/magicscore_product_sync}"
 INBOX="${MAGICSCORE_PFL_REMOTE_INBOX:-/var/lib/magicscore-sync/inbox/product.json.gz}"
@@ -18,6 +20,10 @@ stop(){ printf 'PFL COVERAGE STOP: %s\n' "$*" >&2; exit 1; }
   || stop "Missing project/venv/env"
 [[ "$OUTBOX" == /* && "$OUTBOX" != "/" ]] || stop "Outbox must be absolute"
 [[ "$SEND" == 0 || "$SEND" == 1 ]] || stop "SEND must be 0 or 1"
+[[ "$BACKFILL" == 0 || "$BACKFILL" == 1 ]] || stop "BACKFILL must be 0 or 1"
+[[ "$SEND_ONLY" == 0 || "$SEND_ONLY" == 1 ]] || stop "SEND_ONLY must be 0 or 1"
+[[ "$BACKFILL" != 1 || "$SEND" == 1 ]] || stop "Backfill requires delivery enabled"
+[[ "$SEND_ONLY" != 1 || "$BACKFILL" != 1 ]] || stop "Choose one mode"
 [[ ! -L "$OUTBOX" ]] || stop "Symlink outbox forbidden"
 mkdir -p -m 0700 "$OUTBOX"
 [[ -d "$OUTBOX" && -w "$OUTBOX" ]] || stop "Outbox inaccessible"
@@ -85,10 +91,19 @@ done
 flock -u 9
 }
 
-# Import any failed previous delta FIRST. A broken importer cannot trigger
-# more PFL HTTP consumption or further backlog growth.
+# Import previously queued packs before generating more PFL HTTP traffic.
 deliver_pending
-"$PY" -B manage.py run_pfl_postmatch_coverage \
-  --apply --max-matches 2 --league both --output-dir "$OUTBOX"
+if [[ "$SEND_ONLY" == 1 ]]; then
+  echo "PFL COVERAGE: send-only complete; provider HTTP=0"
+  exit 0
+elif [[ "$BACKFILL" == 1 ]]; then
+  # Explicit manual mode. The hourly service never sets this environment
+  # flag and stays under its original 16/40 request safety budgets.
+  "$PY" -B manage.py backfill_pfl_postmatch_protocols \
+    --apply --output-dir "$OUTBOX" --max-fixtures 80 --max-http 120
+else
+  "$PY" -B manage.py run_pfl_postmatch_coverage \
+    --apply --max-matches 2 --league both --output-dir "$OUTBOX"
+fi
 deliver_pending
 echo "PFL COVERAGE: cycle complete"
