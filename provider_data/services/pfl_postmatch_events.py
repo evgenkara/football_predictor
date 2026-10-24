@@ -226,6 +226,8 @@ def match_event_response(link, index_html, lineup_rows):
                 benches[side].remove(incoming)
             elif identities[0] not in playing[side]:
                 raise ValueError("PFL event player not verified on pitch")
+            if item["icon"] == "icon-red":
+                playing[side].remove(identities[0])
             key = (item["elapsed"], item["extra"], side, item["icon"], tuple(identities))
             if key in seen:
                 if (item["icon"] == "icon-yellow" and item["elapsed"] == 45
