@@ -152,6 +152,68 @@ class TechnicalSeoTests(TestCase):
         self.assertIn("/player/13/", second)
         self.assertNotIn("/player/9/", second)
 
+    def test_sitemap_sql_native_identity_matches_direct_squad_and_wrapped_profiles(self):
+        from django.utils import timezone
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from provider_data.product_delivery import identity_hash
+        from provider_data.product_models import ProviderProductEntity
+        from web.seo_views import _published_native_player_ids
+
+        def save(native_id, endpoint, data, *, provider="api_football"):
+            ProviderProductEntity.objects.create(
+                identity_hash=identity_hash(
+                    provider, "player", str(native_id), endpoint,
+                ),
+                provider_slug=provider,
+                entity_type="player",
+                external_id=str(native_id),
+                source_endpoint=endpoint,
+                source_pointer="/response/0",
+                source_observation_id=1000 + int(native_id),
+                source_receipt_id=1000 + int(native_id),
+                observed_at=timezone.now(),
+                raw_sha256="c" * 64,
+                data=data,
+            )
+
+        save(701, "/players/profiles",
+             {"player": {"id": 701, "name": "Profile name"}})
+        save(701, "/players/squads",
+             {"id": 701, "name": "Duplicate valid squad identity"})
+        save(702, "/players/squads",
+             {"id": 702, "name": "Direct squad"})
+        save(703, "product_sync/api_football_current_squad",
+             {"id": 703, "name": "Delivered current squad"})
+        save(704, "product_sync/api_football_match_detail",
+             {"id": 704, "name": "Delivered match detail"})
+        save(705, "/players",
+             {"player": {"id": 705, "name": "   "}})
+        save(706, "/players/squads",
+             {"id": 999, "name": "Wrong ID"})
+        save(707, "/fixtures/lineups",
+             {"player": {"id": 707, "name": "Lineup name"}})
+        save(708, "/teams",
+             {"player": {"id": 708, "name": "Unsupported endpoint"}})
+        save(709, "/players/profiles",
+             {"player": {"id": 709, "name": "Foreign provider"}},
+             provider="bsd_football")
+        with CaptureQueriesContext(connection) as queries:
+            ids = _published_native_player_ids()
+        self.assertEqual(ids, [701, 702, 703, 704, 707])
+        self.assertEqual(len(queries), 1)
+        self.assertNotIn('"data"', queries[0]["sql"].split(" FROM ")[0])
+
+        index = self.client.get(reverse("web:sitemap-index"))
+        self.assertContains(index, "sitemap-players-1.xml")
+        page = self.client.get(reverse(
+            "web:sitemap-players", kwargs={"page": 1},
+        )).content.decode("utf-8")
+        for pid in ids:
+            self.assertIn(f"/player/{pid}/", page)
+        for pid in (705, 706, 708, 709):
+            self.assertNotIn(f"/player/{pid}/", page)
+
     def test_static_sitemap_contains_home(self):
         response = self.client.get(
             reverse(
