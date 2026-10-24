@@ -283,17 +283,18 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
         # minute 69 (API 68) and another goal at minute 79.
         self.match.home_score = 1
         self.match.away_score = 1
-        own = _event(69, "away", "goal", "Череватий Гліб")
+        own = _event(69, "home", "goal", "Череватий Гліб")
         own["type"], own["detail"] = "Goal", "Own Goal"
         change = _event(
-            69, "away", "substitution",
+            69, "home", "substitution",
             "Лященко Олексій", "Барановський Аким",
         )
-        equalizer = _event(79, "away", "goal", "Барановський Аким")
+        equalizer = _event(79, "home", "goal", "Барановський Аким")
         equalizer["type"], equalizer["detail"] = "Goal", "Normal Goal"
         official = [own, change, equalizer]
         api = deepcopy([own, equalizer])
         api[0]["time"]["elapsed"] = 68
+        api[0]["team"]["name"] = "AWAY"  # API credits beneficiary
         api[0]["player"]["name"] = "G. Cherevatyi"
         original = deepcopy(api)
         chosen, source = self.choose(api, official)
@@ -303,9 +304,9 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
         self.assertEqual(len(displayed), 3)
         self.assertEqual(
             [(e["kind"], e.get("goal_score")) for e in displayed],
-            [("goal", "1:0"), ("substitution", None), ("goal", "1:1")],
+            [("goal", "0:1"), ("substitution", None), ("goal", "1:1")],
         )
-        self.assertEqual(displayed[0]["side"], "away")
+        self.assertEqual(displayed[0]["side"], "home")
         self.assertEqual(displayed[0]["detail"], "Own Goal")
 
         # API mark of an ordinary goal instead of own goal must not
@@ -324,6 +325,7 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
         official[0]["detail"] = "Own Goal"
         api = deepcopy(official)
         api[0]["time"]["elapsed"] = 52
+        api[0]["team"]["name"] = "AWAY"  # API credits beneficiary
         chosen, source = self.choose(api, official)
         self.assertEqual((chosen, source), (official, "pfl_official"))
         displayed = _build_events(chosen, self.match, self.team_ids)
@@ -340,8 +342,9 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
                      "unsupported_event"):
             with self.subTest(what=what):
                 primary = deepcopy(official)
+                primary[0]["team"]["name"] = "AWAY"
                 if what == "opposite_team":
-                    primary[0]["team"]["name"] = "AWAY"
+                    primary[0]["team"]["name"] = "HOME"
                 elif what == "wrong_minute":
                     primary[0]["time"]["elapsed"] = 55
                 elif what == "missed_penalty":
