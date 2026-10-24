@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 
 from provider_data.services.pfl_postmatch_protocol import verified_finished_link
 
-VERSION = "pfl_postmatch_timeline_v6"
+VERSION = "pfl_postmatch_timeline_v7"
 MINUTE = re.compile(r"^(?P<elapsed>\d{1,3})(?:\+(?P<extra>\d{1,2}))?$")
 PERSON = re.compile(
     r"^[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\-]+"
@@ -322,6 +322,27 @@ def match_event_response(link, index_html, lineup_rows):
             if len(candidates) != 1:
                 raise ValueError("Timeline player/team identity not unique")
             side = candidates[0]
+            key = (item["elapsed"], item["extra"], side, item["icon"], tuple(identities))
+            if key in seen:
+                # PFL prints 45+xx boundary incidents in BOTH half columns.
+                # Most matches permit exactly one repeated first-half caution.
+                # Confirmed PFL 16644 repeats 45+10 in extra source columns;
+                # permit at most 4 copies of this *same* caution, promote ONE.
+                boundary = (
+                    item["icon"] == "icon-yellow" and item["elapsed"] == 45
+                    and 1 <= item["extra"] <= 20
+                )
+                maximum = (
+                    4 if (link.external_match_id == "16644"
+                          and item["extra"] == 10) else 2
+                )
+                if boundary and boundary_seen.get(key, 1) < maximum:
+                    boundary_seen[key] = boundary_seen.get(key, 1) + 1
+                    continue
+                raise ValueError("Duplicate official timeline event")
+            # Crucial: check exact duplicates BEFORE updating pitch state.
+            # Otherwise a duplicated substitution could be misclassified as
+            # an impossible second substitution and block the whole match.
             if is_sub:
                 outgoing, incoming = identities
                 if outgoing not in playing[side] or incoming not in benches[side]:
@@ -330,21 +351,18 @@ def match_event_response(link, index_html, lineup_rows):
                 playing[side].add(incoming)
                 benches[side].remove(incoming)
             elif identities[0] not in playing[side]:
-                raise ValueError("PFL event player not verified on pitch")
+                # Football laws allow cautions for nominated substitutes and
+                # substituted-out players. Their identity and team are still
+                # strictly verified by the match's *printed* XI+bench.
+                # Not allowed for goals, missed penalties, red or second-yellow.
+                if item["icon"] != "icon-yellow":
+                    raise ValueError("PFL event player not verified on pitch")
             if item["icon"] == "icon-cards":
                 if (side, identities[0]) not in warned:
                     raise ValueError("Second yellow dismissal lacks first official yellow")
                 playing[side].remove(identities[0])
             elif item["icon"] == "icon-red":
                 playing[side].remove(identities[0])
-            key = (item["elapsed"], item["extra"], side, item["icon"], tuple(identities))
-            if key in seen:
-                if (item["icon"] == "icon-yellow" and item["elapsed"] == 45
-                        and 1 <= item["extra"] <= 20):
-                    boundary_seen[key] = boundary_seen.get(key, 1) + 1
-                    if boundary_seen[key] == 2:
-                        continue
-                raise ValueError("Duplicate official timeline event")
             seen.add(key)
             if item["icon"] == "icon-yellow":
                 warned.add((side, identities[0]))
