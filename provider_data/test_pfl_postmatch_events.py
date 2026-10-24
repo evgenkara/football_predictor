@@ -58,6 +58,43 @@ def official_index():
     )
 
 
+def grouped_print():
+    base = official_print(home_score=0, away_score=0)
+    return base.replace(
+        "<div>12 Резервний Олег</div>",
+        "<div>12 Резервний Олег</div>"
+        "<div>13 Резервний Денис</div>"
+        "<div>14 Резервний Євген</div>"
+        "<div>15 Резервний Іван</div>",
+    ).replace(
+        "<div>12 Запасний Андрій</div>",
+        "<div>12 Запасний Андрій</div>"
+        "<div>13 Запасний Богдан</div>"
+        "<div>14 Запасний Вадим</div>",
+    )
+
+
+def grouped_index():
+    # 8 timeline cards, 10 independently verified football events:
+    # two changes at 46', two at 62', three more changes and three yellows.
+    return (
+        "<html><body>"
+        + card("46", "icon-change",
+               "Перший Андрій", "Резервний Олег",
+               "Перший Богдан", "Резервний Денис")
+        + card("59", "icon-change", "Перший Вадим", "Резервний Євген")
+        + card("62", "icon-change",
+               "Другий Андрій", "Запасний Андрій",
+               "Другий Богдан", "Запасний Богдан")
+        + card("63", "icon-yellow", "Другий Георгій")
+        + card("72", "icon-yellow", "Перший Георгій")
+        + card("77", "icon-change", "Перший Денис", "Резервний Іван")
+        + card("78", "icon-change", "Другий Вадим", "Запасний Вадим")
+        + card("90+4", "icon-yellow", "Запасний Вадим")
+        + "</body></html>"
+    )
+
+
 class PFLTimelineTests(TestCase):
     def setUp(self):
         now = timezone.now()
@@ -119,6 +156,24 @@ class PFLTimelineTests(TestCase):
         self.assertEqual(rows[0]["assist"]["name"], "Резервний Олег")
         self.assertEqual(rows[1]["team"]["name"], "Чернігів")
         self.assertTrue(all(r["team"]["id"] is None for r in rows))
+
+    def test_two_simultaneous_subs_in_one_card_create_two_events(self):
+        lineup = match_lineup_response(self.link, grouped_print())
+        rows = match_event_response(self.link, grouped_index(), lineup)
+        self.assertEqual(len(rows), 10)
+        substitutions = [
+            (r["time"]["elapsed"], r["player"]["name"], r["assist"]["name"])
+            for r in rows if r["type"] == "subst"
+        ]
+        self.assertEqual(len(substitutions), 7)
+        self.assertEqual([minute for minute, _, _ in substitutions],
+                         [46, 46, 59, 62, 62, 77, 78])
+        yellow = [r for r in rows if r["detail"] == "Yellow Card"]
+        self.assertEqual(len(yellow), 3)
+        self.assertEqual(yellow[-1]["time"], {"elapsed": 90, "extra": 4})
+        # Substitution must alter on-pitch state, allowing a card to
+        # the 78' substitute at 90+4.
+        self.assertEqual(yellow[-1]["player"]["name"], "Запасний Вадим")
 
     def test_unknown_glyph_and_scoreline_are_not_published(self):
         with self.assertRaises(ValueError):
