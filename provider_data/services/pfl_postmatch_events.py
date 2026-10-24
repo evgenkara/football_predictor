@@ -303,6 +303,7 @@ def match_event_response(link, index_html, lineup_rows):
     boundary_seen = {}
     goals = [0, 0]
     warned = set()
+    dismissed = set()
     timeline = sorted(_read_timeline(index_html, set().union(*[set(r) for r in rosters])),
                       key=lambda event: (event["elapsed"], event["extra"]))
     for item in timeline:
@@ -340,6 +341,8 @@ def match_event_response(link, index_html, lineup_rows):
                     boundary_seen[key] = boundary_seen.get(key, 1) + 1
                     continue
                 raise ValueError("Duplicate official timeline event")
+            if (side, identities[0]) in dismissed:
+                raise ValueError("PFL event player not verified on pitch: dismissed")
             # Crucial: check exact duplicates BEFORE updating pitch state.
             # Otherwise a duplicated substitution could be misclassified as
             # an impossible second substitution and block the whole match.
@@ -361,8 +364,10 @@ def match_event_response(link, index_html, lineup_rows):
                 if (side, identities[0]) not in warned:
                     raise ValueError("Second yellow dismissal lacks first official yellow")
                 playing[side].remove(identities[0])
+                dismissed.add((side, identities[0]))
             elif item["icon"] == "icon-red":
                 playing[side].remove(identities[0])
+                dismissed.add((side, identities[0]))
             seen.add(key)
             if item["icon"] == "icon-yellow":
                 warned.add((side, identities[0]))
