@@ -31,8 +31,8 @@ MAX_PFL_TOTAL_HTTP = 40  # Shared safety ceiling with registered-roster requests
 # Deliberate, manual one-shot mode only. Standard timers keep 16/40.
 # Allows 57 two-page matches, including existing hourly receipts, while
 # retaining a hard ceiling and shared roster accounting.
-BACKFILL_DAILY_HTTP = 128
-BACKFILL_PFL_TOTAL_HTTP = 160
+BACKFILL_DAILY_HTTP = 200
+BACKFILL_PFL_TOTAL_HTTP = 240
 BACKFILL_GAP_SECONDS = 3.0
 RETRY_HOURS = 72
 MAX_HTML = 1_200_000
