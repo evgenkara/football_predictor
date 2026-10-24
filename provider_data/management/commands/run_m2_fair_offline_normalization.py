@@ -15,6 +15,7 @@ import subprocess
 import sys
 import json
 import os
+import re
 import tempfile
 import time
 from contextlib import contextmanager
@@ -111,6 +112,17 @@ SECONDARY_SOURCE_TASKS = {
         {"limit": 50},
     ),
 }
+RECENT_PLAYER_TASK = (
+    "backfill_player_career_raw",
+    {
+        "max_receipts": 75,
+        "checkpoint_file": str(
+            SOURCE_ROOT / "artifacts/m2_fair_offline_v1/api_player_recent.json"
+        ),
+        "skip_discovery": True,
+        "newest_first": True,
+    },
+)
 if set(OFFLINE_TASKS) != set(M2_SOURCES):
     raise RuntimeError("M2 nine-source registry is not fully covered")
 
@@ -172,6 +184,18 @@ def _lock(path):
         os.close(fd)
 
 
+def _safe_error_line(output):
+    """Expose only the final error type/message, never a full traceback."""
+    last = next((line.strip() for line in reversed((output or "").splitlines())
+                 if line.strip()), "")
+    if not last:
+        return "NO_CHILD_OUTPUT"
+    if ("://" in last or "@" in last or
+            re.search(r"(?i)(password|token|secret|authorization|api.?key|dsn)", last)):
+        return "REDACTED_DIAGNOSTIC"
+    return re.sub(r"[^\w .:,=()\-/]", "?", last)[:160]
+
+
 def _execute_source(command, args, *, apply, timeout):
     """Run only allowlisted, existing offline commands in a killable child.
 
@@ -207,7 +231,8 @@ def _execute_source(command, args, *, apply, timeout):
     )
     if completed.returncode != 0:
         raise RuntimeError(
-            f"Offline {command} exited with status {completed.returncode}"
+            f"Offline {command} exited with status {completed.returncode}; "
+            f"cause={_safe_error_line(completed.stdout)}"
         )
     return (completed.stdout or "").strip()[-MAX_JOURNAL:]
 
@@ -243,11 +268,12 @@ def run_fair_offline(*, apply=False, state_file=DEFAULT_STATE,
             if time_left < 4:
                 reports[source] = {"status": "DEFERRED_TIME_BUDGET"}
                 continue
-            command, args = (
-                SECONDARY_SOURCE_TASKS[source]
-                if turns % 2 == 1 and source in SECONDARY_SOURCE_TASKS
-                else OFFLINE_TASKS[source]
-            )
+            if source == "api_football" and turns % 4 == 1:
+                command, args = RECENT_PLAYER_TASK
+            elif turns % 2 == 1 and source in SECONDARY_SOURCE_TASKS:
+                command, args = SECONDARY_SOURCE_TASKS[source]
+            else:
+                command, args = OFFLINE_TASKS[source]
             # Preserve equal capacity for yet-unserved lanes.
             remaining_lanes = len(M2_SOURCES) - offset
             slot = min(MAX_SOURCE_SECONDS, max(3.0,
@@ -276,6 +302,7 @@ def run_fair_offline(*, apply=False, state_file=DEFAULT_STATE,
                     "status": "FAILED",
                     "command": command,
                     "error_type": type(exc).__name__,
+                    "error_hint": _safe_error_line(str(exc)),
                 }
         return {
             "mode": "APPLY" if apply else "PREVIEW",

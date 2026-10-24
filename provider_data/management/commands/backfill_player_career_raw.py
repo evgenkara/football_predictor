@@ -8,6 +8,9 @@ will execute those tasks only when its existing quota guard permits.
 """
 from types import SimpleNamespace
 from pathlib import Path
+import json
+import os
+import tempfile
 
 from provider_data.management.commands.reindex_fixture_archive_details import (
     _read_checkpoint, _write_checkpoint,
@@ -40,6 +43,41 @@ KINDS = (
 )
 
 
+def _read_recent_cursor(path, high):
+    """Bounded newest-first scan; a separate file never alters old FIFO state."""
+    if path.is_symlink():
+        raise CommandError("Recent player cursor symlink rejected")
+    if not path.exists():
+        return high + 1
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise CommandError("Invalid recent player cursor") from exc
+    if (not isinstance(data, dict) or data.get("version") != 1
+            or type(data.get("before_id")) is not int
+            or not 0 <= data["before_id"] <= high + 1):
+        raise CommandError("Invalid recent player cursor")
+    return data["before_id"] or high + 1
+
+
+def _write_recent_cursor(path, before_id):
+    if path.is_symlink():
+        raise CommandError("Recent player cursor symlink rejected")
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump({"version": 1, "before_id": before_id}, stream)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
 class Command(BaseCommand):
     help = "Recover complete player career facts from saved API-Football RAW; HTTP=0."
 
@@ -52,6 +90,8 @@ class Command(BaseCommand):
                             help="Durable resume cursor after successful batch")
         parser.add_argument("--skip-discovery", action="store_true",
                             help="Offline M2: index only saved facts; do not enqueue new API tasks")
+        parser.add_argument("--newest-first", action="store_true",
+                            help="Use an independent descending checkpoint to prioritize recent RAW")
 
     def handle(self, *args, **options):
         after = options["after_id"]
@@ -59,11 +99,20 @@ class Command(BaseCommand):
         if after < 0 or maximum < 0:
             raise CommandError("Archive cursor and limit must be nonnegative")
         checkpoint = None
+        newest = options["newest_first"]
+        if newest and (options["checkpoint_file"] is None
+                       or not options["skip_discovery"]
+                       or options["after_id"] != 0):
+            raise CommandError(
+                "--newest-first requires --checkpoint-file and --skip-discovery; "
+                "--after-id must be 0"
+            )
         if options["checkpoint_file"] is not None:
             checkpoint = Path(options["checkpoint_file"])
             if not checkpoint.is_absolute():
                 raise CommandError("Archive checkpoint must be absolute")
-            after = max(after, _read_checkpoint(checkpoint))
+            if not newest:
+                after = max(after, _read_checkpoint(checkpoint))
 
         permitted_endpoints = (
             PROJECTABLE if options["skip_discovery"]
@@ -76,6 +125,7 @@ class Command(BaseCommand):
             payload_json_valid=True,
         )
         high = base.aggregate(high=Max("pk"))["high"] or 0
+        before = _read_recent_cursor(checkpoint, high) if newest else None
 
         already_indexed = ProviderArchiveEntityObservation.objects.filter(
             receipt_id=OuterRef("pk"), entity_type__in=KINDS,
@@ -86,15 +136,19 @@ class Command(BaseCommand):
         replay_discovery = (
             () if options["skip_discovery"] else DISCOVERY
         )
-        remaining = (base.filter(pk__gt=after, pk__lte=high)
-                     .annotate(indexed=Exists(already_indexed))
+        if newest:
+            window = base.filter(pk__lt=before, pk__lte=high)
+        else:
+            window = base.filter(pk__gt=after, pk__lte=high)
+        remaining = (window.annotate(indexed=Exists(already_indexed))
                      .filter(Q(indexed=False) | Q(endpoint__in=replay_discovery))
-                     .order_by("pk"))
+                     .order_by("-pk" if newest else "pk"))
 
         if not options["apply"]:
             count = remaining.count()
             self.stdout.write(
                 f"PLAYER CAREER RAW: eligible={count} after_id={after} "
+                f"before_id={before if newest else 'N/A'} "
                 f"high_watermark={high} HTTP=0 DB_WRITES=0 "
                 "(pass --apply to recover)"
             )
@@ -102,7 +156,8 @@ class Command(BaseCommand):
 
         receipts = remaining[:maximum] if maximum else remaining
         processed = candidates = scheduled = 0
-        cursor = after
+        cursor = before if newest else after
+        empty = 0
 
         for receipt in receipts.select_related("provider", "task").iterator(
             chunk_size=32,
@@ -117,7 +172,10 @@ class Command(BaseCommand):
 
             with transaction.atomic():
                 if receipt.endpoint in PROJECTABLE:
-                    candidates += project_archive_entities(receipt, payload)
+                    n_created = project_archive_entities(receipt, payload)
+                    candidates += n_created
+                    if not n_created:
+                        empty += 1
                 if receipt.endpoint in DISCOVERY and not options["skip_discovery"]:
                     # Use the recorded request, not IDs guessed from player
                     # names or potentially modified task metadata.
@@ -139,12 +197,16 @@ class Command(BaseCommand):
 
         # Never acknowledge a failed/aborted batch. Already projected
         # observations are idempotent and will be checked again upon retry.
-        if checkpoint is not None and cursor > after:
+        if newest and checkpoint is not None:
+            # At a complete descending pass, 0 marks "refresh next time".
+            _write_recent_cursor(checkpoint, cursor if processed else 0)
+        elif checkpoint is not None and cursor > after:
             _write_checkpoint(checkpoint, cursor)
 
         self.stdout.write(self.style.SUCCESS(
             f"PLAYER CAREER RAW: processed={processed} "
-            f"projected_candidates={candidates} "
+            f"projected_candidates={candidates} empty_or_unindexable={empty} "
             f"new_season_tasks={scheduled} cursor={cursor} "
+            f"scan={'newest' if newest else 'oldest'} "
             f"high_watermark={high} HTTP=0"
         ))

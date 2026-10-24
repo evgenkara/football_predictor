@@ -139,6 +139,30 @@ class FairNineOfflineTests(SimpleTestCase):
                         stdout=StringIO(),
                     )
 
+    def test_failure_reports_sanitized_actionable_root_cause(self):
+        completed = type("Done", (), {
+            "returncode": 1,
+            "stdout": "Traceback (... hidden)\n"
+                      "django.db.utils.OperationalError: canceling statement due to statement timeout",
+        })()
+        with patch.object(m2.subprocess, "run", return_value=completed):
+            with self.assertRaisesRegex(
+                RuntimeError, "OperationalError: canceling statement due to statement timeout",
+            ):
+                m2._execute_source(
+                    "backfill_player_career_raw",
+                    {"max_receipts": 75, "skip_discovery": True},
+                    apply=True, timeout=18,
+                )
+        self.assertEqual(
+            m2._safe_error_line("CommandError: password=super_secret"),
+            "REDACTED_DIAGNOSTIC",
+        )
+        self.assertEqual(
+            m2._safe_error_line("RequestException: https://example.com/token/123"),
+            "REDACTED_DIAGNOSTIC",
+        )
+
     def test_hung_api_is_cancelled_and_all_other_sources_still_run(self):
         with TemporaryDirectory() as tmp:
             state, lock = self.paths(tmp)
