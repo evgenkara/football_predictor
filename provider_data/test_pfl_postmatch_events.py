@@ -491,7 +491,7 @@ class PFLTimelineTests(TestCase):
 
     def test_v5_unsupported_icons_and_wrong_roster_remain_blocked(self):
         xi = self.lineups
-        for glyph in ("icon-cards", "icon-ball-miss", "icon-invented"):
+        for glyph in ("icon-ball-miss", "icon-invented"):
             with self.subTest(glyph=glyph), self.assertRaisesRegex(
                 ValueError, "Unknown official timeline icon"
             ):
@@ -510,6 +510,40 @@ class PFLTimelineTests(TestCase):
                     "65", ("icon-yellow", "Вигаданий Гравець"),
                 ) + "</html>",
                 xi,
+            )
+
+    def test_v5_official_second_yellow_is_red_only_after_prior_yellow(self):
+        # PFL 16630: Kantur's 7' caution and 71' dismissal verified
+        # by the official league match report (2026-09-19).
+        xi = self.lineups
+        timeline = (
+            "<html><body>"
+            + incident_card("7", ("icon-yellow", "Другий Богдан"))
+            + incident_card("71", ("icon-cards", "Другий Богдан"),
+                            ("icon-change", "Перший Андрій",
+                             "Резервний Олег"))
+            + "</body></html>"
+        )
+        events = match_event_response(self.link, timeline, xi)
+        self.assertEqual([e["detail"] for e in events],
+                         ["Yellow Card", "Red Card", "Substitution"])
+        self.assertEqual(events[1]["comments"], "Second yellow card")
+        self.assertEqual(events[1]["player"]["name"], "Другий Богдан")
+        with self.assertRaisesRegex(ValueError, "lacks first official yellow"):
+            match_event_response(
+                self.link,
+                "<html>" + incident_card(
+                    "71", ("icon-cards", "Другий Богдан"),
+                ) + "</html>",
+                xi,
+            )
+        with self.assertRaisesRegex(ValueError, "not verified on pitch"):
+            match_event_response(
+                self.link, timeline.replace(
+                    "</body>",
+                    incident_card("82", ("icon-yellow", "Другий Богдан"))
+                    + "</body>",
+                ), xi,
             )
 
     def test_v5_provenance_acceptance_requires_score_and_official_names(self):
