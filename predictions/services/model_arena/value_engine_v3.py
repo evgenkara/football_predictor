@@ -1,0 +1,331 @@
+"""Value Engine v3: causal market-relative selection with honest abstention.
+
+Research only. Candidate Matrix v2 is the sole feature contract; targets are
+separate. Every fitted weight and reliability bound uses older matches only.
+Prices are archived median bookmaker odds, NOT executable betting tickets.
+"""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
+from math import isfinite, log, sqrt
+from statistics import mean, pstdev
+from zoneinfo import ZoneInfo
+
+MARKETS = {"1X2": ("H", "D", "A"), "OU25": ("OVER", "UNDER"),
+           "BTTS": ("YES", "NO")}
+LABELS = {"1X2": "actual_1x2", "OU25": "actual_ou25",
+          "BTTS": "actual_btts"}
+ALLOWED_PROVIDERS = frozenset(("api_football", "beton_altenar",
+                               "the_odds_api", "propline"))
+EMBARGO = timedelta(hours=72)  # Results may arrive late: strict lag.
+WEIGHTS = (0.0, 0.25, 0.5, 0.75, 1.0)
+MIN_TRAIN = 160
+MIN_TRAIN_DAYS = 21
+MIN_VALIDATION = 48
+MIN_VALIDATION_DAYS = 6
+MIN_BIN = 25
+MIN_EV = 0.035
+MIN_PAIR_EV = 0.09
+PAIR_WINDOW = timedelta(minutes=15)
+KYIV = ZoneInfo("Europe/Kyiv")
+FORBIDDEN = frozenset(("home_goals", "away_goals", "total_goals",
+                       "actual_1x2", "actual_ou25", "actual_btts",
+                       "target_hit", "settled", "hit_selected"))
+
+
+def parse_time(value):
+    try:
+        dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return dt.astimezone(timezone.utc) if dt.tzinfo is not None and dt.utcoffset() is not None else None
+
+
+def number(value):
+    try:
+        v = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return v if isfinite(v) else None
+
+
+def probabilities(values, sides):
+    if not isinstance(values, dict) or set(values) != set(sides):
+        return None
+    ps = [number(values.get(side)) for side in sides]
+    if any(p is None or p <= 0 or p >= 1 for p in ps):
+        return None
+    total = sum(ps)
+    if not 0.98 <= total <= 1.02:
+        return None
+    return {side: p / total for side, p in zip(sides, ps)}
+
+
+def _check_no_targets(value):
+    if isinstance(value, dict):
+        if FORBIDDEN.intersection(value):
+            raise ValueError("target fields detected inside feature payload")
+        for v in value.values():
+            _check_no_targets(v)
+    elif isinstance(value, list):
+        for v in value:
+            _check_no_targets(v)
+
+
+def extract(row):
+    """Fail closed for noncausal features; individually unavailable markets skipped."""
+    _check_no_targets(row)
+    kickoff, decision = parse_time(row.get("kickoff")), parse_time(row.get("decision_asof"))
+    if kickoff is None or decision is None or not decision < kickoff:
+        return None
+    match_id = int(row["match_id"])
+    result = {"match_id": match_id, "kickoff": kickoff, "decision": decision,
+              "day": kickoff.astimezone(KYIV).date().isoformat(), "markets": {}}
+    if row.get("quality", {}).get("temporal_valid") is not True:
+        return result
+    for market, sides in MARKETS.items():
+        model = row.get("models", {}).get(market, {})
+        payload = row.get("markets", {}).get(market, {})
+        if not isinstance(model, dict) or not isinstance(payload, dict):
+            continue
+        primary = probabilities(model.get("probability"), sides)
+        if primary is None or not payload.get("available"):
+            continue
+        model_asof = parse_time(model.get("state_asof"))
+        if model_asof is None or model_asof > decision or model_asof >= kickoff:
+            continue
+        quotes = {}
+        provider_probs = []
+        for provider, state in payload.get("providers", {}).items():
+            if provider not in ALLOWED_PROVIDERS or not isinstance(state, dict):
+                continue
+            captured = parse_time(state.get("captured_at"))
+            books = state.get("bookmaker_count")
+            if not state.get("available") or state.get("fresh") is not True:
+                continue
+            if captured is None or captured > decision or captured >= kickoff:
+                continue
+            if not isinstance(books, int) or isinstance(books, bool) or books < 2:
+                continue
+            prices = state.get("median_odds")
+            if not isinstance(prices, dict) or set(prices) != set(sides):
+                continue
+            odds = {side: number(prices[side]) for side in sides}
+            if any(v is None or v <= 1.0 or v > 100 for v in odds.values()):
+                continue
+            inverse = {side: 1.0 / odds[side] for side in sides}
+            norm = sum(inverse.values())
+            if not 0.98 < norm < 1.50:
+                continue
+            fair = {side: inverse[side] / norm for side in sides}
+            quotes[provider] = {"odds": odds, "fair": fair,
+                                "captured": captured, "books": books}
+            provider_probs.append(fair)
+        if not quotes:
+            continue
+        fair = {side: mean(p[side] for p in provider_probs) for side in sides}
+        aux_field = ("joint_probability" if market == "OU25"
+                     else "m2b_probability" if market == "BTTS" else None)
+        aux = probabilities(model.get(aux_field), sides) if aux_field else None
+        result["markets"][market] = {
+            "fair": fair, "model": primary, "aux": aux,
+            "quotes": quotes,
+            "odds": {side: min(q["odds"][side] for q in quotes.values())
+                     for side in sides},
+        }
+    return result
+
+
+def loss(probs, label):
+    return -log(max(1e-9, min(1.0, probs[label])))
+
+
+def blend(record, weight):
+    return {side: (1-weight)*p + weight*record["model"][side]
+            for side, p in record["fair"].items()}
+
+
+def fit_evidence(history, market):
+    """Chronologically separated internal validation; never sees future target."""
+    examples = [(row, label) for row, label in history
+                if market in row["markets"] and label.get(market) in MARKETS[market]]
+    examples.sort(key=lambda pair: (pair[0]["kickoff"], pair[0]["match_id"]))
+    days = sorted({row["day"] for row, _ in examples})
+    if len(examples) < MIN_TRAIN or len(days) < MIN_TRAIN_DAYS:
+        return None
+    cut_day = days[max(0, int(len(days)*.65)-1)]
+    validation = [(row, labels) for row, labels in examples if row["day"] > cut_day]
+    if len(validation) < MIN_VALIDATION or len({row["day"] for row, _ in validation}) < MIN_VALIDATION_DAYS:
+        return None
+    scores = {}
+    daily_delta = {}
+    for weight in WEIGHTS:
+        deltas = defaultdict(list)
+        for row, labels in validation:
+            state = row["markets"][market]
+            target = labels[market]
+            diff = loss(state["fair"], target) - loss(blend(state, weight), target)
+            deltas[row["day"]].append(diff)
+        means = [mean(v) for _, v in sorted(deltas.items())]
+        improvement = mean(means)
+        se = pstdev(means) / sqrt(len(means)) if len(means) > 1 else 1
+        scores[weight] = improvement - 1.645*se
+        daily_delta[weight] = improvement
+    winner = max((w for w in WEIGHTS if w > 0), key=lambda w: (scores[w], -w))
+    # Explicitly refuse to learn "value" from an unproven model.
+    if scores[winner] <= 0.002:
+        return None
+    return {"weight": winner, "valid": validation,
+            "improvement_lcb": scores[winner],
+            "n": len(examples), "days": len(days)}
+
+
+def lower_probability(market, side, estimate, evidence):
+    """Empirical rolling reliability adjustment, side and probability-local."""
+    similar = []
+    for previous, labels in evidence["valid"]:
+        state = previous["markets"][market]
+        prediction = blend(state, evidence["weight"])[side]
+        if abs(prediction-estimate) <= 0.10:
+            similar.append((1.0 if labels[market] == side else 0.0)-prediction)
+    if len(similar) < MIN_BIN:
+        return None
+    bias = mean(similar)
+    se = pstdev(similar)/sqrt(len(similar))
+    return max(0.0, estimate + min(0.0, bias-1.645*se) - 0.01)
+
+
+def choose(row, fitted):
+    """One best edge across available markets; NO_PICK is first class."""
+    winners = []
+    for market, state in row["markets"].items():
+        evidence = fitted.get(market)
+        if not evidence:
+            continue
+        w = evidence["weight"]
+        forecast = blend(state, w)
+        for side in MARKETS[market]:
+            raw_delta = state["model"][side]-state["fair"][side]
+            if raw_delta <= 0:
+                continue
+            # Correlated auxiliary model is a sign check, NOT a second vote.
+            aux = state["aux"]
+            if aux is not None and aux[side] <= state["fair"][side]:
+                continue
+            p_lower = lower_probability(market, side, forecast[side], evidence)
+            odds = state["odds"][side]
+            if p_lower is None or not 1.30 <= odds <= 5.0:
+                continue
+            edge = odds*p_lower-1.0
+            if edge < MIN_EV:
+                continue
+            winners.append({
+                "match_id": row["match_id"], "market": market, "side": side,
+                "odds": odds, "probability": forecast[side], "p_lower": p_lower,
+                "edge_lcb": edge, "market_p": state["fair"][side],
+                "model_p": state["model"][side],
+                "weight": w, "quotes": state["quotes"],
+                "day": row["day"], "kickoff": row["kickoff"],
+                "decision": row["decision"],
+            })
+    if not winners:
+        return {"match_id": row["match_id"], "status": "NO_PICK",
+                "reason": "NO_VERIFIED_CONSERVATIVE_VALUE", "decision": row["decision"],
+                "kickoff": row["kickoff"], "day": row["day"]}
+    pick = max(winners, key=lambda p: (p["edge_lcb"], -p["odds"],
+                                       p["market"], p["side"]))
+    return {**pick, "status": "SINGLE", "reason": "POSITIVE_CALIBRATED_EDGE"}
+
+
+def build_pairs(singles):
+    """Independent edges first, 2-leg parlay second; no implied book execution."""
+    by_day = defaultdict(list)
+    for leg in singles:
+        if leg["status"] == "SINGLE":
+            by_day[leg["day"]].append(leg)
+    pairs = []
+    used = set()
+    for day, legs in sorted(by_day.items()):
+        proposals = []
+        for i, a in enumerate(legs):
+            for b in legs[i+1:]:
+                if a["match_id"] == b["match_id"]:
+                    continue
+                now = max(a["decision"], b["decision"])
+                if now >= min(a["kickoff"], b["kickoff"]):
+                    continue
+                if abs(a["decision"]-b["decision"]) > PAIR_WINDOW:
+                    continue
+                for provider in sorted(set(a["quotes"]) & set(b["quotes"])):
+                    qa, qb = a["quotes"][provider], b["quotes"][provider]
+                    if now-qa["captured"] > PAIR_WINDOW or now-qb["captured"] > PAIR_WINDOW:
+                        continue
+                    price = qa["odds"][a["side"]]*qb["odds"][b["side"]]
+                    lower_ev = price*a["p_lower"]*b["p_lower"]-1.0
+                    if price < 2.0 or lower_ev < MIN_PAIR_EV:
+                        continue
+                    proposals.append((lower_ev, a, b, provider, price))
+        # Highest conservative EV first, deterministic and disjoint.
+        for edge, a, b, provider, price in sorted(
+                proposals, key=lambda t: (-t[0], t[1]["match_id"],
+                                          t[2]["match_id"], t[3])):
+            if a["match_id"] in used or b["match_id"] in used:
+                continue
+            used.update((a["match_id"], b["match_id"]))
+            pairs.append({"type": "PAIR", "match_ids": (a["match_id"], b["match_id"]),
+                          "legs": (a, b), "provider": provider, "odds": price,
+                          "edge_lcb": edge, "day": day,
+                          "decision": max(a["decision"], b["decision"])})
+    return pairs
+
+
+def chronological(features, targets):
+    """Prequential research replay. Labels enter the training set after embargo."""
+    prepared = [extract(r) for r in features]
+    rows = [r for r in prepared if r is not None]
+    ids = [r["match_id"] for r in rows]
+    if len(ids) != len(set(ids)):
+        raise ValueError("duplicate feature match identity")
+    rows.sort(key=lambda r: (r["decision"], r["match_id"]))
+    result_by_id = {}
+    for t in targets:
+        mid = int(t["match_id"])
+        if mid in result_by_id:
+            raise ValueError("duplicate target match identity")
+        if all(t.get(LABELS[m]) in MARKETS[m] for m in MARKETS):
+            result_by_id[mid] = {m: t[LABELS[m]] for m in MARKETS}
+    labels = [(r, result_by_id[r["match_id"]]) for r in rows
+              if r["match_id"] in result_by_id]
+    decisions = []
+    for row in rows:
+        past = [(old, label) for old, label in labels
+                if old["kickoff"]+EMBARGO <= row["decision"]]
+        fitted = {m: fit_evidence(past, m) for m in MARKETS}
+        decisions.append(choose(row, fitted))
+    return decisions, result_by_id
+
+
+def summarize(decisions, labels):
+    by_market = defaultdict(list)
+    for pick in decisions:
+        if pick["status"] != "SINGLE" or pick["match_id"] not in labels:
+            continue
+        win = labels[pick["match_id"]][pick["market"]] == pick["side"]
+        by_market[pick["market"]].append((pick["odds"]-1.0) if win else -1.0)
+    pairs = build_pairs(decisions)
+    pair_profits = []
+    for bet in pairs:
+        if all(leg["match_id"] in labels for leg in bet["legs"]):
+            hit = all(labels[leg["match_id"]][leg["market"]] == leg["side"]
+                      for leg in bet["legs"])
+            pair_profits.append(bet["odds"]-1.0 if hit else -1.0)
+    def metrics(values):
+        return {"n": len(values), "profit": round(sum(values), 4),
+                "roi": round(mean(values), 6) if values else None}
+    return {"total_matches": len(decisions),
+            "no_pick": sum(d["status"] == "NO_PICK" for d in decisions),
+            "singles": metrics([v for values in by_market.values() for v in values]),
+            "by_market": {m: metrics(by_market[m]) for m in MARKETS},
+            "pairs": metrics(pair_profits),
+            "pairs_total": len(pairs)}
