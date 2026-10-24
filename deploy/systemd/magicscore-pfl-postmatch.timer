@@ -1,0 +1,11 @@
+[Unit]
+Description=Magicscore bounded official PFL finished-match postmatch protocols
+
+[Timer]
+OnCalendar=*-*-* 02,08,14,20:15:00
+RandomizedDelaySec=15m
+Persistent=true
+Unit=magicscore-pfl-postmatch.service
+
+[Install]
+WantedBy=timers.target
