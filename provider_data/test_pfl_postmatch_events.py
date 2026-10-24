@@ -403,7 +403,7 @@ class PFLTimelineTests(TestCase):
         with self.assertRaises(ValueError):
             match_event_response(
                 self.link,
-                official_index().replace("icon-yellow", "icon-red"),
+                official_index().replace("icon-yellow", "icon-own-goal"),
                 self.lineups,
             )
         self.match.home_score = 1
