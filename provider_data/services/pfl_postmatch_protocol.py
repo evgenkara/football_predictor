@@ -21,7 +21,9 @@ from provider_data.management.commands.collect_pfl_team_rosters import (
 )
 
 NAME = r"[А-ЯІЇЄҐЁ][а-яіїєґёА-ЯІЇЄҐЁ'’\-]+"
-PLAYER = re.compile(r"(?<![\d./])(\d{1,2})\s+(" + NAME + r")\s+(" + NAME + r")(?![а-яіїєґё])")
+# Printed PFL match squads contain two- and three-token names, e.g.
+# "Сахід Фарук Ікенна" and "Данфака Мамаду Маді" in match 16200.
+PLAYER = re.compile(r"(?<![\d./])(\d{1,2})\s+(" + NAME + r")\s+(" + NAME + r")(?:\s+(" + NAME + r"))?(?![а-яіїєґё])")
 SCORE = re.compile(r"Рахунок\s*(\d{1,2})\s*:\s*(\d{1,2})", re.I)
 BENCH = re.compile(r"\bЗапасні\b", re.I)
 OFFICIALS = re.compile(r"\bОфіційні представники\b", re.I)
@@ -53,7 +55,7 @@ def _players(section, *, starter):
     found = []
     for m in PLAYER.finditer(section):
         number = m.group(1)
-        name = m.group(2) + " " + m.group(3)
+        name = " ".join(part for part in m.groups()[1:] if part)
         found.append({
             "player": {
                 # PFL identifiers never become API-Football player IDs.

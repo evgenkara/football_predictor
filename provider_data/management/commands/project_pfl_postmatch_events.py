@@ -1,7 +1,8 @@
 """Promote saved official PFL index timeline to verified Match Center events.
 
 HTTP=0. Never mutates provider-native RAW, canonical fixtures, or AI model data.
-Only source-confirmed 0:0 timeline glyphs (change/yellow) are enabled in v1.
+Source-confirmed change/yellow/normal-goal/penalty glyphs only in v2.
+Complete goal count must match independent print/fixture full-time score.
 """
 from datetime import timedelta
 
@@ -107,7 +108,7 @@ def project_events(*, apply=False, limit=50):
                         "snapshot_fetched_at": index.fetched_at.isoformat(),
                         "normalizer": PUBLIC_NORMALIZER,
                         "source_normalizer": EVENTS_VERSION,
-                        "proof": "verified_fixture_print_xi_timeline_glyphs_and_team_rosters",
+                        "proof": "verified_fixture_print_xi_timeline_glyphs_team_rosters_and_full_time_score",
                     },
                 }},
             )
@@ -116,7 +117,7 @@ def project_events(*, apply=False, limit=50):
 
 
 class Command(BaseCommand):
-    help = "Zero-HTTP PFL RAW timeline -> verified finished 0:0 Match Center events"
+    help = "Zero-HTTP PFL official RAW timeline -> verified scored/0:0 events"
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
