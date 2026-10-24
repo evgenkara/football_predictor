@@ -197,6 +197,18 @@ class OfficialPFLPostmatchCoverageTests(TestCase):
                 with self.assertRaisesRegex(RuntimeError, "backpressure"):
                     run(apply=True, output_dir=tmp)
 
+    def test_empty_backlog_has_complete_report_without_http(self):
+        ProviderMatchLink.objects.filter(provider=self.provider).delete()
+        selected, report = select_backlog()
+        self.assertEqual(selected, [])
+        self.assertEqual(report["links_scanned"], 0)
+        self.assertEqual(report["unmapped_competitions"], {})
+        with patch(
+            "provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen",
+            side_effect=AssertionError("No verified PFL fixture: no HTTP"),
+        ):
+            self.assertEqual(run(apply=False)["selected"], [])
+
     def test_no_wrong_league_when_tournament_title_unknown(self):
         for link in self.links:
             link.match.tournament.name = "Regional U19 League"
