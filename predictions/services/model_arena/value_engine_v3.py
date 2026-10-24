@@ -175,7 +175,7 @@ def fit_evidence(history, market):
     means = [mean(v) for _, v in sorted(deltas.items())]
     improvement = mean(means)
     se = pstdev(means)/sqrt(len(means)) if len(means) > 1 else 1.0
-    lower_improvement = improvement-1.645*se
+    lower_improvement = improvement-2.33*se
     if lower_improvement <= 0.003:
         return None
     return {"weight": winner, "valid": validation,
@@ -185,16 +185,20 @@ def fit_evidence(history, market):
 
 def lower_probability(market, side, estimate, evidence):
     """Empirical rolling reliability adjustment, side and probability-local."""
-    similar = []
+    similar = defaultdict(list)
     for previous, labels in evidence["valid"]:
         state = previous["markets"][market]
         prediction = blend(state, evidence["weight"])[side]
         if abs(prediction-estimate) <= 0.10:
-            similar.append((1.0 if labels[market] == side else 0.0)-prediction)
-    if len(similar) < MIN_BIN:
+            similar[previous["day"]].append(
+                (1.0 if labels[market] == side else 0.0)-prediction)
+    if sum(len(v) for v in similar.values()) < MIN_BIN or len(similar) < 6:
         return None
-    bias = mean(similar)
-    se = pstdev(similar)/sqrt(len(similar))
+    # Day-block SE: 10 correlated fixtures on one matchday aren't 10
+    # independent calibration days.
+    daily = [mean(v) for _, v in sorted(similar.items())]
+    bias = mean(daily)
+    se = pstdev(daily)/sqrt(len(daily))
     return max(0.0, estimate + min(0.0, bias-1.645*se) - 0.01)
 
 
