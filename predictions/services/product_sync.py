@@ -847,10 +847,19 @@ def build_product_payload(
             status="finished",
             start_timestamp__lt=match_center_start,
         ).values("pk"),
-        provider__in=("bsd_football", "goal_api", "pfl_official"),
-        data_type__in=(
-            RawMatchData.DataType.STATISTICS,
-            RawMatchData.DataType.LINEUPS,
+        (
+            Q(
+                provider__in=("bsd_football", "goal_api", "pfl_official"),
+                data_type__in=(
+                    RawMatchData.DataType.STATISTICS,
+                    RawMatchData.DataType.LINEUPS,
+                ),
+            )
+            | Q(
+                provider="pfl_official",
+                data_type=RawMatchData.DataType.EVENT,
+                data___source__source_normalizer="pfl_postmatch_timeline_v1",
+            )
         ),
         data___source__normalizer="verified_multisource_match_center_v1",
     )
@@ -875,6 +884,18 @@ def build_product_payload(
                         RawMatchData.DataType.LINEUPS,
                     ),
                     data___source__normalizer="verified_multisource_match_center_v1",
+                )
+                | Q(
+                    provider="pfl_official",
+                    data_type=RawMatchData.DataType.EVENT,
+                    data___source__normalizer="verified_multisource_match_center_v1",
+                    data___source__source_normalizer="pfl_postmatch_timeline_v1",
+                )
+                | Q(
+                    provider="pfl_official",
+                    data_type=RawMatchData.DataType.EVENT,
+                    data___source__normalizer="verified_multisource_match_center_v1",
+                    data___source__source_normalizer="pfl_postmatch_timeline_v1",
                 )
             )
         )
@@ -1123,6 +1144,12 @@ def build_live_delta_payload(
                 RawMatchData.DataType.LINEUPS,
             ),
             data___source__normalizer="verified_multisource_match_center_v1",
+        )
+        | Q(
+            provider="pfl_official",
+            data_type=RawMatchData.DataType.EVENT,
+            data___source__normalizer="verified_multisource_match_center_v1",
+            data___source__source_normalizer="pfl_postmatch_timeline_v1",
         )
     )
     sections = {
