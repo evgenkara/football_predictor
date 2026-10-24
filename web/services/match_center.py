@@ -131,13 +131,16 @@ def _response(raw):
 
 
 def _verified_pfl_event_rows(match):
-    """Finished-only official fallback; primary API-Football always wins.
+    """Finished-only verified PFL 0:0 and scored-goal postmatch events.
 
     No provider_data access on the public site; trust only the normalized,
     provenance-bearing event rows already delivered by Product Sync.
     """
     if ((match.status or "").lower() != "finished"
-            or match.home_score != 0 or match.away_score != 0):
+            or type(match.home_score) is not int
+            or type(match.away_score) is not int
+            or not 0 <= match.home_score <= 20
+            or not 0 <= match.away_score <= 20):
         return []
     raw = RawMatchData.objects.filter(
         match=match, provider="pfl_official", data_type="event",
@@ -148,7 +151,9 @@ def _verified_pfl_event_rows(match):
     if not isinstance(source, dict) or (
         source.get("provider") != "pfl_official"
         or source.get("normalizer") != "verified_multisource_match_center_v1"
-        or source.get("source_normalizer") != "pfl_postmatch_timeline_v1"
+        or source.get("source_normalizer") not in (
+            "pfl_postmatch_timeline_v1", "pfl_postmatch_timeline_v2",
+        )
         or type(source.get("snapshot_id")) is not int
         or type(source.get("print_snapshot_id")) is not int
         or not str(source.get("external_match_id") or "").isdigit()
@@ -160,13 +165,15 @@ def _verified_pfl_event_rows(match):
     rows = _response(raw)
     if not 1 <= len(rows) <= 80:
         return []
+    goals = {"home": 0, "away": 0}
     for row in rows:
         if not isinstance(row, dict):
             return []
         event_type = row.get("type")
         detail = row.get("detail")
         if (event_type, detail) not in (
-            ("subst", "Substitution"), ("Card", "Yellow Card")
+            ("subst", "Substitution"), ("Card", "Yellow Card"),
+            ("Goal", "Normal Goal"), ("Goal", "Penalty"),
         ):
             return []
         team = row.get("team")
@@ -192,11 +199,16 @@ def _verified_pfl_event_rows(match):
                 or (event_type == "subst"
                     and not isinstance(assist.get("name"), str))):
             return []
+        if event_type == "Goal":
+            side = ("home" if team["name"] == match.home_team.name else "away")
+            goals[side] += 1
+    if (goals["home"], goals["away"]) != (match.home_score, match.away_score):
+        return []
     return rows
 
 
 def _select_match_event_rows(match, primary, team_ids):
-    """Source-aware, non-destructive priority for source-verified 0:0 protocols.
+    """Source-aware, non-destructive priority for validated PFL protocols.
 
     Only override a nonempty API-Football timeline if the official, complete,
     independently corroborated PFL postmatch record agrees on the number,
@@ -219,7 +231,11 @@ def _select_match_event_rows(match, primary, team_ids):
             kind = _event_kind(event)
             side = _event_side(event, match, team_ids)
             time = event.get("time")
-            if kind not in ("substitution", "yellow-card") or side not in ("home", "away"):
+            if kind not in ("substitution", "yellow-card", "goal") or side not in ("home", "away"):
+                return None
+            if kind == "goal" and str(event.get("detail") or "").strip().casefold() in (
+                "missed penalty", "own goal",
+            ):
                 return None
             if not isinstance(time, dict) or type(time.get("elapsed")) is not int:
                 return None
