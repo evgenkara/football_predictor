@@ -23,7 +23,7 @@ class Command(BaseCommand):
         self.stdout.write("All supported sides: 1X2 H/D/A, OU25 Over/Under, BTTS Yes/No")
         self.stdout.write("Bookmakers >=2. Singles >=threshold; paired legs 1.40..threshold (exclusive).")
         self.stdout.write("Two legs only, combined odds >=2.00, same Kyiv match day, <=6h gap in decisions.")
-        self.stdout.write("Profit: flat 1 unit per bet; VOID excluded. Results never enter selection.")
+        self.stdout.write("Profit: flat 1 unit per bet; both-VOID refunded; one VOID repriced as surviving single. Results never enter selection.")
         for name, arms in replay(rows).items():
             self.stdout.write("\n" + name)
             for arm, bets in arms.items():
