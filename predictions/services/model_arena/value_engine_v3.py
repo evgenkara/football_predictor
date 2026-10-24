@@ -93,7 +93,8 @@ def extract(row):
         if primary is None or not payload.get("available"):
             continue
         model_asof = parse_time(model.get("state_asof"))
-        if model_asof is None or model_asof > decision or model_asof >= kickoff:
+        if (model_asof is None or model_asof > decision or model_asof >= kickoff
+                or decision-model_asof > timedelta(hours=48)):
             continue
         quotes = {}
         provider_probs = []
@@ -298,10 +299,17 @@ def chronological(features, targets):
     labels = [(r, result_by_id[r["match_id"]]) for r in rows
               if r["match_id"] in result_by_id]
     decisions = []
+    # One frozen calibration per UTC decision-day: saves repeated fitting and
+    # never uses a result that arrived later during that day.
+    calibration_day = None
+    fitted = {}
     for row in rows:
-        past = [(old, label) for old, label in labels
-                if old["kickoff"]+EMBARGO <= row["decision"]]
-        fitted = {m: fit_evidence(past, m) for m in MARKETS}
+        day = row["decision"].date()
+        if day != calibration_day:
+            past = [(old, label) for old, label in labels
+                    if old["kickoff"]+EMBARGO <= row["decision"]]
+            fitted = {m: fit_evidence(past, m) for m in MARKETS}
+            calibration_day = day
         decisions.append(choose(row, fitted))
     return decisions, result_by_id
 
