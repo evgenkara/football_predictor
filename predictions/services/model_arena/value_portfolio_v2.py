@@ -105,6 +105,24 @@ def prepare(candidates, settlements, *, expected_freeze=None):
     return sorted(valid, key=lambda r: (r["decision"], r["match_id"])), dict(skipped)
 
 
+def pair_settlement(first, second):
+    """Reprice a bookmaker parlay after voided legs, without leaking results into selection.
+
+    A void leg contributes odds 1.0; the other leg remains live.
+    A void+pending pair is still pending. Both void means stake refunded.
+    """
+    legs = (first, second)
+    active = [leg for leg in legs if leg["status"] != "VOID"]
+    if not active:
+        return "VOID", None, 1.0
+    if any(leg["status"] != "FINISHED" for leg in active):
+        return "PENDING", None, None
+    effective = 1.0
+    for leg in active:
+        effective *= leg["odds"]
+    return "FINISHED", all(leg["hit"] for leg in active), effective
+
+
 def pair_below(rows, floor):
     """Greedy online matching by decision time; neither leg can have started.
 
@@ -131,18 +149,13 @@ def pair_below(rows, floor):
             waiting[day].append(row)
             continue
         first = waiting[day].pop(partner_idx)
-        if first["status"] == "VOID" or row["status"] == "VOID":
-            status, hit = "VOID", None
-        elif first["status"] == row["status"] == "FINISHED":
-            status, hit = "FINISHED", first["hit"] and row["hit"]
-        else:
-            status, hit = "PENDING", None
+        status, hit, effective_odds = pair_settlement(first, row)
         pairs.append({
             "type": "PAIR", "day": day,
             "match_ids": (first["match_id"], row["match_id"]),
             "markets": (first["market"], row["market"]),
             "odds": first["odds"] * row["odds"], "decision": now,
-            "status": status, "hit": hit,
+            "status": status, "hit": hit, "effective_odds": effective_odds,
         })
     return pairs
 
@@ -155,13 +168,14 @@ def as_single(row):
 
 def stats(bets):
     settled = [r for r in bets if r["status"] == "FINISHED"]
-    profit = sum((r["odds"] - 1.0) if r["hit"] else -1.0 for r in settled)
+    profit = sum((r.get("effective_odds", r["odds"]) - 1.0)
+                 if r["hit"] else -1.0 for r in settled)
     n = len(settled)
     return {"selected": len(bets), "settled": n,
             "void": sum(r["status"] == "VOID" for r in bets),
             "pending": sum(r["status"] == "PENDING" for r in bets),
             "wins": sum(r["hit"] is True for r in settled),
-            "avg_odds": sum(r["odds"] for r in settled) / n if n else None,
+            "avg_odds": sum(r.get("effective_odds", r["odds"]) for r in settled) / n if n else None,
             "profit": profit, "roi": profit / n if n else None,
             "days": len({r["day"] for r in settled})}
 
@@ -170,7 +184,8 @@ def day_ci95(bets, *, seed=20261025, repetitions=1000):
     by_day = defaultdict(list)
     for row in bets:
         if row["status"] == "FINISHED":
-            by_day[row["day"]].append((row["odds"] - 1) if row["hit"] else -1)
+            by_day[row["day"]].append((row.get("effective_odds", row["odds"]) - 1)
+                                       if row["hit"] else -1)
     blocks = [(sum(v), len(v)) for _, v in sorted(by_day.items())]
     if len(blocks) < 2:
         return None
