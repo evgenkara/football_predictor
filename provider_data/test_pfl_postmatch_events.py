@@ -265,7 +265,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(projected.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(projected.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v6")
+                         "pfl_postmatch_timeline_v7")
         public = _verified_pfl_event_rows(self.match)
         self.assertEqual([(r["type"], r["detail"]) for r in public],
                          [("Card", "Red Card"), ("Goal", "Normal Goal")])
@@ -391,7 +391,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(row.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(row.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v6")
+                         "pfl_postmatch_timeline_v7")
         displayed = _verified_pfl_event_rows(self.match)
         self.assertEqual([(e["type"], e["detail"]) for e in displayed],
                          [("Goal", "Own Goal")])
@@ -513,6 +513,73 @@ class PFLTimelineTests(TestCase):
                 xi,
             )
 
+    def test_v7_off_field_yellow_is_verified_roster_only(self):
+        # PFL 16724 source page shows warnings involving substitutions.
+        # Cautioning a nominated reserve or substituted-out player is legal,
+        # but goals, penalties and other on-field actions still need pitch proof.
+        bench = "<html>" + card("12", "icon-yellow", "Резервний Олег") + "</html>"
+        events = match_event_response(self.link, bench, self.lineups)
+        self.assertEqual([(x["type"], x["detail"], x["player"]["name"])
+                          for x in events],
+                         [("Card", "Yellow Card", "Резервний Олег")])
+        timeline = (
+            "<html><body>"
+            + card("46", "icon-change", "Перший Андрій", "Резервний Олег")
+            + card("65", "icon-yellow", "Перший Андрій")
+            + "</body></html>"
+        )
+        events = match_event_response(self.link, timeline, self.lineups)
+        self.assertEqual([r["detail"] for r in events],
+                         ["Substitution", "Yellow Card"])
+        with self.assertRaisesRegex(ValueError, "not verified on pitch"):
+            match_event_response(
+                self.link,
+                timeline.replace("</body>",
+                    card("76", "icon-ball", "Перший Андрій") + "</body>"),
+                self.lineups,
+            )
+        with self.assertRaisesRegex(ValueError, "name absent"):
+            match_event_response(
+                self.link, "<html>" + card(
+                    "20", "icon-yellow", "Вигаданий Гравець") + "</html>",
+                self.lineups,
+            )
+
+    def test_v7_source_specific_halftime_mirror_is_at_most_four_exact_cautions(self):
+        self.link.external_match_id = "16644"
+        self.link.save(update_fields=["external_match_id"])
+        repeated = card("45+10", "icon-yellow", "Другий Богдан")
+        for count in (2, 3, 4):
+            result = match_event_response(
+                self.link, "<html>" + repeated * count + "</html>", self.lineups,
+            )
+            self.assertEqual(len(result), 1)
+            self.assertEqual(result[0]["time"],
+                             {"elapsed": 45, "extra": 10})
+        with self.assertRaisesRegex(ValueError, "Duplicate official"):
+            match_event_response(
+                self.link, "<html>" + repeated * 5 + "</html>",
+                self.lineups,
+            )
+        # Ordinary first-half boundary mirror policy remains max TWO.
+        self.link.external_match_id = "16198"
+        self.link.save(update_fields=["external_match_id"])
+        with self.assertRaisesRegex(ValueError, "Duplicate official"):
+            match_event_response(
+                self.link, "<html>" + repeated * 3 + "</html>",
+                self.lineups,
+            )
+
+    def test_v7_impossible_90_plus_99_stays_blocked_not_guessed(self):
+        # PFL official /game/index/16195 incorrectly publishes 90+99
+        # despite a 90+4 end-of-match display. Never replace it with 90+4.
+        with self.assertRaisesRegex(ValueError, "outside football bounds"):
+            match_event_response(
+                self.link,
+                "<html>" + card("90+99", "icon-yellow", "Другий Богдан") + "</html>",
+                self.lineups,
+            )
+
     def test_v6_missed_penalty_is_never_a_goal_even_with_rebound(self):
         from web.services.match_center import _event_kind
         self._scored_fixture(1, 0)
@@ -593,7 +660,7 @@ class PFLTimelineTests(TestCase):
             ]
             self.assertEqual(len(official), 1)
             self.assertEqual(official[0]["data"]["_source"]["source_normalizer"],
-                             "pfl_postmatch_timeline_v6")
+                             "pfl_postmatch_timeline_v7")
             self.assertEqual(official[0]["data"]["response"][0]["detail"],
                              "Missed Penalty")
             self.assertEqual(recover(apply=True, output_dir=tmp)["saved"], 0)
@@ -664,7 +731,7 @@ class PFLTimelineTests(TestCase):
             match=self.match, provider="pfl_official", data_type="event",
         )
         self.assertEqual(typed.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v6")
+                         "pfl_postmatch_timeline_v7")
         self.assertEqual(len(_verified_pfl_event_rows(self.match)), 3)
 
     def test_v5_zero_http_bulk_recovery_idempotent_and_exact_product_delta(self):
@@ -717,7 +784,7 @@ class PFLTimelineTests(TestCase):
             ]
             self.assertEqual(len(source_rows), 1)
             self.assertEqual(source_rows[0]["data"]["_source"]["source_normalizer"],
-                             "pfl_postmatch_timeline_v6")
+                             "pfl_postmatch_timeline_v7")
             repeated = recover(apply=True, output_dir=tmp)
             self.assertEqual(repeated["saved"], 0)
             self.assertEqual(repeated["delta_packages"], [])
@@ -872,7 +939,7 @@ class PFLTimelineTests(TestCase):
             match=self.match, provider="pfl_official", data_type="event"
         ).data
         self.assertEqual(data["_source"]["snapshot_id"], index.pk)
-        self.assertEqual(data["_source"]["source_normalizer"], "pfl_postmatch_timeline_v6")
+        self.assertEqual(data["_source"]["source_normalizer"], "pfl_postmatch_timeline_v7")
         self.assertEqual(
             [e["detail"] for e in _verified_pfl_event_rows(self.match)],
             ["Normal Goal", "Normal Goal", "Normal Goal"],
@@ -933,7 +1000,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(raw.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(raw.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v6")
+                         "pfl_postmatch_timeline_v7")
         self.assertEqual(len(_verified_pfl_event_rows(self.match)), 3)
         view = _build_events(_verified_pfl_event_rows(self.match), self.match, {})
         self.assertEqual(
