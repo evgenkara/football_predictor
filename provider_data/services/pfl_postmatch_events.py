@@ -103,7 +103,7 @@ def _read_timeline(html):
         }
         supported = (
             {"icon-change"}, {"icon-yellow"},
-            {"icon-ball"}, {"icon-ball-plus"},
+            {"icon-ball"}, {"icon-ball-plus"}, {"icon-red"},
         )
         if icons not in supported:
             raise ValueError("Unknown official timeline icon: " + ",".join(sorted(icons))[:80])
