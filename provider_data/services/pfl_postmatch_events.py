@@ -1,10 +1,10 @@
 """Offline, fail-closed PFL /game/index timeline parser.
 
-Based on verified /game/index/16198, 16200, 16201 and 16196 HTML.
-Recognizes icon-change / icon-yellow / icon-ball (goal) / icon-ball-plus
-(scored penalty independently corroborated for Sakhnenko 56', 16200).
-icon-red is verified for Komar's 11' dismissal in 16196.
-Unknown own-goal glyphs stay blocked. No network, no guesswork.
+Verified against official /game/index/16198, 16200, 16201, 16196,
+16734 and 16635. icon-autogoal identifies the defender who scored
+against their team; 16734 also joins own goal and substitution in one
+timeline card. Goal totals are credited to the *opposing* team.
+Unknown glyphs remain blocked. No network, no guesswork.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 
 from provider_data.services.pfl_postmatch_protocol import verified_finished_link
 
-VERSION = "pfl_postmatch_timeline_v3"
+VERSION = "pfl_postmatch_timeline_v4"
 MINUTE = re.compile(r"^(?P<elapsed>\d{1,3})(?:\+(?P<extra>\d{1,2}))?$")
 PERSON = re.compile(
     r"^[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\-]+"
@@ -105,6 +105,7 @@ def _read_timeline(html):
         supported = (
             {"icon-change"}, {"icon-yellow"},
             {"icon-ball"}, {"icon-ball-plus"}, {"icon-red"},
+            {"icon-autogoal"}, {"icon-autogoal", "icon-change"},
         )
         if icons not in supported:
             raise ValueError("Unknown official timeline icon: " + ",".join(sorted(icons))[:80])
@@ -136,8 +137,10 @@ def _read_timeline(html):
         # timeline_card (e.g. two substitutions at 46' or 62' in 16198).
         # Its expanded body holds a chronological series of OUT, IN pairs.
         substitution = icons == {"icon-change"}
+        mixed_own_goal_sub = icons == {"icon-autogoal", "icon-change"}
         valid_count = (
-            2 <= len(names) <= 10 and len(names) % 2 == 0
+            len(names) == 3 if mixed_own_goal_sub else
+            (2 <= len(names) <= 10 and len(names) % 2 == 0)
             if substitution else len(names) == 1
         )
         if not valid_count or len(set(_identity_name(n) for n in names)) != len(names):
@@ -145,10 +148,21 @@ def _read_timeline(html):
                 f"Ambiguous official timeline players at {elapsed}"
                 f"+{extra}: icon={next(iter(icons))}, name_count={len(names)}"
             )
-        found.append({
-            "elapsed": elapsed, "extra": extra,
-            "icon": next(iter(icons)), "names": names,
-        })
+        if mixed_own_goal_sub:
+            # Real PFL 16734 at 69': Череватий own goal, then
+            # Лященко -> Барановський substitution in the same card.
+            # Verify the on-pitch/bench direction independently below.
+            found.extend([
+                {"elapsed": elapsed, "extra": extra,
+                 "icon": "icon-autogoal", "names": names[:1]},
+                {"elapsed": elapsed, "extra": extra,
+                 "icon": "icon-change", "names": names[1:]},
+            ])
+        else:
+            found.append({
+                "elapsed": elapsed, "extra": extra,
+                "icon": next(iter(icons)), "names": names,
+            })
     return found
 
 
@@ -164,13 +178,13 @@ def match_event_response(link, index_html, lineup_rows):
 
     Substitution direction is verified against chronological on-pitch state.
     Printed scores and canonical fixture identity must already be verified by
-    match_lineup_response(). Unknown own-goal markup blocks promotion.
+    match_lineup_response(). Unsupported glyph combinations block promotion.
     """
     if (not verified_finished_link(link) or not isinstance(lineup_rows, list)
             or len(lineup_rows) != 2):
         raise ValueError("Verified PFL fixture and complete XI required")
     # Complete-score proof is checked after all official timeline events.
-    # Unknown own-goal and other unverified glyphs always fail closed.
+    # Unknown combinations and unverified glyphs always fail closed.
     if (type(link.match.home_score) is not int
             or type(link.match.away_score) is not int
             or not 0 <= link.match.home_score <= 20
@@ -238,9 +252,10 @@ def match_event_response(link, index_html, lineup_rows):
                         continue
                 raise ValueError("Duplicate official timeline event")
             seen.add(key)
-            goal = item["icon"] in ("icon-ball", "icon-ball-plus")
+            own_goal = item["icon"] == "icon-autogoal"
+            goal = item["icon"] in ("icon-ball", "icon-ball-plus") or own_goal
             if goal:
-                goals[side] += 1
+                goals[1 - side if own_goal else side] += 1
             rows.append({
                 "time": {"elapsed": item["elapsed"], "extra": item["extra"] or None},
                 # Native PFL IDs never become API-Football IDs.
@@ -251,7 +266,8 @@ def match_event_response(link, index_html, lineup_rows):
                 "type": "subst" if is_sub else ("Goal" if goal else "Card"),
                 "detail": (
                     "Substitution" if is_sub else
-                    ("Penalty" if item["icon"] == "icon-ball-plus" else "Normal Goal")
+                    ("Own Goal" if own_goal else
+                     "Penalty" if item["icon"] == "icon-ball-plus" else "Normal Goal")
                     if goal else ("Red Card" if item["icon"] == "icon-red" else "Yellow Card")
                 ),
                 "comments": "",
