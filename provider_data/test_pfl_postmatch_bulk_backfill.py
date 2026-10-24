@@ -136,6 +136,38 @@ class PFLManualBackfillTests(TestCase):
         self.assertEqual(ProviderFetchRun.objects.count(), 1)
         self.assertEqual(ProviderRawSnapshot.objects.count(), 0)
 
+    def test_bad_print_does_not_starve_other_verified_fixtures(self):
+        first = {"failed": False}
+
+        def mixed(req, timeout):
+            if "/game/print/" in req.full_url and not first["failed"]:
+                first["failed"] = True
+                class Invalid:
+                    status = 200
+                    def __enter__(self): return self
+                    def __exit__(self, *args): return False
+                    def read(self, maximum):
+                        return ("<html><body>" + "not a squad " * 35 +
+                                "</body></html>").encode()
+                return Invalid()
+            return self.html_response(req, timeout)
+
+        with TemporaryDirectory() as tmp, patch(
+            "provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen",
+            side_effect=mixed,
+        ), patch(
+            "provider_data.management.commands.collect_pfl_postmatch_protocols.time.sleep",
+        ), patch(
+            "provider_data.management.commands.backfill_pfl_postmatch_protocols.time.sleep",
+        ):
+            summary = backfill(
+                apply=True, output_dir=tmp, max_fixtures=4, max_http=8,
+            )
+        self.assertEqual(summary["http"], 8)
+        self.assertEqual(summary["source_semantic_failures"], 1)
+        self.assertEqual(summary["processed"], 3)
+        self.assertEqual(len(summary["unresolved_native_ids"]), 1)
+
     def test_preview_and_reserve_do_not_touch_http_or_database(self):
         with patch(
             "provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen",
