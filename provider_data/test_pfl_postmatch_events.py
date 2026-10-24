@@ -242,10 +242,140 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(projected.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(projected.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v3")
+                         "pfl_postmatch_timeline_v4")
         public = _verified_pfl_event_rows(self.match)
         self.assertEqual([(r["type"], r["detail"]) for r in public],
                          [("Card", "Red Card"), ("Goal", "Normal Goal")])
+
+    def test_16734_mixed_own_goal_and_substitution_card_is_two_events(self):
+        # Source-realistic PFL 16734: combined 69' own goal by a defender,
+        # plus an unrelated substitution in the SAME official timeline card.
+        # 79' goal brings the other team level (1:1).
+        self._scored_fixture(1, 1)
+        xi = match_lineup_response(
+            self.link, official_print(home_score=1, away_score=1),
+        )
+        mixed = card(
+            "69", "icon-autogoal", "Перший Андрій",
+            "Перший Георгій", "Резервний Олег",
+        )
+        # Two visible incident glyphs, one expanded pane of player rows.
+        mixed = mixed.replace(
+            '<span class="icon-autogoal">',
+            '<span class="icon-autogoal"><span class="icon-change"></span>',
+        )
+        html = (
+            "<html><body>"
+            + mixed
+            + card("79", "icon-ball", "Резервний Олег")
+            + "</body></html>"
+        )
+        rows = match_event_response(self.link, html, xi)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(
+            [(e["time"]["elapsed"], e["detail"], e["team"]["name"])
+             for e in rows],
+            [(69, "Own Goal", "Нива"),
+             (69, "Substitution", "Нива"),
+             (79, "Normal Goal", "Нива")],
+        )
+        self.assertEqual(rows[0]["player"]["name"], "Перший Андрій")
+        self.assertEqual(rows[1]["assist"]["name"], "Резервний Олег")
+        rendered = _build_events(rows, self.match, {})
+        self.assertEqual(rendered[0]["side"], "home")
+        self.assertEqual(rendered[0]["goal_score"], "0:1")
+        self.assertEqual(rendered[2]["goal_score"], "1:1")
+
+        # Missing the later equalizer must reject the entire protocol.
+        with self.assertRaisesRegex(ValueError, "contradict verified final score"):
+            match_event_response(self.link, "<html>" + mixed + "</html>", xi)
+
+        # The scorer must be on the field at 69'. Unrecognized mixed glyphs
+        # or ambiguous group sizes must reject everything.
+        invalid = html.replace("Перший Андрій", "Резервний Олег")
+        with self.assertRaises(ValueError):
+            match_event_response(self.link, invalid, xi)
+        with self.assertRaisesRegex(ValueError, "Unknown official timeline icon"):
+            match_event_response(
+                self.link, html.replace("icon-change", "icon-red"), xi,
+            )
+        with self.assertRaisesRegex(ValueError, "Ambiguous official timeline players"):
+            match_event_response(
+                self.link, html.replace(
+                    '<div class="row">Резервний Олег</div>', ""
+                ), xi,
+            )
+
+    def test_16635_standalone_own_goal_credits_opposite_team(self):
+        # PFL 16635: 0:1, source 51', API minute 52'.
+        self._scored_fixture(0, 1)
+        printable = official_print(home_score=0, away_score=1).replace(
+            "<div>1 Перший Андрій</div>",
+            "<div>1 Перший Принс Чісом</div>",
+        )
+        xi = match_lineup_response(self.link, printable)
+        html = ("<html><body>"
+                + card("51", "icon-autogoal", "Перший Принс Чісом")
+                + "</body></html>")
+        rows = match_event_response(self.link, html, xi)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["team"]["name"], "Нива")
+        self.assertEqual(rows[0]["player"]["name"], "Перший Принс Чісом")
+        self.assertEqual(rows[0]["detail"], "Own Goal")
+        rendered = _build_events(rows, self.match, {})
+        self.assertEqual(rendered[0]["side"], "home")
+        self.assertEqual(rendered[0]["goal_score"], "0:1")
+        with self.assertRaisesRegex(ValueError, "contradict verified final score"):
+            self._scored_fixture(1, 0)
+            match_event_response(
+                self.link, html,
+                match_lineup_response(
+                    self.link,
+                    official_print(home_score=1, away_score=0).replace(
+                        "<div>1 Перший Андрій</div>",
+                        "<div>1 Перший Принс Чісом</div>",
+                    )
+                ),
+            )
+
+    def test_v4_own_goal_projection_and_source_validation(self):
+        self._scored_fixture(0, 1)
+        ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="lineups", phase="postmatch",
+            endpoint="/game/print/16198", external_match_id="16198",
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(), collector_version=PRINT_VERSION,
+            payload={"html": official_print(home_score=0, away_score=1)},
+        )
+        index = ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="events", phase="postmatch",
+            endpoint="/game/index/16198", external_match_id="16198",
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(), collector_version=PRINT_VERSION,
+            payload={"html": (
+                "<html><body>" +
+                card("51", "icon-autogoal", "Перший Андрій") +
+                "</body></html>"
+            )},
+        )
+        outcome = project_events(
+            apply=True, limit=1, native_match_ids=["16198"],
+        )
+        self.assertEqual((outcome["ready"], outcome["saved"], outcome["http"]),
+                         (1, 1, 0))
+        row = RawMatchData.objects.get(
+            match=self.match, provider="pfl_official", data_type="event",
+        )
+        self.assertEqual(row.data["_source"]["snapshot_id"], index.pk)
+        self.assertEqual(row.data["_source"]["source_normalizer"],
+                         "pfl_postmatch_timeline_v4")
+        displayed = _verified_pfl_event_rows(self.match)
+        self.assertEqual([(e["type"], e["detail"]) for e in displayed],
+                         [("Goal", "Own Goal")])
+        # v3 provenance cannot claim source-verified own goals.
+        row.data["_source"]["source_normalizer"] = "pfl_postmatch_timeline_v3"
+        row.save(update_fields=["data"])
+        self.assertEqual(_verified_pfl_event_rows(self.match), [])
 
     def test_targeted_offline_projection_rejects_invalid_ids(self):
         for invalid in ([], ["1", "1"], ["a"], ["0"], ["01"],
@@ -393,7 +523,7 @@ class PFLTimelineTests(TestCase):
             match=self.match, provider="pfl_official", data_type="event"
         ).data
         self.assertEqual(data["_source"]["snapshot_id"], index.pk)
-        self.assertEqual(data["_source"]["source_normalizer"], "pfl_postmatch_timeline_v3")
+        self.assertEqual(data["_source"]["source_normalizer"], "pfl_postmatch_timeline_v4")
         self.assertEqual(
             [e["detail"] for e in _verified_pfl_event_rows(self.match)],
             ["Normal Goal", "Normal Goal", "Normal Goal"],
@@ -454,7 +584,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(raw.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(raw.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v3")
+                         "pfl_postmatch_timeline_v4")
         self.assertEqual(len(_verified_pfl_event_rows(self.match)), 3)
         view = _build_events(_verified_pfl_event_rows(self.match), self.match, {})
         self.assertEqual(

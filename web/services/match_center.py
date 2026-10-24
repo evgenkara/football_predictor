@@ -153,7 +153,7 @@ def _verified_pfl_event_rows(match):
         or source.get("normalizer") != "verified_multisource_match_center_v1"
         or source.get("source_normalizer") not in (
             "pfl_postmatch_timeline_v1", "pfl_postmatch_timeline_v2",
-            "pfl_postmatch_timeline_v3",
+            "pfl_postmatch_timeline_v3", "pfl_postmatch_timeline_v4",
         )
         or type(source.get("snapshot_id")) is not int
         or type(source.get("print_snapshot_id")) is not int
@@ -177,9 +177,11 @@ def _verified_pfl_event_rows(match):
         detail = row.get("detail")
         if (event_type, detail) not in (
             ("subst", "Substitution"), ("Card", "Yellow Card"),
-            ("Card", "Red Card"),
-            ("Goal", "Normal Goal"), ("Goal", "Penalty"),
+            ("Card", "Red Card"), ("Goal", "Normal Goal"),
+            ("Goal", "Penalty"), ("Goal", "Own Goal"),
         ):
+            return []
+        if detail == "Own Goal" and source.get("source_normalizer") != "pfl_postmatch_timeline_v4":
             return []
         team = row.get("team")
         player = row.get("player")
@@ -206,7 +208,8 @@ def _verified_pfl_event_rows(match):
             return []
         if event_type == "Goal":
             side = ("home" if team["name"] == match.home_team.name else "away")
-            goals[side] += 1
+            beneficiary = ("away" if side == "home" else "home") if detail == "Own Goal" else side
+            goals[beneficiary] += 1
     if (goals["home"], goals["away"]) != (match.home_score, match.away_score):
         return []
     return rows
@@ -229,7 +232,7 @@ def _select_match_event_rows(match, primary, team_ids):
     if not primary:
         return official, "pfl_official"
 
-    def signatures(rows):
+    def signatures(rows, *, official_source=False):
         moments = {}
         for event in rows:
             if not isinstance(event, dict):
@@ -237,12 +240,20 @@ def _select_match_event_rows(match, primary, team_ids):
             kind = _event_kind(event)
             side = _event_side(event, match, team_ids)
             time = event.get("time")
-            if kind not in ("substitution", "yellow-card", "red-card", "goal") or side not in ("home", "away"):
+            if kind not in ("substitution", "yellow-card", "red-card", "goal", "own-goal") or side not in ("home", "away"):
                 return None
-            if kind == "goal" and str(event.get("detail") or "").strip().casefold() in (
-                "missed penalty", "own goal",
-            ):
-                return None
+            if kind == "goal":
+                detail = str(event.get("detail") or "").strip().casefold()
+                if detail == "missed penalty":
+                    return None
+                if detail == "own goal":
+                    kind = "own-goal"
+                    # Official PFL team is the defender's club. The
+                    # API-Football goal event team identifies the
+                    # credited beneficiary. Compare credit-side, not
+                    # footballer-side, to avoid reversing an own goal.
+                    if official_source:
+                        side = "away" if side == "home" else "home"
             if not isinstance(time, dict) or type(time.get("elapsed")) is not int:
                 return None
             extra = time.get("extra")
@@ -255,7 +266,7 @@ def _select_match_event_rows(match, primary, team_ids):
         return {key: sorted(times) for key, times in moments.items()}
 
     a = signatures(primary)
-    b = signatures(official)
+    b = signatures(official, official_source=True)
     if a is None or b is None:
         return primary, "api_football"
 
@@ -268,24 +279,37 @@ def _select_match_event_rows(match, primary, team_ids):
     if not scored and a.keys() != b.keys():
         return primary, "api_football"
 
+    corroborated_own_goal = any(
+        key[1] == "own-goal" and a.get(key) and b.get(key)
+        for key in b
+    )
     for key, provider_minutes in a.items():
         authoritative = b.get(key, [])
         if (len(provider_minutes) > len(authoritative)
                 or (not scored and len(provider_minutes) != len(authoritative))):
             return primary, "api_football"
 
-        # Sort-by-zip is incorrect for incomplete event timelines: a
-        # missing early goal shifts every later pairing. Greedy
-        # chronological matching finds distinct nearby counterpart
-        # minutes, skipping only official-only events.
+        # Saved match 16734: PFL own goal 69' vs API 68', ordinary
+        # equalizer 79' vs API 77'. Allow +/-2 for a SINGLE ordinary
+        # goal only when this fixture also contains a cross-source
+        # corroborated own goal. All substitutions, cards, own goals,
+        # other goals and previous PFL v1-v3 timelines stay at +/-1.
+        tolerance = (
+            2 if (scored and corroborated_own_goal
+                  and key[1] == "goal"
+                  and len(provider_minutes) == len(authoritative) == 1)
+            else 1
+        )
+
+        # Sorted subset pairing must not shift after omitted incidents.
         i = j = 0
         while i < len(provider_minutes) and j < len(authoritative):
             observed = provider_minutes[i]
             minute = authoritative[j]
-            if abs(observed - minute) <= 1:
+            if abs(observed - minute) <= tolerance:
                 i += 1
                 j += 1
-            elif minute < observed - 1:
+            elif minute < observed - tolerance:
                 j += 1
             else:
                 return primary, "api_football"

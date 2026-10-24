@@ -278,6 +278,101 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
                 rows, source = self.choose(conflict, official)
                 self.assertEqual((rows, source), (conflict, "api_football"))
 
+    def test_real_16734_own_goal_and_later_equalizer(self):
+        # PFL 16734 / canonical 1503987: 1:1, own goal at official
+        # minute 69 (API 68) and another goal at minute 79.
+        self.match.home_score = 1
+        self.match.away_score = 1
+        own = _event(69, "home", "goal", "Череватий Гліб")
+        own["type"], own["detail"] = "Goal", "Own Goal"
+        change = _event(
+            69, "home", "substitution",
+            "Лященко Олексій", "Барановський Аким",
+        )
+        equalizer = _event(79, "home", "goal", "Барановський Аким")
+        equalizer["type"], equalizer["detail"] = "Goal", "Normal Goal"
+        official = [own, change, equalizer]
+        api = deepcopy([own, equalizer])
+        api[0]["time"]["elapsed"] = 68
+        api[0]["team"]["name"] = "AWAY"  # API credits beneficiary
+        api[0]["player"]["name"] = "G. Cherevatyi"
+        api[1]["time"]["elapsed"] = 77  # API 77', PFL 79', verified 2-min drift
+        original = deepcopy(api)
+        chosen, source = self.choose(api, official)
+        self.assertEqual((chosen, source), (official, "pfl_official"))
+        self.assertEqual(api, original)
+        displayed = _build_events(chosen, self.match, self.team_ids)
+        self.assertEqual(len(displayed), 3)
+        self.assertEqual(
+            [(e["kind"], e.get("goal_score")) for e in displayed],
+            [("goal", "0:1"), ("substitution", None), ("goal", "1:1")],
+        )
+        self.assertEqual(displayed[0]["side"], "home")
+        self.assertEqual(displayed[0]["detail"], "Own Goal")
+
+        # API mark of an ordinary goal instead of own goal must not
+        # be silently reconciled.
+        mismatch = deepcopy(api)
+        mismatch[0]["detail"] = "Normal Goal"
+        rows, source = self.choose(mismatch, official)
+        self.assertEqual((rows, source), (mismatch, "api_football"))
+
+        # Three-minute goal drift is still conflicting.
+        mismatch = deepcopy(api)
+        mismatch[1]["time"]["elapsed"] = 76
+        rows, source = self.choose(mismatch, official)
+        self.assertEqual((rows, source), (mismatch, "api_football"))
+
+        # The unique ±2 exception requires BOTH own-goal observations.
+        missing_own_goal = deepcopy(api[1:])
+        rows, source = self.choose(missing_own_goal, official)
+        self.assertEqual((rows, source), (missing_own_goal, "api_football"))
+
+        # Card or substitution minute differences remain strict ±1.
+        api_with_sub = deepcopy(api)
+        api_with_sub.append(deepcopy(change))
+        api_with_sub[-1]["time"]["elapsed"] = 67
+        rows, source = self.choose(api_with_sub, official)
+        self.assertEqual((rows, source), (api_with_sub, "api_football"))
+
+    def test_real_16635_own_goal_must_count_for_opponent(self):
+        # PFL 16635: 0:1; official own goal 51', API minute 52.
+        self.match.home_score = 0
+        self.match.away_score = 1
+        official = [_event(51, "home", "goal", "Чібуезе Принс Чісом")]
+        official[0]["type"] = "Goal"
+        official[0]["detail"] = "Own Goal"
+        api = deepcopy(official)
+        api[0]["time"]["elapsed"] = 52
+        api[0]["team"]["name"] = "AWAY"  # API credits beneficiary
+        chosen, source = self.choose(api, official)
+        self.assertEqual((chosen, source), (official, "pfl_official"))
+        displayed = _build_events(chosen, self.match, self.team_ids)
+        self.assertEqual(displayed[0]["goal_score"], "0:1")
+        self.assertEqual(displayed[0]["side"], "home")
+
+    def test_own_goal_team_or_minutes_conflict_blocks_source_change(self):
+        self.match.home_score = 0
+        self.match.away_score = 1
+        official = [_event(51, "home", "goal", "Чібуезе Принс Чісом")]
+        official[0]["type"] = "Goal"
+        official[0]["detail"] = "Own Goal"
+        for what in ("opposite_team", "wrong_minute", "missed_penalty",
+                     "unsupported_event"):
+            with self.subTest(what=what):
+                primary = deepcopy(official)
+                primary[0]["team"]["name"] = "AWAY"
+                if what == "opposite_team":
+                    primary[0]["team"]["name"] = "HOME"
+                elif what == "wrong_minute":
+                    primary[0]["time"]["elapsed"] = 55
+                elif what == "missed_penalty":
+                    primary[0]["detail"] = "Missed Penalty"
+                else:
+                    primary[0]["type"] = "VAR"
+                rows, src = self.choose(primary, official)
+                self.assertEqual((rows, src), (primary, "api_football"))
+
     def test_invalid_primary_minutes_keeps_primary(self):
         conflict = deepcopy(self.api)
         conflict[2]["time"]["elapsed"] = "60"
