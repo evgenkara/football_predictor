@@ -2111,3 +2111,43 @@ msgstr "Використовується лише статистика, дост
 #: web/templates/web/match_detail.html
 msgid "Угловые и жёлтые карточки"
 msgstr "Кутові та жовті картки"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Magicscore PRO"
+msgstr "Magicscore PRO"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Вернуться в профиль"
+msgstr "Повернутися до профілю"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Оплата отправлена. Доступ активируется после подтверждения Paddle."
+msgstr "Платіж надіслано. Доступ буде активовано після підтвердження від Paddle."
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Открыть тестовую оплату"
+msgstr "Відкрити тестову оплату"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Оформить PRO — $6/мес."
+msgstr "Оформити PRO — $6/міс."
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Оформление Magicscore PRO"
+msgstr "Оформлення Magicscore PRO"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Расширенная футбольная аналитика — $6 в месяц."
+msgstr "Розширена футбольна аналітика — $6 на місяць."
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Сервис оплаты сейчас недоступен."
+msgstr "Платіжний сервіс зараз недоступний."
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Стоимость PRO — $6 в месяц. Оплата пока доступна только в тестовой среде."
+msgstr "Вартість PRO — $6 на місяць. Оплата наразі доступна лише в тестовому середовищі."
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Тестовый режим: реальные деньги не списываются."
+msgstr "Тестовий режим: реальні кошти не списуються."

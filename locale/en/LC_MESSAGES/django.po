@@ -2105,3 +2105,43 @@ msgstr "Only statistics available before kickoff (previous matches) are used. Fo
 #: web/templates/web/match_detail.html
 msgid "Угловые и жёлтые карточки"
 msgstr "Corners and yellow cards"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Magicscore PRO"
+msgstr "Magicscore PRO"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Вернуться в профиль"
+msgstr "Back to account"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Оплата отправлена. Доступ активируется после подтверждения Paddle."
+msgstr "Payment submitted. Access will be activated after Paddle confirms it."
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Открыть тестовую оплату"
+msgstr "Open test checkout"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Оформить PRO — $6/мес."
+msgstr "Get PRO — $6/month"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Оформление Magicscore PRO"
+msgstr "Magicscore PRO checkout"
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Расширенная футбольная аналитика — $6 в месяц."
+msgstr "Advanced football analytics — $6 per month."
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Сервис оплаты сейчас недоступен."
+msgstr "The payment service is currently unavailable."
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Стоимость PRO — $6 в месяц. Оплата пока доступна только в тестовой среде."
+msgstr "PRO costs $6 per month. Checkout is currently available only in the test environment."
+
+#: web/templates/web/paddle_checkout.html web/templates/web/account.html
+msgid "Тестовый режим: реальные деньги не списываются."
+msgstr "Test mode: no real charges are made."
