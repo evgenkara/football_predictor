@@ -181,7 +181,9 @@ def _verified_pfl_event_rows(match):
             ("Goal", "Penalty"), ("Goal", "Own Goal"),
         ):
             return []
-        if detail == "Own Goal" and source.get("source_normalizer") != "pfl_postmatch_timeline_v4":
+        if (detail == "Own Goal" and source.get("source_normalizer") not in (
+            "pfl_postmatch_timeline_v4", "pfl_postmatch_timeline_v5",
+        )):
             return []
         team = row.get("team")
         player = row.get("player")
