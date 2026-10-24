@@ -256,8 +256,8 @@ class PFLTimelineTests(TestCase):
             self.link, official_print(home_score=1, away_score=1),
         )
         mixed = card(
-            "69", "icon-autogoal", "Другий Андрій",
-            "Другий Георгій", "Запасний Андрій",
+            "69", "icon-autogoal", "Перший Андрій",
+            "Перший Георгій", "Резервний Олег",
         )
         # Two visible incident glyphs, one expanded pane of player rows.
         mixed = mixed.replace(
@@ -267,7 +267,7 @@ class PFLTimelineTests(TestCase):
         html = (
             "<html><body>"
             + mixed
-            + card("79", "icon-ball", "Запасний Андрій")
+            + card("79", "icon-ball", "Резервний Олег")
             + "</body></html>"
         )
         rows = match_event_response(self.link, html, xi)
@@ -275,15 +275,15 @@ class PFLTimelineTests(TestCase):
         self.assertEqual(
             [(e["time"]["elapsed"], e["detail"], e["team"]["name"])
              for e in rows],
-            [(69, "Own Goal", "Чернігів"),
-             (69, "Substitution", "Чернігів"),
-             (79, "Normal Goal", "Чернігів")],
+            [(69, "Own Goal", "Нива"),
+             (69, "Substitution", "Нива"),
+             (79, "Normal Goal", "Нива")],
         )
-        self.assertEqual(rows[0]["player"]["name"], "Другий Андрій")
-        self.assertEqual(rows[1]["assist"]["name"], "Запасний Андрій")
+        self.assertEqual(rows[0]["player"]["name"], "Перший Андрій")
+        self.assertEqual(rows[1]["assist"]["name"], "Резервний Олег")
         rendered = _build_events(rows, self.match, {})
-        self.assertEqual(rendered[0]["side"], "away")
-        self.assertEqual(rendered[0]["goal_score"], "1:0")
+        self.assertEqual(rendered[0]["side"], "home")
+        self.assertEqual(rendered[0]["goal_score"], "0:1")
         self.assertEqual(rendered[2]["goal_score"], "1:1")
 
         # Missing the later equalizer must reject the entire protocol.
@@ -292,7 +292,7 @@ class PFLTimelineTests(TestCase):
 
         # The scorer must be on the field at 69'. Unrecognized mixed glyphs
         # or ambiguous group sizes must reject everything.
-        invalid = html.replace("Другий Андрій", "Запасний Андрій")
+        invalid = html.replace("Перший Андрій", "Резервний Олег")
         with self.assertRaises(ValueError):
             match_event_response(self.link, invalid, xi)
         with self.assertRaisesRegex(ValueError, "Unknown official timeline icon"):
@@ -302,7 +302,7 @@ class PFLTimelineTests(TestCase):
         with self.assertRaisesRegex(ValueError, "Ambiguous official timeline players"):
             match_event_response(
                 self.link, html.replace(
-                    '<div class="row">Запасний Андрій</div>', ""
+                    '<div class="row">Резервний Олег</div>', ""
                 ), xi,
             )
 
