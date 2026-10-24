@@ -287,7 +287,10 @@ class M2FairFactRotationTests(SimpleTestCase):
                 True,
             )
             self.assertIn("project_bsd_stored_rosters", dict(second))
-            self.assertEqual(dict(first)["project_pfl_official_logos"], {})
+            self.assertEqual(
+                dict(first)["project_pfl_postmatch_protocols"],
+                {"limit": 50},
+            )
             self.assertEqual(
                 dict(second)["collect_pfl_team_rosters"],
                 {"repair_only": True},
@@ -361,6 +364,9 @@ class M2FairFactRotationTests(SimpleTestCase):
             self.assertEqual(pfl_args, {"repair_only": True})
             self.assertTrue(pfl_apply)
             self.assertLessEqual(pfl_slot, fair.MAX_SOURCE_SECONDS)
+            self.assertNotIn("project_pfl_postmatch_protocols", [
+                cmd for cmd, *_ in invoked
+            ])
             self.assertNotIn("project_pfl_official_logos", [
                 cmd for cmd, *_ in invoked
             ])
