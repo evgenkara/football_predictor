@@ -232,7 +232,9 @@ class PFLTimelineTests(TestCase):
                 + "</body></html>"
             )},
         )
-        result = project_events(apply=True, limit=1)
+        result = project_events(
+            apply=True, limit=1, native_match_ids=["16198"]
+        )
         self.assertEqual((result["ready"], result["saved"], result["http"]),
                          (1, 1, 0))
         projected = RawMatchData.objects.get(
@@ -244,6 +246,16 @@ class PFLTimelineTests(TestCase):
         public = _verified_pfl_event_rows(self.match)
         self.assertEqual([(r["type"], r["detail"]) for r in public],
                          [("Card", "Red Card"), ("Goal", "Normal Goal")])
+
+    def test_targeted_offline_projection_rejects_invalid_ids(self):
+        for invalid in ([], ["1", "1"], ["a"], ["0"], ["01"],
+                        ["1/2"], ["1", "2", "3"]):
+            with self.subTest(ids=invalid):
+                with self.assertRaisesRegex(ValueError, "unique numeric"):
+                    project_events(native_match_ids=invalid)
+        preview = project_events(native_match_ids=["99999999"], limit=1)
+        self.assertEqual(preview["seen"], 0)
+        self.assertEqual(preview["http"], 0)
 
     def test_card_after_player_was_substituted_out_fails_closed(self):
         invalid_index = (
