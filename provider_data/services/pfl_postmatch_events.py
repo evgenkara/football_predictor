@@ -10,6 +10,8 @@ import re
 import unicodedata
 from html.parser import HTMLParser
 
+from provider_data.services.pfl_postmatch_protocol import verified_finished_link
+
 VERSION = "pfl_postmatch_timeline_v1"
 MINUTE = re.compile(r"^(?P<elapsed>\d{1,3})(?:\+(?P<extra>\d{1,2}))?$")
 PERSON = re.compile(
@@ -147,8 +149,9 @@ def match_event_response(link, index_html, lineup_rows):
     Printed scores and canonical fixture identity must already be verified by
     match_lineup_response(). Unknown goal/red markup blocks event promotion.
     """
-    if link.match.status != "finished" or not isinstance(lineup_rows, list) or len(lineup_rows) != 2:
-        raise ValueError("Verified complete PFL XI required")
+    if (not verified_finished_link(link) or not isinstance(lineup_rows, list)
+            or len(lineup_rows) != 2):
+        raise ValueError("Verified PFL fixture and complete XI required")
     # Goal glyphs were not present in the observed 0:0 fixture. Reject
     # scoring fixtures until their actual HTML glyphs have been validated.
     if link.match.home_score != 0 or link.match.away_score != 0:
