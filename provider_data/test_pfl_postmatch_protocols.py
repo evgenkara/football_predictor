@@ -20,8 +20,12 @@ from provider_data.management.commands.project_pfl_postmatch_protocols import pr
 
 def official_print(home_score=2, away_score=1, xi=11):
     def players(prefix, count):
+        given = (
+            "Андрій", "Богдан", "Вадим", "Георгій", "Денис", "Євген",
+            "Іван", "Максим", "Микола", "Олег", "Павло",
+        )
         return "".join(
-            f"<div>{i+1} {prefix} Тестовий</div>"
+            f"<div>{i+1} {prefix} {given[i]}</div>"
             for i in range(count)
         )
     return (
@@ -84,7 +88,7 @@ class PFLPostmatchTests(TestCase):
         self.assertEqual([len(s[0]) for s in sides], [11, 11])
         self.assertEqual([len(s[1]) for s in sides], [1, 1])
         rows = match_lineup_response(self.links[0], official_print())
-        self.assertEqual(rows[0]["startXI"][0]["player"]["name"], "Перший Тестовий")
+        self.assertEqual(rows[0]["startXI"][0]["player"]["name"], "Перший Андрій")
         self.assertIsNone(rows[0]["startXI"][0]["player"]["id"])
         self.assertEqual(rows[1]["team"]["name"], "Чернігів")
 
