@@ -251,7 +251,7 @@ def match_event_response(link, index_html, lineup_rows):
                 "detail": (
                     "Substitution" if is_sub else
                     ("Penalty" if item["icon"] == "icon-ball-plus" else "Normal Goal")
-                    if goal else "Yellow Card"
+                    if goal else ("Red Card" if item["icon"] == "icon-red" else "Yellow Card")
                 ),
                 "comments": "",
             })
