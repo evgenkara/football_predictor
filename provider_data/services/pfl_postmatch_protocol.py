@@ -30,7 +30,7 @@ NAME = r"[А-ЯІЇЄҐЁ][а-яіїєґёА-ЯІЇЄҐЁ'’\-]+"
 # 3-word truncation while rejecting unbounded title/footer captures.
 PLAYER = re.compile(
     r"(?<![\d./])(\d{1,2})\s+(" + NAME + r"(?:\s+" + NAME +
-    r"){1,7})(?=\s+\d{1,2}\s+|\s*$)"
+    r"){1,7})(?=(?:\s+\([КK]\))?\s+\d{1,2}\s+|(?:\s+\([КK]\))?\s*$)"
 )
 SCORE = re.compile(r"Рахунок\s*(\d{1,2})\s*:\s*(\d{1,2})", re.I)
 BENCH = re.compile(r"\bЗапасні\b", re.I)
