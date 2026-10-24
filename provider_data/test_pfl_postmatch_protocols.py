@@ -160,6 +160,63 @@ class PFLPostmatchTests(TestCase):
         self.assertEqual(ProviderFetchRun.objects.count(), 1)
         self.assertEqual(ProviderRawSnapshot.objects.count(), 0)
 
+    def test_targeted_native_ids_never_bypass_verified_match_or_http_gates(self):
+        from provider_data.management.commands.collect_pfl_postmatch_protocols import collect
+        self.assertEqual(
+            collect(native_match_ids=["16211"], max_matches=1)["eligible"], 1
+        )
+        self.assertEqual(
+            collect(native_match_ids=["999999"], max_matches=1)["eligible"], 0
+        )
+        with self.assertRaisesRegex(ValueError, "native_match_ids"):
+            collect(native_match_ids=["16210", "16210"])
+        with self.assertRaisesRegex(ValueError, "native_match_ids"):
+            collect(native_match_ids=["16210", "16211", "16212"])
+        with self.assertRaisesRegex(ValueError, "native_match_ids"):
+            collect(native_match_ids=["16210/../../other"])
+        with self.assertRaisesRegex(ValueError, "native_match_ids"):
+            collect(native_match_ids=["016210"])
+        # Failing exact identity proof disables even explicitly requested
+        # source IDs, without spending provider requests.
+        self.links[1].is_safe = False
+        self.links[1].save(update_fields=["is_safe"])
+        with patch(
+            "provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen",
+            side_effect=AssertionError("No HTTP for unverified exact link"),
+        ):
+            report = collect(native_match_ids=["16210"], apply=True)
+        self.assertEqual(report["http"], 0)
+        self.assertEqual(report["raw"], 0)
+
+    @patch("provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen")
+    def test_targeted_native_id_captures_only_requested_verified_html(self, urlopen):
+        class Response:
+            status = 200
+            def __init__(self, html):
+                self.html = html
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return None
+            def read(self, size):
+                return self.html.encode("utf-8")
+        def reply(req, timeout):
+            assert "/16211" in req.full_url, req.full_url
+            if "/game/print/" in req.full_url:
+                return Response(official_print())
+            return Response("<html><body>" + ("Official timeline " * 25) + "</body></html>")
+        urlopen.side_effect = reply
+        with patch("provider_data.management.commands.collect_pfl_postmatch_protocols.time.sleep"):
+            result = collect(apply=True, native_match_ids=["16211"], max_matches=2)
+        self.assertEqual(result["http"], 2)
+        self.assertEqual(result["raw"], 2)
+        self.assertEqual(result["print_validated"], 1)
+        self.assertEqual(
+            list(ProviderRawSnapshot.objects.values_list("external_match_id", flat=True)),
+            ["16211", "16211"],
+        )
+        self.assertEqual(collect(native_match_ids=["16211"])["eligible"], 0)
+
     def test_shared_pfl_http_budget_respects_roster_collector(self):
         for i in range(39):
             ProviderFetchRun.objects.create(
