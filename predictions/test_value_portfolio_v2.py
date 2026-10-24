@@ -75,6 +75,14 @@ class ValuePortfolioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "selection identity"):
             prepare([x], [{**result(x), "selected_outcome": "NO"}])
 
+    def test_freeze_identity_required_for_canonical_replay(self):
+        raw = [candidate(1, 1.50)]
+        with self.assertRaisesRegex(ValueError, "candidate freeze mismatch"):
+            prepare(raw, [], expected_freeze="frozen")
+        raw[0]["freeze_sha256"] = "frozen"
+        with self.assertRaisesRegex(ValueError, "settlement freeze mismatch"):
+            prepare(raw, [result(raw[0])], expected_freeze="frozen")
+
     def test_void_not_settled_or_hidden_during_pairing(self):
         raw = [candidate(1, 1.48), candidate(2, 1.48, minutes=1)]
         rows, _ = prepare(raw, [result(raw[0], kind="VOID"), result(raw[1], hit=True)])
