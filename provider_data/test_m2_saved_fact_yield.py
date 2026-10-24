@@ -119,6 +119,88 @@ class M2SavedPlayerFactTests(TestCase):
                 ).count(), 1,
             )
 
+    def test_newest_first_creates_current_player_facts_without_new_api_tasks(self):
+        oldest = self.receipt("/players", {"id": 101}, [])
+        middle = self.receipt("/players", {"id": 102}, [{
+            "player": {"id": 102, "name": "Middle Athlete"},
+        }])
+        newest = self.receipt("/players", {"id": 103}, [{
+            "player": {"id": 103, "name": "Recent Athlete"},
+            "statistics": [{"games": {"minutes": 900}}],
+        }])
+        with TemporaryDirectory() as folder:
+            cursor = Path(folder) / "player_recent.json"
+            original_tasks = ProviderArchiveTask.objects.count()
+            with patch("provider_data.management.commands.backfill_player_career_raw.expand",
+                       side_effect=AssertionError("No paid archive tasks")):
+                for expected_id, expected_kind in (
+                    (newest.pk, "player"),
+                    (middle.pk, "player"),
+                    (oldest.pk, None),
+                ):
+                    output = StringIO()
+                    call_command(
+                        "backfill_player_career_raw", "--apply",
+                        "--skip-discovery", "--newest-first",
+                        "--max-receipts", "1", "--checkpoint-file",
+                        str(cursor), stdout=output,
+                    )
+                    self.assertEqual(
+                        json.loads(cursor.read_text())["before_id"],
+                        expected_id,
+                    )
+                    self.assertIn("scan=newest", output.getvalue())
+                    self.assertIn("new_season_tasks=0", output.getvalue())
+                    if expected_kind is not None:
+                        self.assertTrue(
+                            ProviderArchiveEntityObservation.objects.filter(
+                                receipt_id=expected_id,
+                                entity_type=expected_kind,
+                            ).exists()
+                        )
+                self.assertEqual(
+                    ProviderArchiveTask.objects.count(), original_tasks,
+                )
+                # Exhausted descending history resets its own cursor but
+                # never overwrites the legacy ascending player cursor.
+                call_command(
+                    "backfill_player_career_raw", "--apply",
+                    "--skip-discovery", "--newest-first",
+                    "--max-receipts", "1",
+                    "--checkpoint-file", str(cursor),
+                    stdout=StringIO(),
+                )
+                self.assertEqual(
+                    json.loads(cursor.read_text())["before_id"], 0,
+                )
+        self.assertFalse(
+            ProviderArchiveEntityObservation.objects.filter(
+                receipt=oldest,
+            ).exists()
+        )
+
+    def test_newest_checkpoint_invalid_and_legacy_fails_closed(self):
+        self.receipt("/players", {"id": 5}, [{
+            "player": {"id": 5, "name": "Verified"},
+        }])
+        with TemporaryDirectory() as folder:
+            cursor = Path(folder) / "recent.json"
+            with self.assertRaisesRegex(CommandError, "requires"):
+                call_command(
+                    "backfill_player_career_raw", "--apply",
+                    "--newest-first", "--checkpoint-file", str(cursor),
+                    stdout=StringIO(),
+                )
+            cursor.write_text('{"version":1,"before_id":-2}')
+            with self.assertRaisesRegex(CommandError, "Invalid recent"):
+                call_command(
+                    "backfill_player_career_raw", "--apply",
+                    "--newest-first", "--skip-discovery",
+                    "--checkpoint-file", str(cursor),
+                    stdout=StringIO(),
+                )
+            self.assertFalse(ProviderArchiveEntityObservation.objects.exists())
+
     def test_unreadable_receipt_leaves_checkpoint_unchanged(self):
         self.receipt("/players", {"id": 11}, [{
             "player": {"id": 11, "name": "Stored"},
@@ -209,6 +291,36 @@ class M2FairFactRotationTests(SimpleTestCase):
                 json.loads(state.read_text())["source_turns"], 2,
             )
             self.assertEqual(len(set(M2_SOURCES)), 9)
+
+    def test_four_passes_balance_new_and_historical_player_replay(self):
+        with TemporaryDirectory() as folder:
+            state = Path(folder) / "state.json"
+            lock = Path(folder) / "lock"
+            groups = []
+
+            def sample(command, args, *, apply, timeout):
+                current.append((command, args))
+                return "OK"
+
+            with patch.object(fair, "_execute_source", side_effect=sample):
+                for _ in range(4):
+                    current = []
+                    fair.run_fair_offline(
+                        apply=True, state_file=str(state),
+                        lock_file=str(lock),
+                    )
+                    groups.append(current)
+            self.assertTrue(all(len(g) == 9 for g in groups))
+            self.assertEqual(
+                [next((args.get("newest_first", False)
+                       for command, args in group
+                       if command == "backfill_player_career_raw"), None)
+                 for group in groups],
+                [None, True, None, False],
+            )
+            self.assertEqual(
+                json.loads(state.read_text())["source_turns"], 4,
+            )
 
     def test_legacy_state_rotates_without_migration_or_extra_work(self):
         with TemporaryDirectory() as folder:
