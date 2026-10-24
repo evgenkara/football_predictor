@@ -130,6 +130,71 @@ def _response(raw):
     return response
 
 
+def _verified_pfl_event_rows(match):
+    """Finished-only official fallback; primary API-Football always wins.
+
+    No provider_data access on the public site; trust only the normalized,
+    provenance-bearing event rows already delivered by Product Sync.
+    """
+    if ((match.status or "").lower() != "finished"
+            or match.home_score != 0 or match.away_score != 0):
+        return []
+    raw = RawMatchData.objects.filter(
+        match=match, provider="pfl_official", data_type="event",
+    ).first()
+    if raw is None or not isinstance(raw.data, dict):
+        return []
+    source = raw.data.get("_source")
+    if not isinstance(source, dict) or (
+        source.get("provider") != "pfl_official"
+        or source.get("normalizer") != "verified_multisource_match_center_v1"
+        or source.get("source_normalizer") != "pfl_postmatch_timeline_v1"
+        or type(source.get("snapshot_id")) is not int
+        or type(source.get("print_snapshot_id")) is not int
+        or not str(source.get("external_match_id") or "").isdigit()
+    ):
+        return []
+    stamp = parse_datetime(str(source.get("snapshot_fetched_at") or ""))
+    if stamp is None or timezone.is_naive(stamp) or stamp > timezone.now():
+        return []
+    rows = _response(raw)
+    if not 1 <= len(rows) <= 80:
+        return []
+    for row in rows:
+        if not isinstance(row, dict):
+            return []
+        event_type = row.get("type")
+        detail = row.get("detail")
+        if (event_type, detail) not in (
+            ("subst", "Substitution"), ("Card", "Yellow Card")
+        ):
+            return []
+        team = row.get("team")
+        player = row.get("player")
+        timing = row.get("time")
+        if (not isinstance(team, dict) or not isinstance(player, dict)
+                or not isinstance(timing, dict)
+                or team.get("id") is not None
+                or player.get("id") is not None
+                or (team.get("name") not in (
+                    match.home_team.name, match.away_team.name
+                ))
+                or not isinstance(player.get("name"), str)
+                or not player["name"].strip()
+                or type(timing.get("elapsed")) is not int
+                or not 1 <= timing["elapsed"] <= 120
+                or (timing.get("extra") is not None
+                    and (type(timing["extra"]) is not int
+                         or not 1 <= timing["extra"] <= 20))):
+            return []
+        assist = row.get("assist")
+        if (not isinstance(assist, dict) or assist.get("id") is not None
+                or (event_type == "subst"
+                    and not isinstance(assist.get("name"), str))):
+            return []
+    return rows
+
+
 def _team_external_ids(match):
     rows = (
         ExternalTeamId.objects
@@ -2464,6 +2529,8 @@ def build_match_center(match):
     )
 
     event_rows = _response(raws["event"])
+    if not event_rows:
+        event_rows = _verified_pfl_event_rows(match)
 
     events = _build_events(
         event_rows,
@@ -2727,7 +2794,7 @@ def build_match_live_state(match):
     )
 
     events = _build_events(
-        _response(event_raw),
+        _response(event_raw) or _verified_pfl_event_rows(match),
         match,
         team_ids,
     )
