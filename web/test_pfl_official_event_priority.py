@@ -149,6 +149,101 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
             chosen, source = self.choose(primary, official)
             self.assertEqual((chosen, source), (primary, "api_football"))
 
+    def _real_scored_3_3_timeline(self):
+        # PFL 16200, canonical 1503407, from saved official HTML:
+        # 16 events incl. six goals, two yellows and eight substitutes.
+        incidents = [
+            (7, "away", "goal", "Коваленко Богдан"),
+            (15, "home", "goal", "Савченко Роман"),
+            (22, "home", "goal", "Мякушко Сергій"),
+            (43, "away", "substitution", "Мезенцев Владислав"),
+            (56, "home", "goal", "Сахненко Олексій"),
+            (59, "home", "yellow-card", "Сахненко Олексій"),
+            (62, "home", "substitution", "Головатенко Андрій"),
+            (63, "home", "yellow-card", "Савчук Олександр"),
+            (74, "home", "substitution", "Савчук Олександр"),
+            (74, "home", "substitution", "Мякушко Сергій"),
+            (77, "away", "substitution", "Коваленко Богдан"),
+            (79, "away", "goal", "Караман Ярослав"),
+            (85, "away", "substitution", "Грищенко Максим"),
+            (86, "home", "substitution", "Ярмак Євгеній"),
+            (86, "away", "goal", "Крамар Владислав"),
+            (90, "away", "substitution", "Костриця Олександр"),
+        ]
+        official = []
+        for minute, side, kind, name in incidents:
+            row = _event(minute, side, kind, name)
+            if kind == "goal":
+                row["type"] = "Goal"
+                row["detail"] = "Penalty" if minute == 56 else "Normal Goal"
+            official.append(row)
+        return official
+
+    def test_real_16200_partial_api_is_subsequence_of_official(self):
+        self.match.home_score = 3
+        self.match.away_score = 3
+        official = self._real_scored_3_3_timeline()
+        # Actual primary display before release: eleven events, missing
+        # five official events, sometimes 1 minute early.
+        primary = deepcopy([
+            official[i] for i in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11)
+        ])
+        primary[2]["time"]["elapsed"] = 21
+        primary[8]["time"]["elapsed"] = 73
+        primary[9]["time"]["elapsed"] = 73
+        primary[11 - 1]["player"]["name"] = ""
+        original = deepcopy(primary)
+        selected, source = self.choose(primary, official)
+        self.assertEqual(source, "pfl_official")
+        self.assertEqual(selected, official)
+        self.assertEqual(primary, original)
+        render = _build_events(selected, self.match, self.team_ids)
+        self.assertEqual(len(render), 16)
+        self.assertEqual(sum(e["kind"] == "goal" for e in render), 6)
+        self.assertEqual(sum(e["kind"] == "substitution" for e in render), 8)
+        self.assertEqual(sum(e["kind"] == "yellow-card" for e in render), 2)
+        self.assertEqual(render[-2]["goal_score"], "3:3")
+
+    def test_scored_16201_partial_api_with_missing_early_event(self):
+        self.match.home_score = 1
+        self.match.away_score = 2
+        official = self._real_scored_3_3_timeline()
+        # Use only an independently scored official-compatible subset,
+        # with gaps anywhere in the chronology.
+        primary = deepcopy([official[i] for i in (0, 2, 4, 8, 12)])
+        chosen, source = self.choose(primary, official)
+        self.assertEqual((chosen, source), (official, "pfl_official"))
+
+    def test_partial_api_event_conflicts_still_fail_closed(self):
+        self.match.home_score = 3
+        self.match.away_score = 3
+        official = self._real_scored_3_3_timeline()
+        primary = deepcopy([official[i] for i in (0, 1, 2, 4, 8, 11)])
+        for change in ("wrong_team", "unmatched_minute", "new_red",
+                       "own_goal", "duplicate_incident", "unknown_event"):
+            with self.subTest(change=change):
+                altered = deepcopy(primary)
+                if change == "wrong_team":
+                    altered[0]["team"]["name"] = "HOME"
+                elif change == "unmatched_minute":
+                    altered[2]["time"]["elapsed"] = 29
+                elif change == "new_red":
+                    altered[0]["type"] = "Card"
+                    altered[0]["detail"] = "Red Card"
+                elif change == "own_goal":
+                    altered[0]["detail"] = "Own Goal"
+                elif change == "duplicate_incident":
+                    altered.append(deepcopy(altered[0]))
+                else:
+                    altered[0]["type"] = "VAR"
+                chosen, source = self.choose(altered, official)
+                self.assertEqual((chosen, source), (altered, "api_football"))
+
+    def test_v1_zero_zero_incomplete_primary_still_preserves_primary(self):
+        primary = deepcopy(self.api[:-1])
+        chosen, source = self.choose(primary, self.official)
+        self.assertEqual((chosen, source), (primary, "api_football"))
+
     def test_invalid_primary_minutes_keeps_primary(self):
         conflict = deepcopy(self.api)
         conflict[2]["time"]["elapsed"] = "60"
