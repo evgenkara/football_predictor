@@ -53,7 +53,8 @@ def official_index():
         squad_widgets +
         card("46", "icon-change", "Перший Андрій", "Резервний Олег") +
         card("72", "icon-yellow", "Другий Богдан") +
-        card("90+4", "icon-yellow", "Перший Андрій") +
+        # The 46' substitute is on the pitch; the substituted-out starter is not.
+        card("90+4", "icon-yellow", "Резервний Олег") +
         "</body></html>"
     )
 
@@ -156,6 +157,17 @@ class PFLTimelineTests(TestCase):
         self.assertEqual(rows[0]["assist"]["name"], "Резервний Олег")
         self.assertEqual(rows[1]["team"]["name"], "Чернігів")
         self.assertTrue(all(r["team"]["id"] is None for r in rows))
+        self.assertEqual(rows[-1]["player"]["name"], "Резервний Олег")
+
+    def test_card_after_player_was_substituted_out_fails_closed(self):
+        invalid_index = (
+            '<html><body>'
+            + card("46", "icon-change", "Перший Андрій", "Резервний Олег")
+            + card("90+4", "icon-yellow", "Перший Андрій")
+            + '</body></html>'
+        )
+        with self.assertRaisesRegex(ValueError, "not verified on pitch"):
+            match_event_response(self.link, invalid_index, self.lineups)
 
     def test_two_simultaneous_subs_in_one_card_create_two_events(self):
         lineup = match_lineup_response(self.link, grouped_print())
