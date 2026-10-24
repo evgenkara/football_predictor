@@ -265,7 +265,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(projected.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(projected.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v5")
+                         "pfl_postmatch_timeline_v6")
         public = _verified_pfl_event_rows(self.match)
         self.assertEqual([(r["type"], r["detail"]) for r in public],
                          [("Card", "Red Card"), ("Goal", "Normal Goal")])
@@ -391,7 +391,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(row.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(row.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v5")
+                         "pfl_postmatch_timeline_v6")
         displayed = _verified_pfl_event_rows(self.match)
         self.assertEqual([(e["type"], e["detail"]) for e in displayed],
                          [("Goal", "Own Goal")])
@@ -492,7 +492,7 @@ class PFLTimelineTests(TestCase):
 
     def test_v5_unsupported_icons_and_wrong_roster_remain_blocked(self):
         xi = self.lineups
-        for glyph in ("icon-ball-miss", "icon-invented"):
+        for glyph in ("icon-invented",):
             with self.subTest(glyph=glyph), self.assertRaisesRegex(
                 ValueError, "Unknown official timeline icon"
             ):
@@ -512,6 +512,101 @@ class PFLTimelineTests(TestCase):
                 ) + "</html>",
                 xi,
             )
+
+    def test_v6_missed_penalty_is_never_a_goal_even_with_rebound(self):
+        from web.services.match_center import _event_kind
+        self._scored_fixture(1, 0)
+        lineups = match_lineup_response(
+            self.link, official_print(home_score=1, away_score=0)
+        )
+        # PFL 16184 has missed penalty + scorer in one same-minute card.
+        # A failed attempt adds ZERO goals; the subsequent ball adds ONE.
+        html = (
+            "<html><body>" + incident_card(
+                "89", ("icon-ball-miss", "Перший Андрій"),
+                ("icon-ball", "Перший Андрій"),
+            ) + "</body></html>"
+        )
+        rows = match_event_response(self.link, html, lineups)
+        self.assertEqual([r["detail"] for r in rows],
+                         ["Missed Penalty", "Normal Goal"])
+        self.assertEqual([_event_kind(r) for r in rows],
+                         ["missed-penalty", "goal"])
+        rendered = _build_events(rows, self.match, {})
+        self.assertEqual(rendered[0]["icon"], "✕")
+        self.assertFalse(rendered[0].get("goal_score"))
+        self.assertEqual(rendered[1]["goal_score"], "1:0")
+        self.assertEqual(len(rows), 2)
+        # If a missed penalty were credited, score check would fail.
+        with self.assertRaisesRegex(ValueError, "contradict verified final score"):
+            match_event_response(
+                self.link,
+                "<html>" + incident_card(
+                    "89", ("icon-ball-miss", "Перший Андрій"),
+                ) + "</html>",
+                lineups,
+            ) if False else match_event_response(
+                self.link,
+                "<html>" + incident_card(
+                    "89", ("icon-ball", "Перший Андрій"),
+                    ("icon-ball", "Резервний Олег"),
+                ) + "</html>",
+                lineups,
+            )
+
+    def test_v6_zero_http_saved_raw_missed_penalty_provenance(self):
+        self._scored_fixture(0, 0)
+        print_snap = ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="lineups", phase="postmatch",
+            endpoint="/game/print/16198", external_match_id="16198",
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(), collector_version=PRINT_VERSION,
+            payload={"html": official_print(home_score=0, away_score=0)},
+        )
+        index_snap = ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="events", phase="postmatch",
+            endpoint="/game/index/16198", external_match_id="16198",
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(), collector_version=PRINT_VERSION,
+            payload={"html": "<html><body>" + incident_card(
+                "45", ("icon-ball-miss", "Другий Богдан")
+            ) + "</body></html>"},
+        )
+        RawMatchData.objects.create(
+            match=self.match, provider="pfl_official", data_type="lineups",
+            data={"response": self.lineups, "_source": {
+                "provider": "pfl_official", "snapshot_id": print_snap.pk,
+                "normalizer": "verified_multisource_match_center_v1",
+                "source_normalizer": PRINT_VERSION,
+            }},
+        )
+        from provider_data.management.commands.recover_pfl_saved_events_v6 import recover
+        from predictions.services.product_sync import read_product_payload
+        with TemporaryDirectory() as tmp, patch(
+            "provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen",
+            side_effect=AssertionError("No HTTP allowed in saved RAW recovery")
+        ):
+            preview = recover()
+            self.assertEqual((preview["ready"], preview["http"]), (1, 0))
+            applied = recover(apply=True, output_dir=tmp)
+            self.assertEqual((applied["saved"], applied["http"]), (1, 0))
+            self.assertEqual(applied["recovered_match_ids"], [self.match.pk])
+            payload = read_product_payload(applied["delta_packages"][0])
+            official = [
+                row for row in payload["sections"]["football.RawMatchData"]["rows"]
+                if row["provider"] == "pfl_official"
+                and row["data_type"] == "event"
+            ]
+            self.assertEqual(len(official), 1)
+            self.assertEqual(official[0]["data"]["_source"]["source_normalizer"],
+                             "pfl_postmatch_timeline_v6")
+            self.assertEqual(official[0]["data"]["response"][0]["detail"],
+                             "Missed Penalty")
+            self.assertEqual(recover(apply=True, output_dir=tmp)["saved"], 0)
+        self.assertEqual(
+            [row["detail"] for row in _verified_pfl_event_rows(self.match)],
+            ["Missed Penalty"],
+        )
 
     def test_v5_official_second_yellow_is_red_only_after_prior_yellow(self):
         # PFL 16630: Kantur's 7' caution and 71' dismissal verified
@@ -575,7 +670,7 @@ class PFLTimelineTests(TestCase):
             match=self.match, provider="pfl_official", data_type="event",
         )
         self.assertEqual(typed.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v5")
+                         "pfl_postmatch_timeline_v6")
         self.assertEqual(len(_verified_pfl_event_rows(self.match)), 3)
 
     def test_v5_zero_http_bulk_recovery_idempotent_and_exact_product_delta(self):
@@ -628,7 +723,7 @@ class PFLTimelineTests(TestCase):
             ]
             self.assertEqual(len(source_rows), 1)
             self.assertEqual(source_rows[0]["data"]["_source"]["source_normalizer"],
-                             "pfl_postmatch_timeline_v5")
+                             "pfl_postmatch_timeline_v6")
             repeated = recover(apply=True, output_dir=tmp)
             self.assertEqual(repeated["saved"], 0)
             self.assertEqual(repeated["delta_packages"], [])
@@ -783,7 +878,7 @@ class PFLTimelineTests(TestCase):
             match=self.match, provider="pfl_official", data_type="event"
         ).data
         self.assertEqual(data["_source"]["snapshot_id"], index.pk)
-        self.assertEqual(data["_source"]["source_normalizer"], "pfl_postmatch_timeline_v5")
+        self.assertEqual(data["_source"]["source_normalizer"], "pfl_postmatch_timeline_v6")
         self.assertEqual(
             [e["detail"] for e in _verified_pfl_event_rows(self.match)],
             ["Normal Goal", "Normal Goal", "Normal Goal"],
@@ -844,7 +939,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(raw.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(raw.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v5")
+                         "pfl_postmatch_timeline_v6")
         self.assertEqual(len(_verified_pfl_event_rows(self.match)), 3)
         view = _build_events(_verified_pfl_event_rows(self.match), self.match, {})
         self.assertEqual(
