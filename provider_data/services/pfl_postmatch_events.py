@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 
 from provider_data.services.pfl_postmatch_protocol import verified_finished_link
 
-VERSION = "pfl_postmatch_timeline_v5"
+VERSION = "pfl_postmatch_timeline_v6"
 MINUTE = re.compile(r"^(?P<elapsed>\d{1,3})(?:\+(?P<extra>\d{1,2}))?$")
 PERSON = re.compile(
     r"^[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\-]+"
@@ -86,12 +86,14 @@ def _text(node):
 
 
 # Recognized V1-V4 glyph semantics only. v5 does not invent a semantic for
-# icon-ball-miss (unconfirmed missed penalty). icon-cards is source-
+# icon-ball-miss = missed penalty, corroborated by official PFL match
+# reports for 16721/16722 (Bilous/Chornyi) and 16184/16183
+# (Kolesnyk/Makuana): no goal is added. icon-cards is source-
 # corroborated second-yellow dismissal: PFL 16630 Kanтур yellow 7',
 # dismissed 71' in official PFL league report dated 2026-09-19.
 KNOWN_ICONS = {
     "icon-change", "icon-yellow", "icon-ball", "icon-ball-plus",
-    "icon-red", "icon-autogoal", "icon-cards",
+    "icon-red", "icon-autogoal", "icon-cards", "icon-ball-miss",
 }
 
 
@@ -219,7 +221,7 @@ def _read_timeline(html, allowed_names):
         supported = (
             {"icon-change"}, {"icon-yellow"}, {"icon-ball"},
             {"icon-ball-plus"}, {"icon-red"}, {"icon-autogoal"},
-            {"icon-cards"},
+            {"icon-cards"}, {"icon-ball-miss"},
             {"icon-autogoal", "icon-change"},
         )
         if icons not in supported:
@@ -357,12 +359,13 @@ def match_event_response(link, index_html, lineup_rows):
                                                link.match.away_team.name)[side]},
                 "player": {"id": None, "name": rosters[side][identities[0]]},
                 "assist": {"id": None, "name": rosters[side][identities[1]] if is_sub else None},
-                "type": "subst" if is_sub else ("Goal" if goal else "Card"),
+                "type": "subst" if is_sub else ("Goal" if goal or item["icon"] == "icon-ball-miss" else "Card"),
                 "detail": (
                     "Substitution" if is_sub else
-                    ("Own Goal" if own_goal else
+                    ("Missed Penalty" if item["icon"] == "icon-ball-miss" else
+                     "Own Goal" if own_goal else
                      "Penalty" if item["icon"] == "icon-ball-plus" else "Normal Goal")
-                    if goal else ("Red Card" if item["icon"] in ("icon-red", "icon-cards") else "Yellow Card")
+                    if (goal or item["icon"] == "icon-ball-miss") else ("Red Card" if item["icon"] in ("icon-red", "icon-cards") else "Yellow Card")
                 ),
                 "comments": "Second yellow card" if item["icon"] == "icon-cards" else "",
             })
