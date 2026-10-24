@@ -211,13 +211,14 @@ def _verified_pfl_event_rows(match):
 
 
 def _select_match_event_rows(match, primary, team_ids):
-    """Source-aware, non-destructive priority for validated PFL protocols.
+    """Prefer independently score-verified PFL over a partial API timeline.
 
-    Only override a nonempty API-Football timeline if the official, complete,
-    independently corroborated PFL postmatch record agrees on the number,
-    type, and side of EVERY event. Differences in player/minute can then be
-    corrected at rendering time without altering either provider's RAW.
-    A mismatched or incomplete official source leaves primary untouched.
+    Finished scored PFL v2 is fully checked against the official print score,
+    roster identities and known glyphs before reaching this function.
+    For scored fixtures, every API-Football event must have a distinct
+    same-team/type official counterpart within one minute. The API can omit
+    events but cannot introduce contradictory ones. For 0:0 v1 retain the
+    stricter exact-count precedent. Never mutate source-native RAW.
     """
     primary = primary if isinstance(primary, list) else []
     official = _verified_pfl_event_rows(match)
@@ -253,18 +254,43 @@ def _select_match_event_rows(match, primary, team_ids):
 
     a = signatures(primary)
     b = signatures(official)
-    # Same source-independent event composition AND minutes within +/-1.
-    # E.g., API 60 vs PFL 59; API 63 vs PFL 62. Without near-minute
-    # corroboration, do not prefer either provider's conflicting narrative.
-    if a is not None and b is not None and a.keys() == b.keys():
-        if all(
-            len(a[key]) == len(b[key]) and
-            all(abs(source - official_minute) <= 1
-                for source, official_minute in zip(a[key], b[key]))
-            for key in a
-        ):
-            return official, "pfl_official"
-    return primary, "api_football"
+    if a is None or b is None:
+        return primary, "api_football"
+
+    # The 0:0 v1 policy remains unchanged. Scored PFL v2 has extra
+    # independent full-time score corroboration: accept a *subset* of
+    # provider observations when every observed event is accounted for.
+    scored = (match.home_score, match.away_score) != (0, 0)
+    if scored and len(primary) > len(official):
+        return primary, "api_football"
+    if not scored and a.keys() != b.keys():
+        return primary, "api_football"
+
+    for key, provider_minutes in a.items():
+        authoritative = b.get(key, [])
+        if (len(provider_minutes) > len(authoritative)
+                or (not scored and len(provider_minutes) != len(authoritative))):
+            return primary, "api_football"
+
+        # Sort-by-zip is incorrect for incomplete event timelines: a
+        # missing early goal shifts every later pairing. Greedy
+        # chronological matching finds distinct nearby counterpart
+        # minutes, skipping only official-only events.
+        i = j = 0
+        while i < len(provider_minutes) and j < len(authoritative):
+            observed = provider_minutes[i]
+            minute = authoritative[j]
+            if abs(observed - minute) <= 1:
+                i += 1
+                j += 1
+            elif minute < observed - 1:
+                j += 1
+            else:
+                return primary, "api_football"
+        if i != len(provider_minutes):
+            return primary, "api_football"
+
+    return official, "pfl_official"
 
 def _team_external_ids(match):
     rows = (
