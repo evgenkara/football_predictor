@@ -803,15 +803,28 @@ class PFLTimelineTests(TestCase):
         self.assertEqual(preview["seen"], 0)
         self.assertEqual(preview["http"], 0)
 
-    def test_card_after_player_was_substituted_out_fails_closed(self):
-        invalid_index = (
+    def test_yellow_after_substitution_is_valid_for_verified_off_field_player(self):
+        # A substituted-out, still roster-verified player can receive a
+        # caution. This must not authorize on-field actions after exit.
+        official_index = (
             '<html><body>'
             + card("46", "icon-change", "Перший Андрій", "Резервний Олег")
             + card("90+4", "icon-yellow", "Перший Андрій")
             + '</body></html>'
         )
+        rows = match_event_response(self.link, official_index, self.lineups)
+        self.assertEqual(
+            [(r["detail"], r["player"]["name"]) for r in rows],
+            [("Substitution", "Перший Андрій"),
+             ("Yellow Card", "Перший Андрій")],
+        )
         with self.assertRaisesRegex(ValueError, "not verified on pitch"):
-            match_event_response(self.link, invalid_index, self.lineups)
+            match_event_response(
+                self.link, official_index.replace(
+                    '</body>', card("90+5", "icon-ball-miss", "Перший Андрій")
+                    + '</body>',
+                ), self.lineups,
+            )
 
     def test_two_simultaneous_subs_in_one_card_create_two_events(self):
         lineup = match_lineup_response(self.link, grouped_print())
