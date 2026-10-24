@@ -159,26 +159,27 @@ def fit_evidence(history, market):
     validation = [(row, labels) for row, labels in examples if row["day"] > cut_day]
     if len(validation) < MIN_VALIDATION or len({row["day"] for row, _ in validation}) < MIN_VALIDATION_DAYS:
         return None
-    scores = {}
-    daily_delta = {}
-    for weight in WEIGHTS:
-        deltas = defaultdict(list)
-        for row, labels in validation:
-            state = row["markets"][market]
-            target = labels[market]
-            diff = loss(state["fair"], target) - loss(blend(state, weight), target)
-            deltas[row["day"]].append(diff)
-        means = [mean(v) for _, v in sorted(deltas.items())]
-        improvement = mean(means)
-        se = pstdev(means) / sqrt(len(means)) if len(means) > 1 else 1
-        scores[weight] = improvement - 1.645*se
-        daily_delta[weight] = improvement
-    winner = max((w for w in WEIGHTS if w > 0), key=lambda w: (scores[w], -w))
-    # Explicitly refuse to learn "value" from an unproven model.
-    if scores[winner] <= 0.002:
+    development = [(row, label) for row, label in examples if row["day"] <= cut_day]
+    # Learn the shrinkage on EARLY dates; validate ONE preselected weight
+    # on later dates. Evaluating every weight and choosing the best on
+    # validation would be a hidden multiple-comparisons leak.
+    winner = min((w for w in WEIGHTS if w > 0), key=lambda w: (
+        mean(loss(blend(row["markets"][market], w), labels[market])
+             for row, labels in development), w))
+    deltas = defaultdict(list)
+    for row, labels in validation:
+        state = row["markets"][market]
+        target = labels[market]
+        diff = loss(state["fair"], target)-loss(blend(state, winner), target)
+        deltas[row["day"]].append(diff)
+    means = [mean(v) for _, v in sorted(deltas.items())]
+    improvement = mean(means)
+    se = pstdev(means)/sqrt(len(means)) if len(means) > 1 else 1.0
+    lower_improvement = improvement-1.645*se
+    if lower_improvement <= 0.003:
         return None
     return {"weight": winner, "valid": validation,
-            "improvement_lcb": scores[winner],
+            "improvement_lcb": lower_improvement,
             "n": len(examples), "days": len(days)}
 
 
@@ -240,52 +241,57 @@ def choose(row, fitted):
 
 
 def build_pairs(singles, *, built_at=None):
-    """Independent edges first, 2-leg parlay second; no implied book execution."""
-    by_day = defaultdict(list)
-    for leg in singles:
-        if leg["status"] == "SINGLE":
-            by_day[leg["day"]].append(leg)
-    pairs = []
-    used = set()
-    for day, legs in sorted(by_day.items()):
-        proposals = []
-        for i, a in enumerate(legs):
-            for b in legs[i+1:]:
-                if a["match_id"] == b["match_id"]:
-                    continue
-                now = max(a["decision"], b["decision"])
-                if now >= min(a["kickoff"], b["kickoff"]):
-                    continue
-                if abs(a["decision"]-b["decision"]) > PAIR_WINDOW:
-                    continue
-                if built_at is not None and (built_at >= min(a["kickoff"], b["kickoff"])
-                                             or max(a["decision"], b["decision"]) > built_at):
-                    continue
-                for provider in sorted(set(a["quotes"]) & set(b["quotes"])):
-                    qa, qb = a["quotes"][provider], b["quotes"][provider]
-                    observation_time = built_at if built_at is not None else now
-                    if (qa["captured"] > observation_time or qb["captured"] > observation_time
-                            or observation_time-qa["captured"] > PAIR_WINDOW
-                            or observation_time-qb["captured"] > PAIR_WINDOW):
-                        continue
-                    price = qa["odds"][a["side"]]*qb["odds"][b["side"]]
-                    lower_ev = price*a["p_lower"]*b["p_lower"]-1.0
-                    if price < 2.0 or lower_ev < MIN_PAIR_EV:
-                        continue
-                    proposals.append((lower_ev, a, b, provider, price))
-        # Highest conservative EV first, deterministic and disjoint.
-        for edge, a, b, provider, price in sorted(
-                proposals, key=lambda t: (-t[0], t[1]["match_id"],
-                                          t[2]["match_id"], t[3])):
-            if a["match_id"] in used or b["match_id"] in used:
-                continue
-            used.update((a["match_id"], b["match_id"]))
-            pairs.append({"type": "PAIR", "match_ids": (a["match_id"], b["match_id"]),
-                          "legs": (a, b), "provider": provider, "odds": price,
-                          "edge_lcb": edge, "day": day,
-                          "decision": max(a["decision"], b["decision"])})
-    return pairs
+    """Online deterministic two-leg formation, with no future candidate lookahead.
 
+    A prospective collect uses built_at=actual now and frozen decisions.
+    Replay processes candidates in decision order, never examining later legs
+    until their decision actually exists.
+    """
+    waiting = defaultdict(list)
+    used = set()
+    pairs = []
+    singles = [s for s in singles if s["status"] == "SINGLE"]
+    for current in sorted(singles, key=lambda p: (p["decision"], p["match_id"])):
+        now = current["decision"]
+        if built_at is not None:
+            if now > built_at or current["kickoff"] <= built_at:
+                continue
+            observed = built_at
+        else:
+            observed = now
+        day = current["day"]
+        waiting[day] = [p for p in waiting[day]
+                        if p["match_id"] not in used and
+                        p["kickoff"] > observed and
+                        now-p["decision"] <= PAIR_WINDOW]
+        proposals = []
+        for older in waiting[day]:
+            if older["match_id"] == current["match_id"]:
+                continue
+            for provider in sorted(set(older["quotes"]) & set(current["quotes"])):
+                a, b = older["quotes"][provider], current["quotes"][provider]
+                if (a["captured"] > observed or b["captured"] > observed
+                        or observed-a["captured"] > PAIR_WINDOW
+                        or observed-b["captured"] > PAIR_WINDOW):
+                    continue
+                price = a["odds"][older["side"]]*b["odds"][current["side"]]
+                edge = price*older["p_lower"]*current["p_lower"]-1.0
+                if price < 2.0 or edge < MIN_PAIR_EV:
+                    continue
+                proposals.append((edge, older, provider, price))
+        if proposals:
+            edge, older, provider, price = sorted(
+                proposals, key=lambda x: (-x[0], x[1]["match_id"], x[2]))[0]
+            used.update((older["match_id"], current["match_id"]))
+            waiting[day] = [x for x in waiting[day] if x["match_id"] not in used]
+            pairs.append({"type": "PAIR",
+                          "match_ids": (older["match_id"], current["match_id"]),
+                          "legs": (older, current), "provider": provider,
+                          "odds": price, "edge_lcb": edge, "day": day,
+                          "decision": now})
+        else:
+            waiting[day].append(current)
+    return pairs
 
 def chronological(features, targets):
     """Prequential research replay. Labels enter the training set after embargo."""
