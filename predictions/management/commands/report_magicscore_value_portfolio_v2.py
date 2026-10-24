@@ -14,7 +14,7 @@ class Command(BaseCommand):
         freeze = source.load_freeze()  # Validate frozen source and upstream identities.
         candidates = source.read_jsonl(source.CANDIDATE_PATH)
         settlements = source.read_jsonl(source.SETTLEMENT_PATH)
-        rows, skipped = prepare(candidates, settlements)
+        rows, skipped = prepare(candidates, settlements, expected_freeze=source.EXPECTED_FREEZE_SHA256)
         self.stdout.write("MAGICSCORE CROSS-MARKET VALUE PORTFOLIO — RETROSPECTIVE REPLAY")
         self.stdout.write(f"Source: value_router_v1 | SHA={source.EXPECTED_FREEZE_SHA256}")
         self.stdout.write(f"Frozen at: {freeze['frozen_at']}")
