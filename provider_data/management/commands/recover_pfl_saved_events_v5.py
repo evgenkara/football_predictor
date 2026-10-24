@@ -14,6 +14,7 @@ from django.core.management.base import BaseCommand, CommandError
 from football.models import RawMatchData
 from provider_data.models import ProviderMatchLink, ProviderRawSnapshot
 from provider_data.services.pfl_postmatch_protocol import VERSION as PRINT_VERSION
+from provider_data.services.pfl_postmatch_events import VERSION as EVENTS_VERSION
 from provider_data.management.commands.project_pfl_postmatch_events import project_events
 from provider_data.management.commands.run_pfl_postmatch_coverage import (
     _export_delta, MAX_SPOOL,
@@ -74,7 +75,7 @@ def recover(*, apply=False, output_dir=None, limit=100):
             written = set(RawMatchData.objects.filter(
                 provider="pfl_official", data_type="event",
                 match_id__in=[mid for _, mid in pairs],
-                data___source__source_normalizer="pfl_postmatch_timeline_v5",
+                data___source__source_normalizer=EVENTS_VERSION,
             ).values_list("match_id", flat=True)) - finished
             if written:
                 order = [mid for _, mid in pairs if mid in written]

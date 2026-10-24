@@ -137,6 +137,34 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
             ["goal"] * 6,
         )
 
+    def test_v6_verified_missed_penalty_never_inflates_score_or_overrides_conflicting_api(self):
+        self.match.home_score = 1
+        self.match.away_score = 0
+        missed = _event(45, "home", "goal", "Перший Андрій")
+        missed["type"] = "Goal"
+        missed["detail"] = "Missed Penalty"
+        scored = _event(55, "home", "goal", "Перший Богдан")
+        scored["type"] = "Goal"
+        scored["detail"] = "Normal Goal"
+        official = [missed, scored]
+        from web.services.match_center import _event_kind
+        self.assertEqual([_event_kind(r) for r in official],
+                         ["missed-penalty", "goal"])
+        rendered = _build_events(official, self.match, {})
+        self.assertFalse(rendered[0].get("goal_score"))
+        self.assertEqual(rendered[1]["goal_score"], "1:0")
+        assert rendered[0]["icon"] == "✕"
+
+        # An API timeline with a matching penalty miss and scored goal
+        # can be upgraded. Unknown contradictory incidents still block.
+        rows, source = self.choose([missed, scored], official)
+        self.assertEqual(source, "pfl_official")
+        self.assertEqual(rows, official)
+        extra = deepcopy([missed, scored])
+        extra.append(_event(77, "away", "yellow-card", "Другий Богдан"))
+        rows, source = self.choose(extra, official)
+        self.assertEqual((rows, source), (extra, "api_football"))
+
     def test_own_goal_and_missed_penalty_never_override(self):
         self.match.home_score = 1
         self.match.away_score = 0
