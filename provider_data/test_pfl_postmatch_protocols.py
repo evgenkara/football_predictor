@@ -131,6 +131,11 @@ class PFLPostmatchTests(TestCase):
         self.assertEqual(len(row.data["response"][1]["startXI"]), 11)
         self.assertEqual(project(apply=True)["unchanged"], 1)
         self.assertEqual(RawMatchData.objects.count(), 1)
+        from web.services.verified_multisource_fallback import _candidates
+        public = _candidates(link.match, "lineups")
+        self.assertEqual(len(public), 1)
+        self.assertEqual(public[0][1], "pfl_official")
+        self.assertEqual(len(public[0][2][0]["startXI"]), 11)
 
     def test_collector_preview_does_not_call_provider(self):
         with patch(
@@ -141,6 +146,24 @@ class PFLPostmatchTests(TestCase):
         self.assertEqual(result["eligible"], 2)
         self.assertEqual(result["http"], 0)
         self.assertEqual(ProviderFetchRun.objects.count(), 0)
+
+    def test_shared_pfl_http_budget_respects_roster_collector(self):
+        for i in range(39):
+            ProviderFetchRun.objects.create(
+                provider=self.provider, capability="player_identity",
+                scope_key=f"pfl:roster:{i}",
+                started_at=timezone.now(),
+                request_count=1,
+            )
+        with patch(
+            "provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen",
+            side_effect=AssertionError("Shared cap prevents HTTP"),
+        ):
+            result = collect(apply=True)
+        self.assertEqual(result["http"], 0)
+        self.assertEqual(result["eligible"], 0)
+        self.assertEqual(result["daily_remaining"], 1)
+        self.assertEqual(ProviderRawSnapshot.objects.count(), 0)
 
     @patch("provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen")
     def test_collector_captures_original_print_and_index_html(self, urlopen):
