@@ -547,7 +547,7 @@
                             {% endif %}
                             <div class="mc2-event-copy mc-event-copy">
                                 <strong>{{ event.player|default:event.team|default:event_label }}</strong>
-                                <span>{{ event.detail }}{% if event.assist %}{% if event.detail %} · {% endif %}{{ assist_label }}: {{ event.assist }}{% endif %}{% if event.comments %} · {{ event.comments }}{% endif %}</span>
+                                <span>{% if event.detail == "Own Goal" %}{% translate "Автогол" %}{% else %}{{ event.detail }}{% endif %}{% if event.assist %}{% if event.detail %} · {% endif %}{{ assist_label }}: {{ event.assist }}{% endif %}{% if event.comments %} · {{ event.comments }}{% endif %}</span>
                             </div>
                             <small class="mc2-event-team mc-event-team">{{ event.team }}</small>
                         </article>
