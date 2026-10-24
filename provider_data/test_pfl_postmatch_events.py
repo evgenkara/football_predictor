@@ -96,6 +96,28 @@ def grouped_index():
     )
 
 
+def incident_card(minute, *incidents):
+    """Source-real PFL nested rows: one icon and 1-2 people per incident."""
+    summary = "".join(
+        f'<span class="{icon}"></span>' for icon, *_ in incidents
+    )
+    expanded = "".join(
+        '<div class="row d-flex px-1 align-items-center">'
+        '<div class="col-auto">' + minute + '</div>'
+        '<div class="col-auto"><span class="' + icon + '"></span></div>'
+        '<div class="col">'
+        + "".join('<div class="row">' + name + '</div>' for name in names)
+        + '</div></div>'
+        for icon, *names in incidents
+    )
+    return (
+        '<div class="d-block position-absolute timeline_card">'
+        '<div class="rounded-3"><div class="small text-muted">' + minute
+        + '</div><div class="icon-group">' + summary + '</div></div>'
+        '<div class="expanded d-none">' + expanded + '</div></div>'
+    )
+
+
 class PFLTimelineTests(TestCase):
     def setUp(self):
         now = timezone.now()
@@ -242,7 +264,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(projected.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(projected.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v4")
+                         "pfl_postmatch_timeline_v5")
         public = _verified_pfl_event_rows(self.match)
         self.assertEqual([(r["type"], r["detail"]) for r in public],
                          [("Card", "Red Card"), ("Goal", "Normal Goal")])
@@ -368,7 +390,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(row.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(row.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v4")
+                         "pfl_postmatch_timeline_v5")
         displayed = _verified_pfl_event_rows(self.match)
         self.assertEqual([(e["type"], e["detail"]) for e in displayed],
                          [("Goal", "Own Goal")])
@@ -376,6 +398,150 @@ class PFLTimelineTests(TestCase):
         row.data["_source"]["source_normalizer"] = "pfl_postmatch_timeline_v3"
         row.save(update_fields=["data"])
         self.assertEqual(_verified_pfl_event_rows(self.match), [])
+
+    def test_v5_individual_incident_rows_in_mixed_source_cards(self):
+        # Official 16182/16195: simultaneous substitution and caution.
+        # Official 16172/16183: scorer cautioned same minute.
+        self._scored_fixture(1, 0)
+        fixture = (
+            "<html><body>"
+            + incident_card("60",
+                ("icon-change", "Перший Андрій", "Резервний Олег"),
+                ("icon-yellow", "Другий Богдан"))
+            + incident_card("70",
+                ("icon-ball", "Резервний Олег"),
+                ("icon-yellow", "Резервний Олег"))
+            + "</body></html>"
+        )
+        xi = match_lineup_response(
+            self.link, official_print(home_score=1, away_score=0),
+        )
+        rows = match_event_response(self.link, fixture, xi)
+        self.assertEqual(
+            [(r["time"]["elapsed"], r["detail"], r["player"]["name"])
+             for r in rows],
+            [(60, "Substitution", "Перший Андрій"),
+             (60, "Yellow Card", "Другий Богдан"),
+             (70, "Normal Goal", "Резервний Олег"),
+             (70, "Yellow Card", "Резервний Олег")],
+        )
+        self.assertEqual(rows[0]["assist"]["name"], "Резервний Олег")
+        self.assertEqual(len(_build_events(rows, self.match, {})), 4)
+
+    def test_v5_long_native_names_in_source_XI_and_timeline(self):
+        self._scored_fixture(1, 0)
+        print_html = official_print(home_score=1, away_score=0)
+        print_html = print_html.replace(
+            "1 Перший Андрій", "1 Да Сілва Кошта Віктор Уго",
+        ).replace(
+            "12 Резервний Олег", "12 Александріно Де Ліма Луїс Жорже",
+        )
+        xi = match_lineup_response(self.link, print_html)
+        self.assertEqual(
+            xi[0]["startXI"][0]["player"]["name"],
+            "Да Сілва Кошта Віктор Уго",
+        )
+        self.assertEqual(
+            xi[0]["substitutes"][0]["player"]["name"],
+            "Александріно Де Ліма Луїс Жорже",
+        )
+        fixture = (
+            "<html><body>"
+            + incident_card("21", (
+                "icon-ball", "Да Сілва Кошта Віктор Уго",
+            ))
+            + incident_card("46", (
+                "icon-change", "Да Сілва Кошта Віктор Уго",
+                "Александріно Де Ліма Луїс Жорже",
+            ))
+            + incident_card("65", (
+                "icon-yellow", "Александріно Де Ліма Луїс Жорже",
+            ))
+            + "</body></html>"
+        )
+        rows = match_event_response(self.link, fixture, xi)
+        self.assertEqual(
+            [r["detail"] for r in rows],
+            ["Normal Goal", "Substitution", "Yellow Card"],
+        )
+        self.assertEqual(rows[1]["assist"]["name"],
+                         "Александріно Де Ліма Луїс Жорже")
+
+    def test_v5_two_substitutions_and_two_cards_with_shared_minutes(self):
+        printable = grouped_print()
+        xi = match_lineup_response(self.link, printable)
+        fixture = (
+            "<html><body>"
+            + incident_card("46",
+                ("icon-change", "Перший Андрій", "Резервний Олег"),
+                ("icon-change", "Перший Богдан", "Резервний Денис"))
+            + incident_card("82",
+                ("icon-yellow", "Другий Богдан"),
+                ("icon-yellow", "Резервний Олег"))
+            + "</body></html>"
+        )
+        rows = match_event_response(self.link, fixture, xi)
+        self.assertEqual(len(rows), 4)
+        self.assertEqual([r["detail"] for r in rows],
+                         ["Substitution", "Substitution",
+                          "Yellow Card", "Yellow Card"])
+        self.assertEqual([r["player"]["name"] for r in rows],
+                         ["Перший Андрій", "Перший Богдан",
+                          "Другий Богдан", "Резервний Олег"])
+
+    def test_v5_unsupported_icons_and_wrong_roster_remain_blocked(self):
+        xi = self.lineups
+        for glyph in ("icon-cards", "icon-ball-miss", "icon-invented"):
+            with self.subTest(glyph=glyph), self.assertRaisesRegex(
+                ValueError, "Unknown official timeline icon"
+            ):
+                match_event_response(
+                    self.link,
+                    "<html>" + incident_card(
+                        "45", ("icon-yellow", "Другий Богдан"),
+                        (glyph, "Другий Георгій"),
+                    ) + "</html>",
+                    xi,
+                )
+        with self.assertRaisesRegex(ValueError, "name absent"):
+            match_event_response(
+                self.link,
+                "<html>" + incident_card(
+                    "65", ("icon-yellow", "Вигаданий Гравець"),
+                ) + "</html>",
+                xi,
+            )
+
+    def test_v5_provenance_acceptance_requires_score_and_official_names(self):
+        self._scored_fixture(1, 0)
+        ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="lineups", phase="postmatch",
+            endpoint="/game/print/16198", external_match_id="16198",
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(), collector_version=PRINT_VERSION,
+            payload={"html": official_print(home_score=1, away_score=0)},
+        )
+        ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="events", phase="postmatch",
+            endpoint="/game/index/16198", external_match_id="16198",
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(), collector_version=PRINT_VERSION,
+            payload={"html": "<html><body>" +
+                     incident_card("30", ("icon-ball", "Перший Андрій"))
+                     + incident_card("55", ("icon-yellow", "Другий Андрій"),
+                                     ("icon-yellow", "Перший Богдан"))
+                     + "</body></html>"},
+        )
+        result = project_events(
+            apply=True, native_match_ids=["16198"], limit=1,
+        )
+        self.assertEqual((result["saved"], result["http"]), (1, 0))
+        typed = RawMatchData.objects.get(
+            match=self.match, provider="pfl_official", data_type="event",
+        )
+        self.assertEqual(typed.data["_source"]["source_normalizer"],
+                         "pfl_postmatch_timeline_v5")
+        self.assertEqual(len(_verified_pfl_event_rows(self.match)), 3)
 
     def test_targeted_offline_projection_rejects_invalid_ids(self):
         for invalid in ([], ["1", "1"], ["a"], ["0"], ["01"],
@@ -523,7 +689,7 @@ class PFLTimelineTests(TestCase):
             match=self.match, provider="pfl_official", data_type="event"
         ).data
         self.assertEqual(data["_source"]["snapshot_id"], index.pk)
-        self.assertEqual(data["_source"]["source_normalizer"], "pfl_postmatch_timeline_v4")
+        self.assertEqual(data["_source"]["source_normalizer"], "pfl_postmatch_timeline_v5")
         self.assertEqual(
             [e["detail"] for e in _verified_pfl_event_rows(self.match)],
             ["Normal Goal", "Normal Goal", "Normal Goal"],
@@ -584,7 +750,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(raw.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(raw.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v4")
+                         "pfl_postmatch_timeline_v5")
         self.assertEqual(len(_verified_pfl_event_rows(self.match)), 3)
         view = _build_events(_verified_pfl_event_rows(self.match), self.match, {})
         self.assertEqual(
