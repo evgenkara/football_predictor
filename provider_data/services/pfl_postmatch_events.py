@@ -7,6 +7,7 @@ and nonzero-score fixtures. No network, no guessing by CSS positioning.
 from __future__ import annotations
 
 import re
+import unicodedata
 from html.parser import HTMLParser
 
 VERSION = "pfl_postmatch_timeline_v1"
@@ -132,6 +133,13 @@ def _read_timeline(html):
     return found
 
 
+def _identity_name(value):
+    # Unicode presentation variants are not distinct PFL identities.
+    normalized = unicodedata.normalize("NFC", str(value))
+    normalized = normalized.replace("’", "'").replace("ʼ", "'")
+    return " ".join(normalized.casefold().split())
+
+
 def match_event_response(link, index_html, lineup_rows):
     """Produce API-compatible events only when official roster proves teams.
 
@@ -150,11 +158,15 @@ def match_event_response(link, index_html, lineup_rows):
     playing = []
     benches = []
     for row in lineup_rows:
-        xi = {str(p["player"]["name"]) for p in row["startXI"]}
-        bench = {str(p["player"]["name"]) for p in row["substitutes"]}
-        if len(xi) != 11 or not bench or xi & bench:
+        starters = [str(p["player"]["name"]) for p in row["startXI"]]
+        reserves = [str(p["player"]["name"]) for p in row["substitutes"]]
+        xi = {_identity_name(n) for n in starters}
+        bench = {_identity_name(n) for n in reserves}
+        if (len(xi) != 11 or len(bench) != len(reserves)
+                or not bench or xi & bench):
             raise ValueError("Ambiguous official roster")
-        rosters.append(xi | bench)
+        roster = {_identity_name(name): name for name in starters + reserves}
+        rosters.append(roster)
         playing.append(set(xi))
         benches.append(set(bench))
     rows = []
@@ -163,22 +175,23 @@ def match_event_response(link, index_html, lineup_rows):
                       key=lambda event: (event["elapsed"], event["extra"]))
     for item in timeline:
         names = item["names"]
+        identities = [_identity_name(name) for name in names]
         candidates = [
             side for side in (0, 1)
-            if all(name in rosters[side] for name in names)
+            if all(name in rosters[side] for name in identities)
         ]
         if len(candidates) != 1:
             raise ValueError("Timeline player/team identity not unique")
         side = candidates[0]
         is_sub = item["icon"] == "icon-change"
         if is_sub:
-            outgoing, incoming = names
+            outgoing, incoming = identities
             if outgoing not in playing[side] or incoming not in benches[side]:
                 raise ValueError("PFL substitution direction not verified")
             playing[side].remove(outgoing)
             playing[side].add(incoming)
             benches[side].remove(incoming)
-        key = (item["elapsed"], item["extra"], side, item["icon"], tuple(names))
+        key = (item["elapsed"], item["extra"], side, item["icon"], tuple(identities))
         if key in seen:
             raise ValueError("Duplicate official timeline event")
         seen.add(key)
@@ -187,8 +200,8 @@ def match_event_response(link, index_html, lineup_rows):
             # Never reuse provider-native player or team IDs as API-Football IDs.
             "team": {"id": None, "name": (link.match.home_team.name,
                                            link.match.away_team.name)[side]},
-            "player": {"id": None, "name": names[0]},
-            "assist": {"id": None, "name": names[1] if is_sub else None},
+            "player": {"id": None, "name": rosters[side][identities[0]]},
+            "assist": {"id": None, "name": rosters[side][identities[1]] if is_sub else None},
             "type": "subst" if is_sub else "Card",
             "detail": "Substitution" if is_sub else "Yellow Card",
             "comments": "",
