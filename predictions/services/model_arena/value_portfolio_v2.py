@@ -39,12 +39,14 @@ def finite(value):
     return number if isfinite(number) else None
 
 
-def prepare(candidates, settlements):
+def prepare(candidates, settlements, *, expected_freeze=None):
     """Fail closed on duplicate or inconsistent identities; do not filter on outcomes."""
     by_match = {}
     skipped = Counter()
     for row in candidates:
         mid = int(row["match_id"])
+        if expected_freeze is not None and row.get("freeze_sha256") != expected_freeze:
+            raise ValueError(f"candidate freeze mismatch match_id={mid}")
         if mid in by_match:
             raise ValueError(f"duplicate frozen candidate match_id={mid}")
         by_match[mid] = row
@@ -52,6 +54,8 @@ def prepare(candidates, settlements):
     results = {}
     for result in settlements:
         mid = int(result["match_id"])
+        if expected_freeze is not None and result.get("freeze_sha256") != expected_freeze:
+            raise ValueError(f"settlement freeze mismatch match_id={mid}")
         if mid in results:
             raise ValueError(f"duplicate frozen settlement match_id={mid}")
         results[mid] = result
