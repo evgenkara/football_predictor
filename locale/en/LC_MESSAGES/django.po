@@ -2145,3 +2145,7 @@ msgstr "PRO costs $6 per month. Checkout is currently available only in the test
 #: web/templates/web/paddle_checkout.html web/templates/web/account.html
 msgid "Тестовый режим: реальные деньги не списываются."
 msgstr "Test mode: no real charges are made."
+
+#: web/templates/web/match_detail.html
+msgid "Автогол"
+msgstr "Own goal"
