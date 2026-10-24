@@ -83,11 +83,35 @@ class ValuePortfolioTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "settlement freeze mismatch"):
             prepare(raw, [result(raw[0])], expected_freeze="frozen")
 
-    def test_void_not_settled_or_hidden_during_pairing(self):
+    def test_void_leg_is_repriced_as_single(self):
         raw = [candidate(1, 1.48), candidate(2, 1.48, minutes=1)]
         rows, _ = prepare(raw, [result(raw[0], kind="VOID"), result(raw[1], hit=True)])
         pairs = pair_below(rows, 1.50)
         self.assertEqual(len(pairs), 1)
+        self.assertEqual(pairs[0]["status"], "FINISHED")
+        self.assertAlmostEqual(pairs[0]["odds"], 1.48 ** 2)
+        self.assertAlmostEqual(pairs[0]["effective_odds"], 1.48)
+        self.assertEqual(stats(pairs)["void"], 0)
+        self.assertAlmostEqual(stats(pairs)["roi"], .48)
+
+    def test_void_leg_plus_losing_leg_is_loss(self):
+        raw = [candidate(1, 1.48), candidate(2, 1.48, minutes=1)]
+        rows, _ = prepare(raw, [result(raw[0], kind="VOID"), result(raw[1], hit=False)])
+        pairs = pair_below(rows, 1.50)
+        self.assertEqual(pairs[0]["status"], "FINISHED")
+        self.assertEqual(stats(pairs)["roi"], -1)
+
+    def test_void_plus_pending_does_not_hide_future_result(self):
+        raw = [candidate(1, 1.48), candidate(2, 1.48, minutes=1)]
+        rows, _ = prepare(raw, [result(raw[0], kind="VOID")])
+        pairs = pair_below(rows, 1.50)
+        self.assertEqual(pairs[0]["status"], "PENDING")
+        self.assertIsNone(pairs[0]["effective_odds"])
+
+    def test_double_void_is_refunded(self):
+        raw = [candidate(1, 1.48), candidate(2, 1.48, minutes=1)]
+        rows, _ = prepare(raw, [result(x, kind="VOID") for x in raw])
+        pairs = pair_below(rows, 1.50)
         self.assertEqual(stats(pairs)["void"], 1)
         self.assertIsNone(stats(pairs)["roi"])
 
