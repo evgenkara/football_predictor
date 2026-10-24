@@ -211,24 +211,40 @@ def _select_match_event_rows(match, primary, team_ids):
     if not primary:
         return official, "pfl_official"
 
-    from collections import Counter
-
     def signatures(rows):
-        signature = []
+        moments = {}
         for event in rows:
             if not isinstance(event, dict):
                 return None
             kind = _event_kind(event)
             side = _event_side(event, match, team_ids)
+            time = event.get("time")
             if kind not in ("substitution", "yellow-card") or side not in ("home", "away"):
                 return None
-            signature.append((side, kind))
-        return Counter(signature)
+            if not isinstance(time, dict) or type(time.get("elapsed")) is not int:
+                return None
+            extra = time.get("extra")
+            if extra is not None and type(extra) is not int:
+                return None
+            elapsed = time["elapsed"]
+            if not 1 <= elapsed <= 120 or not 0 <= (extra or 0) <= 20:
+                return None
+            moments.setdefault((side, kind), []).append(elapsed + (extra or 0))
+        return {key: sorted(times) for key, times in moments.items()}
 
     a = signatures(primary)
     b = signatures(official)
-    if a is not None and b is not None and a == b:
-        return official, "pfl_official"
+    # Same source-independent event composition AND minutes within +/-1.
+    # E.g., API 60 vs PFL 59; API 63 vs PFL 62. Without near-minute
+    # corroboration, do not prefer either provider's conflicting narrative.
+    if a is not None and b is not None and a.keys() == b.keys():
+        if all(
+            len(a[key]) == len(b[key]) and
+            all(abs(source - official_minute) <= 1
+                for source, official_minute in zip(a[key], b[key]))
+            for key in a
+        ):
+            return official, "pfl_official"
     return primary, "api_football"
 
 def _team_external_ids(match):
