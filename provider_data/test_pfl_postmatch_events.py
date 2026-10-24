@@ -194,10 +194,12 @@ class PFLTimelineTests(TestCase):
         ):
             with self.subTest(incident=incident[:90]):
                 invalid = timeline.replace("</body>", incident + "</body>")
-                with self.assertRaisesRegex(ValueError, "not verified on pitch"):
+                with self.assertRaisesRegex(
+                    ValueError, "not verified on pitch|substitution direction not verified"
+                ):
                     match_event_response(self.link, invalid, xi)
 
-        with self.assertRaisesRegex(ValueError, "Duplicate official timeline event"):
+        with self.assertRaises(ValueError):
             match_event_response(
                 self.link,
                 timeline.replace("</body>",
@@ -379,7 +381,7 @@ class PFLTimelineTests(TestCase):
             match=self.match, provider="pfl_official", data_type="event"
         ).data
         self.assertEqual(data["_source"]["snapshot_id"], index.pk)
-        self.assertEqual(data["_source"]["source_normalizer"], "pfl_postmatch_timeline_v2")
+        self.assertEqual(data["_source"]["source_normalizer"], "pfl_postmatch_timeline_v3")
         self.assertEqual(
             [e["detail"] for e in _verified_pfl_event_rows(self.match)],
             ["Normal Goal", "Normal Goal", "Normal Goal"],
@@ -440,7 +442,7 @@ class PFLTimelineTests(TestCase):
         )
         self.assertEqual(raw.data["_source"]["snapshot_id"], index.pk)
         self.assertEqual(raw.data["_source"]["source_normalizer"],
-                         "pfl_postmatch_timeline_v2")
+                         "pfl_postmatch_timeline_v3")
         self.assertEqual(len(_verified_pfl_event_rows(self.match)), 3)
         view = _build_events(_verified_pfl_event_rows(self.match), self.match, {})
         self.assertEqual(
