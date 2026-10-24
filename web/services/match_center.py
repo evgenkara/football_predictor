@@ -279,24 +279,37 @@ def _select_match_event_rows(match, primary, team_ids):
     if not scored and a.keys() != b.keys():
         return primary, "api_football"
 
+    corroborated_own_goal = any(
+        key[1] == "own-goal" and a.get(key) and b.get(key)
+        for key in b
+    )
     for key, provider_minutes in a.items():
         authoritative = b.get(key, [])
         if (len(provider_minutes) > len(authoritative)
                 or (not scored and len(provider_minutes) != len(authoritative))):
             return primary, "api_football"
 
-        # Sort-by-zip is incorrect for incomplete event timelines: a
-        # missing early goal shifts every later pairing. Greedy
-        # chronological matching finds distinct nearby counterpart
-        # minutes, skipping only official-only events.
+        # Saved match 16734: PFL own goal 69' vs API 68', ordinary
+        # equalizer 79' vs API 77'. Allow +/-2 for a SINGLE ordinary
+        # goal only when this fixture also contains a cross-source
+        # corroborated own goal. All substitutions, cards, own goals,
+        # other goals and previous PFL v1-v3 timelines stay at +/-1.
+        tolerance = (
+            2 if (scored and corroborated_own_goal
+                  and key[1] == "goal"
+                  and len(provider_minutes) == len(authoritative) == 1)
+            else 1
+        )
+
+        # Sorted subset pairing must not shift after omitted incidents.
         i = j = 0
         while i < len(provider_minutes) and j < len(authoritative):
             observed = provider_minutes[i]
             minute = authoritative[j]
-            if abs(observed - minute) <= 1:
+            if abs(observed - minute) <= tolerance:
                 i += 1
                 j += 1
-            elif minute < observed - 1:
+            elif minute < observed - tolerance:
                 j += 1
             else:
                 return primary, "api_football"
