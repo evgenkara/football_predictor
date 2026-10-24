@@ -1,0 +1,166 @@
+"""PFL official postmatch: bounded acquisition, proof, RAW, public XI."""
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.contrib.contenttypes.models import ContentType
+from django.test import TestCase
+
+from django.utils import timezone
+from football.models import Match, RawMatchData, Season, Team, Tournament
+from provider_data.models import (
+    Provider, ProviderEntityLink, ProviderFetchRun, ProviderMatchLink,
+    ProviderRawSnapshot,
+)
+from provider_data.services.pfl_postmatch_protocol import (
+    VERSION, match_lineup_response, parse_print_protocol, verified_finished_link,
+)
+from provider_data.management.commands.collect_pfl_postmatch_protocols import collect
+from provider_data.management.commands.project_pfl_postmatch_protocols import project
+
+
+def official_print(home_score=2, away_score=1, xi=11):
+    def players(prefix, count):
+        return "".join(
+            f"<div>{i+1} {prefix} Тестовий</div>"
+            for i in range(count)
+        )
+    return (
+        "<html><body><h1>Перша ліга</h1>"
+        f"<h2>Рахунок {home_score} : {away_score}</h2>"
+        "<div>«Нива»</div>"
+        + players("Перший", xi)
+        + "<h3>Запасні</h3>"
+        + "<div>12 Резервний Олег</div>"
+        + "<h3>Офіційні представники</h3>"
+        + "<div>Тренер Микола</div><h2>«Чернігів»</h2>"
+        + players("Другий", xi)
+        + "<h3>Запасні</h3>"
+        + "<div>12 Запасний Андрій</div>"
+        + "<h3>Офіційні представники</h3>"
+        + "<div>Тренер Володимир</div></body></html>"
+    )
+
+
+class PFLPostmatchTests(TestCase):
+    def setUp(self):
+        now = timezone.now()
+        self.provider = Provider.objects.create(
+            slug="pfl_official", name="PFL Official", is_enabled=False,
+        )
+        home = Team.objects.create(name="Нива")
+        away = Team.objects.create(name="Чернігів")
+        cup = Tournament.objects.create(name="Ukraine First League")
+        season = Season.objects.create(tournament=cup, name="2026/27")
+        ct = ContentType.objects.get_for_model(Team)
+        for id_, team in (("1170", home), ("1532", away)):
+            ProviderEntityLink.objects.create(
+                provider=self.provider, entity_type="team",
+                external_id=id_, canonical_content_type=ct,
+                canonical_object_id=team.pk, decision="accepted",
+                confidence=1.0, evidence={"automated_audit": True},
+            )
+        self.links = []
+        for i in range(2):
+            match = Match.objects.create(
+                home_team=home, away_team=away,
+                tournament=cup, season=season,
+                start_timestamp=now - timedelta(days=2+i),
+                status="finished", home_score=2, away_score=1,
+            )
+            self.links.append(ProviderMatchLink.objects.create(
+                provider=self.provider, match=match,
+                external_match_id=str(16210+i),
+                external_home_team_id="1170",
+                external_away_team_id="1532",
+                source_home_score=2, source_away_score=1,
+                source_kickoff=match.start_timestamp,
+                is_safe=True,
+                evidence={"automated_checks_passed": True},
+            ))
+
+    def test_real_print_structure_recovers_exact_two_elevens(self):
+        score, sides = parse_print_protocol(official_print())
+        self.assertEqual(score, (2, 1))
+        self.assertEqual([len(s[0]) for s in sides], [11, 11])
+        self.assertEqual([len(s[1]) for s in sides], [1, 1])
+        rows = match_lineup_response(self.links[0], official_print())
+        self.assertEqual(rows[0]["startXI"][0]["player"]["name"], "Перший Тестовий")
+        self.assertIsNone(rows[0]["startXI"][0]["player"]["id"])
+        self.assertEqual(rows[1]["team"]["name"], "Чернігів")
+
+    def test_incomplete_print_and_score_drift_fail_closed(self):
+        with self.assertRaises(ValueError):
+            parse_print_protocol(official_print(xi=10))
+        with self.assertRaises(ValueError):
+            match_lineup_response(self.links[0], official_print(home_score=3))
+        self.links[1].is_safe = False
+        self.links[1].save(update_fields=["is_safe"])
+        self.assertFalse(verified_finished_link(self.links[0]))
+        with self.assertRaises(ValueError):
+            match_lineup_response(self.links[0], official_print())
+
+    def test_saved_print_projects_to_match_center_without_http(self):
+        link = self.links[0]
+        saved = ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="lineups", phase="postmatch",
+            endpoint="/game/print/" + link.external_match_id,
+            external_match_id=link.external_match_id,
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(),
+            collector_version=VERSION,
+            payload={"html": official_print()},
+        )
+        with patch(
+            "provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen",
+            side_effect=AssertionError("No HTTP for projection"),
+        ):
+            outcome = project(apply=True)
+        self.assertEqual(outcome["saved"], 1)
+        row = RawMatchData.objects.get(
+            match=link.match, provider="pfl_official", data_type="lineups",
+        )
+        self.assertEqual(row.data["_source"]["snapshot_id"], saved.pk)
+        self.assertEqual(
+            row.data["_source"]["normalizer"],
+            "verified_multisource_match_center_v1",
+        )
+        self.assertEqual(len(row.data["response"][1]["startXI"]), 11)
+        self.assertEqual(project(apply=True)["unchanged"], 1)
+        self.assertEqual(RawMatchData.objects.count(), 1)
+
+    def test_collector_preview_does_not_call_provider(self):
+        with patch(
+            "provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen",
+            side_effect=AssertionError("Preview must use zero HTTP"),
+        ):
+            result = collect()
+        self.assertEqual(result["eligible"], 2)
+        self.assertEqual(result["http"], 0)
+        self.assertEqual(ProviderFetchRun.objects.count(), 0)
+
+    @patch("provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen")
+    def test_collector_captures_original_print_and_index_html(self, urlopen):
+        class Response:
+            status = 200
+            def __init__(self, html): self.html = html
+            def __enter__(self): return self
+            def __exit__(self, *args): return None
+            def read(self, limit): return self.html.encode()
+        def side_effect(req, timeout):
+            if "/game/print/" in req.full_url:
+                return Response(official_print())
+            return Response("<html><body>" + ("Хронологія " * 20) + "</body></html>")
+        urlopen.side_effect = side_effect
+        with patch("provider_data.management.commands.collect_pfl_postmatch_protocols.time.sleep"):
+            result = collect(apply=True, max_matches=1)
+        self.assertEqual(result["http"], 2)
+        self.assertEqual(result["raw"], 2)
+        self.assertEqual(result["print_validated"], 1)
+        self.assertEqual(ProviderRawSnapshot.objects.count(), 2)
+        self.assertEqual(ProviderFetchRun.objects.count(), 2)
+        self.assertEqual(
+            ProviderRawSnapshot.objects.filter(
+                endpoint__startswith="/game/index/", phase="postmatch",
+            ).count(), 1,
+        )
+        self.assertEqual(collect()["http"], 0)
