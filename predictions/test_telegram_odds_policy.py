@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from predictions.services.telegram_odds_policy import (
     chronological_pairs,
     compare_policies,
+    compare_hybrids,
     summarize,
     valid_price,
 )
@@ -70,6 +71,18 @@ class TelegramOddsPolicyTests(unittest.TestCase):
         r = [row(1, 1.49, True, send=0), row(2, 1.50, True, send=2)]
         self.assertEqual(chronological_pairs(r), [])
         self.assertEqual(compare_policies(r)["SINGLE_GE_1.50"]["resolved"], 1)
+
+    def test_complete_hybrid_cutoffs_do_not_overlap(self):
+        rows = [row(1, 1.45, True, send=0), row(2, 1.46, True, send=1),
+                row(3, 1.55, True, send=2), row(4, 1.56, False, send=3),
+                row(5, 1.65, True, send=4), row(6, 1.75, False, send=5)]
+        data = compare_hybrids(rows)
+        self.assertEqual(data["HYBRID_150"]["singles"]["resolved"], 4)
+        self.assertEqual(data["HYBRID_150"]["pairs"]["resolved"], 1)
+        self.assertEqual(data["HYBRID_160"]["singles"]["resolved"], 2)
+        self.assertEqual(data["HYBRID_160"]["pairs"]["resolved"], 2)
+        self.assertEqual(data["HYBRID_170"]["singles"]["resolved"], 1)
+        self.assertEqual(data["HYBRID_170"]["pairs"]["resolved"], 2)
 
     def test_void_and_dependent_days(self):
         r = [row(1, 1.45, True), row(2, 1.46, None, status="VOID")]
