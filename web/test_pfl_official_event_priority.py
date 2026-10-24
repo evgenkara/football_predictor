@@ -204,7 +204,7 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
         self.assertEqual(sum(e["kind"] == "yellow-card" for e in render), 2)
         self.assertEqual(render[-2]["goal_score"], "3:3")
 
-    def test_scored_16201_partial_api_with_missing_early_event(self):
+    def test_scored_partial_api_with_gaps_in_chronology(self):
         self.match.home_score = 1
         self.match.away_score = 2
         official = self._real_scored_3_3_timeline()
