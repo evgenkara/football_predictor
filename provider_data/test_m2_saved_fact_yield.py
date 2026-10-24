@@ -287,6 +287,11 @@ class M2FairFactRotationTests(SimpleTestCase):
                 True,
             )
             self.assertIn("project_bsd_stored_rosters", dict(second))
+            self.assertEqual(dict(first)["project_pfl_official_logos"], {})
+            self.assertEqual(
+                dict(second)["collect_pfl_team_rosters"],
+                {"repair_only": True},
+            )
             self.assertEqual(
                 json.loads(state.read_text())["source_turns"], 2,
             )
@@ -320,6 +325,48 @@ class M2FairFactRotationTests(SimpleTestCase):
             )
             self.assertEqual(
                 json.loads(state.read_text())["source_turns"], 4,
+            )
+
+    def test_pfl_alt_slot_is_offline_and_does_not_steal_other_providers(self):
+        with TemporaryDirectory() as folder:
+            state = Path(folder) / "rotation.json"
+            lock = Path(folder) / "rotation.lock"
+            state.write_text(json.dumps({
+                "version": 1, "next_source": 0, "source_turns": 1,
+            }))
+            invoked = []
+
+            def fake_run(command, args, *, apply, timeout):
+                invoked.append((command, args, apply, timeout))
+                return "HTTP=0"
+
+            with patch.object(fair, "_execute_source", side_effect=fake_run):
+                result = fair.run_fair_offline(
+                    apply=True, state_file=str(state),
+                    lock_file=str(lock),
+                )
+
+            self.assertEqual(result["attempted_sources"], 9)
+            self.assertEqual(result["failed_sources"], 0)
+            self.assertEqual(result["timed_out_sources"], 0)
+            self.assertEqual(len(invoked), 9)
+            self.assertEqual(
+                sum(command == "collect_pfl_team_rosters"
+                    for command, *_ in invoked), 1,
+            )
+            pfl_command, pfl_args, pfl_apply, pfl_slot = next(
+                invocation for invocation in invoked
+                if invocation[0] == "collect_pfl_team_rosters"
+            )
+            self.assertEqual(pfl_args, {"repair_only": True})
+            self.assertTrue(pfl_apply)
+            self.assertLessEqual(pfl_slot, fair.MAX_SOURCE_SECONDS)
+            self.assertNotIn("project_pfl_official_logos", [
+                cmd for cmd, *_ in invoked
+            ])
+            self.assertEqual(
+                set(result["providers"]),
+                set(M2_SOURCES),
             )
 
     def test_legacy_state_rotates_without_migration_or_extra_work(self):
