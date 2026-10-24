@@ -143,7 +143,11 @@ def select_backlog(*, now=None, limit=MAX_MATCHES, league="both"):
     chosen = []
     for kind in ("first", "second"):
         if by_league[kind] and len(chosen) < limit:
-            chosen.append(by_league[kind].pop(0))
+            # The same malformed official document must not permanently
+            # starve every other fixture in its league. Rotate the starting
+            # candidate hourly while keeping per-league fairness.
+            index = now.hour % len(by_league[kind])
+            chosen.append(by_league[kind].pop(index))
     rest = sorted(
         by_league["first"] + by_league["second"],
         key=lambda link: (link.match.start_timestamp, link.pk),
