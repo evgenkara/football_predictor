@@ -1,0 +1,196 @@
+"""Offline, fail-closed PFL /game/index timeline parser.
+
+Based on verified /game/index/16198 HTML: timeline_card + icon-change/icon-yellow.
+It intentionally rejects unknown icons (including not-yet-verified goal/red icons)
+and nonzero-score fixtures. No network, no guessing by CSS positioning.
+"""
+from __future__ import annotations
+
+import re
+from html.parser import HTMLParser
+
+VERSION = "pfl_postmatch_timeline_v1"
+MINUTE = re.compile(r"^(?P<elapsed>\d{1,3})(?:\+(?P<extra>\d{1,2}))?$")
+PERSON = re.compile(
+    r"^[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\-]+\s+"
+    r"[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\-]+$"
+)
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input",
+        "link", "meta", "param", "source", "track", "wbr"}
+
+
+class _Node:
+    __slots__ = ("tag", "attrs", "children")
+
+    def __init__(self, tag="", attrs=None):
+        self.tag = tag
+        self.attrs = dict(attrs or [])
+        self.children = []
+
+
+class _Tree(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.root = _Node("root")
+        self.stack = [self.root]
+
+    def handle_starttag(self, tag, attrs):
+        node = _Node(tag, attrs)
+        self.stack[-1].children.append(node)
+        if tag not in VOID:
+            self.stack.append(node)
+
+    def handle_startendtag(self, tag, attrs):
+        self.stack[-1].children.append(_Node(tag, attrs))
+
+    def handle_endtag(self, tag):
+        for index in range(len(self.stack) - 1, 0, -1):
+            if self.stack[index].tag == tag:
+                del self.stack[index:]
+                return
+
+    def handle_data(self, data):
+        if data.strip():
+            self.stack[-1].children.append(data)
+
+
+def _walk(node):
+    pending = [node]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, _Node):
+            yield item
+            pending.extend(reversed(item.children))
+
+
+def _classes(node):
+    return set((node.attrs.get("class") or "").split())
+
+
+def _text(node):
+    pending = [node]
+    parts = []
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            parts.append(item)
+        else:
+            pending.extend(reversed(item.children))
+    return " ".join(" ".join(parts).split())
+
+
+def _read_timeline(html):
+    if not isinstance(html, str) or not 200 <= len(html) <= 1_200_000:
+        raise ValueError("Invalid saved PFL index HTML")
+    tree = _Tree()
+    tree.feed(html)
+    cards = [
+        n for n in _walk(tree.root)
+        if n.tag == "div" and "timeline_card" in _classes(n)
+    ]
+    if not cards:
+        raise ValueError("Missing official timeline cards")
+    found = []
+    for card in cards:
+        icons = {
+            cls for node in _walk(card) for cls in _classes(node)
+            if cls.startswith("icon-") and cls != "icon-group"
+        }
+        if icons not in ({"icon-change"}, {"icon-yellow"}):
+            raise ValueError("Unknown official timeline icon: " + ",".join(sorted(icons))[:80])
+        minute_texts = {
+            _text(n) for n in _walk(card)
+            if {"small", "text-muted"} <= _classes(n)
+        }
+        if len(minute_texts) != 1:
+            raise ValueError("Ambiguous official timeline minute")
+        token = MINUTE.fullmatch(next(iter(minute_texts)))
+        if not token:
+            raise ValueError("Unsupported official timeline minute")
+        elapsed = int(token["elapsed"])
+        extra = int(token["extra"] or 0)
+        if not 1 <= elapsed <= 120 or not 0 <= extra <= 20:
+            raise ValueError("Timeline minute outside football bounds")
+        expanded = [
+            n for n in _walk(card)
+            if n.tag == "div" and "expanded" in _classes(n)
+        ]
+        if len(expanded) != 1:
+            raise ValueError("Missing official timeline player details")
+        names = [
+            _text(n) for n in _walk(expanded[0])
+            if n.tag == "div" and _classes(n) == {"row"}
+            and PERSON.fullmatch(_text(n))
+        ]
+        required = 2 if icons == {"icon-change"} else 1
+        if len(names) != required or len(set(names)) != required:
+            raise ValueError("Ambiguous official timeline players")
+        found.append({
+            "elapsed": elapsed, "extra": extra,
+            "icon": next(iter(icons)), "names": names,
+        })
+    return found
+
+
+def match_event_response(link, index_html, lineup_rows):
+    """Produce API-compatible events only when official roster proves teams.
+
+    Substitution direction is verified against chronological on-pitch state.
+    Printed scores and canonical fixture identity must already be verified by
+    match_lineup_response(). Unknown goal/red markup blocks event promotion.
+    """
+    if link.match.status != "finished" or not isinstance(lineup_rows, list) or len(lineup_rows) != 2:
+        raise ValueError("Verified complete PFL XI required")
+    # Goal glyphs were not present in the observed 0:0 fixture. Reject
+    # scoring fixtures until their actual HTML glyphs have been validated.
+    if link.match.home_score != 0 or link.match.away_score != 0:
+        raise ValueError("Goal-bearing PFL timeline not yet source-verified")
+
+    rosters = []
+    playing = []
+    benches = []
+    for row in lineup_rows:
+        xi = {str(p["player"]["name"]) for p in row["startXI"]}
+        bench = {str(p["player"]["name"]) for p in row["substitutes"]}
+        if len(xi) != 11 or not bench or xi & bench:
+            raise ValueError("Ambiguous official roster")
+        rosters.append(xi | bench)
+        playing.append(set(xi))
+        benches.append(set(bench))
+    rows = []
+    seen = set()
+    timeline = sorted(_read_timeline(index_html),
+                      key=lambda event: (event["elapsed"], event["extra"]))
+    for item in timeline:
+        names = item["names"]
+        candidates = [
+            side for side in (0, 1)
+            if all(name in rosters[side] for name in names)
+        ]
+        if len(candidates) != 1:
+            raise ValueError("Timeline player/team identity not unique")
+        side = candidates[0]
+        is_sub = item["icon"] == "icon-change"
+        if is_sub:
+            outgoing, incoming = names
+            if outgoing not in playing[side] or incoming not in benches[side]:
+                raise ValueError("PFL substitution direction not verified")
+            playing[side].remove(outgoing)
+            playing[side].add(incoming)
+            benches[side].remove(incoming)
+        key = (item["elapsed"], item["extra"], side, item["icon"], tuple(names))
+        if key in seen:
+            raise ValueError("Duplicate official timeline event")
+        seen.add(key)
+        rows.append({
+            "time": {"elapsed": item["elapsed"], "extra": item["extra"] or None},
+            # Never reuse provider-native player or team IDs as API-Football IDs.
+            "team": {"id": None, "name": (link.match.home_team.name,
+                                           link.match.away_team.name)[side]},
+            "player": {"id": None, "name": names[0]},
+            "assist": {"id": None, "name": names[1] if is_sub else None},
+            "type": "subst" if is_sub else "Card",
+            "detail": "Substitution" if is_sub else "Yellow Card",
+            "comments": "",
+        })
+    return rows
