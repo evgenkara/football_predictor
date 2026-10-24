@@ -159,6 +159,9 @@ def _verified_pfl_event_rows(match):
         or not str(source.get("external_match_id") or "").isdigit()
     ):
         return []
+    if (source.get("source_normalizer") == "pfl_postmatch_timeline_v1"
+            and (match.home_score, match.away_score) != (0, 0)):
+        return []
     stamp = parse_datetime(str(source.get("snapshot_fetched_at") or ""))
     if stamp is None or timezone.is_naive(stamp) or stamp > timezone.now():
         return []
