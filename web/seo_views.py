@@ -4,13 +4,15 @@ import math
 import os
 from xml.sax.saxutils import escape
 
+from django.db.models import Case, CharField, F, When
+from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.http import Http404, HttpResponse
 from django.urls import reverse
 
 from football.models import Match, Team
 from provider_data.product_models import ProviderProductEntity
 from web.services.native_player_sections import (
-    PLAYER_CARD_ENDPOINTS, _source_player, player_url,
+    PLAYER_CARD_ENDPOINTS, player_url,
 )
 from web.services.team_center import team_url
 
@@ -102,30 +104,60 @@ def _page_count(total):
     )
 
 
+# PFL web release 2026-10-25: /sitemap.xml must not hydrate every player
+# JSON snapshot into Gunicorn and loop through it in Python. SQL JSONB
+# extraction performs the SAME exact-native-ID + nonblank-name publication
+# predicate as native_player_sections._source_player().
+_DIRECT_PLAYER_ENDPOINTS = (
+    "/players/squads",
+    "product_sync/api_football_current_squad",
+    "product_sync/api_football_match_detail",
+)
+
+
 def _published_native_player_ids():
-    """Only real source-native identities which the public view can render.
+    """Return stable numerically sorted native IDs, without loading JSON.
 
-    Avoid listing every raw/provider ID: both the strict identity check and
-    the nonempty name match Player Center's own publication predicate.
-    Distinct numeric IDs are sorted for deterministic sitemap pagination.
+    The source data is stored both as direct player JSON (squad-derived) and
+    as {"player": ...} on other endpoints. Require JSON player.id exactly
+    equal to the text external_id, and require a non-whitespace player name.
+    Deduplicate many observations of the same native player in PostgreSQL.
     """
-    ids = set()
-    rows = ProviderProductEntity.objects.filter(
-        provider_slug="api_football",
-        entity_type="player",
-        source_endpoint__in=PLAYER_CARD_ENDPOINTS,
-    ).only(
-        "external_id", "data", "source_endpoint", "entity_type",
-    ).iterator(chunk_size=250)
-    for row in rows:
-        native_id = row.external_id
-        if not native_id.isdigit() or int(native_id) <= 0:
-            continue
-        player = _source_player(row, native_id)
-        if player and isinstance(player.get("name"), str) and player["name"].strip():
-            ids.add(int(native_id))
-    return sorted(ids)
+    direct_id = KeyTextTransform("id", "data")
+    direct_name = KeyTextTransform("name", "data")
+    wrapped = KeyTransform("player", "data")
+    wrapped_id = KeyTextTransform("id", wrapped)
+    wrapped_name = KeyTextTransform("name", wrapped)
 
+    ids = (
+        ProviderProductEntity.objects
+        .filter(
+            provider_slug="api_football",
+            entity_type="player",
+            source_endpoint__in=PLAYER_CARD_ENDPOINTS,
+            external_id__regex=r"^[1-9][0-9]*$",
+        )
+        .alias(
+            _verified_native_id=Case(
+                When(source_endpoint__in=_DIRECT_PLAYER_ENDPOINTS, then=direct_id),
+                default=wrapped_id,
+                output_field=CharField(),
+            ),
+            _verified_player_name=Case(
+                When(source_endpoint__in=_DIRECT_PLAYER_ENDPOINTS, then=direct_name),
+                default=wrapped_name,
+                output_field=CharField(),
+            ),
+        )
+        .filter(
+            _verified_native_id=F("external_id"),
+            _verified_player_name__regex=r"[^[:space:]]",
+        )
+        .order_by()
+        .values_list("external_id", flat=True)
+        .distinct()
+    )
+    return sorted(int(native_id) for native_id in ids)
 
 def robots_txt(request):
     body = "\n".join(
