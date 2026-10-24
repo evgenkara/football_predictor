@@ -89,6 +89,22 @@ class PFLTimelineTests(TestCase):
             source_kickoff=self.match.start_timestamp,
             is_safe=True, evidence={"automated_checks_passed": True},
         )
+        # PFL staging deliberately requires >=2 independently linked
+        # canonical fixtures for EACH team identity. A single fabricated
+        # fixture cannot pass verified_finished_link(); retain that gate.
+        second_match = Match.objects.create(
+            home_team=h, away_team=a, tournament=tournament, season=season,
+            start_timestamp=now - timedelta(days=3),
+            status="finished", home_score=1, away_score=1,
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.provider, match=second_match,
+            external_match_id="16197",
+            external_home_team_id="1170", external_away_team_id="1532",
+            source_home_score=1, source_away_score=1,
+            source_kickoff=second_match.start_timestamp,
+            is_safe=True, evidence={"automated_checks_passed": True},
+        )
         self.print_html = official_print(home_score=0, away_score=0)
         self.lineups = match_lineup_response(self.link, self.print_html)
 
