@@ -80,6 +80,18 @@ def print_report(stdout, items, labels, pairs):
     stdout.write(f"PAIRS_TOTAL={len(pairs)} SETTLED={len(settled_pairs)} "
                  f"ROI={roi:+.2%}" if roi is not None
                  else f"PAIRS_TOTAL={len(pairs)} SETTLED=0 ROI=N/A")
+    # Distinct portfolio: paired legs are *replaced*, never counted again
+    # as singles. We must not conflate arm research with money at risk.
+    paired_ids = [int(mid) for p in pairs for mid in p["match_ids"]]
+    if len(paired_ids) != len(set(paired_ids)):
+        raise CommandError("pair portfolio reuses fixture")
+    independent = [p for p in finished if p["match_id"] not in paired_ids]
+    profits = [(p["odds"]-1 if labels[p["match_id"]][p["market"]] == p["side"]
+                else -1) for p in independent] + settled_pairs
+    roi = sum(profits)/len(profits) if profits else None
+    stdout.write(f"DISJOINT_PORTFOLIO SETTLED={len(profits)} "
+                 f"P/L={sum(profits):+.3f}u ROI={roi:+.2%}"
+                 if roi is not None else "DISJOINT_PORTFOLIO SETTLED=0 ROI=N/A")
 
 
 def collect(features, targets, now, stdout):
