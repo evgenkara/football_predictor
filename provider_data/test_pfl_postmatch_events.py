@@ -542,14 +542,8 @@ class PFLTimelineTests(TestCase):
             match_event_response(
                 self.link,
                 "<html>" + incident_card(
-                    "89", ("icon-ball-miss", "Перший Андрій"),
-                ) + "</html>",
-                lineups,
-            ) if False else match_event_response(
-                self.link,
-                "<html>" + incident_card(
                     "89", ("icon-ball", "Перший Андрій"),
-                    ("icon-ball", "Резервний Олег"),
+                    ("icon-ball", "Перший Богдан"),
                 ) + "</html>",
                 lineups,
             )
