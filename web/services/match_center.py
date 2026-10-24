@@ -153,7 +153,7 @@ def _verified_pfl_event_rows(match):
         or source.get("normalizer") != "verified_multisource_match_center_v1"
         or source.get("source_normalizer") not in (
             "pfl_postmatch_timeline_v1", "pfl_postmatch_timeline_v2",
-            "pfl_postmatch_timeline_v3", "pfl_postmatch_timeline_v4", "pfl_postmatch_timeline_v5", "pfl_postmatch_timeline_v6",
+            "pfl_postmatch_timeline_v3", "pfl_postmatch_timeline_v4", "pfl_postmatch_timeline_v5", "pfl_postmatch_timeline_v6", "pfl_postmatch_timeline_v7",
         )
         or type(source.get("snapshot_id")) is not int
         or type(source.get("print_snapshot_id")) is not int
@@ -182,10 +182,12 @@ def _verified_pfl_event_rows(match):
             ("Goal", "Missed Penalty"),
         ):
             return []
-        if detail == "Missed Penalty" and source.get("source_normalizer") != "pfl_postmatch_timeline_v6":
+        if (detail == "Missed Penalty" and source.get("source_normalizer") not in (
+            "pfl_postmatch_timeline_v6", "pfl_postmatch_timeline_v7",
+        )):
             return []
         if (detail == "Own Goal" and source.get("source_normalizer") not in (
-            "pfl_postmatch_timeline_v4", "pfl_postmatch_timeline_v5", "pfl_postmatch_timeline_v6",
+            "pfl_postmatch_timeline_v4", "pfl_postmatch_timeline_v5", "pfl_postmatch_timeline_v6", "pfl_postmatch_timeline_v7",
         )):
             return []
         team = row.get("team")
