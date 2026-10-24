@@ -1,5 +1,6 @@
 """PFL event promotion: official timeline glyphs + roster proof + product fallback."""
 from datetime import timedelta
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib.contenttypes.models import ContentType
@@ -576,6 +577,65 @@ class PFLTimelineTests(TestCase):
         self.assertEqual(typed.data["_source"]["source_normalizer"],
                          "pfl_postmatch_timeline_v5")
         self.assertEqual(len(_verified_pfl_event_rows(self.match)), 3)
+
+    def test_v5_zero_http_bulk_recovery_idempotent_and_exact_product_delta(self):
+        from provider_data.management.commands.recover_pfl_saved_events_v5 import recover
+        from predictions.services.product_sync import read_product_payload
+
+        printable = ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="lineups", phase="postmatch",
+            endpoint="/game/print/16198", external_match_id="16198",
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(), collector_version=PRINT_VERSION,
+            payload={"html": official_print(home_score=0, away_score=0)},
+        )
+        ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="events", phase="postmatch",
+            endpoint="/game/index/16198", external_match_id="16198",
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(), collector_version=PRINT_VERSION,
+            payload={"html": "<html><body>"
+                     + incident_card("70",
+                                     ("icon-yellow", "Другий Богдан"),
+                                     ("icon-yellow", "Перший Андрій"))
+                     + "</body></html>"},
+        )
+        RawMatchData.objects.create(
+            match=self.match, provider="pfl_official", data_type="lineups",
+            data={"response": self.lineups, "_source": {
+                "provider": "pfl_official",
+                "snapshot_id": printable.pk,
+                "snapshot_fetched_at": printable.fetched_at.isoformat(),
+                "normalizer": "verified_multisource_match_center_v1",
+                "source_normalizer": PRINT_VERSION,
+            }},
+        )
+        with TemporaryDirectory() as tmp, patch(
+            "provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen",
+            side_effect=AssertionError("Offline recovery MUST NOT use provider HTTP")
+        ):
+            preview = recover()
+            self.assertEqual((preview["ready"], preview["http"]), (1, 0))
+            applied = recover(apply=True, output_dir=tmp)
+            self.assertEqual((applied["saved"], applied["http"]), (1, 0))
+            self.assertEqual(applied["recovered_match_ids"], [self.match.id])
+            self.assertEqual(len(applied["delta_packages"]), 1)
+            payload = read_product_payload(applied["delta_packages"][0])
+            source_rows = [
+                row for row in payload["sections"]["football.RawMatchData"]["rows"]
+                if row["provider"] == "pfl_official"
+                and row["data_type"] == "event"
+            ]
+            self.assertEqual(len(source_rows), 1)
+            self.assertEqual(source_rows[0]["data"]["_source"]["source_normalizer"],
+                             "pfl_postmatch_timeline_v5")
+            repeated = recover(apply=True, output_dir=tmp)
+            self.assertEqual(repeated["saved"], 0)
+            self.assertEqual(repeated["delta_packages"], [])
+        self.assertEqual(
+            [r["detail"] for r in _verified_pfl_event_rows(self.match)],
+            ["Yellow Card", "Yellow Card"],
+        )
 
     def test_targeted_offline_projection_rejects_invalid_ids(self):
         for invalid in ([], ["1", "1"], ["a"], ["0"], ["01"],
