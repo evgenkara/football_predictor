@@ -41,8 +41,16 @@ def card(minute, icon, *names):
 
 
 def official_index():
+    # PFL squad widgets repeat substitution details many times. They are
+    # NEVER additional timeline events (real fixture had 28 such elements).
+    squad_widgets = (
+        '<a class="game-squad-substitution" '
+        'aria-label="46&#039;: Перший Андрій, Резервний Олег">'
+        '<span class="icon-change"></span></a>'
+    ) * 28
     return (
         "<html><body>" +
+        squad_widgets +
         card("46", "icon-change", "Перший Андрій", "Резервний Олег") +
         card("72", "icon-yellow", "Другий Богдан") +
         card("90+4", "icon-yellow", "Перший Андрій") +
