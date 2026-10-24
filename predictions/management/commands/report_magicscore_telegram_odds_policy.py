@@ -8,6 +8,7 @@ from django.core.management.base import BaseCommand
 from predictions.models import MagicscoreTelegramDelivery
 from predictions.services.telegram_odds_policy import (
     compare_policies,
+    compare_hybrids,
     report_line,
     valid_price,
 )
@@ -61,6 +62,7 @@ class Command(BaseCommand):
             })
 
         stats = compare_policies(decisions)
+        hybrids = compare_hybrids(decisions)
         self.stdout.write("MAGICSCORE TELEGRAM ODDS POLICIES — OBSERVED SENT COHORT")
         self.stdout.write(f"unique earliest delivered predictions: {len(earliest)}")
         self.stdout.write(f"eligible priced decisions >=1.40: {len(decisions)}")
@@ -79,6 +81,12 @@ class Command(BaseCommand):
             self.stdout.write(report_line(label, stats[f"BAND_{label}"]))
         self.stdout.write("\nTWO-LEG COUNTERFACTUAL")
         self.stdout.write(report_line("PAIR_140_149_GE200", stats["PAIR_140_149_GE200"]))
+        self.stdout.write("\nCOMPLETE HYBRID POLICIES (1u PER SINGLE / PAIR)")
+        for cutoff in (150, 160, 170):
+            part = hybrids[f"HYBRID_{cutoff}"]
+            self.stdout.write(f"[single >= {cutoff / 100:.2f}; pair legs 1.40–<{cutoff / 100:.2f}]")
+            for component in ("singles", "pairs", "total"):
+                self.stdout.write(report_line(component.upper(), part[component]))
         self.stdout.write("\nLIMITATIONS: only predictions actually sent to customers, not all")
         self.stdout.write("candidate fixtures. Pairing is counterfactual; first-send odds are")
         self.stdout.write("historical references, not executable multi-leg quotes.")
