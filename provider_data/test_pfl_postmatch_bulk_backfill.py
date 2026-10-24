@@ -103,7 +103,7 @@ class PFLManualBackfillTests(TestCase):
             self.assertEqual(result["http"], 8)
             self.assertEqual(result["delta_packages"], 2)
             self.assertEqual(result["typed_saved"], 8)
-            self.assertEqual(result["stopped_reason"], "MAX_FIXTURES")
+            self.assertEqual(result["stopped_reason"], "MAX_HTTP_THIS_RUN")
             queue = list(Path(tmp).glob("pfl-*.json.gz"))
             self.assertEqual(len(queue), 2)
             raw_count = 0
