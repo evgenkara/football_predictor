@@ -26,6 +26,7 @@ from provider_data.services.pfl_postmatch_protocol import (
 
 MAX_MATCHES = 2
 MAX_DAILY_HTTP = 16
+MAX_PFL_TOTAL_HTTP = 40  # Shared safety ceiling with registered-roster requests.
 RETRY_HOURS = 72
 MAX_HTML = 1_200_000
 PREFIX = "pfl:protocol:"
@@ -42,7 +43,13 @@ def collect(*, apply=False, max_matches=MAX_MATCHES):
         provider=provider, scope_key__startswith=PREFIX,
         started_at__gte=now - timedelta(hours=24),
     ).count()
-    remaining = max(0, MAX_DAILY_HTTP - used)
+    roster_used = ProviderFetchRun.objects.filter(
+        provider=provider, scope_key__startswith="pfl:roster:",
+        started_at__gte=now - timedelta(hours=24),
+    ).count()
+    remaining = max(0, min(
+        MAX_DAILY_HTTP - used, MAX_PFL_TOTAL_HTTP - used - roster_used,
+    ))
     candidate_links = ProviderMatchLink.objects.filter(
         provider=provider, is_safe=True,
         match__status="finished",
@@ -89,7 +96,13 @@ def collect(*, apply=False, max_matches=MAX_MATCHES):
                     provider=locked, scope_key__startswith=PREFIX,
                     started_at__gte=current - timedelta(hours=24),
                 ).count()
-                if locked.is_enabled or spent >= MAX_DAILY_HTTP:
+                combined = ProviderFetchRun.objects.filter(
+                    provider=locked,
+                    started_at__gte=current - timedelta(hours=24),
+                    scope_key__startswith="pfl:roster:",
+                ).count()
+                if (locked.is_enabled or spent >= MAX_DAILY_HTTP
+                        or spent + combined >= MAX_PFL_TOTAL_HTTP):
                     abort = True
                     break
                 if ProviderFetchRun.objects.filter(
