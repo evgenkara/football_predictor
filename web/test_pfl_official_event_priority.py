@@ -296,6 +296,7 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
         api[0]["time"]["elapsed"] = 68
         api[0]["team"]["name"] = "AWAY"  # API credits beneficiary
         api[0]["player"]["name"] = "G. Cherevatyi"
+        api[1]["time"]["elapsed"] = 77  # API 77', PFL 79', verified 2-min drift
         original = deepcopy(api)
         chosen, source = self.choose(api, official)
         self.assertEqual((chosen, source), (official, "pfl_official"))
@@ -315,6 +316,24 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
         mismatch[0]["detail"] = "Normal Goal"
         rows, source = self.choose(mismatch, official)
         self.assertEqual((rows, source), (mismatch, "api_football"))
+
+        # Three-minute goal drift is still conflicting.
+        mismatch = deepcopy(api)
+        mismatch[1]["time"]["elapsed"] = 76
+        rows, source = self.choose(mismatch, official)
+        self.assertEqual((rows, source), (mismatch, "api_football"))
+
+        # The unique ±2 exception requires BOTH own-goal observations.
+        missing_own_goal = deepcopy(api[1:])
+        rows, source = self.choose(missing_own_goal, official)
+        self.assertEqual((rows, source), (missing_own_goal, "api_football"))
+
+        # Card or substitution minute differences remain strict ±1.
+        api_with_sub = deepcopy(api)
+        api_with_sub.append(deepcopy(change))
+        api_with_sub[-1]["time"]["elapsed"] = 67
+        rows, source = self.choose(api_with_sub, official)
+        self.assertEqual((rows, source), (api_with_sub, "api_football"))
 
     def test_real_16635_own_goal_must_count_for_opponent(self):
         # PFL 16635: 0:1; official own goal 51', API minute 52.
