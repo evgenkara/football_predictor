@@ -142,7 +142,7 @@ class FairNineOfflineTests(SimpleTestCase):
     def test_failure_reports_sanitized_actionable_root_cause(self):
         completed = type("Done", (), {
             "returncode": 1,
-            "stdout": "Traceback (... hidden)\\n"
+            "stdout": "Traceback (... hidden)\n"
                       "django.db.utils.OperationalError: canceling statement due to statement timeout",
         })()
         with patch.object(m2.subprocess, "run", return_value=completed):
