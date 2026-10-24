@@ -125,9 +125,19 @@ def _read_timeline(html):
             if n.tag == "div" and _classes(n) == {"row"}
             and PERSON.fullmatch(_text(n))
         ]
-        required = 2 if icons == {"icon-change"} else 1
-        if len(names) != required or len(set(names)) != required:
-            raise ValueError("Ambiguous official timeline players")
+        # Official PFL groups simultaneous substitutions into ONE
+        # timeline_card (e.g. two substitutions at 46' or 62' in 16198).
+        # Its expanded body holds a chronological series of OUT, IN pairs.
+        substitution = icons == {"icon-change"}
+        valid_count = (
+            2 <= len(names) <= 10 and len(names) % 2 == 0
+            if substitution else len(names) == 1
+        )
+        if not valid_count or len(set(_identity_name(n) for n in names)) != len(names):
+            raise ValueError(
+                f"Ambiguous official timeline players at {elapsed}"
+                f"+{extra}: icon={next(iter(icons))}, name_count={len(names)}"
+            )
         found.append({
             "elapsed": elapsed, "extra": extra,
             "icon": next(iter(icons)), "names": names,
@@ -177,36 +187,44 @@ def match_event_response(link, index_html, lineup_rows):
     timeline = sorted(_read_timeline(index_html),
                       key=lambda event: (event["elapsed"], event["extra"]))
     for item in timeline:
+        # A grouped card contains multiple pairs at the same minute.
         names = item["names"]
-        identities = [_identity_name(name) for name in names]
-        candidates = [
-            side for side in (0, 1)
-            if all(name in rosters[side] for name in identities)
-        ]
-        if len(candidates) != 1:
-            raise ValueError("Timeline player/team identity not unique")
-        side = candidates[0]
         is_sub = item["icon"] == "icon-change"
-        if is_sub:
-            outgoing, incoming = identities
-            if outgoing not in playing[side] or incoming not in benches[side]:
-                raise ValueError("PFL substitution direction not verified")
-            playing[side].remove(outgoing)
-            playing[side].add(incoming)
-            benches[side].remove(incoming)
-        key = (item["elapsed"], item["extra"], side, item["icon"], tuple(identities))
-        if key in seen:
-            raise ValueError("Duplicate official timeline event")
-        seen.add(key)
-        rows.append({
-            "time": {"elapsed": item["elapsed"], "extra": item["extra"] or None},
-            # Never reuse provider-native player or team IDs as API-Football IDs.
-            "team": {"id": None, "name": (link.match.home_team.name,
-                                           link.match.away_team.name)[side]},
-            "player": {"id": None, "name": rosters[side][identities[0]]},
-            "assist": {"id": None, "name": rosters[side][identities[1]] if is_sub else None},
-            "type": "subst" if is_sub else "Card",
-            "detail": "Substitution" if is_sub else "Yellow Card",
-            "comments": "",
-        })
+        groups = (
+            [names[i:i+2] for i in range(0, len(names), 2)]
+            if is_sub else [names]
+        )
+        for pair in groups:
+            identities = [_identity_name(name) for name in pair]
+            candidates = [
+                side for side in (0, 1)
+                if all(name in rosters[side] for name in identities)
+            ]
+            if len(candidates) != 1:
+                raise ValueError("Timeline player/team identity not unique")
+            side = candidates[0]
+            if is_sub:
+                outgoing, incoming = identities
+                if outgoing not in playing[side] or incoming not in benches[side]:
+                    raise ValueError("PFL substitution direction not verified")
+                playing[side].remove(outgoing)
+                playing[side].add(incoming)
+                benches[side].remove(incoming)
+            elif identities[0] not in playing[side]:
+                raise ValueError("PFL card player not verified on pitch")
+            key = (item["elapsed"], item["extra"], side, item["icon"], tuple(identities))
+            if key in seen:
+                raise ValueError("Duplicate official timeline event")
+            seen.add(key)
+            rows.append({
+                "time": {"elapsed": item["elapsed"], "extra": item["extra"] or None},
+                # Native PFL IDs never become API-Football IDs.
+                "team": {"id": None, "name": (link.match.home_team.name,
+                                               link.match.away_team.name)[side]},
+                "player": {"id": None, "name": rosters[side][identities[0]]},
+                "assist": {"id": None, "name": rosters[side][identities[1]] if is_sub else None},
+                "type": "subst" if is_sub else "Card",
+                "detail": "Substitution" if is_sub else "Yellow Card",
+                "comments": "",
+            })
     return rows
