@@ -38,6 +38,7 @@ def backfill(*, apply=False, output_dir=None, max_fixtures=MAX_FIXTURES,
         "initial_second": backlog["second_pending"],
         "processed": 0, "attempted_matches": 0, "http": 0,
         "raw": 0, "typed_saved": 0, "blocked": 0,
+        "source_semantic_failures": 0,
         "delta_packages": 0, "delta_match_ids": [],
         "stopped_reason": None,
         "unresolved_native_ids": [],
@@ -85,6 +86,7 @@ def backfill(*, apply=False, output_dir=None, max_fixtures=MAX_FIXTURES,
         report["attempted_matches"] += len(selected)
         report["http"] += batch_result["http"]
         report["raw"] += batch_result.get("collector", {}).get("raw", 0)
+        report["source_semantic_failures"] += batch_result.get("collector", {}).get("failed", 0)
         report["typed_saved"] += batch_result["saved"]
         report["blocked"] += batch_result["blocked"]
         if batch_result.get("delta_file"):
@@ -94,15 +96,17 @@ def backfill(*, apply=False, output_dir=None, max_fixtures=MAX_FIXTURES,
         # glyphs or missing print data block an entire timeline, do not fake
         # a complete protocol or retry it repeatedly in the same run.
         from football.models import RawMatchData
-        for link in chosen:
+        for native, canonical_id in zip(
+            batch_result["selected"], batch_result["canonical_ids"]
+        ):
             types = set(RawMatchData.objects.filter(
-                match_id=link.match_id, provider="pfl_official",
+                match_id=canonical_id, provider="pfl_official",
                 data_type__in=("lineups", "event"),
             ).values_list("data_type", flat=True))
             if types >= {"lineups", "event"}:
                 report["processed"] += 1
             else:
-                report["unresolved_native_ids"].append(link.external_match_id)
+                report["unresolved_native_ids"].append(native)
         write({
             "batch": batch + 1, "ids": selected,
             "http": batch_result["http"], "saved": batch_result["saved"],
@@ -111,7 +115,11 @@ def backfill(*, apply=False, output_dir=None, max_fixtures=MAX_FIXTURES,
         })
 
         collector = batch_result.get("collector", {})
-        if collector.get("failed", 0) or collector.get("stopped"):
+        # A malformed but HTTP-200 print is a source-content failure:
+        # quarantine its RAW and continue other verified fixtures.
+        # Only a provider/network refusal, fatal HTTP or quota guard
+        # stops the one-shot run.
+        if collector.get("stopped"):
             report["stopped_reason"] = "PROVIDER_ERROR_OR_QUOTA"
             break
         if (batch_result["http"] == 0
