@@ -1,0 +1,14 @@
+[Unit]
+Description=Magicscore verified PFL postmatch official protocol RAW capture
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor_pfl_postmatch
+EnvironmentFile=-/data/projects/football_predictor/.env
+ExecStart=/usr/bin/flock -n /tmp/magicscore-pfl-postmatch.lock /data/projects/football_predictor/.venv/bin/python -B manage.py collect_pfl_postmatch_protocols --apply --max-matches 2
+TimeoutStartSec=120
+UMask=0077
+NoNewPrivileges=true

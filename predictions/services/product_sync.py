@@ -847,7 +847,7 @@ def build_product_payload(
             status="finished",
             start_timestamp__lt=match_center_start,
         ).values("pk"),
-        provider__in=("bsd_football", "goal_api"),
+        provider__in=("bsd_football", "goal_api", "pfl_official"),
         data_type__in=(
             RawMatchData.DataType.STATISTICS,
             RawMatchData.DataType.LINEUPS,
