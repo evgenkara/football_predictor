@@ -92,6 +92,24 @@ class PFLPostmatchTests(TestCase):
         self.assertIsNone(rows[0]["startXI"][0]["player"]["id"])
         self.assertEqual(rows[1]["team"]["name"], "Чернігів")
 
+    def test_full_source_name_and_captain_suffix_is_not_truncated(self):
+        html = official_print().replace(
+            "1 Перший Андрій", "1 Да Сілва Кошта Віктор Уго"
+        ).replace(
+            "2 Перший Богдан", "2 Перший Богдан (К)"
+        ).replace(
+            "12 Резервний Олег",
+            "12 Александріно Де Ліма Луїс Жорже",
+        )
+        score, sides = parse_print_protocol(html)
+        self.assertEqual(score, (2, 1))
+        self.assertEqual(sides[0][0][0]["player"]["name"],
+                         "Да Сілва Кошта Віктор Уго")
+        self.assertEqual(sides[0][0][1]["player"]["name"], "Перший Богдан")
+        self.assertEqual(sides[0][1][0]["player"]["name"],
+                         "Александріно Де Ліма Луїс Жорже")
+        self.assertEqual([len(sides[0][0]),len(sides[1][0])], [11, 11])
+
     def test_incomplete_print_and_score_drift_fail_closed(self):
         with self.assertRaises(ValueError):
             parse_print_protocol(official_print(xi=10))

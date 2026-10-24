@@ -23,7 +23,15 @@ from provider_data.management.commands.collect_pfl_team_rosters import (
 NAME = r"[А-ЯІЇЄҐЁ][а-яіїєґёА-ЯІЇЄҐЁ'’\-]+"
 # Printed PFL match squads contain two- and three-token names, e.g.
 # "Сахід Фарук Ікенна" and "Данфака Мамаду Маді" in match 16200.
-PLAYER = re.compile(r"(?<![\d./])(\d{1,2})\s+(" + NAME + r")\s+(" + NAME + r")(?:\s+(" + NAME + r"))?(?![а-яіїєґё])")
+# Full native player names may contain 4-6 words (e.g. "Да Сілва Кошта
+# Віктор Уго" or "Александріно Де Ліма Луїс Жорже").
+# A numbered player must end at the next numbered entry or at the end
+# of its already bounded starting-XI/bench section. This prevents silent
+# 3-word truncation while rejecting unbounded title/footer captures.
+PLAYER = re.compile(
+    r"(?<![\d./])(\d{1,2})\s+(" + NAME + r"(?:\s+" + NAME +
+    r"){1,7})(?=(?:\s+\([КK]\))?\s+\d{1,2}\s+|(?:\s+\([КK]\))?\s*$)"
+)
 SCORE = re.compile(r"Рахунок\s*(\d{1,2})\s*:\s*(\d{1,2})", re.I)
 BENCH = re.compile(r"\bЗапасні\b", re.I)
 OFFICIALS = re.compile(r"\bОфіційні представники\b", re.I)
