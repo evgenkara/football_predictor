@@ -92,6 +92,11 @@ def project(*, apply=False, limit=50):
                 }},
             )
             result["saved"] += 1
+    # Same PFL M2 offline slot: promote independently verified official
+    # timeline events after XI. Keeps the HTTP budget at zero and avoids
+    # another scheduling lane or additional provider requests.
+    from provider_data.management.commands.project_pfl_postmatch_events import project_events
+    result["events"] = project_events(apply=apply, limit=limit)
     return result
 
 
