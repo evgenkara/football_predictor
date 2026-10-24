@@ -111,6 +111,12 @@ SECONDARY_SOURCE_TASKS = {
         "project_bsd_stored_rosters",
         {"limit": 50},
     ),
+    # Reparse already stored club registration pages with no PFL requests.
+    # Alternates with crest delivery inside the existing PFL slot.
+    "pfl_official": (
+        "collect_pfl_team_rosters",
+        {"repair_only": True},
+    ),
 }
 RECENT_PLAYER_TASK = (
     "backfill_player_career_raw",
