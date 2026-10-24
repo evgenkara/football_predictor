@@ -182,7 +182,9 @@ def _verified_pfl_event_rows(match):
             ("Goal", "Missed Penalty"),
         ):
             return []
-        if detail == "Missed Penalty" and source.get("source_normalizer") != "pfl_postmatch_timeline_v6":
+        if (detail == "Missed Penalty" and source.get("source_normalizer") not in (
+            "pfl_postmatch_timeline_v6", "pfl_postmatch_timeline_v7",
+        )):
             return []
         if (detail == "Own Goal" and source.get("source_normalizer") not in (
             "pfl_postmatch_timeline_v4", "pfl_postmatch_timeline_v5", "pfl_postmatch_timeline_v6", "pfl_postmatch_timeline_v7",
