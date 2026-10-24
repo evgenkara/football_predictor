@@ -86,10 +86,12 @@ def _text(node):
 
 
 # Recognized V1-V4 glyph semantics only. v5 does not invent a semantic for
-# icon-cards (possible double caution) or icon-ball-miss (possible miss).
+# icon-ball-miss (unconfirmed missed penalty). icon-cards is source-
+# corroborated second-yellow dismissal: PFL 16630 Kanтур yellow 7',
+# dismissed 71' in official PFL league report dated 2026-09-19.
 KNOWN_ICONS = {
     "icon-change", "icon-yellow", "icon-ball", "icon-ball-plus",
-    "icon-red", "icon-autogoal",
+    "icon-red", "icon-autogoal", "icon-cards",
 }
 
 
@@ -217,6 +219,7 @@ def _read_timeline(html, allowed_names):
         supported = (
             {"icon-change"}, {"icon-yellow"}, {"icon-ball"},
             {"icon-ball-plus"}, {"icon-red"}, {"icon-autogoal"},
+            {"icon-cards"},
             {"icon-autogoal", "icon-change"},
         )
         if icons not in supported:
@@ -297,6 +300,7 @@ def match_event_response(link, index_html, lineup_rows):
     # extra-time boundary yellow may occur twice; a third is rejected.
     boundary_seen = {}
     goals = [0, 0]
+    warned = set()
     timeline = sorted(_read_timeline(index_html, set().union(*[set(r) for r in rosters])),
                       key=lambda event: (event["elapsed"], event["extra"]))
     for item in timeline:
@@ -325,7 +329,11 @@ def match_event_response(link, index_html, lineup_rows):
                 benches[side].remove(incoming)
             elif identities[0] not in playing[side]:
                 raise ValueError("PFL event player not verified on pitch")
-            if item["icon"] == "icon-red":
+            if item["icon"] == "icon-cards":
+                if (side, identities[0]) not in warned:
+                    raise ValueError("Second yellow dismissal lacks first official yellow")
+                playing[side].remove(identities[0])
+            elif item["icon"] == "icon-red":
                 playing[side].remove(identities[0])
             key = (item["elapsed"], item["extra"], side, item["icon"], tuple(identities))
             if key in seen:
@@ -336,6 +344,8 @@ def match_event_response(link, index_html, lineup_rows):
                         continue
                 raise ValueError("Duplicate official timeline event")
             seen.add(key)
+            if item["icon"] == "icon-yellow":
+                warned.add((side, identities[0]))
             own_goal = item["icon"] == "icon-autogoal"
             goal = item["icon"] in ("icon-ball", "icon-ball-plus") or own_goal
             if goal:
@@ -352,9 +362,9 @@ def match_event_response(link, index_html, lineup_rows):
                     "Substitution" if is_sub else
                     ("Own Goal" if own_goal else
                      "Penalty" if item["icon"] == "icon-ball-plus" else "Normal Goal")
-                    if goal else ("Red Card" if item["icon"] == "icon-red" else "Yellow Card")
+                    if goal else ("Red Card" if item["icon"] in ("icon-red", "icon-cards") else "Yellow Card")
                 ),
-                "comments": "",
+                "comments": "Second yellow card" if item["icon"] == "icon-cards" else "",
             })
     if tuple(goals) != (link.match.home_score, link.match.away_score):
         raise ValueError(
