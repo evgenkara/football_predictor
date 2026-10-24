@@ -28,12 +28,22 @@ from provider_data.services.pfl_postmatch_protocol import (
 MAX_MATCHES = 2
 MAX_DAILY_HTTP = 16
 MAX_PFL_TOTAL_HTTP = 40  # Shared safety ceiling with registered-roster requests.
+# Deliberate, manual one-shot mode only. Standard timers keep 16/40.
+# Allows 57 two-page matches, including existing hourly receipts, while
+# retaining a hard ceiling and shared roster accounting.
+BACKFILL_DAILY_HTTP = 128
+BACKFILL_PFL_TOTAL_HTTP = 160
+BACKFILL_GAP_SECONDS = 3.0
 RETRY_HOURS = 72
 MAX_HTML = 1_200_000
 PREFIX = "pfl:protocol:"
 
 
-def collect(*, apply=False, max_matches=MAX_MATCHES, native_match_ids=None):
+def collect(*, apply=False, max_matches=MAX_MATCHES, native_match_ids=None, backfill=False):
+    if type(backfill) is not bool:
+        raise ValueError("backfill flag must be boolean")
+    daily_cap = BACKFILL_DAILY_HTTP if backfill else MAX_DAILY_HTTP
+    total_cap = BACKFILL_PFL_TOTAL_HTTP if backfill else MAX_PFL_TOTAL_HTTP
     if type(max_matches) is not int or not 1 <= max_matches <= MAX_MATCHES:
         raise ValueError("max_matches must be 1..2")
     if native_match_ids is not None:
@@ -61,7 +71,7 @@ def collect(*, apply=False, max_matches=MAX_MATCHES, native_match_ids=None):
         started_at__gte=now - timedelta(hours=24),
     ).count()
     remaining = max(0, min(
-        MAX_DAILY_HTTP - used, MAX_PFL_TOTAL_HTTP - used - roster_used,
+        daily_cap - used, total_cap - used - roster_used,
     ))
     candidates = ProviderMatchLink.objects.filter(
         provider=provider, is_safe=True,
@@ -105,8 +115,8 @@ def collect(*, apply=False, max_matches=MAX_MATCHES, native_match_ids=None):
     result = {"eligible": len(due), "http": 0, "raw": 0,
               "print_validated": 0, "failed": 0,
               "daily_remaining": max(0, min(
-                  MAX_DAILY_HTTP - used,
-                  MAX_PFL_TOTAL_HTTP - used - roster_used,
+                  daily_cap - used,
+                  total_cap - used - roster_used,
               ))}
     if not apply:
         result["status"] = "PREVIEW"
@@ -129,8 +139,8 @@ def collect(*, apply=False, max_matches=MAX_MATCHES, native_match_ids=None):
                     started_at__gte=current - timedelta(hours=24),
                     scope_key__startswith="pfl:roster:",
                 ).count()
-                if (locked.is_enabled or spent >= MAX_DAILY_HTTP
-                        or spent + combined >= MAX_PFL_TOTAL_HTTP):
+                if (locked.is_enabled or spent >= daily_cap
+                        or spent + combined >= total_cap):
                     abort = True
                     break
                 if ProviderFetchRun.objects.filter(
@@ -146,7 +156,7 @@ def collect(*, apply=False, max_matches=MAX_MATCHES, native_match_ids=None):
                     request_count=1,
                 )
             if result["http"]:
-                time.sleep(0.75)
+                time.sleep(BACKFILL_GAP_SECONDS if backfill else 0.75)
             result["http"] += 1
             path = f"/game/{kind}/{native}"
             html = None
@@ -222,6 +232,8 @@ def collect(*, apply=False, max_matches=MAX_MATCHES, native_match_ids=None):
                 break
         if abort:
             break
+    if abort:
+        result["stopped"] = "PFL_PROVIDER_FAILURE_OR_QUOTA"
     return result
 
 
