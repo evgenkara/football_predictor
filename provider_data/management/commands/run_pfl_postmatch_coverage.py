@@ -116,9 +116,6 @@ def select_backlog(*, now=None, limit=MAX_MATCHES, league="both"):
             report["unknown_league"] += 1
             unmapped[(link.match.tournament.name or "")[:100]] += 1
             continue
-        if not verified_finished_link(link):
-            continue
-        report["verified"] += 1
         native = link.external_match_id
         page_ready = {
             part: (native, f"/game/{part}/{native}") in snapshots
@@ -129,6 +126,11 @@ def select_backlog(*, now=None, limit=MAX_MATCHES, league="both"):
         if all(page_ready.values()) and lineup_ready and event_ready:
             report["already_typed"] += 1
             continue
+        # An already-complete and typed official fixture needs no costly
+        # re-validation of its provider team mappings every hourly run.
+        if not verified_finished_link(link):
+            continue
+        report["verified"] += 1
         missing = [part for part in page_ready if not page_ready[part]]
         due = [part for part in missing
                if PREFIX + native + ":" + part not in cooldown_runs]
