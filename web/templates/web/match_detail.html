@@ -526,7 +526,7 @@
         </section>
         {% endif %}
         <section id="overview" class="mc2-section" data-mc-panel="events" aria-labelledby="overview-title">
-            <header class="mc2-section-head"><div><p>{% translate "ХОД МАТЧА" %}</p><h2 id="overview-title">{% translate "Обзор и события" %}</h2></div>{% if match_center.referee %}<span>{% translate "Судья" %}: {{ match_center.referee }}</span>{% endif %}</header>
+            <header class="mc2-section-head"><div><p>{% translate "ХОД МАТЧА" %}</p><h2 id="overview-title">{% translate "Обзор и события" %}</h2></div><div>{% if match_center.events_source == "pfl_official" %}<span class="mc2-event-source">{% if MATCH_LANGUAGE_CODE == "uk" %}Офіційний протокол ПФЛ{% elif MATCH_LANGUAGE_CODE == "en" %}Official PFL match report{% else %}Официальный протокол ПФЛ{% endif %}</span>{% endif %}{% if match_center.referee %}<span>{% translate "Судья" %}: {{ match_center.referee }}</span>{% endif %}</div></header>
             <div class="mc2-event-sides" aria-hidden="true"><span>{{ match.home_team|team_name_i18n }}</span><span>{% translate "Минута" %}</span><span>{{ match.away_team|team_name_i18n }}</span></div>
             {% if match_center.has_events %}
                 <div class="mc2-timeline mc-timeline">

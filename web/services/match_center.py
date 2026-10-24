@@ -195,6 +195,58 @@ def _verified_pfl_event_rows(match):
     return rows
 
 
+def _select_match_event_rows(match, primary, team_ids):
+    """Source-aware, non-destructive priority for source-verified 0:0 protocols.
+
+    Only override a nonempty API-Football timeline if the official, complete,
+    independently corroborated PFL postmatch record agrees on the number,
+    type, and side of EVERY event. Differences in player/minute can then be
+    corrected at rendering time without altering either provider's RAW.
+    A mismatched or incomplete official source leaves primary untouched.
+    """
+    primary = primary if isinstance(primary, list) else []
+    official = _verified_pfl_event_rows(match)
+    if not official:
+        return primary, ("api_football" if primary else None)
+    if not primary:
+        return official, "pfl_official"
+
+    def signatures(rows):
+        moments = {}
+        for event in rows:
+            if not isinstance(event, dict):
+                return None
+            kind = _event_kind(event)
+            side = _event_side(event, match, team_ids)
+            time = event.get("time")
+            if kind not in ("substitution", "yellow-card") or side not in ("home", "away"):
+                return None
+            if not isinstance(time, dict) or type(time.get("elapsed")) is not int:
+                return None
+            extra = time.get("extra")
+            if extra is not None and type(extra) is not int:
+                return None
+            elapsed = time["elapsed"]
+            if not 1 <= elapsed <= 120 or not 0 <= (extra or 0) <= 20:
+                return None
+            moments.setdefault((side, kind), []).append(elapsed + (extra or 0))
+        return {key: sorted(times) for key, times in moments.items()}
+
+    a = signatures(primary)
+    b = signatures(official)
+    # Same source-independent event composition AND minutes within +/-1.
+    # E.g., API 60 vs PFL 59; API 63 vs PFL 62. Without near-minute
+    # corroboration, do not prefer either provider's conflicting narrative.
+    if a is not None and b is not None and a.keys() == b.keys():
+        if all(
+            len(a[key]) == len(b[key]) and
+            all(abs(source - official_minute) <= 1
+                for source, official_minute in zip(a[key], b[key]))
+            for key in a
+        ):
+            return official, "pfl_official"
+    return primary, "api_football"
+
 def _team_external_ids(match):
     rows = (
         ExternalTeamId.objects
@@ -2528,9 +2580,9 @@ def build_match_center(match):
         match
     )
 
-    event_rows = _response(raws["event"])
-    if not event_rows:
-        event_rows = _verified_pfl_event_rows(match)
+    event_rows, events_source = _select_match_event_rows(
+        match, _response(raws["event"]), team_ids
+    )
 
     events = _build_events(
         event_rows,
@@ -2685,6 +2737,7 @@ def build_match_center(match):
             or ""
         ),
         "events": events,
+        "events_source": events_source,
         "statistics": statistics,
         "statistics_source": (
             statistics_source
@@ -2793,8 +2846,11 @@ def build_match_live_state(match):
         match
     )
 
+    live_event_rows, events_source = _select_match_event_rows(
+        match, _response(event_raw), team_ids
+    )
     events = _build_events(
-        _response(event_raw) or _verified_pfl_event_rows(match),
+        live_event_rows,
         match,
         team_ids,
     )
@@ -2910,6 +2966,7 @@ def build_match_live_state(match):
             for event in events
         ],
         "event_count": len(events),
+        "events_source": events_source,
         "statistics": statistics,
         "statistics_source": stats_source,
         "has_statistics": bool(statistics),
