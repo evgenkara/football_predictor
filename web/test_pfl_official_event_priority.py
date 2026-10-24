@@ -286,7 +286,7 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
         own = _event(69, "away", "goal", "Череватий Гліб")
         own["type"], own["detail"] = "Goal", "Own Goal"
         change = _event(
-            69, "home", "substitution",
+            69, "away", "substitution",
             "Лященко Олексій", "Барановський Аким",
         )
         equalizer = _event(79, "away", "goal", "Барановський Аким")
