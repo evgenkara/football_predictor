@@ -147,6 +147,19 @@ class PFLPostmatchTests(TestCase):
         self.assertEqual(result["http"], 0)
         self.assertEqual(ProviderFetchRun.objects.count(), 0)
 
+    @patch("provider_data.management.commands.collect_pfl_postmatch_protocols.urlopen")
+    def test_provider_refusal_stops_requests_without_fake_raw(self, urlopen):
+        from urllib.error import HTTPError
+        urlopen.side_effect = HTTPError(
+            "https://pfl.ua/game/print/16210", 403, "Forbidden", None, None,
+        )
+        result = collect(apply=True, max_matches=1)
+        self.assertEqual(result["http"], 1)
+        self.assertEqual(result["failed"], 1)
+        self.assertEqual(result["raw"], 0)
+        self.assertEqual(ProviderFetchRun.objects.count(), 1)
+        self.assertEqual(ProviderRawSnapshot.objects.count(), 0)
+
     def test_shared_pfl_http_budget_respects_roster_collector(self):
         for i in range(39):
             ProviderFetchRun.objects.create(
