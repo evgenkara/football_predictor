@@ -232,7 +232,7 @@ def _select_match_event_rows(match, primary, team_ids):
     if not primary:
         return official, "pfl_official"
 
-    def signatures(rows):
+    def signatures(rows, *, official_source=False):
         moments = {}
         for event in rows:
             if not isinstance(event, dict):
@@ -248,6 +248,12 @@ def _select_match_event_rows(match, primary, team_ids):
                     return None
                 if detail == "own goal":
                     kind = "own-goal"
+                    # Official PFL team is the defender's club. The
+                    # API-Football goal event team identifies the
+                    # credited beneficiary. Compare credit-side, not
+                    # footballer-side, to avoid reversing an own goal.
+                    if official_source:
+                        side = "away" if side == "home" else "home"
             if not isinstance(time, dict) or type(time.get("elapsed")) is not int:
                 return None
             extra = time.get("extra")
@@ -260,7 +266,7 @@ def _select_match_event_rows(match, primary, team_ids):
         return {key: sorted(times) for key, times in moments.items()}
 
     a = signatures(primary)
-    b = signatures(official)
+    b = signatures(official, official_source=True)
     if a is None or b is None:
         return primary, "api_football"
 
