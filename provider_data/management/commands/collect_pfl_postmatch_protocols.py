@@ -63,29 +63,39 @@ def collect(*, apply=False, max_matches=MAX_MATCHES):
         if not verified_finished_link(link):
             continue
         native = link.external_match_id
-        if ProviderRawSnapshot.objects.filter(
-            provider=provider, endpoint=f"/game/print/{native}",
-            semantic_status="success",
-            collector_version=VERSION,
-        ).exists():
+        needed = [
+            kind for kind in ("print", "index")
+            if not ProviderRawSnapshot.objects.filter(
+                provider=provider, endpoint=f"/game/{kind}/{native}",
+                semantic_status="success",
+                collector_version=VERSION,
+            ).exists()
+        ]
+        if not needed:
             continue
-        # Failed attempts and parse-drift HTML are protected by cooldown.
-        if ProviderFetchRun.objects.filter(
-            provider=provider, scope_key__startswith=PREFIX + native + ":",
-            started_at__gte=now - timedelta(hours=RETRY_HOURS),
-        ).exists():
-            continue
-        if len(due) < min(max_matches, remaining // 2):
-            due.append(link)
+        # A refused page is never retried within its cooldown. Successful
+        # print snapshots must not hide unfinished index/raw collection.
+        needed = [
+            kind for kind in needed if not ProviderFetchRun.objects.filter(
+                provider=provider, scope_key=PREFIX + native + ":" + kind,
+                started_at__gte=now - timedelta(hours=RETRY_HOURS),
+            ).exists()
+        ]
+        if needed and len(due) < max_matches and remaining >= len(needed):
+            due.append((link, needed))
+            remaining -= len(needed)
     result = {"eligible": len(due), "http": 0, "raw": 0,
               "print_validated": 0, "failed": 0,
-              "daily_remaining": remaining}
+              "daily_remaining": max(0, min(
+                  MAX_DAILY_HTTP - used,
+                  MAX_PFL_TOTAL_HTTP - used - roster_used,
+              ))}
     if not apply:
         result["status"] = "PREVIEW"
         return result
     abort = False
-    for link in due:
-        for kind in ("print", "index"):
+    for link, requested in due:
+        for kind in requested:
             # Save a durable HTTP debit before making a request.
             native = link.external_match_id
             key = PREFIX + native + ":" + kind
