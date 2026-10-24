@@ -7,6 +7,7 @@ guess event types from unlabeled icons. Never enable the staged PFL provider.
 from __future__ import annotations
 
 import hashlib
+import re
 import time
 from datetime import timedelta
 from urllib.error import HTTPError, URLError
@@ -32,9 +33,21 @@ MAX_HTML = 1_200_000
 PREFIX = "pfl:protocol:"
 
 
-def collect(*, apply=False, max_matches=MAX_MATCHES):
+def collect(*, apply=False, max_matches=MAX_MATCHES, native_match_ids=None):
     if type(max_matches) is not int or not 1 <= max_matches <= MAX_MATCHES:
         raise ValueError("max_matches must be 1..2")
+    if native_match_ids is not None:
+        if (
+            not isinstance(native_match_ids, (list, tuple))
+            or not 1 <= len(native_match_ids) <= MAX_MATCHES
+            or len(native_match_ids) != len(set(native_match_ids))
+            or any(
+                not isinstance(native, str)
+                or not re.fullmatch(r"[1-9][0-9]{0,11}", native)
+                for native in native_match_ids
+            )
+        ):
+            raise ValueError("native_match_ids must contain 1-2 unique PFL IDs")
     provider = Provider.objects.filter(slug="pfl_official").first()
     if provider is None or provider.is_enabled:
         return {"status": "PFL_STAGING_GATE", "http": 0}
@@ -50,12 +63,17 @@ def collect(*, apply=False, max_matches=MAX_MATCHES):
     remaining = max(0, min(
         MAX_DAILY_HTTP - used, MAX_PFL_TOTAL_HTTP - used - roster_used,
     ))
-    candidate_links = ProviderMatchLink.objects.filter(
+    candidates = ProviderMatchLink.objects.filter(
         provider=provider, is_safe=True,
         match__status="finished",
         match__start_timestamp__gte=now - timedelta(days=45),
         match__start_timestamp__lte=now - timedelta(hours=2),
-    ).select_related(
+    )
+    # Opt-in source sampling never bypasses the existing identity, 45-day
+    # horizon, 72-hour cooldown, staging-disabled or HTTP budget gates.
+    if native_match_ids is not None:
+        candidates = candidates.filter(external_match_id__in=native_match_ids)
+    candidate_links = candidates.select_related(
         "provider", "match", "match__home_team", "match__away_team",
     ).order_by("-match__start_timestamp", "-pk")[:120]
     due = []
@@ -213,8 +231,17 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--max-matches", type=int, default=MAX_MATCHES)
+        parser.add_argument(
+            "--native-match-ids",
+            help="Optional 1-2 exact PFL /game/ IDs, comma-separated; "
+                 "verified canonical links and all HTTP gates still required.",
+        )
 
     def handle(self, *args, **opts):
+        native_ids = opts["native_match_ids"]
+        if native_ids is not None:
+            native_ids = native_ids.split(",")
         self.stdout.write("PFL POSTMATCH COLLECT: " + repr(collect(
             apply=opts["apply"], max_matches=opts["max_matches"],
+            native_match_ids=native_ids,
         )))
