@@ -153,6 +153,7 @@ def _verified_pfl_event_rows(match):
         or source.get("normalizer") != "verified_multisource_match_center_v1"
         or source.get("source_normalizer") not in (
             "pfl_postmatch_timeline_v1", "pfl_postmatch_timeline_v2",
+            "pfl_postmatch_timeline_v3",
         )
         or type(source.get("snapshot_id")) is not int
         or type(source.get("print_snapshot_id")) is not int
@@ -176,6 +177,7 @@ def _verified_pfl_event_rows(match):
         detail = row.get("detail")
         if (event_type, detail) not in (
             ("subst", "Substitution"), ("Card", "Yellow Card"),
+            ("Card", "Red Card"),
             ("Goal", "Normal Goal"), ("Goal", "Penalty"),
         ):
             return []
@@ -235,7 +237,7 @@ def _select_match_event_rows(match, primary, team_ids):
             kind = _event_kind(event)
             side = _event_side(event, match, team_ids)
             time = event.get("time")
-            if kind not in ("substitution", "yellow-card", "goal") or side not in ("home", "away"):
+            if kind not in ("substitution", "yellow-card", "red-card", "goal") or side not in ("home", "away"):
                 return None
             if kind == "goal" and str(event.get("detail") or "").strip().casefold() in (
                 "missed penalty", "own goal",

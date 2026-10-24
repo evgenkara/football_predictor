@@ -1,7 +1,7 @@
 """Promote saved official PFL index timeline to verified Match Center events.
 
 HTTP=0. Never mutates provider-native RAW, canonical fixtures, or AI model data.
-Source-confirmed change/yellow/normal-goal/penalty glyphs only in v2.
+Source-confirmed change/yellow/normal-goal/penalty/red glyphs in v3.
 Complete goal count must match independent print/fixture full-time score.
 """
 from datetime import timedelta
@@ -22,16 +22,29 @@ from provider_data.services.pfl_postmatch_protocol import (
 PUBLIC_NORMALIZER = "verified_multisource_match_center_v1"
 
 
-def project_events(*, apply=False, limit=50):
+def project_events(*, apply=False, limit=50, native_match_ids=None):
     if type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError("PFL event projection limit must be 1..100")
+    if native_match_ids is not None:
+        if (not isinstance(native_match_ids, (tuple, list))
+                or not 1 <= len(native_match_ids) <= 2
+                or len(native_match_ids) != len(set(native_match_ids))
+                or any(not isinstance(native, str) or not native.isascii()
+                       or not native.isdecimal() or native.startswith("0")
+                       or len(native) > 12 for native in native_match_ids)):
+            raise ValueError("Expected 1-2 unique numeric PFL native match IDs")
     since = timezone.now() - timedelta(days=45)
-    indices = ProviderRawSnapshot.objects.filter(
+    candidates = ProviderRawSnapshot.objects.filter(
         provider__slug="pfl_official",
         endpoint__startswith="/game/index/",
         collector_version=PRINT_VERSION, semantic_status="success",
         http_status=200, fetched_at__gte=since,
-    ).select_related("provider").order_by("-fetched_at", "-pk")[:200]
+    )
+    if native_match_ids is not None:
+        candidates = candidates.filter(external_match_id__in=native_match_ids)
+    indices = candidates.select_related("provider").order_by(
+        "-fetched_at", "-pk"
+    )[:200]
     report = {
         "seen": 0, "verified": 0, "ready": 0, "saved": 0,
         "unchanged": 0, "blocked": 0, "http": 0,
@@ -122,8 +135,14 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--limit", type=int, default=50)
+        parser.add_argument(
+            "--native-match-ids",
+            help="Exact 1-2 PFL native IDs; zero HTTP and existing identity gates",
+        )
 
     def handle(self, *args, **options):
+        native = options["native_match_ids"]
         self.stdout.write("PFL POSTMATCH EVENTS: " + repr(project_events(
             apply=options["apply"], limit=options["limit"],
+            native_match_ids=native.split(",") if native is not None else None,
         )))

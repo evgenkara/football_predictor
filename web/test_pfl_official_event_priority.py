@@ -244,6 +244,40 @@ class OfficialPFLEventsPriorityTests(SimpleTestCase):
         chosen, source = self.choose(primary, self.official)
         self.assertEqual((chosen, source), (primary, "api_football"))
 
+    def test_red_card_source_16196_priority_and_compatibility(self):
+        # Real PFL 16196: Victoria - Inhulets 1:0;
+        # Komar sent off at 11'. v3 is permitted only with source proof.
+        self.match.home_score = 1
+        self.match.away_score = 0
+        official = [
+            _event(11, "away", "yellow-card", "Комар Олександр"),
+            _event(60, "home", "goal", "Перший Андрій"),
+        ]
+        official[0]["detail"] = "Red Card"
+        official[1]["type"] = "Goal"
+        official[1]["detail"] = "Normal Goal"
+        primary = deepcopy(official)
+        primary[0]["time"]["elapsed"] = 10
+        primary[0]["player"]["name"] = "O. Komar"
+        selected, source = self.choose(primary, official)
+        self.assertEqual((selected, source), (official, "pfl_official"))
+        rendered = _build_events(selected, self.match, self.team_ids)
+        self.assertEqual((rendered[0]["kind"], rendered[0]["icon"]),
+                         ("red-card", "🟥"))
+        self.assertEqual(rendered[1]["goal_score"], "1:0")
+        # API events with inconsistent red incident must retain precedence.
+        for change in ("unknown_team", "wrong_minute", "unsupported_kind"):
+            with self.subTest(change=change):
+                conflict = deepcopy(primary)
+                if change == "unknown_team":
+                    conflict[0]["team"]["name"] = "HOME"
+                elif change == "wrong_minute":
+                    conflict[0]["time"]["elapsed"] = 25
+                else:
+                    conflict[0]["type"] = "VAR"
+                rows, source = self.choose(conflict, official)
+                self.assertEqual((rows, source), (conflict, "api_football"))
+
     def test_invalid_primary_minutes_keeps_primary(self):
         conflict = deepcopy(self.api)
         conflict[2]["time"]["elapsed"] = "60"

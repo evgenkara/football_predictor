@@ -1,9 +1,10 @@
 """Offline, fail-closed PFL /game/index timeline parser.
 
-Based on verified /game/index/16198, 16200 and 16201 source HTML.
+Based on verified /game/index/16198, 16200, 16201 and 16196 HTML.
 Recognizes icon-change / icon-yellow / icon-ball (goal) / icon-ball-plus
 (scored penalty independently corroborated for Sakhnenko 56', 16200).
-Unknown own-goal/red glyphs stay blocked. No network, no guesswork.
+icon-red is verified for Komar's 11' dismissal in 16196.
+Unknown own-goal glyphs stay blocked. No network, no guesswork.
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from html.parser import HTMLParser
 
 from provider_data.services.pfl_postmatch_protocol import verified_finished_link
 
-VERSION = "pfl_postmatch_timeline_v2"
+VERSION = "pfl_postmatch_timeline_v3"
 MINUTE = re.compile(r"^(?P<elapsed>\d{1,3})(?:\+(?P<extra>\d{1,2}))?$")
 PERSON = re.compile(
     r"^[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\-]+"
@@ -103,7 +104,7 @@ def _read_timeline(html):
         }
         supported = (
             {"icon-change"}, {"icon-yellow"},
-            {"icon-ball"}, {"icon-ball-plus"},
+            {"icon-ball"}, {"icon-ball-plus"}, {"icon-red"},
         )
         if icons not in supported:
             raise ValueError("Unknown official timeline icon: " + ",".join(sorted(icons))[:80])
@@ -163,13 +164,13 @@ def match_event_response(link, index_html, lineup_rows):
 
     Substitution direction is verified against chronological on-pitch state.
     Printed scores and canonical fixture identity must already be verified by
-    match_lineup_response(). Unknown goal/red markup blocks event promotion.
+    match_lineup_response(). Unknown own-goal markup blocks promotion.
     """
     if (not verified_finished_link(link) or not isinstance(lineup_rows, list)
             or len(lineup_rows) != 2):
         raise ValueError("Verified PFL fixture and complete XI required")
     # Complete-score proof is checked after all official timeline events.
-    # Own goals and unverified red-card markup always fail closed.
+    # Unknown own-goal and other unverified glyphs always fail closed.
     if (type(link.match.home_score) is not int
             or type(link.match.away_score) is not int
             or not 0 <= link.match.home_score <= 20
@@ -226,6 +227,8 @@ def match_event_response(link, index_html, lineup_rows):
                 benches[side].remove(incoming)
             elif identities[0] not in playing[side]:
                 raise ValueError("PFL event player not verified on pitch")
+            if item["icon"] == "icon-red":
+                playing[side].remove(identities[0])
             key = (item["elapsed"], item["extra"], side, item["icon"], tuple(identities))
             if key in seen:
                 if (item["icon"] == "icon-yellow" and item["elapsed"] == 45
@@ -249,7 +252,7 @@ def match_event_response(link, index_html, lineup_rows):
                 "detail": (
                     "Substitution" if is_sub else
                     ("Penalty" if item["icon"] == "icon-ball-plus" else "Normal Goal")
-                    if goal else "Yellow Card"
+                    if goal else ("Red Card" if item["icon"] == "icon-red" else "Yellow Card")
                 ),
                 "comments": "",
             })

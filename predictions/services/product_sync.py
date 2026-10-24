@@ -862,6 +862,7 @@ def build_product_payload(
                 data_type=RawMatchData.DataType.EVENT,
                 data___source__source_normalizer__in=(
                         "pfl_postmatch_timeline_v1", "pfl_postmatch_timeline_v2",
+                        "pfl_postmatch_timeline_v3",
                     ),
             )
         )
@@ -895,6 +896,7 @@ def build_product_payload(
                     data___source__normalizer="verified_multisource_match_center_v1",
                     data___source__source_normalizer__in=(
                         "pfl_postmatch_timeline_v1", "pfl_postmatch_timeline_v2",
+                        "pfl_postmatch_timeline_v3",
                     ),
                 )
             )
@@ -1131,6 +1133,7 @@ def build_live_delta_payload(
                     data___source__normalizer="verified_multisource_match_center_v1",
                     data___source__source_normalizer__in=(
                         "pfl_postmatch_timeline_v1", "pfl_postmatch_timeline_v2",
+                        "pfl_postmatch_timeline_v3",
                     ),
                 )
             ).values_list("match_id", flat=True)
@@ -1159,6 +1162,7 @@ def build_live_delta_payload(
             data___source__normalizer="verified_multisource_match_center_v1",
             data___source__source_normalizer__in=(
                         "pfl_postmatch_timeline_v1", "pfl_postmatch_timeline_v2",
+                        "pfl_postmatch_timeline_v3",
                     ),
         )
     )
