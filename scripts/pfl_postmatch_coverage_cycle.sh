@@ -27,10 +27,9 @@ flock -n 8 || { echo "PFL COVERAGE: prior cycle active; skip"; exit 0; }
 
 export MAGICSCORE_DEV_ENV="${MAGICSCORE_DEV_ENV:-$ROOT/.env}"
 cd "$ROOT"
-"$PY" -B manage.py run_pfl_postmatch_coverage \
-  --apply --max-matches 2 --league both --output-dir "$OUTBOX"
-
 if [[ "$SEND" == 0 ]]; then
+  "$PY" -B manage.py run_pfl_postmatch_coverage \
+    --apply --max-matches 2 --league both --output-dir "$OUTBOX"
   echo "PFL COVERAGE: export-only, no VPS transfer (SEND=0)"
   exit 0
 fi
@@ -42,6 +41,7 @@ command -v ssh >/dev/null || stop "ssh unavailable"
 [[ "$INBOX" == /var/lib/magicscore-sync/inbox/product.json.gz ]] \
   || stop "Unexpected VPS importer inbox"
 
+deliver_pending(){
 exec 9>"$SYNC_LOCK"
 flock -w 120 9 || stop "Product Sync lock unavailable"
 shopt -s nullglob
@@ -82,4 +82,13 @@ PY
   rm -- "$payload"
   echo "PFL COVERAGE: IMPORT COMPLETED $(basename "$payload")"
 done
+flock -u 9
+}
+
+# Import any failed previous delta FIRST. A broken importer cannot trigger
+# more PFL HTTP consumption or further backlog growth.
+deliver_pending
+"$PY" -B manage.py run_pfl_postmatch_coverage \
+  --apply --max-matches 2 --league both --output-dir "$OUTBOX"
+deliver_pending
 echo "PFL COVERAGE: cycle complete"
