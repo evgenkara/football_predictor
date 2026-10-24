@@ -1,9 +1,10 @@
 """Offline, fail-closed PFL /game/index timeline parser.
 
-Based on verified /game/index/16198, 16200 and 16201 source HTML.
+Based on verified /game/index/16198, 16200, 16201 and 16196 HTML.
 Recognizes icon-change / icon-yellow / icon-ball (goal) / icon-ball-plus
 (scored penalty independently corroborated for Sakhnenko 56', 16200).
-Unknown own-goal/red glyphs stay blocked. No network, no guesswork.
+icon-red is verified for Komar's 11' dismissal in 16196.
+Unknown own-goal glyphs stay blocked. No network, no guesswork.
 """
 from __future__ import annotations
 
@@ -163,13 +164,13 @@ def match_event_response(link, index_html, lineup_rows):
 
     Substitution direction is verified against chronological on-pitch state.
     Printed scores and canonical fixture identity must already be verified by
-    match_lineup_response(). Unknown goal/red markup blocks event promotion.
+    match_lineup_response(). Unknown own-goal markup blocks promotion.
     """
     if (not verified_finished_link(link) or not isinstance(lineup_rows, list)
             or len(lineup_rows) != 2):
         raise ValueError("Verified PFL fixture and complete XI required")
     # Complete-score proof is checked after all official timeline events.
-    # Own goals and unverified red-card markup always fail closed.
+    # Unknown own-goal and other unverified glyphs always fail closed.
     if (type(link.match.home_score) is not int
             or type(link.match.away_score) is not int
             or not 0 <= link.match.home_score <= 20
