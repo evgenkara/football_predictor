@@ -2151,3 +2151,7 @@ msgstr "Вартість PRO — $6 на місяць. Оплата наразі
 #: web/templates/web/paddle_checkout.html web/templates/web/account.html
 msgid "Тестовый режим: реальные деньги не списываются."
 msgstr "Тестовий режим: реальні кошти не списуються."
+
+#: web/templates/web/match_detail.html
+msgid "Автогол"
+msgstr "Автогол"
