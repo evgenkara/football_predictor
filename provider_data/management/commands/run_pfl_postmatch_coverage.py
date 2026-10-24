@@ -101,6 +101,7 @@ def select_backlog(*, now=None, limit=MAX_MATCHES, league="both"):
         "in_cooldown": 0, "first_pending": 0, "second_pending": 0,
     }
     by_league = {"first": [], "second": []}
+    unmapped = Counter()
     if not links:
         return [], report
     snapshots = _snapshot_map(links[0].provider, [l.external_match_id for l in links])
@@ -113,6 +114,7 @@ def select_backlog(*, now=None, limit=MAX_MATCHES, league="both"):
         kind = league_kind(link.match.tournament)
         if kind is None:
             report["unknown_league"] += 1
+            unmapped[(link.match.tournament.name or "")[:100]] += 1
             continue
         if not verified_finished_link(link):
             continue
@@ -136,6 +138,7 @@ def select_backlog(*, now=None, limit=MAX_MATCHES, league="both"):
         by_league[kind].append(link)
         report[kind + "_pending"] += 1
 
+    report["unmapped_competitions"] = dict(unmapped.most_common(12))
     if league != "both":
         return by_league[league][:limit], report
     # Oldest unfinished first, but give both leagues a guaranteed first slot
