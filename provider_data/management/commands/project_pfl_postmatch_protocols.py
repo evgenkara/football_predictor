@@ -18,18 +18,31 @@ from provider_data.services.pfl_postmatch_protocol import (
 PUBLIC_NORMALIZER = "verified_multisource_match_center_v1"
 
 
-def project(*, apply=False, limit=50):
+def project(*, apply=False, limit=50, native_match_ids=None):
     if type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError("PFL offline projection limit must be 1..100")
+    if native_match_ids is not None:
+        if (not isinstance(native_match_ids, (tuple, list))
+                or not 1 <= len(native_match_ids) <= 2
+                or len(native_match_ids) != len(set(native_match_ids))
+                or any(not isinstance(native, str) or not native.isascii()
+                       or not native.isdecimal() or native.startswith("0")
+                       or len(native) > 12 for native in native_match_ids)):
+            raise ValueError("Expected 1-2 unique numeric PFL native match IDs")
     since = timezone.now() - timedelta(days=45)
-    records = ProviderRawSnapshot.objects.filter(
+    candidates = ProviderRawSnapshot.objects.filter(
         provider__slug="pfl_official",
         endpoint__startswith="/game/print/",
         collector_version=VERSION,
         semantic_status="success",
         http_status=200,
         fetched_at__gte=since,
-    ).select_related("provider").order_by("-fetched_at", "-pk")[:200]
+    )
+    if native_match_ids is not None:
+        candidates = candidates.filter(external_match_id__in=native_match_ids)
+    records = candidates.select_related("provider").order_by(
+        "-fetched_at", "-pk"
+    )[:200]
     result = {"seen": 0, "verified": 0, "lineups_ready": 0,
               "saved": 0, "unchanged": 0, "blocked": 0, "http": 0}
     for snapshot in records:
@@ -96,7 +109,9 @@ def project(*, apply=False, limit=50):
     # timeline events after XI. Keeps the HTTP budget at zero and avoids
     # another scheduling lane or additional provider requests.
     from provider_data.management.commands.project_pfl_postmatch_events import project_events
-    result["events"] = project_events(apply=apply, limit=limit)
+    result["events"] = project_events(
+        apply=apply, limit=limit, native_match_ids=native_match_ids,
+    )
     return result
 
 
