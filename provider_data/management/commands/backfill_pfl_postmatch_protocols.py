@@ -114,6 +114,10 @@ def backfill(*, apply=False, output_dir=None, max_fixtures=MAX_FIXTURES,
         if collector.get("failed", 0) or collector.get("stopped"):
             report["stopped_reason"] = "PROVIDER_ERROR_OR_QUOTA"
             break
+        if (batch_result["http"] == 0
+                and collector.get("daily_remaining", 1) == 0):
+            report["stopped_reason"] = "ROLLING_24H_HTTP_CAP"
+            break
         if batch_result["http"] == 0 and batch_result["saved"] == 0:
             # Unsupported but fully saved RAW may still be visited; continue
             # to remaining fixtures without repeated fetches.
