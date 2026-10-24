@@ -156,3 +156,22 @@ def report_line(label, stats):
         f"odds={odds_text:>5} profit={stats['profit']:+8.2f}u "
         f"ROI={pct(stats['roi']):>9} dayCI95={ci_text} days={stats['days']}"
     )
+
+
+def compare_hybrids(rows):
+    """Fixed complete strategies: expensive singles, lower-priced causal 2-leg.
+
+    Each single and each completed pair uses one unit of notional stake.
+    Price at send is a reference, not a guaranteed executable parlay price.
+    """
+    results = {}
+    for cutoff in (1.50, 1.60, 1.70):
+        singles = [r for r in rows if r["odds"] >= cutoff]
+        pairs = chronological_pairs(rows, high=cutoff)
+        key = f"HYBRID_{int(cutoff * 100)}"
+        results[key] = {
+            "singles": summarize(singles),
+            "pairs": summarize(pairs),
+            "total": summarize(singles + pairs),
+        }
+    return results
