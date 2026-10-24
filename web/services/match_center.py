@@ -153,7 +153,7 @@ def _verified_pfl_event_rows(match):
         or source.get("normalizer") != "verified_multisource_match_center_v1"
         or source.get("source_normalizer") not in (
             "pfl_postmatch_timeline_v1", "pfl_postmatch_timeline_v2",
-            "pfl_postmatch_timeline_v3",
+            "pfl_postmatch_timeline_v3", "pfl_postmatch_timeline_v4",
         )
         or type(source.get("snapshot_id")) is not int
         or type(source.get("print_snapshot_id")) is not int
@@ -177,9 +177,11 @@ def _verified_pfl_event_rows(match):
         detail = row.get("detail")
         if (event_type, detail) not in (
             ("subst", "Substitution"), ("Card", "Yellow Card"),
-            ("Card", "Red Card"),
-            ("Goal", "Normal Goal"), ("Goal", "Penalty"),
+            ("Card", "Red Card"), ("Goal", "Normal Goal"),
+            ("Goal", "Penalty"), ("Goal", "Own Goal"),
         ):
+            return []
+        if detail == "Own Goal" and source.get("source_normalizer") != "pfl_postmatch_timeline_v4":
             return []
         team = row.get("team")
         player = row.get("player")
@@ -206,7 +208,8 @@ def _verified_pfl_event_rows(match):
             return []
         if event_type == "Goal":
             side = ("home" if team["name"] == match.home_team.name else "away")
-            goals[side] += 1
+            beneficiary = ("away" if side == "home" else "home") if detail == "Own Goal" else side
+            goals[beneficiary] += 1
     if (goals["home"], goals["away"]) != (match.home_score, match.away_score):
         return []
     return rows
@@ -237,12 +240,14 @@ def _select_match_event_rows(match, primary, team_ids):
             kind = _event_kind(event)
             side = _event_side(event, match, team_ids)
             time = event.get("time")
-            if kind not in ("substitution", "yellow-card", "red-card", "goal") or side not in ("home", "away"):
+            if kind not in ("substitution", "yellow-card", "red-card", "goal", "own-goal") or side not in ("home", "away"):
                 return None
-            if kind == "goal" and str(event.get("detail") or "").strip().casefold() in (
-                "missed penalty", "own goal",
-            ):
-                return None
+            if kind == "goal":
+                detail = str(event.get("detail") or "").strip().casefold()
+                if detail == "missed penalty":
+                    return None
+                if detail == "own goal":
+                    kind = "own-goal"
             if not isinstance(time, dict) or type(time.get("elapsed")) is not int:
                 return None
             extra = time.get("extra")
