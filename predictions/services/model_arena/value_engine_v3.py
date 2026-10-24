@@ -239,7 +239,7 @@ def choose(row, fitted):
     return {**pick, "status": "SINGLE", "reason": "POSITIVE_CALIBRATED_EDGE"}
 
 
-def build_pairs(singles):
+def build_pairs(singles, *, built_at=None):
     """Independent edges first, 2-leg parlay second; no implied book execution."""
     by_day = defaultdict(list)
     for leg in singles:
@@ -258,9 +258,15 @@ def build_pairs(singles):
                     continue
                 if abs(a["decision"]-b["decision"]) > PAIR_WINDOW:
                     continue
+                if built_at is not None and (built_at >= min(a["kickoff"], b["kickoff"])
+                                             or max(a["decision"], b["decision"]) > built_at):
+                    continue
                 for provider in sorted(set(a["quotes"]) & set(b["quotes"])):
                     qa, qb = a["quotes"][provider], b["quotes"][provider]
-                    if now-qa["captured"] > PAIR_WINDOW or now-qb["captured"] > PAIR_WINDOW:
+                    observation_time = built_at if built_at is not None else now
+                    if (qa["captured"] > observation_time or qb["captured"] > observation_time
+                            or observation_time-qa["captured"] > PAIR_WINDOW
+                            or observation_time-qb["captured"] > PAIR_WINDOW):
                         continue
                     price = qa["odds"][a["side"]]*qb["odds"][b["side"]]
                     lower_ev = price*a["p_lower"]*b["p_lower"]-1.0
