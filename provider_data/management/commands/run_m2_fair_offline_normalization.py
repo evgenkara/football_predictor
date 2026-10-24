@@ -73,8 +73,8 @@ OFFLINE_TASKS = {
         {"limit": 50},
     ),
     "pfl_official": (
-        "project_pfl_official_logos",
-        {},
+        "project_pfl_postmatch_protocols",
+        {"limit": 50},
     ),
     "beton_altenar": (
         "normalize_beton_altenar_history",
