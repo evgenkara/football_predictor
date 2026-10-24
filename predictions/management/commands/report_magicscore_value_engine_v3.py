@@ -10,7 +10,9 @@ import gzip
 import hashlib
 import json
 import os
-from collections import Counter
+from collections import Counter, defaultdict
+from math import log
+from random import Random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -57,6 +59,53 @@ def append(path, items):
         os.fsync(out.fileno())
 
 
+def confidence_interval(paid):
+    """Descriptive day-block bootstrap, not proof of future profitability."""
+    groups = defaultdict(list)
+    for day, profit in paid:
+        groups[day].append(profit)
+    if len(groups) < 8:
+        return "N/A (<8 settled days)"
+    blocks = [(sum(v), len(v)) for _, v in sorted(groups.items())]
+    rng = Random(20261025)
+    samples = []
+    for _ in range(1000):
+        sample = rng.choices(blocks, k=len(blocks))
+        samples.append(sum(p for p, _ in sample)/sum(n for _, n in sample))
+    samples.sort()
+    return f"[{samples[24]:+.2%}, {samples[974]:+.2%}]"
+
+
+def market_quality(features, labels, stdout):
+    """Proper scores on all settled and causally available features, not picks."""
+    by_market = defaultdict(list)
+    for raw in features:
+        row = engine.extract(raw)
+        if row is None or row["match_id"] not in labels:
+            continue
+        for market, state in row["markets"].items():
+            label = labels[row["match_id"]].get(market)
+            if label not in engine.MARKETS[market]:
+                continue
+            fair = state["fair"]
+            model = state["model"]
+            y = {side: 1.0 if side == label else 0.0
+                 for side in engine.MARKETS[market]}
+            by_market[market].append((
+                -log(fair[label]), -log(model[label]),
+                sum((fair[side]-y[side])**2 for side in y),
+                sum((model[side]-y[side])**2 for side in y)))
+    for market in engine.MARKETS:
+        values = by_market[market]
+        if not values:
+            stdout.write(f"{market} QUALITY N=0")
+            continue
+        av = [sum(row[i] for row in values)/len(values) for i in range(4)]
+        stdout.write(f"{market} QUALITY N={len(values)} "
+                     f"MARKET_LL={av[0]:.5f} MODEL_LL={av[1]:.5f} "
+                     f"MARKET_BRIER={av[2]:.5f} MODEL_BRIER={av[3]:.5f}")
+
+
 def print_report(stdout, items, labels, pairs):
     selected = [v for v in items if v["status"] == "SINGLE"]
     finished = [x for x in selected if x["match_id"] in labels]
@@ -86,11 +135,20 @@ def print_report(stdout, items, labels, pairs):
     if len(paired_ids) != len(set(paired_ids)):
         raise CommandError("pair portfolio reuses fixture")
     independent = [p for p in finished if p["match_id"] not in paired_ids]
-    profits = [(p["odds"]-1 if labels[p["match_id"]][p["market"]] == p["side"]
-                else -1) for p in independent] + settled_pairs
+    single_paid = [(p["day"], (p["odds"]-1 if
+                    labels[p["match_id"]][p["market"]] == p["side"] else -1))
+                   for p in independent]
+    pair_paid = [(p["day"], (p["odds"]-1 if all(
+                    labels[leg["match_id"]][leg["market"]] == leg["side"]
+                    for leg in p["legs"]) else -1))
+                 for p in pairs
+                 if all(leg["match_id"] in labels for leg in p["legs"])]
+    paid = single_paid + pair_paid
+    profits = [profit for _, profit in paid]
     roi = sum(profits)/len(profits) if profits else None
     stdout.write(f"DISJOINT_PORTFOLIO SETTLED={len(profits)} "
-                 f"P/L={sum(profits):+.3f}u ROI={roi:+.2%}"
+                 f"P/L={sum(profits):+.3f}u ROI={roi:+.2%} "
+                 f"CI95_DAY={confidence_interval(paid)}"
                  if roi is not None else "DISJOINT_PORTFOLIO SETTLED=0 ROI=N/A")
 
 
@@ -221,6 +279,7 @@ class Command(BaseCommand):
         else:
             self.stdout.write("PREQUENTIAL REPLAY: historical simulation, not live proof")
             decisions, labels = engine.chronological(features, targets)
+            market_quality(features, labels, self.stdout)
             print_report(self.stdout, decisions, labels, engine.build_pairs(decisions))
             self.stdout.write("NO PICK does not imply a failed model; no publication authorized.")
         self.stdout.write("No provider HTTP, DB writes, Telegram calls or production promotion.")
