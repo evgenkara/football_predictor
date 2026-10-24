@@ -1,8 +1,9 @@
 """Offline, fail-closed PFL /game/index timeline parser.
 
-Based on verified /game/index/16198 HTML: timeline_card + icon-change/icon-yellow.
-It intentionally rejects unknown icons (including not-yet-verified goal/red icons)
-and nonzero-score fixtures. No network, no guessing by CSS positioning.
+Based on verified /game/index/16198, 16200 and 16201 source HTML.
+Recognizes icon-change / icon-yellow / icon-ball (goal) / icon-ball-plus
+(scored penalty independently corroborated for Sakhnenko 56', 16200).
+Unknown own-goal/red glyphs stay blocked. No network, no guesswork.
 """
 from __future__ import annotations
 
@@ -12,12 +13,13 @@ from html.parser import HTMLParser
 
 from provider_data.services.pfl_postmatch_protocol import verified_finished_link
 
-VERSION = "pfl_postmatch_timeline_v1"
+VERSION = "pfl_postmatch_timeline_v2"
 MINUTE = re.compile(r"^(?P<elapsed>\d{1,3})(?:\+(?P<extra>\d{1,2}))?$")
 PERSON = re.compile(
-    r"^[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\-]+\s+"
-    r"[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\-]+$"
+    r"^[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\\-]+"
+    r"(?:\\s+[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\\-]+){1,2}$"
 )
+
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input",
         "link", "meta", "param", "source", "track", "wbr"}
 
@@ -99,7 +101,11 @@ def _read_timeline(html):
             cls for node in _walk(card) for cls in _classes(node)
             if cls.startswith("icon-") and cls != "icon-group"
         }
-        if icons not in ({"icon-change"}, {"icon-yellow"}):
+        supported = (
+            {"icon-change"}, {"icon-yellow"},
+            {"icon-ball"}, {"icon-ball-plus"},
+        )
+        if icons not in supported:
             raise ValueError("Unknown official timeline icon: " + ",".join(sorted(icons))[:80])
         minute_texts = {
             _text(n) for n in _walk(card)
@@ -162,10 +168,13 @@ def match_event_response(link, index_html, lineup_rows):
     if (not verified_finished_link(link) or not isinstance(lineup_rows, list)
             or len(lineup_rows) != 2):
         raise ValueError("Verified PFL fixture and complete XI required")
-    # Goal glyphs were not present in the observed 0:0 fixture. Reject
-    # scoring fixtures until their actual HTML glyphs have been validated.
-    if link.match.home_score != 0 or link.match.away_score != 0:
-        raise ValueError("Goal-bearing PFL timeline not yet source-verified")
+    # Complete-score proof is checked after all official timeline events.
+    # Own goals and unverified red-card markup always fail closed.
+    if (type(link.match.home_score) is not int
+            or type(link.match.away_score) is not int
+            or not 0 <= link.match.home_score <= 20
+            or not 0 <= link.match.away_score <= 20):
+        raise ValueError("Official fixture has invalid final score")
 
     rosters = []
     playing = []
@@ -184,6 +193,11 @@ def match_event_response(link, index_html, lineup_rows):
         benches.append(set(bench))
     rows = []
     seen = set()
+    # 16201 repeats the very same 45+1' yellow in the end-of-first-half
+    # and beginning-of-second-half visual columns. Only this exact
+    # extra-time boundary yellow may occur twice; a third is rejected.
+    boundary_seen = {}
+    goals = [0, 0]
     timeline = sorted(_read_timeline(index_html),
                       key=lambda event: (event["elapsed"], event["extra"]))
     for item in timeline:
@@ -211,11 +225,19 @@ def match_event_response(link, index_html, lineup_rows):
                 playing[side].add(incoming)
                 benches[side].remove(incoming)
             elif identities[0] not in playing[side]:
-                raise ValueError("PFL card player not verified on pitch")
+                raise ValueError("PFL event player not verified on pitch")
             key = (item["elapsed"], item["extra"], side, item["icon"], tuple(identities))
             if key in seen:
+                if (item["icon"] == "icon-yellow" and item["elapsed"] == 45
+                        and 1 <= item["extra"] <= 20):
+                    boundary_seen[key] = boundary_seen.get(key, 1) + 1
+                    if boundary_seen[key] == 2:
+                        continue
                 raise ValueError("Duplicate official timeline event")
             seen.add(key)
+            goal = item["icon"] in ("icon-ball", "icon-ball-plus")
+            if goal:
+                goals[side] += 1
             rows.append({
                 "time": {"elapsed": item["elapsed"], "extra": item["extra"] or None},
                 # Native PFL IDs never become API-Football IDs.
@@ -223,8 +245,17 @@ def match_event_response(link, index_html, lineup_rows):
                                                link.match.away_team.name)[side]},
                 "player": {"id": None, "name": rosters[side][identities[0]]},
                 "assist": {"id": None, "name": rosters[side][identities[1]] if is_sub else None},
-                "type": "subst" if is_sub else "Card",
-                "detail": "Substitution" if is_sub else "Yellow Card",
+                "type": "subst" if is_sub else ("Goal" if goal else "Card"),
+                "detail": (
+                    "Substitution" if is_sub else
+                    ("Penalty" if item["icon"] == "icon-ball-plus" else "Normal Goal")
+                    if goal else "Yellow Card"
+                ),
                 "comments": "",
             })
+    if tuple(goals) != (link.match.home_score, link.match.away_score):
+        raise ValueError(
+            f"Official timeline goals {tuple(goals)} contradict verified"
+            f" final score {(link.match.home_score, link.match.away_score)}"
+        )
     return rows
