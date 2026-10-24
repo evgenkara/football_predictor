@@ -13,7 +13,7 @@ from html.parser import HTMLParser
 
 from provider_data.services.pfl_postmatch_protocol import verified_finished_link
 
-VERSION = "pfl_postmatch_timeline_v2"
+VERSION = "pfl_postmatch_timeline_v3"
 MINUTE = re.compile(r"^(?P<elapsed>\d{1,3})(?:\+(?P<extra>\d{1,2}))?$")
 PERSON = re.compile(
     r"^[А-ЯІЇЄҐЁ][А-ЯІЇЄҐЁа-яіїєґё'’\-]+"
