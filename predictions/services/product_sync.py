@@ -842,12 +842,14 @@ def build_product_payload(
     # M1 additionally delivers only already-verified BSD/GOAL stats/XI for
     # finished matches in this export's ordinary bounded past_days window.
     # This does not replicate the full historical provider RAW archive.
-    historic_verified_raw = Q(
-        match_id__in=product_matches.filter(
-            status="finished",
-            start_timestamp__lt=match_center_start,
-        ).values("pk"),
-        (
+    historic_verified_raw = (
+        Q(
+            match_id__in=product_matches.filter(
+                status="finished",
+                start_timestamp__lt=match_center_start,
+            ).values("pk"),
+        )
+        & (
             Q(
                 provider__in=("bsd_football", "goal_api", "pfl_official"),
                 data_type__in=(
@@ -860,8 +862,8 @@ def build_product_payload(
                 data_type=RawMatchData.DataType.EVENT,
                 data___source__source_normalizer="pfl_postmatch_timeline_v1",
             )
-        ),
-        data___source__normalizer="verified_multisource_match_center_v1",
+        )
+        & Q(data___source__normalizer="verified_multisource_match_center_v1")
     )
     match_center_raw = RawMatchData.objects.filter(
         (
@@ -884,12 +886,6 @@ def build_product_payload(
                         RawMatchData.DataType.LINEUPS,
                     ),
                     data___source__normalizer="verified_multisource_match_center_v1",
-                )
-                | Q(
-                    provider="pfl_official",
-                    data_type=RawMatchData.DataType.EVENT,
-                    data___source__normalizer="verified_multisource_match_center_v1",
-                    data___source__source_normalizer="pfl_postmatch_timeline_v1",
                 )
                 | Q(
                     provider="pfl_official",
@@ -1124,6 +1120,12 @@ def build_live_delta_payload(
                         RawMatchData.DataType.LINEUPS,
                     ),
                     data___source__normalizer="verified_multisource_match_center_v1",
+                )
+                | Q(
+                    provider="pfl_official",
+                    data_type=RawMatchData.DataType.EVENT,
+                    data___source__normalizer="verified_multisource_match_center_v1",
+                    data___source__source_normalizer="pfl_postmatch_timeline_v1",
                 )
             ).values_list("match_id", flat=True)
         )
