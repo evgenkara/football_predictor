@@ -159,6 +159,90 @@ class PFLTimelineTests(TestCase):
         self.assertTrue(all(r["team"]["id"] is None for r in rows))
         self.assertEqual(rows[-1]["player"]["name"], "Резервний Олег")
 
+    def test_source_verified_red_card_enforces_on_pitch_state_and_score(self):
+        self._scored_fixture(1, 0)
+        xi = match_lineup_response(self.link, official_print(home_score=1, away_score=0))
+        timeline = (
+            "<html><body>"
+            + card("11", "icon-red", "Другий Богдан")
+            + card("31", "icon-yellow", "Перший Богдан")
+            + card("60", "icon-ball", "Перший Андрій")
+            + card("65", "icon-change", "Другий Денис", "Запасний Андрій")
+            + "</body></html>"
+        )
+        rows = match_event_response(self.link, timeline, xi)
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(
+            [(r["time"]["elapsed"], r["type"], r["detail"])
+             for r in rows],
+            [(11, "Card", "Red Card"), (31, "Card", "Yellow Card"),
+             (60, "Goal", "Normal Goal"), (65, "subst", "Substitution")],
+        )
+        self.assertEqual(rows[0]["player"]["name"], "Другий Богдан")
+        self.assertEqual(rows[0]["team"]["name"], "Чернігів")
+        display = _build_events(rows, self.match, {})
+        self.assertEqual((display[0]["kind"], display[0]["icon"]),
+                         ("red-card", "🟥"))
+        self.assertEqual(display[2]["goal_score"], "1:0")
+
+        # A later caution, goal, or substitution involving the dismissed
+        # player makes the whole official record invalid.
+        for incident in (
+            card("64", "icon-yellow", "Другий Богдан"),
+            card("64", "icon-ball", "Другий Богдан"),
+            card("64", "icon-change", "Другий Богдан", "Запасний Андрій"),
+        ):
+            with self.subTest(incident=incident[:90]):
+                invalid = timeline.replace("</body>", incident + "</body>")
+                with self.assertRaisesRegex(ValueError, "not verified on pitch"):
+                    match_event_response(self.link, invalid, xi)
+
+        with self.assertRaisesRegex(ValueError, "Duplicate official timeline event"):
+            match_event_response(
+                self.link,
+                timeline.replace("</body>",
+                                 card("11", "icon-red", "Другий Богдан") + "</body>"),
+                xi,
+            )
+        with self.assertRaisesRegex(ValueError, "Unknown official timeline icon"):
+            match_event_response(
+                self.link, timeline.replace("icon-red", "icon-own-goal"), xi,
+            )
+
+    def test_verified_red_postmatch_raw_is_projected_as_v3(self):
+        self._scored_fixture(1, 0)
+        ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="lineups", phase="postmatch",
+            endpoint="/game/print/16198", external_match_id="16198",
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(), collector_version=PRINT_VERSION,
+            payload={"html": official_print(home_score=1, away_score=0)},
+        )
+        index = ProviderRawSnapshot.objects.create(
+            provider=self.provider, capability="events", phase="postmatch",
+            endpoint="/game/index/16198", external_match_id="16198",
+            semantic_status="success", http_status=200,
+            fetched_at=timezone.now(), collector_version=PRINT_VERSION,
+            payload={"html": (
+                "<html><body>"
+                + card("11", "icon-red", "Другий Богдан")
+                + card("60", "icon-ball", "Перший Андрій")
+                + "</body></html>"
+            )},
+        )
+        result = project_events(apply=True, limit=1)
+        self.assertEqual((result["ready"], result["saved"], result["http"]),
+                         (1, 1, 0))
+        projected = RawMatchData.objects.get(
+            match=self.match, provider="pfl_official", data_type="event",
+        )
+        self.assertEqual(projected.data["_source"]["snapshot_id"], index.pk)
+        self.assertEqual(projected.data["_source"]["source_normalizer"],
+                         "pfl_postmatch_timeline_v3")
+        public = _verified_pfl_event_rows(self.match)
+        self.assertEqual([(r["type"], r["detail"]) for r in public],
+                         [("Card", "Red Card"), ("Goal", "Normal Goal")])
+
     def test_card_after_player_was_substituted_out_fails_closed(self):
         invalid_index = (
             '<html><body>'
