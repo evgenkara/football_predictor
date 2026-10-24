@@ -79,7 +79,7 @@ def _typed_map(match_ids):
     return result
 
 
-def select_backlog(*, now=None, limit=MAX_MATCHES, league="both"):
+def select_backlog(*, now=None, limit=MAX_MATCHES, league="both", exclude_natives=None):
     """Return fair verified missing-RAW/typed links; zero provider HTTP."""
     if type(limit) is not int or not 1 <= limit <= MAX_MATCHES:
         raise ValueError("PFL max_matches must be 1..2")
@@ -102,6 +102,7 @@ def select_backlog(*, now=None, limit=MAX_MATCHES, league="both"):
         "unmapped_competitions": {},
     }
     by_league = {"first": [], "second": []}
+    exclude_natives = set(exclude_natives or ())
     unmapped = Counter()
     if not links:
         return [], report
@@ -118,6 +119,8 @@ def select_backlog(*, now=None, limit=MAX_MATCHES, league="both"):
             unmapped[(link.match.tournament.name or "")[:100]] += 1
             continue
         native = link.external_match_id
+        if native in exclude_natives:
+            continue
         page_ready = {
             part: (native, f"/game/{part}/{native}") in snapshots
             for part in ("print", "index")
@@ -194,7 +197,8 @@ def _export_delta(match_ids, output_dir):
     return str(target)
 
 
-def run(*, apply=False, max_matches=2, league="both", output_dir=None):
+def run(*, apply=False, max_matches=2, league="both", output_dir=None,
+        exclude_natives=None, backfill=False):
     if apply and output_dir is None:
         raise ValueError("Applied PFL coverage requires Product Sync output_dir")
     if apply and output_dir:
@@ -205,7 +209,9 @@ def run(*, apply=False, max_matches=2, league="both", output_dir=None):
         if len(list(dest.glob("pfl-*.json.gz"))) >= MAX_SPOOL:
             raise RuntimeError("PFL spool backpressure; no extra provider HTTP")
 
-    selected, backlog = select_backlog(limit=max_matches, league=league)
+    selected, backlog = select_backlog(
+        limit=max_matches, league=league, exclude_natives=exclude_natives,
+    )
     result = {
         "selected": [l.external_match_id for l in selected],
         "canonical_ids": [l.match_id for l in selected],
@@ -217,7 +223,10 @@ def run(*, apply=False, max_matches=2, league="both", output_dir=None):
         return result
     ids = [l.external_match_id for l in selected]
     before = _typed_map([l.match_id for l in selected])
-    collector = collect(apply=apply, max_matches=max_matches, native_match_ids=ids)
+    collector = collect(
+        apply=apply, max_matches=max_matches, native_match_ids=ids,
+        backfill=backfill,
+    )
     result["http"] = collector.get("http", 0)
     result["collector"] = collector
     # No HTTP inside either offline projector. Exact source IDs prevent
