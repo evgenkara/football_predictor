@@ -99,6 +99,7 @@ def select_backlog(*, now=None, limit=MAX_MATCHES, league="both"):
         "links_scanned": len(links), "unknown_league": 0,
         "verified": 0, "already_typed": 0,
         "in_cooldown": 0, "first_pending": 0, "second_pending": 0,
+        "unmapped_competitions": {},
     }
     by_league = {"first": [], "second": []}
     unmapped = Counter()
