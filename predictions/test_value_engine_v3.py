@@ -55,8 +55,7 @@ class ValueEngineTests(unittest.TestCase):
         self.assertIn("OU25", state["markets"])
         self.assertAlmostEqual(state["markets"]["OU25"]["fair"]["OVER"], .5)
         self.assertEqual(state["markets"]["OU25"]["odds"]["OVER"], 1.9)
-        self.assertIsNone(state["markets"]["OU25"]["aux"]["UNDER"] if False
-                          else None)  # auxiliary is present and tracked as dependent
+        self.assertAlmostEqual(state["markets"]["OU25"]["aux"]["OVER"], .76)
 
     def test_future_quote_rejected_and_noncausal_model(self):
         x = feature(age_minutes=-1)
