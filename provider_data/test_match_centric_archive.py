@@ -110,3 +110,36 @@ class AvailabilityFirstArchiveTests(SimpleTestCase):
             "MAGICSCORE_ARCHIVE_LIVE_DETAILS": "0",
         }):
             self.assertEqual(_refresh_seconds(api, "/fixtures", params), 600)
+
+    def test_confirmed_api_fixture_players_receive_high_priority(self):
+        api = SimpleNamespace(slug="api_football")
+        payload = {"response": [{
+            "team": {"id": 10},
+            "startXI": [{"player": {"id": 7654, "name": "Test"}}],
+            "substitutes": [],
+        }]}
+        with patch("provider_data.archive_plan.enqueue", return_value=1) as enqueue:
+            added = expand(api, self.task("/fixtures/lineups/".rstrip("/")), payload)
+        self.assertEqual(added, 6)
+        self.assertTrue(all(
+            call.kwargs["priority"] == 14
+            for call in enqueue.call_args_list
+        ))
+
+    def test_recent_fixture_derived_career_seasons_get_priority(self):
+        api = SimpleNamespace(slug="api_football")
+        task = SimpleNamespace(
+            endpoint="/players/seasons", params={"player": 7654},
+            priority=14, source_since=self.since, resource_kind="player",
+        )
+        with patch("provider_data.archive_plan.enqueue", return_value=1) as enqueue:
+            added = expand(api, task, {
+                "parameters": {"player": "7654"},
+                "response": [2025, 2026],
+            })
+        self.assertEqual(added, 2)
+        self.assertTrue(all(
+            call.args[1] == "/players"
+            and call.kwargs["priority"] == 18
+            for call in enqueue.call_args_list
+        ))
