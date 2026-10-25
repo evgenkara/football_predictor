@@ -61,7 +61,7 @@ class Command(BaseCommand):
         cutoff = timezone.now().date() - timedelta(days=2)
         rows = list(
             ProviderArchiveEntityObservation.objects.filter(
-                provider=provider, entity_type="event",
+                provider=provider, entity_type="match",
                 receipt__endpoint="/events/", receipt__http_status=200,
                 pk__gt=after,
             ).order_by("pk").values("pk", "external_id", "data")[:size]
@@ -83,7 +83,7 @@ class Command(BaseCommand):
         # DISTINCT ON chooses one latest event row per exact native ID.
         latest = (
             ProviderArchiveEntityObservation.objects.filter(
-                provider=provider, entity_type="event",
+                provider=provider, entity_type="match",
                 external_id__in=possible,
             ).order_by("external_id", "-observed_at", "-pk")
             .distinct("external_id")
