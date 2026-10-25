@@ -150,6 +150,43 @@ class ValueEngineTests(unittest.TestCase):
         self.assertEqual(decision["status"], "SINGLE")
         self.assertEqual(decision["model_id"], "M16D_JOINT")
 
+    def test_m2b_btts_challenger_must_be_validated_before_selection(self):
+        rows = []
+        for day in range(36):
+            for i in range(10):
+                raw = feature(day*100+i+1, day=day)
+                raw["models"] = {"BTTS": {
+                    "state_asof": raw["models"]["OU25"]["state_asof"],
+                    "probability": {"YES": .52, "NO": .48},
+                    "m2b_probability": {"YES": .80, "NO": .20}}}
+                raw["markets"] = {"BTTS": raw["markets"]["OU25"]}
+                rows.append(raw)
+        observations = [
+            (eng.extract(row), {"BTTS": ("YES" if i % 10 < 8 else "NO")})
+            for i, row in enumerate(rows)]
+        fitted = eng.fit_evidence(observations, "BTTS")
+        self.assertIsNotNone(fitted)
+        self.assertEqual(fitted["variant"], "M2B_BTTS")
+        self.assertGreater(fitted["improvement_lcb"], 0)
+
+    def test_validation_targets_cannot_change_dev_winner(self):
+        rows, _ = history()
+        extracted = [eng.extract(x) for x in rows]
+        original = [(r, {"OU25": ("OVER" if i % 10 < 8 else "UNDER")})
+                    for i, r in enumerate(extracted)]
+        first = eng.fit_evidence(original, "OU25")
+        self.assertIsNotNone(first)
+        # Reversing only the last six validation days can veto evidence
+        # but cannot make another model/weight win from that late period.
+        altered = [(r, dict(label)) for r, label in original]
+        for r, label in altered:
+            if r["day"] >= extracted[-60]["day"]:
+                label["OU25"] = "UNDER"
+        later = eng.fit_evidence(altered, "OU25")
+        self.assertTrue(later is None or (
+            later["variant"], later["weight"]) ==
+            (first["variant"], first["weight"]))
+
     def test_two_leg_pair_requires_same_provider_fresh_prices(self):
         base = BASE+timedelta(days=40)
         p1 = {"match_id": 11, "status": "SINGLE", "day": "2026-09-10",
