@@ -1,0 +1,12 @@
+[Unit]
+Description=Check post-FT official Ukrainian league tables every 10 minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/10:00
+AccuracySec=15s
+RandomizedDelaySec=5s
+Persistent=false
+Unit=magicscore-pfl-standings-web.service
+
+[Install]
+WantedBy=timers.target
