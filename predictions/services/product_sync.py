@@ -1151,15 +1151,16 @@ def build_live_delta_payload(
     ).values("tournament_id", "season_id").distinct()
     active_tournaments = {p["tournament_id"] for p in active_pairs}
     active_seasons = {p["season_id"] for p in active_pairs}
-    updated_standings = list(
-        TournamentStandings.objects.filter(
-            provider="api_football",
-            fetched_at__gte=since,
-            fetched_at__lte=now,
-            tournament_id__in=active_tournaments,
-            season_id__in=active_seasons,
-        ).order_by("pk")
-    )
+    # _records() requires a QuerySet (it calls .order_by("pk")).
+    # Do not materialize this query into a list: iterate it for matching
+    # fixture dependencies and reuse the QuerySet for serialization.
+    updated_standings = TournamentStandings.objects.filter(
+        provider="api_football",
+        fetched_at__gte=since,
+        fetched_at__lte=now,
+        tournament_id__in=active_tournaments,
+        season_id__in=active_seasons,
+    ).order_by("pk")
     # Some table updates have no corresponding new fixture update; one
     # existing match is sufficient to deliver the tournament/season FK.
     for table in updated_standings:
