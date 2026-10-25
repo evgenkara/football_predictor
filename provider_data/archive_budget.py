@@ -186,7 +186,7 @@ def _shared_legacy_ledger(slug):
 
 
 def _shared_match_center_floor(legacy):
-    """Protect each reserved legacy consumer, including the 10k LIVE share.
+    """Protect each reserved legacy consumer, including the paid 6.5k LIVE share.
 
     The 7.5k verified tier retains its original 650 LIVE reservation.
     """
@@ -201,8 +201,9 @@ def _shared_match_center_floor(legacy):
         and legacy.get("quota_status_baselined_day") == today
     )
     if verified_paid:
-        protected = {**BUDGETS, "match_center": 10000}
-        return 500 + sum(
+        from data_collector.api_football.paid_quota_policy import MATCH_CENTER, BUFFER
+        protected = {**BUDGETS, "match_center": MATCH_CENTER}
+        return BUFFER + sum(
             max(0, value - used.get(name, 0))
             for name, value in protected.items()
         )
@@ -323,7 +324,7 @@ def debit(task):
                     else:
                         # Never lend any product reservation to P3 tasks.
                         floor = share_floor(legacy)
-                    # The 6.7k safety reserve remains untouched until a
+                    # The paid reserve remains untouched until a
                     # verified remaining-day LIVE demand forecast is present.
                 else:
                     floor = _shared_match_center_floor(legacy)
