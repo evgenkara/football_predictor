@@ -7,12 +7,26 @@ This is prequential paper evidence, NOT a production/executable bet selector.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from math import isfinite, log, sqrt
 from statistics import mean, pstdev
 from zoneinfo import ZoneInfo
 
-from .value_engine_v3 import parse_time, number
+
+def parse_time(value):
+    try:
+        result = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return result.astimezone(timezone.utc) if result.tzinfo else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def number(value):
+    try:
+        result = float(value)
+        return result if isfinite(result) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 EXPERTS = {
     "M2B": "m2b_probability",
