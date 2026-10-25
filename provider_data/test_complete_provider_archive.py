@@ -1429,9 +1429,10 @@ class ContemporaryProviderCollectionTests(TestCase):
             500,
         )
 
-    def test_paid_verified_api_75k_reserves_all_consumers_and_live_10k(self):
+    def test_paid_verified_api_75k_reserves_all_consumers_and_live_6500(self):
         from provider_data.archive_budget import _shared_match_center_floor
         from data_collector.api_football.archive_policy import BUDGETS
+        from data_collector.api_football.paid_quota_policy import MATCH_CENTER, BUFFER
 
         state = {
             "confirmed_api_limit": 75000,
@@ -1440,12 +1441,12 @@ class ContemporaryProviderCollectionTests(TestCase):
         }
         self.assertEqual(
             _shared_match_center_floor(state),
-            500 + sum(BUDGETS.values()) + 10000,
+            BUFFER + sum(BUDGETS.values()) + MATCH_CENTER,
         )
         state["used"]["match_center"] = 1000
         self.assertEqual(
             _shared_match_center_floor(state),
-            500 + sum(BUDGETS.values()) + 9000,
+            BUFFER + sum(BUDGETS.values()) + MATCH_CENTER - 1000,
         )
 
     def test_current_only_defers_old_fixture_pages_without_erasing_them(self):
