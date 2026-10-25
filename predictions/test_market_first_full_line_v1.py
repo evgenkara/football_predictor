@@ -58,7 +58,7 @@ class MarketFirstFullLineTests(unittest.TestCase):
         self.assertEqual(p("OVER", 2.0, 1, 1), 0)
         self.assertAlmostEqual(p("OVER", 2.75, 3, 0), .6)
         self.assertAlmostEqual(p("UNDER", 2.75, 3, 0), -.5)
-        self.assertEqual(p("UNDER", 0.5, 0, 0), 1.2)
+        self.assertAlmostEqual(p("UNDER", 0.5, 0, 0), 1.2)
         with self.assertRaisesRegex(ValueError, "quarter-line"):
             p("OVER", 2.3, 3, 0)
 
