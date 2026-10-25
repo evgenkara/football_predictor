@@ -828,9 +828,12 @@ def expand(provider, task, payload):
                     if kickoff_date is not None and kickoff_date < since:
                         continue
                 add(f"/{base}/{rid}/", kind=kind, rid=rid)
-                # Unknown future REST subresources become collectable as
-                # soon as BSD publishes them in /openapi.json.
-                discover_entity_gets(provider, kind, rid, add)
+                # In availability-first mode match subresources are selected
+                # only by /events/{id}/availability/. Otherwise the generic
+                # OpenAPI expansion would bypass the filter and recreate
+                # the very backlog this mode is intended to prevent.
+                if not (_match_centric_bsd() and kind == "event"):
+                    discover_entity_gets(provider, kind, rid, add)
                 if kind == "event":
                     if _match_centric_bsd():
                         # Do not multiply every listed match into 12+
