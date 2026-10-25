@@ -1146,7 +1146,13 @@ def build_live_delta_payload(
     # A standings refresh may happen AFTER the fixture has stopped changing.
     # Include new tables even if no live match or raw row crossed the delta
     # watermark, and carry one canonical match per league as FK dependency.
-    active_pairs = window.exclude(
+    # Manual repair packets must remain scoped to explicitly selected IDs.
+    # They must not silently export every updated table in the rolling window.
+    standings_scope = (
+        window if explicit_match_ids is None
+        else Match.objects.filter(pk__in=ids)
+    )
+    active_pairs = standings_scope.exclude(
         season_id__isnull=True,
     ).values("tournament_id", "season_id").distinct()
     active_tournaments = {p["tournament_id"] for p in active_pairs}
@@ -1164,12 +1170,12 @@ def build_live_delta_payload(
     # Some table updates have no corresponding new fixture update; one
     # existing match is sufficient to deliver the tournament/season FK.
     for table in updated_standings:
-        if not window.filter(
+        if not standings_scope.filter(
             tournament_id=table.tournament_id,
             season_id=table.season_id,
             pk__in=ids,
         ).exists():
-            fixture_id = window.filter(
+            fixture_id = standings_scope.filter(
                 tournament_id=table.tournament_id,
                 season_id=table.season_id,
             ).order_by("-start_timestamp").values_list("pk", flat=True).first()
