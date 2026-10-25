@@ -57,6 +57,27 @@ class ValueEngineTests(unittest.TestCase):
         self.assertEqual(state["markets"]["OU25"]["odds"]["OVER"], 1.9)
         self.assertAlmostEqual(state["markets"]["OU25"]["aux"]["OVER"], .76)
 
+    def test_1x2_legacy_odds_side_names_are_mapped_exactly(self):
+        row = feature()
+        model = {"probability": {"H": .50, "D": .28, "A": .22},
+                 "state_asof": row["models"]["OU25"]["state_asof"]}
+        row["models"] = {"1X2": model}
+        row["markets"] = {"1X2": {"available": True, "providers": {
+            "api_football": {"available": True, "fresh": True,
+                             "bookmaker_count": 4,
+                             "captured_at": row["decision_asof"],
+                             "median_odds": {
+                                 "HOME": 1.90, "DRAW": 3.50, "AWAY": 4.20}}}}}
+        market = eng.extract(row)["markets"]["1X2"]
+        self.assertEqual(market["odds"], {"H": 1.9, "D": 3.5, "A": 4.2})
+        self.assertAlmostEqual(sum(market["fair"].values()), 1.0)
+        self.assertGreater(market["fair"]["H"], market["fair"]["D"])
+        self.assertGreater(market["fair"]["D"], market["fair"]["A"])
+        # Mixed aliases must fail closed, not scramble sides.
+        row["markets"]["1X2"]["providers"]["api_football"]["median_odds"] = {
+            "H": 1.9, "DRAW": 3.5, "AWAY": 4.2}
+        self.assertEqual(eng.extract(row)["markets"], {})
+
     def test_future_quote_rejected_and_noncausal_model(self):
         x = feature(age_minutes=-1)
         self.assertEqual(eng.extract(x)["markets"], {})
