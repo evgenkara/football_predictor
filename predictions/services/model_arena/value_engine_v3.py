@@ -110,6 +110,11 @@ def extract(row):
             if not isinstance(books, int) or isinstance(books, bool) or books < 2:
                 continue
             prices = state.get("median_odds")
+            # Odds Foundation stores 1X2 as HOME/DRAW/AWAY, while
+            # Candidate Matrix model probabilities and targets use H/D/A.
+            # Never infer or silently reorder selection identities.
+            if market == "1X2" and isinstance(prices, dict) and set(prices) == {"HOME", "DRAW", "AWAY"}:
+                prices = {"H": prices["HOME"], "D": prices["DRAW"], "A": prices["AWAY"]}
             if not isinstance(prices, dict) or set(prices) != set(sides):
                 continue
             odds = {side: number(prices[side]) for side in sides}
