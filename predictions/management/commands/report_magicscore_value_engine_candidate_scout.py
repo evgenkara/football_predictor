@@ -5,6 +5,7 @@ Does not start collectors, touch DB, consume quotas, or publish picks.
 from collections import Counter, defaultdict
 from math import log
 from pathlib import Path
+from random import Random
 from statistics import mean
 
 from django.core.management.base import BaseCommand, CommandError
@@ -71,6 +72,22 @@ class Command(BaseCommand):
         for pick in picks:
             expert_counts[pick["expert"]] += 1
         self.stdout.write(f"SELECTED_EXPERTS={dict(sorted(expert_counts.items()))}")
+        day_profits = defaultdict(list)
+        for pick, result in evaluated:
+            day_profits[pick["day"]].append(pick["odds"]-1 if result["hit"] else -1)
+        if len(day_profits) >= 8:
+            blocks = [(sum(v), len(v)) for _, v in sorted(day_profits.items())]
+            rng = Random(20261025)
+            samples = []
+            for _ in range(1000):
+                drawn = rng.choices(blocks, k=len(blocks))
+                samples.append(sum(p for p, _ in drawn)/sum(n for _, n in drawn))
+            samples.sort()
+            self.stdout.write(f"ROI_DAY_BOOTSTRAP_95=[{samples[24]:+.2%}, {samples[974]:+.2%}] "
+                              f"SETTLED_DAYS={len(day_profits)}")
+        else:
+            self.stdout.write(f"ROI_DAY_BOOTSTRAP_95=N/A SETTLED_DAYS={len(day_profits)} "
+                              "(at least 8 required)")
         self.stdout.write(
             "RESEARCH-ONLY: reference T24 odds are not executable; "
             "no M10R/M7R scoring_asof, no express bets, no model promotion.")
