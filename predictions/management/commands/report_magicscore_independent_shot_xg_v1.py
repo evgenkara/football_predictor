@@ -139,5 +139,11 @@ class Command(BaseCommand):
             self.stdout.write(f"{model.upper()} N={row['n']} "
                               + " ".join(f"{k}={v:.5f}" for k, v in row.items()
                                          if k != "n"))
+        for reference, delta in report["paired_holdout_deltas"].items():
+            self.stdout.write(f"PAIRED_RPS_SELECTED_MINUS_{reference.upper()} "
+                              f"N={delta['n']} DAYS={delta['days']} "
+                              f"MEAN_DELTA={delta.get('mean_rps_delta', 'N/A')} "
+                              f"CI95_DAY={delta.get('ci95_day', 'N/A')}")
+        self.stdout.write("PROMOTION_ALLOWED=NO. Historical holdout is NOT prospective proof.")
         self.stdout.write("RESEARCH ONLY; no provider HTTP, no DB writes, "
                           "no Telegram, no automatic model promotion or betting tickets.")
