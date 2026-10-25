@@ -59,7 +59,7 @@ class SourceDateAndPlayerPriorityTests(SimpleTestCase):
             "startXI": [{"player": {"id": 7654}}],
             "substitutes": [],
         }]}
-        with patch.dict(os.environ, {"MAGICSCORE_ACTIVE_PLAYER_PRIORITY": "1"}), patch(
+        with patch.dict(os.environ, {"MAGICSCORE_ACTIVE_PLAYER_PRIORITY": "1", "MAGICSCORE_ARCHIVE_CURRENT_ONLY": "1"}), patch(
             "provider_data.archive_plan.enqueue", return_value=1
         ) as enqueue:
             self.assertEqual(expand(api, task, payload), 6)
@@ -72,6 +72,22 @@ class SourceDateAndPlayerPriorityTests(SimpleTestCase):
         self.assertTrue(all(c.kwargs["priority"] == 50
                             for c in enqueue.call_args_list))
 
+    def test_season_priority_requires_proven_lineage(self):
+        api = SimpleNamespace(slug="api_football")
+        payload = {"response": [2024, 2025, 2026],
+                   "parameters": {"player": "7654"}}
+        task = SimpleNamespace(
+            endpoint="/players/seasons", resource_kind="player",
+            params={"player": 7654}, source_since=timezone.now().date(),
+            priority=14,
+        )
+        with patch.dict(os.environ, {"MAGICSCORE_ACTIVE_PLAYER_PRIORITY": "1"}), patch(
+            "provider_data.archive_plan.enqueue", return_value=1
+        ) as enqueue:
+            self.assertEqual(expand(api, task, payload), 3)
+        self.assertTrue(all(c.kwargs["priority"] == 18
+                            for c in enqueue.call_args_list))
+
     def test_lineup_without_exact_fixture_owner_cannot_raise_priority(self):
         api = SimpleNamespace(slug="api_football")
         task = SimpleNamespace(
@@ -79,7 +95,7 @@ class SourceDateAndPlayerPriorityTests(SimpleTestCase):
             params={}, source_since=timezone.now().date(),
         )
         payload = {"response": [{"startXI": [{"player": {"id": 11}}]}]}
-        with patch.dict(os.environ, {"MAGICSCORE_ACTIVE_PLAYER_PRIORITY": "1"}), patch(
+        with patch.dict(os.environ, {"MAGICSCORE_ACTIVE_PLAYER_PRIORITY": "1", "MAGICSCORE_ARCHIVE_CURRENT_ONLY": "1"}), patch(
             "provider_data.archive_plan.enqueue", return_value=1
         ) as enqueue:
             expand(api, task, payload)
@@ -170,6 +186,25 @@ class BSDStaleParkingTests(TestCase):
         self.assertEqual(ProviderArchiveTask.objects.filter(
             provider=self.bsd, resource_kind="event", status="pending",
         ).count(), 2)
+
+    def test_active_player_reprioritization_updates_existing_native_task(self):
+        from provider_data.archive_plan import enqueue
+        api = Provider.objects.create(slug="api_football", name="API-Football")
+        params = {"player": 7654}
+        task = ProviderArchiveTask.objects.create(
+            provider=api, endpoint="/players/seasons",
+            params=params, resource_kind="player", resource_id="7654",
+            status="pending", priority=50,
+            request_hash=task_key("/players/seasons", params),
+        )
+        with patch.dict(os.environ, {"MAGICSCORE_ACTIVE_PLAYER_PRIORITY": "1"}):
+            self.assertEqual(enqueue(
+                api, "/players/seasons", params, priority=14,
+                kind="player", resource_id="7654",
+            ), 0)
+        task.refresh_from_db()
+        self.assertEqual(task.priority, 14)
+        self.assertEqual(ProviderArchiveTask.objects.filter(provider=api).count(), 1)
 
     def test_only_native_event_kind_is_parked(self):
         self.observed("401", (self.now - timedelta(days=7)).date())
