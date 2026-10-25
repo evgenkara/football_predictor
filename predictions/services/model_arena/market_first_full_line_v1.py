@@ -1,8 +1,7 @@
-"""Market-first full-time goals line scanner. Pure, no publication or model fitting.
+"""Market-first full-time goals scanner: price discovery before model EV.
 
-Uses exactly one pre-kickoff frozen goal-intensity forecast per fixture,
-actual separately stored bookmaker offers, and other books' same-selection
-prices as a market reference. Predicted EV is provisional, NOT verified edge.
+Price discrepancies work without a model. A previously frozen independent
+model may add a *provisional* EV, never a betting signal.
 
 Settlements: 1X2, double chance, both teams score, all quarter totals,
 Asian handicap (M18 HOME-axis provider semantics), and team goal totals.
@@ -153,11 +152,11 @@ def _key(q):
 
 
 def evaluate(quotes, forecasts, *, now):
-    """Price discovery first, then model EV; never output executable picks.
+    """First compare synchronized independent prices, then optional frozen EV.
 
-    Quote selection uses latest eligible quote per bookmaker, with
-    cross-book timestamp synchronization for a valid price comparison.
-    The model was frozen earlier than kickoff; no target result is read.
+    Never infers probability/EV solely from a higher price. If the source
+    updated timestamp is unavailable in the canonical derivative, accept
+    only a pinned immutable receipt with explicit lower provenance quality.
     """
     now = aware(now)
     if now is None:
@@ -179,27 +178,29 @@ def evaluate(quotes, forecasts, *, now):
             continue
         p = row.get("shot_proxy") or {}
         try:
-            lh = float(p["lambda_home"])
-            la = float(p["lambda_away"])
+            lh, la = float(p["lambda_home"]), float(p["lambda_away"])
             poisson(lh)
             poisson(la)
         except (ValueError, TypeError, KeyError, OverflowError):
             reasons["invalid_model_distribution"] += 1
             continue
         valid_models[mid] = (lh, la, kickoff)
+
     for q in quotes:
         if str(q.get("provider", "")).strip().lower() in {"oddspapi", "odds_papi"}:
             reasons["retired_provider"] += 1
             continue
-        family = str(q["market_family"])
+        family = str(q.get("market_family", ""))
         if family not in SUPPORTED:
             reasons["unscored_market_family"] += 1
             continue
         try:
             key = _key(q)
-            odds = float(q["decimal_odds"])
-            captured, source_at = aware(q["captured_at"]), aware(q.get("source_updated_at"))
             mid = key[0]
+            odds = float(q["decimal_odds"])
+            captured = aware(q.get("captured_at"))
+            source_at = aware(q.get("source_updated_at"))
+            kickoff = aware(q.get("kickoff_at"))
             bookmaker = str(q["bookmaker"]).strip().casefold()
             if (q["selection"] not in SIDES[family]
                     or (family in ("TOTALS", "TEAM_TOTAL", "ASIAN_HANDICAP")) != (q["line"] is not None)
@@ -208,61 +209,85 @@ def evaluate(quotes, forecasts, *, now):
                     or not bookmaker or not isfinite(odds) or not 1 < odds < 300):
                 reasons["bad_market_contract"] += 1
                 continue
-            model = valid_models.get(mid)
-            if model is None:
-                reasons["missing_frozen_forecast"] += 1
-                continue
-            if (captured is None or source_at is None or
-                    not source_at <= captured <= now < model[2] or
+            if (captured is None or kickoff is None or
+                    not captured <= now < kickoff or
                     (now-captured).total_seconds() > QUOTE_MAX_AGE_SECONDS):
                 reasons["stale_or_noncausal_quote"] += 1
                 continue
-            token = (bookmaker, key)
+            receipt_key = q.get("source_snapshot_key")
+            if source_at is not None:
+                if source_at > captured:
+                    reasons["source_timestamp_after_capture"] += 1
+                    continue
+                freshness = "SOURCE_TIME_VERIFIED"
+            elif receipt_key:
+                # The canonical materializer currently writes NULL to
+                # source_updated_at; the immutable snapshot key alone
+                # confirms a receipt, not provider freshness.
+                freshness = "RECEIPT_ONLY_SOURCE_TIME_UNKNOWN"
+                reasons["source_time_not_stored"] += 1
+            else:
+                reasons["unverifiable_source_time_or_receipt"] += 1
+                continue
             prior = clean[key].get(bookmaker)
-            if prior is None or prior["captured_at"] < captured:
+            if (prior is None or prior["captured_at"] < captured
+                    or (prior["captured_at"] == captured
+                        and freshness == "SOURCE_TIME_VERIFIED"
+                        and prior["source_freshness"] != "SOURCE_TIME_VERIFIED")):
                 clean[key][bookmaker] = {
-                    **q, "decimal_odds": odds,
-                    "captured_at": captured,
-                    "source_updated_at": source_at,
+                    **q, "decimal_odds": odds, "captured_at": captured,
+                    "source_updated_at": source_at, "kickoff_at": kickoff,
+                    "source_freshness": freshness,
                 }
         except (ValueError, KeyError, TypeError, OverflowError):
             reasons["invalid_quote"] += 1
-            continue
 
     all_rows = []
     for key, by_book in clean.items():
         mid = key[0]
-        model = valid_models[mid]
-        bids = sorted(by_book.values(), key=lambda q: (-q["decimal_odds"], q["bookmaker"]))
+        bids = sorted(by_book.values(), key=lambda q: (-q["decimal_odds"],
+                                                       str(q["bookmaker"]).casefold()))
         for chosen in bids:
             others = [q for q in bids
                       if str(q["bookmaker"]).casefold() != str(chosen["bookmaker"]).casefold()
-                      and abs((q["captured_at"]-chosen["captured_at"]).total_seconds()) <= BOOK_SYNC_SECONDS]
+                      and abs((q["captured_at"]-chosen["captured_at"]).total_seconds())
+                          <= BOOK_SYNC_SECONDS]
             if len(others) < MIN_OTHER_BOOKS:
                 reasons["missing_synced_market_reference"] += 1
                 continue
-            reference = median(q["decimal_odds"] for q in others)
-            premium = chosen["decimal_odds"]/reference-1
-            edge = expected_profit(
-                chosen["market_family"], chosen,
-                lambda_home=model[0], lambda_away=model[1])
+            ref = median(q["decimal_odds"] for q in others)
+            premium = chosen["decimal_odds"]/ref-1
+            price_candidate = premium >= MIN_PRICE_PREMIUM
+            if not price_candidate:
+                reasons["price_premium_below_threshold"] += 1
+            model = valid_models.get(mid)
+            edge = None
+            if model and model[2] == chosen["kickoff_at"] and price_candidate:
+                edge = expected_profit(
+                    chosen["market_family"], chosen,
+                    lambda_home=model[0], lambda_away=model[1])
+            elif price_candidate:
+                reasons["price_candidate_without_frozen_model"] += 1
             row = {
                 "match_id": mid, "market": chosen["market_family"],
                 "selection": chosen["selection"],
                 "team_scope": chosen["team_scope"], "line": key[2],
-                "bookmaker": chosen["bookmaker"],
-                "provider": chosen["provider"],
-                "odds": chosen["decimal_odds"], "market_reference_odds": reference,
-                "price_premium": premium, "model_ev": edge,
+                "bookmaker": chosen["bookmaker"], "provider": chosen["provider"],
+                "odds": chosen["decimal_odds"], "market_reference_odds": ref,
+                "reference_book_count": len(others), "price_premium": premium,
+                "source_freshness": chosen["source_freshness"],
+                "model_ev": edge, "model_available": edge is not None,
                 "odds_ge_2": chosen["decimal_odds"] >= 2.0,
                 "quote_captured_at": chosen["captured_at"].isoformat(),
                 "decision_asof": now.isoformat(),
-                "kickoff": model[2].isoformat(),
-                "research_candidate": premium >= MIN_PRICE_PREMIUM and edge >= MIN_MODEL_EV,
+                "kickoff": chosen["kickoff_at"].isoformat(),
+                "price_candidate": price_candidate,
+                "research_candidate": price_candidate and edge is not None and edge >= MIN_MODEL_EV,
                 "status": "UNVERIFIED_PRICE_DISCREPANCY",
             }
             all_rows.append(row)
     all_rows.sort(key=lambda r: (
-        not r["research_candidate"], -r["price_premium"], -r["model_ev"],
+        not r["price_candidate"], not r["research_candidate"],
+        -r["price_premium"], -(r["model_ev"] if r["model_ev"] is not None else -999),
         -r["odds"], r["match_id"], r["market"], r["selection"]))
     return all_rows, dict(reasons)
