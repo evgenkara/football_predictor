@@ -226,6 +226,12 @@ def make_predictions(matches, stats, *, train_cutoff, test_cutoff, odds_by_match
                 "training_asof_eligible": sum(valid_event(e) and
                   observed_before(e, train_cutoff) for e in training)}
     records = []
+    # Keep independent league universes separate. With many worldwide
+    # fixtures this prevents O(all_matches * all_stats) rescans.
+    stats_by_tournament = defaultdict(list)
+    for e in stats:
+        if valid_event(e):
+            stats_by_tournament[e["tournament_id"]].append(e)
     for m in sorted(matches, key=lambda r: (r["kickoff"], r["id"])):
         if m["kickoff"] < train_cutoff:
             continue
@@ -235,8 +241,9 @@ def make_predictions(matches, stats, *, train_cutoff, test_cutoff, odds_by_match
             continue
         target = {"home_id": m["home_id"], "away_id": m["away_id"],
                   "tournament_id": m["tournament_id"]}
-        shot = goals_lambdas(target, stats, beta, as_of=cutoff, source="shot")
-        goals = goals_lambdas(target, stats, beta, as_of=cutoff, source="goals")
+        prior = stats_by_tournament.get(m["tournament_id"], ())
+        shot = goals_lambdas(target, prior, beta, as_of=cutoff, source="shot")
+        goals = goals_lambdas(target, prior, beta, as_of=cutoff, source="goals")
         if shot is None or goals is None:
             continue
         row = {"id": m["id"], "kickoff": m["kickoff"],
