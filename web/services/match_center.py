@@ -2152,6 +2152,93 @@ def _saved_pfl_second_2026_standings(match):
     }
 
 
+
+def _saved_pfl_first_2026_standings(match):
+    """Official First League 2026/27, with no guessed canonical team mappings.
+
+    Names and numeric rows are native PFL facts. Unknown team-ID crosswalks
+    remain unset. Only a complete current-season snapshot may replace
+    API-Football standings. Ordinary page rendering makes zero HTTP calls.
+    """
+    from provider_data.models import ProviderRawSnapshot
+
+    now = timezone.now()
+    snapshot = (
+        ProviderRawSnapshot.objects.filter(
+            provider__slug="pfl_official",
+            capability="standings", endpoint="/standing-json-tv/1",
+            semantic_status="success",
+            fetched_at__gte=now - timedelta(hours=48),
+            fetched_at__lte=now,
+        ).order_by("-fetched_at", "-pk").first()
+    )
+    if snapshot is None or not isinstance(snapshot.payload, list) or len(snapshot.payload) != 16:
+        return None
+
+    seen_ids, seen_names, seen_ranks, rows = set(), set(), set(), []
+    for raw in snapshot.payload:
+        if not isinstance(raw, dict):
+            return None
+        native = str(raw.get("teamId") or "").strip()
+        name = str(raw.get("team") or "").strip()
+        normalized = " ".join(name.casefold().split())
+        if (not native.isdecimal() or int(native) <= 0
+                or native in seen_ids or not normalized or normalized in seen_names):
+            return None
+        seen_ids.add(native)
+        seen_names.add(normalized)
+        numbers = {}
+        for original, key in (
+            ("position", "rank"), ("matches", "played"),
+            ("wins", "win"), ("draws", "draw"), ("losses", "lose"),
+            ("goalsFor", "goals_for"), ("goalsAgainst", "goals_against"),
+            ("goalDiff", "goal_diff"), ("points", "points"),
+        ):
+            value = raw.get(original)
+            if isinstance(value, bool):
+                return None
+            if isinstance(value, str) and re.fullmatch(r"-?[0-9]+", value.strip()):
+                value = int(value.strip())
+            if type(value) is not int or (value < 0 and key != "goal_diff"):
+                return None
+            numbers[key] = value
+        rank = numbers["rank"]
+        if (not 1 <= rank <= 16 or rank in seen_ranks
+                or numbers["played"] != numbers["win"] + numbers["draw"] + numbers["lose"]
+                or numbers["goal_diff"] != numbers["goals_for"] - numbers["goals_against"]
+                or numbers["points"] > 3 * numbers["win"] + numbers["draw"]):
+            return None
+        seen_ranks.add(rank)
+        rows.append({
+            "team_name": name,
+            "team_display_name": localize_entity_name(name, "team"),
+            "team_logo": "",
+            "team_id": None, "pfl_team_id": native,
+            "is_match_team": False,
+            "stats_verified": True,
+            "form": [], "description": "", "group": "",
+            **numbers,
+        })
+    if seen_ranks != set(range(1, 17)):
+        return None
+    rows.sort(key=lambda row: row["rank"])
+    language = str(get_language() or "ru").split("-", 1)[0].lower()
+    notice = {
+        "ru": "Официальная таблица ПФЛ по состоянию на",
+        "uk": "Офіційна таблиця ПФЛ станом на",
+        "en": "Official PFL standings as of",
+    }.get(language, "Official PFL standings as of")
+    return {
+        "available": True, "rows": rows,
+        "display_groups": [{"key": "", "label": "", "rows": rows}],
+        "group": "", "league_name": match.tournament.name,
+        "updated_at": snapshot.fetched_at,
+        "source": "pfl_official_saved",
+        "complete": True, "verified_stat_rows": 16,
+        "partial_notice": f"{notice} {timezone.localtime(snapshot.fetched_at).strftime('%d.%m.%Y %H:%M')}",
+    }
+
+
 def _decorate_ua_second_2026_team_media(result):
     """Show published RU/UK names + verified PFL group logo (no guessed crests).
 
@@ -2201,6 +2288,11 @@ def _build_standings(match, team_ids):
     table. No network requests, fabricated matches, points, or ranks.
     """
     result = _build_standings_raw(match, team_ids)
+    if (ukrainian_division(match.tournament) == 1
+            and str(getattr(match.season, "name", "") or "").startswith("2026")):
+        official_first = _saved_pfl_first_2026_standings(match)
+        if official_first is not None:
+            return official_first
     if not _is_ua_second_2026_fixture(match):
         return result
 

@@ -1143,6 +1143,48 @@ def build_live_delta_payload(
                 f"Live delta contains {len(ids)} matches; cap={max_matches}"
             )
 
+    # A standings refresh may happen AFTER the fixture has stopped changing.
+    # Include new tables even if no live match or raw row crossed the delta
+    # watermark, and carry one canonical match per league as FK dependency.
+    # Manual repair packets must remain scoped to explicitly selected IDs.
+    # They must not silently export every updated table in the rolling window.
+    standings_scope = (
+        window if explicit_match_ids is None
+        else Match.objects.filter(pk__in=ids)
+    )
+    active_pairs = standings_scope.exclude(
+        season_id__isnull=True,
+    ).values("tournament_id", "season_id").distinct()
+    active_tournaments = {p["tournament_id"] for p in active_pairs}
+    active_seasons = {p["season_id"] for p in active_pairs}
+    # _records() requires a QuerySet (it calls .order_by("pk")).
+    # Do not materialize this query into a list: iterate it for matching
+    # fixture dependencies and reuse the QuerySet for serialization.
+    updated_standings = TournamentStandings.objects.filter(
+        provider="api_football",
+        fetched_at__gte=since,
+        fetched_at__lte=now,
+        tournament_id__in=active_tournaments,
+        season_id__in=active_seasons,
+    ).order_by("pk")
+    # Some table updates have no corresponding new fixture update; one
+    # existing match is sufficient to deliver the tournament/season FK.
+    for table in updated_standings:
+        if not standings_scope.filter(
+            tournament_id=table.tournament_id,
+            season_id=table.season_id,
+            pk__in=ids,
+        ).exists():
+            fixture_id = standings_scope.filter(
+                tournament_id=table.tournament_id,
+                season_id=table.season_id,
+            ).order_by("-start_timestamp").values_list("pk", flat=True).first()
+            if fixture_id is not None:
+                ids.add(fixture_id)
+    if len(ids) > max_matches:
+        raise RuntimeError(
+            f"Live and standings delta contains {len(ids)} matches; cap={max_matches}"
+        )
     matches = Match.objects.filter(pk__in=ids)
     raw = RawMatchData.objects.filter(
         match_id__in=ids,
@@ -1173,6 +1215,9 @@ def build_live_delta_payload(
     sections.update(_canonical_dependency_sections(matches))
     sections["football.RawMatchData"] = _records(
         "football.RawMatchData", RawMatchData, raw
+    )
+    sections["football.TournamentStandings"] = _records(
+        "football.TournamentStandings", TournamentStandings, updated_standings
     )
 
     return {
@@ -1496,7 +1541,7 @@ def _sync_section(
         # MAGICSCORE_LIVE_DELTA_V1: never regress match or RAW freshness.
         freshness_field = (
             "updated_at" if model is Match
-            else "fetched_at" if model is RawMatchData
+            else "fetched_at" if model in (RawMatchData, TournamentStandings)
             else None
         )
         if freshness_field is not None:

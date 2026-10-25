@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from data_collector.api_football.global_collector import (
@@ -79,6 +79,18 @@ class Command(BaseCommand):
         )
 
         parser.add_argument(
+            "--postmatch-hours",
+            type=int,
+            default=0,
+            help="Prioritize just-finished leagues (0 disables finish trigger).",
+        )
+        parser.add_argument(
+            "--postmatch-retry-minutes",
+            type=int,
+            default=15,
+            help="Poll postmatch standings again if provider was late.",
+        )
+        parser.add_argument(
             "--max-tables",
             type=int,
             default=50,
@@ -110,6 +122,10 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         now = timezone.now()
+        postmatch_hours = options["postmatch_hours"]
+        postmatch_retry = options["postmatch_retry_minutes"]
+        if not 0 <= postmatch_hours <= 8 or not 10 <= postmatch_retry <= 120:
+            raise CommandError("Invalid postmatch standings bounds")
 
         explicit_ids = list(
             dict.fromkeys(
@@ -147,6 +163,7 @@ class Command(BaseCommand):
 
         pairs = {}
         pair_priority = {}
+        postmatch_pairs = set()
 
         for match in matches:
             key = (
@@ -164,14 +181,22 @@ class Command(BaseCommand):
                 - now
             ).total_seconds()
 
-            # Product priority:
-            # 1. nearest upcoming matches
-            # 2. recently finished matches
-            #
-            # This makes standings useful primarily where
-            # users need them before kickoff.
+            # A finished fixture invalidates the previous table even when
+            # the normal six-hour TTL has not expired. Prefer these leagues
+            # over ordinary prematch refreshes. A short retry window handles
+            # providers which publish tables after reporting FT.
+            postmatch = (
+                postmatch_hours > 0
+                and match.status == "finished"
+                and type(match.home_score) is int
+                and type(match.away_score) is int
+                and -postmatch_hours * 3600 <= seconds <= 0
+                and match.updated_at >= now - timedelta(hours=2)
+            )
+            if postmatch:
+                postmatch_pairs.add(key)
             priority = (
-                0 if seconds >= 0 else 1,
+                0 if postmatch else (1 if seconds >= 0 else 2),
                 abs(seconds),
             )
 
@@ -293,10 +318,17 @@ class Command(BaseCommand):
 
             current = existing.get(key)
 
+            # Finish-triggered refresh uses a shorter TTL for at most
+            # two hours after FT, then returns to the normal six-hour TTL.
+            # Explicit match IDs always bypass the TTL for operator repair.
+            fresh_cutoff = (
+                now - timedelta(minutes=postmatch_retry)
+                if key in postmatch_pairs else cutoff
+            )
             if (
                 not explicit_ids
                 and current is not None
-                and current.fetched_at >= cutoff
+                and current.fetched_at >= fresh_cutoff
             ):
                 fresh += 1
                 continue
@@ -428,10 +460,34 @@ class Command(BaseCommand):
                     else None
                 )
 
+                # HTTP 200 with an empty/partial provider response is NOT
+                # a refreshed table. Keep the last valid published snapshot
+                # and retry later instead of wiping all ranks and points.
                 has_rows = bool(
                     isinstance(response, list)
-                    and response
+                    and any(
+                        isinstance(item, dict)
+                        and isinstance(item.get("league"), dict)
+                        and isinstance(item["league"].get("standings"), list)
+                        and any(
+                            isinstance(group, list)
+                            and any(
+                                isinstance(row, dict)
+                                and isinstance(row.get("team"), dict)
+                                and row["team"].get("id") is not None
+                                and type(row.get("rank")) is int
+                                for row in group
+                            )
+                            for group in item["league"]["standings"]
+                        )
+                        for item in response
+                    )
                 )
+
+                if not has_rows:
+                    empty += 1
+                    self.stdout.write(f"{tournament.name}: EMPTY (retained previous)")
+                    continue
 
                 TournamentStandings.objects.update_or_create(
                     tournament=tournament,
@@ -450,17 +506,8 @@ class Command(BaseCommand):
                     },
                 )
 
-                if has_rows:
-                    saved += 1
-                else:
-                    empty += 1
-
-                self.stdout.write(
-                    (
-                        f"{tournament.name}: "
-                        f"{'OK' if has_rows else 'EMPTY'}"
-                    )
-                )
+                saved += 1
+                self.stdout.write(f"{tournament.name}: OK")
 
         except (
             HistoricalBackfillPaused,

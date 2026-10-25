@@ -1,5 +1,5 @@
 [Unit]
-Description=Magicscore tournament standings sync
+Description=Magicscore bounded post-FT standings refresh and VPS delivery
 Wants=network-online.target
 After=network-online.target postgresql.service
 
@@ -9,9 +9,9 @@ User=karabass
 WorkingDirectory=/data/projects/football_predictor
 EnvironmentFile=-/data/projects/football_predictor/.env
 
-ExecStart=/data/projects/football_predictor/.venv/bin/python     manage.py sync_magicscore_standings     --past-days 1     --future-days 7     --max-tables 50     --max-age-minutes 360     --max-requests 60     --daily-reserve 1200     --request-interval 0.25     --commit
+ExecStart=/usr/bin/bash /data/projects/football_predictor/scripts/magicscore_postmatch_standings_sync.sh
 
-TimeoutStartSec=300
+TimeoutStartSec=240
 UMask=0077
 NoNewPrivileges=true
 
