@@ -1,6 +1,6 @@
 """Pure offline budget checks: no provider HTTP or database."""
 import unittest
-from scripts.magicscore_bsd_enrichment_safe import allowed_requests
+from scripts.magicscore_bsd_enrichment_safe import allowed_requests, enrichment_status_line
 
 
 class BSDScheduledBudgetTest(unittest.TestCase):
@@ -31,6 +31,21 @@ class BSDScheduledBudgetTest(unittest.TestCase):
         self.assertEqual(allowed_requests(
             used=720, latest_remaining=250, unlimited=True,
         ), 60)
+
+    def test_paid_enrichment_status_formats_unlimited(self):
+        result = enrichment_status_line(
+            day="2026-10-25", used=150000, remaining=None, budget=60,
+            daily_cap="unlimited", reserve=0,
+        )
+        self.assertIn("daily_cap=unlimited", result)
+        self.assertIn("cycle_budget=60", result)
+
+    def test_free_enrichment_status_formats_integer_cap(self):
+        result = enrichment_status_line(
+            day="2026-10-25", used=100, remaining=7450, budget=60,
+            daily_cap=720, reserve=250,
+        )
+        self.assertIn("daily_cap=720", result)
 
     def test_paid_flag_rejects_nonboolean(self):
         with self.assertRaises(ValueError):

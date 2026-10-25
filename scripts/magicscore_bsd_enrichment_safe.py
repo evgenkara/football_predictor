@@ -45,6 +45,15 @@ def allowed_requests(*, used, latest_remaining, cycle_max=CYCLE_MAX,
     return available
 
 
+def enrichment_status_line(*, day, used, remaining, budget, daily_cap, reserve):
+    """Pure formatting: paid BSD uses the literal 'unlimited' daily cap."""
+    return (
+        "BSD ENRICHMENT: day=%s used=%d provider_remaining=%s "
+        "cycle_budget=%d daily_cap=%s reserve=%d" %
+        (day, used, remaining, budget, daily_cap, reserve)
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description="BSD safe shared collector")
     parser.add_argument("--live", action="store_true",
@@ -169,12 +178,11 @@ def main():
             budget = min(
                 budget, max(0, DAILY_MAX - LIVE_DAILY_HTTP - historical_used),
             )
-        print(
-            "BSD ENRICHMENT: day=%s used=%d provider_remaining=%s "
-            "cycle_budget=%d daily_cap=%d reserve=%d" %
-            (day.date(), used, remaining, budget,
-             "unlimited" if paid else DAILY_MAX, 0 if paid else PROVIDER_RESERVE)
-        )
+        print(enrichment_status_line(
+            day=day.date(), used=used, remaining=remaining, budget=budget,
+            daily_cap="unlimited" if paid else DAILY_MAX,
+            reserve=0 if paid else PROVIDER_RESERVE,
+        ))
         if budget == 0:
             return 0
 
