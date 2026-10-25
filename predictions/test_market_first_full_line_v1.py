@@ -189,6 +189,64 @@ class MarketFirstFullLineTests(unittest.TestCase):
         self.assertEqual(rows, [])
         self.assertGreater(why["stale_or_noncausal_quote"], 0)
 
+    def test_unique_best_price_opportunity_once_per_actual_selection(self):
+        # One outcome offered by many books is one research idea, not N bets.
+        quotes = []
+        for book, draw in (
+            ("alpha", 3.85), ("beta", 3.85), ("gamma", 3.85),
+            ("delta", 3.45), ("epsilon", 3.45),
+        ):
+            quotes.extend([
+                price(book, "HOME", 2.2),
+                price(book, "DRAW", draw),
+                price(book, "AWAY", 3.2),
+            ])
+        results, _ = mf.evaluate(quotes, [], now=NOW)
+        all_candidates = [r for r in results if r["price_candidate"]]
+        best = mf.unique_best_price_opportunities(results)
+        self.assertEqual(len(all_candidates), 3)
+        self.assertEqual(len(best), 1)
+        self.assertEqual(best[0]["selection"], "DRAW")
+        self.assertAlmostEqual(best[0]["odds"], 3.85)
+        self.assertEqual(best[0]["qualifying_bookmaker_offers"], 3)
+        self.assertIsNone(best[0]["model_ev"])
+
+    def test_distinct_match_and_selection_groups_must_not_merge(self):
+        def offer(match_id, side, book, value):
+            return price(book, side, value, mid=match_id)
+        rows = []
+        for mid in (42, 43):
+            for selection in ("HOME", "DRAW", "AWAY"):
+                for book, v in (("best", 4.5), ("book1", 3.0), ("book2", 3.0)):
+                    rows.append(offer(mid, selection, book, v))
+        results, _ = mf.evaluate(rows, [future(mid=42),future(mid=43)], now=NOW)
+        unique = mf.unique_best_price_opportunities(results)
+        self.assertEqual(len(unique), 6)
+        self.assertEqual(len({r["match_id"] for r in unique}), 2)
+        self.assertEqual(
+            {r["selection"] for r in unique}, {"HOME", "DRAW", "AWAY"}
+        )
+
+    def test_best_price_over_highest_percentage_and_latest_tie(self):
+        from copy import deepcopy
+        base = {
+            "match_id": 3, "market": "RESULT_1X2", "selection": "DRAW",
+            "team_scope": "NONE", "line": None, "price_candidate": True,
+            "price_premium": .10, "odds": 3.8, "bookmaker": "a",
+            "quote_captured_at": "2026-10-25T08:00:00+00:00",
+        }
+        high_premium = {**base, "price_premium": .12, "odds": 3.7,
+                        "bookmaker": "b"}
+        newer_tied = {**base, "quote_captured_at":"2026-10-25T08:15:00+00:00",
+                      "bookmaker":"c"}
+        lower = {**base, "price_premium": .01, "price_candidate": False,
+                 "odds": 9.9, "bookmaker":"d"}
+        unique = mf.unique_best_price_opportunities(
+            [base, high_premium, newer_tied, lower])
+        self.assertEqual(len(unique), 1)
+        self.assertEqual(unique[0]["bookmaker"], "c")
+        self.assertEqual(unique[0]["qualifying_bookmaker_offers"], 3)
+
     def test_1x2_quote_contract_unknown_selection_must_fail_closed(self):
         rows, errors = mf.evaluate([
             price("a", "H", 3.1), price("b", "DRAW", 3.1),
