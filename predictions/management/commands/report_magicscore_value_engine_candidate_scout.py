@@ -2,7 +2,7 @@
 
 Does not start collectors, touch DB, consume quotas, or publish picks.
 """
-from collections import defaultdict
+from collections import Counter, defaultdict
 from math import log
 from pathlib import Path
 from statistics import mean
@@ -36,13 +36,14 @@ class Command(BaseCommand):
         candidates = read_jsonl(ROOT / "candidates.jsonl")
         settlements = read_jsonl(ROOT / "settlements.jsonl")
         tickets, results, skipped = prepare(candidates, settlements, freeze_hash=digest)
-        choices, evaluated = replay(tickets, results)
+        stats = Counter()
+        choices, evaluated = replay(tickets, results, counters=stats)
         totals = summarize(tickets, choices, evaluated)
         self.stdout.write("MAGICSCORE VALUE ENGINE — FROZEN 1X2 CANDIDATE SCOUT")
         self.stdout.write(f"Source: {ROOT} SHA={digest} | HTTP=0 DB_READ=0 DB_WRITE=0")
         self.stdout.write(f"Raw candidates={len(candidates)} tickets={totals['tickets']} "
                           f"matches={totals['matches']} settled_tickets={len(results)}")
-        self.stdout.write(f"Excluded={skipped}")
+        self.stdout.write(f"Excluded={skipped} Decision_gates={dict(stats)}")
         self.stdout.write("EXPERT QUALITY: Bernoulli log loss on each expert's identical ticket universe")
         for expert in EXPERTS:
             all_rows = [(r, results[(r['match_id'], r['outcome'])])
