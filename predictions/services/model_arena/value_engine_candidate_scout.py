@@ -115,8 +115,11 @@ def prepare(candidates, settlements, *, freeze_hash):
         observed = parse_time(raw.get("settled_at"))
         if observed is None:
             raise ValueError(f"missing settlement timestamp {key}")
+        actual = int(raw["actual_outcome"])
+        if actual not in OUTCOME_KEYS or raw["hit"] != (actual == key[1]):
+            raise ValueError(f"contradictory result/hit identity {key}")
         results[key] = {"hit": raw["hit"], "observed": observed,
-                        "actual": int(raw["actual_outcome"])}
+                        "actual": actual}
     match_results = defaultdict(set)
     for (match_id, _), res in results.items():
         match_results[match_id].add(res["actual"])
@@ -220,8 +223,7 @@ def replay(tickets, results):
         by_match[row["match_id"]].append(row)
     batches = sorted(by_match.values(), key=lambda group: (
         group[0]["decision"], group[0]["match_id"]))
-    history = []
-    pairs = []
+    evaluated = []
     current_day, evidence = None, None
     choices = []
     for group in batches:
@@ -242,8 +244,8 @@ def replay(tickets, results):
         if pick:
             settlement = results.get((pick["match_id"], pick["outcome"]))
             if settlement is not None:
-                pairs.append((pick, settlement))
-    return choices, pairs
+                evaluated.append((pick, settlement))
+    return choices, evaluated
 
 
 def summarize(tickets, choices, evaluated):
