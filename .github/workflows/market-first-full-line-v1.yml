@@ -12,5 +12,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q predictions/services/model_arena/market_first_full_line_v1.py predictions/management/commands/report_magicscore_market_first_full_line_v1.py predictions/test_market_first_full_line_v1.py predictions/services/model_arena/market_first_snapshot_quotes_v1.py predictions/test_market_first_snapshot_quotes_v1.py
-      - run: PYTHONPATH=. python -m unittest -v predictions.test_market_first_full_line_v1 predictions.test_market_first_snapshot_quotes_v1
+      - run: python -m compileall -q predictions/services/model_arena/market_first_full_line_v1.py predictions/management/commands/report_magicscore_market_first_full_line_v1.py predictions/test_market_first_full_line_v1.py predictions/services/model_arena/market_first_snapshot_quotes_v1.py predictions/test_market_first_snapshot_quotes_v1.py predictions/services/model_arena/market_first_price_formats_v1.py predictions/test_market_first_price_formats_v1.py provider_data/management/commands/materialize_free_soccer_odds.py
+      - run: PYTHONPATH=. python -m unittest -v predictions.test_market_first_full_line_v1 predictions.test_market_first_snapshot_quotes_v1 predictions.test_market_first_price_formats_v1
