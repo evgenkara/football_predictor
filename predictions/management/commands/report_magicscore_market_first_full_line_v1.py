@@ -81,13 +81,20 @@ class Command(BaseCommand):
         if not 1 <= days <= 7 or not 0 <= display <= 100:
             raise CommandError("--days must be 1..7 and --max-display 0..100")
         now = timezone.now()
-        futures = list(CanonicalOddsQuote.objects.filter(
+        canonical_ids = set(CanonicalOddsQuote.objects.filter(
             match__start_timestamp__gt=now,
             match__start_timestamp__lte=now+timedelta(days=days),
             period="FULL_TIME",
             captured_at__lte=now,
             captured_at__gte=now-timedelta(seconds=QUOTE_MAX_AGE_SECONDS),
         ).values_list("match_id", flat=True).distinct()[:MAX_FUTURE])
+        raw_only_ids = set(ApiFootballOddsSnapshot.objects.filter(
+            match__start_timestamp__gt=now,
+            match__start_timestamp__lte=now+timedelta(days=days),
+            available=True, captured_at__lte=now,
+            captured_at__gte=now-timedelta(seconds=QUOTE_MAX_AGE_SECONDS),
+        ).values_list("match_id", flat=True).distinct()[:MAX_FUTURE])
+        futures = sorted(canonical_ids | raw_only_ids)[:MAX_FUTURE]
         canonical = list(CanonicalOddsQuote.objects.filter(
             match_id__in=futures,
             period="FULL_TIME", captured_at__lte=now,
@@ -153,13 +160,16 @@ class Command(BaseCommand):
         per_market = Counter(row["market"] for row in discovered)
         self.stdout.write(f"PRICE_DISCREPANCIES_BY_MARKET={dict(sorted(per_market.items()))}")
         for r in discovered[:display]:
+            ev_label = (f"{r['model_ev']:+.2%}" if r["model_ev"] is not None
+                        else "N/A")
             self.stdout.write(
                 f"MATCH={r['match_id']} {r['market']}/{r['selection']} "
                 f"SCOPE={r['team_scope']} LINE={r['line']} "
                 f"ODDS={r['odds']:.3f} OTHER_BOOK_MEDIAN={r['market_reference_odds']:.3f} "
                 f"PRICE_PREMIUM={r['price_premium']:+.2%} "
-                f"UNVERIFIED_MODEL_EV={r['model_ev']:+.2%} " if r["model_ev"] is not None else "UNVERIFIED_MODEL_EV=N/A "
-                f"FRESHNESS={r['source_freshness']} BOOK={r['bookmaker']} @ {r['quote_captured_at']}")
+                f"UNVERIFIED_MODEL_EV={ev_label} "
+                f"FRESHNESS={r['source_freshness']} "
+                f"BOOK={r['bookmaker']} @ {r['quote_captured_at']}")
         self.stdout.write("NOTE: price discrepancy IS NOT positive EV. "
                           "Model not prospectively calibrated or approved; "
                           "no betting, no parlay, no publication.")
