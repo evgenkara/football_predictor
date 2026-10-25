@@ -1,0 +1,122 @@
+"""Read-only market-first scan of ALL stored full-time goal-market quotes.
+
+Research-only: frozen independent shot xG* model must be created by
+run_magicscore_shot_xg_forward_v1 --apply BEFORE the upcoming match.
+No provider calls, DB writes, betting recommendations or production changes.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from collections import Counter
+from datetime import timedelta
+from pathlib import Path
+
+from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
+
+from predictions.models import CanonicalOddsQuote
+from predictions.services.model_arena.market_first_full_line_v1 import (
+    QUOTE_MAX_AGE_SECONDS, SUPPORTED, UNSUPPORTED_GOALS, evaluate,
+)
+
+ROOT = Path("artifacts/model_arena/independent_shot_xg_forward_v1")
+FREEZE = ROOT / "model_freeze.json"
+LEDGER = ROOT / "prospective_predictions.jsonl"
+MAX_QUOTES = 60000
+MAX_FUTURE = 2000
+
+
+def jsonsha(obj):
+    return hashlib.sha256(json.dumps(
+        obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode()).hexdigest()
+
+
+def load_frozen(now):
+    if not FREEZE.is_file() or not LEDGER.is_file():
+        return [], "NO_PROSPECTIVE_MODEL_OR_LEDGER"
+    freeze = json.loads(FREEZE.read_text(encoding="utf-8"))
+    digest = freeze.get("model_sha256")
+    if not digest or jsonsha({k: v for k, v in freeze.items() if k != "model_sha256"}) != digest:
+        raise CommandError("Invalid frozen research model sha256")
+    if (freeze.get("promotion_allowed") is not False or
+            freeze.get("betting_allowed") is not False or
+            freeze.get("mode") != "prospective_only"):
+        raise CommandError("Model not pinned research-only")
+    forecasts = []
+    seen = set()
+    with LEDGER.open(encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            mid = int(row["match_id"])
+            if mid in seen or row.get("model_sha256") != digest:
+                raise CommandError("Duplicate or model-drift in prospective ledger")
+            seen.add(mid)
+            # All old records are retained immutable in the ledger but
+            # only future fixtures are offered to the scanner.
+            from predictions.services.model_arena.market_first_full_line_v1 import aware
+            kickoff = aware(row.get("kickoff"))
+            decision = aware(row.get("decision_asof"))
+            if (kickoff is not None and now < kickoff and
+                    decision is not None and decision <= now):
+                forecasts.append(row)
+    return forecasts, "PROSPECTIVE_MODEL_PINNED"
+
+
+class Command(BaseCommand):
+    help = "Research-only market-first all-goal-markets odds scanner with full 1X2"
+
+    def add_arguments(self, parser):
+        parser.add_argument("--days", type=int, default=3, help="future 1..7 days")
+        parser.add_argument("--max-display", type=int, default=20, help="top 0..100")
+
+    def handle(self, *args, **options):
+        days, display = options["days"], options["max_display"]
+        if not 1 <= days <= 7 or not 0 <= display <= 100:
+            raise CommandError("--days must be 1..7 and --max-display 0..100")
+        now = timezone.now()
+        futures = list(CanonicalOddsQuote.objects.filter(
+            match__start_timestamp__gt=now,
+            match__start_timestamp__lte=now+timedelta(days=days),
+            period="FULL_TIME",
+            captured_at__lte=now,
+            captured_at__gte=now-timedelta(seconds=QUOTE_MAX_AGE_SECONDS),
+        ).values_list("match_id", flat=True).distinct()[:MAX_FUTURE])
+        quotes = list(CanonicalOddsQuote.objects.filter(
+            match_id__in=futures,
+            period="FULL_TIME", captured_at__lte=now,
+            captured_at__gte=now-timedelta(seconds=QUOTE_MAX_AGE_SECONDS)
+        ).values("match_id", "market_family", "selection", "line", "team_scope",
+                 "bookmaker", "provider", "decimal_odds", "captured_at",
+                 "source_updated_at").order_by("-captured_at", "id")[:MAX_QUOTES])
+        families = Counter(row["market_family"] for row in quotes)
+        forecasts, status = load_frozen(now)
+        results, rejected = evaluate(quotes, forecasts, now=now)
+        discovered = [r for r in results if r["research_candidate"]]
+        priced_ge2 = [r for r in discovered if r["odds_ge_2"]]
+        self.stdout.write("MAGICSCORE MARKET-FIRST — ALL FULL-TIME GOALS LINE")
+        self.stdout.write(f"SOURCE={status} HTTP=0 DB_WRITE=0 WOM=OFF PRODUCTION=UNTOUCHED")
+        self.stdout.write(f"QUOTED_FIXTURES={len(futures)} QUOTES={len(quotes)} "
+                          f"PREMATCH_FROZEN_FORECASTS={len(forecasts)}")
+        self.stdout.write(f"MARKET_COVERAGE={dict(sorted(families.items()))}")
+        self.stdout.write(f"SUPPORTED={sorted(SUPPORTED)} "
+                          f"UNSCORED_WITHOUT_SPECIALIST_MODEL={sorted(UNSUPPORTED_GOALS)}")
+        self.stdout.write(f"COMPARABLE_OFFERS={len(results)} "
+                          f"PRICE_PLUS_MODEL_RESEARCH_CANDIDATES={len(discovered)} "
+                          f"OF_THEM_ODDS_GE_2={len(priced_ge2)} REASONS={rejected}")
+        per_market = Counter(row["market"] for row in discovered)
+        self.stdout.write(f"RESEARCH_BY_MARKET={dict(sorted(per_market.items()))}")
+        for r in discovered[:display]:
+            self.stdout.write(
+                f"MATCH={r['match_id']} {r['market']}/{r['selection']} "
+                f"SCOPE={r['team_scope']} LINE={r['line']} "
+                f"ODDS={r['odds']:.3f} OTHER_BOOK_MEDIAN={r['market_reference_odds']:.3f} "
+                f"PRICE_PREMIUM={r['price_premium']:+.2%} "
+                f"UNVERIFIED_MODEL_EV={r['model_ev']:+.2%} "
+                f"BOOK={r['bookmaker']} @ {r['quote_captured_at']}")
+        self.stdout.write("NOTE: candidate DOES NOT mean positive true EV. "
+                          "Model not prospectively calibrated or approved; "
+                          "no betting, no parlay, no publication.")
