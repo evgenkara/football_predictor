@@ -177,6 +177,30 @@ class BSDStaleParkingTests(TestCase):
         target.refresh_from_db()
         self.assertEqual(target.status, "pending")
 
+    def test_verified_current_canonical_link_blocks_parking(self):
+        from football.models import Match, Season, Team, Tournament
+        from provider_data.models import ProviderMatchLink
+
+        self.observed("211", (self.now - timedelta(days=12)).date())
+        target = self.event_task("211")
+        home = Team.objects.create(name="BSD Home")
+        away = Team.objects.create(name="BSD Away")
+        league = Tournament.objects.create(name="BSD League")
+        season = Season.objects.create(name="2026", tournament=league)
+        match = Match.objects.create(
+            home_team=home, away_team=away,
+            tournament=league, season=season,
+            start_timestamp=self.now + timedelta(days=1),
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.bsd, match=match, external_match_id="211",
+            is_verified=True, is_safe=True,
+        )
+        output = self.run_park("--apply")
+        self.assertIn("parked=0", output)
+        target.refresh_from_db()
+        self.assertEqual(target.status, "pending")
+
     def test_cap_fails_without_partial_writes(self):
         self.observed("301", (self.now - timedelta(days=10)).date())
         for name in ("stats", "incidents"):
