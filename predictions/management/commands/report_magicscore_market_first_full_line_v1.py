@@ -146,6 +146,8 @@ class Command(BaseCommand):
         unique_ge2 = [r for r in unique if r["odds_ge_2"]]
         model_supported = [r for r in discovered if r["model_available"]]
         model_positive = [r for r in discovered if r["research_candidate"]]
+        market_positive = [r for r in unique if r.get("market_value_candidate")]
+        refs = Counter(r.get("reference_status") for r in unique)
         self.stdout.write("MAGICSCORE MARKET-FIRST — ALL FULL-TIME GOALS LINE")
         self.stdout.write(f"SOURCE={status} HTTP=0 DB_WRITE=0 WOM=OFF PRODUCTION=UNTOUCHED")
         self.stdout.write(f"QUOTED_FIXTURES={len(futures)} CANONICAL_QUOTES={len(canonical)} "
@@ -173,15 +175,36 @@ class Command(BaseCommand):
             f"DUPLICATE_QUALIFYING_OFFERS={len(discovered)-len(unique)}")
         self.stdout.write(
             f"UNIQUE_BY_MARKET={dict(sorted(unique_by_market.items()))}")
-        for r in unique[:display]:
+        self.stdout.write(
+            f"MARKET_FAIR_REFERENCE={dict(sorted(refs.items()))} "
+            f"MARKET_ONLY_EV_RESEARCH={len(market_positive)}")
+        self.stdout.write(
+            "Market reference uses >=3 other independent complete-book markets, "
+            "de-vigged per bookmaker. No bookmaker model calibration; "
+            "exchange commissions and execution not verified.")
+        ranked_unique = sorted(unique, key=lambda r: (
+            not r.get("market_value_candidate", False),
+            -(r.get("market_reference_min_ev") if r.get("market_reference_min_ev") is not None else -999),
+            -r["price_premium"], -r["odds"]))
+        for r in ranked_unique[:display]:
             ev_label = (f"{r['model_ev']:+.2%}" if r["model_ev"] is not None
                         else "N/A")
+            market_ev = r.get("market_reference_ev")
+            market_floor = r.get("market_reference_min_ev")
+            market_ev_label = f"{market_ev:+.2%}" if market_ev is not None else "N/A"
+            market_floor_label = (f"{market_floor:+.2%}"
+                                  if market_floor is not None else "N/A")
             self.stdout.write(
                 f"MATCH={r['match_id']} {r['market']}/{r['selection']} "
                 f"SCOPE={r['team_scope']} LINE={r['line']} "
                 f"ODDS={r['odds']:.3f} OTHER_BOOK_MEDIAN={r['market_reference_odds']:.3f} "
                 f"PRICE_PREMIUM={r['price_premium']:+.2%} "
                 f"UNVERIFIED_MODEL_EV={ev_label} "
+                f"OTHER_BOOK_NOVIG_EV={market_ev_label} "
+                f"CONSERVATIVE_OTHER_BOOK_EV={market_floor_label} "
+                f"OTHER_COMPLETE_BOOKS={r.get('reference_books', 0)} "
+                f"REFERENCE_STATUS={r.get('reference_status', 'N/A')} "
+                f"MARKET_SCREEN={int(r.get('market_value_candidate', False))} "
                 f"FRESHNESS={r['source_freshness']} "
                 f"QUALIFYING_BOOKS={r['qualifying_bookmaker_offers']} "
                 f"BOOK={r['bookmaker']} @ {r['quote_captured_at']}")
