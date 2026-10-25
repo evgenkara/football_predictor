@@ -370,3 +370,53 @@ def evaluate(quotes, forecasts, *, now):
         -r["price_premium"], -(r["model_ev"] if r["model_ev"] is not None else -999),
         -r["odds"], r["match_id"], r["market"], r["selection"]))
     return all_rows, dict(reasons)
+
+
+
+def unique_best_price_opportunities(rows):
+    """One best available displayed price per distinct fixture/market/selection/line.
+
+    This is NOT a betting selector: multiple retained selections can be
+    correlated in the same fixture. Do not aggregate them as independent
+    observations, return a bankroll recommendation, or claim tested EV.
+
+    Only synchronized and vetted price_candidate offers are eligible;
+    choose maximum displayed decimal odds, then newest capture on ties.
+    Keep count of qualifying offers to make duplicate inflation visible.
+    """
+    by_key = {}
+    for row in rows:
+        if not row.get("price_candidate"):
+            continue
+        key = (
+            row["match_id"], row["market"], row["selection"],
+            row["team_scope"], row["line"],
+        )
+        prior = by_key.get(key)
+        if prior is None:
+            by_key[key] = (row, 1)
+            continue
+        current, count = prior
+        challenger_rank = (
+            float(row["odds"]), aware(row["quote_captured_at"]),
+            str(row["bookmaker"]).casefold()
+        )
+        incumbent_rank = (
+            float(current["odds"]), aware(current["quote_captured_at"]),
+            str(current["bookmaker"]).casefold()
+        )
+        by_key[key] = (
+            row if challenger_rank > incumbent_rank else current,
+            count + 1,
+        )
+    best = [
+        {**record, "qualifying_bookmaker_offers": count}
+        for record, count in by_key.values()
+    ]
+    best.sort(key=lambda row: (
+        -row["price_premium"],
+        -row["odds"],
+        row["match_id"], row["market"], row["selection"],
+        str(row["line"]),
+    ))
+    return best
