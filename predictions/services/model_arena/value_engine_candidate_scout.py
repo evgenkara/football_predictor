@@ -230,7 +230,7 @@ def choose_match(rows, evidence):
             "probability_lower": lower, "edge_lower": edge}
 
 
-def replay(tickets, results):
+def replay(tickets, results, *, counters=None):
     """Frozen daily prequential selection. No settlement may precede its creation."""
     by_match = defaultdict(list)
     for row in tickets:
@@ -254,6 +254,9 @@ def replay(tickets, results):
             evidence = fit(past)
             current_day = day
         pick = choose_match(group, evidence)
+        if counters is not None:
+            counters["evidence_ready" if evidence else "insufficient_evidence"] += 1
+            counters["selected" if pick else "no_pick"] += 1
         choices.append(pick)
         if pick:
             settlement = results.get((pick["match_id"], pick["outcome"]))
