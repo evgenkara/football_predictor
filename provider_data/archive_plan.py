@@ -70,6 +70,13 @@ BSD_AVAILABILITY_CHILDREN = (
 def _match_centric_bsd():
     """Opt-in; existing queues/receipts are never deleted or rewritten."""
     return os.getenv("MAGICSCORE_BSD_AVAILABILITY_FIRST", "0") == "1"
+
+
+def _active_player_priority():
+    """Never re-prioritize player archives without an explicit cutover."""
+    return os.getenv("MAGICSCORE_ACTIVE_PLAYER_PRIORITY", "0") == "1"
+
+
 FUTURE_CALENDAR_DAYS = 14
 
 
@@ -217,10 +224,9 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
                     updates.append("status")
                 obj.not_before = timezone.now()
                 updates.append("not_before")
-        elif kind in ("player", "player_season") and (
-            obj.status in ("pending", "retry")
-            and priority < obj.priority
-        ):
+        elif (_active_player_priority() and kind in ("player", "player_season")
+              and obj.status in ("pending", "retry")
+              and priority < obj.priority):
             # An exact native player encountered in a recent fixture lineup
             # must overtake the enormous historical career backlog. Never
             # resurrect done, blocked or skipped tasks here.
@@ -678,8 +684,10 @@ def expand(provider, task, payload):
             )
         if endpoint in ("/players", "/players/squads",
                         "/fixtures/lineups", "/fixtures/players"):
-            active_from_fixture = endpoint in (
-                "/fixtures/lineups", "/fixtures/players",
+            active_from_fixture = (
+                _active_player_priority()
+                and endpoint in ("/fixtures/lineups", "/fixtures/players")
+                and task.resource_kind in ("fixture", "live_detail")
             )
             for row in rows:
                 players = []
@@ -740,7 +748,8 @@ def expand(provider, task, payload):
                 }, reverse=True)
                 for year in verified_years:
                     add("/players", {"id": int(player_id), "season": year},
-                        priority=(18 if task.priority <= 14 else 48),
+                        priority=(18 if (_active_player_priority()
+                                         and task.priority <= 14) else 48),
                         kind="player_season", rid=str(player_id))
                 if endpoint == "/players/teams":
                     # The list does NOT expose a reliable club/national flag.
