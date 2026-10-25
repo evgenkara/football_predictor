@@ -118,15 +118,37 @@ class ValueEngineTests(unittest.TestCase):
         self.assertEqual(decision["side"], "OVER")
         self.assertGreater(decision["edge_lcb"], 0.035)
 
-    def test_auxiliary_disagreement_blocks_pick(self):
+    def test_correlated_auxiliary_is_not_an_independent_veto(self):
         rows, _ = history()
         extracted = [eng.extract(x) for x in rows]
         evidence = eng.fit_evidence([
             (x, {"OU25": ("OVER" if i % 10 < 8 else "UNDER")})
             for i, x in enumerate(extracted)], "OU25")
+        self.assertIsNotNone(evidence)
         state = eng.extract(feature(mid=30000, day=40))
         state["markets"]["OU25"]["aux"] = {"OVER": .45, "UNDER": .55}
-        self.assertEqual(eng.choose(state, {"OU25": evidence})["status"], "NO_PICK")
+        state["markets"]["OU25"]["variants"]["M16D_JOINT"] = {"OVER": .45, "UNDER": .55}
+        decision = eng.choose(state, {"OU25": evidence})
+        self.assertEqual(decision["status"], "SINGLE")
+        self.assertEqual(decision["model_id"], evidence["variant"])
+
+    def test_auxiliary_challenger_can_win_on_prior_dates_only(self):
+        rows, _ = history()
+        for row in rows:
+            row["models"]["OU25"]["probability"] = {"OVER": .52, "UNDER": .48}
+            row["models"]["OU25"]["joint_probability"] = {"OVER": .80, "UNDER": .20}
+        extracted = [eng.extract(x) for x in rows]
+        evidence = eng.fit_evidence([
+            (x, {"OU25": ("OVER" if i % 10 < 8 else "UNDER")})
+            for i, x in enumerate(extracted)], "OU25")
+        self.assertIsNotNone(evidence)
+        self.assertEqual(evidence["variant"], "M16D_JOINT")
+        new = feature(mid=30000, day=40)
+        new["models"]["OU25"]["probability"] = {"OVER": .52, "UNDER": .48}
+        new["models"]["OU25"]["joint_probability"] = {"OVER": .80, "UNDER": .20}
+        decision = eng.choose(eng.extract(new), {"OU25": evidence})
+        self.assertEqual(decision["status"], "SINGLE")
+        self.assertEqual(decision["model_id"], "M16D_JOINT")
 
     def test_two_leg_pair_requires_same_provider_fresh_prices(self):
         base = BASE+timedelta(days=40)
