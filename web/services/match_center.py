@@ -2206,7 +2206,7 @@ def _saved_pfl_first_2026_standings(match):
         if (not 1 <= rank <= 16 or rank in seen_ranks
                 or numbers["played"] != numbers["win"] + numbers["draw"] + numbers["lose"]
                 or numbers["goal_diff"] != numbers["goals_for"] - numbers["goals_against"]
-                or numbers["points"] > 3 * numbers["played"]):
+                or numbers["points"] > 3 * numbers["win"] + numbers["draw"]):
             return None
         seen_ranks.add(rank)
         rows.append({
