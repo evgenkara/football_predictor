@@ -15,6 +15,9 @@ from math import exp, isfinite
 from statistics import median
 
 from .asian_handicap_m18 import settle_asian_handicap
+from .market_first_price_formats_v1 import (
+    decimal_price, legacy_canonical_odds, complete_bookmaker_margin,
+)
 
 SUPPORTED = frozenset((
     "RESULT_1X2", "DOUBLE_CHANCE", "BTTS", "TOTALS",
@@ -151,6 +154,69 @@ def _key(q):
             q["team_scope"], q["selection"])
 
 
+FREE_FEEDS = frozenset(("propline", "the_odds_api"))
+
+
+def safe_decimal_quote(q):
+    """Decode legacy PropLine American odds in memory; never mutate DB."""
+    try:
+        provider = str(q.get("provider", "")).strip().lower()
+        if provider != "propline":
+            price = decimal_price(q.get("decimal_odds"))
+        else:
+            provenance = q.get("source_provenance") or {}
+            if provenance.get("odds_price_semantics") == "DECIMAL_PROPLINE_AMERICAN_V1":
+                price = decimal_price(q.get("decimal_odds"))
+            else:
+                price = legacy_canonical_odds(
+                    provider, q.get("decimal_odds"), q.get("source_snapshot_key"))
+        return float(price) if price is not None else None
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return None
+
+
+def _free_group_key(q):
+    return (int(q["match_id"]), q["provider"], str(q["bookmaker"]).casefold(),
+            str(q["source_snapshot_key"]), q["market_family"],
+            q["team_scope"], q["line"], aware(q["captured_at"]))
+
+
+def verified_free_groups(quotes):
+    """Only use self-consistent, complete same-book markets from free feeds."""
+    grouped, conflicting, rejected = defaultdict(dict), set(), Counter()
+    for q in quotes:
+        provider = str(q.get("provider", "")).lower()
+        if provider not in FREE_FEEDS:
+            continue
+        try:
+            key = _free_group_key(q)
+            side = q["selection"]
+            if side not in SIDES.get(q["market_family"], ()):
+                rejected["bad_free_market_selection"] += 1
+                continue
+            price = safe_decimal_quote(q)
+            if price is None:
+                rejected["unrecoverable_free_price"] += 1
+                continue
+            old = grouped[key].get(side)
+            if old is not None and old != price:
+                conflicting.add(key)
+            grouped[key][side] = price
+        except (KeyError, ValueError, TypeError, OverflowError):
+            rejected["invalid_free_group"] += 1
+    accepted = set()
+    for key, sides in grouped.items():
+        family = key[4]
+        if key in conflicting or set(sides) != SIDES[family]:
+            rejected["incomplete_or_conflicting_free_market"] += 1
+            continue
+        if family != "DOUBLE_CHANCE" and not complete_bookmaker_margin(sides.values()):
+            rejected["implausible_free_market_margin"] += 1
+            continue
+        accepted.add(key)
+    return accepted, dict(rejected)
+
+
 def evaluate(quotes, forecasts, *, now):
     """First compare synchronized independent prices, then optional frozen EV.
 
@@ -162,6 +228,8 @@ def evaluate(quotes, forecasts, *, now):
     if now is None:
         raise ValueError("now must be timezone-aware")
     clean, reasons = defaultdict(dict), Counter()
+    good_free, free_rejections = verified_free_groups(quotes)
+    reasons.update(free_rejections)
     seen_forecasts = set()
     valid_models = {}
     for row in forecasts:
@@ -191,13 +259,24 @@ def evaluate(quotes, forecasts, *, now):
             reasons["retired_provider"] += 1
             continue
         family = str(q.get("market_family", ""))
+        if str(q.get("provider", "")).lower() in FREE_FEEDS:
+            try:
+                if _free_group_key(q) not in good_free:
+                    reasons["free_market_not_coherent"] += 1
+                    continue
+            except (KeyError, ValueError, TypeError, OverflowError):
+                reasons["invalid_free_group"] += 1
+                continue
         if family not in SUPPORTED:
             reasons["unscored_market_family"] += 1
             continue
         try:
             key = _key(q)
             mid = key[0]
-            odds = float(q["decimal_odds"])
+            odds = safe_decimal_quote(q)
+            if odds is None:
+                reasons["unrecoverable_decimal_price"] += 1
+                continue
             captured = aware(q.get("captured_at"))
             source_at = aware(q.get("source_updated_at"))
             kickoff = aware(q.get("kickoff_at"))
