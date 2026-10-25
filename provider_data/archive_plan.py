@@ -57,6 +57,19 @@ API_LIVE_DETAIL_RESOURCES = (
 BSD_LIVE_DETAIL_RESOURCES = (
     "stats", "lineups", "incidents", "player-stats",
 )
+BSD_AVAILABILITY_CHILDREN = (
+    ("stats", "stats"), ("lineups", "lineups"),
+    ("incidents", "incidents"), ("player_stats", "player-stats"),
+    ("prediction", "prediction"), ("odds", "odds"),
+    ("broadcasts", "broadcasts"),
+)
+
+
+def _match_centric_bsd():
+    """Opt-in; leave queued tasks and saved receipts intact."""
+    return os.getenv("MAGICSCORE_BSD_AVAILABILITY_FIRST", "0") == "1"
+
+
 FUTURE_CALENDAR_DAYS = 14
 
 
@@ -813,13 +826,21 @@ def expand(provider, task, payload):
                     if kickoff_date is not None and kickoff_date < since:
                         continue
                 add(f"/{base}/{rid}/", kind=kind, rid=rid)
-                # Unknown future REST subresources become collectable as
-                # soon as BSD publishes them in /openapi.json.
-                discover_entity_gets(provider, kind, rid, add)
+                # For current match discovery, OpenAPI enumeration must not
+                # bypass the availability gate by inserting all subresources.
+                if not (_match_centric_bsd() and kind == "event"):
+                    discover_entity_gets(provider, kind, rid, add)
                 if kind == "event":
-                    for sub in BSD_EVENT_RESOURCES:
-                        add(f"/events/{rid}/{sub}/",
-                            kind="event", rid=rid)
+                    if _match_centric_bsd():
+                        # Preserve resource_kind=event: the existing
+                        # CURRENT_ONLY/verified-link filter must protect
+                        # these tasks as well as ordinary match details.
+                        add(f"/events/{rid}/availability/",
+                            priority=35, kind="event", rid=rid)
+                    else:
+                        for sub in BSD_EVENT_RESOURCES:
+                            add(f"/events/{rid}/{sub}/",
+                                kind="event", rid=rid)
                 elif kind == "team":
                     for sub in BSD_TEAM_RESOURCES:
                         add(f"/teams/{rid}/{sub}/", kind="team", rid=rid)
@@ -847,6 +868,27 @@ def expand(provider, task, payload):
                     for sub in ("seasons", "season"):
                         add(f"/leagues/{rid}/{sub}/",
                             kind="league", rid=rid)
+        # Query only observed capabilities, never manufacture an empty
+        # lineup/statistic from an absent or negative availability response.
+        if _match_centric_bsd():
+            match = re.fullmatch(r"/events/([0-9]+)/availability/", endpoint)
+            if match is not None and isinstance(payload, dict):
+                rid = match.group(1)
+                available = payload.get("available")
+                if isinstance(available, dict):
+                    for flag, part in BSD_AVAILABILITY_CHILDREN:
+                        if available.get(flag) is True:
+                            if (_live_details_enabled()
+                                    and payload.get("status") == "live"
+                                    and part in BSD_LIVE_DETAIL_RESOURCES):
+                                created += enqueue(
+                                    provider, f"/events/{rid}/{part}/",
+                                    source_since=since, kind="live_detail",
+                                    resource_id=rid, live_detail=True,
+                                )
+                            else:
+                                add(f"/events/{rid}/{part}/",
+                                    priority=40, kind="event", rid=rid)
         if endpoint.endswith("/seasons/") and endpoint.startswith("/leagues/"):
             try:
                 league_id = int(endpoint.split("/")[2])
@@ -892,7 +934,11 @@ def expand(provider, task, payload):
                             source_since=since, kind="live_detail",
                             resource_id=fid, live_detail=True,
                         )
-                        for part in BSD_LIVE_DETAIL_RESOURCES:
+                        parts = (
+                            ("availability", "incidents")
+                            if _match_centric_bsd() else BSD_LIVE_DETAIL_RESOURCES
+                        )
+                        for part in parts:
                             created += enqueue(
                                 provider, f"/events/{fid}/{part}/",
                                 source_since=since, kind="live_detail",
