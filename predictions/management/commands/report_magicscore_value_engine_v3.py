@@ -91,19 +91,22 @@ def market_quality(features, labels, stdout):
             model = state["model"]
             y = {side: 1.0 if side == label else 0.0
                  for side in engine.MARKETS[market]}
-            by_market[market].append((
-                -log(fair[label]), -log(model[label]),
-                sum((fair[side]-y[side])**2 for side in y),
-                sum((model[side]-y[side])**2 for side in y)))
+            for name, probs in sorted(state.get("variants", {}).items()):
+                by_market[market].append((
+                    name, -log(fair[label]), -log(probs[label]),
+                    sum((fair[side]-y[side])**2 for side in y),
+                    sum((probs[side]-y[side])**2 for side in y)))
     for market in engine.MARKETS:
         values = by_market[market]
         if not values:
-            stdout.write(f"{market} QUALITY N=0")
+            stdout.write(f"{market} QUALITY N=0 (no causal quotes or model state)")
             continue
-        av = [sum(row[i] for row in values)/len(values) for i in range(4)]
-        stdout.write(f"{market} QUALITY N={len(values)} "
-                     f"MARKET_LL={av[0]:.5f} MODEL_LL={av[1]:.5f} "
-                     f"MARKET_BRIER={av[2]:.5f} MODEL_BRIER={av[3]:.5f}")
+        for name in sorted({row[0] for row in values}):
+            arm = [row for row in values if row[0] == name]
+            av = [sum(row[i] for row in arm)/len(arm) for i in range(1, 5)]
+            stdout.write(f"{market}/{name} QUALITY N={len(arm)} "
+                         f"MARKET_LL={av[0]:.5f} MODEL_LL={av[1]:.5f} "
+                         f"MARKET_BRIER={av[2]:.5f} MODEL_BRIER={av[3]:.5f}")
 
 
 def print_report(stdout, items, labels, pairs):
