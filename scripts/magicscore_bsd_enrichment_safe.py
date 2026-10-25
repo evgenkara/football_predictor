@@ -171,7 +171,7 @@ def main():
             )
         print(
             "BSD ENRICHMENT: day=%s used=%d provider_remaining=%s "
-            "cycle_budget=%d daily_cap=%d reserve=%d" %
+            "cycle_budget=%d daily_cap=%s reserve=%d" %
             (day.date(), used, remaining, budget,
              "unlimited" if paid else DAILY_MAX, 0 if paid else PROVIDER_RESERVE)
         )
