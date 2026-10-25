@@ -15,6 +15,7 @@ from math import exp, isfinite
 from statistics import median
 
 from .asian_handicap_m18 import settle_asian_handicap
+from .market_first_novig_reference_v1 import build_full_vectors, reference_for
 from .market_first_price_formats_v1 import (
     decimal_price, legacy_canonical_odds, complete_bookmaker_margin,
 )
@@ -321,6 +322,7 @@ def evaluate(quotes, forecasts, *, now):
         except (ValueError, KeyError, TypeError, OverflowError):
             reasons["invalid_quote"] += 1
 
+    full_market_vectors = build_full_vectors(clean)
     all_rows = []
     for key, by_book in clean.items():
         mid = key[0]
@@ -364,6 +366,16 @@ def evaluate(quotes, forecasts, *, now):
                 "research_candidate": price_candidate and edge is not None and edge >= MIN_MODEL_EV,
                 "status": "UNVERIFIED_PRICE_DISCREPANCY",
             }
+            # Separate *market-implied* price evidence from the optional
+            # independent predictive model's EV. Neither is verified ROI.
+            reference = (reference_for(row, full_market_vectors)
+                         if price_candidate else
+                         {"reference_status": "BELOW_PRICE_PREMIUM"})
+            row.update(reference)
+            row["market_value_candidate"] = bool(
+                price_candidate and reference.get("market_reference_consistent") is True)
+            if price_candidate:
+                reasons[f"reference_{reference['reference_status'].lower()}"] += 1
             all_rows.append(row)
     all_rows.sort(key=lambda r: (
         not r["price_candidate"], not r["research_candidate"],
