@@ -23,7 +23,7 @@ def due_divisions(*, now=None):
         start_timestamp__lte=now,
         updated_at__gte=now - timedelta(hours=3),
     ).select_related("tournament").only(
-        "tournament__name", "tournament__raw_data",
+        "tournament__name", "tournament__raw_data", "tournament__country_code",
     )
     return {
         division for match in finished
