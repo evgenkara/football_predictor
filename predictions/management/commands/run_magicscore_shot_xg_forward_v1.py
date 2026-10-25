@@ -45,6 +45,20 @@ def sha256_code():
     return h.hexdigest()
 
 
+def verify_model(model):
+    if (model.get("experiment") != "independent_shot_xg_forward_v1"
+            or model.get("mode") != "prospective_only"
+            or model.get("promotion_allowed") is not False
+            or model.get("betting_allowed") is not False
+            or model.get("model_code_sha256") != sha256_code()):
+        raise CommandError("Research model freeze/code mismatch")
+    recorded_sha = model.get("model_sha256")
+    data = {key: value for key, value in model.items() if key != "model_sha256"}
+    computed = hashlib.sha256(encoded(data).encode()).hexdigest()
+    if computed != recorded_sha:
+        raise CommandError("Research model freeze data was modified")
+
+
 def get_history(now):
     begin = now-timedelta(days=STATS_HORIZON_DAYS)
     rows = MatchStatistics.objects.filter(
@@ -151,8 +165,7 @@ def settle_report(stdout):
     if not FREEZE.is_file():
         raise CommandError("No frozen prospective model; first use --apply.")
     model = json.loads(FREEZE.read_text(encoding="utf-8"))
-    if model.get("model_code_sha256") != sha256_code():
-        raise CommandError("Frozen code mismatch; do not reinterpret previous predictions")
+    verify_model(model)
     records = read_ledger(LEDGER)
     seen = set()
     for r in records:
@@ -233,11 +246,7 @@ class Command(BaseCommand):
     def run(self, now, days, apply):
         if FREEZE.exists():
             model = json.loads(FREEZE.read_text(encoding="utf-8"))
-            if (model.get("experiment") != "independent_shot_xg_forward_v1"
-                    or model.get("mode") != "prospective_only"
-                    or model.get("promotion_allowed") is not False
-                    or model.get("model_code_sha256") != sha256_code()):
-                raise CommandError("Research model freeze/code changed; refuse overwrite")
+            verify_model(model)
             historical, skipped = forward.training_set(get_history(now), now)
             status = "REUSE_FROZEN_MODEL"
         else:
@@ -276,6 +285,9 @@ class Command(BaseCommand):
                 f"1X2={x['H']:.1%}/{x['D']:.1%}/{x['A']:.1%} "
                 f"OVER25={x['OU25']:.1%} BTTS={x['BTTS']:.1%}")
         if apply:
+            if not predictions and not FREEZE.exists():
+                self.stdout.write("NO FREEZE: no eligible future matches; retry on another matchday.")
+                return
             if not FREEZE.exists():
                 temp = FREEZE.with_suffix(".tmp")
                 with temp.open("w", encoding="utf-8") as stream:
