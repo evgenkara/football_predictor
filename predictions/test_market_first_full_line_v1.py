@@ -119,6 +119,15 @@ class MarketFirstFullLineTests(unittest.TestCase):
         self.assertGreater(issues["unscored_market_family"], 0)
         self.assertGreater(issues["missing_synced_market_reference"], 0)
 
+    def test_retired_oddspapi_rows_are_not_price_references(self):
+        old = price("alpha", "DRAW", 4.8)
+        old["provider"] = "oddspapi"
+        quotes = [old, price("beta", "DRAW", 3.0),
+                  price("gamma", "DRAW", 3.0)]
+        selected, issues = mf.evaluate(quotes, [future()], now=NOW)
+        self.assertEqual(issues["retired_provider"], 1)
+        self.assertEqual(selected, [])
+
     def test_model_and_quote_future_leakage_rejected(self):
         untrusted = {**future(), "decision_asof": (NOW+timedelta(hours=1)).isoformat()}
         rows, why = mf.evaluate([price("a"), price("b"), price("c")],
