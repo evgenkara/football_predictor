@@ -1,12 +1,12 @@
 [Unit]
-Description=Refresh Magicscore standings every 6 hours
+Description=Reconcile standings every 5 minutes, prioritizing just-finished fixtures
 
 [Timer]
-OnBootSec=10min
-OnUnitActiveSec=6h
-AccuracySec=5min
-RandomizedDelaySec=3min
-Persistent=true
+OnCalendar=*-*-* *:00/5:00
+AccuracySec=10s
+RandomizedDelaySec=5s
+Persistent=false
+Unit=magicscore-standings-sync.service
 
 [Install]
 WantedBy=timers.target
