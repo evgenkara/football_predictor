@@ -101,7 +101,7 @@ class Command(BaseCommand):
             captured_at__gte=now-timedelta(seconds=QUOTE_MAX_AGE_SECONDS)
         ).values("match_id", "market_family", "selection", "line", "team_scope",
                  "bookmaker", "provider", "decimal_odds", "captured_at",
-                 "source_updated_at", "source_snapshot_key",
+                 "source_updated_at", "source_snapshot_key", "source_provenance",
                  "match__start_timestamp").order_by("-captured_at", "id")[:MAX_QUOTES])
         quotes = [{**q, "kickoff_at": q["match__start_timestamp"]} for q in canonical]
         # Canonical materialization deliberately excludes DC, AH, team totals,
@@ -136,6 +136,7 @@ class Command(BaseCommand):
                 raw_rows.extend(rows)
         quotes.extend(raw_rows)
         families = Counter(row["market_family"] for row in quotes)
+        providers = Counter(row["provider"] for row in quotes)
         forecasts, status = load_frozen(now)
         results, rejected = evaluate(quotes, forecasts, now=now)
         discovered = [r for r in results if r["price_candidate"]]
@@ -149,6 +150,7 @@ class Command(BaseCommand):
                           f"PREMATCH_FROZEN_FORECASTS={len(forecasts)}")
         self.stdout.write(f"RAW_PARSE_DETAILS={dict(sorted(raw_count.items()))}")
         self.stdout.write(f"MARKET_COVERAGE={dict(sorted(families.items()))}")
+        self.stdout.write(f"PROVIDER_COVERAGE={dict(sorted(providers.items()))}")
         self.stdout.write(f"SUPPORTED={sorted(SUPPORTED)} "
                           f"UNSCORED_WITHOUT_SPECIALIST_MODEL={sorted(UNSUPPORTED_GOALS)}")
         self.stdout.write(f"COMPARABLE_OFFERS={len(results)} "
