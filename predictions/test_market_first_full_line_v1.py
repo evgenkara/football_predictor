@@ -25,6 +25,7 @@ def price(book, side="DRAW", odds=3.1, *, family="RESULT_1X2",
         "line": line, "team_scope": scope, "decimal_odds": odds,
         "provider": "api_football", "bookmaker": book,
         "captured_at": cap, "source_updated_at": cap,
+        "kickoff_at": NOW+timedelta(hours=2), "source_snapshot_key": "api_football:123",
     }
 
 
@@ -41,7 +42,7 @@ class MarketFirstFullLineTests(unittest.TestCase):
         self.assertEqual({r["selection"] for r in selected}, {"HOME", "DRAW", "AWAY"})
         self.assertTrue(all(r["odds_ge_2"] for r in selected))
         self.assertEqual(len({(r["market"], r["selection"]) for r in selected}), 3)
-        self.assertEqual(errors, {})
+        self.assertGreater(errors["price_premium_below_threshold"], 0)
 
     def test_double_chance_all_selections(self):
         for side in ("HOME_DRAW", "DRAW_AWAY", "HOME_AWAY"):
@@ -132,14 +133,14 @@ class MarketFirstFullLineTests(unittest.TestCase):
         untrusted = {**future(), "decision_asof": (NOW+timedelta(hours=1)).isoformat()}
         rows, why = mf.evaluate([price("a"), price("b"), price("c")],
                                 [untrusted], now=NOW)
-        self.assertEqual(rows, [])
+        self.assertTrue(all(x["model_ev"] is None for x in rows))
         self.assertEqual(why["invalid_or_expired_forecast"], 1)
         with self.assertRaisesRegex(ValueError, "duplicate frozen"):
             mf.evaluate([], [future(), future()], now=NOW)
         untrusted = {**future(), "betting_allowed": True}
         rows, _ = mf.evaluate([price("a"), price("b"), price("c")],
                                [untrusted], now=NOW)
-        self.assertEqual(rows, [])
+        self.assertTrue(all(x["model_ev"] is None for x in rows))
 
     def test_candidate_requires_both_market_price_premium_and_model_ev(self):
         rows, _ = mf.evaluate([
@@ -151,6 +152,42 @@ class MarketFirstFullLineTests(unittest.TestCase):
         ], [future()], now=NOW)
         self.assertTrue(any(x["research_candidate"] for x in good))
         self.assertTrue(all(x["status"] == "UNVERIFIED_PRICE_DISCREPANCY" for x in good))
+
+    def test_price_first_without_any_model_even_on_draw_home_away(self):
+        q = []
+        for side in ("HOME", "DRAW", "AWAY"):
+            q += [price("a", side, 4.0), price("b", side, 3.0),
+                  price("c", side, 3.0)]
+        rows, reasons = mf.evaluate(q, [], now=NOW)
+        good = [r for r in rows if r["price_candidate"]]
+        self.assertEqual({r["selection"] for r in good}, {"HOME", "DRAW", "AWAY"})
+        self.assertTrue(all(r["model_ev"] is None and
+                            not r["research_candidate"] for r in good))
+        self.assertEqual(reasons["price_candidate_without_frozen_model"], 3)
+
+    def test_no_provider_source_timestamp_marked_unverified(self):
+        quotes = [price("a", "DRAW", 4.2), price("b", "DRAW", 3.0),
+                  price("c", "DRAW", 3.0)]
+        for q in quotes:
+            q["source_updated_at"] = None
+        rows, reasons = mf.evaluate(quotes, [], now=NOW)
+        price_candidates = [q for q in rows if q["price_candidate"]]
+        self.assertEqual(len(price_candidates), 1)
+        self.assertEqual(price_candidates[0]["source_freshness"],
+                         "RECEIPT_ONLY_SOURCE_TIME_UNKNOWN")
+        self.assertEqual(reasons["source_time_not_stored"], 3)
+        for q in quotes:
+            q["source_snapshot_key"] = None
+        rows, reasons = mf.evaluate(quotes, [], now=NOW)
+        self.assertEqual(rows, [])
+        self.assertEqual(reasons["unverifiable_source_time_or_receipt"], 3)
+
+    def test_never_evaluate_after_kickoff_without_a_model(self):
+        late = {**price("a"), "kickoff_at": NOW-timedelta(minutes=1)}
+        other = [price("b"), price("c")]
+        rows, why = mf.evaluate([late]+other, [], now=NOW)
+        self.assertEqual(rows, [])
+        self.assertGreater(why["stale_or_noncausal_quote"], 0)
 
     def test_1x2_quote_contract_unknown_selection_must_fail_closed(self):
         rows, errors = mf.evaluate([
