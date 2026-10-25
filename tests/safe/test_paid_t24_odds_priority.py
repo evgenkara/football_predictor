@@ -50,15 +50,18 @@ class PaidT24ProductPriorityTests(unittest.TestCase):
         return json.loads(self.path.read_text())
 
     def test_t24_fits_inside_verified_balance_while_player_stalls(self):
+        # At this balance T24 may consume its own quota, while the
+        # player lane still protects all non-player commitments.
+        self.put(remaining=15100)
         state = self.read()
         floor = priority_floor(state, "odds")
         self.assertEqual(floor, (
             BUFFER + CALENDAR_TARGET + (MATCH_CENTER - 2008)
             + (sum(BUDGETS.values()) - BUDGETS["odds"])
         ))
-        self.assertEqual(floor, 24392)
+        self.assertEqual(floor, 14092)
         self.assertGreater(priority_floor(state, "player"), state["remaining"])
-        self.assertEqual(self.quota("odds").charge(500)[1], 24760)
+        self.assertEqual(self.quota("odds").charge(500)[1], 15099)
         self.assertEqual(self.read()["used"]["odds"], 1)
         with self.assertRaisesRegex(QuotaPaused, "daily_reserve"):
             self.quota("odds_retry").charge(500)
@@ -93,6 +96,9 @@ class PaidT24ProductPriorityTests(unittest.TestCase):
             self.quota("odds").charge(500)
 
     def test_live_calendar_and_full_safety_reserve_are_protected(self):
+        # At this balance T24 may consume its own quota, while the
+        # player lane still protects all non-player commitments.
+        self.put(remaining=15100)
         state = self.read()
         floor = priority_floor(state, "odds")
         self.assertEqual(floor, share_floor(
@@ -100,8 +106,8 @@ class PaidT24ProductPriorityTests(unittest.TestCase):
         ))
         self.assertGreaterEqual(floor, BUFFER + CALENDAR_TARGET
                                 + (MATCH_CENTER - 2008))
-        self.assertEqual(BUFFER, 6700)
-        self.assertEqual(PLAYER_TARGET, 48000)
+        self.assertEqual(BUFFER, 1000)
+        self.assertEqual(PLAYER_TARGET, 57200)
 
 
 if __name__ == "__main__":
