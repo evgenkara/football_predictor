@@ -160,6 +160,8 @@ class ValueEngineTests(unittest.TestCase):
                     "probability": {"YES": .52, "NO": .48},
                     "m2b_probability": {"YES": .80, "NO": .20}}}
                 raw["markets"] = {"BTTS": raw["markets"]["OU25"]}
+                raw["markets"]["BTTS"]["providers"]["api_football"]["median_odds"] = {
+                    "YES": 1.90, "NO": 1.90}
                 rows.append(raw)
         observations = [
             (eng.extract(row), {"BTTS": ("YES" if i % 10 < 8 else "NO")})
