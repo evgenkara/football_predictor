@@ -1,8 +1,8 @@
 """Shared, paid-only 75k allocation for Magicscore API-Football.
 
 The agreed roadmap is docs/MAGICSCORE_PRODUCT_PLAYER_DATA_LIVE_ROADMAP_20261017.md.
-LIVE 10k, calendar + match context 4k, legacy research 6.3k, player
-enrichment target 48k, 6.7k buffer (min 500). Source /status is mandatory.
+LIVE 10k, calendar + match context 1k, legacy research 6.3k, player
+enrichment target 56.7k, 1k safety buffer. Source /status is mandatory.
 This module is pure: both Django archive and non-Django legacy collectors
 import it while holding the same locked, atomic DailyQuota JSON ledger.
 """
@@ -16,10 +16,10 @@ from data_collector.api_football.archive_policy import BUDGETS
 START_DAY = date(2026, 10, 18)
 PAID_LIMIT = 75000
 MATCH_CENTER = 10000
-CALENDAR_TARGET = 4000
-PLAYER_TARGET = 48000
-BUFFER = 6700
-MIN_BUFFER = 500
+CALENDAR_TARGET = 1000
+PLAYER_TARGET = 56700
+BUFFER = 1000
+MIN_BUFFER = 1000
 
 assert sum(BUDGETS.values()) == 6300
 assert MATCH_CENTER + CALENDAR_TARGET + sum(BUDGETS.values()) + PLAYER_TARGET + BUFFER == PAID_LIMIT
