@@ -8,8 +8,8 @@ export API_FOOTBALL_QUOTA_LEDGER="$PROJECT/logs/api_football_quota.json"
 export API_FOOTBALL_DAILY_LIMIT="${API_FOOTBALL_DAILY_LIMIT:-75000}"
 case "$API_FOOTBALL_DAILY_LIMIT" in
   75000)
-    # 10k for all LIVE Match Center work: scores, events, statistics, XIs.
-    export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100,"match_center":10000}'
+    # 6.5k max for LIVE Match Center: scores, events, statistics, XIs.
+    export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100,"match_center":6500}'
     ;;
   7500)
     export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100,"match_center":650}'
