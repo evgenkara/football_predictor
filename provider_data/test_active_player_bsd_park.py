@@ -124,7 +124,7 @@ class BSDStaleParkingTests(TestCase):
         if kickoff is not None:
             value["event_date"] = kickoff.isoformat()
         return ProviderArchiveEntityObservation.objects.create(
-            provider=self.bsd, receipt=receipt, entity_type="event",
+            provider=self.bsd, receipt=receipt, entity_type="match",
             external_id=str(match_id), source_pointer="/results/0",
             observed_at=self.now, data=value,
         )
