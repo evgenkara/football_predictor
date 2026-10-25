@@ -90,7 +90,7 @@ def fit_proxy(events, *, as_of):
         z = np.clip(design@beta, -4.0, 3.0)
         intensity = np.exp(z)
         penalty = 8.0*sum(beta[1:]**2)
-        return float(sum(intensity-target*z)+penalty)
+        return float(np.sum(intensity-target*z)+penalty)
     initial = np.array((log(max(.1, float(mean(y)))), .0, .0, .0))
     opt = minimize(objective, initial, method="L-BFGS-B",
                    bounds=((-3., 2.), (-2., 2.), (-2., 2.), (-2., 2.)),
