@@ -47,8 +47,8 @@ class BSDAvailabilityCurrentOnlyTests(SimpleTestCase):
             "broadcasts": False,
         }}
         with patch.dict(os.environ, {"MAGICSCORE_BSD_AVAILABILITY_FIRST": "1"}), (
-            patch("provider_data.archive_plan.enqueue",
-                  return_value=1) as enqueue:
+            patch("provider_data.archive_plan.enqueue", return_value=1)
+        ) as enqueue:
             added = expand(self.provider,
                            self.task("/events/223510/availability/"), payload)
         self.assertEqual(added, 3)
@@ -91,8 +91,8 @@ class BSDAvailabilityCurrentOnlyTests(SimpleTestCase):
             "MAGICSCORE_BSD_AVAILABILITY_FIRST": "1",
             "MAGICSCORE_ARCHIVE_LIVE_DETAILS": "1",
         }), patch("provider_data.archive_plan.expire_live_details"), (
-            patch("provider_data.archive_plan.enqueue",
-                  return_value=1) as enqueue:
+            patch("provider_data.archive_plan.enqueue", return_value=1)
+        ) as enqueue:
             added = expand(self.provider, self.task("/events/live/"), {
                 "results": [{"id": 223510}],
             })
