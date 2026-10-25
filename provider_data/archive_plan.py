@@ -217,6 +217,15 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
                     updates.append("status")
                 obj.not_before = timezone.now()
                 updates.append("not_before")
+        elif kind in ("player", "player_season") and (
+            obj.status in ("pending", "retry")
+            and priority < obj.priority
+        ):
+            # An exact native player encountered in a recent fixture lineup
+            # must overtake the enormous historical career backlog. Never
+            # resurrect done, blocked or skipped tasks here.
+            obj.priority = priority
+            updates.append("priority")
         elif kind == "date":
             # Existing future/current calendar pages must be refreshed when
             # their due date arrives, not remain permanently marked done.
@@ -669,6 +678,9 @@ def expand(provider, task, payload):
             )
         if endpoint in ("/players", "/players/squads",
                         "/fixtures/lineups", "/fixtures/players"):
+            active_from_fixture = endpoint in (
+                "/fixtures/lineups", "/fixtures/players",
+            )
             for row in rows:
                 players = []
                 if endpoint == "/players/squads":
@@ -692,11 +704,13 @@ def expand(provider, task, payload):
                 for player in players:
                     pid = _id(player, "id")
                     if pid:
+                        priority = 14 if active_from_fixture else 50
                         add("/players/profiles", {"player": pid},
-                            kind="player", rid=pid)
+                            priority=priority, kind="player", rid=pid)
                         for ep in ("/transfers", "/sidelined", "/trophies",
                                    "/players/seasons", "/players/teams"):
-                            add(ep, {"player": pid}, kind="player", rid=pid)
+                            add(ep, {"player": pid}, priority=priority,
+                                kind="player", rid=pid)
         if endpoint in ("/players/teams", "/players/seasons"):
             # Both official career endpoints can reveal confirmed seasons.
             # /players/teams supplies memberships; /players/seasons may
@@ -726,7 +740,8 @@ def expand(provider, task, payload):
                 }, reverse=True)
                 for year in verified_years:
                     add("/players", {"id": int(player_id), "season": year},
-                        priority=48, kind="player_season", rid=str(player_id))
+                        priority=(18 if task.priority <= 14 else 48),
+                        kind="player_season", rid=str(player_id))
                 if endpoint == "/players/teams":
                     # The list does NOT expose a reliable club/national flag.
                     # Backfill missing /teams?id=... classifications from the
