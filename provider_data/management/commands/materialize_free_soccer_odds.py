@@ -18,6 +18,9 @@ from django.utils.dateparse import parse_datetime
 
 from football.models import Match
 from predictions.models import CanonicalOddsQuote
+from predictions.services.model_arena.market_first_price_formats_v1 import (
+    normalized_odds, complete_bookmaker_margin,
+)
 from provider_data.models import (
     ProviderMatchLink, ProviderRawSnapshot, ProviderSnapshotProcessing,
 )
@@ -170,14 +173,15 @@ def market_quotes(row, *, match, provider, captured_at, snapshot_id):
                         common_line=point
                     if common_line!=point:
                         invalid=True;break
-                odd=_price(outcome.get("price"))
+                odd=normalized_odds(provider, outcome)
                 if odd is None or choice in items:
                     invalid=True;break
                 items[choice]=odd
             required=({"HOME","DRAW","AWAY"} if key=="h2h"
                       else {"YES","NO"} if key in ("both_teams_to_score","btts")
                       else {"OVER","UNDER"})
-            if invalid or set(items)!=required:
+            if (invalid or set(items)!=required
+                    or not complete_bookmaker_margin(items.values())):
                 continue
             family=("RESULT_1X2" if key=="h2h"
                     else "BTTS" if key in ("both_teams_to_score","btts")
