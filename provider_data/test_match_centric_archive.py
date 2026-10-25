@@ -118,8 +118,14 @@ class AvailabilityFirstArchiveTests(SimpleTestCase):
             "startXI": [{"player": {"id": 7654, "name": "Test"}}],
             "substitutes": [],
         }]}
-        with patch("provider_data.archive_plan.enqueue", return_value=1) as enqueue:
-            added = expand(api, self.task("/fixtures/lineups/".rstrip("/")), payload)
+        task = SimpleNamespace(
+            endpoint="/fixtures/lineups", params={"fixture": 555},
+            source_since=self.since, resource_kind="fixture",
+        )
+        with patch.dict(os.environ, {"MAGICSCORE_ACTIVE_PLAYER_PRIORITY": "1"}), (
+            patch("provider_data.archive_plan.enqueue", return_value=1)
+        ) as enqueue:
+            added = expand(api, task, payload)
         self.assertEqual(added, 6)
         self.assertTrue(all(
             call.kwargs["priority"] == 14
@@ -132,7 +138,9 @@ class AvailabilityFirstArchiveTests(SimpleTestCase):
             endpoint="/players/seasons", params={"player": 7654},
             priority=14, source_since=self.since, resource_kind="player",
         )
-        with patch("provider_data.archive_plan.enqueue", return_value=1) as enqueue:
+        with patch.dict(os.environ, {"MAGICSCORE_ACTIVE_PLAYER_PRIORITY": "1"}), (
+            patch("provider_data.archive_plan.enqueue", return_value=1)
+        ) as enqueue:
             added = expand(api, task, {
                 "parameters": {"player": "7654"},
                 "response": [2025, 2026],
@@ -141,5 +149,23 @@ class AvailabilityFirstArchiveTests(SimpleTestCase):
         self.assertTrue(all(
             call.args[1] == "/players"
             and call.kwargs["priority"] == 18
+            for call in enqueue.call_args_list
+        ))
+
+    def test_player_priority_is_disabled_by_default(self):
+        api = SimpleNamespace(slug="api_football")
+        task = SimpleNamespace(
+            endpoint="/fixtures/lineups", params={"fixture": 555},
+            source_since=self.since, resource_kind="fixture",
+        )
+        with patch.dict(os.environ, {"MAGICSCORE_ACTIVE_PLAYER_PRIORITY": "0"}), (
+            patch("provider_data.archive_plan.enqueue", return_value=1)
+        ) as enqueue:
+            expand(api, task, {
+                "response": [{"startXI": [{"player": {"id": 7654}}],
+                              "substitutes": []}],
+            })
+        self.assertTrue(all(
+            call.kwargs["priority"] == 50
             for call in enqueue.call_args_list
         ))
