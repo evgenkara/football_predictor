@@ -207,6 +207,10 @@ def market_quotes(row, *, match, provider, captured_at, snapshot_id):
                         "prematch":True,
                         "snapshot_id":snapshot_id,
                         "source_market_key":key,
+                        "odds_price_semantics": (
+                            "DECIMAL_PROPLINE_AMERICAN_V1"
+                            if provider == "propline" else "DECIMAL_ODDS_API_V1"
+                        ),
                     },
                 )
 
