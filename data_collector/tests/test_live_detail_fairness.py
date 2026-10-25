@@ -314,7 +314,7 @@ class PrematchLineupSchedulingTests(TestCase):
 
 
 class VerifiedLargeQuotaTests(SimpleTestCase):
-    def test_ten_thousand_live_quota_requires_verified_75k_plan(self):
+    def test_6500_live_quota_requires_verified_75k_plan(self):
         import json
         import os
         from data_collector.api_football.quota import DailyQuota, QuotaPaused
@@ -324,7 +324,7 @@ class VerifiedLargeQuotaTests(SimpleTestCase):
         ):
             quota = DailyQuota(
                 Path(temp) / "quota.json", "match_center",
-                {"match_center": 10000},
+                {"match_center": 6500},
             )
             with quota.state() as state:
                 state["remaining"] = 74000
@@ -349,7 +349,7 @@ class VerifiedLargeQuotaTests(SimpleTestCase):
         ):
             quota = DailyQuota(
                 Path(temp) / "quota.json", "match_center",
-                {"match_center": 10000},
+                {"match_center": 6500},
             )
             day = datetime.now(timezone.utc).date().isoformat()
             with quota.state() as state:
