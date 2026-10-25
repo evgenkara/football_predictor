@@ -682,6 +682,7 @@ def expand(provider, task, payload):
                         "/fixtures/lineups", "/fixtures/players"):
             from_fixture = (
                 _active_player_priority()
+                and os.getenv("MAGICSCORE_ARCHIVE_CURRENT_ONLY", "0") == "1"
                 and endpoint in ("/fixtures/lineups", "/fixtures/players")
                 and task.resource_kind in ("fixture", "live_detail")
                 and isinstance(task.params, dict)
