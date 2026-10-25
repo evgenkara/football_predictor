@@ -36,17 +36,19 @@ if [[ -n "${MAGICSCORE_LIVE_DELTA_MATCH_IDS:-}" ]]; then
 fi
 
 "$PYTHON" manage.py export_magicscore_live_delta "${ARGS[@]}"
-COUNT="$("$PYTHON" - "$TMP" <<'PYCOUNT'
+COUNTS="$("$PYTHON" - "$TMP" <<'PYCOUNT'
 import gzip, json, sys
 with gzip.open(sys.argv[1], 'rt', encoding='utf-8') as f:
     p = json.load(f)
 if p.get('kind') != 'live_delta_v1':
     raise SystemExit('LIVE DELTA: bad kind')
-print(len(p['sections']['football.Match']['rows']))
+print(len(p['sections']['football.Match']['rows']),
+      len(p['sections']['football.TournamentStandings']['rows']))
 PYCOUNT
 )"
+read -r COUNT TABLE_COUNT <<< "$COUNTS"
 
-if [[ "$COUNT" -gt 0 ]]; then
+if (( COUNT > 0 || TABLE_COUNT > 0 )); then
     # Reuse existing product inbox and existing privileged import service.
     # Serializing BOTH local push scripts prevents old full snapshots
     # from being imported after newer deltas on this transport.
@@ -57,6 +59,7 @@ if [[ "$COUNT" -gt 0 ]]; then
       "$REMOTE_USER@$REMOTE_HOST" \
       'sudo /usr/bin/systemctl start magicscore-product-import.service'
     echo "LIVE DELTA: imported $COUNT matches"
+    echo "STANDINGS DELTA: imported $TABLE_COUNT tables"
 else
     echo "LIVE DELTA: no changed matches"
 fi
