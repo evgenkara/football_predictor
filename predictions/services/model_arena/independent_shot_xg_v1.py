@@ -202,9 +202,13 @@ def result_metrics(p, home, away):
     def binary_ll(est, flag):
         v = est if flag else 1-est
         return -log(max(1e-12, v))
-    return {"rps": rps, "log_loss": ll, "brier": brier,
+    result = {"rps": rps, "log_loss": ll, "brier": brier}
+    if "OU25" in p and "BTTS" in p:
+        result.update({
             "ou25_log_loss": binary_ll(p["OU25"], home+away >= 3),
-            "btts_log_loss": binary_ll(p["BTTS"], home > 0 and away > 0)}
+            "btts_log_loss": binary_ll(p["BTTS"], home > 0 and away > 0),
+        })
+    return result
 
 
 def make_predictions(matches, stats, *, train_cutoff, test_cutoff, odds_by_match=None):
@@ -255,13 +259,17 @@ def make_predictions(matches, stats, *, train_cutoff, test_cutoff, odds_by_match
                             for e in training),
               "model_coefficients": list(beta), "validation": len(valid),
               "test": len(test), "weight_from_validation": selected_weight}
-    for name in ("shot", "goals", "selected", "market"):
+    for name in ("shot", "goals", "selected", "market", "selected_matched"):
         scored = []
         for r in test:
             if name == "market":
                 p = r["market"]
                 if p is None:
                     continue
+            elif name == "selected_matched":
+                if r["market"] is None:
+                    continue
+                p = blend_probs(r["shot"], r["goals"], selected_weight)
             elif name == "selected":
                 p = blend_probs(r["shot"], r["goals"], selected_weight)
             else:
