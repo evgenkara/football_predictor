@@ -19,6 +19,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from football.models import Match, MatchStatistics
+from predictions.models import ApiFootballOddsSnapshot
+from predictions.services.model_arena.prospective_v2 import market_from_snapshot
 from predictions.services.model_arena import independent_shot_xg_v1 as shot
 from predictions.services.model_arena import independent_shot_xg_forward as forward
 
@@ -93,6 +95,41 @@ def upcoming(now, days):
     ]
 
 
+def attach_frozen_market(predictions, now):
+    """One historical T24 receipt per fixture, only if already known as-of now."""
+    by_id = {p["match_id"]: p for p in predictions}
+    matched = 0
+    if not by_id:
+        return matched
+    qs = ApiFootballOddsSnapshot.objects.filter(
+        match_id__in=list(by_id), snapshot_label="T24",
+        available=True, bookmaker_count__gte=2, captured_at__lte=now
+    ).iterator(chunk_size=200)
+    for snap in qs:
+        candidate = by_id[snap.match_id]
+        kickoff = datetime.fromisoformat(candidate["kickoff"])
+        if not (snap.kickoff == kickoff and
+                snap.source_updated_at is not None and
+                snap.source_updated_at <= snap.captured_at and
+                snap.captured_at < kickoff and
+                snap.captured_at <= now):
+            continue
+        try:
+            payload = market_from_snapshot(snap)
+        except (ValueError, TypeError, KeyError, IndexError):
+            payload = None
+        if payload is None:
+            continue
+        probs = {side: float(payload["market_p"][index])
+                 for index, side in enumerate(("H", "D", "A"))}
+        if any(not (0.0 < p < 1.0) for p in probs.values()):
+            continue
+        candidate["market_1x2"] = probs
+        candidate["market_t24_captured_at"] = snap.captured_at.isoformat()
+        matched += 1
+    return matched
+
+
 def read_ledger(path):
     if not path.is_file():
         return []
@@ -131,6 +168,7 @@ def settle_report(stdout):
     ).values("id", "updated_at", "home_score", "away_score")
     settled = {r["id"]: r for r in matches.iterator(chunk_size=500)}
     score = defaultdict(list)
+    paired = defaultdict(list)
     for r in records:
         match = settled.get(r["match_id"])
         if match is None:
@@ -142,6 +180,10 @@ def settle_report(stdout):
         for arm in ("shot_proxy", "goals_baseline"):
             metrics = shot.result_metrics(r[arm], match["home_score"], match["away_score"])
             score[arm].append(metrics)
+        if "market_1x2" in r:
+            for arm in ("shot_proxy", "goals_baseline", "market_1x2"):
+                metrics = shot.result_metrics(r[arm], match["home_score"], match["away_score"])
+                paired[arm].append(metrics)
     stdout.write(f"PROSPECTIVE_FROZEN={len(records)} SETTLED={len(score['shot_proxy'])} "
                  f"PENDING={len(records)-len(score['shot_proxy'])}")
     for arm in ("shot_proxy", "goals_baseline"):
@@ -151,6 +193,13 @@ def settle_report(stdout):
         else:
             stdout.write(f"{arm}: N={len(vals)} " + " ".join(
                 f"{k.upper()}={mean(v[k] for v in vals):.5f}" for k in vals[0]))
+    stdout.write(f"MATCHED_T24_SETTLED={len(paired['market_1x2'])}")
+    for arm in ("shot_proxy", "goals_baseline", "market_1x2"):
+        vals = paired[arm]
+        if vals:
+            stdout.write(f"MATCHED_{arm}: N={len(vals)} "
+                         + " ".join(f"{k.upper()}={mean(v[k] for v in vals):.5f}"
+                                    for k in ("rps", "log_loss", "brier")))
     stdout.write("No historical backfill, provider HTTP, DB writes, or promotion.")
 
 
@@ -211,12 +260,13 @@ class Command(BaseCommand):
             seen.add(mid)
         predictions = [{**p, "model_sha256": model["model_sha256"]}
                        for p in predictions if p["match_id"] not in seen]
+        market_covered = attach_frozen_market(predictions, now)
         self.stdout.write("MAGICSCORE SHOT xG* — HONEST FORWARD MODEL")
         self.stdout.write(f"MODE={status} RESEARCH_ONLY=YES PROVIDER_HTTP=0 DB_WRITES=0")
         self.stdout.write(f"DATA: complete historical stats={len(historical)} "
                           f"invalid={skipped}")
         self.stdout.write(f"UPCOMING={len(targets)} ELIGIBLE_NEW={len(predictions)} "
-                          f"REASONS={no_history}")
+                          f"MATCHED_T24_FROZEN={market_covered} REASONS={no_history}")
         self.stdout.write(f"FROZEN_PREVIOUS={len(previous)} BETTING_ALLOWED=NO")
         for item in predictions[:5]:
             x = item["shot_proxy"]
