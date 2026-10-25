@@ -66,19 +66,28 @@ class PaidCareerAllocationTests(TestCase):
         self.assertEqual(BUFFER, 1000)
         self.assertEqual(MIN_BUFFER, 1000)
         self.assertEqual(share_floor(state), 75000)
+        # P1 odds may use its own 600 share before the larger P2 player
+        # reservation, but can never touch protected LIVE, P1 calendar
+        # or the full 1k safety reserve.
         odds_floor = share_floor(state, exempt="odds")
         self.assertEqual(odds_floor, 74400)
+        priority_odds_floor = priority_floor(state, "odds")
+        self.assertEqual(priority_odds_floor, 17700)
         def check(path):
             quota = DailyQuota(path, "odds", {"odds": 600})
+            with quota.state() as row:
+                row["remaining"] = priority_odds_floor
             with self.assertRaises(QuotaPaused) as ex:
                 quota.charge(0)
             self.assertEqual(ex.exception.reason, "daily_reserve")
             with quota.state() as row:
-                row["remaining"] = odds_floor + 1
+                row["remaining"] = priority_odds_floor + 1
             quota.charge(0)
-        _, resulting = self.ledger(self.state(left=odds_floor), check)
+        _, resulting = self.ledger(
+            self.state(left=priority_odds_floor), check,
+        )
         self.assertEqual(resulting["used"]["odds"], 1)
-        self.assertEqual(resulting["remaining"], odds_floor)
+        self.assertEqual(resulting["remaining"], priority_odds_floor)
 
     def test_paid_tier_never_allows_old_500_safety_floor(self):
         state = self.state()
