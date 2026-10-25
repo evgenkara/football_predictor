@@ -134,8 +134,14 @@ def extract(row):
         aux_field = ("joint_probability" if market == "OU25"
                      else "m2b_probability" if market == "BTTS" else None)
         aux = probabilities(model.get(aux_field), sides) if aux_field else None
+        primary_name = {"1X2": "V091", "OU25": "M16D", "BTTS": "M13U"}[market]
+        alternatives = {primary_name: primary}
+        if aux is not None:
+            aux_name = {"OU25": "M16D_JOINT", "BTTS": "M2B_BTTS"}.get(market)
+            alternatives[aux_name] = aux
         result["markets"][market] = {
             "fair": fair, "model": primary, "aux": aux,
+            "variants": alternatives,
             "quotes": quotes,
             "odds": {side: min(q["odds"][side] for q in quotes.values())
                      for side in sides},
@@ -147,13 +153,23 @@ def loss(probs, label):
     return -log(max(1e-9, min(1.0, probs[label])))
 
 
-def blend(record, weight):
-    return {side: (1-weight)*p + weight*record["model"][side]
+def blend(record, weight, variant=None):
+    if variant is None:
+        source = record["model"]
+    else:
+        source = record.get("variants", {}).get(variant)
+        if source is None:
+            return None
+    return {side: (1-weight)*p + weight*source[side]
             for side, p in record["fair"].items()}
 
 
 def fit_evidence(history, market):
-    """Chronologically separated internal validation; never sees future target."""
+    """Train on older matches; validate ONE preselected model/weight on later days.
+
+    Every challenger competes only on the common own-side paired market data.
+    Validation is NOT used to choose the winner or tune a threshold.
+    """
     examples = [(row, label) for row, label in history
                 if market in row["markets"] and label.get(market) in MARKETS[market]]
     examples.sort(key=lambda pair: (pair[0]["kickoff"], pair[0]["match_id"]))
@@ -161,21 +177,43 @@ def fit_evidence(history, market):
     if len(examples) < MIN_TRAIN or len(days) < MIN_TRAIN_DAYS:
         return None
     cut_day = days[max(0, int(len(days)*.65)-1)]
-    validation = [(row, labels) for row, labels in examples if row["day"] > cut_day]
+    development = [(row, label) for row, label in examples if row["day"] <= cut_day]
+    validation = [(row, label) for row, label in examples if row["day"] > cut_day]
     if len(validation) < MIN_VALIDATION or len({row["day"] for row, _ in validation}) < MIN_VALIDATION_DAYS:
         return None
-    development = [(row, label) for row, label in examples if row["day"] <= cut_day]
-    # Learn the shrinkage on EARLY dates; validate ONE preselected weight
-    # on later dates. Evaluating every weight and choosing the best on
-    # validation would be a hidden multiple-comparisons leak.
-    winner = min((w for w in WEIGHTS if w > 0), key=lambda w: (
-        mean(loss(blend(row["markets"][market], w), labels[market])
-             for row, labels in development), w))
+
+    variants = sorted(set().union(*(row["markets"][market].get("variants", {})
+                                    for row, _ in development)))
+    contenders = []
+    for variant in variants:
+        eligible = [(r, label) for r, label in development
+                    if variant in r["markets"][market].get("variants", {})]
+        if len(eligible) < 100 or len(eligible) < int(len(development)*.8):
+            continue
+        for weight in WEIGHTS:
+            if weight <= 0:
+                continue
+            differences = [
+                loss(r["markets"][market]["fair"], labels[market]) -
+                loss(blend(r["markets"][market], weight, variant), labels[market])
+                for r, labels in eligible
+            ]
+            contenders.append((mean(differences), variant, weight))
+    if not contenders:
+        return None
+    _, winner, weight = max(contenders, key=lambda x: (x[0], x[1], -x[2]))
+
+    held_out = [(r, label) for r, label in validation
+                if winner in r["markets"][market].get("variants", {})]
+    if (len(held_out) < MIN_VALIDATION or
+            len({r["day"] for r, _ in held_out}) < MIN_VALIDATION_DAYS):
+        return None
+
     deltas = defaultdict(list)
-    for row, labels in validation:
+    for row, labels in held_out:
         state = row["markets"][market]
         target = labels[market]
-        diff = loss(state["fair"], target)-loss(blend(state, winner), target)
+        diff = loss(state["fair"], target)-loss(blend(state, weight, winner), target)
         deltas[row["day"]].append(diff)
     means = [mean(v) for _, v in sorted(deltas.items())]
     improvement = mean(means)
@@ -183,17 +221,16 @@ def fit_evidence(history, market):
     lower_improvement = improvement-2.33*se
     if lower_improvement <= 0.003:
         return None
-    return {"weight": winner, "valid": validation,
+    return {"weight": weight, "variant": winner, "valid": held_out,
             "improvement_lcb": lower_improvement,
             "n": len(examples), "days": len(days)}
-
 
 def lower_probability(market, side, estimate, evidence):
     """Empirical rolling reliability adjustment, side and probability-local."""
     similar = defaultdict(list)
     for previous, labels in evidence["valid"]:
         state = previous["markets"][market]
-        prediction = blend(state, evidence["weight"])[side]
+        prediction = blend(state, evidence["weight"], evidence["variant"])[side]
         if abs(prediction-estimate) <= 0.10:
             similar[previous["day"]].append(
                 (1.0 if labels[market] == side else 0.0)-prediction)
@@ -215,15 +252,17 @@ def choose(row, fitted):
         if not evidence:
             continue
         w = evidence["weight"]
-        forecast = blend(state, w)
+        variant = evidence["variant"]
+        selected = state.get("variants", {}).get(variant)
+        forecast = blend(state, w, variant)
+        if selected is None or forecast is None:
+            continue
         for side in MARKETS[market]:
-            raw_delta = state["model"][side]-state["fair"][side]
+            raw_delta = selected[side]-state["fair"][side]
             if raw_delta <= 0:
                 continue
-            # Correlated auxiliary model is a sign check, NOT a second vote.
-            aux = state["aux"]
-            if aux is not None and aux[side] <= state["fair"][side]:
-                continue
+            # Correlated alternatives must not vote as independent evidence.
+            # The validated variant wins by past proper score, not majority.
             p_lower = lower_probability(market, side, forecast[side], evidence)
             odds = state["odds"][side]
             if p_lower is None or not 1.30 <= odds <= 5.0:
@@ -235,7 +274,7 @@ def choose(row, fitted):
                 "match_id": row["match_id"], "market": market, "side": side,
                 "odds": odds, "probability": forecast[side], "p_lower": p_lower,
                 "edge_lcb": edge, "market_p": state["fair"][side],
-                "model_p": state["model"][side],
+                "model_p": selected[side], "model_id": variant,
                 "weight": w, "quotes": state["quotes"],
                 "day": row["day"], "kickoff": row["kickoff"],
                 "decision": row["decision"],
