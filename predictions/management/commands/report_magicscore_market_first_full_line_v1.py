@@ -19,6 +19,7 @@ from predictions.models import CanonicalOddsQuote, ApiFootballOddsSnapshot
 from predictions.services.model_arena.market_first_snapshot_quotes_v1 import snapshot_quotes
 from predictions.services.model_arena.market_first_full_line_v1 import (
     QUOTE_MAX_AGE_SECONDS, SUPPORTED, UNSUPPORTED_GOALS, evaluate,
+    unique_best_price_opportunities,
 )
 
 ROOT = Path("artifacts/model_arena/independent_shot_xg_forward_v1")
@@ -141,6 +142,8 @@ class Command(BaseCommand):
         results, rejected = evaluate(quotes, forecasts, now=now)
         discovered = [r for r in results if r["price_candidate"]]
         priced_ge2 = [r for r in discovered if r["odds_ge_2"]]
+        unique = unique_best_price_opportunities(results)
+        unique_ge2 = [r for r in unique if r["odds_ge_2"]]
         model_supported = [r for r in discovered if r["model_available"]]
         model_positive = [r for r in discovered if r["research_candidate"]]
         self.stdout.write("MAGICSCORE MARKET-FIRST — ALL FULL-TIME GOALS LINE")
@@ -161,7 +164,16 @@ class Command(BaseCommand):
                           f"REASONS={rejected}")
         per_market = Counter(row["market"] for row in discovered)
         self.stdout.write(f"PRICE_DISCREPANCIES_BY_MARKET={dict(sorted(per_market.items()))}")
-        for r in discovered[:display]:
+        unique_by_market = Counter(row["market"] for row in unique)
+        unique_matches = len({row["match_id"] for row in unique})
+        self.stdout.write(
+            f"UNIQUE_BEST_PRICE_OPPORTUNITIES={len(unique)} "
+            f"UNIQUE_WITH_ODDS_GE_2={len(unique_ge2)} "
+            f"DISTINCT_FIXTURES_WITH_OPPORTUNITIES={unique_matches} "
+            f"DUPLICATE_QUALIFYING_OFFERS={len(discovered)-len(unique)}")
+        self.stdout.write(
+            f"UNIQUE_BY_MARKET={dict(sorted(unique_by_market.items()))}")
+        for r in unique[:display]:
             ev_label = (f"{r['model_ev']:+.2%}" if r["model_ev"] is not None
                         else "N/A")
             self.stdout.write(
@@ -171,7 +183,10 @@ class Command(BaseCommand):
                 f"PRICE_PREMIUM={r['price_premium']:+.2%} "
                 f"UNVERIFIED_MODEL_EV={ev_label} "
                 f"FRESHNESS={r['source_freshness']} "
+                f"QUALIFYING_BOOKS={r['qualifying_bookmaker_offers']} "
                 f"BOOK={r['bookmaker']} @ {r['quote_captured_at']}")
-        self.stdout.write("NOTE: price discrepancy IS NOT positive EV. "
+        self.stdout.write("NOTE: unique means distinct quoted outcome/line, not independent bets. "
+                          "Multiple outcomes in one fixture are correlated. "
+                          "Price discrepancy IS NOT positive EV. "
                           "Model not prospectively calibrated or approved; "
                           "no betting, no parlay, no publication.")
