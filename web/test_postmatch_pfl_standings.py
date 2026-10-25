@@ -30,7 +30,7 @@ class PFLFirstValidationTests(SimpleTestCase):
         for mutate in (
             lambda a: a.pop(),
             lambda a: a[1].update(position=1),
-            lambda a: a[1].update(points=10),
+            lambda a: a[1].update(points=9),
         ):
             rows = first_payload()
             mutate(rows)
