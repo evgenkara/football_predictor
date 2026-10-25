@@ -150,7 +150,7 @@ class DailyQuota:
                     # Product T24's existing 600/day allowance is P1. The
                     # P2 player share can no longer starve it while actual
                     # provider balance still covers LIVE, calendar, other
-                    # legacy budgets and the full 6700 safety buffer.
+                    # legacy budgets and the full 1000 safety buffer.
                     # This exception does not apply to odds_retry/M20.
                     paid_floor = paid_priority_floor(state, "odds")
                 protected = max(protected, paid_floor)

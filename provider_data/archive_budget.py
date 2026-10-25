@@ -311,7 +311,7 @@ def debit(task):
                     # calendar, and provider safety remain protected.
                     # Only player/calendar calls can spend their own shares.
                     if category == "calendar":
-                        # 4k P1 remains a hard cap even though it may
+                        # 1k P1 remains a hard cap even though it may
                         # preempt unspent P2 player reservation.
                         if legacy["used"].get("calendar", 0) >= CALENDAR_TARGET:
                             return False, "CALENDAR_DAILY_BUDGET"
@@ -323,7 +323,7 @@ def debit(task):
                     else:
                         # Never lend any product reservation to P3 tasks.
                         floor = share_floor(legacy)
-                    # The 6.7k safety reserve remains untouched until a
+                    # The 1k safety reserve remains untouched until a
                     # verified remaining-day LIVE demand forecast is present.
                 else:
                     floor = _shared_match_center_floor(legacy)
