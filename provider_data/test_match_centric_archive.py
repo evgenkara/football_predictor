@@ -29,7 +29,7 @@ class AvailabilityFirstArchiveTests(SimpleTestCase):
         }]}
         with patch.dict(os.environ, {"MAGICSCORE_BSD_AVAILABILITY_FIRST": "1"}), (
             patch("provider_data.archive_openapi.discover_entity_gets")
-        ), patch("provider_data.archive_plan.enqueue", return_value=1) as enqueue:
+        ) as discover, patch("provider_data.archive_plan.enqueue", return_value=1) as enqueue:
             added = expand(self.provider, self.task("/events/"), payload)
         endpoints = [call.args[1] for call in enqueue.call_args_list]
         self.assertEqual(added, 2)
@@ -38,6 +38,7 @@ class AvailabilityFirstArchiveTests(SimpleTestCase):
             "/events/223510/availability/",
         ])
         self.assertNotIn("/events/223510/social/", endpoints)
+        discover.assert_not_called()
 
     def test_only_available_bsd_fields_are_queued(self):
         response = {
