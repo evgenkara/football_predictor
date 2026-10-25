@@ -1,5 +1,5 @@
-"""Full 75k plan: 10k LIVE, 4k calendar, 6.3k research,
-48k players, 6.7k safety. All provider calls are fake.
+"""Full 75k plan: 6.5k LIVE, 4k calendar, 6.3k research,
+57.2k players, 1k reserve. All provider calls are fake.
 """
 import json
 import os
@@ -60,10 +60,10 @@ class PaidCareerAllocationTests(TestCase):
     def test_roadmap_totals_and_legacy_guarantee(self):
         state = self.state()
         self.assertEqual(START_DAY, date(2026, 10, 18))
-        self.assertEqual(PLAYER_TARGET, 48000)
+        self.assertEqual(PLAYER_TARGET, 57200)
         self.assertEqual(CALENDAR_TARGET, 4000)
-        self.assertEqual(MATCH_CENTER, 10000)
-        self.assertEqual(BUFFER, 6700)
+        self.assertEqual(MATCH_CENTER, 6500)
+        self.assertEqual(BUFFER, 1000)
         self.assertEqual(MIN_BUFFER, 500)
         self.assertEqual(share_floor(state), 75000)
         odds_floor = share_floor(state, exempt="odds")
@@ -85,10 +85,10 @@ class PaidCareerAllocationTests(TestCase):
             left=27000,
             used={"player_career": 26413, "calendar": 0, "match_center": 0},
         )
-        self.assertEqual(share_floor(state, exempt="match_center"), 38587)
-        self.assertEqual(priority_floor(state, "live"), 17000)
-        self.assertEqual(priority_floor(state, "calendar"), 23000)
-        self.assertEqual(priority_floor(state, "player"), 27000)
+        self.assertEqual(share_floor(state, exempt="match_center"), 42087)
+        self.assertEqual(priority_floor(state, "live"), 11300)
+        self.assertEqual(priority_floor(state, "calendar"), 13800)
+        self.assertEqual(priority_floor(state, "player"), 17800)
 
     def test_live_spends_own_capped_share_even_if_player_shortfall(self):
         state = self.state(
@@ -96,11 +96,11 @@ class PaidCareerAllocationTests(TestCase):
             used={"player_career": 26413, "match_center": 0},
         )
         def check(path):
-            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            quota = DailyQuota(path, "match_center", {"match_center": 6500})
             _day, remaining = quota.charge(500)
             self.assertEqual(remaining, 26999)
             with quota.state() as row:
-                row["remaining"] = 17000
+                row["remaining"] = 11300
             with self.assertRaises(QuotaPaused) as err:
                 quota.charge(500)
             self.assertEqual(err.exception.reason, "daily_reserve")
@@ -108,13 +108,13 @@ class PaidCareerAllocationTests(TestCase):
         self.assertEqual(result["used"]["match_center"], 1)
         self.assertEqual(result["used"]["player_career"], 26413)
 
-    def test_live_does_not_bypass_own_10k_limit(self):
+    def test_live_does_not_bypass_own_6500_limit(self):
         state = self.state(
             left=27000,
-            used={"player_career": 26413, "match_center": 10000},
+            used={"player_career": 26413, "match_center": 6500},
         )
         def check(path):
-            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            quota = DailyQuota(path, "match_center", {"match_center": 6500})
             with self.assertRaises(QuotaPaused) as err:
                 quota.charge(500)
             self.assertEqual(err.exception.reason, "consumer_daily_budget")
@@ -148,7 +148,7 @@ class PaidCareerAllocationTests(TestCase):
             self.assertEqual(debit(player), (False, "PLAYER_DAILY_BUDGET"))
         state = self.state(
             left=23000,
-            used={"calendar": 4000, "player_career": 48000},
+            used={"calendar": 4000, "player_career": 57200},
         )
         self.ledger(state, check)
 
@@ -161,7 +161,7 @@ class PaidCareerAllocationTests(TestCase):
             "day": self.day, "reason": "unexplained_drop_over_250",
         }
         def check(path):
-            quota = DailyQuota(path, "match_center", {"match_center": 10000})
+            quota = DailyQuota(path, "match_center", {"match_center": 6500})
             with self.assertRaises(QuotaPaused) as err:
                 quota.charge(500)
             self.assertEqual(err.exception.reason, "provider_header_anomaly")
@@ -175,7 +175,7 @@ class PaidCareerAllocationTests(TestCase):
             "quota_status_baselined_day": "2026-10-18",
         }
         self.assertTrue(active(verified, now=now))
-        self.assertEqual(share_floor(verified, protect_players=False), 27000)
+        self.assertEqual(share_floor(verified, protect_players=False), 17800)
         self.assertFalse(active(
             {**verified, "quota_status_baselined_day": "2026-10-17"},
             now=now,
@@ -192,14 +192,14 @@ class PaidCareerAllocationTests(TestCase):
         ))
         self.assertFalse(active(verified, now=now + timedelta(days=1)))
 
-    def test_player_uses_48000_pool_without_touching_live(self):
+    def test_player_uses_57200_pool_without_touching_live(self):
         season = self.task(
             "/players", {"id": 563, "season": timezone.now().year},
             "player_season", 563,
         )
         generic = self.task("/countries", {}, "index", "global")
         floor = share_floor(self.state(), protect_players=False)
-        self.assertEqual(floor, 27000)
+        self.assertEqual(floor, 17800)
 
         def check(_):
             self.assertEqual(debit(generic), (False, "PLAYER_CALENDAR_RESERVE"))
