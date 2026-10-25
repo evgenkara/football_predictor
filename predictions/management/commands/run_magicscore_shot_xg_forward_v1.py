@@ -11,7 +11,7 @@ import hashlib
 import json
 import os
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from statistics import mean
 
@@ -123,7 +123,7 @@ def settle_report(stdout):
         if mid in seen or r.get("model_sha256") != model["model_sha256"]:
             raise CommandError("corrupted/duplicate frozen prediction ledger")
         seen.add(mid)
-        if not (shot._weighted or r["betting_allowed"] is False):
+        if r.get("betting_allowed") is not False:
             raise CommandError("invalid prospective record")
     matches = Match.objects.filter(
         id__in=seen, status="finished",
@@ -135,8 +135,7 @@ def settle_report(stdout):
         match = settled.get(r["match_id"])
         if match is None:
             continue
-        as_of = shot._weighted  # harmless no-op removed below
-        decision = __import__("datetime").datetime.fromisoformat(r["decision_asof"])
+        decision = datetime.fromisoformat(r["decision_asof"])
         kickoff = __import__("datetime").datetime.fromisoformat(r["kickoff"])
         if not decision < kickoff or match["updated_at"] < kickoff:
             raise CommandError("broken pre-kickoff/result temporal identity")
