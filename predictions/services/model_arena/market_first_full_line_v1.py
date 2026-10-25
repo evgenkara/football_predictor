@@ -188,6 +188,9 @@ def evaluate(quotes, forecasts, *, now):
             continue
         valid_models[mid] = (lh, la, kickoff)
     for q in quotes:
+        if str(q.get("provider", "")).strip().lower() in {"oddspapi", "odds_papi"}:
+            reasons["retired_provider"] += 1
+            continue
         family = str(q["market_family"])
         if family not in SUPPORTED:
             reasons["unscored_market_family"] += 1
