@@ -14,5 +14,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install --disable-pip-version-check numpy scipy
-      - run: python -m compileall -q predictions/services/model_arena/independent_shot_xg_v1.py predictions/test_independent_shot_xg_v1.py
-      - run: PYTHONPATH=. python -m unittest -v predictions.test_independent_shot_xg_v1
+      - run: python -m compileall -q predictions/services/model_arena/independent_shot_xg_v1.py predictions/test_independent_shot_xg_v1.py predictions/services/model_arena/independent_shot_xg_forward.py predictions/management/commands/run_magicscore_shot_xg_forward_v1.py predictions/test_independent_shot_xg_forward.py
+      - run: PYTHONPATH=. python -m unittest -v predictions.test_independent_shot_xg_v1 predictions.test_independent_shot_xg_forward
