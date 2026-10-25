@@ -54,7 +54,7 @@ def _validate(payload):
         ranks.add(position)
         if (values["matches"] != values["wins"] + values["draws"] + values["losses"]
                 or values["goalDiff"] != values["goalsFor"] - values["goalsAgainst"]
-                or values["points"] > 3 * values["matches"]):
+                or values["points"] > 3 * values["wins"] + values["draws"]):
             raise CommandError("FIRST: inconsistent official statistics")
     if ranks != set(range(1, NUM_TEAMS + 1)):
         raise CommandError("FIRST: incomplete ranking")
