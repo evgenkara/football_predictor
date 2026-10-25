@@ -1,5 +1,5 @@
-"""Full 75k plan: 10k LIVE, 4k calendar, 6.3k research,
-48k players, 6.7k safety. All provider calls are fake.
+"""Full 75k plan: 10k LIVE, 1k calendar, 6.3k research,
+56.7k players, 1k safety. All provider calls are fake.
 """
 import json
 import os
@@ -60,11 +60,11 @@ class PaidCareerAllocationTests(TestCase):
     def test_roadmap_totals_and_legacy_guarantee(self):
         state = self.state()
         self.assertEqual(START_DAY, date(2026, 10, 18))
-        self.assertEqual(PLAYER_TARGET, 48000)
-        self.assertEqual(CALENDAR_TARGET, 4000)
+        self.assertEqual(PLAYER_TARGET, 56700)
+        self.assertEqual(CALENDAR_TARGET, 1000)
         self.assertEqual(MATCH_CENTER, 10000)
-        self.assertEqual(BUFFER, 6700)
-        self.assertEqual(MIN_BUFFER, 500)
+        self.assertEqual(BUFFER, 1000)
+        self.assertEqual(MIN_BUFFER, 1000)
         self.assertEqual(share_floor(state), 75000)
         odds_floor = share_floor(state, exempt="odds")
         self.assertEqual(odds_floor, 74400)
@@ -80,15 +80,36 @@ class PaidCareerAllocationTests(TestCase):
         self.assertEqual(resulting["used"]["odds"], 1)
         self.assertEqual(resulting["remaining"], odds_floor)
 
+    def test_paid_tier_never_allows_old_500_safety_floor(self):
+        state = self.state()
+        with self.assertRaises(ValueError):
+            share_floor(state, safety_buffer=500)
+        self.assertEqual(BUFFER, MIN_BUFFER)
+        # LIVE, other consumers, calendar, players and safety = 75k.
+        self.assertEqual(share_floor(state), 75000)
+
+    def test_real_2026_10_25_balance_releases_only_player_headroom(self):
+        state = self.state(
+            left=22615,
+            used={"match_center": 3785, "odds": 600,
+                  "player_career": 23132, "full_archive": 23132},
+        )
+        # The two recorded counters describe the same HTTP calls:
+        # 'full_archive' is not another paid allocation.
+        self.assertEqual(priority_floor(state, "player"), 13915)
+        self.assertEqual(state["remaining"] - priority_floor(state, "player"), 8700)
+        self.assertEqual(priority_floor(state, "live"), 7700)
+        self.assertEqual(share_floor(state), 47483)
+
     def test_paid_priority_floors_reproduce_real_incident(self):
         state = self.state(
             left=27000,
             used={"player_career": 26413, "calendar": 0, "match_center": 0},
         )
         self.assertEqual(share_floor(state, exempt="match_center"), 38587)
-        self.assertEqual(priority_floor(state, "live"), 17000)
-        self.assertEqual(priority_floor(state, "calendar"), 23000)
-        self.assertEqual(priority_floor(state, "player"), 27000)
+        self.assertEqual(priority_floor(state, "live"), 8300)
+        self.assertEqual(priority_floor(state, "calendar"), 17300)
+        self.assertEqual(priority_floor(state, "player"), 18300)
 
     def test_live_spends_own_capped_share_even_if_player_shortfall(self):
         state = self.state(
@@ -100,7 +121,7 @@ class PaidCareerAllocationTests(TestCase):
             _day, remaining = quota.charge(500)
             self.assertEqual(remaining, 26999)
             with quota.state() as row:
-                row["remaining"] = 17000
+                row["remaining"] = 8300
             with self.assertRaises(QuotaPaused) as err:
                 quota.charge(500)
             self.assertEqual(err.exception.reason, "daily_reserve")
@@ -120,7 +141,7 @@ class PaidCareerAllocationTests(TestCase):
             self.assertEqual(err.exception.reason, "consumer_daily_budget")
         self.ledger(state, check)
 
-    def test_calendar_receives_its_four_thousand_when_players_spent_early(self):
+    def test_calendar_receives_its_thousand_when_players_spent_early(self):
         fixture = self.task(
             "/fixtures", {"date": self.day}, "date", self.day,
         )
@@ -148,7 +169,7 @@ class PaidCareerAllocationTests(TestCase):
             self.assertEqual(debit(player), (False, "PLAYER_DAILY_BUDGET"))
         state = self.state(
             left=23000,
-            used={"calendar": 4000, "player_career": 48000},
+            used={"calendar": 1000, "player_career": 56700},
         )
         self.ledger(state, check)
 
@@ -175,7 +196,7 @@ class PaidCareerAllocationTests(TestCase):
             "quota_status_baselined_day": "2026-10-18",
         }
         self.assertTrue(active(verified, now=now))
-        self.assertEqual(share_floor(verified, protect_players=False), 27000)
+        self.assertEqual(share_floor(verified, protect_players=False), 18300)
         self.assertFalse(active(
             {**verified, "quota_status_baselined_day": "2026-10-17"},
             now=now,
@@ -192,14 +213,14 @@ class PaidCareerAllocationTests(TestCase):
         ))
         self.assertFalse(active(verified, now=now + timedelta(days=1)))
 
-    def test_player_uses_48000_pool_without_touching_live(self):
+    def test_player_uses_56700_pool_without_touching_live(self):
         season = self.task(
             "/players", {"id": 563, "season": timezone.now().year},
             "player_season", 563,
         )
         generic = self.task("/countries", {}, "index", "global")
         floor = share_floor(self.state(), protect_players=False)
-        self.assertEqual(floor, 27000)
+        self.assertEqual(floor, 18300)
 
         def check(_):
             self.assertEqual(debit(generic), (False, "PLAYER_CALENDAR_RESERVE"))
@@ -211,23 +232,23 @@ class PaidCareerAllocationTests(TestCase):
         self.assertEqual(resulting["used"]["full_archive"], 1)
         self.assertEqual(resulting["used"].get("match_center", 0), 0)
 
-    def test_calendar_has_4000_separate_from_career(self):
+    def test_calendar_has_1000_separate_from_career(self):
         day = timezone.now().date().isoformat()
         fixture = self.task(
             "/fixtures", {"date": day}, "date", day,
         )
         base = share_floor(self.state(), protect_calendar=False)
-        self.assertEqual(base, 71000)
+        self.assertEqual(base, 74000)
 
         def check(_):
             self.assertEqual(debit(fixture), (True, "OK"))
             self.assertEqual(debit(fixture), (False, "CALENDAR_DAILY_BUDGET"))
-        # P1 can take its reserved last request, but never exceed 4k even
+        # P1 can take its reserved last request, but never exceed 1k even
         # when a large part of the P2 career reservation is unused.
         _, resulting = self.ledger(
-            self.state(left=base + 1, used={"calendar": 3999}), check,
+            self.state(left=base + 1, used={"calendar": 999}), check,
         )
-        self.assertEqual(resulting["used"]["calendar"], 4000)
+        self.assertEqual(resulting["used"]["calendar"], 1000)
         self.assertEqual(resulting["used"].get("player_career", 0), 0)
 
     def test_exact_player_identity_and_bulk_pagination(self):
@@ -366,10 +387,10 @@ class PaidCareerAllocationTests(TestCase):
             self.assertEqual(calendar.last_error, "CALENDAR_DAILY_BUDGET")
             self.assertEqual(player.status, "done")
         _, final = self.ledger(
-            self.state(left=71000, used={"calendar": 4000}), check,
+            self.state(left=74000, used={"calendar": 1000}), check,
         )
         self.assertEqual(final["used"]["player_career"], 1)
-        self.assertEqual(final["used"]["calendar"], 4000)
+        self.assertEqual(final["used"]["calendar"], 1000)
 
     def test_paid_fallback_alternates_history_and_exact_seasons_before_team_pages(self):
         # Actual symptom from 20 Oct: thousands of generic team requests,
