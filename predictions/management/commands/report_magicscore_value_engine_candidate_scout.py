@@ -3,7 +3,6 @@
 Does not start collectors, touch DB, consume quotas, or publish picks.
 """
 from collections import Counter, defaultdict
-from math import log
 from pathlib import Path
 from random import Random
 from statistics import mean
@@ -14,9 +13,6 @@ from predictions.services.model_arena.candidate_outcomes_v2 import load_freeze
 from predictions.services.model_arena.value_engine_candidate_scout import (
     EXPERTS, prepare, replay, summarize, logloss,
 )
-from predictions.services.model_arena.value_engine_v3 import number
-from predictions.services.model_arena.value_engine_v3 import parse_time
-from predictions.services.model_arena.value_engine_candidate_scout import TZ
 import json
 
 ROOT = Path("artifacts/model_arena/candidate_outcome_v2")
