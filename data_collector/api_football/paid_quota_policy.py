@@ -1,8 +1,8 @@
 """Shared, paid-only 75k allocation for Magicscore API-Football.
 
 The agreed roadmap is docs/MAGICSCORE_PRODUCT_PLAYER_DATA_LIVE_ROADMAP_20261017.md.
-LIVE 10k, calendar + match context 4k, legacy research 6.3k, player
-enrichment target 48k, 6.7k buffer (min 500). Source /status is mandatory.
+LIVE 6.5k, calendar + match context 4k, legacy research 6.3k, player
+enrichment target 57.2k, 1k protected reserve (min 500). Source /status is mandatory.
 This module is pure: both Django archive and non-Django legacy collectors
 import it while holding the same locked, atomic DailyQuota JSON ledger.
 """
@@ -15,10 +15,10 @@ from data_collector.api_football.archive_policy import BUDGETS
 # was already available on Oct 18. Never infer the tier from configuration.
 START_DAY = date(2026, 10, 18)
 PAID_LIMIT = 75000
-MATCH_CENTER = 10000
+MATCH_CENTER = 6500
 CALENDAR_TARGET = 4000
-PLAYER_TARGET = 48000
-BUFFER = 6700
+PLAYER_TARGET = 57200
+BUFFER = 1000
 MIN_BUFFER = 500
 
 assert sum(BUDGETS.values()) == 6300
@@ -65,7 +65,7 @@ def priority_floor(state, lane):
     LIVE may preempt unspent player reservation, but not calendar, legacy
     allowances or safety. Calendar may also preempt unspent player reserve,
     but protects LIVE. Player preserves all other product commitments.
-    Separate atomic debit checks enforce the 10k/4k/48k hard lane caps.
+    Separate atomic debit checks enforce the 6.5k/4k/57.2k hard lane caps.
     """
     if lane == "live":
         return share_floor(state, exempt="match_center", protect_players=False)
@@ -74,7 +74,7 @@ def priority_floor(state, lane):
     if lane == "odds":
         # A paid T24 product capture spends its OWN 600/day share and may
         # preempt unspent P2 player work, but NEVER the P0 LIVE allocation,
-        # P1 calendar, other legacy/odds pools, or the full 6.7k buffer.
+        # P1 calendar, other legacy/odds pools, or the full 1k reserve.
         # This is not a new entitlement or a quota top-up.
         return share_floor(state, exempt="odds", protect_players=False)
     if lane == "player":
