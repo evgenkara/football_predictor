@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import timedelta
 from math import exp, isfinite, log, log1p, sqrt
+from random import Random
 from statistics import mean
 import numpy as np
 from scipy.optimize import minimize
@@ -287,4 +288,34 @@ def make_predictions(matches, stats, *, train_cutoff, test_cutoff, odds_by_match
         if scored:
             report[name].update({key: sum(x[key] for x in scored)/len(scored)
                                  for key in scored[0]})
+    # Paired same-match comparison: group by kickoff day, not independent
+    # match rows. Descriptive day-block confidence bounds, no tuning on test.
+    comparisons = {}
+    for name in ("goals", "market"):
+        pairs = []
+        for r in test:
+            if name == "market" and r["market"] is None:
+                continue
+            selected = blend_probs(r["shot"], r["goals"], selected_weight)
+            a = result_metrics(selected, r["home"], r["away"])["rps"]
+            b = result_metrics(r[name], r["home"], r["away"])["rps"]
+            pairs.append((r["kickoff"].date().isoformat(), a-b))
+        groups = defaultdict(list)
+        for day, delta in pairs:
+            groups[day].append(delta)
+        item = {"n": len(pairs), "days": len(groups)}
+        if pairs:
+            item["mean_rps_delta"] = sum(delta for _, delta in pairs)/len(pairs)
+        if len(groups) >= 8:
+            blocks = [(sum(xs), len(xs)) for _, xs in sorted(groups.items())]
+            rng = Random(20261025)
+            values = []
+            for _ in range(1000):
+                sample = rng.choices(blocks, k=len(blocks))
+                values.append(sum(x for x, _ in sample)/sum(n for _, n in sample))
+            values.sort()
+            item["ci95_day"] = [values[24], values[974]]
+        comparisons[name] = item
+    report["paired_holdout_deltas"] = comparisons
+    report["promotion_allowed"] = False
     return report
