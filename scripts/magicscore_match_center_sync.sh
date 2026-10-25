@@ -19,7 +19,7 @@ if ! "$PROJECT/.venv/bin/python" -B "$PROJECT/scripts/api_football_quota_reconci
     echo "WARNING: provider quota reconciliation failed" >&2
 fi
 
-# A configured 75k/10k allocation MUST have authenticated /status proof
+# A configured 75k/6.5k allocation MUST have authenticated /status proof
 # for this UTC day. The ledger is never increased by a local assumption.
 "$PROJECT/.venv/bin/python" -B - <<'PYQUOTA'
 import os
