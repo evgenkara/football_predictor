@@ -589,7 +589,7 @@ class PaidCareerAllocationTests(TestCase):
     def test_all_mode_context_does_not_preempt_live_or_calendar(self):
         from provider_data.archive_runner import _acquire
 
-        live = self.task("/fixtures", {"live": "all"}, "date", "all",
+        live = self.task("/fixtures", {"live": "all"}, "date", self.day,
                          priority=0)
         calendar = self.task("/fixtures", {"date": self.day},
                              "date", self.day, priority=6)
