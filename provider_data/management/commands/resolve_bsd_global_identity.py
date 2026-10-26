@@ -10,15 +10,40 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand
 from django.utils.dateparse import parse_datetime
 
-from football.models import Match
+from football.models import ExternalTeamId, Match, Team
 from provider_data.models import (
     Provider,
     ProviderEntityLink,
     ProviderMatchLink,
 )
+
+
+def verified_bsd_team_anchors(provider):
+    """Team-first confirmed links supply match resolver anchors.
+
+    Keep canonical namespace anchored to an existing API-Football team ID.
+    Unverified, unresolved, wrong-typed and conflicting links are ignored.
+    No provider HTTP and no write.
+    """
+    api_team_ids = set(ExternalTeamId.objects.filter(
+        provider="api_football",
+    ).values_list("team_id", flat=True))
+    team_ct = ContentType.objects.get_for_model(Team)
+    result = defaultdict(set)
+    for eid, tid in ProviderEntityLink.objects.filter(
+        provider=provider, entity_type="team",
+        is_verified=True, decision="accepted",
+        canonical_content_type=team_ct,
+        canonical_object_id__in=api_team_ids,
+    ).values_list("external_id", "canonical_object_id").iterator(
+        chunk_size=1000,
+    ):
+        result[str(eid)].add(tid)
+    return result
 
 
 VERSION = "bsd_global_identity_v3"
@@ -641,6 +666,15 @@ class Command(BaseCommand):
                         "match__tournament_id"
                     ]
                 )
+
+        # Bootstrap TEAM identities independently established from the
+        # BSD native catalog + API-Football native team map. Existing
+        # fixture-based anchors remain; disagreements create a multi-target
+        # set and are excluded by unique_map(), never silently overwritten.
+        for native_team_id, canonical_ids in verified_bsd_team_anchors(
+            provider,
+        ).items():
+            team_targets[native_team_id].update(canonical_ids)
 
         safe_new_by_league = (
             Counter()
