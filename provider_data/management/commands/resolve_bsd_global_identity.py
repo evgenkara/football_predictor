@@ -15,7 +15,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand
 from django.utils.dateparse import parse_datetime
 
-from football.models import ExternalTeamId, Match, Team
+from football.models import ExternalTeamId, ExternalTournamentId, Match, Team, Tournament
 from provider_data.models import (
     Provider,
     ProviderEntityLink,
@@ -46,6 +46,24 @@ def verified_bsd_team_anchors(provider):
         if tid in api_team_ids:
             result[str(eid)].add(tid)
     return result
+
+
+def verified_bsd_tournament_anchors(provider):
+    """Verified native BSD league ID -> API-backed canonical tournament."""
+    api_tournament_ids = set(ExternalTournamentId.objects.filter(
+        provider="api_football",
+    ).values_list("tournament_id", flat=True))
+    ct = ContentType.objects.get_for_model(Tournament)
+    links = ProviderEntityLink.objects.filter(
+        provider=provider, entity_type="tournament",
+        decision="accepted", is_verified=True,
+        canonical_content_type=ct, canonical_object_id__isnull=False,
+    ).values_list("external_id", "canonical_object_id")
+    out = defaultdict(set)
+    for native_id, canonical_id in links.iterator(chunk_size=1000):
+        if canonical_id in api_tournament_ids:
+            out[str(native_id)].add(canonical_id)
+    return out
 
 
 VERSION = "bsd_global_identity_v3"
@@ -294,10 +312,16 @@ class Command(BaseCommand):
         # A new confirmed team identity must re-run match-resolution passes,
         # but the existing monthly event spool need not be reconstructed.
         verified_teams = verified_bsd_team_anchors(provider)
-        anchor_digest = hashlib.sha256(json.dumps(
-            sorted((eid, sorted(ids)) for eid, ids in verified_teams.items()),
-            separators=(",", ":"),
-        ).encode("utf-8")).hexdigest()
+        verified_tournaments = verified_bsd_tournament_anchors(provider)
+        anchor_digest = hashlib.sha256(json.dumps({
+            "teams": sorted(
+                (eid, sorted(ids)) for eid, ids in verified_teams.items()
+            ),
+            "tournaments": sorted(
+                (eid, sorted(ids))
+                for eid, ids in verified_tournaments.items()
+            ),
+        }, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
         rebuild_spool = True
 
@@ -710,6 +734,11 @@ class Command(BaseCommand):
         for native_team_id, canonical_ids in verified_teams.items():
             team_targets[native_team_id].update(canonical_ids)
         independently_verified_teams = unique_map(verified_teams)
+        # Independently verified BSD ↔ API tournament identities are
+        # constraints, not a reason to silently overwrite contradictory
+        # fixture-derived league evidence.
+        for native_id, canonical_ids in verified_tournaments.items():
+            league_targets[native_id].update(canonical_ids)
 
         safe_new_by_league = (
             Counter()
