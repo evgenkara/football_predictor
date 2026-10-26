@@ -137,6 +137,9 @@ def team_first_candidates(*, after_id=0, limit=2000):
         if len(key) < 4:
             stats["short_or_unknown_name"] += 1
             continue
+        if source.decision in ("rejected", "ambiguous"):
+            stats["manual_or_ambiguous_block"] += 1
+            continue
         if len(source_names[key]) != 1:
             stats["duplicate_bsd_name"] += 1
             continue
@@ -234,7 +237,8 @@ def apply_team_first(candidates):
                 external_id=item["bsd_team_id"],
             )
             target = Team.objects.get(pk=item["canonical_team_id"])
-            if (row.is_verified or exact_name(row.external_name) != exact_name(
+            if (row.is_verified or row.decision in ("rejected", "ambiguous")
+                    or exact_name(row.external_name) != exact_name(
                     item["bsd_name"])
                     or (row.canonical_object_id is not None and (
                         row.canonical_content_type_id != team_ct.pk
