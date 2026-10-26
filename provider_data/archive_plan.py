@@ -745,11 +745,22 @@ def expand(provider, task, payload):
                     year for year in years
                     if type(year) is int and 1900 <= year <= _utc_today().year
                 }, reverse=True)
+                current_year = _utc_today().year
                 for year in verified_years:
                     add("/players", {"id": int(player_id), "season": year},
                         priority=(18 if (_active_player_priority()
                                          and task.priority <= 14) else 48),
                         kind="player_season", rid=str(player_id))
+                    # A fixture-level injury listing cannot cover the
+                    # player's season-wide absence history. API-Football
+                    # explicitly requires season with a player filter.
+                    # Bound this to two source-confirmed recent seasons,
+                    # never derive missing years from age or team names.
+                    if year >= current_year - 1:
+                        add("/injuries", {
+                            "player": int(player_id), "season": year,
+                        }, priority=34 if task.priority <= 34 else 48,
+                            kind="player", rid=str(player_id))
                 if endpoint == "/players/teams":
                     # The list does NOT expose a reliable club/national flag.
                     # Backfill missing /teams?id=... classifications from the
