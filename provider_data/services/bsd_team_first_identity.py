@@ -23,6 +23,7 @@ from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
 RULE = "bsd_api_team_name_country_unique_v1"
 YOUTH = re.compile(r"(?<!\w)(?:u[- ]?\d{2}|under[- ]?\d{2}|youth|junior|academy)(?!\w)", re.I)
 WOMEN = re.compile(r"(?<!\w)(?:women|woman|female|ladies|femenin[ao]|frauen|жен|жіноч)(?!\w)", re.I)
+RESERVE = re.compile(r"(?<!\w)(?:reserves?|reserve[- ]?team|b[- ]?team|ii|iii|2|b)(?!\w)", re.I)
 
 
 def exact_name(value):
@@ -135,6 +136,10 @@ def category_conflict(source_team, source_league, target):
     source_youth = bool(YOUTH.search(source))
     target_youth = bool(YOUTH.search(target_name))
     if source_youth != target_youth:
+        return True
+    # Reserve/B/II sides are distinct provider-native teams from the
+    # corresponding senior club, even when both share country and crest.
+    if bool(RESERVE.search(source_team)) != bool(RESERVE.search(target_name)):
         return True
     source_women = bool(WOMEN.search(source))
     target_women = bool(WOMEN.search(target_name)) or gender in (
