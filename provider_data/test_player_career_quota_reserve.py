@@ -586,6 +586,75 @@ class PaidCareerAllocationTests(TestCase):
         self.assertEqual(ledger["used"]["player_career"], 4)
         self.assertEqual(ledger["used"].get("match_center", 0), 0)
 
+    def test_all_mode_context_does_not_preempt_live_or_calendar(self):
+        from provider_data.archive_runner import _acquire
+
+        live = self.task("/fixtures", {"live": "all"}, "date", "all",
+                         priority=0)
+        calendar = self.task("/fixtures", {"date": self.day},
+                             "date", self.day, priority=6)
+        season = self.task("/players", {"id": 563, "season": timezone.now().year},
+                           "player_season", 563, priority=31)
+        context = self.task("/players/profiles", {"player": 563},
+                            "player", 563, priority=34)
+        acquired = [
+            _acquire(self.provider, prefer_player_context=True)
+            for _ in range(4)
+        ]
+        self.assertEqual(
+            [row.pk for row in acquired],
+            [live.pk, calendar.pk, context.pk, season.pk],
+        )
+        self.assertTrue(all(row.status == "running" for row in acquired))
+
+    def test_normal_paid_all_mode_gives_context_one_of_four_season_slots(self):
+        # The player-only protected fallback alone cannot fix starvation:
+        # with sufficient verified API headroom the archive runs in "all"
+        # mode and priority-31 /players beats priority-34 context forever.
+        seasons = [
+            self.task("/players", {"id": pid, "season": timezone.now().year},
+                      "player_season", pid, priority=31)
+            for pid in (563, 564, 565, 566)
+        ]
+        auxiliary = [
+            self.task(ep, {"player": 563}, "player", 563, priority=34)
+            for ep in (
+                "/players/profiles", "/transfers",
+                "/sidelined", "/trophies",
+            )
+        ]
+
+        def fake_http(*args, **kwargs):
+            import requests
+            resp = requests.Response()
+            resp.status_code = 200
+            resp._content = b'{"errors":[],"response":[]}'
+            resp.headers.update({
+                "X-RateLimit-Requests-Limit": "75000",
+                "X-RateLimit-Requests-Remaining": "74900",
+            })
+            return resp
+
+        def check(_):
+            with patch("requests.sessions.Session.request",
+                       side_effect=AssertionError("No provider HTTP")):
+                result = run(
+                    self.provider, max_requests=4,
+                    pause_seconds=0, request_fn=fake_http,
+                    auto_seed=False,
+                )
+            self.assertEqual(result["requests"], 4)
+            self.assertEqual(result["success"], 4)
+            for task in seasons + auxiliary:
+                task.refresh_from_db()
+            self.assertEqual(sum(x.status == "done" for x in seasons), 3)
+            self.assertEqual(sum(x.status == "done" for x in auxiliary), 1)
+
+        _, ledger = self.ledger(self.state(left=75000), check)
+        self.assertEqual(ledger["used"]["player_career"], 4)
+        self.assertEqual(ledger["used"].get("match_center", 0), 0)
+        self.assertEqual(ledger["used"].get("calendar", 0), 0)
+
     def test_header_anomaly_and_provider_floor_still_block_everything(self):
         player = self.task(
             "/players/teams", {"player": 563}, "player", 563,
