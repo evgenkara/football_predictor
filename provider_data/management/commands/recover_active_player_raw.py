@@ -245,12 +245,14 @@ class Command(BaseCommand):
                     rows = list(Observation.objects.filter(
                         receipt=receipt, entity_type__in=TYPED_KINDS,
                     ).exclude(pk__in=previous).select_related("receipt"))
-                valid_rows = [r for r in rows if r.external_id == pid]
-                if len(valid_rows) != len(rows):
-                    raise CommandError(
-                        f"Foreign projection in receipt {receipt.pk}; "
-                        "manual integrity review required"
-                    )
+                    valid_rows = [r for r in rows if r.external_id == pid]
+                    if len(valid_rows) != len(rows):
+                        # The transaction must roll back all new rows if a
+                        # projector ever emits an unexpected native identity.
+                        raise CommandError(
+                            f"Foreign projection in receipt {receipt.pk}; "
+                            "manual integrity review required"
+                        )
                 if valid_rows:
                     accepted += 1
                     typed_new += len(valid_rows)
