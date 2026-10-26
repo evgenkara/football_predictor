@@ -232,6 +232,8 @@ def team_first_candidates(*, after_id=0, limit=2000):
             trusted_targets[str(away_id)].add(away_pk)
 
     stats = Counter()
+    stats["api_native_ids"] = len(api_items)
+    stats["api_native_team_details"] = len(official)
     rows = ProviderEntityLink.objects.filter(
         provider=bsd, entity_type="team", pk__gt=after_id,
     ).order_by("pk")[:limit]
@@ -263,6 +265,8 @@ def team_first_candidates(*, after_id=0, limit=2000):
             continue
         league = tournaments.get(source.parent_external_id)
         source_country = _league_country(league)
+        if source_country[0] or source_country[1]:
+            stats["bsd_country_evidence_on_exact_name"] += 1
         target_country = _country_facts(target.country_code)
         native = official.get(str(api_id), {})
         native_country = native.get("country", (set(), set()))
@@ -272,6 +276,8 @@ def team_first_candidates(*, after_id=0, limit=2000):
         country_proof, country_conflict = _country_comparison(
             source_country, target_country,
         )
+        if country_proof:
+            stats["verified_country_agreement"] += 1
         verified_league = _verified_tournament(
             source, tournaments, league_ct.pk,
         )
