@@ -147,6 +147,18 @@ def _acquire(provider, *, quota_mode="all", career_phase=None):
                     qs = qs.filter(resource_kind="player", endpoint="/players/seasons")
                 elif career_phase == "season":
                     qs = qs.filter(resource_kind="player_season", endpoint="/players")
+                elif career_phase == "context":
+                    # Player Center was starved: all requests went to teams,
+                    # season discovery and exact seasons while 1,983+ profile,
+                    # transfer, absence and trophy jobs sat due for days.
+                    # Native player-owner validation still occurs in debit().
+                    qs = qs.filter(
+                        resource_kind="player",
+                        endpoint__in=(
+                            "/players/profiles", "/transfers",
+                            "/sidelined", "/trophies", "/injuries",
+                        ),
+                    )
                 elif career_phase is not None:
                     raise ValueError("Invalid player career phase")
             else:
@@ -388,11 +400,11 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 # No automatic old fixture/event crawling. Preserve player
                 # and season-history tasks already queued for Player Center.
             if provider.slug == "api_football" and quota_mode == "player":
-                # Three independently protected, due-only native-ID
-                # workloads. Memberships used to starve behind the
-                # /players/seasons discovery queue (zero memberships despite
-                # hundreds of completed exact player seasons).
-                phases = ("teams", "season", "seasons")
+                # Four independently protected due-only workloads. Once
+                # teams and season discovery are caught up, exact seasons
+                # and career context each get a regular turn; neither can
+                # indefinitely starve the other. Quota debit is unchanged.
+                phases = ("teams", "season", "seasons", "context")
                 turn = counters["requests"] % len(phases)
                 task = None
                 for offset in range(len(phases)):
