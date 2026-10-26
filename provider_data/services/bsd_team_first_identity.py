@@ -17,6 +17,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from football.models import ExternalTeamId, Match, Team, Tournament
+from provider_data.archive_models import ProviderArchiveEntityObservation
 from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
 
 RULE = "bsd_api_team_name_country_unique_v1"
@@ -36,6 +37,94 @@ def exact_name(value):
 def country_code(value):
     value = str(value or "").strip().upper()
     return value if re.fullmatch(r"[A-Z]{2,3}", value) else ""
+
+
+def _country_facts(value):
+    """Separate source-declared country ISO codes and explicit native names.
+
+    Never infer a code from an untranslated country name or a team's name.
+    Each comparison needs two claims in the *same* namespace.
+    """
+    codes, names = set(), set()
+    if isinstance(value, dict):
+        for key in ("country_code", "code", "iso", "iso2", "iso3"):
+            code = country_code(value.get(key))
+            if code:
+                codes.add(code)
+        for key in ("name", "country", "country_name"):
+            c, n = _country_facts(value.get(key))
+            codes.update(c)
+            names.update(n)
+        return codes, names
+    if not isinstance(value, str):
+        return codes, names
+    value = value.strip()
+    code = country_code(value)
+    if code:
+        codes.add(code)
+    elif len(value) >= 4:
+        name = exact_name(value)
+        if len(name) >= 4:
+            names.add(name)
+    return codes, names
+
+
+def _league_country(league):
+    if league is None or not isinstance(league.evidence, dict):
+        return set(), set()
+    codes, names = set(), set()
+    for key in ("country_code", "country", "country_name"):
+        c, n = _country_facts(league.evidence.get(key))
+        codes.update(c)
+        names.update(n)
+    return codes, names
+
+
+def _official_api_teams(api_ids):
+    """Use saved, exact API-Football /teams identities, not translated labels.
+
+    Source-native player/team namespaces must never cross; a mismatched row
+    cannot inject either a country or an alias into the mapping.
+    """
+    if not api_ids:
+        return {}
+    result = {}
+    api = Provider.objects.filter(slug="api_football").first()
+    if api is None:
+        return result
+    observations = (
+        ProviderArchiveEntityObservation.objects.filter(
+            provider=api, entity_type="team", receipt__endpoint="/teams",
+            external_id__in=api_ids, receipt__http_status=200,
+        ).only("external_id", "data").order_by("-pk")
+    )
+    for row in observations.iterator(chunk_size=500):
+        if row.external_id in result:
+            continue
+        data = row.data if isinstance(row.data, dict) else {}
+        native = data.get("team")
+        if not isinstance(native, dict):
+            continue
+        pid = native.get("id")
+        if (type(pid) is not int or pid <= 0
+                or str(pid) != row.external_id):
+            continue
+        result[row.external_id] = {
+            "name": native.get("name") if isinstance(native.get("name"), str) else "",
+            "country": _country_facts(native.get("country")),
+        }
+    return result
+
+
+def _country_comparison(source_facts, target_facts):
+    proof, conflict = False, False
+    for source, target in zip(source_facts, target_facts):
+        if source and target:
+            if source.intersection(target):
+                proof = True
+            else:
+                conflict = True
+    return proof, conflict
 
 
 def category_conflict(source_team, source_league, target):
@@ -92,12 +181,16 @@ def team_first_candidates(*, after_id=0, limit=2000):
             source_names[key].add(eid)
 
     api_by_name = defaultdict(dict)
-    for item in ExternalTeamId.objects.filter(
+    api_items = list(ExternalTeamId.objects.filter(
         provider="api_football",
-    ).select_related("team").iterator(chunk_size=1000):
-        name = exact_name(item.team.name)
-        if name:
-            api_by_name[name][item.team_id] = (item.team, item.external_id)
+    ).select_related("team").iterator(chunk_size=1000))
+    official = _official_api_teams({str(item.external_id) for item in api_items})
+    for item in api_items:
+        native = official.get(str(item.external_id), {})
+        for name in (item.team.name, native.get("name")):
+            key = exact_name(name)
+            if key:
+                api_by_name[key][item.team_id] = (item.team, item.external_id)
 
     tournaments = {
         row.external_id: row
@@ -152,26 +245,27 @@ def team_first_candidates(*, after_id=0, limit=2000):
             continue
         team_id, (target, api_id) = next(iter(possible.items()))
         league = tournaments.get(source.parent_external_id)
-        source_country = country_code(
-            (league.evidence or {}).get("country_code")
-            if league and isinstance(league.evidence, dict) else "",
+        source_country = _league_country(league)
+        target_country = _country_facts(target.country_code)
+        native = official.get(str(api_id), {})
+        native_country = native.get("country", (set(), set()))
+        target_country = tuple(
+            target_country[i] | native_country[i] for i in (0, 1)
         )
-        target_country = country_code(target.country_code)
+        country_proof, country_conflict = _country_comparison(
+            source_country, target_country,
+        )
         verified_league = _verified_tournament(
             source, tournaments, league_ct.pk,
         )
-        # If country claims are present but disagree, league mapping must
-        # NOT override a conflicting national identity.
-        if source_country and target_country and source_country != target_country:
+        # Any independent country contradiction excludes the candidate.
+        if country_conflict:
             stats["country_conflict"] += 1
             continue
         league_name = league.external_name if league else ""
         if category_conflict(source.external_name, league_name, target):
             stats["team_category_conflict"] += 1
             continue
-        country_proof = bool(
-            source_country and target_country and source_country == target_country,
-        )
         tournament_proof = False
         if verified_league:
             tournament_proof = Match.objects.filter(
@@ -213,7 +307,12 @@ def team_first_candidates(*, after_id=0, limit=2000):
             "bsd_name": source.external_name,
             "canonical_team_id": team_id,
             "api_football_team_id": str(api_id),
-            "country": source_country if country_proof else "",
+            "country": (
+                sorted(source_country[0] & target_country[0])[0]
+                if source_country[0] & target_country[0] else
+                sorted(source_country[1] & target_country[1])[0]
+                if source_country[1] & target_country[1] else ""
+            ),
             "bsd_tournament_id": source.parent_external_id,
             "canonical_tournament_id": verified_league if tournament_proof else None,
         })
@@ -227,6 +326,9 @@ def apply_team_first(candidates):
     bsd = Provider.objects.get(slug="bsd_football")
     team_ct = ContentType.objects.get_for_model(Team)
     result = Counter()
+    official = _official_api_teams({
+        str(item["api_football_team_id"]) for item in candidates
+    })
     for item in candidates:
         with transaction.atomic():
             # Serialize our own workers and guard against concurrent
@@ -240,6 +342,12 @@ def apply_team_first(candidates):
             if (row.is_verified or row.decision in ("rejected", "ambiguous")
                     or exact_name(row.external_name) != exact_name(
                     item["bsd_name"])
+                    or exact_name(row.external_name) not in {
+                        exact_name(target.name),
+                        exact_name(official.get(
+                            str(item["api_football_team_id"]), {}
+                        ).get("name")),
+                    }
                     or (row.canonical_object_id is not None and (
                         row.canonical_content_type_id != team_ct.pk
                         or row.canonical_object_id != target.pk))):
@@ -281,21 +389,24 @@ def apply_team_first(candidates):
                 provider=bsd, entity_type="tournament",
                 external_id=row.parent_external_id,
             ).first() if row.parent_external_id else None
-            src_country = country_code(
-                (league.evidence or {}).get("country_code")
-                if league and isinstance(league.evidence, dict) else "",
+            src_country = _league_country(league)
+            dst_country = _country_facts(target.country_code)
+            native_country = official.get(
+                str(item["api_football_team_id"]), {}
+            ).get("country", (set(), set()))
+            dst_country = tuple(
+                dst_country[i] | native_country[i] for i in (0, 1)
             )
-            dst_country = country_code(target.country_code)
-            if ((src_country and dst_country and src_country != dst_country)
-                    or category_conflict(
+            country_proof, country_conflict = _country_comparison(
+                src_country, dst_country,
+            )
+            if (country_conflict or category_conflict(
                         row.external_name,
                         league.external_name if league else "",
                         target,
                     )):
                 result["evidence_changed"] += 1
                 continue
-            country_proof = bool(src_country and dst_country
-                                 and src_country == dst_country)
             tournament_id = None
             if (league and league.is_verified and league.decision == "accepted"
                     and league.canonical_content_type ==
