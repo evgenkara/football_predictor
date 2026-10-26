@@ -1556,6 +1556,7 @@ class Command(BaseCommand):
             }
 
             gain = 0
+            strict_team_pair_gain = 0
 
             with open(
                 accepted_path,
@@ -1628,6 +1629,8 @@ class Command(BaseCommand):
                             )
 
                             gain += 1
+                            if item.get("team_pair_verified"):
+                                strict_team_pair_gain += 1
 
                             claimed_canonical.add(
                                 cid
@@ -1695,6 +1698,7 @@ class Command(BaseCommand):
                     proposed_total
                 ),
                 "gain": gain,
+                "verified_team_pair_gain": strict_team_pair_gain,
                 "collision_canonical_ids": (
                     len(
                         collision_ids
@@ -1737,6 +1741,8 @@ class Command(BaseCommand):
             print(
                 "accepted:",
                 gain,
+                "verified_team_pairs:",
+                strict_team_pair_gain,
             )
 
             print(
@@ -1796,6 +1802,11 @@ class Command(BaseCommand):
         print(
             "new SAFE:",
             new_safe,
+        )
+        print(
+            "new VERIFIED TEAM PAIR MATCHES:",
+            sum(x.get("verified_team_pair_gain", 0)
+                for x in completed_passes),
         )
 
         print(
