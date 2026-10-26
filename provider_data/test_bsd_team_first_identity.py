@@ -8,6 +8,10 @@ from django.test import TestCase
 from django.utils import timezone
 
 from football.models import ExternalTeamId, Match, Season, Team, Tournament
+from provider_data.archive_models import (
+    ProviderArchiveEntityObservation, ProviderArchiveReceipt,
+    ProviderArchiveTask,
+)
 from provider_data.management.commands.resolve_bsd_global_identity import (
     verified_bsd_team_anchors,
 )
@@ -101,6 +105,98 @@ class BSDTeamFirstIdentityTests(TestCase):
     def test_country_mismatch_cannot_be_overridden_by_name(self):
         self.club.country_code = "DE"
         self.club.save(update_fields=("country_code",))
+        counts, proposals = self.candidates()
+        self.assertEqual(counts.get("country_conflict"), 1)
+        self.assertEqual(proposals, [])
+
+    def source_native_team(self, *, native_id=8901, source_name="Official Club",
+                           source_country="England"):
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, request_hash="a" * 64,
+            endpoint="/teams", params={"id": native_id},
+            resource_kind="team", resource_id=str(native_id),
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/teams",
+            params={"id": native_id}, http_status=200,
+            raw_sha256="b" * 64,
+        )
+        return ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt, entity_type="team",
+            external_id=str(native_id), source_pointer="/response/0",
+            observed_at=timezone.now(),
+            data={"team": {
+                "id": native_id, "name": source_name,
+                "country": source_country,
+            }},
+        )
+
+    def test_official_api_name_and_country_recover_real_candidate(self):
+        # Localized/canonical name and missing canonical country were
+        # exactly what made the first 5000-team PR193 preview ready=0.
+        self.club.name = "Translated Canonical Name"
+        self.club.country_code = ""
+        self.club.save(update_fields=("name", "country_code"))
+        self.source.external_name = "Official Club"
+        self.source.save(update_fields=("external_name",))
+        self.bsd_league.evidence = {"country": "England"}
+        self.bsd_league.save(update_fields=("evidence",))
+        self.source_native_team()
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider network")):
+            counts, proposals = self.candidates()
+            self.assertEqual(counts.get("ready"), 1)
+            self.assertEqual(proposals[0]["country"], "england")
+            result = apply_team_first(proposals)
+            self.assertEqual(result["linked"], 1)
+            self.source.refresh_from_db()
+            self.assertTrue(self.source.is_verified)
+            self.assertEqual(self.source.evidence["api_football_team_id"], "8901")
+
+    def test_wrong_native_team_id_never_injects_alias_or_country(self):
+        self.club.name = "Translated Canonical Name"
+        self.club.country_code = ""
+        self.club.save(update_fields=("name", "country_code"))
+        self.source.external_name = "Official Club"
+        self.source.save(update_fields=("external_name",))
+        self.bsd_league.evidence = {"country": "England"}
+        self.bsd_league.save(update_fields=("evidence",))
+        self.source_native_team(native_id=8901, source_name="Official Club")
+        obs = ProviderArchiveEntityObservation.objects.get(
+            provider=self.api, external_id="8901",
+        )
+        obs.data["team"]["id"] = 9988
+        obs.save(update_fields=("data",))
+        counts, proposals = self.candidates()
+        self.assertEqual(counts.get("ready", 0), 0)
+        self.assertEqual(counts["no_exact_api_name"], 1)
+        self.assertFalse(proposals)
+
+    def test_different_bsd_native_aliases_same_api_team_remain_unresolved(self):
+        # One canonical club may have a different display name from its
+        # saved official API-Football name. TWO BSD IDs must not each claim it.
+        self.source_native_team(
+            native_id=8901, source_name="Second Native Alias",
+            source_country="England",
+        )
+        ProviderEntityLink.objects.create(
+            provider=self.bsd, entity_type="team",
+            external_id="5002", external_name="Second Native Alias",
+            parent_external_id="77",
+        )
+        counts, proposals = self.candidates()
+        self.assertEqual(counts.get("duplicate_target_mapping"), 2)
+        self.assertEqual(proposals, [])
+
+    def test_native_api_country_conflict_blocks_even_matching_name(self):
+        self.club.country_code = ""
+        self.club.save(update_fields=("country_code",))
+        self.bsd_league.evidence = {"country": "England"}
+        self.bsd_league.save(update_fields=("evidence",))
+        self.source_native_team(
+            native_id=8901, source_name=self.club.name,
+            source_country="Germany",
+        )
         counts, proposals = self.candidates()
         self.assertEqual(counts.get("country_conflict"), 1)
         self.assertEqual(proposals, [])
