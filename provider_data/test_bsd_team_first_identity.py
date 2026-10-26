@@ -163,6 +163,16 @@ class BSDTeamFirstIdentityTests(TestCase):
         self.assertEqual(counts.get("verified_fixture_conflict"), 1)
         self.assertEqual(proposals, [])
 
+    def test_manual_rejection_is_never_auto_reopened(self):
+        self.source.decision = "rejected"
+        self.source.save(update_fields=("decision",))
+        counts, proposals = self.candidates()
+        self.assertEqual(counts.get("manual_or_ambiguous_block"), 1)
+        self.assertEqual(proposals, [])
+        self.assertEqual(apply_team_first(proposals).get("linked", 0), 0)
+        self.source.refresh_from_db()
+        self.assertEqual(self.source.decision, "rejected")
+
     def test_unverified_existing_claim_is_not_overwritten(self):
         other = Team.objects.create(name="Legacy Claimed Club")
         self.source.canonical_content_type = ContentType.objects.get_for_model(Team)
