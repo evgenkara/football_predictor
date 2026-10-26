@@ -95,7 +95,7 @@ class VerifiedBSDMatchPairApplyTests(TestCase):
         self.assertEqual(link.match_id, self.match.pk)
         self.assertEqual(
             link.evidence["verified_rule"],
-            "bsd_api_native_two_teams_final_score_v1",
+            "bsd_api_native_two_teams_kickoff_v2",
         )
         self.assertIs(link.evidence["model_eligible"], False)
         again = self.run_import(apply=True)
@@ -108,12 +108,63 @@ class VerifiedBSDMatchPairApplyTests(TestCase):
         self.assertEqual(result["legacy_unverified_skipped"], 1)
         self.assertEqual(ProviderMatchLink.objects.count(), 0)
 
-    def test_missing_fulltime_score_is_blocked(self):
+    def test_missing_final_score_does_not_block_verified_fixture_identity(self):
+        self.match.status = "scheduled"
+        self.match.home_score = None
         self.match.away_score = None
-        self.match.save(update_fields=["away_score"])
-        result = self.run_import(apply=True)
-        self.assertEqual(result["missing_final_score"], 1)
-        self.assertFalse(ProviderMatchLink.objects.exists())
+        self.match.save(update_fields=["status", "home_score", "away_score"])
+        self.native.evidence.update({
+            "status": "notstarted", "home_score": None, "away_score": None,
+        })
+        self.native.save(update_fields=["evidence"])
+        item = {
+            **self.item, "score_match": None,
+            "source_home_score": None, "source_away_score": None,
+        }
+        result = self.run_import(rows=[item], apply=True)
+        self.assertEqual(result["inserted_verified"], 1)
+        link = ProviderMatchLink.objects.get()
+        self.assertIsNone(link.source_home_score)
+        self.assertIsNone(link.source_away_score)
+        self.assertEqual(link.evidence["score_confirmation"], "not_confirmed")
+        self.assertTrue(link.is_verified)
+
+    def test_finished_canonical_stale_bsd_notstarted_snapshot_imports(self):
+        # Production evidence: 113 strong-pair proposals had BSD notstarted
+        # and null score, but canonical match already finished.
+        self.native.evidence.update({
+            "status": "notstarted", "home_score": None, "away_score": None,
+        })
+        self.native.save(update_fields=["evidence"])
+        item = {
+            **self.item, "source_home_score": None,
+            "source_away_score": None, "score_match": None,
+        }
+        result = self.run_import(rows=[item], apply=True)
+        self.assertEqual(result["inserted_verified"], 1)
+        link = ProviderMatchLink.objects.get()
+        self.assertEqual(link.match.status, "finished")
+        self.assertIsNone(link.source_home_score)
+        self.assertIsNone(link.source_away_score)
+        self.assertEqual(link.evidence["score_confirmation"], "not_confirmed")
+        self.assertTrue(link.is_verified)
+
+    def test_live_canonical_with_no_final_score_is_identity_eligible(self):
+        self.match.status = "live"
+        self.match.home_score = 1
+        self.match.away_score = 0
+        self.match.save(update_fields=["status", "home_score", "away_score"])
+        self.native.evidence.update({
+            "status": "notstarted", "home_score": None, "away_score": None,
+        })
+        self.native.save(update_fields=["evidence"])
+        item = {
+            **self.item, "score_match": None,
+            "source_home_score": None, "source_away_score": None,
+        }
+        result = self.run_import(rows=[item], apply=True)
+        self.assertEqual(result["inserted_verified"], 1)
+        self.assertFalse(ProviderMatchLink.objects.get().evidence["model_eligible"])
 
     def test_changed_source_score_and_spoofed_preview_rejected(self):
         source = self.native.evidence
@@ -121,8 +172,26 @@ class VerifiedBSDMatchPairApplyTests(TestCase):
         self.native.evidence = source
         self.native.save(update_fields=["evidence"])
         result = self.run_import(apply=True)
-        self.assertEqual(result["final_score_mismatch_or_missing"], 1)
+        self.assertEqual(result["source_score_changed"], 1)
         self.assertFalse(ProviderMatchLink.objects.exists())
+
+    def test_explicit_source_final_score_conflict_is_blocked(self):
+        self.native.evidence["status"] = "finished"
+        self.native.evidence["home_score"] = 2
+        self.native.save(update_fields=["evidence"])
+        item = {**self.item, "source_home_score": 2, "score_match": None}
+        result = self.run_import(rows=[item], apply=True)
+        self.assertEqual(result["final_score_conflict"], 1)
+        self.assertFalse(ProviderMatchLink.objects.exists())
+
+    def test_two_confirmed_final_scores_retain_native_provenance(self):
+        self.native.evidence["status"] = "finished"
+        self.native.save(update_fields=["evidence"])
+        result = self.run_import(apply=True)
+        self.assertEqual(result["inserted_verified"], 1)
+        link = ProviderMatchLink.objects.get()
+        self.assertEqual((link.source_home_score, link.source_away_score), (3, 1))
+        self.assertEqual(link.evidence["score_confirmation"], "confirmed_final")
 
     def test_wrong_verified_team_id_is_blocked(self):
         ProviderEntityLink.objects.filter(
