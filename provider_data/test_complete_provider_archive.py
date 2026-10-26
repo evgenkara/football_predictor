@@ -246,6 +246,65 @@ class CompleteArchiveTests(TestCase):
         )
         self.assertEqual(project_archive_entities(receipt, foreign), 0)
 
+    def test_verified_native_seasons_queue_only_bounded_player_injuries(self):
+        # Saved career years are the only authority. API-Football requires
+        # player + season for injury history, unlike /sidelined.
+        from provider_data.archive_plan import _utc_today
+        from data_collector.api_football.paid_quota_policy import classify_task
+
+        current = _utc_today().year
+        native_id = 701
+        enqueue(self.api, "/players/teams", {"player": native_id},
+                kind="player", resource_id=str(native_id))
+        task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/players/teams",
+        )
+        payload = {
+            "parameters": {"player": str(native_id)},
+            "response": [
+                {"team": {"id": 501, "name": "Verified Club",
+                          "national": False},
+                 "seasons": [current - 3, current - 1, current, current]},
+            ],
+        }
+        expand(self.api, task, payload)
+        injuries = ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/injuries",
+            resource_kind="player", resource_id=str(native_id),
+        )
+        self.assertEqual(
+            {item.params["season"] for item in injuries},
+            {current - 1, current},
+        )
+        for item in injuries:
+            self.assertEqual(item.params["player"], native_id)
+            self.assertEqual(classify_task(item, year=current), "player")
+
+        expand(self.api, task, payload)
+        self.assertEqual(injuries.count(), 2)
+        self.assertEqual(
+            ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/players",
+                resource_kind="player_season", resource_id=str(native_id),
+            ).count(), 3,
+        )
+
+        # Foreign source echoes must not populate either statistics or
+        # injury queue, even if the response contains plausible years.
+        enqueue(self.api, "/players/seasons", {"player": 999},
+                kind="player", resource_id="999")
+        foreign_task = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/players/seasons",
+        )
+        expand(self.api, foreign_task, {
+            "parameters": {"player": str(native_id)},
+            "response": [current],
+        })
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/injuries",
+            params={"player": 999, "season": current},
+        ).exists())
+
     def test_player_trophies_from_coach_request_not_assigned_to_player(self):
         from provider_data.archive_projection import project_archive_entities
 
