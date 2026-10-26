@@ -519,6 +519,73 @@ class PaidCareerAllocationTests(TestCase):
         generic.refresh_from_db()
         self.assertEqual(generic.status, "pending")
 
+    def test_context_lane_selects_only_exact_player_auxiliary_tasks(self):
+        from provider_data.archive_runner import _acquire
+
+        bulk = self.task("/players", {"team": 11, "season": timezone.now().year},
+                         "team_season", 11, priority=1)
+        exact = self.task("/players", {"id": 563, "season": timezone.now().year},
+                          "player_season", 563, priority=1)
+        profile = self.task("/players/profiles", {"player": 563},
+                            "player", 563, priority=34)
+        ctx = _acquire(self.provider, quota_mode="player", career_phase="context")
+        self.assertEqual(ctx.pk, profile.pk)
+        bulk.refresh_from_db()
+        exact.refresh_from_db()
+        self.assertEqual(bulk.status, "pending")
+        self.assertEqual(exact.status, "pending")
+
+    def test_paid_player_reserve_gives_context_and_seasons_both_turns(self):
+        # Actual 26 Oct symptom: /players/teams and /players/seasons fully
+        # completed for 2000 players, 3515 seasons and 7932 auxiliary jobs
+        # remained due. Context must get turns even if season priority wins.
+        self.task("/countries", {}, "index", "global", priority=-10)
+        season_tasks = [
+            self.task("/players", {"id": pid, "season": timezone.now().year},
+                      "player_season", pid, priority=31)
+            for pid in (563, 564, 565, 566)
+        ]
+        context_tasks = [
+            self.task(path, {"player": 563}, "player", 563, priority=34)
+            for path in ("/players/profiles", "/transfers",
+                         "/sidelined", "/trophies")
+        ]
+        floor = share_floor(self.state(), protect_players=False)
+
+        def fake_http(*args, **kwargs):
+            import requests
+            response = requests.Response()
+            response.status_code = 200
+            response._content = b'{"errors":[],"response":[]}'
+            response.headers.update({
+                "X-RateLimit-Requests-Limit": "75000",
+                "X-RateLimit-Requests-Remaining": str(floor + 4),
+            })
+            return response
+
+        def run_four(_):
+            with patch("requests.sessions.Session.request",
+                       side_effect=AssertionError("No external football HTTP")):
+                result = run(
+                    self.provider, max_requests=4,
+                    pause_seconds=0, request_fn=fake_http, auto_seed=False,
+                )
+            self.assertEqual(result["requests"], 4)
+            seasons_done = 0
+            context_done = 0
+            for item in season_tasks:
+                item.refresh_from_db()
+                seasons_done += item.status == "done"
+            for item in context_tasks:
+                item.refresh_from_db()
+                context_done += item.status == "done"
+            self.assertEqual(seasons_done, 2)
+            self.assertEqual(context_done, 2)
+
+        _, ledger = self.ledger(self.state(left=floor + 4), run_four)
+        self.assertEqual(ledger["used"]["player_career"], 4)
+        self.assertEqual(ledger["used"].get("match_center", 0), 0)
+
     def test_header_anomaly_and_provider_floor_still_block_everything(self):
         player = self.task(
             "/players/teams", {"player": 563}, "player", 563,
