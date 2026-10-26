@@ -192,6 +192,15 @@ def team_first_candidates(*, after_id=0, limit=2000):
             if key:
                 api_by_name[key][item.team_id] = (item.team, item.external_id)
 
+    # Reciprocal uniqueness across the ENTIRE BSD catalog, including
+    # differences between canonical and API-native names for one target.
+    reverse_names = defaultdict(set)
+    for name, native_ids in source_names.items():
+        matches = api_by_name.get(name, {})
+        if len(matches) == 1:
+            canonical_id = next(iter(matches))
+            reverse_names[canonical_id].update(native_ids)
+
     tournaments = {
         row.external_id: row
         for row in ProviderEntityLink.objects.filter(
@@ -244,6 +253,9 @@ def team_first_candidates(*, after_id=0, limit=2000):
             stats["ambiguous_api_name"] += 1
             continue
         team_id, (target, api_id) = next(iter(possible.items()))
+        if reverse_names.get(team_id) != {source.external_id}:
+            stats["duplicate_target_mapping"] += 1
+            continue
         league = tournaments.get(source.parent_external_id)
         source_country = _league_country(league)
         target_country = _country_facts(target.country_code)
@@ -329,7 +341,20 @@ def apply_team_first(candidates):
     official = _official_api_teams({
         str(item["api_football_team_id"]) for item in candidates
     })
+    # One preflight for the entire command page: re-evaluate native aliases,
+    # duplicate normalized names and reciprocal uniqueness before any write.
+    # Candidate rows originate in a maximum 5000-row catalog page.
+    fresh = {}
+    if candidates:
+        _, current = team_first_candidates(
+            after_id=min(x["bsd_link_id"] for x in candidates) - 1,
+            limit=5000,
+        )
+        fresh = {x["bsd_link_id"]: x for x in current}
     for item in candidates:
+        if fresh.get(item["bsd_link_id"]) != item:
+            result["evidence_changed"] += 1
+            continue
         with transaction.atomic():
             # Serialize our own workers and guard against concurrent
             # name/country catalog changes. Never create new team identities.
