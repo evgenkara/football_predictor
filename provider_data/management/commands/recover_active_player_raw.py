@@ -270,7 +270,7 @@ class Command(BaseCommand):
             f"active={len(active)} processed={processed} accepted={accepted} "
             f"rejected={rejected} empty={empty} typed_new={typed_new} "
             f"players_new_typed={len(recovered)} "
-            f"new_season_league_club_facts={len(recovered_seasons)} "
+            f"season_league_club_keys_in_new_rows={len(recovered_seasons)} "
             f"cursor={cursor if processed else 0} "
             f"task_status={states} HTTP=0 NEW_TASKS=0 "
             "PRODUCT_SYNC_ACK=NOT_CLAIMED"
