@@ -147,6 +147,12 @@ def _validate(item, provider, *, team_ct, league_ct):
     score_confirmation = (
         "confirmed_final" if final_score_proven else "not_confirmed"
     )
+    # The BSD catalog often holds pre-kickoff 0:0 snapshots. They are not
+    # factual match results; preserve RAW separately and do not promote
+    # their provisional values into ProviderMatchLink source scores.
+    stored_source_scores = (
+        parsed_scores if source_final else (None, None)
+    )
 
     teams = {
         row.external_id: row
@@ -207,8 +213,8 @@ def _validate(item, provider, *, team_ct, league_ct):
         "external_home_name": str(evidence.get("home_name") or "")[:255],
         "external_away_name": str(evidence.get("away_name") or "")[:255],
         "source_kickoff": when,
-        "source_home_score": parsed_scores[0],
-        "source_away_score": parsed_scores[1],
+        "source_home_score": stored_source_scores[0],
+        "source_away_score": stored_source_scores[1],
         "resolution_method": "provider_id",
         "confidence": 1.0,
         "kickoff_delta_seconds": round(delta),
