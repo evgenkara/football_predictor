@@ -126,6 +126,37 @@ class ActivePlayerCareerPriorityTests(TestCase):
             self.assertEqual(task.priority, expected)
         self.assertEqual(ProviderArchiveTask.objects.count(), 8)
 
+    def test_active_player_injury_priority_requires_exact_owner_and_recent_season(self):
+        year = timezone.now().year
+        valid = self.task(
+            563, "/injuries", {"player": 563, "season": year},
+            "player", priority=48,
+        )
+        old = self.task(
+            563, "/injuries", {"player": 563, "season": year - 3},
+            "player", priority=48,
+        )
+        unscoped = self.task(
+            563, "/injuries", {"player": 563},
+            "player", priority=48,
+        )
+        foreign = self.task(
+            999, "/injuries", {"player": 999, "season": year},
+            "player", priority=48, resource=563,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            out = StringIO()
+            call_command(
+                "prioritize_active_player_careers", "--apply", stdout=out,
+            )
+            self.assertIn("promoted=1", out.getvalue())
+        for item, priority in (
+            (valid, 34), (old, 48), (unscoped, 48), (foreign, 48),
+        ):
+            item.refresh_from_db()
+            self.assertEqual(item.priority, priority)
+
     def test_unverified_match_never_selects_or_reprioritizes_players(self):
         ProviderMatchLink.objects.update(is_safe=False)
         self.assertEqual(find_active_players(self.api, now=self.now)[-1], set())
@@ -297,6 +328,119 @@ class ActivePlayerCareerPriorityTests(TestCase):
                 stdout=output,
             )
             self.assertIn("created=0", output.getvalue())
+
+    def test_current_career_completeness_from_exact_saved_membership(self):
+        # Offline recovery closes real Player Center gaps: saved native
+        # membership confirms the two years, not guessed player age/team.
+        from data_collector.api_football.paid_quota_policy import classify_task
+
+        pid = 563
+        current = timezone.now().year
+        params = {"player": pid}
+        task = self.task(
+            pid, "/players/teams", params, "player", status="done",
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task,
+            endpoint="/players/teams", params=params,
+            http_status=200, payload_json_valid=True,
+            observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt,
+            entity_type="player_team_history", external_id=str(pid),
+            source_pointer="/response", observed_at=self.now,
+            data={"player_id": pid, "teams": [
+                {"team": {"id": 101, "name": "Home"},
+                 "seasons": [current - 3, current - 1, current, current]},
+            ]},
+        )
+        done = self.task(
+            pid, "/players", {"id": pid, "season": current},
+            "player_season", status="done", priority=48,
+        )
+        before = ProviderArchiveTask.objects.count()
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No football API HTTP")):
+            out = StringIO()
+            call_command(
+                "restore_active_player_career_seasons",
+                "--complete-current-career", stdout=out,
+            )
+            self.assertIn("DB_WRITES=0", out.getvalue())
+            self.assertIn("verified_recent_seasons=2", out.getvalue())
+            self.assertEqual(ProviderArchiveTask.objects.count(), before)
+
+            out = StringIO()
+            call_command(
+                "restore_active_player_career_seasons",
+                "--complete-current-career", "--apply", stdout=out,
+            )
+            self.assertIn("HTTP=0", out.getvalue())
+            injury_tasks = list(ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/injuries",
+                resource_kind="player", resource_id=str(pid),
+            ))
+            self.assertEqual(
+                {row.params["season"] for row in injury_tasks},
+                {current - 1, current},
+            )
+            for row in injury_tasks:
+                self.assertEqual(row.params["player"], pid)
+                self.assertEqual(row.priority, 34)
+                self.assertEqual(classify_task(row, year=current), "player")
+            self.assertTrue(ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/players",
+                params={"id": pid, "season": current - 1},
+                resource_kind="player_season", priority=31,
+            ).exists())
+            self.assertFalse(ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/injuries",
+                params={"player": pid, "season": current - 3},
+            ).exists())
+            done.refresh_from_db()
+            self.assertEqual(done.status, "done")
+            self.assertEqual(done.priority, 48)
+
+            count_after = ProviderArchiveTask.objects.count()
+            out = StringIO()
+            call_command(
+                "restore_active_player_career_seasons",
+                "--complete-current-career", "--apply", stdout=out,
+            )
+            self.assertIn("created=0", out.getvalue())
+            self.assertEqual(ProviderArchiveTask.objects.count(), count_after)
+
+    def test_current_career_rejects_foreign_echo_in_saved_discovery(self):
+        pid = 563
+        params = {"player": pid}
+        task = self.task(
+            pid, "/players/seasons", params, "player", status="done",
+        )
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/players/seasons",
+            params=params, http_status=200, payload_json_valid=True,
+            observed_at=self.now,
+        )
+        # A response with another player's source-native ID must never
+        # schedule seasonal injury tasks for the originally queued person.
+        body = json.dumps({
+            "parameters": {"player": "999"},
+            "response": [timezone.now().year],
+        }).encode("utf-8")
+        receipt.raw_body_gzip = gzip.compress(body)
+        receipt.raw_body_size = len(body)
+        receipt.save(update_fields=("raw_body_gzip", "raw_body_size"))
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            call_command(
+                "restore_active_player_career_seasons",
+                "--complete-current-career", "--apply",
+                stdout=StringIO(),
+            )
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/injuries", params__player=pid,
+        ).exists())
 
     def test_restore_career_rejects_mismatched_saved_player_identity(self):
         params = {"player": 563}
