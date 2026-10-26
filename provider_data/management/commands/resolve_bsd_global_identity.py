@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import unicodedata
@@ -273,6 +274,13 @@ class Command(BaseCommand):
             )
             .count()
         )
+        # A new confirmed team identity must re-run match-resolution passes,
+        # but the existing monthly event spool need not be reconstructed.
+        verified_teams = verified_bsd_team_anchors(provider)
+        anchor_digest = hashlib.sha256(json.dumps(
+            sorted((eid, sorted(ids)) for eid, ids in verified_teams.items()),
+            separators=(",", ":"),
+        ).encode("utf-8")).hexdigest()
 
         rebuild_spool = True
 
@@ -293,6 +301,15 @@ class Command(BaseCommand):
                 )
                 == existing_safe_count
             )
+            if (not rebuild_spool and
+                    manifest.get("team_anchor_digest") != anchor_digest):
+                for stale_pass in state_dir.glob("pass_*"):
+                    shutil.rmtree(stale_pass, ignore_errors=True)
+                manifest["team_anchor_digest"] = anchor_digest
+                manifest_path.write_text(
+                    json.dumps(manifest, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
 
         if rebuild_spool:
             print(
@@ -493,6 +510,7 @@ class Command(BaseCommand):
                 "catalog_count": (
                     current_catalog_count
                 ),
+                "team_anchor_digest": anchor_digest,
                 "existing_safe_count": (
                     existing_safe_count
                 ),
@@ -672,9 +690,7 @@ class Command(BaseCommand):
         # BSD native catalog + API-Football native team map. Existing
         # fixture-based anchors remain; disagreements create a multi-target
         # set and are excluded by unique_map(), never silently overwritten.
-        for native_team_id, canonical_ids in verified_bsd_team_anchors(
-            provider,
-        ).items():
+        for native_team_id, canonical_ids in verified_teams.items():
             team_targets[native_team_id].update(canonical_ids)
 
         safe_new_by_league = (
