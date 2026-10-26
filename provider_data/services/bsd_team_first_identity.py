@@ -255,14 +255,73 @@ def apply_team_first(candidates):
             ).exclude(pk=row.pk).exists():
                 result["reverse_conflict"] += 1
                 continue
-            # Re-evaluate ALL source-backed evidence after acquiring locks,
-            # including country, category, uniqueness and fixture conflicts.
-            # A stale candidate must never become a verified mapping.
-            proof, current = team_first_candidates(
-                after_id=max(0, row.pk - 1), limit=1,
-            )
-            if len(current) != 1 or current[0] != item:
+            # Recheck the specific proof, without rebuilding the entire
+            # BSD and API catalog for EACH club (which is quadratic).
+            # Exact same-name duplicates and opposing fixture assignments
+            # remain fail-closed on concurrent catalog updates.
+            if row.parent_external_id != item["bsd_tournament_id"]:
                 result["evidence_changed"] += 1
+                continue
+            if ProviderEntityLink.objects.filter(
+                provider=bsd, entity_type="team",
+                external_name__iexact=row.external_name,
+            ).exclude(pk=row.pk).exists():
+                result["duplicate_bsd_name"] += 1
+                continue
+            if ExternalTeamId.objects.filter(
+                provider="api_football", team__name__iexact=target.name,
+            ).exclude(team_id=target.pk).exists():
+                result["ambiguous_api_name"] += 1
+                continue
+            league = ProviderEntityLink.objects.filter(
+                provider=bsd, entity_type="tournament",
+                external_id=row.parent_external_id,
+            ).first() if row.parent_external_id else None
+            src_country = country_code(
+                (league.evidence or {}).get("country_code")
+                if league and isinstance(league.evidence, dict) else "",
+            )
+            dst_country = country_code(target.country_code)
+            if ((src_country and dst_country and src_country != dst_country)
+                    or category_conflict(
+                        row.external_name,
+                        league.external_name if league else "",
+                        target,
+                    )):
+                result["evidence_changed"] += 1
+                continue
+            country_proof = bool(src_country and dst_country
+                                 and src_country == dst_country)
+            tournament_id = None
+            if (league and league.is_verified and league.decision == "accepted"
+                    and league.canonical_content_type ==
+                    ContentType.objects.get_for_model(Tournament)):
+                tournament_id = league.canonical_object_id
+            tournament_proof = bool(
+                tournament_id and Match.objects.filter(
+                    tournament_id=tournament_id,
+                ).filter(
+                    Q(home_team_id=target.pk) | Q(away_team_id=target.pk)
+                ).exists()
+            )
+            if not (country_proof or tournament_proof):
+                result["lost_country_or_league_proof"] += 1
+                continue
+            fixture_targets = ProviderMatchLink.objects.filter(
+                provider=bsd, is_safe=True, is_verified=True,
+            ).filter(
+                Q(external_home_team_id=row.external_id) |
+                Q(external_away_team_id=row.external_id)
+            ).values_list(
+                "external_home_team_id", "match__home_team_id",
+                "external_away_team_id", "match__away_team_id",
+            )
+            if any(
+                (h == row.external_id and ht != target.pk) or
+                (a == row.external_id and at != target.pk)
+                for h, ht, a, at in fixture_targets
+            ):
+                result["verified_fixture_conflict"] += 1
                 continue
             row.canonical_content_type = team_ct
             row.canonical_object_id = target.pk
