@@ -18,6 +18,7 @@ from provider_data.models import Provider, ProviderMatchLink
 CAREER_ENDPOINTS = (
     "/players", "/players/teams", "/players/seasons",
     "/players/profiles", "/transfers", "/sidelined", "/trophies",
+    "/injuries",
 )
 PENDING = ("pending", "retry")
 
@@ -52,6 +53,13 @@ def _target_priority(task, player_ids, year):
         return None  # Only exact season-scoped tasks, never league-wide pages.
     if _id(params.get("player")) != task.resource_id:
         return None
+    if task.endpoint == "/injuries":
+        # Provider requires season with a player lookup. Never promote
+        # malformed/unscoped requests or old retrospective years into
+        # today's active-player queue.
+        if (type(params.get("season")) is not int
+                or params["season"] not in (year - 1, year)):
+            return None
     return 30 if task.endpoint in ("/players/teams", "/players/seasons") else 34
 
 
