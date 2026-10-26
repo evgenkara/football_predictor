@@ -20,7 +20,7 @@ from provider_data.management.commands.prioritize_active_player_careers import (
 from provider_data.models import Provider
 
 
-def _source_seasons(obs, pid, *, current_year):
+def _source_seasons(obs, pid, *, current_year, max_year=2024):
     """Never read a career under a mismatching provider-native identity."""
     data = obs.data
     params = obs.receipt.params
@@ -37,11 +37,11 @@ def _source_seasons(obs, pid, *, current_year):
         year
         for entry in teams[:100] if isinstance(entry, dict)
         for year in (entry.get("seasons") if isinstance(entry.get("seasons"), list) else [])
-        if type(year) is int and 1900 <= year < 2025 and year <= current_year
+        if type(year) is int and 1900 <= year <= min(max_year, current_year)
     }
 
 
-def _saved_raw_seasons(receipt, pid, year):
+def _saved_raw_seasons(receipt, pid, year, *, max_year=2024):
     """Read immutable /players/teams or /players/seasons, verifying owner."""
     params = receipt.params
     task_params = receipt.task.params
@@ -79,8 +79,7 @@ def _saved_raw_seasons(receipt, pid, year):
     else:
         return None
     return (
-        {x for x in years if type(x) is int and 1900 <= x < 2025
-         and x <= year},
+        {x for x in years if type(x) is int and 1900 <= x <= min(year, max_year)},
         payload,
     )
 
@@ -95,6 +94,12 @@ class Command(BaseCommand):
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--max-players", type=int, default=2500)
         parser.add_argument("--max-tasks", type=int, default=30000)
+        parser.add_argument(
+            "--complete-current-career", action="store_true",
+            help=("Recover exact current/previous player season statistics and "
+                  "season-scoped injuries from saved verified career history; "
+                  "HTTP=0, no completed task reset"),
+        )
 
     def handle(self, *args, **opts):
         maximum, cap = opts["max_players"], opts["max_tasks"]
@@ -105,6 +110,7 @@ class Command(BaseCommand):
             raise CommandError("API-Football provider not registered")
 
         now = timezone.now()
+        complete_current = opts["complete_current_career"]
         matches, _, sources, active = find_active_players(
             provider, now=now, max_players=maximum,
         )
@@ -118,6 +124,7 @@ class Command(BaseCommand):
         # Highest observation ID wins for each verified player. Read only
         # already projected, immutable source observations and their receipts.
         latest = {}
+        recent = {}
         qs = ProviderArchiveEntityObservation.objects.filter(
             provider=provider, entity_type="player_team_history",
             external_id__in=active, receipt__endpoint="/players/teams",
@@ -127,7 +134,11 @@ class Command(BaseCommand):
             pid = obs.external_id
             if pid in latest:
                 continue
-            valid = _source_seasons(obs, pid, current_year=now.year)
+            verified_years = _source_seasons(
+                obs, pid, current_year=now.year,
+                max_year=now.year if complete_current else 2024,
+            )
+            valid = {year for year in verified_years if year < 2025}
             # Discard mismatching observations, not valid genuinely empty
             # career histories. These remain eligible for later refresh.
             if (_id(obs.data.get("player_id")) == pid
@@ -135,6 +146,11 @@ class Command(BaseCommand):
                 if (_id(obs.receipt.params.get("player")) == pid
                         if isinstance(obs.receipt.params, dict) else False):
                     latest[pid] = valid
+                    if complete_current:
+                        recent[pid] = {
+                            year for year in verified_years
+                            if year >= now.year - 1
+                        }
 
         projected_players = set(latest)
 
@@ -158,14 +174,21 @@ class Command(BaseCommand):
             tag = (pid, receipt.endpoint)
             if tag in raw_latest:
                 continue
-            result = _saved_raw_seasons(receipt, pid, now.year)
+            result = _saved_raw_seasons(
+                receipt, pid, now.year,
+                max_year=now.year if complete_current else 2024,
+            )
             if result is None:
                 continue
             years, payload = result
-            raw_latest[tag] = years
+            raw_latest[tag] = {year for year in years if year < 2025}
             if receipt.endpoint == "/players/teams":
                 raw_to_project.append((receipt, pid, payload["response"]))
-            latest.setdefault(pid, set()).update(years)
+            latest.setdefault(pid, set()).update(raw_latest[tag])
+            if complete_current:
+                recent.setdefault(pid, set()).update(
+                    year for year in years if year >= now.year - 1
+                )
 
         # We must not invent old seasons for players without source history.
         # Their existing lookup tasks need scheduling priority, not duplicate
@@ -183,6 +206,16 @@ class Command(BaseCommand):
                     "/players", {"id": int(pid), "season": season},
                     "player_season", pid, 38,
                 ))
+            if complete_current:
+                for season in sorted(recent.get(pid, ()), reverse=True):
+                    specs.append((
+                        "/players", {"id": int(pid), "season": season},
+                        "player_season", pid, 31,
+                    ))
+                    specs.append((
+                        "/injuries", {"player": int(pid), "season": season},
+                        "player", pid, 34,
+                    ))
             if len(specs) > cap:
                 raise CommandError(
                     "Safety cap exceeded BEFORE changes; increase --max-tasks carefully"
@@ -210,10 +243,16 @@ class Command(BaseCommand):
             provider=provider, status__in=("pending", "retry"),
             resource_id__in=active,
         ).filter(
-            endpoint__in=("/players/teams", "/players/seasons", "/players")
+            endpoint__in=(
+                ("/players/teams", "/players/seasons", "/players", "/injuries")
+                if complete_current else
+                ("/players/teams", "/players/seasons", "/players")
+            )
         ).only("pk", "params", "endpoint", "resource_kind",
                "resource_id", "priority")
         priorities = {30: [], 38: []}
+        if complete_current:
+            priorities.update({31: [], 34: []})
         existing_due = 0
         for task in pending.iterator(chunk_size=500):
             existing_due += 1
@@ -231,10 +270,20 @@ class Command(BaseCommand):
             elif (task.resource_kind == "player_season"
                   and task.endpoint == "/players"
                   and _id(params.get("id")) == pid
+                  and type(params.get("season")) is int):
+                season = params["season"]
+                if (complete_current and season in recent.get(pid, ())
+                        and task.priority > 31):
+                    priorities[31].append(task.pk)
+                elif 1900 <= season < 2025 and task.priority > 38:
+                    priorities[38].append(task.pk)
+            elif (complete_current and task.resource_kind == "player"
+                  and task.endpoint == "/injuries"
+                  and _id(params.get("player")) == pid
                   and type(params.get("season")) is int
-                  and 1900 <= params["season"] < 2025
-                  and task.priority > 38):
-                priorities[38].append(task.pk)
+                  and params["season"] in recent.get(pid, ())
+                  and task.priority > 34):
+                priorities[34].append(task.pk)
 
         promoted_plan = sum(len(xs) for xs in priorities.values())
         seasons_count = sum(len(xs) for xs in latest.values())
@@ -245,6 +294,7 @@ class Command(BaseCommand):
                 f"saved_histories={len(latest)} raw_receipts_scanned={raw_seen} "
                 f"missing_history={len(active) - len(latest)} "
                 f"verified_pre2025_seasons={seasons_count} "
+                f"verified_recent_seasons={sum(map(len, recent.values()))} "
                 f"missing_tasks={len(missing)} priority_promotable={promoted_plan} "
                 "HTTP=0 DB_WRITES=0"
             )
@@ -282,6 +332,7 @@ class Command(BaseCommand):
             f"PLAYER PRE2025: active={len(active)} "
             f"saved_histories={len(latest)} "
             f"verified_pre2025_seasons={seasons_count} "
+            f"verified_recent_seasons={sum(map(len, recent.values()))} "
             f"missing_tasks={len(missing)} created={created} "
             f"promoted={promoted} source_reprojected={projected} "
             "HTTP=0 QUOTA_DEBITS=0 CURSOR_RESET=0"
