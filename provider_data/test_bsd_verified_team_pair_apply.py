@@ -184,6 +184,25 @@ class VerifiedBSDMatchPairApplyTests(TestCase):
         self.assertEqual(result["final_score_conflict"], 1)
         self.assertFalse(ProviderMatchLink.objects.exists())
 
+    def test_notstarted_zero_scores_never_become_final_result(self):
+        # The BSD catalog can be stale at kickoff while API-Football
+        # already shows the finished result. Never publish false 0:0.
+        self.native.evidence.update({
+            "status": "notstarted", "home_score": 0, "away_score": 0,
+        })
+        self.native.save(update_fields=["evidence"])
+        item = {
+            **self.item, "source_home_score": 0, "source_away_score": 0,
+            "score_match": None,
+        }
+        result = self.run_import(rows=[item], apply=True)
+        self.assertEqual(result["inserted_verified"], 1)
+        link = ProviderMatchLink.objects.get()
+        self.assertIsNone(link.source_home_score)
+        self.assertIsNone(link.source_away_score)
+        self.assertEqual(link.evidence["bsd_status_at_link"], "notstarted")
+        self.assertEqual(link.evidence["score_confirmation"], "not_confirmed")
+
     def test_two_confirmed_final_scores_retain_native_provenance(self):
         self.native.evidence["status"] = "finished"
         self.native.save(update_fields=["evidence"])
