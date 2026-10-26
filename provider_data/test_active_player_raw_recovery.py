@@ -114,7 +114,7 @@ class ActivePlayerSavedRawToTypedTests(TestCase):
         report = self.run_command(apply=True)
         self.assertIn("typed_new=2", report)
         self.assertIn("players_new_typed=1", report)
-        self.assertIn("new_season_league_club_facts=1", report)
+        self.assertIn("season_league_club_keys_in_new_rows=1", report)
         self.assertIn("PRODUCT_SYNC_ACK=NOT_CLAIMED", report)
         self.assertEqual(Task.objects.count(), original_tasks)
         self.assertEqual(Observation.objects.filter(
