@@ -441,6 +441,31 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                         break
                 if task is None:
                     task = _acquire(provider, quota_mode="player")
+            elif provider.slug == "api_football" and quota_mode == "calendar":
+                # After the generic pool hits PLAYER_CALENDAR_RESERVE, the
+                # runner enters protected calendar mode. Previously that
+                # mode monopolized hundreds of requests before player mode
+                # could run. Alternate protected calendar/player turns;
+                # debit() still enforces separate native quota caps.
+                turn = counters["requests"] % 4
+                if turn in (1, 3):
+                    preferred = ("season", "context") if turn == 1 else (
+                        "context", "season",
+                    )
+                    task = None
+                    for phase in preferred:
+                        task = _acquire(
+                            provider, quota_mode="player",
+                            career_phase=phase,
+                        )
+                        if task is not None:
+                            break
+                    if task is None:
+                        task = _acquire(provider, quota_mode="player")
+                    if task is None:
+                        task = _acquire(provider, quota_mode="calendar")
+                else:
+                    task = _acquire(provider, quota_mode="calendar")
             else:
                 # Ordinary all-mode must not starve source-native player
                 # data behind the recent-date /fixtures archive. Reserve
