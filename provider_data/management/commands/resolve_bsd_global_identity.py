@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import unicodedata
@@ -10,15 +11,41 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand
 from django.utils.dateparse import parse_datetime
 
-from football.models import Match
+from football.models import ExternalTeamId, Match, Team
 from provider_data.models import (
     Provider,
     ProviderEntityLink,
     ProviderMatchLink,
 )
+
+
+def verified_bsd_team_anchors(provider):
+    """Team-first confirmed links supply match resolver anchors.
+
+    Keep canonical namespace anchored to an existing API-Football team ID.
+    Unverified, unresolved, wrong-typed and conflicting links are ignored.
+    No provider HTTP and no write.
+    """
+    api_team_ids = set(ExternalTeamId.objects.filter(
+        provider="api_football",
+    ).values_list("team_id", flat=True))
+    team_ct = ContentType.objects.get_for_model(Team)
+    result = defaultdict(set)
+    for eid, tid in ProviderEntityLink.objects.filter(
+        provider=provider, entity_type="team",
+        is_verified=True, decision="accepted",
+        canonical_content_type=team_ct,
+        canonical_object_id__isnull=False,
+    ).values_list("external_id", "canonical_object_id").iterator(
+        chunk_size=1000,
+    ):
+        if tid in api_team_ids:
+            result[str(eid)].add(tid)
+    return result
 
 
 VERSION = "bsd_global_identity_v3"
@@ -247,6 +274,13 @@ class Command(BaseCommand):
             )
             .count()
         )
+        # A new confirmed team identity must re-run match-resolution passes,
+        # but the existing monthly event spool need not be reconstructed.
+        verified_teams = verified_bsd_team_anchors(provider)
+        anchor_digest = hashlib.sha256(json.dumps(
+            sorted((eid, sorted(ids)) for eid, ids in verified_teams.items()),
+            separators=(",", ":"),
+        ).encode("utf-8")).hexdigest()
 
         rebuild_spool = True
 
@@ -267,6 +301,15 @@ class Command(BaseCommand):
                 )
                 == existing_safe_count
             )
+            if (not rebuild_spool and
+                    manifest.get("team_anchor_digest") != anchor_digest):
+                for stale_pass in state_dir.glob("pass_*"):
+                    shutil.rmtree(stale_pass, ignore_errors=True)
+                manifest["team_anchor_digest"] = anchor_digest
+                manifest_path.write_text(
+                    json.dumps(manifest, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
 
         if rebuild_spool:
             print(
@@ -467,6 +510,7 @@ class Command(BaseCommand):
                 "catalog_count": (
                     current_catalog_count
                 ),
+                "team_anchor_digest": anchor_digest,
                 "existing_safe_count": (
                     existing_safe_count
                 ),
@@ -641,6 +685,13 @@ class Command(BaseCommand):
                         "match__tournament_id"
                     ]
                 )
+
+        # Bootstrap TEAM identities independently established from the
+        # BSD native catalog + API-Football native team map. Existing
+        # fixture-based anchors remain; disagreements create a multi-target
+        # set and are excluded by unique_map(), never silently overwritten.
+        for native_team_id, canonical_ids in verified_teams.items():
+            team_targets[native_team_id].update(canonical_ids)
 
         safe_new_by_league = (
             Counter()

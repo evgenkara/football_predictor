@@ -643,9 +643,13 @@ class Command(BaseCommand):
                         provider=provider,
                         entity_type=entity_type,
                         external_id__in=chunk,
+                        is_verified=False,
                     )
                 )
 
+                # This v3 bulk importer is based on safe match proposals,
+                # not the stronger independently verified team-first proof.
+                # Never downgrade or replace an existing verified identity.
                 for row in rows:
                     ext = str(
                         row.external_id
