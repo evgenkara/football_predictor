@@ -208,6 +208,71 @@ class PlayerCenterV2DeliveryTests(TestCase):
         expand(self.provider, task_bad, payload)
         self.assertFalse(tasks.filter(params__id=999).exists())
 
+    def test_older_seasons_and_biography_survive_six_hundred_match_cards(self):
+        # A busy player can accumulate >600 independently delivered match
+        # cards. Those cards must never evict already published /players
+        # seasons or an older authoritative /players/profiles biography.
+        from datetime import timedelta
+
+        pid = 882991
+        old = timezone.now() - timedelta(days=365)
+        rows = []
+
+        def fact(sequence, endpoint, data, observed):
+            return ProviderProductEntity(
+                identity_hash=f"{sequence:064x}",
+                provider_slug="api_football", entity_type="player",
+                external_id=str(pid), source_endpoint=endpoint,
+                source_pointer="/response/0",
+                source_observation_id=sequence,
+                source_receipt_id=sequence,
+                observed_at=observed, raw_sha256="a" * 64,
+                data=data,
+            )
+
+        rows.append(fact(1, "/players/profiles", {
+            "player": {
+                "id": pid, "name": "Long Career Active Player",
+                "birth": {"date": "1992-07-01"},
+            },
+        }, old))
+        for sequence, year, appearances in (
+            (2, 2015, 22), (3, 2026, 31),
+        ):
+            rows.append(fact(sequence, "/players", {
+                "player": {"id": pid, "name": "Long Career Active Player"},
+                "statistics": [{
+                    "team": {"id": 123, "name": "Example FC"},
+                    "league": {"id": 42, "name": "Division", "season": year},
+                    "games": {"appearences": appearances,
+                              "minutes": appearances * 90},
+                    "goals": {"total": 4},
+                }],
+            }, old + timedelta(days=sequence)))
+        for i in range(620):
+            rows.append(fact(i + 4, "/fixtures/players", {
+                "player": {"id": pid, "name": "Long Career Active Player"},
+            }, timezone.now() + timedelta(seconds=i)))
+        ProviderProductEntity.objects.bulk_create(rows, batch_size=200)
+
+        result = player_profile(pid)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["player"]["birth_date"], "1992-07-01")
+        self.assertEqual(
+            {row["season"] for row in result["career_by_season"]},
+            {2015, 2026},
+        )
+        self.assertEqual(result["latest_season"]["season"], 2026)
+        self.assertEqual(
+            next(row for row in result["career_by_season"]
+                 if row["season"] == 2015)["appearances"],
+            22,
+        )
+        page = self.client.get(f"/player/{pid}/")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "2015")
+        self.assertContains(page, "2026")
+
     def test_goalkeeper_saves_and_conceded_are_real_season_totals(self):
         pid = 781
         self.add("player", pid, "/players", {
