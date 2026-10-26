@@ -83,7 +83,7 @@ def _retry_delay(headers, *, default=3600):
 
 
 def _acquire(provider, *, quota_mode="all", career_phase=None,
-             prefer_player_context=False):
+             prefer_player_context=False, prefer_player_season=False):
     now = timezone.now()
     with transaction.atomic():
         # Interrupted local process must not strand its cursor forever.
@@ -253,23 +253,29 @@ def _acquire(provider, *, quota_mode="all", career_phase=None,
             qs = qs.select_for_update()
         task = qs.first()
         if (task is not None and provider.slug == "api_football"
-                and quota_mode == "all" and prefer_player_context
-                and task.resource_kind == "player_season"
-                and task.endpoint == "/players"):
-            # The normal "all" queue strongly prefers priority-31 season
-            # jobs to priority-34 profiles/transfers/absences/trophies.
-            # Rebalance only if its NEXT candidate is already an exact
-            # player season. Never preempt LIVE, current fixture/calendar,
-            # research or any other provider workload.
-            context = qs.filter(
-                resource_kind="player",
-                endpoint__in=(
-                    "/players/profiles", "/transfers", "/sidelined",
-                    "/trophies", "/injuries",
-                ),
-            ).first()
-            if context is not None:
-                task = context
+                and quota_mode == "all" and task.priority >= 20
+                and not is_live(task)):
+            # Normal all-mode priority ordering previously let a large
+            # backlog of older /fixtures (priority 20+) monopolize HTTP.
+            # Reserve alternating background slots for exact native player
+            # seasons and context. LIVE, current/future calendar, and any
+            # priority <20 task always win before this fairness rule.
+            if prefer_player_context:
+                context = qs.filter(
+                    resource_kind="player",
+                    endpoint__in=(
+                        "/players/profiles", "/transfers", "/sidelined",
+                        "/trophies", "/injuries",
+                    ),
+                ).first()
+                if context is not None:
+                    task = context
+            elif prefer_player_season:
+                season = qs.filter(
+                    resource_kind="player_season", endpoint="/players",
+                ).first()
+                if season is not None:
+                    task = season
         if task is None:
             return None
         task.status = "running"
@@ -436,17 +442,18 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 if task is None:
                     task = _acquire(provider, quota_mode="player")
             else:
-                # In ordinary "all" mode the protected player fallback is
-                # never entered while account headroom is plentiful.
-                # Give context one of every four otherwise season-only
-                # selections, without altering any quota or LIVE priority.
+                # Ordinary all-mode must not starve source-native player
+                # data behind the recent-date /fixtures archive. Reserve
+                # 1/4 of background slots for context and 1/4 for exact
+                # player-season data; preserve all urgent priorities.
+                fair_player = (
+                    provider.slug == "api_football" and quota_mode == "all"
+                )
+                turn = counters["requests"] % 4
                 task = _acquire(
                     provider, quota_mode=quota_mode,
-                    prefer_player_context=(
-                        provider.slug == "api_football"
-                        and quota_mode == "all"
-                        and counters["requests"] % 4 == 0
-                    ),
+                    prefer_player_context=fair_player and turn == 0,
+                    prefer_player_season=fair_player and turn == 2,
                 )
             if task is None:
                 if provider.slug == "api_football" and quota_mode == "calendar":
