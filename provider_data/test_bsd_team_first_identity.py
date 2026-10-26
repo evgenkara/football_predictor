@@ -242,6 +242,19 @@ class BSDTeamFirstIdentityTests(TestCase):
         self.assertEqual(counts.get("team_category_conflict"), 1)
         self.assertEqual(proposals, [])
 
+    def test_reserve_or_b_team_cannot_be_canonical_senior_club(self):
+        self.source.external_name = "Verified Town FC II"
+        self.source.save(update_fields=("external_name",))
+        # Native API name may mention a reserve team, but the canonical
+        # target is a senior side with the same country and base name.
+        self.source_native_team(
+            native_id=8901, source_name="Verified Town FC II",
+            source_country="GB",
+        )
+        counts, proposals = self.candidates()
+        self.assertEqual(counts.get("team_category_conflict"), 1)
+        self.assertEqual(proposals, [])
+
     def test_verified_fixture_contradiction_rejects_team_candidate(self):
         other = Team.objects.create(name="Conflicting Club", country_code="GB")
         tourney = Tournament.objects.create(name="Match League")
