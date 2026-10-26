@@ -126,6 +126,37 @@ class ActivePlayerCareerPriorityTests(TestCase):
             self.assertEqual(task.priority, expected)
         self.assertEqual(ProviderArchiveTask.objects.count(), 8)
 
+    def test_active_player_injury_priority_requires_exact_owner_and_recent_season(self):
+        year = timezone.now().year
+        valid = self.task(
+            563, "/injuries", {"player": 563, "season": year},
+            "player", priority=48,
+        )
+        old = self.task(
+            563, "/injuries", {"player": 563, "season": year - 3},
+            "player", priority=48,
+        )
+        unscoped = self.task(
+            563, "/injuries", {"player": 563},
+            "player", priority=48,
+        )
+        foreign = self.task(
+            999, "/injuries", {"player": 999, "season": year},
+            "player", priority=48, resource=563,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            out = StringIO()
+            call_command(
+                "prioritize_active_player_careers", "--apply", stdout=out,
+            )
+            self.assertIn("promoted=1", out.getvalue())
+        for item, priority in (
+            (valid, 34), (old, 48), (unscoped, 48), (foreign, 48),
+        ):
+            item.refresh_from_db()
+            self.assertEqual(item.priority, priority)
+
     def test_unverified_match_never_selects_or_reprioritizes_players(self):
         ProviderMatchLink.objects.update(is_safe=False)
         self.assertEqual(find_active_players(self.api, now=self.now)[-1], set())
