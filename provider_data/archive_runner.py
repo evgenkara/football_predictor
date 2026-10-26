@@ -82,7 +82,8 @@ def _retry_delay(headers, *, default=3600):
     return default
 
 
-def _acquire(provider, *, quota_mode="all", career_phase=None):
+def _acquire(provider, *, quota_mode="all", career_phase=None,
+             prefer_player_context=False):
     now = timezone.now()
     with transaction.atomic():
         # Interrupted local process must not strand its cursor forever.
@@ -251,6 +252,24 @@ def _acquire(provider, *, quota_mode="all", career_phase=None):
         elif connection.features.has_select_for_update:
             qs = qs.select_for_update()
         task = qs.first()
+        if (task is not None and provider.slug == "api_football"
+                and quota_mode == "all" and prefer_player_context
+                and task.resource_kind == "player_season"
+                and task.endpoint == "/players"):
+            # The normal "all" queue strongly prefers priority-31 season
+            # jobs to priority-34 profiles/transfers/absences/trophies.
+            # Rebalance only if its NEXT candidate is already an exact
+            # player season. Never preempt LIVE, current fixture/calendar,
+            # research or any other provider workload.
+            context = qs.filter(
+                resource_kind="player",
+                endpoint__in=(
+                    "/players/profiles", "/transfers", "/sidelined",
+                    "/trophies", "/injuries",
+                ),
+            ).first()
+            if context is not None:
+                task = context
         if task is None:
             return None
         task.status = "running"
@@ -417,7 +436,18 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 if task is None:
                     task = _acquire(provider, quota_mode="player")
             else:
-                task = _acquire(provider, quota_mode=quota_mode)
+                # In ordinary "all" mode the protected player fallback is
+                # never entered while account headroom is plentiful.
+                # Give context one of every four otherwise season-only
+                # selections, without altering any quota or LIVE priority.
+                task = _acquire(
+                    provider, quota_mode=quota_mode,
+                    prefer_player_context=(
+                        provider.slug == "api_football"
+                        and quota_mode == "all"
+                        and counters["requests"] % 4 == 0
+                    ),
+                )
             if task is None:
                 if provider.slug == "api_football" and quota_mode == "calendar":
                     quota_mode = "player"
