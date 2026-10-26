@@ -1,9 +1,10 @@
-"""Apply ONLY fully corroborated BSD fixture matches from team-pair preview.
+"""Apply only strong BSD fixture identity, not inferred score equality.
 
-Independent BSD/API-Football native club identity, finished-match score
-equality, unique orientation and kickoff are verified against the CURRENT DB.
-The legacy name-only proposal pool must never be imported through this gate.
-No HTTP, model promotions, canonical match edits or historic RAW mutation.
+Two independently verified native team IDs, orientation, unique canonical
+fixture and tight kickoff agreement establish fixture identity BEFORE kickoff.
+Source scores may be absent/stale; when both providers explicitly have FINAL
+scores, a contradiction blocks identity. No guessed scores are ever stored.
+Legacy name-only proposals are never imported by this gate.
 """
 from __future__ import annotations
 
@@ -20,7 +21,12 @@ from football.models import ExternalTeamId, Match, Team, Tournament
 from provider_data.management.commands.resolve_bsd_global_identity import parse_dt
 from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
 
-RULE = "bsd_api_native_two_teams_final_score_v1"
+RULE = "bsd_api_native_two_teams_kickoff_v2"
+
+BSD_FINAL_STATUSES = frozenset({
+    "finished", "completed", "ended", "ft", "fulltime", "full_time",
+    "afterpenalties", "after_penalties", "aet", "ap",
+})
 
 
 def _native(value):
@@ -72,10 +78,8 @@ def _validate(item, provider, *, team_ct, league_ct):
     match = Match.objects.filter(pk=mid).first()
     if match is None:
         return "missing_canonical_match", None
-    if (match.status != "finished" or match.start_timestamp is None
-            or any(type(x) is not int or x < 0
-                   for x in (match.home_score, match.away_score))):
-        return "missing_final_score", None
+    if match.start_timestamp is None:
+        return "missing_canonical_kickoff", None
 
     source = ProviderEntityLink.objects.filter(
         provider=provider, entity_type="match", external_id=eid,
@@ -105,18 +109,44 @@ def _validate(item, provider, *, team_ct, league_ct):
         return "kickoff_conflict", None
 
     source_scores = (evidence.get("home_score"), evidence.get("away_score"))
-    scores = (match.home_score, match.away_score)
     try:
-        parsed_scores = tuple(int(x) if x is not None else None
-                              for x in source_scores)
+        parsed_scores = tuple(
+            int(x) if type(x) in (str, int) and str(x).isdigit() else None
+            for x in source_scores
+        )
     except (TypeError, ValueError):
         return "invalid_source_score", None
-    if (parsed_scores != scores
-            or tuple(item.get(k) for k in (
-                "source_home_score", "source_away_score",
-            )) != scores
-            or item.get("score_match") is not True):
-        return "final_score_mismatch_or_missing", None
+    if any(x is not None and x > 99 for x in parsed_scores):
+        return "invalid_source_score", None
+
+    # Preview claims about BSD scores must agree with what is actually
+    # preserved in the source-native fixture catalog, even when missing.
+    preview_scores = tuple(
+        item.get(k) for k in ("source_home_score", "source_away_score")
+    )
+    if tuple(
+        int(x) if type(x) in (str, int) and str(x).isdigit() else None
+        for x in preview_scores
+    ) != parsed_scores:
+        return "source_score_changed", None
+    source_status = str(evidence.get("status") or "").strip().lower()
+    canonical_final = match.status == "finished"
+    source_final = source_status in BSD_FINAL_STATUSES
+    final_score_proven = (
+        source_final and canonical_final
+        and None not in parsed_scores
+        and all(type(x) is int and x >= 0
+                for x in (match.home_score, match.away_score))
+    )
+    if final_score_proven and parsed_scores != (
+            match.home_score, match.away_score):
+        return "final_score_conflict", None
+
+    # Match identity is not the final result. A past immutable
+    # notstarted snapshot does not refute a later finished canonical match.
+    score_confirmation = (
+        "confirmed_final" if final_score_proven else "not_confirmed"
+    )
 
     teams = {
         row.external_id: row
@@ -177,8 +207,8 @@ def _validate(item, provider, *, team_ct, league_ct):
         "external_home_name": str(evidence.get("home_name") or "")[:255],
         "external_away_name": str(evidence.get("away_name") or "")[:255],
         "source_kickoff": when,
-        "source_home_score": match.home_score,
-        "source_away_score": match.away_score,
+        "source_home_score": parsed_scores[0],
+        "source_away_score": parsed_scores[1],
         "resolution_method": "provider_id",
         "confidence": 1.0,
         "kickoff_delta_seconds": round(delta),
@@ -188,9 +218,12 @@ def _validate(item, provider, *, team_ct, league_ct):
             "verification_is_offline": True,
             "model_eligible": False,
             "bsd_native_team_ids": [h, a],
-            "source_verification": "confirmed_teams_kickoff_final_score",
+            "source_verification": "confirmed_teams_unique_fixture_kickoff",
             "kickoff_delta_seconds": round(delta),
             "fixture_identity_verified": True,
+            "score_confirmation": score_confirmation,
+            "canonical_status_at_link": match.status,
+            "bsd_status_at_link": source_status,
         },
     }
 
