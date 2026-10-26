@@ -446,9 +446,21 @@ def player_profile(native_id):
     from web.services.player_nationality import nationality_flag
 
     native = str(native_id)
+    # Match-detail cards can dominate the newest 600 rows of an active
+    # player and hide previously delivered older /players seasons and their
+    # authoritative /players/profiles biography. Read these two source-native
+    # lanes independently, without changing delivery cursors or fetching
+    # football-provider data while rendering a page.
     rows = list(_player_rows(
         native, "player", PLAYER_CARD_ENDPOINTS,
     )[:600])
+    seen_product_rows = {row.pk for row in rows}
+    for endpoints, limit in ((("/players",), 500),
+                             (("/players/profiles",), 8)):
+        for row in _player_rows(native, "player", endpoints)[:limit]:
+            if row.pk not in seen_product_rows:
+                rows.append(row)
+                seen_product_rows.add(row.pk)
     verified = [
         (row, _source_player(row, native))
         for row in rows
