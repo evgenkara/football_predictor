@@ -655,6 +655,171 @@ class PaidCareerAllocationTests(TestCase):
         self.assertEqual(ledger["used"].get("match_center", 0), 0)
         self.assertEqual(ledger["used"].get("calendar", 0), 0)
 
+    def test_recent_fixture_backlog_cannot_starve_native_player_data(self):
+        # Production symptom: 92 /fixtures receipts in 14 minutes after a
+        # verified 30k player-headroom recovery, zero player observations.
+        # Yesterday's listing (P21) used to beat all season (P48) and
+        # context (P34) requests while all-mode quota had remaining room.
+        today = timezone.now().date()
+        yesterday = (today - timedelta(days=1)).isoformat()
+        prev_day = (today - timedelta(days=2)).isoformat()
+        fixture_rows = [
+            self.task("/fixtures", {"date": day}, "date", day, priority=prio)
+            for day, prio in ((yesterday, 21), (prev_day, 22))
+        ]
+        season = self.task(
+            "/players", {"id": 563, "season": today.year},
+            "player_season", 563, priority=48,
+        )
+        profile = self.task(
+            "/players/profiles", {"player": 563},
+            "player", 563, priority=34,
+        )
+
+        def fake_http(*args, **kwargs):
+            import requests
+            resp = requests.Response()
+            resp.status_code = 200
+            resp._content = b'{"errors":[],"response":[]}'
+            resp.headers.update({
+                "X-RateLimit-Requests-Limit": "75000",
+                "X-RateLimit-Requests-Remaining": "74900",
+            })
+            return resp
+
+        def check(_):
+            with patch.dict(os.environ, {
+                "MAGICSCORE_ARCHIVE_CURRENT_ONLY": "1",
+            }), patch("requests.sessions.Session.request",
+                     side_effect=AssertionError("No provider HTTP")):
+                result = run(
+                    self.provider, max_requests=4,
+                    pause_seconds=0, request_fn=fake_http,
+                    auto_seed=False,
+                )
+            self.assertEqual(result["requests"], 4)
+            self.assertEqual(result["success"], 4)
+            for task in fixture_rows + [season, profile]:
+                task.refresh_from_db()
+                self.assertEqual(task.status, "done")
+
+        _, ledger = self.ledger(self.state(), check)
+        self.assertEqual(ledger["used"]["player_career"], 2)
+        self.assertEqual(ledger["used"]["calendar"], 2)
+        self.assertEqual(ledger["used"].get("match_center", 0), 0)
+
+    def test_protected_calendar_fallback_interleaves_players_with_calendar(self):
+        # Actual 26 Oct: paid ledger fell to normal all-mode floor, so the
+        # runner stayed in "calendar" fallback. 92 fixture HTTP responses
+        # accumulated, while player_career remained unchanged. This must
+        # give two player turns even with six more calendar jobs waiting.
+        today = timezone.now().date()
+        generic = self.task(
+            "/countries", {}, "index", "global", priority=-10,
+        )
+        calendar = [
+            self.task(
+                "/fixtures", {"league": 100 + i, "season": today.year},
+                "league_season", 100 + i, priority=21,
+            )
+            for i in range(6)
+        ]
+        season = self.task(
+            "/players", {"id": 563, "season": today.year},
+            "player_season", 563, priority=48,
+        )
+        profile = self.task(
+            "/players/profiles", {"player": 563},
+            "player", 563, priority=34,
+        )
+
+        used = {
+            "player_career": 25883, "full_archive": 25883,
+            "match_center": 1873, "odds": 360,
+        }
+        initial = self.state(used=used)
+        left = share_floor(initial) - 100
+        self.assertGreater(
+            left, share_floor(initial, protect_players=False) + 4,
+        )
+
+        def fake_http(*args, **kwargs):
+            import requests
+            resp = requests.Response()
+            resp.status_code = 200
+            resp._content = b'{"errors":[],"response":[]}'
+            resp.headers.update({
+                "X-RateLimit-Requests-Limit": "75000",
+                "X-RateLimit-Requests-Remaining": str(left - 10),
+            })
+            return resp
+
+        def check(_):
+            with patch.dict(os.environ, {
+                "MAGICSCORE_ARCHIVE_CURRENT_ONLY": "1",
+            }), patch("requests.sessions.Session.request",
+                     side_effect=AssertionError("No provider HTTP")):
+                result = run(
+                    self.provider, max_requests=4,
+                    pause_seconds=0, request_fn=fake_http,
+                    auto_seed=False,
+                )
+            self.assertEqual(result["requests"], 4)
+            self.assertEqual(result["success"], 4)
+            generic.refresh_from_db()
+            self.assertEqual(generic.status, "pending")
+            for row in calendar + [season, profile]:
+                row.refresh_from_db()
+            self.assertEqual(sum(row.status == "done" for row in calendar), 2)
+            self.assertEqual(season.status, "done")
+            self.assertEqual(profile.status, "done")
+
+        _, ledger = self.ledger(self.state(left=left, used=used), check)
+        self.assertEqual(ledger["used"]["player_career"], 25885)
+        self.assertEqual(ledger["used"]["calendar"], 2)
+        self.assertEqual(ledger["used"]["match_center"], 1873)
+
+    def test_live_and_current_fixture_wins_over_background_player_fairness(self):
+        from provider_data.archive_runner import _acquire
+
+        today = timezone.now().date()
+        yesterday = (today - timedelta(days=1)).isoformat()
+        live = self.task(
+            "/fixtures", {"live": "all"}, "live", "global", priority=-20,
+        )
+        current = self.task(
+            "/fixtures", {"date": today.isoformat()}, "date",
+            today.isoformat(), priority=6,
+        )
+        old = self.task(
+            "/fixtures", {"date": yesterday}, "date",
+            yesterday, priority=21,
+        )
+        context = self.task(
+            "/transfers", {"player": 563}, "player", 563, priority=34,
+        )
+        season = self.task(
+            "/players", {"id": 563, "season": today.year},
+            "player_season", 563, priority=48,
+        )
+        picked = [
+            _acquire(
+                self.provider, prefer_player_context=True,
+                prefer_player_season=True,
+            ),
+            _acquire(
+                self.provider, prefer_player_context=True,
+                prefer_player_season=True,
+            ),
+            _acquire(self.provider, prefer_player_context=True),
+            _acquire(self.provider, prefer_player_season=True),
+            _acquire(self.provider),
+        ]
+        self.assertEqual(
+            [row.pk for row in picked],
+            [live.pk, current.pk, context.pk, season.pk, old.pk],
+        )
+
     def test_header_anomaly_and_provider_floor_still_block_everything(self):
         player = self.task(
             "/players/teams", {"player": 563}, "player", 563,
