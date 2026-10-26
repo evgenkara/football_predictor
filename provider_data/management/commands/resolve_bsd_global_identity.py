@@ -151,6 +151,23 @@ def unique_map(targets):
     }
 
 
+def strict_verified_pair(candidate):
+    """Both independently verified native team IDs, exact sides and kickoff.
+
+    Team name likeness is not evidence once both provider-native club
+    identities have been confirmed. A conflicting match score or league,
+    nonunique fixture, or >5-minute kickoff drift still rejects the pair.
+    """
+    return (
+        candidate["confirmed_pair"] is True
+        and candidate["id_hits"] == 2
+        and candidate["id_conflicts"] == 0
+        and candidate["league_conflict"] is False
+        and candidate["score_match"] is not False
+        and candidate["dt"] <= SEED_DT
+    )
+
+
 def month_bounds(month):
     year, mon = map(
         int,
@@ -692,6 +709,7 @@ class Command(BaseCommand):
         # set and are excluded by unique_map(), never silently overwritten.
         for native_team_id, canonical_ids in verified_teams.items():
             team_targets[native_team_id].update(canonical_ids)
+        independently_verified_teams = unique_map(verified_teams)
 
         safe_new_by_league = (
             Counter()
@@ -960,9 +978,18 @@ class Command(BaseCommand):
                 != row["tournament_id"]
             )
 
+            confirmed_pair = (
+                event["home_id"] != event["away_id"]
+                and independently_verified_teams.get(event["home_id"])
+                == row["home_team_id"]
+                and independently_verified_teams.get(event["away_id"])
+                == row["away_team_id"]
+            )
+
             return {
                 "row": row,
                 "dt": dt,
+                "confirmed_pair": confirmed_pair,
                 "direct": direct,
                 "reverse": reverse,
                 "score_match": (
@@ -981,13 +1008,16 @@ class Command(BaseCommand):
             }
 
         def safe_seed(best):
-            if (
-                best[
-                    "score_match"
-                ]
-                is False
-            ):
+            if (best["score_match"] is False or best["id_conflicts"]
+                    or best["league_conflict"]):
                 return False
+
+            # Unlike the legacy fuzzy-name seed, this strict bootstrap
+            # is valid even for completely different translated names.
+            # Both sides must be independently verified, near-exact in
+            # time and unique among all canonical candidate fixtures.
+            if strict_verified_pair(best):
+                return best["verified_pair_options"] == 1
 
             if (
                 best["direct"]
@@ -1292,6 +1322,7 @@ class Command(BaseCommand):
 
                         scored.sort(
                             key=lambda x: (
+                                int(strict_verified_pair(x)),
                                 x["id_hits"],
                                 int(
                                     x[
@@ -1310,7 +1341,16 @@ class Command(BaseCommand):
                             reverse=True,
                         )
 
+                        # Two canonical fixtures with the same verified
+                        # clubs inside the 5-minute window are ambiguous.
+                        # Never fall back to fuzzy names for such a clash.
+                        verified_pair_options = sum(
+                            1 for x in scored if strict_verified_pair(x)
+                        )
+                        if verified_pair_options > 1:
+                            continue
                         best = scored[0]
+                        best["verified_pair_options"] = verified_pair_options
 
                         second_direct = max(
                             (
@@ -1422,6 +1462,7 @@ class Command(BaseCommand):
                                     "score_match"
                                 ]
                             ),
+                            "team_pair_verified": strict_verified_pair(best),
                             "id_hits": (
                                 best[
                                     "id_hits"
@@ -1515,6 +1556,7 @@ class Command(BaseCommand):
             }
 
             gain = 0
+            strict_team_pair_gain = 0
 
             with open(
                 accepted_path,
@@ -1587,6 +1629,8 @@ class Command(BaseCommand):
                             )
 
                             gain += 1
+                            if item.get("team_pair_verified"):
+                                strict_team_pair_gain += 1
 
                             claimed_canonical.add(
                                 cid
@@ -1654,6 +1698,7 @@ class Command(BaseCommand):
                     proposed_total
                 ),
                 "gain": gain,
+                "verified_team_pair_gain": strict_team_pair_gain,
                 "collision_canonical_ids": (
                     len(
                         collision_ids
@@ -1696,6 +1741,8 @@ class Command(BaseCommand):
             print(
                 "accepted:",
                 gain,
+                "verified_team_pairs:",
+                strict_team_pair_gain,
             )
 
             print(
@@ -1755,6 +1802,11 @@ class Command(BaseCommand):
         print(
             "new SAFE:",
             new_safe,
+        )
+        print(
+            "new VERIFIED TEAM PAIR MATCHES:",
+            sum(x.get("verified_team_pair_gain", 0)
+                for x in completed_passes),
         )
 
         print(
