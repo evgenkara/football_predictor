@@ -38,11 +38,12 @@ def verified_bsd_team_anchors(provider):
         provider=provider, entity_type="team",
         is_verified=True, decision="accepted",
         canonical_content_type=team_ct,
-        canonical_object_id__in=api_team_ids,
+        canonical_object_id__isnull=False,
     ).values_list("external_id", "canonical_object_id").iterator(
         chunk_size=1000,
     ):
-        result[str(eid)].add(tid)
+        if tid in api_team_ids:
+            result[str(eid)].add(tid)
     return result
 
 
