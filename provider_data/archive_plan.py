@@ -70,6 +70,11 @@ def _match_centric_bsd():
     return os.getenv("MAGICSCORE_BSD_AVAILABILITY_FIRST", "0") == "1"
 
 
+def _active_player_priority():
+    """Never change career queue priorities without an explicit cutover."""
+    return os.getenv("MAGICSCORE_ACTIVE_PLAYER_PRIORITY", "0") == "1"
+
+
 FUTURE_CALENDAR_DAYS = 14
 
 
@@ -215,6 +220,14 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
                     updates.append("status")
                 obj.not_before = timezone.now()
                 updates.append("not_before")
+        elif (_active_player_priority()
+              and kind in ("player", "player_season")
+              and obj.status in ("pending", "retry")
+              and priority < obj.priority):
+            # Exact native player ID + params already determine task identity.
+            # Never reopen blocked, completed or skipped archive work.
+            obj.priority = priority
+            updates.append("priority")
         elif kind == "date":
             # Existing future/current calendar pages must be refreshed when
             # their due date arrives, not remain permanently marked done.
@@ -496,7 +509,7 @@ def _bsd_event_date(row):
     if not isinstance(row, dict):
         return None
     candidates = [row.get(k) for k in (
-        "start_date", "start_time", "start_at", "kickoff_at",
+        "event_date", "start_date", "start_time", "start_at", "kickoff_at",
         "kickoff", "date", "utc_date", "startDate",
     )]
     tm = row.get("time")
@@ -667,6 +680,14 @@ def expand(provider, task, payload):
             )
         if endpoint in ("/players", "/players/squads",
                         "/fixtures/lineups", "/fixtures/players"):
+            from_fixture = (
+                _active_player_priority()
+                and os.getenv("MAGICSCORE_ARCHIVE_CURRENT_ONLY", "0") == "1"
+                and endpoint in ("/fixtures/lineups", "/fixtures/players")
+                and task.resource_kind in ("fixture", "live_detail")
+                and isinstance(task.params, dict)
+                and _value(task.params.get("fixture"))
+            )
             for row in rows:
                 players = []
                 if endpoint == "/players/squads":
@@ -690,11 +711,13 @@ def expand(provider, task, payload):
                 for player in players:
                     pid = _id(player, "id")
                     if pid:
+                        priority = 14 if from_fixture else 50
                         add("/players/profiles", {"player": pid},
-                            kind="player", rid=pid)
+                            priority=priority, kind="player", rid=pid)
                         for ep in ("/transfers", "/sidelined", "/trophies",
                                    "/players/seasons", "/players/teams"):
-                            add(ep, {"player": pid}, kind="player", rid=pid)
+                            add(ep, {"player": pid}, priority=priority,
+                                kind="player", rid=pid)
         if endpoint in ("/players/teams", "/players/seasons"):
             # Both official career endpoints can reveal confirmed seasons.
             # /players/teams supplies memberships; /players/seasons may
@@ -724,7 +747,9 @@ def expand(provider, task, payload):
                 }, reverse=True)
                 for year in verified_years:
                     add("/players", {"id": int(player_id), "season": year},
-                        priority=48, kind="player_season", rid=str(player_id))
+                        priority=(18 if (_active_player_priority()
+                                         and task.priority <= 14) else 48),
+                        kind="player_season", rid=str(player_id))
                 if endpoint == "/players/teams":
                     # The list does NOT expose a reliable club/national flag.
                     # Backfill missing /teams?id=... classifications from the
@@ -823,7 +848,14 @@ def expand(provider, task, payload):
                     continue
                 if kind == "event":
                     kickoff_date = _bsd_event_date(row)
-                    if kickoff_date is not None and kickoff_date < since:
+                    if _match_centric_bsd():
+                        # Current-only cannot expand a million historical
+                        # events using a common seed source_since (Oct 1).
+                        # Unknown dates are kept in RAW, not guessed current.
+                        cutoff = _utc_today() - timedelta(days=2)
+                        if kickoff_date is None or kickoff_date < cutoff:
+                            continue
+                    elif kickoff_date is not None and kickoff_date < since:
                         continue
                 add(f"/{base}/{rid}/", kind=kind, rid=rid)
                 # For current match discovery, OpenAPI enumeration must not
