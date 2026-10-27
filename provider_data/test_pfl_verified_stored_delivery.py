@@ -40,7 +40,7 @@ class PFLStoredOfficialDeliveryTests(TestCase):
         for native, canonical in (("1170", home), ("1532", away)):
             ProviderEntityLink.objects.create(
                 provider=self.provider, entity_type="team",
-                external_id=native, decision="accepted",
+                external_id=native, decision="accepted", confidence=1.0,
                 canonical_content_type=tct,
                 canonical_object_id=canonical.pk,
                 evidence={"automated_audit": True},
