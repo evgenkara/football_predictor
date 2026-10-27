@@ -1,7 +1,8 @@
 """Regression tests for strict BSD graph + independent catalog gate."""
 from datetime import datetime, timezone
 from django.test import SimpleTestCase
-from provider_data.management.commands.verify_bsd_graph_teams import parse_event
+from unittest.mock import patch, MagicMock
+from provider_data.management.commands.verify_bsd_graph_teams import parse_event, independent_anchor_proof
 
 
 class VerifiedGraphGateTests(SimpleTestCase):
@@ -34,3 +35,13 @@ class VerifiedGraphGateTests(SimpleTestCase):
             "kickoff": "2026-10-01T12:00:00+00:00",
             "home_score": 1, "away_score": 1}}
         self.assertIsNone(parse_event(row))
+
+    @patch("provider_data.management.commands.verify_bsd_graph_teams.ProviderEntityLink")
+    def test_missing_catalog_row_does_not_promote(self, links):
+        # The function resolves ContentType lazily; mock through the real module.
+        with patch("django.contrib.contenttypes.models.ContentType.objects") as manager:
+            manager.get_for_model.return_value.pk = 1
+            links.objects.filter.return_value.first.return_value = None
+            reason, evidence = independent_anchor_proof(MagicMock(), "23", 55)
+            self.assertEqual(reason, "NO_BSD_TEAM_ROW")
+            self.assertIsNone(evidence)
