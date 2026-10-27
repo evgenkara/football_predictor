@@ -182,8 +182,11 @@ class BSDTargetedNativeMatchTests(TestCase):
         )
         ProviderEntityLink.objects.create(
             provider=self.bsd, entity_type="match", external_id="7003",
+            # Ineligible by tournament, and a different kickoff:
+            # do not accidentally test the independent source collision gate.
             evidence={
                 **self.evidence, "league_id": "999",
+                "kickoff": (self.at + timedelta(days=1)).isoformat(),
             },
         )
         with patch("requests.sessions.Session.request",
