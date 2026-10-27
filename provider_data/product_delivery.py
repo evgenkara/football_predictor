@@ -177,7 +177,11 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
     queryset = (
         ProviderArchiveEntityObservation.objects
         .filter(
-            Q(observed_at__date__gte=FIRST_DATE) | eligible_player_card,
+            # The dedicated historical-career lane must include saved
+            # pre-October observations. Its strict source-native endpoint,
+            # season and owner filters below still govern publication.
+            (Q() if career_only else
+             (Q(observed_at__date__gte=FIRST_DATE) | eligible_player_card)),
             id__gt=after_id,
             receipt__http_status__gte=200, receipt__http_status__lt=300,
         )
