@@ -177,7 +177,11 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
     queryset = (
         ProviderArchiveEntityObservation.objects
         .filter(
-            Q(observed_at__date__gte=FIRST_DATE) | eligible_player_card,
+            # The dedicated historical-career lane must include saved
+            # pre-October observations. Its strict source-native endpoint,
+            # season and owner filters below still govern publication.
+            (Q() if career_only else
+             (Q(observed_at__date__gte=FIRST_DATE) | eligible_player_card)),
             id__gt=after_id,
             receipt__http_status__gte=200, receipt__http_status__lt=300,
         )
@@ -379,6 +383,45 @@ def _verified_shape_of_early_player_card(row):
         and re.fullmatch(pointer, row["source_pointer"]) is not None
     )
 
+def _verified_shape_of_early_career(row):
+    """Narrow pre-October exception for exact API-Football career evidence.
+
+    Never admit historical fixture data, other providers or unscoped player
+    cards. The exporter separately restricts this to its career-only lane.
+    """
+    if (row["provider_slug"] != "api_football"
+            or row["canonical_model"] or row["canonical_id"] is not None):
+        return False
+    data, native = row["data"], row["external_id"]
+    if not isinstance(data, dict) or not str(native).isdigit():
+        return False
+    if (row["entity_type"] == "player_team_history"
+            and row["source_endpoint"] == "/players/teams"):
+        return (str(data.get("player_id")) == native
+                and isinstance(data.get("teams"), list))
+    if (row["entity_type"] == "player"
+            and row["source_endpoint"] == "/players"):
+        person = data.get("player")
+        stats = data.get("statistics")
+        return (isinstance(person, dict)
+                and str(person.get("id")) == native
+                and isinstance(stats, list)
+                and bool(stats)
+                and all(
+                    isinstance(item, dict)
+                    and isinstance(item.get("league"), dict)
+                    and type(item["league"].get("season")) is int
+                    and 1900 <= item["league"]["season"] < 2025
+                    for item in stats
+                ))
+    if row["entity_type"] == "team" and row["source_endpoint"] == "/teams":
+        team = data.get("team")
+        return (isinstance(team, dict)
+                and str(team.get("id")) == native
+                and type(team.get("national")) is bool)
+    return False
+
+
 def _validate(section):
     if section is None:
         return None
@@ -459,7 +502,8 @@ def _validate(section):
         if when is None or timezone.is_naive(when):
             raise RuntimeError("Invalid provider receipt observation time")
         if (when.astimezone(utc.utc).date() < FIRST_DATE
-                and not _verified_shape_of_early_player_card(row)):
+                and not _verified_shape_of_early_player_card(row)
+                and not _verified_shape_of_early_career(row)):
             raise RuntimeError("Provider observation predates October 1")
         size += len(json.dumps(
             row, separators=(",", ":"), ensure_ascii=False,
