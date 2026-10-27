@@ -220,8 +220,21 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
                     updates.append("status")
                 obj.not_before = timezone.now()
                 updates.append("not_before")
-        elif (_active_player_priority()
-              and kind in ("player", "player_season")
+        elif ((
+            _active_player_priority()
+            or (
+                # This request is already focused by a verified native
+                # /players/teams or /players/seasons response. A pre-existing
+                # priority=48 task must inherit that priority even if the
+                # global ACTIVE_PLAYER_PRIORITY opt-in is disabled.
+                endpoint == "/players" and kind == "player_season"
+                and priority == 29
+                and type(params.get("id")) is int
+                and str(params["id"]) == str(resource_id)
+                and type(params.get("season")) is int
+                and 1900 <= params["season"] <= _utc_today().year
+            )
+        ) and kind in ("player", "player_season")
               and obj.status in ("pending", "retry")
               and priority < obj.priority):
             # Exact native player ID + params already determine task identity.
