@@ -542,9 +542,10 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 if (reason in ("PLAYER_CALENDAR_RESERVE", "CALENDAR_DAILY_BUDGET")
                         and provider.slug == "api_football"
                         and quota_mode != "player"):
-                    quota_mode = (
-                        "calendar" if quota_mode == "all" else "player"
-                    )
+                    # Prefer real player-career tasks as soon as the general
+                    # share is reserved. The atomic debit still enforces all
+                    # LIVE, calendar, player and safety caps.
+                    quota_mode = "player"
                     continue
                 # A spent live allowance only affects live tasks; other
                 # historical requests should still use available quota.
