@@ -84,7 +84,8 @@ def _retry_delay(headers, *, default=3600):
 
 
 def _acquire(provider, *, quota_mode="all", career_phase=None,
-             prefer_player_context=False, prefer_player_season=False):
+             prefer_player_context=False, prefer_player_season=False,
+             prefer_player_bulk=False):
     now = timezone.now()
     with transaction.atomic():
         # Interrupted local process must not strand its cursor forever.
@@ -149,6 +150,13 @@ def _acquire(provider, *, quota_mode="all", career_phase=None,
                     qs = qs.filter(resource_kind="player", endpoint="/players/seasons")
                 elif career_phase == "season":
                     qs = qs.filter(resource_kind="player_season", endpoint="/players")
+                elif career_phase == "bulk":
+                    # One team-season page can carry full native statistics
+                    # for multiple players. Only imminently focused tasks.
+                    qs = qs.filter(
+                        resource_kind="team_season", endpoint="/players",
+                        priority__lte=28,
+                    )
                 elif career_phase == "context":
                     # Player Center was starved: all requests went to teams,
                     # season discovery and exact seasons while 1,983+ profile,
@@ -261,7 +269,14 @@ def _acquire(provider, *, quota_mode="all", career_phase=None,
             # Reserve alternating background slots for exact native player
             # seasons and context. LIVE, current/future calendar, and any
             # priority <20 task always win before this fairness rule.
-            if prefer_player_context:
+            if prefer_player_bulk:
+                bulk = qs.filter(
+                    resource_kind="team_season", endpoint="/players",
+                    priority__lte=28,
+                ).first()
+                if bulk is not None:
+                    task = bulk
+            elif prefer_player_context:
                 context = qs.filter(
                     Q(resource_kind="player", endpoint__in=(
                         "/players/profiles", "/transfers", "/sidelined",
@@ -426,11 +441,15 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 # No automatic old fixture/event crawling. Preserve player
                 # and season-history tasks already queued for Player Center.
             if provider.slug == "api_football" and quota_mode == "player":
-                # Four independently protected due-only workloads. Once
-                # teams and season discovery are caught up, exact seasons
-                # and career context each get a regular turn; neither can
-                # indefinitely starve the other. Quota debit is unchanged.
-                phases = ("teams", "season", "seasons", "context")
+                # Weighted phase scheduling: bulk team/season pages enrich
+                # many imminent players with one provider request. Keep
+                # distinct guaranteed turns for memberships, discovery,
+                # biographies/context and individual historic seasons.
+                # Provider quota debit and LIVE/calendar limits are unchanged.
+                phases = (
+                    "teams", "season", "seasons", "context",
+                    "season", "bulk", "context", "season",
+                )
                 turn = counters["requests"] % len(phases)
                 task = None
                 for offset in range(len(phases)):
@@ -468,18 +487,18 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 else:
                     task = _acquire(provider, quota_mode="calendar")
             else:
-                # Ordinary all-mode must not starve source-native player
-                # data behind the recent-date /fixtures archive. Reserve
-                # 1/4 of background slots for context and 1/4 for exact
-                # player-season data; preserve all urgent priorities.
+                # Protect LIVE/calendar; reserve one in eight background
+                # turns for bulk team-season pages, alongside context and
+                # individual season pages. Exact quota guards still apply.
                 fair_player = (
                     provider.slug == "api_football" and quota_mode == "all"
                 )
-                turn = counters["requests"] % 4
+                turn = counters["requests"] % 8
                 task = _acquire(
                     provider, quota_mode=quota_mode,
-                    prefer_player_context=fair_player and turn == 0,
-                    prefer_player_season=fair_player and turn == 2,
+                    prefer_player_context=fair_player and turn in (0, 4),
+                    prefer_player_season=fair_player and turn in (2, 6),
+                    prefer_player_bulk=fair_player and turn == 3,
                 )
             if task is None:
                 if provider.slug == "api_football" and quota_mode == "calendar":
