@@ -28,6 +28,18 @@ from football.models import Team, Tournament
 WINDOW = timedelta(minutes=5)
 
 
+def _native_filter_values(keys):
+    """Accept stored JSON string and JSON number native IDs, without aliasing."""
+    values = set()
+    for key in keys:
+        if not key:
+            continue
+        values.add(key)
+        if key.isdecimal():
+            values.add(int(key))
+    return list(values)
+
+
 def _one_to_one(anchors):
     """Exclude both forward and reverse identity collisions."""
     reverse = defaultdict(set)
@@ -84,7 +96,7 @@ def _source_collisions(provider, proposed):
     return conflicts
 
 
-def run_page(*, after_id=0, limit=1000, apply=False, expected_ready=None):
+def run_page(*, after_id=0, limit=1000, apply=False, expected_ready=None, eligible_only=False):
     if type(after_id) is not int or after_id < 0:
         raise ValueError("after_id must be >= 0")
     if type(limit) is not int or not 1 <= limit <= 5000:
@@ -103,10 +115,25 @@ def run_page(*, after_id=0, limit=1000, apply=False, expected_ready=None):
 
     rows = ProviderEntityLink.objects.filter(
         provider=bsd, entity_type="match", pk__gt=after_id,
-    ).order_by("pk").values(
+    )
+    if eligible_only:
+        # One database-side JSON filter over saved native identifiers.
+        # No 735-month walk, no unproven leagues/clubs, no provider HTTP.
+        # Both JSON strings and JSON integers are supported.
+        if not team_map or not league_map:
+            rows = rows.none()
+        else:
+            native_teams = _native_filter_values(team_map.keys())
+            native_leagues = _native_filter_values(league_map.keys())
+            rows = rows.filter(
+                evidence__home_team_id__in=native_teams,
+                evidence__away_team_id__in=native_teams,
+                evidence__league_id__in=native_leagues,
+            )
+    page = list(rows.order_by("pk").values(
         "pk", "external_id", "decision", "evidence",
-    )[:limit]
-    page = list(rows)
+    )[:limit])
+    count["eligible_only"] = int(eligible_only)
     count["scanned"] = len(page)
     count["next_after_id"] = page[-1]["pk"] if page else after_id
     count["verified_team_anchors"] = len(team_map)
@@ -240,6 +267,7 @@ class Command(BaseCommand):
         parser.add_argument("--limit", type=int, default=1000)
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--expected-ready", type=int)
+        parser.add_argument("--eligible-only", action="store_true")
 
     def handle(self, *args, **options):
         try:
@@ -248,6 +276,7 @@ class Command(BaseCommand):
                 limit=options["limit"],
                 apply=options["apply"],
                 expected_ready=options["expected_ready"],
+                eligible_only=options["eligible_only"],
             )
         except ValueError as exc:
             raise CommandError(str(exc)) from exc
