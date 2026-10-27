@@ -90,6 +90,7 @@ class PFLStoredOfficialDeliveryTests(TestCase):
         with patch("requests.sessions.Session.request",
                    side_effect=AssertionError("Provider HTTP forbidden")):
             selected, report = select_verified_protocols(limit=20)
+            self.assertEqual(report["scanned"], 1)  # other PFL link has no typed RAW
             self.assertEqual(report["matches_ready"], 1)
             self.assertEqual(report["lineups_ready"], 1)
             self.assertEqual(report["events_ready"], 1)
@@ -156,7 +157,7 @@ class PFLStoredOfficialDeliveryTests(TestCase):
         self.match.tournament.save(update_fields=["country_code"])
         chosen, report = select_verified_protocols()
         self.assertFalse(chosen)
-        self.assertEqual(report["other_league"], 2)
+        self.assertEqual(report["other_league"], 1)
 
     def test_cursor_and_output_guards(self):
         chosen, report = select_verified_protocols(
