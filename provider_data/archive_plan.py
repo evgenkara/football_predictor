@@ -220,8 +220,21 @@ def enqueue(provider, endpoint, params=None, *, priority=100,
                     updates.append("status")
                 obj.not_before = timezone.now()
                 updates.append("not_before")
-        elif (_active_player_priority()
-              and kind in ("player", "player_season")
+        elif ((
+            _active_player_priority()
+            or (
+                # This request is already focused by a verified native
+                # /players/teams or /players/seasons response. A pre-existing
+                # priority=48 task must inherit that priority even if the
+                # global ACTIVE_PLAYER_PRIORITY opt-in is disabled.
+                endpoint == "/players" and kind == "player_season"
+                and priority == 29
+                and type(params.get("id")) is int
+                and str(params["id"]) == str(resource_id)
+                and type(params.get("season")) is int
+                and 1900 <= params["season"] <= _utc_today().year
+            )
+        ) and kind in ("player", "player_season")
               and obj.status in ("pending", "retry")
               and priority < obj.priority):
             # Exact native player ID + params already determine task identity.
@@ -748,8 +761,11 @@ def expand(provider, task, payload):
                 current_year = _utc_today().year
                 for year in verified_years:
                     add("/players", {"id": int(player_id), "season": year},
-                        priority=(18 if (_active_player_priority()
-                                         and task.priority <= 14) else 48),
+                        priority=(
+                            18 if (_active_player_priority()
+                                   and task.priority <= 14)
+                            else 29 if task.priority <= 26 else 48
+                        ),
                         kind="player_season", rid=str(player_id))
                     # A fixture-level injury listing cannot cover the
                     # player's season-wide absence history. API-Football

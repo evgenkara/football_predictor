@@ -282,6 +282,43 @@ class ActivePlayerCareerPriorityTests(TestCase):
         self.assertEqual(sources, 1)
         self.assertEqual(players, {"999"})
 
+    def test_balanced_cohort_includes_later_match_team_before_squad_depth(self):
+        first = Match.objects.get(home_team=self.home, away_team=self.away)
+        later = Match.objects.create(
+            tournament=first.tournament, season=first.season,
+            home_team=self.home, away_team=self.away,
+            start_timestamp=self.now + timedelta(days=1, hours=2),
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.api, match=later, external_match_id="8002",
+            external_home_team_id="201", external_away_team_id="202",
+            is_verified=True, is_safe=True,
+        )
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/players/squads",
+            params={"team": 201}, resource_kind="team", resource_id="201",
+            request_hash=task_key("/players/squads", {"team": 201}),
+        )
+        content = {"team": {"id": 201, "name": "Later"},
+                   "players": [{"id": 999, "name": "Later-match player"}]}
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/players/squads",
+            params=task.params, http_status=200, observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt, entity_type="team_squad",
+            external_id="201", source_pointer="/response/0",
+            observed_at=self.now, data=content,
+        )
+        kwargs = dict(now=self.now, max_links=2, max_squads=100,
+                      max_players=2, horizon_hours=48)
+        _, _, _, old_players = find_active_players(self.api, **kwargs)
+        _, _, _, balanced = find_active_players(
+            self.api, **kwargs, balance_across_teams=True,
+        )
+        self.assertEqual(old_players, {"563", "782"})
+        self.assertEqual(balanced, {"563", "999"})
+
     def test_focused_upcoming_creates_only_missing_squad_and_promotes_profiles(self):
         profile = self.task(
             563, "/players/profiles", {"player": "563"},
@@ -312,7 +349,8 @@ class ActivePlayerCareerPriorityTests(TestCase):
                 "--max-new-squads", "1", stdout=out,
             )
             self.assertIn('"new_squad_tasks_planned": 1', out.getvalue())
-            self.assertIn('"promotable": 2', out.getvalue())
+            self.assertIn('"promotable": 3', out.getvalue())
+            self.assertIn('"historical_seasons_promotable": 1', out.getvalue())
             self.assertIn('"db_writes": 0', out.getvalue())
             self.assertEqual(ProviderArchiveTask.objects.count(), existing_count)
             profile.refresh_from_db()
@@ -323,7 +361,7 @@ class ActivePlayerCareerPriorityTests(TestCase):
                 "focus_upcoming_player_careers", "--apply", "--hours", "48",
                 "--max-new-squads", "1", stdout=applied,
             )
-            self.assertIn('"promoted": 2', applied.getvalue())
+            self.assertIn('"promoted": 3', applied.getvalue())
             self.assertIn('"created": 1', applied.getvalue())
 
             again = StringIO()
@@ -335,7 +373,7 @@ class ActivePlayerCareerPriorityTests(TestCase):
             self.assertIn('"created": 0', again.getvalue())
 
         for task, priority in ((profile, 23), (current, 27),
-                               (old, 50), (other, 50), (transfer, 50)):
+                               (old, 29), (other, 50), (transfer, 50)):
             task.refresh_from_db()
             self.assertEqual(task.priority, priority)
         squad = ProviderArchiveTask.objects.get(
@@ -345,6 +383,63 @@ class ActivePlayerCareerPriorityTests(TestCase):
         self.assertEqual(squad.params, {"team": 102})
         self.assertEqual(squad.priority, 21)
         self.assertEqual(ProviderArchiveTask.objects.count(), existing_count + 1)
+
+    def test_focused_career_expansion_seeds_every_verified_year(self):
+        from provider_data.archive_plan import expand
+
+        parent = self.task(
+            563, "/players/teams", {"player": 563}, "player",
+            priority=25, status="done",
+        )
+        raw = {
+            "parameters": {"player": "563"},
+            "response": [{
+                "team": {"id": 101, "name": "Home", "national": False},
+                "seasons": [2018, 2021, self.now.year - 1, self.now.year],
+            }],
+        }
+        already = self.task(
+            563, "/players", {"id": 563, "season": 2018},
+            "player_season", priority=48,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("Provider HTTP forbidden")):
+            self.assertEqual(expand(self.api, parent, raw), 5)
+        already.refresh_from_db()
+        self.assertEqual(already.priority, 29)
+        seasons = ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players",
+            resource_kind="player_season", resource_id="563",
+        ).values_list("params", "priority")
+        self.assertEqual(
+            {row["season"]: priority for row, priority in seasons},
+            {2018: 29, 2021: 29, self.now.year - 1: 29,
+             self.now.year: 29},
+        )
+        self.assertEqual(parent.status, "done")
+
+    def test_focused_career_does_not_promote_future_or_foreign_year(self):
+        future = self.task(
+            563, "/players", {"id": 563, "season": self.now.year + 1},
+            "player_season", priority=50,
+        )
+        wrong_owner = self.task(
+            999, "/players", {"id": 999, "season": 2018},
+            "player_season", priority=50, resource=563,
+        )
+        valid = self.task(
+            563, "/players", {"id": 563, "season": 2018},
+            "player_season", priority=50,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("Provider HTTP forbidden")):
+            out = StringIO()
+            call_command("focus_upcoming_player_careers", "--apply",
+                         "--max-new-squads", "0", stdout=out)
+            self.assertIn('"historical_seasons_promotable": 1', out.getvalue())
+        for task, expected in ((future, 50), (wrong_owner, 50), (valid, 29)):
+            task.refresh_from_db()
+            self.assertEqual(task.priority, expected)
 
     def test_focused_upcoming_horizon_and_promotion_cap_fail_closed(self):
         due = self.task(
