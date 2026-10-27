@@ -117,6 +117,34 @@ class ActivePlayerCareerPriorityTests(TestCase):
         self.assertEqual(players, {"563", "782"})
         self.assertEqual(task.status, "pending")
 
+    def test_latest_calendar_snapshot_prevents_old_fixture_resurrection(self):
+        kickoff = self.now + timedelta(hours=2)
+        day = kickoff.date().isoformat()
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/fixtures",
+            params={"date": day}, resource_kind="date", resource_id=day,
+            request_hash=task_key("/fixtures", {"date": day}),
+        )
+        for native, hours in ((9003, 2), (9002, 1)):
+            observed = self.now - timedelta(hours=hours)
+            receipt = ProviderArchiveReceipt.objects.create(
+                provider=self.api, task=task, endpoint="/fixtures",
+                params=task.params, http_status=200,
+                payload_json_valid=True, observed_at=observed,
+            )
+            ProviderArchiveEntityObservation.objects.create(
+                provider=self.api, receipt=receipt, entity_type="match",
+                external_id=str(native), source_pointer="/response/0",
+                observed_at=observed, data={
+                    "fixture": {"id": native, "date": kickoff.isoformat()},
+                    "teams": {"home": {"id": 101}, "away": {"id": 102}},
+                },
+            )
+        rows = _recent_raw_fixture_rows(
+            self.api, now=self.now, max_links=5, scan_limit=100,
+        )
+        self.assertEqual([row["external_match_id"] for row in rows], ["9002"])
+
     def test_scoped_calendar_rejects_cross_fixture_native_identity(self):
         ProviderMatchLink.objects.all().delete()
         kickoff = self.now + timedelta(hours=2)
