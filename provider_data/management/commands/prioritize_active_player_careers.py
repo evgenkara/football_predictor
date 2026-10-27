@@ -121,6 +121,7 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
     # cannot starve the actual upcoming games. Maximum 15 * 2,500 source rows.
     utc_day = now.astimezone(utc.utc).date()
     scoped_receipts = set()
+    covered_days = set()
     for offset in range(15):
         day = (utc_day + timedelta(days=offset)).isoformat()
         receipt_id = (ProviderArchiveReceipt.objects.filter(
@@ -135,6 +136,7 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
         if receipt_id is None:
             continue
         scoped_receipts.add(receipt_id)
+        covered_days.add(day)
         observations = (
             ProviderArchiveEntityObservation.objects.filter(
                 provider=provider, entity_type="match", receipt_id=receipt_id,
@@ -156,6 +158,11 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
                 receipt__http_status__lt=300,
                 observed_at__gte=oldest, observed_at__lte=now,
             ).exclude(receipt_id__in=scoped_receipts)
+             .exclude(
+                 receipt__endpoint="/fixtures",
+                 receipt__task__resource_kind="date",
+                 receipt__task__resource_id__in=covered_days,
+             )
              .only("external_id", "data")
              .order_by("-observed_at", "-pk")[:scan_limit]
         )
