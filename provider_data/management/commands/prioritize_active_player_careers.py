@@ -63,6 +63,13 @@ def _target_priority(task, player_ids, year):
     return 30 if task.endpoint in ("/players/teams", "/players/seasons") else 34
 
 
+def _fixture_priority(kickoff, now):
+    """Upcoming first by earliest kickoff; then nearest recently finished."""
+    return (0, (kickoff - now).total_seconds()) if kickoff >= now else (
+        1, (now - kickoff).total_seconds()
+    )
+
+
 def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
     """Use signed-by-provider native IDs, not local canonical match mappings.
 
@@ -114,39 +121,65 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
             "external_away_team_id": away_id,
             "match__start_timestamp": kickoff,
         })
-        if len(rows) >= max_links:
-            break
-    return rows
+    # Observation arrival order is not fixture importance. A freshly
+    # indexed historical page must not evict tomorrow's game from the cap.
+    return sorted(
+        rows, key=lambda row: (
+            _fixture_priority(row["match__start_timestamp"], now),
+            int(row["external_match_id"]),
+        ),
+    )[:max_links]
 
 
 def find_active_players(provider, *, now, max_links=600, max_squads=500,
                         max_players=2500):
     """Near-match exact native team IDs -> real recent squad/player IDs."""
-    link_rows = list(
-        ProviderMatchLink.objects.filter(
-            provider=provider, is_safe=True, is_verified=True,
-            match__start_timestamp__gte=now - timedelta(days=2),
-            match__start_timestamp__lte=now + timedelta(days=14),
-        ).order_by("match__start_timestamp", "pk").values(
-            "external_match_id", "external_home_team_id",
-            "external_away_team_id", "match__start_timestamp",
-        )[:max_links]
+    # Bounded two-bucket canonical selection. A large backlog of recently
+    # FINISHED matches must not fill the 600-row cap before future kickoffs.
+    verified = ProviderMatchLink.objects.filter(
+        provider=provider, is_safe=True, is_verified=True,
+        match__start_timestamp__gte=now - timedelta(days=2),
+        match__start_timestamp__lte=now + timedelta(days=14),
     )
-    # Do not depend on identity-resolution coverage in the local RAW collector.
-    # Dedup against canonical links by exact native fixture ID.
-    seen = {_id(row["external_match_id"]) for row in link_rows}
-    for raw in _recent_raw_fixture_rows(provider, now=now,
-                                        max_links=max_links):
-        if raw["external_match_id"] not in seen and len(link_rows) < max_links:
-            link_rows.append(raw)
-            seen.add(raw["external_match_id"])
+    fields = (
+        "external_match_id", "external_home_team_id",
+        "external_away_team_id", "match__start_timestamp",
+    )
+    upcoming = list(verified.filter(
+        match__start_timestamp__gte=now,
+    ).order_by("match__start_timestamp", "pk").values(*fields)[:max_links])
+    space = max_links - len(upcoming)
+    past = list(verified.filter(
+        match__start_timestamp__lt=now,
+    ).order_by("-match__start_timestamp", "pk").values(*fields)[:space]) if space else []
 
-    team_ids, recent_fixtures = set(), set()
+    # RAW-only fixtures are independent evidence. Merge *before* applying
+    # the shared cap; otherwise all 600 canonical links can starve RAW-only
+    # upcoming games. Native fixture IDs are never fuzzy-matched.
+    combined = {}
+    for row in upcoming + past + _recent_raw_fixture_rows(
+        provider, now=now, max_links=max_links,
+    ):
+        native = _id(row["external_match_id"])
+        if native:
+            combined.setdefault(native, row)  # Prefer independently linked.
+    link_rows = sorted(
+        combined.values(), key=lambda row: (
+            _fixture_priority(row["match__start_timestamp"], now),
+            int(row["external_match_id"]),
+        ),
+    )[:max_links]
+
+    team_ids, recent_fixtures, team_priority = set(), set(), {}
     for row in link_rows:
+        priority = _fixture_priority(row["match__start_timestamp"], now)
         for field in ("external_home_team_id", "external_away_team_id"):
             native = _id(row[field])
             if native:
                 team_ids.add(native)
+                team_priority[native] = min(
+                    priority, team_priority.get(native, priority),
+                )
         if row["match__start_timestamp"] >= now - timedelta(days=2):
             native_fixture = _id(row["external_match_id"])
             if native_fixture:
@@ -163,18 +196,26 @@ def find_active_players(provider, *, now, max_links=600, max_squads=500,
             receipt__http_status__lt=300,
             observed_at__gte=now - timedelta(days=90),
         ).order_by("-observed_at", "-pk")[:max_squads]
-        latest_teams = set()
+        latest_squads = {}
         for obs in squads:
-            if obs.external_id in latest_teams:
+            if obs.external_id in latest_squads:
                 continue
             data = obs.data
             team = data.get("team") if isinstance(data, dict) else None
             if (not isinstance(team, dict)
                     or _id(team.get("id")) != obs.external_id):
                 continue
-            latest_teams.add(obs.external_id)
+            latest_squads[obs.external_id] = obs
+
+        # The player cap is a product selection, not an arrival-time sample.
+        # Retain the newest squad snapshot for each exact native team, but
+        # spend capped player slots on today's/next matches before day 14.
+        for obs in sorted(
+            latest_squads.values(),
+            key=lambda row: (team_priority[row.external_id], int(row.external_id)),
+        ):
             sources += 1
-            people = data.get("players")
+            people = obs.data.get("players")
             if not isinstance(people, list):
                 continue
             for person in people:

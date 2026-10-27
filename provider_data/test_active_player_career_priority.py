@@ -75,6 +75,111 @@ class ActivePlayerCareerPriorityTests(TestCase):
             status=status, priority=priority,
         )
 
+    def test_future_fixture_beats_recent_past_when_match_cap_is_full(self):
+        original = Match.objects.get(
+            home_team=self.home, away_team=self.away,
+            start_timestamp__gte=self.now,
+        )
+        for fid, minutes in (("8010", -120), ("8011", -30)):
+            m = Match.objects.create(
+                tournament=original.tournament, season=original.season,
+                home_team=self.home, away_team=self.away,
+                start_timestamp=self.now + timedelta(minutes=minutes),
+            )
+            ProviderMatchLink.objects.create(
+                provider=self.api, match=m, external_match_id=fid,
+                external_home_team_id="101", external_away_team_id="102",
+                is_safe=True, is_verified=True,
+            )
+        selected, _, _, players = find_active_players(
+            self.api, now=self.now, max_links=2,
+        )
+        self.assertEqual(
+            {row["external_match_id"] for row in selected},
+            {"8001", "8011"},
+        )
+        self.assertEqual(players, {"563", "782"})
+
+    def test_raw_upcoming_fixture_competes_with_full_canonical_cap(self):
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/fixtures",
+            params={"date": self.now.date().isoformat()},
+            resource_kind="date", resource_id=self.now.date().isoformat(),
+            request_hash=task_key(
+                "/fixtures", {"date": self.now.date().isoformat()},
+            ),
+        )
+        source = {
+            "fixture": {
+                "id": 9001,
+                "date": (self.now + timedelta(hours=2)).isoformat(),
+            },
+            "teams": {"home": {"id": 201}, "away": {"id": 202}},
+        }
+        body = json.dumps({"response": [source]}).encode()
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/fixtures",
+            params=task.params, http_status=200, payload_json_valid=True,
+            raw_body_gzip=gzip.compress(body), raw_body_size=len(body),
+            raw_sha256="b" * 64, observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt, entity_type="match",
+            external_id="9001", source_pointer="/response/0",
+            observed_at=self.now, data=source,
+        )
+        selected, teams, _, _ = find_active_players(
+            self.api, now=self.now, max_links=1,
+        )
+        self.assertEqual(
+            [row["external_match_id"] for row in selected], ["9001"],
+        )
+        self.assertEqual(teams, {"201", "202"})
+
+    def test_todays_team_squad_wins_player_cap_over_recently_seen_future_club(self):
+        canonical = Match.objects.get(
+            home_team=self.home, away_team=self.away,
+            start_timestamp__gte=self.now,
+        )
+        near = Match.objects.create(
+            tournament=canonical.tournament, season=canonical.season,
+            home_team=self.home, away_team=self.away,
+            start_timestamp=self.now + timedelta(hours=2),
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.api, match=near, external_match_id="8012",
+            external_home_team_id="201", external_away_team_id="202",
+            is_safe=True, is_verified=True,
+        )
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/players/squads",
+            params={"team": 201}, resource_kind="team", resource_id="201",
+            request_hash=task_key("/players/squads", {"team": 201}),
+        )
+        source = {
+            "team": {"id": 201, "name": "Near"},
+            "players": [{"id": 999, "name": "Near-match Player"}],
+        }
+        body = json.dumps({"response": [source]}).encode()
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/players/squads",
+            params=task.params, http_status=200, payload_json_valid=True,
+            raw_body_gzip=gzip.compress(body), raw_body_size=len(body),
+            raw_sha256="c" * 64,
+            observed_at=self.now - timedelta(minutes=10),
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt, entity_type="team_squad",
+            external_id="201", source_pointer="/response/0",
+            observed_at=self.now - timedelta(minutes=10), data=source,
+        )
+        selected, teams, sources, players = find_active_players(
+            self.api, now=self.now, max_links=2, max_players=1,
+        )
+        self.assertEqual(selected[0]["external_match_id"], "8012")
+        self.assertEqual(sources, 1)
+        self.assertEqual(players, {"999"})
+
     def test_eligible_squads_and_safe_priority_without_new_requests(self):
         active_season = self.task(563, "/players",
                                   {"id": 563, "season": self.now.year},
