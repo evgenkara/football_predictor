@@ -312,7 +312,8 @@ class ActivePlayerCareerPriorityTests(TestCase):
                 "--max-new-squads", "1", stdout=out,
             )
             self.assertIn('"new_squad_tasks_planned": 1', out.getvalue())
-            self.assertIn('"promotable": 2', out.getvalue())
+            self.assertIn('"promotable": 3', out.getvalue())
+            self.assertIn('"historical_seasons_promotable": 1', out.getvalue())
             self.assertIn('"db_writes": 0', out.getvalue())
             self.assertEqual(ProviderArchiveTask.objects.count(), existing_count)
             profile.refresh_from_db()
@@ -323,7 +324,7 @@ class ActivePlayerCareerPriorityTests(TestCase):
                 "focus_upcoming_player_careers", "--apply", "--hours", "48",
                 "--max-new-squads", "1", stdout=applied,
             )
-            self.assertIn('"promoted": 2', applied.getvalue())
+            self.assertIn('"promoted": 3', applied.getvalue())
             self.assertIn('"created": 1', applied.getvalue())
 
             again = StringIO()
@@ -335,7 +336,7 @@ class ActivePlayerCareerPriorityTests(TestCase):
             self.assertIn('"created": 0', again.getvalue())
 
         for task, priority in ((profile, 23), (current, 27),
-                               (old, 50), (other, 50), (transfer, 50)):
+                               (old, 29), (other, 50), (transfer, 50)):
             task.refresh_from_db()
             self.assertEqual(task.priority, priority)
         squad = ProviderArchiveTask.objects.get(
@@ -345,6 +346,57 @@ class ActivePlayerCareerPriorityTests(TestCase):
         self.assertEqual(squad.params, {"team": 102})
         self.assertEqual(squad.priority, 21)
         self.assertEqual(ProviderArchiveTask.objects.count(), existing_count + 1)
+
+    def test_focused_career_expansion_seeds_every_verified_year(self):
+        from provider_data.archive_plan import expand
+
+        parent = self.task(
+            563, "/players/teams", {"player": 563}, "player",
+            priority=25, status="done",
+        )
+        raw = {
+            "parameters": {"player": "563"},
+            "response": [{
+                "team": {"id": 101, "name": "Home", "national": False},
+                "seasons": [2018, 2021, self.now.year - 1, self.now.year],
+            }],
+        }
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("Provider HTTP forbidden")):
+            self.assertEqual(expand(self.api, parent, raw), 4)
+        seasons = ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players",
+            resource_kind="player_season", resource_id="563",
+        ).values_list("params", "priority")
+        self.assertEqual(
+            {row["season"]: priority for row, priority in seasons},
+            {2018: 29, 2021: 29, self.now.year - 1: 29,
+             self.now.year: 29},
+        )
+        self.assertEqual(parent.status, "done")
+
+    def test_focused_career_does_not_promote_future_or_foreign_year(self):
+        future = self.task(
+            563, "/players", {"id": 563, "season": self.now.year + 1},
+            "player_season", priority=50,
+        )
+        wrong_owner = self.task(
+            999, "/players", {"id": 999, "season": 2018},
+            "player_season", priority=50, resource=563,
+        )
+        valid = self.task(
+            563, "/players", {"id": 563, "season": 2018},
+            "player_season", priority=50,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("Provider HTTP forbidden")):
+            out = StringIO()
+            call_command("focus_upcoming_player_careers", "--apply",
+                         "--max-new-squads", "0", stdout=out)
+            self.assertIn('"historical_seasons_promotable": 1', out.getvalue())
+        for task, expected in ((future, 50), (wrong_owner, 50), (valid, 29)):
+            task.refresh_from_db()
+            self.assertEqual(task.priority, expected)
 
     def test_focused_upcoming_horizon_and_promotion_cap_fail_closed(self):
         due = self.task(
