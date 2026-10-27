@@ -161,7 +161,9 @@ class VerifiedPFLOfficialImportTests(TestCase):
                          "--input", str(path), "--dry-run", stdout=out)
             self.assertIn("dry_run=True", out.getvalue())
             self.assertIn("created=0", out.getvalue())
+            invalid = Path(root) / "unsupported.json.gz"
+            write_product_payload({**self.payload, "kind": "unsupported"}, invalid)
             with self.assertRaises(CommandError):
                 call_command("import_verified_pfl_protocols",
-                             "--input", str(path) + ".missing",
+                             "--input", str(invalid),
                              "--dry-run", stdout=StringIO())
