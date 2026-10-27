@@ -363,7 +363,7 @@ class ActivePlayerCareerPriorityTests(TestCase):
         }
         with patch("requests.sessions.Session.request",
                    side_effect=AssertionError("Provider HTTP forbidden")):
-            self.assertEqual(expand(self.api, parent, raw), 4)
+            self.assertEqual(expand(self.api, parent, raw), 6)  # 4 seasons + 2 current injuries
         seasons = ProviderArchiveTask.objects.filter(
             provider=self.api, endpoint="/players",
             resource_kind="player_season", resource_id="563",
