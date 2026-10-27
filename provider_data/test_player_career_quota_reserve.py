@@ -519,6 +519,45 @@ class PaidCareerAllocationTests(TestCase):
         generic.refresh_from_db()
         self.assertEqual(generic.status, "pending")
 
+    def test_focused_squad_task_enters_existing_player_context_lane(self):
+        # Same protected player allocation and cadence; squads must not
+        # starve behind huge legacy fixture and season backlogs.
+        from provider_data.archive_runner import _acquire
+        squad = self.task(
+            "/players/squads", {"team": 66}, "team", 66, priority=21,
+        )
+        profile = self.task(
+            "/players/profiles", {"player": 563},
+            "player", 563, priority=23,
+        )
+        old = self.task(
+            "/players", {"id": 563, "season": 2018},
+            "player_season", 563, priority=20,
+        )
+        chosen = _acquire(
+            self.provider, quota_mode="player", career_phase="context",
+        )
+        self.assertEqual(chosen.pk, squad.pk)
+        profile.refresh_from_db()
+        old.refresh_from_db()
+        self.assertEqual(profile.status, "pending")
+        self.assertEqual(old.status, "pending")
+
+    def test_focused_squad_gets_one_existing_all_mode_fairness_turn(self):
+        from provider_data.archive_runner import _acquire
+        fixture = self.task(
+            "/fixtures", {"date": (timezone.now().date() - timedelta(days=1)).isoformat()},
+            "date", (timezone.now().date() - timedelta(days=1)).isoformat(),
+            priority=20,
+        )
+        squad = self.task(
+            "/players/squads", {"team": 66}, "team", 66, priority=21,
+        )
+        chosen = _acquire(self.provider, prefer_player_context=True)
+        self.assertEqual(chosen.pk, squad.pk)
+        fixture.refresh_from_db()
+        self.assertEqual(fixture.status, "pending")
+
     def test_context_lane_selects_only_exact_player_auxiliary_tasks(self):
         from provider_data.archive_runner import _acquire
 
