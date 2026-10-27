@@ -228,7 +228,16 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         try:
-            report = focus_upcoming_player_careers(**options)
+            # BaseCommand adds verbosity, settings, skip_checks, etc.
+            # Pass only our declared CLI arguments to the business function.
+            report = focus_upcoming_player_careers(
+                apply=options["apply"],
+                hours=options["hours"],
+                max_matches=options["max_matches"],
+                max_players=options["max_players"],
+                max_new_squads=options["max_new_squads"],
+                max_promotions=options["max_promotions"],
+            )
         except ValueError as exc:
             raise CommandError(str(exc)) from exc
         self.stdout.write("FOCUSED UPCOMING PLAYER CAREERS: " +
