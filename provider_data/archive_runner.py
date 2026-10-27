@@ -542,8 +542,12 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 if (reason in ("PLAYER_CALENDAR_RESERVE", "CALENDAR_DAILY_BUDGET")
                         and provider.slug == "api_football"
                         and quota_mode != "player"):
+                    # Explicit opt-in skips calendar once discretionary
+                    # quota is reserved; normal scheduling is unchanged.
+                    # All requests still pass the atomic debit guards.
                     quota_mode = (
-                        "calendar" if quota_mode == "all" else "player"
+                        "player" if os.getenv("MAGICSCORE_ARCHIVE_PLAYER_FIRST") == "1"
+                        else ("calendar" if quota_mode == "all" else "player")
                     )
                     continue
                 # A spent live allowance only affects live tasks; other
