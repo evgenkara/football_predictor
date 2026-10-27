@@ -105,6 +105,7 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
         # Pre-existing task may carry a different resource owner despite
         # matching endpoint+params hash. Never mutate that task by guessing.
         if (task.endpoint != "/players/squads"
+                or not isinstance(task.params, dict)
                 or _id(task.params.get("team")) != team_id
                 or task.resource_kind != "team"
                 or task.resource_id != team_id):
