@@ -1,7 +1,7 @@
 """Pure fixture graph tests; no provider HTTP or writes."""
 from datetime import datetime, timedelta, timezone
 from django.test import SimpleTestCase
-from provider_data.management.commands.bsd_fixture_graph_shadow import graph_proposals
+from provider_data.management.commands.bsd_fixture_graph_shadow import graph_proposals, heldout_validation
 
 T = datetime(2026, 10, 1, tzinfo=timezone.utc)
 
@@ -38,3 +38,18 @@ class BsdGraphTests(SimpleTestCase):
         t = [fixture(i,"A1","A"+str(i+1),bsd=False) for i in (1,2,3)]
         t.append(fixture(4,"AX","A5",bsd=False))
         self.assertEqual(graph_proposals(e,t)["club_candidates"], [])
+
+    def test_independent_holdout_succeeds(self):
+        proposal = [{"bsd_team_id":"B1","canonical_team_id":"A1","match_ids":["a1","a2","a3"]}]
+        events = [fixture(i,"B1","B"+str(i+1)) for i in (4,5,6)]
+        targets = [fixture(i,"A1","A"+str(i+1),bsd=False) for i in (4,5,6)]
+        self.assertTrue(heldout_validation(events,targets,proposal)[0]["passed"])
+
+    def test_holdout_conflict_blocks(self):
+        proposal = [{"bsd_team_id":"B1","canonical_team_id":"A1","match_ids":["a1","a2","a3"]}]
+        events = [fixture(i,"B1","B"+str(i+1)) for i in (4,5,6,7)]
+        targets = [fixture(i,"A1","A"+str(i+1),bsd=False) for i in (4,5,6)]
+        targets.append(fixture(7,"AX","A8",bsd=False))
+        outcome = heldout_validation(events,targets,proposal)[0]
+        self.assertFalse(outcome["passed"])
+        self.assertEqual(outcome["conflicts"],1)

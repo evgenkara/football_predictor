@@ -77,6 +77,38 @@ def graph_proposals(events, canonicals, *, min_matches=3, min_opponents=3):
             "club_candidates": sorted(ready, key=lambda x: x["bsd_team_id"])}
 
 
+
+def heldout_validation(events, canonicals, proposals, *, min_holdout=3):
+    """Independent fixtures; candidate evidence is never training evidence."""
+    verdicts = []
+    for candidate in proposals:
+        sid, cid = str(candidate["bsd_team_id"]), str(candidate["canonical_team_id"])
+        trained = set(map(str, candidate["match_ids"]))
+        matches, opponents, conflicts = set(), set(), 0
+        for event in events:
+            if sid not in (event["home"], event["away"]) or event["status"] != "finished":
+                continue
+            options = [m for m in canonicals if m["score"] == event["score"]
+                       and abs((m["kickoff"] - event["kickoff"]).total_seconds()) <= 120]
+            if len(options) != 1 or str(options[0]["id"]) in trained:
+                continue
+            m = options[0]
+            destination = str(m["home"] if event["home"] == sid else m["away"])
+            if destination != cid:
+                conflicts += 1
+            else:
+                matches.add(str(m["id"]))
+                opponents.add(event["away"] if event["home"] == sid else event["home"])
+        verdicts.append({
+            "bsd_team_id": sid, "canonical_team_id": cid,
+            "holdout_matches": len(matches), "holdout_opponents": len(opponents),
+            "conflicts": conflicts,
+            "passed": len(matches) >= min_holdout and len(opponents) >= 2 and conflicts == 0,
+        })
+    return verdicts
+
+
+
 class Command(BaseCommand):
     help = "Offline bounded fixture-graph BSD identity candidates (SHADOW, never APPLY)"
 
@@ -85,9 +117,11 @@ class Command(BaseCommand):
         parser.add_argument("--limit", type=int, default=500)
         parser.add_argument("--min-matches", type=int, default=3)
         parser.add_argument("--min-opponents", type=int, default=3)
+        parser.add_argument("--holdout-after-id", type=int, default=0)
+        parser.add_argument("--holdout-limit", type=int, default=2000)
 
     def handle(self, *args, **o):
-        if not 1 <= o["limit"] <= 2000 or o["after_id"] < 0:
+        if not 1 <= o["limit"] <= 2000 or o["after_id"] < 0 or not 1 <= o["holdout_limit"] <= 2000 or o["holdout_after_id"] < 0:
             raise CommandError("limit must be 1..2000 and after-id >= 0")
         if not 3 <= o["min_matches"] <= 30 or not 2 <= o["min_opponents"] <= 30:
             raise CommandError("Evidence thresholds out of range")
@@ -147,3 +181,43 @@ class Command(BaseCommand):
                            found["unique_fixture_candidates"], len(found["club_candidates"]), len(ready)))
         for p in ready[:15]:
             self.stdout.write("SHADOW " + str(p))
+
+        # Separate event page, excluding every event used for graph training.
+        holdout_rows = list(ProviderEntityLink.objects.filter(
+            provider=bsd, entity_type="match", pk__gt=o["holdout_after_id"],
+        ).order_by("pk").values("external_id", "evidence")[:o["holdout_limit"]])
+        training_ids = {e["id"] for e in events}
+        held = []
+        for row in holdout_rows:
+            ev = row["evidence"] if isinstance(row["evidence"], dict) else {}
+            eid = native(row["external_id"])
+            if eid in training_ids:
+                continue
+            kickoff = parse_dt(ev.get("kickoff"))
+            h, a = native(ev.get("home_team_id")), native(ev.get("away_team_id"))
+            hs, aw = ev.get("home_score"), ev.get("away_score")
+            if kickoff and h and a and str(hs).isdigit() and str(aw).isdigit():
+                held.append({"id":eid,"home":h,"away":a,"kickoff":kickoff,
+                             "score":(int(hs),int(aw)),
+                             "status":str(ev.get("status") or "").strip().lower()})
+        verified = []
+        if held and ready:
+            start = min(e["kickoff"] for e in held) - timedelta(minutes=2)
+            stop = max(e["kickoff"] for e in held) + timedelta(minutes=2)
+            hold_targets = Match.objects.filter(
+                status="finished", start_timestamp__gte=start,
+                start_timestamp__lte=stop,
+            ).values("id","home_team_id","away_team_id",
+                     "home_score","away_score","start_timestamp")
+            hold_canonicals = [
+                {"id":str(m["id"]), "home":str(m["home_team_id"]),
+                 "away":str(m["away_team_id"]), "score":(m["home_score"],m["away_score"]),
+                 "kickoff":m["start_timestamp"]}
+                for m in hold_targets if m["home_score"] is not None
+                and m["away_score"] is not None]
+            verified = heldout_validation(held, hold_canonicals, ready)
+        self.stdout.write("BSD GRAPH HOLDOUT: events=%d checked=%d passed=%d DB_WRITES=0" %
+                          (len(held), len(verified), sum(v["passed"] for v in verified)))
+        for item in verified[:15]:
+            self.stdout.write("VALIDATION " + str(item))
+
