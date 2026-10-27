@@ -10,7 +10,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from provider_data.archive_models import (
-    ProviderArchiveEntityObservation, ProviderArchiveTask,
+    ProviderArchiveEntityObservation, ProviderArchiveReceipt, ProviderArchiveTask,
 )
 from provider_data.archive_projection import fixture_player_cards
 from provider_data.models import Provider, ProviderMatchLink
@@ -71,65 +71,103 @@ def _fixture_priority(kickoff, now):
 
 
 def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
-    """Use signed-by-provider native IDs, not local canonical match mappings.
+    """Exact API-Football fixture IDs for imminent squads, HTTP=0.
 
-    Local archive collectors may have no ProviderMatchLink rows even when RAW
-    /fixtures and /players/squads are complete. Each candidate must contain
-    the SAME native fixture ID as its immutable source observation, a valid
-    kickoff in the target window, and two distinct native team IDs.
+    Date-scoped, successful /fixtures receipts are a better source than the
+    newest N *arbitrary* archived match observations: hundreds of historical
+    observations can push all of today's matches beyond that recent slice.
+    Work directly from their already-normalized observations. No canonical
+    alias inference and no RAW re-fetch.
     """
     rows, seen = [], set()
-    records = (
-        ProviderArchiveEntityObservation.objects.filter(
-            provider=provider, entity_type="match",
-            receipt__endpoint__in=("/fixtures", "/fixtures/headtohead"),
-            receipt__http_status__gte=200,
-            receipt__http_status__lt=300,
-            observed_at__gte=now - timedelta(days=30),
-        ).only("external_id", "data", "observed_at")
-         .order_by("-observed_at", "-pk")[:scan_limit]
-    )
-    for obs in records.iterator(chunk_size=500):
+    oldest = now - timedelta(days=30)
+
+    def accept(obs):
         data = obs.data
         fixture = data.get("fixture") if isinstance(data, dict) else None
         teams = data.get("teams") if isinstance(data, dict) else None
         if not isinstance(fixture, dict) or not isinstance(teams, dict):
-            continue
+            return
         fid = _id(fixture.get("id"))
-        home = teams.get("home")
-        away = teams.get("away")
-        home_id = _id(home.get("id")) if isinstance(home, dict) else None
-        away_id = _id(away.get("id")) if isinstance(away, dict) else None
-        if (fid != obs.external_id or not home_id or not away_id
-                or home_id == away_id or fid in seen):
-            continue
+        home, away = teams.get("home"), teams.get("away")
+        hid = _id(home.get("id")) if isinstance(home, dict) else None
+        aid = _id(away.get("id")) if isinstance(away, dict) else None
+        if (fid is None or fid != obs.external_id or fid in seen
+                or not hid or not aid or hid == aid):
+            return
         stamp = fixture.get("date")
         if not isinstance(stamp, str):
-            continue
+            return
         try:
             kickoff = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
         except ValueError:
-            continue
+            return
         if kickoff.tzinfo is None:
-            continue
+            return
         kickoff = kickoff.astimezone(utc.utc)
         if not now - timedelta(days=2) <= kickoff <= now + timedelta(days=14):
-            continue
+            return
         seen.add(fid)
         rows.append({
-            "external_match_id": fid, "external_home_team_id": home_id,
-            "external_away_team_id": away_id,
+            "external_match_id": fid,
+            "external_home_team_id": hid,
+            "external_away_team_id": aid,
             "match__start_timestamp": kickoff,
         })
-    # Observation arrival order is not fixture importance. A freshly
-    # indexed historical page must not evict tomorrow's game from the cap.
+
+    # One latest successful date-scoped receipt per UTC day (no old status
+    # assumption: queue may already be pending for its next scheduled refresh).
+    # Read today first so an index containing millions of old archive rows
+    # cannot starve the actual upcoming games. Maximum 15 * 2,500 source rows.
+    utc_day = now.astimezone(utc.utc).date()
+    scoped_receipts = set()
+    for offset in range(15):
+        day = (utc_day + timedelta(days=offset)).isoformat()
+        receipt_id = (ProviderArchiveReceipt.objects.filter(
+            provider=provider, task__provider=provider,
+            task__resource_kind="date", task__resource_id=day,
+            endpoint="/fixtures", params__date=day,
+            task__params__date=day, http_status=200,
+            payload_json_valid=True,
+            observed_at__gte=oldest, observed_at__lte=now,
+        ).order_by("-observed_at", "-pk")
+         .values_list("pk", flat=True).first())
+        if receipt_id is None:
+            continue
+        scoped_receipts.add(receipt_id)
+        observations = (
+            ProviderArchiveEntityObservation.objects.filter(
+                provider=provider, entity_type="match", receipt_id=receipt_id,
+                observed_at__gte=oldest, observed_at__lte=now,
+            ).only("external_id", "data").order_by("pk")[:2500]
+        )
+        for obs in observations.iterator(chunk_size=500):
+            accept(obs)
+
+    # Preserve independently recorded fixture-headtohead and other archived
+    # observations for dates not yet present as successful day receipts.
+    # Only use this coarse recency scan as fallback, never as the sole source.
+    if len(rows) < max_links:
+        fallback = (
+            ProviderArchiveEntityObservation.objects.filter(
+                provider=provider, entity_type="match",
+                receipt__endpoint__in=("/fixtures", "/fixtures/headtohead"),
+                receipt__http_status__gte=200,
+                receipt__http_status__lt=300,
+                observed_at__gte=oldest, observed_at__lte=now,
+            ).exclude(receipt_id__in=scoped_receipts)
+             .only("external_id", "data")
+             .order_by("-observed_at", "-pk")[:scan_limit]
+        )
+        for obs in fallback.iterator(chunk_size=500):
+            accept(obs)
+
     return sorted(
         rows, key=lambda row: (
             _fixture_priority(row["match__start_timestamp"], now),
             int(row["external_match_id"]),
         ),
     )[:max_links]
-
 
 def find_active_players(provider, *, now, max_links=600, max_squads=500,
                         max_players=2500):
