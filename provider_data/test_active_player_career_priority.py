@@ -282,6 +282,43 @@ class ActivePlayerCareerPriorityTests(TestCase):
         self.assertEqual(sources, 1)
         self.assertEqual(players, {"999"})
 
+    def test_balanced_cohort_includes_later_match_team_before_squad_depth(self):
+        first = Match.objects.get(home_team=self.home, away_team=self.away)
+        later = Match.objects.create(
+            tournament=first.tournament, season=first.season,
+            home_team=self.home, away_team=self.away,
+            start_timestamp=self.now + timedelta(days=1, hours=2),
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.api, match=later, external_match_id="8002",
+            external_home_team_id="201", external_away_team_id="202",
+            is_verified=True, is_safe=True,
+        )
+        task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/players/squads",
+            params={"team": 201}, resource_kind="team", resource_id="201",
+            request_hash=task_key("/players/squads", {"team": 201}),
+        )
+        content = {"team": {"id": 201, "name": "Later"},
+                   "players": [{"id": 999, "name": "Later-match player"}]}
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=task, endpoint="/players/squads",
+            params=task.params, http_status=200, observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt, entity_type="team_squad",
+            external_id="201", source_pointer="/response/0",
+            observed_at=self.now, data=content,
+        )
+        kwargs = dict(now=self.now, max_links=2, max_squads=100,
+                      max_players=2, horizon_hours=48)
+        _, _, _, old_players = find_active_players(self.api, **kwargs)
+        _, _, _, balanced = find_active_players(
+            self.api, **kwargs, balance_across_teams=True,
+        )
+        self.assertEqual(old_players, {"563", "782"})
+        self.assertEqual(balanced, {"563", "999"})
+
     def test_focused_upcoming_creates_only_missing_squad_and_promotes_profiles(self):
         profile = self.task(
             563, "/players/profiles", {"player": "563"},
