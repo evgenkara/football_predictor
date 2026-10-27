@@ -139,6 +139,30 @@ class VerifiedPFLOfficialImportTests(TestCase):
         with self.assertRaisesRegex(ValueError, "invalid PFL fact"):
             import_verified_pfl(self.payload)
 
+    def test_historical_v1_proof_is_version_bound(self):
+        # Real PFL v1 archived events carry this earlier provenance label.
+        # The exporting collector re-parses them with the CURRENT score
+        # gate before including them in a verified protocol packet.
+        event = next(
+            row for row in self.payload["sections"]["football.RawMatchData"]["rows"]
+            if row["data_type"] == "event"
+        )
+        source = event["data"]["_source"]
+        source["source_normalizer"] = "pfl_postmatch_timeline_v1"
+        source["proof"] = "verified_fixture_print_xi_timeline_glyphs_and_team_rosters"
+        result = import_verified_pfl(self.payload, dry_run=True)
+        self.assertEqual(result["events"], 1)
+        self.assertTrue(result["dry_run"])
+
+        # The same old proof must NOT bypass v2+ score-verifying contract.
+        source["source_normalizer"] = "pfl_postmatch_timeline_v2"
+        with self.assertRaisesRegex(ValueError, "unverified PFL event"):
+            import_verified_pfl(self.payload, dry_run=True)
+        source["source_normalizer"] = "pfl_postmatch_timeline_v1"
+        source["proof"] = "invented"
+        with self.assertRaisesRegex(ValueError, "unverified PFL event"):
+            import_verified_pfl(self.payload, dry_run=True)
+
     def test_unrelated_schema_sections_not_allowed(self):
         self.payload["sections"]["football.TournamentStandings"]["rows"] = [{
             "id": 1,
