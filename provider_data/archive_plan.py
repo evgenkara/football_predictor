@@ -560,8 +560,12 @@ def expand(provider, task, payload):
         if isinstance(paging, dict):
             current, total = paging.get("current"), paging.get("total")
             if _value(current) and _value(total) and current < total:
+                # Preserve source-native owner across pages. Otherwise page 2+
+                # of /players?team&season becomes category=other and cannot
+                # consume the protected player-data allocation.
                 add(endpoint, {**task.params, "page": current + 1},
-                    priority=task.priority, kind=task.resource_kind)
+                    priority=task.priority, kind=task.resource_kind,
+                    rid=getattr(task, "resource_id", ""))
         rows = _rows(payload)
         if endpoint == "/leagues":
             for row in rows:

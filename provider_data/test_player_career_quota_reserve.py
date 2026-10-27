@@ -470,6 +470,29 @@ class PaidCareerAllocationTests(TestCase):
         generic.refresh_from_db()
         self.assertEqual(generic.status, "pending")
 
+    def test_bulk_phase_can_select_focused_team_season_without_leaking_quota(self):
+        from provider_data.archive_runner import _acquire
+        bulk = self.task(
+            "/players", {"team": 33, "season": timezone.now().year, "page": 2},
+            "team_season", 33, priority=28,
+        )
+        other = self.task(
+            "/players", {"team": 99, "season": timezone.now().year, "page": 1},
+            "team_season", 99, priority=50,
+        )
+        exact = self.task(
+            "/players", {"id": 563, "season": timezone.now().year},
+            "player_season", 563, priority=27,
+        )
+        selected = _acquire(
+            self.provider, quota_mode="player", career_phase="bulk",
+        )
+        self.assertEqual(selected.pk, bulk.pk)
+        self.assertEqual(classify_task(selected), "player")
+        for item in (exact, other):
+            item.refresh_from_db()
+            self.assertEqual(item.status, "pending")
+
     def test_player_team_memberships_do_not_starve_behind_seasons(self):
         generic = self.task("/countries", {}, "index", "global", priority=-10)
         seasons = self.task("/players/seasons", {"player": 101}, "player", 101, priority=1)

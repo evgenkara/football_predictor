@@ -441,6 +441,45 @@ class ActivePlayerCareerPriorityTests(TestCase):
             task.refresh_from_db()
             self.assertEqual(task.priority, expected)
 
+    def test_focused_bulk_pages_repair_only_exact_imminent_team_owner(self):
+        # Existing page-2 tasks were born without resource_id; they cannot
+        # consume the paid player quota even though the query is valid.
+        current_year = self.now.year
+        native = 101
+        valid = self.task(
+            native, "/players",
+            {"team": native, "season": current_year, "page": 1},
+            "team_season", priority=48,
+        )
+        orphan_params = {"team": native, "season": current_year, "page": 2}
+        orphan = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/players",
+            params=orphan_params, resource_kind="team_season",
+            resource_id="", priority=48,
+            request_hash=task_key("/players", orphan_params),
+        )
+        other = self.task(
+            999, "/players",
+            {"team": 999, "season": current_year, "page": 2},
+            "team_season", priority=48,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            out = StringIO()
+            call_command("focus_upcoming_player_careers", "--hours", "48",
+                         "--max-new-squads", "0", "--apply", stdout=out)
+        self.assertIn('"bulk_team_season_promotable": 1', out.getvalue())
+        self.assertIn('"bulk_page_owners_repaired": 1', out.getvalue())
+        for task, owner, priority in (
+            (valid, "101", 28), (orphan, "101", 28),
+            (other, "999", 48),
+        ):
+            task.refresh_from_db()
+            self.assertEqual(task.resource_id, owner)
+            self.assertEqual(task.priority, priority)
+        from data_collector.api_football.paid_quota_policy import classify_task
+        self.assertEqual(classify_task(orphan), "player")
+
     def test_focused_upcoming_horizon_and_promotion_cap_fail_closed(self):
         due = self.task(
             563, "/players/profiles", {"player": 563},
