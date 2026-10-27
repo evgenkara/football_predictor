@@ -39,6 +39,7 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
     fixtures, team_ids, squad_sources, player_ids = find_active_players(
         provider, now=now, max_links=max_matches,
         max_players=max_players, max_squads=5000, horizon_hours=hours,
+        balance_across_teams=True,
     )
     first_kickoff = None
     team_first = {}
