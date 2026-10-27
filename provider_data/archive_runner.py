@@ -20,6 +20,7 @@ from email.utils import parsedate_to_datetime
 import requests
 from django.conf import settings
 from django.db import connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -154,11 +155,11 @@ def _acquire(provider, *, quota_mode="all", career_phase=None,
                     # transfer, absence and trophy jobs sat due for days.
                     # Native player-owner validation still occurs in debit().
                     qs = qs.filter(
-                        resource_kind="player",
-                        endpoint__in=(
+                        Q(resource_kind="player", endpoint__in=(
                             "/players/profiles", "/transfers",
                             "/sidelined", "/trophies", "/injuries",
-                        ),
+                        )) |
+                        Q(resource_kind="team", endpoint="/players/squads")
                     )
                 elif career_phase is not None:
                     raise ValueError("Invalid player career phase")
@@ -262,11 +263,11 @@ def _acquire(provider, *, quota_mode="all", career_phase=None,
             # priority <20 task always win before this fairness rule.
             if prefer_player_context:
                 context = qs.filter(
-                    resource_kind="player",
-                    endpoint__in=(
+                    Q(resource_kind="player", endpoint__in=(
                         "/players/profiles", "/transfers", "/sidelined",
                         "/trophies", "/injuries",
-                    ),
+                    )) |
+                    Q(resource_kind="team", endpoint="/players/squads")
                 ).first()
                 if context is not None:
                     task = context
