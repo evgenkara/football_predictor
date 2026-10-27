@@ -3,7 +3,7 @@
 No provider HTTP, no quota changes and no production writes. Select genuine
 native fixture + squad IDs from saved source proof; enqueue at most a bounded
 number of missing /players/squads tasks; promote only near-match biographies,
-season discovery and verified current/previous year /players snapshots.
+season discovery and every verified historical /players season.
 """
 from __future__ import annotations
 
@@ -31,13 +31,14 @@ TASK_PRIORITIES = {
     "/players": 27,
 }
 SQUAD_PRIORITY = 21
+HISTORICAL_SEASON_PRIORITY = 29  # Exact native-ID season only.
 
 
 def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
           max_promotions):
     fixtures, team_ids, squad_sources, player_ids = find_active_players(
         provider, now=now, max_links=max_matches,
-        max_players=max_players, horizon_hours=hours,
+        max_players=max_players, max_squads=5000, horizon_hours=hours,
     )
     first_kickoff = None
     team_first = {}
@@ -123,6 +124,8 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
     ).only("pk", "endpoint", "resource_id", "resource_kind",
            "params", "priority")
     checked = 0
+    historical_season_promotions = 0
+    historical_season_pending = 0
     for task in tasks.iterator(chunk_size=500):
         checked += 1
         params, endpoint = task.params, task.endpoint
@@ -132,14 +135,22 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
             if (task.resource_kind != "player_season"
                     or _id(params.get("id")) != task.resource_id
                     or type(params.get("season")) is not int
-                    or params["season"] not in (now.year - 1, now.year)):
+                    or not 1900 <= params["season"] <= now.year):
                 continue
+            if params["season"] < now.year - 1:
+                historical_season_pending += 1
         elif (task.resource_kind != "player"
               or _id(params.get("player")) != task.resource_id):
             continue
-        priority = TASK_PRIORITIES[endpoint]
+        priority = (
+            HISTORICAL_SEASON_PRIORITY
+            if endpoint == "/players" and params["season"] < now.year - 1
+            else TASK_PRIORITIES[endpoint]
+        )
         if task.priority > priority:
             grouped[priority].append(task.pk)
+            if endpoint == "/players" and params["season"] < now.year - 1:
+                historical_season_promotions += 1
 
     promotable = sum(len(ids) for ids in grouped.values())
     report = dict(
@@ -150,6 +161,10 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
         verified_recent_rosters=len(active_rosters),
         missing_rosters=len(missing_rosters), player_ids=len(player_ids),
         player_tasks_checked=checked, promotable=promotable,
+        historical_seasons_pending=historical_season_pending,
+        historical_seasons_promotable=historical_season_promotions,
+        player_selection_at_cap=len(player_ids) >= max_players,
+        teams_without_recent_squad=max(0, len(team_ids) - len(active_rosters)),
         promotion_cap=max_promotions,
         over_promotion_cap=promotable > max_promotions,
         new_squad_tasks_planned=len(new_squads),
@@ -162,14 +177,14 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
     return grouped, new_squads, report
 
 
-def focus_upcoming_player_careers(*, apply=False, hours=48, max_matches=600,
-                                  max_players=2500, max_new_squads=200,
-                                  max_promotions=6000, now=None):
+def focus_upcoming_player_careers(*, apply=False, hours=24, max_matches=1000,
+                                  max_players=20000, max_new_squads=500,
+                                  max_promotions=100000, now=None):
     for name, value, ceiling in (
         ("hours", hours, 96), ("max_matches", max_matches, 1000),
-        ("max_players", max_players, 5000),
+        ("max_players", max_players, 30000),
         ("max_new_squads", max_new_squads, 500),
-        ("max_promotions", max_promotions, 10000),
+        ("max_promotions", max_promotions, 150000),
     ):
         minimum = 0 if name == "max_new_squads" else 1
         if type(value) is not int or not minimum <= value <= ceiling:
@@ -219,15 +234,15 @@ def focus_upcoming_player_careers(*, apply=False, hours=48, max_matches=600,
 
 
 class Command(BaseCommand):
-    help = "Focus the existing safe player queue on next 48h, without HTTP."
+    help = "Focus source-verified full careers of players in imminent fixtures, no HTTP."
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
-        parser.add_argument("--hours", type=int, default=48)
-        parser.add_argument("--max-matches", type=int, default=600)
-        parser.add_argument("--max-players", type=int, default=2500)
-        parser.add_argument("--max-new-squads", type=int, default=200)
-        parser.add_argument("--max-promotions", type=int, default=6000)
+        parser.add_argument("--hours", type=int, default=24)
+        parser.add_argument("--max-matches", type=int, default=1000)
+        parser.add_argument("--max-players", type=int, default=20000)
+        parser.add_argument("--max-new-squads", type=int, default=500)
+        parser.add_argument("--max-promotions", type=int, default=100000)
 
     def handle(self, *args, **options):
         try:
