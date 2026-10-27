@@ -173,6 +173,45 @@ class BSDTargetedNativeMatchTests(TestCase):
         self.event.save(update_fields=["evidence"])
         self.assertEqual(run_page().get("ready", 0), 0)
 
+    def test_eligible_only_scans_only_confirmed_native_id_triples(self):
+        ProviderEntityLink.objects.create(
+            provider=self.bsd, entity_type="match", external_id="7002",
+            evidence={
+                **self.evidence, "home_team_id": "999",
+            },
+        )
+        ProviderEntityLink.objects.create(
+            provider=self.bsd, entity_type="match", external_id="7003",
+            evidence={
+                **self.evidence, "league_id": "999",
+            },
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("HTTP forbidden")):
+            result = run_page(limit=5000, eligible_only=True)
+        self.assertEqual(result.get("scanned"), 1)
+        self.assertEqual(result.get("ready"), 1)
+        self.assertEqual(result.get("eligible_only"), 1)
+        self.assertEqual(
+            run_page(after_id=self.event.pk, eligible_only=True).get("scanned"),
+            0,
+        )
+
+    def test_eligible_only_supports_numeric_json_native_ids(self):
+        self.event.evidence.update({
+            "home_team_id": 501, "away_team_id": 502, "league_id": 88,
+        })
+        self.event.save(update_fields=["evidence"])
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("HTTP forbidden")):
+            preview = run_page(eligible_only=True)
+            self.assertEqual(preview.get("ready"), 1)
+            result = run_page(
+                eligible_only=True, apply=True, expected_ready=1,
+            )
+        self.assertEqual(result.get("linked"), 1)
+        self.assertEqual(ProviderMatchLink.objects.count(), 1)
+
     def test_input_bounds(self):
         for options in ({"after_id": -1}, {"limit": 0},
                         {"limit": 5001}, {"apply": True}):
