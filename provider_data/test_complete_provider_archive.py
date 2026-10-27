@@ -1296,6 +1296,7 @@ class CompleteArchiveTests(TestCase):
             request_hash=task_key("/players", {
                 "team": 33, "season": 2026, "page": 1,
             }),
+            resource_kind="team_season", resource_id="33",
         )
         payload = {
             "paging": {"current": 1, "total": 3},
@@ -1309,6 +1310,14 @@ class CompleteArchiveTests(TestCase):
             provider=self.api, endpoint="/players",
             params={"team": 33, "season": 2026, "page": 2},
         ).exists())
+        next_page = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/players",
+            params={"team": 33, "season": 2026, "page": 2},
+        )
+        self.assertEqual(next_page.resource_kind, "team_season")
+        self.assertEqual(next_page.resource_id, "33")
+        from data_collector.api_football.paid_quota_policy import classify_task
+        self.assertEqual(classify_task(next_page), "player")
         self.assertTrue(ProviderArchiveTask.objects.filter(
             provider=self.api, endpoint="/players/profiles",
             params={"player": 276},
