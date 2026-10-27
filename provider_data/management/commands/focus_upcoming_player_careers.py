@@ -1,0 +1,248 @@
+"""Focus archived API-Football collection on actual upcoming-match Player Center.
+
+No provider HTTP, no quota changes and no production writes. Select genuine
+native fixture + squad IDs from saved source proof; enqueue at most a bounded
+number of missing /players/squads tasks; promote only near-match biographies,
+season discovery and verified current/previous year /players snapshots.
+"""
+from __future__ import annotations
+
+import json
+from collections import Counter, defaultdict
+from datetime import timedelta
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+from django.utils import timezone
+
+from provider_data.archive_models import (
+    ProviderArchiveEntityObservation, ProviderArchiveTask,
+)
+from provider_data.archive_plan import enqueue, task_key
+from provider_data.management.commands.prioritize_active_player_careers import (
+    _id, find_active_players,
+)
+from provider_data.models import Provider
+
+TASK_PRIORITIES = {
+    "/players/profiles": 23,
+    "/players/teams": 25,
+    "/players/seasons": 26,
+    "/players": 27,
+}
+SQUAD_PRIORITY = 21
+
+
+def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
+          max_promotions):
+    fixtures, team_ids, squad_sources, player_ids = find_active_players(
+        provider, now=now, max_links=max_matches,
+        max_players=max_players, horizon_hours=hours,
+    )
+    first_kickoff = None
+    team_first = {}
+    for fixture in fixtures:
+        kickoff = fixture["match__start_timestamp"]
+        first_kickoff = min(first_kickoff, kickoff) if first_kickoff else kickoff
+        for key in ("external_home_team_id", "external_away_team_id"):
+            native_id = _id(fixture.get(key))
+            if native_id:
+                team_first[native_id] = min(
+                    kickoff, team_first.get(native_id, kickoff),
+                )
+
+    ordered_teams = sorted(
+        team_first, key=lambda team_id: (team_first[team_id], int(team_id)),
+    )
+    # Any already-successful, correctly owned and fresh saved roster means
+    # we should not make a fresh request merely to rediscover its player IDs.
+    active_rosters = set()
+    if ordered_teams:
+        qs = ProviderArchiveEntityObservation.objects.filter(
+            provider=provider, entity_type="team_squad",
+            external_id__in=ordered_teams,
+            receipt__endpoint="/players/squads",
+            receipt__http_status=200,
+            observed_at__gte=now - timedelta(days=90),
+            observed_at__lte=now,
+        ).only("external_id", "data").order_by("-observed_at", "-pk")[:5000]
+        for obs in qs.iterator(chunk_size=200):
+            data = obs.data
+            team = data.get("team") if isinstance(data, dict) else None
+            people = data.get("players") if isinstance(data, dict) else None
+            if (isinstance(team, dict)
+                    and _id(team.get("id")) == obs.external_id
+                    and isinstance(people, list)
+                    and any(isinstance(p, dict) and _id(p.get("id"))
+                            and isinstance(p.get("name"), str)
+                            and p["name"].strip() for p in people)):
+                active_rosters.add(obs.external_id)
+
+    missing_rosters = [team_id for team_id in ordered_teams
+                       if team_id not in active_rosters]
+    hashes = {task_key("/players/squads", {"team": int(native)}): native
+              for native in missing_rosters}
+    squad_tasks = {}
+    if hashes:
+        for task in ProviderArchiveTask.objects.filter(
+            provider=provider, request_hash__in=hashes,
+        ).only("pk", "request_hash", "params", "endpoint",
+               "resource_id", "resource_kind", "status", "priority"):
+            squad_tasks[task.request_hash] = task
+
+    grouped = defaultdict(list)
+    squad_counts = Counter()
+    new_squads = []
+    for team_id in missing_rosters:
+        key = task_key("/players/squads", {"team": int(team_id)})
+        task = squad_tasks.get(key)
+        if task is None:
+            if len(new_squads) < max_new_squads:
+                new_squads.append(team_id)
+            else:
+                squad_counts["deferred_by_cap"] += 1
+            continue
+        # Pre-existing task may carry a different resource owner despite
+        # matching endpoint+params hash. Never mutate that task by guessing.
+        if (task.endpoint != "/players/squads"
+                or not isinstance(task.params, dict)
+                or _id(task.params.get("team")) != team_id
+                or task.resource_kind != "team"
+                or task.resource_id != team_id):
+            squad_counts["invalid_owner"] += 1
+            continue
+        squad_counts[task.status] += 1
+        if task.status in ("pending", "retry") and task.priority > SQUAD_PRIORITY:
+            grouped[SQUAD_PRIORITY].append(task.pk)
+
+    tasks = ProviderArchiveTask.objects.filter(
+        provider=provider, status__in=("pending", "retry"),
+        resource_id__in=player_ids,
+        resource_kind__in=("player", "player_season"),
+        endpoint__in=TASK_PRIORITIES,
+    ).only("pk", "endpoint", "resource_id", "resource_kind",
+           "params", "priority")
+    checked = 0
+    for task in tasks.iterator(chunk_size=500):
+        checked += 1
+        params, endpoint = task.params, task.endpoint
+        if not isinstance(params, dict):
+            continue
+        if endpoint == "/players":
+            if (task.resource_kind != "player_season"
+                    or _id(params.get("id")) != task.resource_id
+                    or type(params.get("season")) is not int
+                    or params["season"] not in (now.year - 1, now.year)):
+                continue
+        elif (task.resource_kind != "player"
+              or _id(params.get("player")) != task.resource_id):
+            continue
+        priority = TASK_PRIORITIES[endpoint]
+        if task.priority > priority:
+            grouped[priority].append(task.pk)
+
+    promotable = sum(len(ids) for ids in grouped.values())
+    report = dict(
+        mode="PREVIEW",
+        upcoming_matches=len(fixtures), first_kickoff=(
+            first_kickoff.isoformat() if first_kickoff else None
+        ), native_teams=len(team_ids), squad_sources=squad_sources,
+        verified_recent_rosters=len(active_rosters),
+        missing_rosters=len(missing_rosters), player_ids=len(player_ids),
+        player_tasks_checked=checked, promotable=promotable,
+        promotion_cap=max_promotions,
+        over_promotion_cap=promotable > max_promotions,
+        new_squad_tasks_planned=len(new_squads),
+        new_squad_tasks_deferred=squad_counts["deferred_by_cap"],
+        existing_squad_done=squad_counts["done"],
+        existing_squad_pending=(squad_counts["pending"] + squad_counts["retry"]),
+        squad_tasks_invalid_owner=squad_counts["invalid_owner"],
+        http=0, quota_debits=0,
+    )
+    return grouped, new_squads, report
+
+
+def focus_upcoming_player_careers(*, apply=False, hours=48, max_matches=600,
+                                  max_players=2500, max_new_squads=200,
+                                  max_promotions=6000, now=None):
+    for name, value, ceiling in (
+        ("hours", hours, 96), ("max_matches", max_matches, 1000),
+        ("max_players", max_players, 5000),
+        ("max_new_squads", max_new_squads, 500),
+        ("max_promotions", max_promotions, 10000),
+    ):
+        minimum = 0 if name == "max_new_squads" else 1
+        if type(value) is not int or not minimum <= value <= ceiling:
+            raise ValueError(f"{name} must be {minimum}..{ceiling}")
+    provider = Provider.objects.filter(slug="api_football").first()
+    if provider is None:
+        raise ValueError("API-Football provider not registered")
+    now = now or timezone.now()
+
+    # All operations including preview use one transaction. Apply updates
+    # only to due-safe pending/retry requests. Neither done/blocked nor
+    # not_before, receipt bytes or quota debits are ever modified.
+    with transaction.atomic():
+        grouped, new_squads, report = _plan(
+            provider=provider, now=now, hours=hours,
+            max_matches=max_matches, max_players=max_players,
+            max_new_squads=max_new_squads,
+            max_promotions=max_promotions,
+        )
+        if apply:
+            if report["over_promotion_cap"]:
+                raise ValueError(
+                    f"Promotion safety cap exceeded: "
+                    f"{report['promotable']}>{max_promotions}; "
+                    "no changes applied"
+                )
+            promoted = 0
+            for priority, ids in grouped.items():
+                for start in range(0, len(ids), 300):
+                    promoted += ProviderArchiveTask.objects.filter(
+                        provider=provider, pk__in=ids[start:start+300],
+                        status__in=("pending", "retry"),
+                        priority__gt=priority,
+                    ).update(priority=priority)
+            created = 0
+            for team_id in new_squads:
+                created += enqueue(
+                    provider, "/players/squads",
+                    {"team": int(team_id)},
+                    priority=SQUAD_PRIORITY,
+                    kind="team", resource_id=team_id,
+                )
+            report.update(mode="APPLY", promoted=promoted, created=created)
+        else:
+            report["db_writes"] = 0
+    return report
+
+
+class Command(BaseCommand):
+    help = "Focus the existing safe player queue on next 48h, without HTTP."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--apply", action="store_true")
+        parser.add_argument("--hours", type=int, default=48)
+        parser.add_argument("--max-matches", type=int, default=600)
+        parser.add_argument("--max-players", type=int, default=2500)
+        parser.add_argument("--max-new-squads", type=int, default=200)
+        parser.add_argument("--max-promotions", type=int, default=6000)
+
+    def handle(self, *args, **options):
+        try:
+            # BaseCommand adds verbosity, settings, skip_checks, etc.
+            # Pass only our declared CLI arguments to the business function.
+            report = focus_upcoming_player_careers(
+                apply=options["apply"],
+                hours=options["hours"],
+                max_matches=options["max_matches"],
+                max_players=options["max_players"],
+                max_new_squads=options["max_new_squads"],
+                max_promotions=options["max_promotions"],
+            )
+        except ValueError as exc:
+            raise CommandError(str(exc)) from exc
+        self.stdout.write("FOCUSED UPCOMING PLAYER CAREERS: " +
+                          json.dumps(report, sort_keys=True))
+        self.stdout.write("PROVIDER_HTTP=0 QUOTA_DEBITS=0 VPS=UNTOUCHED")

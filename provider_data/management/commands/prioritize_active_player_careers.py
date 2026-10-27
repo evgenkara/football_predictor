@@ -70,7 +70,8 @@ def _fixture_priority(kickoff, now):
     )
 
 
-def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
+def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000,
+                             horizon_hours=None):
     """Exact API-Football fixture IDs for imminent squads, HTTP=0.
 
     Date-scoped, successful /fixtures receipts are a better source than the
@@ -81,6 +82,11 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
     """
     rows, seen = [], set()
     oldest = now - timedelta(days=30)
+    first_kickoff = now if horizon_hours is not None else now - timedelta(days=2)
+    last_kickoff = (
+        now + timedelta(hours=horizon_hours) if horizon_hours is not None
+        else now + timedelta(days=14)
+    )
 
     def accept(obs):
         data = obs.data
@@ -105,7 +111,7 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
         if kickoff.tzinfo is None:
             return
         kickoff = kickoff.astimezone(utc.utc)
-        if not now - timedelta(days=2) <= kickoff <= now + timedelta(days=14):
+        if not first_kickoff <= kickoff <= last_kickoff:
             return
         seen.add(fid)
         rows.append({
@@ -177,14 +183,25 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000):
     )[:max_links]
 
 def find_active_players(provider, *, now, max_links=600, max_squads=500,
-                        max_players=2500):
-    """Near-match exact native team IDs -> real recent squad/player IDs."""
+                        max_players=2500, horizon_hours=None):
+    """Near-match exact native team IDs -> real recent squad/player IDs.
+
+    horizon_hours restricts to genuinely upcoming fixtures only; default
+    preserves the existing past-2d/future-14d career-priority behavior.
+    """
+    if horizon_hours is not None and (
+        type(horizon_hours) is not int or not 1 <= horizon_hours <= 96
+    ):
+        raise ValueError("horizon_hours must be an integer in 1..96")
+    start = now if horizon_hours is not None else now - timedelta(days=2)
+    end = (now + timedelta(hours=horizon_hours)
+           if horizon_hours is not None else now + timedelta(days=14))
     # Bounded two-bucket canonical selection. A large backlog of recently
     # FINISHED matches must not fill the 600-row cap before future kickoffs.
     verified = ProviderMatchLink.objects.filter(
         provider=provider, is_safe=True, is_verified=True,
-        match__start_timestamp__gte=now - timedelta(days=2),
-        match__start_timestamp__lte=now + timedelta(days=14),
+        match__start_timestamp__gte=start,
+        match__start_timestamp__lte=end,
     )
     fields = (
         "external_match_id", "external_home_team_id",
@@ -194,9 +211,10 @@ def find_active_players(provider, *, now, max_links=600, max_squads=500,
         match__start_timestamp__gte=now,
     ).order_by("match__start_timestamp", "pk").values(*fields)[:max_links])
     space = max_links - len(upcoming)
-    past = list(verified.filter(
+    past = (list(verified.filter(
         match__start_timestamp__lt=now,
-    ).order_by("-match__start_timestamp", "pk").values(*fields)[:space]) if space else []
+    ).order_by("-match__start_timestamp", "pk").values(*fields)[:space])
+            if space and horizon_hours is None else [])
 
     # RAW-only fixtures are independent evidence. Merge *before* applying
     # the shared cap; otherwise all 600 canonical links can starve RAW-only
@@ -204,6 +222,7 @@ def find_active_players(provider, *, now, max_links=600, max_squads=500,
     combined = {}
     for row in upcoming + past + _recent_raw_fixture_rows(
         provider, now=now, max_links=max_links,
+        horizon_hours=horizon_hours,
     ):
         native = _id(row["external_match_id"])
         if native:

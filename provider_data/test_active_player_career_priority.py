@@ -282,6 +282,123 @@ class ActivePlayerCareerPriorityTests(TestCase):
         self.assertEqual(sources, 1)
         self.assertEqual(players, {"999"})
 
+    def test_focused_upcoming_creates_only_missing_squad_and_promotes_profiles(self):
+        profile = self.task(
+            563, "/players/profiles", {"player": "563"},
+            "player", priority=50,
+        )
+        current = self.task(
+            563, "/players", {"id": 563, "season": self.now.year},
+            "player_season", priority=50,
+        )
+        old = self.task(
+            563, "/players", {"id": 563, "season": 2018},
+            "player_season", priority=50,
+        )
+        other = self.task(
+            999, "/players/profiles", {"player": "999"},
+            "player", priority=50,
+        )
+        transfer = self.task(
+            563, "/transfers", {"player": "563"},
+            "player", priority=50,
+        )
+        existing_count = ProviderArchiveTask.objects.count()
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("HTTP forbidden")):
+            out = StringIO()
+            call_command(
+                "focus_upcoming_player_careers", "--hours", "48",
+                "--max-new-squads", "1", stdout=out,
+            )
+            self.assertIn('"new_squad_tasks_planned": 1', out.getvalue())
+            self.assertIn('"promotable": 2', out.getvalue())
+            self.assertIn('"db_writes": 0', out.getvalue())
+            self.assertEqual(ProviderArchiveTask.objects.count(), existing_count)
+            profile.refresh_from_db()
+            self.assertEqual(profile.priority, 50)
+
+            applied = StringIO()
+            call_command(
+                "focus_upcoming_player_careers", "--apply", "--hours", "48",
+                "--max-new-squads", "1", stdout=applied,
+            )
+            self.assertIn('"promoted": 2', applied.getvalue())
+            self.assertIn('"created": 1', applied.getvalue())
+
+            again = StringIO()
+            call_command(
+                "focus_upcoming_player_careers", "--apply", "--hours", "48",
+                "--max-new-squads", "1", stdout=again,
+            )
+            self.assertIn('"promoted": 0', again.getvalue())
+            self.assertIn('"created": 0', again.getvalue())
+
+        for task, priority in ((profile, 23), (current, 27),
+                               (old, 50), (other, 50), (transfer, 50)):
+            task.refresh_from_db()
+            self.assertEqual(task.priority, priority)
+        squad = ProviderArchiveTask.objects.get(
+            provider=self.api, endpoint="/players/squads",
+            resource_id="102",
+        )
+        self.assertEqual(squad.params, {"team": 102})
+        self.assertEqual(squad.priority, 21)
+        self.assertEqual(ProviderArchiveTask.objects.count(), existing_count + 1)
+
+    def test_focused_upcoming_horizon_and_promotion_cap_fail_closed(self):
+        due = self.task(
+            563, "/players/profiles", {"player": 563},
+            "player", priority=50,
+        )
+        other_due = self.task(
+            782, "/players/teams", {"player": 782},
+            "player", priority=50,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("HTTP forbidden")):
+            out = StringIO()
+            call_command(
+                "focus_upcoming_player_careers", "--apply", "--hours", "6",
+                stdout=out,
+            )
+            self.assertIn('"upcoming_matches": 0', out.getvalue())
+            self.assertEqual(ProviderArchiveTask.objects.count(), 3)
+            preview = StringIO()
+            call_command(
+                "focus_upcoming_player_careers",
+                "--hours", "48", "--max-promotions", "1",
+                stdout=preview,
+            )
+            self.assertIn('"over_promotion_cap": true', preview.getvalue())
+            self.assertIn('"db_writes": 0', preview.getvalue())
+            with self.assertRaisesMessage(Exception, "Promotion safety cap"):
+                call_command(
+                    "focus_upcoming_player_careers", "--apply",
+                    "--hours", "48", "--max-promotions", "1",
+                    stdout=StringIO(),
+                )
+        due.refresh_from_db()
+        other_due.refresh_from_db()
+        self.assertEqual(due.priority, 50)
+        self.assertEqual(other_due.priority, 50)
+        self.assertEqual(ProviderArchiveTask.objects.count(), 3)
+
+    def test_focused_upcoming_respects_zero_new_squad_cap(self):
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("HTTP forbidden")):
+            out = StringIO()
+            call_command(
+                "focus_upcoming_player_careers", "--apply", "--hours", "48",
+                "--max-new-squads", "0", stdout=out,
+            )
+        self.assertIn('"created": 0', out.getvalue())
+        self.assertIn('"new_squad_tasks_deferred": 1', out.getvalue())
+        self.assertFalse(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players/squads",
+            resource_id="102",
+        ).exists())
+
     def test_eligible_squads_and_safe_priority_without_new_requests(self):
         active_season = self.task(563, "/players",
                                   {"id": 563, "season": self.now.year},
