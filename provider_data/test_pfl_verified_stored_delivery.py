@@ -94,6 +94,7 @@ class PFLStoredOfficialDeliveryTests(TestCase):
             self.assertEqual(report["matches_ready"], 1)
             self.assertEqual(report["lineups_ready"], 1)
             self.assertEqual(report["events_ready"], 1)
+            self.assertNotIn("event_ready", report)
             self.assertEqual(len(selected[self.match.pk]), 2)
             preview = export_verified_protocols(limit=20)
             self.assertEqual(preview["exported_matches"], 0)
