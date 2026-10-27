@@ -150,7 +150,10 @@ def select_verified_protocols(*, after_match_id=0, limit=100, now=None):
         ):
             proven = _reproduce(link, row, now=now)
             if proven:
-                report[proven + "_ready"] += 1
+                # RawMatchData uses singular "event"; the public delivery
+                # counter is deliberately plural "events_ready".
+                counter = "events_ready" if proven == "event" else "lineups_ready"
+                report[counter] += 1
                 ids.append(row.pk)
             else:
                 report["invalid_typed_source"] += 1
