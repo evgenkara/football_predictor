@@ -364,6 +364,14 @@ class ActivePlayerCareerPriorityTests(TestCase):
             )
             self.assertIn('"upcoming_matches": 0', out.getvalue())
             self.assertEqual(ProviderArchiveTask.objects.count(), 3)
+            preview = StringIO()
+            call_command(
+                "focus_upcoming_player_careers",
+                "--hours", "48", "--max-promotions", "1",
+                stdout=preview,
+            )
+            self.assertIn('"over_promotion_cap": true', preview.getvalue())
+            self.assertIn('"db_writes": 0', preview.getvalue())
             with self.assertRaisesMessage(Exception, "Promotion safety cap"):
                 call_command(
                     "focus_upcoming_player_careers", "--apply",
