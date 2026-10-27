@@ -565,7 +565,7 @@ def expand(provider, task, payload):
                 # consume the protected player-data allocation.
                 add(endpoint, {**task.params, "page": current + 1},
                     priority=task.priority, kind=task.resource_kind,
-                    rid=task.resource_id)
+                    rid=getattr(task, "resource_id", ""))
         rows = _rows(payload)
         if endpoint == "/leagues":
             for row in rows:
