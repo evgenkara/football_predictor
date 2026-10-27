@@ -142,11 +142,6 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
             grouped[priority].append(task.pk)
 
     promotable = sum(len(ids) for ids in grouped.values())
-    if promotable > max_promotions:
-        raise ValueError(
-            f"Promotion safety cap exceeded: {promotable}>{max_promotions}; "
-            "no changes applied"
-        )
     report = dict(
         mode="PREVIEW",
         upcoming_matches=len(fixtures), first_kickoff=(
@@ -155,6 +150,8 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
         verified_recent_rosters=len(active_rosters),
         missing_rosters=len(missing_rosters), player_ids=len(player_ids),
         player_tasks_checked=checked, promotable=promotable,
+        promotion_cap=max_promotions,
+        over_promotion_cap=promotable > max_promotions,
         new_squad_tasks_planned=len(new_squads),
         new_squad_tasks_deferred=squad_counts["deferred_by_cap"],
         existing_squad_done=squad_counts["done"],
@@ -193,6 +190,12 @@ def focus_upcoming_player_careers(*, apply=False, hours=48, max_matches=600,
             max_promotions=max_promotions,
         )
         if apply:
+            if report["over_promotion_cap"]:
+                raise ValueError(
+                    f"Promotion safety cap exceeded: "
+                    f"{report['promotable']}>{max_promotions}; "
+                    "no changes applied"
+                )
             promoted = 0
             for priority, ids in grouped.items():
                 for start in range(0, len(ids), 300):
