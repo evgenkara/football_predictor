@@ -150,6 +150,9 @@ class VerifiedPFLOfficialImportTests(TestCase):
         source = event["data"]["_source"]
         source["source_normalizer"] = "pfl_postmatch_timeline_v1"
         source["proof"] = "verified_fixture_print_xi_timeline_glyphs_and_team_rosters"
+        original = RawMatchData.objects.get(pk=event["id"])
+        original.data = event["data"]
+        original.save(update_fields=["data"])
         result = import_verified_pfl(self.payload, dry_run=True)
         self.assertEqual(result["events"], 1)
         self.assertTrue(result["dry_run"])
