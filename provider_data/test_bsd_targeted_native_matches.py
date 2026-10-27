@@ -215,6 +215,60 @@ class BSDTargetedNativeMatchTests(TestCase):
         self.assertEqual(result.get("linked"), 1)
         self.assertEqual(ProviderMatchLink.objects.count(), 1)
 
+    def test_unclaimed_only_avoids_legacy_and_unsafe_claims(self):
+        ProviderMatchLink.objects.create(
+            provider=self.bsd, match=self.match,
+            external_match_id="7001", is_safe=False, is_verified=False,
+        )
+        self.assertEqual(run_page(
+            eligible_only=True, unclaimed_only=True,
+        ).get("scanned"), 0)
+        self.assertEqual(run_page(
+            eligible_only=True, unclaimed_only=False,
+        ).get("already_claimed_bsd_event"), 1)
+        link = ProviderMatchLink.objects.get()
+        self.assertFalse(link.is_safe)
+        self.assertFalse(link.is_verified)
+
+    def test_unclaimed_only_filtered_cursor_and_apply(self):
+        old_event = self.event
+        ProviderMatchLink.objects.create(
+            provider=self.bsd, match=self.match,
+            external_match_id=old_event.external_id,
+            is_safe=False, is_verified=False,
+        )
+        new_kickoff = self.at + timedelta(days=1)
+        second = Match.objects.create(
+            tournament=self.league, season=self.season,
+            home_team=self.home, away_team=self.away,
+            start_timestamp=new_kickoff, status="scheduled",
+        )
+        fresh = ProviderEntityLink.objects.create(
+            provider=self.bsd, entity_type="match", external_id="7002",
+            evidence={
+                **self.evidence,
+                "kickoff": new_kickoff.isoformat(),
+                "home_score": None, "away_score": None,
+            },
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("HTTP forbidden")):
+            preview = run_page(
+                limit=1, eligible_only=True, unclaimed_only=True,
+            )
+            self.assertEqual(preview["scanned"], 1)
+            self.assertEqual(preview["next_after_id"], fresh.pk)
+            self.assertEqual(preview["ready"], 1)
+            applied = run_page(
+                limit=1, eligible_only=True, unclaimed_only=True,
+                apply=True, expected_ready=1,
+            )
+        self.assertEqual(applied.get("linked"), 1)
+        self.assertTrue(ProviderMatchLink.objects.get(match=second).is_verified)
+        self.assertFalse(ProviderMatchLink.objects.get(
+            external_match_id=old_event.external_id,
+        ).is_verified)
+
     def test_input_bounds(self):
         for options in ({"after_id": -1}, {"limit": 0},
                         {"limit": 5001}, {"apply": True}):
