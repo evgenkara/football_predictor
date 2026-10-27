@@ -183,7 +183,8 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000,
     )[:max_links]
 
 def find_active_players(provider, *, now, max_links=600, max_squads=500,
-                        max_players=2500, horizon_hours=None):
+                        max_players=2500, horizon_hours=None,
+                        balance_across_teams=False):
     """Near-match exact native team IDs -> real recent squad/player IDs.
 
     horizon_hours restricts to genuinely upcoming fixtures only; default
@@ -271,25 +272,53 @@ def find_active_players(provider, *, now, max_links=600, max_squads=500,
                 continue
             latest_squads[obs.external_id] = obs
 
-        # The player cap is a product selection, not an arrival-time sample.
-        # Retain the newest squad snapshot for each exact native team, but
-        # spend capped player slots on today's/next matches before day 14.
-        for obs in sorted(
+        # Preserve entire source-native squads. With a bounded near-match
+        # sprint, distribute player slots across ALL verified upcoming clubs
+        # before giving another slot to the earliest club. Without this, the
+        # first ~100 squads use all 2,500 slots and evening Serie A teams
+        # can receive no priority at all despite having saved RAW.
+        ordered_squads = sorted(
             latest_squads.values(),
             key=lambda row: (team_priority[row.external_id], int(row.external_id)),
-        ):
-            sources += 1
-            people = obs.data.get("players")
-            if not isinstance(people, list):
-                continue
-            for person in people:
-                if not isinstance(person, dict):
+        )
+        if balance_across_teams:
+            rosters = []
+            for obs in ordered_squads:
+                sources += 1
+                people = obs.data.get("players")
+                if not isinstance(people, list):
                     continue
-                pid = _id(person.get("id"))
-                if pid and isinstance(person.get("name"), str) and person["name"].strip():
-                    player_ids.add(pid)
+                valid = [
+                    pid for person in people
+                    if isinstance(person, dict)
+                    for pid in [_id(person.get("id"))]
+                    if pid and isinstance(person.get("name"), str)
+                    and person["name"].strip()
+                ]
+                if valid:
+                    rosters.append(valid)
+            for slot in range(max(map(len, rosters), default=0)):
+                for roster in rosters:
+                    if slot >= len(roster):
+                        continue
+                    player_ids.add(roster[slot])
                     if len(player_ids) >= max_players:
                         return link_rows, team_ids, sources, player_ids
+        else:
+            for obs in ordered_squads:
+                sources += 1
+                people = obs.data.get("players")
+                if not isinstance(people, list):
+                    continue
+                for person in people:
+                    if not isinstance(person, dict):
+                        continue
+                    pid = _id(person.get("id"))
+                    if (pid and isinstance(person.get("name"), str)
+                            and person["name"].strip()):
+                        player_ids.add(pid)
+                        if len(player_ids) >= max_players:
+                            return link_rows, team_ids, sources, player_ids
 
     # Recent verified match details may cover club players whose squad index
     # has not yet arrived. fixture_player_cards checks the recorded native IDs.
