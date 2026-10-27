@@ -45,6 +45,15 @@ fi
 # Prioritize player history without skipping old general archive data.
 PLAYER_CURSOR_FILE="$BASE/artifacts/provider_product_delivery/player_priority_v1.cursor"
 CAREER_CURSOR_FILE="$BASE/artifacts/provider_product_delivery/career_pre2025_v1.cursor"
+# Explicit one-off catch-up for old source observations excluded by earlier
+# exporter versions. Own ACK cursor; never rewind the live career lane.
+CAREER_REPLAY="${MAGICSCORE_CAREER_PREOCT_REPLAY:-0}"
+if [[ "$CAREER_REPLAY" == 1 ]]; then
+    CAREER_CURSOR_FILE="$BASE/artifacts/provider_product_delivery/career_preoct_replay_v1.cursor"
+elif [[ "$CAREER_REPLAY" != 0 ]]; then
+    echo "Invalid career replay switch" >&2
+    exit 2
+fi
 MAX_BATCHES="${MAGICSCORE_PROVIDER_DELIVERY_BATCHES_PER_RUN:-100}"
 PLAYER_BATCHES="${MAGICSCORE_PLAYER_DELIVERY_BATCHES_PER_RUN:-8}"
 CAREER_BATCHES="${MAGICSCORE_CAREER_DELIVERY_BATCHES_PER_RUN:-12}"
@@ -203,6 +212,12 @@ echo "PROVIDER DELIVERY: $stream $committed batch(es); cursor $start_cursor -> $
 # player cards, matches or years of raw receipts. ACK before cursor commit.
 if (( CAREER_BATCHES > 0 )); then
     deliver_stream career
+fi
+# Replay is manually enabled only in a pinned, validated code checkout.
+# Do not spend its run window on unrelated player/archive cursors.
+if [[ "$CAREER_REPLAY" == 1 ]]; then
+    echo "CAREER PREOCT REPLAY: separate ACK cursor; general lanes untouched"
+    exit 0
 fi
 # General player and archive streams remain monotonic and independent.
 if (( PLAYER_BATCHES > 0 )); then
