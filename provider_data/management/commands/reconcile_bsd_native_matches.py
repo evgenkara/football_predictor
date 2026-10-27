@@ -192,6 +192,7 @@ def run_page(*, after_id=0, limit=1000, apply=False, expected_ready=None):
             "kickoff_delta_seconds": delta,
             "score_match": score_match,
         }
+        count["canonical_pair_candidates"] += 1
         proposals.append({
             "source_pk": source["pk"], "pair": (h, a),
             "canonical_kickoff": match["start_timestamp"],
@@ -199,7 +200,7 @@ def run_page(*, after_id=0, limit=1000, apply=False, expected_ready=None):
         })
 
     match_counts = Counter(p["match_id"] for p in proposals)
-    collisions = _source_collisions(bsd, proposals)
+    collisions = set() if apply else _source_collisions(bsd, proposals)
     # Apply is one serialized bounded transaction; no spool or async work.
     with transaction.atomic():
         if apply:
