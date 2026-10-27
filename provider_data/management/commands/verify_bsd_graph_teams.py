@@ -11,10 +11,10 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from football.models import Match
-from provider_data.models import Provider, ProviderEntityLink
+from football.models import Match, ExternalTeamId, Team, Tournament
+from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
 from provider_data.services.bsd_team_first_identity import (
-    team_first_candidates, apply_team_first,
+    team_first_candidates, apply_team_first, _official_api_teams,\n    _league_country, _country_facts, _country_comparison, category_conflict,
 )
 from provider_data.management.commands.bsd_fixture_graph_shadow import (
     graph_proposals, heldout_validation, native,
@@ -76,6 +76,102 @@ def independent_catalog_matches(candidate_ids, *, page_size=2000):
     return eligible
 
 
+def independent_anchor_proof(bsd, sid, cid):
+    """Evidence outside kickoff/score candidate matching; no inferred name link.
+
+    Verified fixture IDs are a separate curated source, and two distinct
+    opponents plus country or verified tournament must agree. A missing
+    source-native team catalog or API native identity fails closed.
+    """
+    from django.contrib.contenttypes.models import ContentType
+    team_ct = ContentType.objects.get_for_model(Team)
+    tournament_ct = ContentType.objects.get_for_model(Tournament)
+    source = ProviderEntityLink.objects.filter(
+        provider=bsd, entity_type="team", external_id=sid
+    ).first()
+    if source is None:
+        return "NO_BSD_TEAM_ROW", None
+    if source.decision in ("rejected", "ambiguous"):
+        return "SOURCE_BLOCKED", None
+    if source.canonical_object_id is not None and (
+        source.canonical_content_type_id != team_ct.pk or
+        source.canonical_object_id != cid
+    ):
+        return "SOURCE_CANONICAL_CONFLICT", None
+    if source.is_verified:
+        return ("ALREADY_VERIFIED", None) if (
+            source.canonical_content_type_id == team_ct.pk and
+            source.canonical_object_id == cid and source.decision == "accepted"
+        ) else ("SOURCE_VERIFIED_CONFLICT", None)
+    if ProviderEntityLink.objects.filter(
+        provider=bsd, entity_type="team", is_verified=True,
+        decision="accepted", canonical_content_type=team_ct,
+        canonical_object_id=cid,
+    ).exclude(pk=source.pk).exists():
+        return "REVERSE_VERIFIED_CONFLICT", None
+    api = list(ExternalTeamId.objects.filter(
+        provider="api_football", team_id=cid
+    ).select_related("team")[:2])
+    if len(api) != 1:
+        return "API_NATIVE_ID_NOT_UNIQUE", None
+    target = api[0].team
+    src_league = ProviderEntityLink.objects.filter(
+        provider=bsd, entity_type="tournament",
+        external_id=source.parent_external_id,
+    ).first()
+    if category_conflict(source.external_name,
+                         src_league.external_name if src_league else "", target):
+        return "TEAM_CATEGORY_CONFLICT", None
+    official = _official_api_teams({str(api[0].external_id)}).get(str(api[0].external_id))
+    if not official:
+        return "NO_API_NATIVE_TEAM_FACT", None
+    src_country = _league_country(src_league)
+    dst_country = _country_facts(target.country_code)
+    native_country = official["country"]
+    target_facts = (dst_country[0] | native_country[0],
+                    dst_country[1] | native_country[1])
+    country_ok, country_conflict = _country_comparison(src_country, target_facts)
+    if country_conflict:
+        return "COUNTRY_CONFLICT", None
+    league_ok = bool(src_league and src_league.is_verified
+                     and src_league.decision == "accepted"
+                     and src_league.canonical_content_type_id == tournament_ct.pk
+                     and Match.objects.filter(tournament_id=src_league.canonical_object_id)
+                         .filter(home_team_id=cid).exists())
+    if not (country_ok or league_ok):
+        return "NO_INDEPENDENT_COUNTRY_OR_TOURNAMENT", None
+    from provider_data.services.bsd_identity import strict_bsd_identity
+    proof = set()
+    opponents = set()
+    contradiction = False
+    links = ProviderMatchLink.objects.filter(
+        provider=bsd, is_safe=True, is_verified=True
+    ).filter(
+        __import__("django.db.models", fromlist=["Q"]).Q(external_home_team_id=sid) |
+        __import__("django.db.models", fromlist=["Q"]).Q(external_away_team_id=sid)
+    ).select_related("match", "match__home_team", "match__away_team")
+    for link in links.iterator(chunk_size=200):
+        if not strict_bsd_identity(link):
+            continue
+        is_home = str(link.external_home_team_id) == sid
+        actual = link.match.home_team_id if is_home else link.match.away_team_id
+        if actual != cid:
+            contradiction = True
+            break
+        proof.add(link.match_id)
+        opponents.add(link.match.away_team_id if is_home else link.match.home_team_id)
+    if contradiction:
+        return "VERIFIED_FIXTURE_CONTRADICTION", None
+    if len(proof) < 2 or len(opponents) < 2:
+        return "INSUFFICIENT_STRICT_FIXTURE_ANCHORS", None
+    return "ANCHOR_PROVEN", {"link_id": source.pk, "bsd_team_id":sid,
+                            "canonical_team_id":cid, "api_team_id":str(api[0].external_id),
+                            "strict_fixture_ids":sorted(proof)[:8],
+                            "strict_fixture_count":len(proof),
+                            "country_proof":country_ok,"tournament_proof":league_ok}
+
+
+
 class Command(BaseCommand):
     help = "Offline BSD graph candidate + independent catalog verified linking"
 
@@ -115,6 +211,8 @@ class Command(BaseCommand):
         passed = {item["bsd_team_id"]: item for item in validation if item["passed"]}
         linked = independent_catalog_matches(set(passed)) if passed else {}
         verified = []
+        anchored = []
+        reasons = Counter()
         stats = Counter()
         stats["training_events"] = len(training)
         stats["holdout_events"] = len(holdout)
@@ -128,16 +226,21 @@ class Command(BaseCommand):
                 continue
             native_proof = linked.get(sid)
             if native_proof is None or native_proof["canonical_team_id"] != cid:
-                stats["catalog_rejected"] += 1
+                reason, anchor = independent_anchor_proof(bsd, sid, cid)
+                reasons[reason] += 1
+                if reason == "ANCHOR_PROVEN":
+                    anchored.append(anchor)
+                else:
+                    stats["catalog_rejected"] += 1
                 continue
             verified.append(native_proof)
         verified.sort(key=lambda x: x["bsd_team_id"])
         ids = ",".join(str(x["bsd_team_id"]) for x in verified)
-        stats["ready"] = len(verified)
+        stats["ready"] = len(verified)\n        stats["anchor_proven_shadow"] = len(anchored)
         stats["http"] = 0
         self.stdout.write("BSD GRAPH VERIFIED PREVIEW: " +
                           " ".join(f"{k}={v}" for k,v in sorted(stats.items())))
-        self.stdout.write("READY_IDS=" + (ids or "NONE"))
+        self.stdout.write("READY_IDS=" + (ids or "NONE"))\n        self.stdout.write("INDEPENDENT_REASONS=" + repr(dict(sorted(reasons.items()))))\n        for item in anchored[:10]:\n            self.stdout.write("ANCHOR_SHADOW " + repr(item))
         for item in verified[:10]:
             self.stdout.write("INDEPENDENT_PROOF: BSD=%s API=%s canonical=%s country=%s tournament=%s" %
                               (item["bsd_team_id"], item["api_football_team_id"],
