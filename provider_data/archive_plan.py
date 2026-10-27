@@ -748,8 +748,11 @@ def expand(provider, task, payload):
                 current_year = _utc_today().year
                 for year in verified_years:
                     add("/players", {"id": int(player_id), "season": year},
-                        priority=(18 if (_active_player_priority()
-                                         and task.priority <= 14) else 48),
+                        priority=(
+                            18 if (_active_player_priority()
+                                   and task.priority <= 14)
+                            else 29 if task.priority <= 26 else 48
+                        ),
                         kind="player_season", rid=str(player_id))
                     # A fixture-level injury listing cannot cover the
                     # player's season-wide absence history. API-Football
