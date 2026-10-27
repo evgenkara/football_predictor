@@ -12,6 +12,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from football.models import RawMatchData
@@ -115,9 +116,18 @@ def select_verified_protocols(*, after_match_id=0, limit=100, now=None):
     now = now or timezone.now()
     report = Counter(scanned=0, matches_ready=0, lineups_ready=0,
                      events_ready=0, blocked=0, other_league=0)
+    # Select already-typed PFL fixtures *before* taking the page.
+    # A long archive of fixture identities with no protocol must not
+    # starve the eligible delivery queue.
+    typed = RawMatchData.objects.filter(
+        match_id=OuterRef("match_id"), provider="pfl_official",
+        data_type__in=("lineups", "event"),
+    )
     links = list(ProviderMatchLink.objects.filter(
         provider__slug="pfl_official", match_id__gt=after_match_id,
         match__status="finished", is_safe=True,
+    ).alias(_has_typed_pfl=Exists(typed)).filter(
+        _has_typed_pfl=True,
     ).select_related(
         "provider", "match", "match__tournament",
         "match__home_team", "match__away_team",
