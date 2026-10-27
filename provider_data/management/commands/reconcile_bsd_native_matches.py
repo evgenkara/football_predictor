@@ -12,6 +12,7 @@ from datetime import timedelta
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 
 from football.models import Match
 from provider_data.management.commands.import_bsd_verified_team_pair_matches import (
@@ -96,7 +97,7 @@ def _source_collisions(provider, proposed):
     return conflicts
 
 
-def run_page(*, after_id=0, limit=1000, apply=False, expected_ready=None, eligible_only=False):
+def run_page(*, after_id=0, limit=1000, apply=False, expected_ready=None, eligible_only=False, unclaimed_only=False):
     if type(after_id) is not int or after_id < 0:
         raise ValueError("after_id must be >= 0")
     if type(limit) is not int or not 1 <= limit <= 5000:
@@ -130,10 +131,22 @@ def run_page(*, after_id=0, limit=1000, apply=False, expected_ready=None, eligib
                 evidence__away_team_id__in=native_teams,
                 evidence__league_id__in=native_leagues,
             )
+    if unclaimed_only:
+        # The native match ID is unique within the BSD provider.
+        # Use the indexed (provider, external_match_id) key to skip all
+        # pre-existing claims, including old unverified or unsafe links.
+        # Never rewrite or silently upgrade those legacy associations.
+        claimed = ProviderMatchLink.objects.filter(
+            provider=bsd, external_match_id=OuterRef("external_id"),
+        )
+        rows = rows.alias(_bsd_claimed=Exists(claimed)).filter(
+            _bsd_claimed=False,
+        )
     page = list(rows.order_by("pk").values(
         "pk", "external_id", "decision", "evidence",
     )[:limit])
     count["eligible_only"] = int(eligible_only)
+    count["unclaimed_only"] = int(unclaimed_only)
     count["scanned"] = len(page)
     count["next_after_id"] = page[-1]["pk"] if page else after_id
     count["verified_team_anchors"] = len(team_map)
@@ -268,6 +281,7 @@ class Command(BaseCommand):
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--expected-ready", type=int)
         parser.add_argument("--eligible-only", action="store_true")
+        parser.add_argument("--unclaimed-only", action="store_true")
 
     def handle(self, *args, **options):
         try:
@@ -277,6 +291,7 @@ class Command(BaseCommand):
                 apply=options["apply"],
                 expected_ready=options["expected_ready"],
                 eligible_only=options["eligible_only"],
+                unclaimed_only=options["unclaimed_only"],
             )
         except ValueError as exc:
             raise CommandError(str(exc)) from exc
