@@ -25,6 +25,21 @@ PRINT = "pfl_postmatch_print_v1"
 TIMELINES = frozenset(f"pfl_postmatch_timeline_v{i}" for i in range(1, 8))
 LINEUP_PROOF = "two_corrob_teams_exact_match_print_score"
 EVENT_PROOF = "verified_fixture_print_xi_timeline_glyphs_team_rosters_and_full_time_score"
+# The original v1 producer predated the full-time score proof label.
+# PR #198 re-parses its immutable HTML using the CURRENT score-verifying
+# parser and exact-response equality before exporting any legacy row.
+LEGACY_V1_EVENT_PROOF = "verified_fixture_print_xi_timeline_glyphs_and_team_rosters"
+
+
+def _valid_event_proof(source):
+    version = source.get("source_normalizer")
+    proof = source.get("proof")
+    if version not in TIMELINES:
+        return False
+    if version == "pfl_postmatch_timeline_v1":
+        return proof in (LEGACY_V1_EVENT_PROOF, EVENT_PROOF)
+    return proof == EVENT_PROOF
+
 REQUIRED_SECTIONS = frozenset(label for label, _ in MODEL_ORDER)
 OPTIONAL_SECTIONS = frozenset({"web.TeamRoster", "web.TeamLogo", "web.LiveClock"})
 DEPENDENCIES = frozenset({
@@ -187,8 +202,7 @@ def _strict_payload(payload, *, now=None):
                     ))):
                 raise ValueError("Unsupported or unverified PFL lineup")
         else:
-            if (source.get("source_normalizer") not in TIMELINES
-                    or source.get("proof") != EVENT_PROOF
+            if (not _valid_event_proof(source)
                     or type(source.get("print_snapshot_id")) is not int
                     or source["print_snapshot_id"] <= 0
                     or not _events_ok(envelope.get("response"), (
