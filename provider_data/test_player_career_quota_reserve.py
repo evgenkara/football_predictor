@@ -312,6 +312,43 @@ class PaidCareerAllocationTests(TestCase):
             # never recalculate them against a later UTC baseline.
             self.assertIsInstance(old["remaining"], int)
 
+    def test_player_first_starts_in_protected_lane_without_generic_probe(self):
+        self.task("/countries", {}, "index", "global", priority=1)
+        player = self.task(
+            "/players", {"id": 563, "season": timezone.now().year},
+            "player_season", 563, priority=31,
+        )
+        floor = priority_floor(self.state(), "player")
+
+        def fake_http(*args, **kwargs):
+            import requests
+            response = requests.Response()
+            response.status_code = 200
+            response._content = b'{"errors":[],"response":[]}'
+            response.headers.update({
+                "X-RateLimit-Requests-Limit": "75000",
+                "X-RateLimit-Requests-Remaining": str(floor + 1),
+            })
+            return response
+
+        def check(_):
+            with patch.dict(os.environ, {"MAGICSCORE_ARCHIVE_PLAYER_FIRST": "1"}):
+                with patch("requests.sessions.Session.request",
+                           side_effect=AssertionError("Real HTTP forbidden")):
+                    result = run(
+                        self.provider, max_requests=1, pause_seconds=0,
+                        request_fn=fake_http, auto_seed=False,
+                    )
+            self.assertEqual(result["requests"], 1)
+            self.assertEqual(result["success"], 1)
+            player.refresh_from_db()
+            self.assertEqual(player.status, "done")
+            generic = ProviderArchiveTask.objects.get(
+                provider=self.provider, endpoint="/countries",
+            )
+            self.assertEqual(generic.attempts, 0)
+        self.ledger(self.state(left=floor + 2), check)
+
     def test_runner_prefers_calendar_when_generic_is_fully_reserved(self):
         generic = self.task(
             "/countries", {}, "index", "global", priority=1,
