@@ -7,7 +7,7 @@ canonical dependency: no fixture rewrites, no non-PFL modifications, no HTTP.
 from __future__ import annotations
 
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -36,9 +36,13 @@ MAX_FACTS = 200
 
 
 def _timestamp(value):
-    if not isinstance(value, str):
+    # In-memory product builders carry datetime objects; JSON files carry ISO strings.
+    if isinstance(value, datetime):
+        dt = value
+    elif isinstance(value, str):
+        dt = parse_datetime(value)
+    else:
         return None
-    dt = parse_datetime(value)
     return dt if dt is not None and timezone.is_aware(dt) else None
 
 
