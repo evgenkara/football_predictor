@@ -1,6 +1,7 @@
 """Dedicated historical career delivery: source-native, no HTTP, no skipped cursors."""
 import hashlib
 import json
+from datetime import datetime, timezone as dt_timezone
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from unittest.mock import patch
@@ -91,6 +92,12 @@ class Pre2025CareerPriorityDeliveryTests(TestCase):
         )
         self.observe(self.bsd, "player_team_history", "/players/teams", 555,
                      {"player_id": 555, "teams": []})
+
+        # Older saved RAW must reach the dedicated career cursor too.
+        preoct = datetime(2026, 9, 15, tzinfo=dt_timezone.utc)
+        ProviderArchiveEntityObservation.objects.filter(
+            pk__in=[membership.pk, old.pk, classification.pk],
+        ).update(observed_at=preoct)
 
         with patch("requests.sessions.Session.request",
                    side_effect=AssertionError("No provider HTTP")):
