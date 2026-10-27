@@ -10,6 +10,7 @@ from datetime import timedelta
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 
 from football.models import Match, ExternalTeamId, Team, Tournament
 from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
@@ -89,8 +90,7 @@ def independent_anchor_proof(bsd, sid, cid):
     source = ProviderEntityLink.objects.filter(
         provider=bsd, entity_type="team", external_id=sid
     ).first()
-    if source is None:
-        return "NO_BSD_TEAM_ROW", None
+    if source is None:\n        return "NO_BSD_TEAM_ROW", None
     if source.decision in ("rejected", "ambiguous"):
         return "SOURCE_BLOCKED", None
     if source.canonical_object_id is not None and (
@@ -137,7 +137,7 @@ def independent_anchor_proof(bsd, sid, cid):
                      and src_league.decision == "accepted"
                      and src_league.canonical_content_type_id == tournament_ct.pk
                      and Match.objects.filter(tournament_id=src_league.canonical_object_id)
-                         .filter(home_team_id=cid).exists())
+                         .filter(Q(home_team_id=cid) | Q(away_team_id=cid)).exists())
     if not (country_ok or league_ok):
         return "NO_INDEPENDENT_COUNTRY_OR_TOURNAMENT", None
     from provider_data.services.bsd_identity import strict_bsd_identity
@@ -147,7 +147,7 @@ def independent_anchor_proof(bsd, sid, cid):
     links = ProviderMatchLink.objects.filter(
         provider=bsd, is_safe=True, is_verified=True
     ).filter(
-        __import__("django.db.models", fromlist=["Q"]).Q(external_home_team_id=sid) |
+        Q(external_home_team_id=sid) |
         __import__("django.db.models", fromlist=["Q"]).Q(external_away_team_id=sid)
     ).select_related("match", "match__home_team", "match__away_team")
     for link in links.iterator(chunk_size=200):
