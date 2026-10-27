@@ -15,7 +15,8 @@ from django.db.models import Q
 from football.models import Match, ExternalTeamId, Team, Tournament
 from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
 from provider_data.services.bsd_team_first_identity import (
-    team_first_candidates, apply_team_first, _official_api_teams,\n    _league_country, _country_facts, _country_comparison, category_conflict,
+    team_first_candidates, apply_team_first, _official_api_teams,
+    _league_country, _country_facts, _country_comparison, category_conflict,
 )
 from provider_data.management.commands.bsd_fixture_graph_shadow import (
     graph_proposals, heldout_validation, native,
@@ -90,7 +91,8 @@ def independent_anchor_proof(bsd, sid, cid):
     source = ProviderEntityLink.objects.filter(
         provider=bsd, entity_type="team", external_id=sid
     ).first()
-    if source is None:\n        return "NO_BSD_TEAM_ROW", None
+    if source is None:
+        return "NO_BSD_TEAM_ROW", None
     if source.decision in ("rejected", "ambiguous"):
         return "SOURCE_BLOCKED", None
     if source.canonical_object_id is not None and (
@@ -236,11 +238,15 @@ class Command(BaseCommand):
             verified.append(native_proof)
         verified.sort(key=lambda x: x["bsd_team_id"])
         ids = ",".join(str(x["bsd_team_id"]) for x in verified)
-        stats["ready"] = len(verified)\n        stats["anchor_proven_shadow"] = len(anchored)
+        stats["ready"] = len(verified)
+        stats["anchor_proven_shadow"] = len(anchored)
         stats["http"] = 0
         self.stdout.write("BSD GRAPH VERIFIED PREVIEW: " +
                           " ".join(f"{k}={v}" for k,v in sorted(stats.items())))
-        self.stdout.write("READY_IDS=" + (ids or "NONE"))\n        self.stdout.write("INDEPENDENT_REASONS=" + repr(dict(sorted(reasons.items()))))\n        for item in anchored[:10]:\n            self.stdout.write("ANCHOR_SHADOW " + repr(item))
+        self.stdout.write("READY_IDS=" + (ids or "NONE"))
+        self.stdout.write("INDEPENDENT_REASONS=" + repr(dict(sorted(reasons.items()))))
+        for item in anchored[:10]:
+            self.stdout.write("ANCHOR_SHADOW " + repr(item))
         for item in verified[:10]:
             self.stdout.write("INDEPENDENT_PROOF: BSD=%s API=%s canonical=%s country=%s tournament=%s" %
                               (item["bsd_team_id"], item["api_football_team_id"],
