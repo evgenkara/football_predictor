@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 from data_collector.api_football.quota import DailyQuota, QuotaPaused
 from scripts.api_football_quota_reconcile import (
     reconcile_one, baseline_once, verified_remaining, alert_outage, notify_recovered,
+    repair_stalled_paid_player_pool,
 )
 
 
@@ -53,6 +54,62 @@ class QuotaRecoveryTests(unittest.TestCase):
 
     def read(self):
         return json.loads(self.path.read_text())
+
+    def test_stalled_paid_pool_rebases_authenticated_status_once(self):
+        with patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}):
+            quota = DailyQuota(self.path, "match_center", {"match_center": 10000})
+            used = {"full_archive": 21503, "player_career": 21503,
+                    "match_center": 2383, "odds": 327}
+            self.path.write_text(json.dumps({
+                "day": self.today, "remaining": 15590, "used": used,
+                "confirmed_api_limit": 75000,
+                "quota_status_baselined_day": self.today,
+            }))
+            fetch = Mock(return_value=status(used=24550, limit=75000))
+            self.assertEqual(
+                repair_stalled_paid_player_pool(quota, fetch),
+                ("REPAIRED", 50450),
+            )
+            self.assertEqual(self.read()["used"], used)
+            self.assertEqual(
+                repair_stalled_paid_player_pool(quota, fetch)[0],
+                "NOT_STALLED",
+            )
+            fetch.assert_called_once()
+
+    def test_stalled_pool_discounts_concurrent_charges_without_double_counting(self):
+        with patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}):
+            quota = DailyQuota(self.path, "match_center", {"match_center": 10000})
+            self.path.write_text(json.dumps({
+                "day": self.today, "remaining": 15590,
+                "used": {"full_archive": 21503, "player_career": 21503,
+                         "match_center": 2383, "odds": 327},
+                "confirmed_api_limit": 75000,
+                "quota_status_baselined_day": self.today,
+            }))
+            def concurrent():
+                with quota.state() as state:
+                    state["used"]["full_archive"] += 3
+                    state["used"]["player_career"] += 3
+                return status(used=24550, limit=75000)
+            self.assertEqual(
+                repair_stalled_paid_player_pool(quota, concurrent),
+                ("REPAIRED", 50447),
+            )
+
+    def test_stalled_pool_does_not_recredit_without_paid_proof(self):
+        with patch.dict(os.environ, {"API_FOOTBALL_DAILY_LIMIT": "75000"}):
+            quota = DailyQuota(self.path, "match_center", {"match_center": 10000})
+            self.path.write_text(json.dumps({
+                "day": self.today, "remaining": 15590,
+                "used": {"full_archive": 21503, "player_career": 21503},
+            }))
+            fetch = Mock(return_value=status(used=24550, limit=75000))
+            self.assertEqual(
+                repair_stalled_paid_player_pool(quota, fetch)[0],
+                "NOT_ELIGIBLE",
+            )
+            fetch.assert_not_called()
 
     def test_verified_status_releases_hold_conservatively(self):
         self.seed()
