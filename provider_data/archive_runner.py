@@ -424,7 +424,15 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
     if held_until is not None and held_until > timezone.now():
         counters["status"] = "PROVIDER_429_COOLDOWN"
         return counters
-    quota_mode = "all"
+    # Opt-in player collector starts on the source-native player lane.
+    # Do not acquire discretionary historical tasks which are correctly
+    # denied by PLAYER_CALENDAR_RESERVE. Every player request still passes
+    # the unchanged atomic shared-ledger debit() quota checks.
+    quota_mode = (
+        "player" if (provider.slug == "api_football"
+                     and os.getenv("MAGICSCORE_ARCHIVE_PLAYER_FIRST") == "1")
+        else "all"
+    )
     with requests.Session() as session:
         while max_requests == 0 or counters["requests"] < max_requests:
             # No real HTTP while the workstation/DB may be out of space.
