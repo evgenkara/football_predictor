@@ -32,6 +32,7 @@ TASK_PRIORITIES = {
 }
 SQUAD_PRIORITY = 21
 HISTORICAL_SEASON_PRIORITY = 29  # Exact native-ID season only.
+BULK_TEAM_SEASON_PRIORITY = 28  # One /players page can enrich multiple players.
 
 
 def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
@@ -153,7 +154,45 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
             if endpoint == "/players" and params["season"] < now.year - 1:
                 historical_season_promotions += 1
 
-    promotable = sum(len(ids) for ids in grouped.values())
+    # Reuse already enqueued, source-native team/season /players pages for
+    # teams in the imminent fixtures. One bulk response can enrich several
+    # exact provider-native player IDs at once; it is preferable to one
+    # HTTP request for each player/year.
+    bulk_checked = bulk_promotable = bulk_missing_owner = 0
+    bulk_repairs = defaultdict(list)
+    if team_ids:
+        wanted = [int(tid) for tid in team_ids]
+        bulk = ProviderArchiveTask.objects.filter(
+            provider=provider, status__in=("pending", "retry"),
+            resource_kind="team_season", endpoint="/players",
+            params__team__in=wanted,
+        ).only("pk", "params", "resource_id", "request_hash", "priority")
+        for task in bulk.iterator(chunk_size=500):
+            bulk_checked += 1
+            p = task.params
+            if not isinstance(p, dict):
+                continue
+            native = _id(p.get("team"))
+            year, page = p.get("season"), p.get("page", 1)
+            if (native not in team_ids
+                    or type(year) is not int
+                    or not 1900 <= year <= now.year
+                    or type(page) is not int or not 1 <= page <= 1000
+                    or task.request_hash != task_key("/players", p)):
+                continue
+            if task.resource_id == native:
+                if task.priority > BULK_TEAM_SEASON_PRIORITY:
+                    grouped[BULK_TEAM_SEASON_PRIORITY].append(task.pk)
+                    bulk_promotable += 1
+            elif task.resource_id == "" and page >= 2:
+                # Historic pagination bug: a page-2 child lost its owner.
+                # Repair ONLY matching request params for a verified native
+                # team in the imminent fixture set; no identity by name.
+                bulk_repairs[native].append(task.pk)
+                bulk_missing_owner += 1
+
+    promotable = (sum(len(ids) for ids in grouped.values())
+                  + sum(len(ids) for ids in bulk_repairs.values()))
     report = dict(
         mode="PREVIEW",
         upcoming_matches=len(fixtures), first_kickoff=(
@@ -162,6 +201,9 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
         verified_recent_rosters=len(active_rosters),
         missing_rosters=len(missing_rosters), player_ids=len(player_ids),
         player_tasks_checked=checked, promotable=promotable,
+        bulk_team_season_checked=bulk_checked,
+        bulk_team_season_promotable=bulk_promotable,
+        bulk_page_owners_repairable=bulk_missing_owner,
         historical_seasons_pending=historical_season_pending,
         historical_seasons_promotable=historical_season_promotions,
         player_selection_at_cap=len(player_ids) >= max_players,
@@ -175,7 +217,7 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
         squad_tasks_invalid_owner=squad_counts["invalid_owner"],
         http=0, quota_debits=0,
     )
-    return grouped, new_squads, report
+    return grouped, new_squads, bulk_repairs, report
 
 
 def focus_upcoming_player_careers(*, apply=False, hours=24, max_matches=1000,
@@ -199,7 +241,7 @@ def focus_upcoming_player_careers(*, apply=False, hours=24, max_matches=1000,
     # only to due-safe pending/retry requests. Neither done/blocked nor
     # not_before, receipt bytes or quota debits are ever modified.
     with transaction.atomic():
-        grouped, new_squads, report = _plan(
+        grouped, new_squads, bulk_repairs, report = _plan(
             provider=provider, now=now, hours=hours,
             max_matches=max_matches, max_players=max_players,
             max_new_squads=max_new_squads,
@@ -220,6 +262,15 @@ def focus_upcoming_player_careers(*, apply=False, hours=24, max_matches=1000,
                         status__in=("pending", "retry"),
                         priority__gt=priority,
                     ).update(priority=priority)
+            repaired = 0
+            for native, ids in bulk_repairs.items():
+                for start in range(0, len(ids), 300):
+                    repaired += ProviderArchiveTask.objects.filter(
+                        provider=provider, pk__in=ids[start:start+300],
+                        status__in=("pending", "retry"),
+                        endpoint="/players", resource_kind="team_season",
+                        resource_id="",
+                    ).update(resource_id=native, priority=BULK_TEAM_SEASON_PRIORITY)
             created = 0
             for team_id in new_squads:
                 created += enqueue(
@@ -228,7 +279,8 @@ def focus_upcoming_player_careers(*, apply=False, hours=24, max_matches=1000,
                     priority=SQUAD_PRIORITY,
                     kind="team", resource_id=team_id,
                 )
-            report.update(mode="APPLY", promoted=promoted, created=created)
+            report.update(mode="APPLY", promoted=promoted,
+                          bulk_page_owners_repaired=repaired, created=created)
         else:
             report["db_writes"] = 0
     return report
