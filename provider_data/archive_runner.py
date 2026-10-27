@@ -97,7 +97,7 @@ def _acquire(provider, *, quota_mode="all", career_phase=None,
             not_before__lte=now,
         )
         if provider.slug == "api_football" and quota_mode != "all":
-            from django.db.models import Q
+            # Q is imported at module level for every quota mode.
             # Restrict a fallback to a bounded class of source-native tasks.
             # The atomic quota debit checks the exact native parameters.
             if quota_mode == "calendar":
@@ -169,7 +169,7 @@ def _acquire(provider, *, quota_mode="all", career_phase=None,
         # and pending task, but do not spend HTTP on old match-date pages.
         # Player career requests (resource_kind=player/player_season) remain.
         if os.getenv("MAGICSCORE_ARCHIVE_CURRENT_ONLY", "0") == "1":
-            from django.db.models import Exists, OuterRef, Q
+            from django.db.models import Exists, OuterRef
             from provider_data.models import ProviderMatchLink
 
             oldest_day = now.date() - timedelta(days=2)
