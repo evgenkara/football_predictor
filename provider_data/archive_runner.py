@@ -502,7 +502,10 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
                 )
             if task is None:
                 if provider.slug == "api_football" and quota_mode == "calendar":
-                    quota_mode = "player"
+                    quota_mode = (
+                        "player" if os.getenv("MAGICSCORE_ARCHIVE_PLAYER_FIRST") == "1"
+                        else ("calendar" if quota_mode == "all" else "player")
+                    )
                     continue
                 break
             if provider.slug == "bsd_football":
