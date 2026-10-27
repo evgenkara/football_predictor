@@ -161,7 +161,7 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
     bulk_checked = bulk_promotable = bulk_missing_owner = 0
     bulk_repairs = defaultdict(list)
     if team_ids:
-        wanted = [int(tid) for tid in team_ids]
+        wanted = [int(tid) for tid in team_ids] + sorted(team_ids)
         bulk = ProviderArchiveTask.objects.filter(
             provider=provider, status__in=("pending", "retry"),
             resource_kind="team_season", endpoint="/players",
