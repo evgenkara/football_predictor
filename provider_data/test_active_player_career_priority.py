@@ -351,6 +351,10 @@ class ActivePlayerCareerPriorityTests(TestCase):
             563, "/players/profiles", {"player": 563},
             "player", priority=50,
         )
+        other_due = self.task(
+            782, "/players/teams", {"player": 782},
+            "player", priority=50,
+        )
         with patch("requests.sessions.Session.request",
                    side_effect=AssertionError("HTTP forbidden")):
             out = StringIO()
@@ -359,7 +363,7 @@ class ActivePlayerCareerPriorityTests(TestCase):
                 stdout=out,
             )
             self.assertIn('"upcoming_matches": 0', out.getvalue())
-            self.assertEqual(ProviderArchiveTask.objects.count(), 2)
+            self.assertEqual(ProviderArchiveTask.objects.count(), 3)
             with self.assertRaisesMessage(Exception, "Promotion safety cap"):
                 call_command(
                     "focus_upcoming_player_careers", "--apply",
@@ -367,8 +371,10 @@ class ActivePlayerCareerPriorityTests(TestCase):
                     stdout=StringIO(),
                 )
         due.refresh_from_db()
+        other_due.refresh_from_db()
         self.assertEqual(due.priority, 50)
-        self.assertEqual(ProviderArchiveTask.objects.count(), 2)
+        self.assertEqual(other_due.priority, 50)
+        self.assertEqual(ProviderArchiveTask.objects.count(), 3)
 
     def test_focused_upcoming_respects_zero_new_squad_cap(self):
         with patch("requests.sessions.Session.request",
