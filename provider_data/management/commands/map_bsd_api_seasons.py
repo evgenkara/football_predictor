@@ -127,8 +127,18 @@ def build_plan():
             status,year="existing_verified_preserved",None
         plan.append((row.pk,row.external_id,tournament,api_lid,status,year))
         counts[status]+=1
-    counts["total"]=len(plan)
-    return plan,dict(counts)
+    # Ensure reciprocal uniqueness BEFORE any writes.
+    reverse=Counter((tid,lid,year) for _,_,tid,lid,status,year in plan if status=="matched")
+    safe=[]
+    for pk,sid,tid,lid,status,year in plan:
+        if status=="matched" and reverse[(tid,lid,year)]>1:
+            counts["matched"]-=1
+            counts["duplicate_api_season"]+=1
+            status="duplicate_api_season"
+            year=None
+        safe.append((pk,sid,tid,lid,status,year))
+    counts["total"]=len(safe)
+    return safe,dict(counts)
 
 
 class Command(BaseCommand):
