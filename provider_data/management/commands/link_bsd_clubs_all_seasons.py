@@ -43,8 +43,9 @@ def plan():
         provider=bsd,entity_type="tournament",is_verified=True,
         decision="accepted",canonical_content_type=tct
     ).values_list("external_id","canonical_object_id"))
-    league_rows={r.external_id:r for r in ProviderEntityLink.objects.filter(
-        provider=bsd,entity_type="tournament"
+    league_rows={r.canonical_object_id:r for r in ProviderEntityLink.objects.filter(
+        provider=bsd,entity_type="tournament",is_verified=True,
+        decision="accepted",canonical_content_type=tct
     ).iterator(chunk_size=300)}
     # Include EVERY BSD season: source membership comes from fixtures'
     # native league_id, never from a resolved API season or a matched year.
@@ -107,8 +108,7 @@ def plan():
             # Women's/youth/reserve are NOT interchangeable with senior sides.
             valid=True
             for league_id in source_leagues.intersection(target[cid]):
-                league=next((v for v in league_rows.values()
-                             if v.canonical_object_id==league_id and v.is_verified),None)
+                league=league_rows.get(league_id)
                 if league and category_conflict(row.external_name,league.external_name,club):
                     valid=False
                     break
