@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 from provider_data.management.commands.link_bsd_clubs_all_seasons import (
-    memberships, reciprocal_unique, alias_key,
+    memberships, reciprocal_unique, alias_key, extended_alias_key,
 )
 
 
@@ -34,3 +34,14 @@ class AllSeasonsClubsTests(SimpleTestCase):
         self.assertNotEqual(alias_key("Arsenal"),alias_key("Arsenal W"))
         self.assertNotEqual(alias_key("Chelsea"),alias_key("Chelsea U21"))
         self.assertNotEqual(alias_key("Barcelona"),alias_key("Barcelona B"))
+
+    def test_extended_club_generic_words(self):
+        self.assertEqual(extended_alias_key("Liverpool Football Club"),extended_alias_key("Liverpool FC"))
+        self.assertEqual(extended_alias_key("Paris Soccer Club"),extended_alias_key("Paris"))
+
+    def test_extended_alias_preserves_categories_and_places(self):
+        self.assertNotEqual(extended_alias_key("Manchester City"),extended_alias_key("Manchester United"))
+        self.assertNotEqual(extended_alias_key("Barcelona B"),extended_alias_key("Barcelona"))
+        self.assertNotEqual(extended_alias_key("Barcelona Women"),extended_alias_key("Barcelona"))
+        self.assertNotEqual(extended_alias_key("Barcelona U19"),extended_alias_key("Barcelona"))
+
