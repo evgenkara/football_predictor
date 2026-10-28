@@ -165,8 +165,14 @@ class Command(BaseCommand):
                 row.resolution_method="exact"
                 row.confidence=1.0
                 row.is_verified=True
+                api_id = ExternalTournamentId.objects.filter(
+                    provider="api_football", tournament_id=t
+                ).values_list("external_id", flat=True).first()
+                if not api_id:
+                    raise CommandError("API-Football native tournament ID missing")
                 row.evidence={**(row.evidence if isinstance(row.evidence,dict) else {}),
                               "verified_rule":"native_country_unique_tournament_name_v1",
-                              "country":key[0],"normalized_name":key[1]}
+                              "country":key[0],"normalized_name":key[1],
+                              "api_football_tournament_id":str(api_id)}
                 row.save()
         self.stdout.write("NEW_VERIFIED_TOURNAMENTS=%d HTTP=0 VPS=UNTOUCHED" % len(candidates))
