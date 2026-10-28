@@ -26,8 +26,8 @@ CYRILLIC = dict(zip(
      "o","p","r","s","t","u","f","kh","ts","ch","sh","shch",
      "y","","e","yu","ya")
 ))
-OPTIONAL_PREFIX = re.compile(r"^(?:fc|fk|cf|sc|ac|afc|f c|фк)\\s+",re.I)
-OPTIONAL_SUFFIX = re.compile(r"\\s+(?:fc|fk|cf|sc|ac|afc|фк)$",re.I)
+OPTIONAL_PREFIX = re.compile(r"^(?:fc|fk|cf|sc|ac|afc|f c|фк)\s+",re.I)
+OPTIONAL_SUFFIX = re.compile(r"\s+(?:fc|fk|cf|sc|ac|afc|фк)$",re.I)
 
 
 def alias_key(value):
