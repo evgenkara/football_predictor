@@ -12,6 +12,9 @@ fi
     echo "NON-ODDS SOURCES: missing venv or logs directory" >&2
     exit 1
 }
+[[ "$(git -C "$PROJECT" branch --show-current)" == main ]]
+git -C "$PROJECT" merge-base --is-ancestor origin/main HEAD
+[[ -z "$(git -C "$PROJECT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')" ]]
 exec 9>"$PROJECT/logs/magicscore_nonodds_sources.lock"
 if ! flock -n 9; then
     echo "NON-ODDS SOURCES: other cycle active; skip"

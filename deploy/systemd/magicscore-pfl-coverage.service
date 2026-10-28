@@ -1,0 +1,16 @@
+[Unit]
+Description=Magicscore verified PFL First+Second League postmatch coverage
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=/etc/magicscore/pfl-coverage.env
+ExecStart=/usr/bin/bash /data/projects/football_predictor/scripts/pfl_postmatch_coverage_cycle.sh
+NoNewPrivileges=true
+PrivateTmp=false
+MemoryMax=1G
+TasksMax=100
+TimeoutStartSec=240

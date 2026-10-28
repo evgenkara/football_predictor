@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=karabass
-WorkingDirectory=/data/projects/football_predictor_full_archive
+WorkingDirectory=/data/projects/football_predictor
 EnvironmentFile=/data/projects/football_predictor/.env
 Environment=PYTHONUNBUFFERED=1
 # The primary BSD archive process shares this same global pacer path

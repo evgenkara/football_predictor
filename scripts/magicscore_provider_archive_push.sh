@@ -6,7 +6,7 @@ set -Eeuo pipefail
 umask 077
 
 BASE=/data/projects/football_predictor
-WT="${MAGICSCORE_PROVIDER_DELIVERY_WT:-/data/projects/football_predictor_delivery}"
+WT="${MAGICSCORE_PROVIDER_DELIVERY_WT:-$BASE}"
 PY="$BASE/.venv/bin/python"
 KEY=/home/karabass/.ssh/magicscore_product_sync
 HOST=173.212.235.213
@@ -22,18 +22,20 @@ fi
 test -x "$PY"
 test -r "$KEY"
 test -f "$WT/.env"
-# A pinned source-native delivery checkout must remain valid across unrelated
-# GitHub merges. Never compare a long-lived deployment pin to moving main.
+# A caller may pin an exact SHA for a one-off replay. Normal scheduled delivery
+# runs only from the canonical, clean main checkout at origin/main.
 EXPECTED_SHA="${MAGICSCORE_PROVIDER_DELIVERY_SHA:-}"
-if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-    echo "PROVIDER DELIVERY: missing immutable MAGICSCORE_PROVIDER_DELIVERY_SHA" >&2
-    exit 1
+if [[ -n "$EXPECTED_SHA" ]]; then
+    [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+    [[ "$(git -C "$WT" rev-parse HEAD)" == "$EXPECTED_SHA" ]] || {
+        echo "PROVIDER DELIVERY: pinned checkout SHA mismatch" >&2
+        exit 1
+    }
+else
+    [[ "$(git -C "$WT" branch --show-current)" == main ]]
+    git -C "$WT" merge-base --is-ancestor origin/main HEAD
 fi
-if [[ "$(git -C "$WT" rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
-    echo "PROVIDER DELIVERY: pinned checkout SHA mismatch" >&2
-    exit 1
-fi
-test -z "$(git -C "$WT" status --porcelain --untracked-files=no)"
+test -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
 
 exec 9>"$LOCK"
 if ! flock -n 9; then

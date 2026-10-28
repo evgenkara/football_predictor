@@ -6,10 +6,10 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=karabass
-WorkingDirectory=/data/projects/football_predictor_delivery
+WorkingDirectory=/data/projects/football_predictor
 Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-/data/projects/football_predictor/.env
-ExecStart=/bin/bash /data/projects/football_predictor_delivery/scripts/magicscore_full_product_from_delivery.sh
+ExecStart=/bin/bash /data/projects/football_predictor/scripts/magicscore_full_product_from_delivery.sh
 TimeoutStartSec=900
 MemoryMax=1600M
 MemorySwapMax=512M

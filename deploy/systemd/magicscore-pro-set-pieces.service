@@ -1,0 +1,18 @@
+[Unit]
+Description=Magicscore prospective corners and yellow cards (offline, immutable)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py record_pro_set_pieces --output-dir /data/projects/football_predictor/artifacts/pro_set_piece_prospective_v1 --min-hours-ahead 1 --max-hours-ahead 72 --limit 150 --apply
+Nice=10
+CPUQuota=80%
+MemoryMax=1G
+RuntimeMaxSec=240
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/data/projects/football_predictor/artifacts/pro_set_piece_prospective_v1
+PrivateTmp=true

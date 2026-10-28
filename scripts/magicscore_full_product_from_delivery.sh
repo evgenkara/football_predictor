@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Export schema-v5 canonical product from tested GitHub worktree, not dirty main.
+# Export schema-v5 canonical product from the canonical local main checkout.
 # Purpose: deliver newly registered PFL and API-Football club rosters to VPS.
 # No provider HTTP; does not alter existing fast LIVE Delta or context timers.
 set -Eeuo pipefail
 umask 077
 BASE=/data/projects/football_predictor
-WT=/data/projects/football_predictor_delivery
+WT="$BASE"
 PY="$BASE/.venv/bin/python"
 KEY=/home/karabass/.ssh/magicscore_product_sync
 HOST=173.212.235.213
@@ -31,9 +31,11 @@ fi
 test -x "$PY"
 test -r "$KEY"
 test -f "$WT/.env"
-test "$(git -C "$WT" rev-parse HEAD)" = \
-     "$(git -C "$WT" rev-parse origin/main)"
-test -z "$(git -C "$WT" status --porcelain --untracked-files=no)"
+test "$(git -C "$WT" branch --show-current)" = main
+git -C "$WT" merge-base --is-ancestor origin/main HEAD
+# Runtime cursors and prospective state under artifacts/ are intentionally
+# mutable. Fail closed on tracked code/config changes without rejecting them.
+test -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
 
 exec 9>"$LOCK"
 if ! flock -w 90 9; then

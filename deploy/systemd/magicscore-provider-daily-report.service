@@ -8,7 +8,7 @@ StartLimitBurst=4
 [Service]
 Type=oneshot
 User=karabass
-WorkingDirectory=/data/projects/football_predictor_full_archive
+WorkingDirectory=/data/projects/football_predictor
 EnvironmentFile=/data/projects/football_predictor/.env
 Environment=API_FOOTBALL_QUOTA_LEDGER=/data/projects/football_predictor/logs/api_football_quota.json
 Environment=MAGICSCORE_COLLECTOR_ROOT=/data/projects/football_predictor

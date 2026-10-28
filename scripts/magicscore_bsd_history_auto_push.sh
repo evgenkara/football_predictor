@@ -5,7 +5,7 @@ set -Eeuo pipefail
 umask 077
 
 BASE=/data/projects/football_predictor
-WT="${MAGICSCORE_BSD_M1_DELIVERY_WT:-/data/projects/football_predictor_m1_delivery}"
+WT="${MAGICSCORE_BSD_M1_DELIVERY_WT:-/data/projects/football_predictor}"
 PY="$BASE/.venv/bin/python"
 KEY=/home/karabass/.ssh/magicscore_product_sync
 HOST=173.212.235.213

@@ -5,7 +5,7 @@ After=postgresql.service
 [Service]
 Type=oneshot
 User=karabass
-WorkingDirectory=/data/projects/football_predictor_m2_normalization
+WorkingDirectory=/data/projects/football_predictor
 EnvironmentFile=-/data/projects/football_predictor/.env
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py run_m2_fair_offline_normalization --apply --max-seconds 180

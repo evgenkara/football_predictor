@@ -6,7 +6,7 @@ set -Eeuo pipefail
 umask 077
 
 BASE=/data/projects/football_predictor
-WT=/data/projects/football_predictor_delivery
+WT=/data/projects/football_predictor
 PY="$BASE/.venv/bin/python"
 
 if [[ "${MAGICSCORE_FREE_ODDS_COLLECT_ENABLED:-0}" != "1" ]]; then

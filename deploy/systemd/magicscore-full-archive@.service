@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=karabass
-WorkingDirectory=/data/projects/football_predictor_full_archive
+WorkingDirectory=/data/projects/football_predictor
 EnvironmentFile=/data/projects/football_predictor/.env
 Environment=PYTHONUNBUFFERED=1
 # Share the pre-existing API-Football account ledger with legacy collectors.

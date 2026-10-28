@@ -11,7 +11,7 @@ USER_NAME="${SUDO_USER:-}"
 MODE="${1:---preview}"
 [[ "$MODE" == --preview || "$MODE" == --enable ]] \
   || { echo "Usage: sudo ... [--preview|--enable]" >&2; exit 1; }
-PROJECT="${MAGICSCORE_PFL_WORKTREE:-/data/projects/football_predictor_pfl_coverage_168}"
+PROJECT="${MAGICSCORE_PFL_WORKTREE:-/data/projects/football_predictor}"
 PY="${MAGICSCORE_PFL_PYTHON:-/data/projects/football_predictor/.venv/bin/python}"
 EXPECTED="${MAGICSCORE_PFL_EXPECTED_SHA:-}"
 [[ "$EXPECTED" =~ ^[a-f0-9]{40}$ ]] || { echo "Expected exact 40-char GitHub merge SHA" >&2; exit 1; }
