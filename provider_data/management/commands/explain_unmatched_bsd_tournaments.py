@@ -30,12 +30,13 @@ def diagnose(source, country_pairs, api_entries, already_targets):
     elsewhere = [t for t in api_entries if exact_name(t["name"]) == name]
     if source["decision"] in ("rejected", "ambiguous"):
         return "blocked_decision", exact
-    if source["claimed"] and not source["verified"]:
-        return "existing_unverified_claim", exact
     if not country or expected is None:
         return "missing_or_unknown_country", exact
     if not name:
         return "missing_bsd_name", exact
+    if source["claimed"] and not source["verified"] and exact:
+        if source["claimed_target"] not in {t["canonical"] for t in exact}:
+            return "preclaim_target_conflict", exact
     if len({t["canonical"] for t in exact}) > 1:
         return "multiple_api_targets", exact
     if exact and exact[0]["canonical"] in already_targets:
@@ -44,6 +45,8 @@ def diagnose(source, country_pairs, api_entries, already_targets):
         return "exact_match_not_promoted", exact
     if elsewhere:
         return "same_name_different_country", elsewhere
+    if source["claimed"] and not source["verified"]:
+        return "preclaim_not_confirmed_by_native_name", same_country
     if not same_country:
         return "no_api_native_tournaments_in_scope", []
     return "different_name_or_missing_api_tournament", same_country
@@ -102,6 +105,7 @@ class Command(BaseCommand):
             source = {"country":c.strip() if isinstance(c,str) else "",
                       "name":row.external_name, "decision":row.decision,
                       "claimed":row.canonical_object_id is not None,
+                      "claimed_target":row.canonical_object_id,
                       "verified":row.is_verified}
             reason, possible = diagnose(source,countries,api_entries,already_targets)
             remaining.append((row.external_id,source["country"],row.external_name,
