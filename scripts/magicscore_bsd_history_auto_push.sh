@@ -23,13 +23,11 @@ fi
 test -x "$PY"
 test -r "$KEY"
 test -r "$WT/.env"
-EXPECTED_SHA="${MAGICSCORE_BSD_M1_DELIVERY_SHA:-}"
-[[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || {
-    echo "M1 BSD DELIVERY: pin an immutable source SHA" >&2
-    exit 2
-}
-test "$(git -C "$WT" rev-parse HEAD)" = "$EXPECTED_SHA"
-test -z "$(git -C "$WT" status --porcelain --untracked-files=no)"
+test "$(git -C "$WT" branch --show-current)" = main
+git -C "$WT" merge-base --is-ancestor origin/main HEAD
+# Runtime cursors and prospective state are expected to change between timer
+# invocations.  Fail closed on tracked code/config changes, not artifacts.
+test -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
 
 # ALL Product Sync client senders must take the same local lock.
 exec 9>/tmp/magicscore-product-sync.lock

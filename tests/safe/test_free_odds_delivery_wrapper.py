@@ -94,5 +94,24 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
 
+class MainDeliveryGuardSourceTests(unittest.TestCase):
+    def test_m1_and_m2_follow_main_without_immutable_sha_pin(self):
+        for name in (
+            "magicscore_bsd_history_auto_push.sh",
+            "magicscore_m2_fair_provider_push.sh",
+        ):
+            source = (REPO / "scripts" / name).read_text()
+            with self.subTest(name=name):
+                self.assertIn("branch --show-current", source)
+                self.assertIn("merge-base --is-ancestor origin/main HEAD", source)
+                self.assertIn("':(exclude)artifacts/**'", source)
+                self.assertNotIn('rev-parse HEAD)" =', source)
+
+    def test_cutover_removes_stale_delivery_pin_environment(self):
+        source = (REPO / "deploy/install_main_runtime_cutover.sh").read_text()
+        self.assertIn("-u MAGICSCORE_BSD_M1_DELIVERY_SHA", source)
+        self.assertIn("-u MAGICSCORE_M2_FAIR_SHA", source)
+
+
 if __name__ == "__main__":
     unittest.main()

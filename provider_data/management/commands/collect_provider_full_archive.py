@@ -6,8 +6,9 @@ Examples:
   python manage.py collect_provider_full_archive --provider bsd_football --run --apply
   python manage.py collect_provider_full_archive --provider all --status
 
-No internal Magicscore request quotas. --max-requests 0 means no software
-request cap; provider HTTP 429/401/402 still stops automatically.
+Shared provider quotas, LIVE reserves and the BSD background daily cap remain
+authoritative. --max-requests is an additional per-process safety bound;
+provider HTTP 429/401/402 still stops automatically.
 """
 from datetime import date
 

@@ -194,9 +194,6 @@ write_dropin() {
 }
 
 install_dropins() {
-  local sha
-  sha="$(git -C "$ROOT" rev-parse HEAD)"
-
   write_dropin magicscore-full-product-sync.service <<EOF
 [Service]
 WorkingDirectory=$ROOT
@@ -255,7 +252,7 @@ EOF
 [Service]
 WorkingDirectory=$ROOT
 ExecStart=
-ExecStart=/usr/bin/env MAGICSCORE_BSD_M1_DELIVERY_ENABLE=1 MAGICSCORE_BSD_M1_DELIVERY_WT=$ROOT MAGICSCORE_BSD_M1_DELIVERY_SHA=$sha /bin/bash $ROOT/scripts/magicscore_bsd_history_auto_push.sh
+ExecStart=/usr/bin/env -u MAGICSCORE_BSD_M1_DELIVERY_SHA MAGICSCORE_BSD_M1_DELIVERY_ENABLE=1 MAGICSCORE_BSD_M1_DELIVERY_WT=$ROOT /bin/bash $ROOT/scripts/magicscore_bsd_history_auto_push.sh
 EOF
   write_dropin magicscore-m2-fair-offline-normalize.service <<EOF
 [Service]
@@ -268,25 +265,27 @@ EOF
 [Service]
 WorkingDirectory=$ROOT
 ExecStart=
-ExecStart=/usr/bin/env MAGICSCORE_M2_FAIR_ENABLE=1 MAGICSCORE_M2_FAIR_WT=$ROOT MAGICSCORE_M2_FAIR_SHA=$sha /bin/bash $ROOT/scripts/magicscore_m2_fair_provider_push.sh
+ExecStart=/usr/bin/env -u MAGICSCORE_M2_FAIR_SHA MAGICSCORE_M2_FAIR_ENABLE=1 MAGICSCORE_M2_FAIR_WT=$ROOT /bin/bash $ROOT/scripts/magicscore_m2_fair_provider_push.sh
 EOF
   write_dropin 'magicscore-full-archive@api_football.service' <<EOF
 [Service]
 WorkingDirectory=$ROOT
 ExecStart=
-ExecStart=$ROOT/.venv/bin/python -B manage.py collect_provider_full_archive --provider api_football --run --apply --max-requests 0 --request-interval 1.2
+ExecStart=$ROOT/.venv/bin/python -B manage.py collect_provider_full_archive --provider api_football --run --apply --max-requests 1000 --request-interval 1.2
 EOF
   write_dropin 'magicscore-full-archive@bsd_football.service' <<EOF
 [Service]
 WorkingDirectory=$ROOT
 ExecStart=
-ExecStart=$ROOT/.venv/bin/python -B manage.py collect_provider_full_archive --provider bsd_football --run --apply --max-requests 0 --request-interval 0.5
+Environment=MAGICSCORE_BSD_BACKGROUND_DAILY_MAX=5000
+ExecStart=$ROOT/.venv/bin/python -B manage.py collect_provider_full_archive --provider bsd_football --run --apply --max-requests 1000 --request-interval 0.5
 EOF
   write_dropin 'magicscore-bsd-archive-worker@.service' <<EOF
 [Service]
 WorkingDirectory=$ROOT
 ExecStart=
-ExecStart=$ROOT/.venv/bin/python -B manage.py collect_provider_full_archive --provider bsd_football --run --apply --max-requests 0 --request-interval 0 --no-auto-seed
+Environment=MAGICSCORE_BSD_BACKGROUND_DAILY_MAX=5000
+ExecStart=$ROOT/.venv/bin/python -B manage.py collect_provider_full_archive --provider bsd_football --run --apply --max-requests 500 --request-interval 0 --no-auto-seed
 EOF
 }
 

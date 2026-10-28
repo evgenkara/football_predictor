@@ -200,6 +200,12 @@ def _acquire(provider, *, quota_mode="all", career_phase=None,
                 ).exclude(
                     resource_kind="date",
                     endpoint__in=("/transfers/", "/broadcasts/"),
+                ).exclude(
+                    # OpenAPI-expanded global pagination created millions of
+                    # full-archive pages.  It is retained for explicit
+                    # backfill, but CURRENT_ONLY must spend HTTP on live,
+                    # current calendar and verified match detail instead.
+                    resource_kind="openapi_get", params__has_key="offset",
                 )
                 # Global event/transfer catalogue pages inherited from an
                 # old archive window are not a current-data workload.
@@ -535,7 +541,9 @@ def run(provider, *, max_requests=0, pause_seconds=0.5, timeout=45,
             allowed, reason = debit(task)
             if not allowed:
                 task.status = "pending"
-                if reason.startswith("LIVE_DAILY_") or reason == "UPSTREAM_DAILY_EMPTY":
+                if (reason.startswith("LIVE_DAILY_")
+                        or reason in ("UPSTREAM_DAILY_EMPTY",
+                                      "BSD_BACKGROUND_DAILY_BUDGET")):
                     task.not_before = utc_midnight_tomorrow()
                 else:
                     task.not_before = timezone.now() + timedelta(minutes=2)

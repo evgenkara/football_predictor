@@ -1,6 +1,6 @@
 """No DB/provider HTTP: BSD match availability-first and CURRENT_ONLY safety."""
 import os
-from datetime import date
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -21,7 +21,8 @@ class BSDAvailabilityCurrentOnlyTests(SimpleTestCase):
 
     def test_list_adds_only_detail_and_availability_as_current_only_events(self):
         payload = {"results": [{
-            "id": 223510, "event_date": "2026-10-25T18:00:00+00:00",
+            "id": 223510,
+            "event_date": datetime.now(timezone.utc).isoformat(),
         }]}
         with patch.dict(os.environ, {"MAGICSCORE_BSD_AVAILABILITY_FIRST": "1"}), (
             patch("provider_data.archive_openapi.discover_entity_gets")

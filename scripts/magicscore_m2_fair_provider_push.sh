@@ -24,13 +24,12 @@ if [[ "${MAGICSCORE_M2_FAIR_ENABLE:-0}" != 1 ]]; then
   echo "M2 FAIR DELIVERY: disabled until v6 production gate"
   exit 0
 fi
-PIN="${MAGICSCORE_M2_FAIR_SHA:-}"
-[[ "$PIN" =~ ^[0-9a-f]{40}$ ]] || { echo "M2: missing pinned SHA" >&2; exit 2; }
 test -x "$PY"
 test -r "$SSH_KEY"
 test -f "$WT/.env"
-test "$(git -C "$WT" rev-parse HEAD)" = "$PIN"
-test -z "$(git -C "$WT" status --porcelain --untracked-files=no)"
+test "$(git -C "$WT" branch --show-current)" = main
+git -C "$WT" merge-base --is-ancestor origin/main HEAD
+test -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
 
 exec 9>"$LOCK"
 if ! flock -n 9; then

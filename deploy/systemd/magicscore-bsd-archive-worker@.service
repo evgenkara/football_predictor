@@ -15,7 +15,8 @@ Environment=MAGICSCORE_BSD_ARCHIVE_PACER_FILE=/data/projects/football_predictor/
 Environment=MAGICSCORE_BSD_UNLIMITED=1
 Environment=MAGICSCORE_BSD_UNIFIED_PACING=1
 Environment=MAGICSCORE_ARCHIVE_CURRENT_ONLY=1
-ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py collect_provider_full_archive --provider bsd_football --run --apply --max-requests 0 --request-interval 0 --no-auto-seed
+Environment=MAGICSCORE_BSD_BACKGROUND_DAILY_MAX=5000
+ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py collect_provider_full_archive --provider bsd_football --run --apply --max-requests 500 --request-interval 0 --no-auto-seed
 Restart=always
 RestartSec=60
 TimeoutStartSec=0

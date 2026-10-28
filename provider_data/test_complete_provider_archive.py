@@ -1497,6 +1497,31 @@ class ContemporaryProviderCollectionTests(TestCase):
             500,
         )
 
+    def test_bsd_background_cap_preserves_live(self):
+        from provider_data.archive_budget import debit
+        from provider_data.archive_models import ProviderArchiveDayUsage
+
+        day = timezone.now().date()
+        ProviderArchiveDayUsage.objects.create(
+            day=day, scope="bsd_football", requests=501, live_requests=1,
+        )
+        enqueue(self.bsd, "/odds/", {"limit": "50", "offset": "100"})
+        enqueue(self.bsd, "/events/live/", {}, kind="live")
+        background = ProviderArchiveTask.objects.get(
+            provider=self.bsd, endpoint="/odds/",
+        )
+        live = ProviderArchiveTask.objects.get(
+            provider=self.bsd, endpoint="/events/live/",
+        )
+        with patch.dict(os.environ, {
+            "MAGICSCORE_BSD_BACKGROUND_DAILY_MAX": "500",
+            "MAGICSCORE_BSD_UNLIMITED": "1",
+        }):
+            self.assertEqual(
+                debit(background), (False, "BSD_BACKGROUND_DAILY_BUDGET"),
+            )
+            self.assertEqual(debit(live), (True, "OK"))
+
     def test_paid_verified_api_75k_reserves_all_consumers_and_live_10k(self):
         from provider_data.archive_budget import _shared_match_center_floor
         from data_collector.api_football.archive_policy import BUDGETS
@@ -1565,6 +1590,24 @@ class ContemporaryProviderCollectionTests(TestCase):
         self.assertNotIn("/transfers/", names)
         self.assertNotIn("/referees/", names)
         self.assertNotIn("/broadcasts/", names)
+
+    def test_current_only_skips_openapi_global_pagination(self):
+        from provider_data.archive_runner import _acquire
+
+        enqueue(
+            self.bsd, "/odds/", {"limit": "50", "offset": "100"},
+            priority=-10, kind="openapi_get",
+        )
+        enqueue(self.bsd, "/events/live/", {}, priority=0, kind="live")
+        with patch.dict(os.environ, {"MAGICSCORE_ARCHIVE_CURRENT_ONLY": "1"}):
+            task = _acquire(self.bsd)
+        self.assertEqual(task.endpoint, "/events/live/")
+        self.assertEqual(
+            ProviderArchiveTask.objects.get(
+                provider=self.bsd, endpoint="/odds/",
+            ).status,
+            "pending",
+        )
 
     def test_paid_enrichment_ignores_stale_free_tier_remaining_header(self):
         from provider_data.management.commands.collect_bsd_global_enrichment import (

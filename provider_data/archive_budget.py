@@ -47,6 +47,14 @@ def bsd_unlimited():
     return raw == "1"
 
 
+def bsd_background_daily_max():
+    """Bound non-LIVE BSD archive traffic even on an unlimited contract."""
+    raw = os.getenv("MAGICSCORE_BSD_BACKGROUND_DAILY_MAX", "5000")
+    if raw not in ("500", "1000", "2500", "5000", "10000", "20000"):
+        raise ValueError("Invalid BSD background daily cap")
+    return int(raw)
+
+
 
 def is_live(task):
     if task.provider.slug == "api_football":
@@ -237,6 +245,10 @@ def debit(task):
             cap = live_daily_max()
             if metered_live and global_live.requests >= cap:
                 return False, f"LIVE_DAILY_{cap}"
+            if (task.provider.slug == "bsd_football" and not live
+                    and usage.requests - usage.live_requests
+                    >= bsd_background_daily_max()):
+                return False, "BSD_BACKGROUND_DAILY_BUDGET"
             # On the paid API tier keep an account-level pool of live quota
             # unused by archive backfill. BSD Unlimited needs no day reserve.
             reserve = (
