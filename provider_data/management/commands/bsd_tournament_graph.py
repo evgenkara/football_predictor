@@ -107,7 +107,11 @@ class Command(BaseCommand):
                          len(matched_targets[m["id"]]) == 1]
         oriented = [(e["home"],e["away"],str(m["home_team_id"]),
                      str(m["away_team_id"]),str(m["id"])) for e,m in unique_events]
-        decisions, rejected = solve_graph(oriented, anchors)\n        if rejected.get("anchor_conflict"):\n            # A conflicting established identity invalidates this whole graph page.\n            decisions = {}\n            rejected["page_blocked_by_anchor_conflict"] = 1
+        decisions, rejected = solve_graph(oriented, anchors)
+        if rejected.get("anchor_conflict"):
+            # A conflicting established identity invalidates this whole graph page.
+            decisions = {}
+            rejected["page_blocked_by_anchor_conflict"] = 1
         # Graph edges are not independent proof. No link can be written here.
         self.stdout.write("TOURNAMENT GRAPH: tournament=%d bsd_tournament=%s scanned=%d next_after_id=%d candidate_fixtures=%d unique_fixtures=%d unique_team_hypotheses=%d anchors=%d reasons=%s HTTP=0 DB_WRITES=0 VPS=UNTOUCHED" %
             (o["tournament_id"],bsd_tournament,len(source_rows),
