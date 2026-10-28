@@ -9,6 +9,7 @@ were independently observed from the API wire.
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
+import re
 
 from django.core.management.base import BaseCommand, CommandError
 from football.models import ExternalTournamentId
@@ -16,6 +17,11 @@ from provider_data.archive_models import ProviderArchiveReceipt, ProviderArchive
 from provider_data.models import Provider
 from provider_data.models import ProviderEntityLink
 from provider_data.services.bsd_team_first_identity import _league_country, exact_name, country_code
+
+
+def valid_api_code(value):
+    code = str(value or "").strip().upper()
+    return code if re.fullmatch(r"[A-Z]{2,3}(?:-[A-Z]{2,3})?", code) else ""
 
 
 def match_country_facts(bsd, api):
@@ -106,8 +112,8 @@ def build_catalog():
                     continue
                 name = name.strip()
                 api[name][1].add(exact_name(name))
-                if country_code(code):
-                    api[name][0].add(country_code(code))
+                if valid_api_code(code):
+                    api[name][0].add(str(code).upper())
                 provenance["countries_native_receipt"] += 1
         # /leagues observations contain source-native country objects.
         # Extract country facts only from explicit country fields.
@@ -126,7 +132,7 @@ def build_catalog():
                 continue
             label = label.strip()
             api[label][1].add(exact_name(label))
-            code = country_code(country.get("code"))
+            code = valid_api_code(country.get("code"))
             if code:
                 api[label][0].add(code)
             provenance["leagues_native_observation"] += 1
@@ -136,7 +142,7 @@ def build_catalog():
         for external_id,tournament in ExternalTournamentId.objects.filter(
             provider="api_football"
         ).values_list("external_id","tournament__country_code").iterator(chunk_size=1000):
-            code = country_code(tournament)
+            code = valid_api_code(tournament)
             if code:
                 api[code][0].add(code)
                 provenance["canonical_fallback"] += 1
@@ -159,7 +165,9 @@ class Command(BaseCommand):
                 "note":"Native /countries and /leagues observations preferred. Canonical fallback is not independent provider proof."}
         self.stdout.write("COUNTRIES BSD=%d API=%d MATCHED=%d BSD_ONLY=%d API_ONLY=%d" % (
             len(bsd),len(api),len(matched),len(missing_bsd),len(missing_api)))
-        self.stdout.write("API_COUNTRY_PROVENANCE="+repr(provenance))\n        for row in matched:
+        self.stdout.write("API_COUNTRY_PROVENANCE="+repr(provenance))
+        if not provenance.get("countries_native_receipt") and not provenance.get("leagues_native_observation"):
+            self.stdout.write("API_COUNTRY_NATIVE_ARCHIVE=MISSING — existing canonical country codes are fallback only")\n        for row in matched:
             self.stdout.write("COUNTRY_MATCH BSD=%s API=%s evidence=%s" % (
                 row["bsd"],row["api"],row["evidence"]))
         if opts["output"]:
