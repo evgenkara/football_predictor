@@ -31,7 +31,7 @@ def rank_unique(items,minimum=.88,margin=.08):
     if len(ordered)>1 and best[1]-ordered[1][1]<margin:return None
     return best[0]
 
-def plan():
+def plan(show_below=False, floor=0.55):
     bsd=Provider.objects.get(slug="bsd_football")
     tct=ContentType.objects.get_for_model(Tournament)
     ct=ContentType.objects.get_for_model(Team)
@@ -61,6 +61,8 @@ def plan():
                 by_league[tid].add(cid)
     claims={}
     stats=Counter()
+    below=[]
+    league_names=dict(Tournament.objects.filter(pk__in=set(leagues.values())).values_list('pk','name'))
     for sid,row in rows.items():
         if sid in fixed or row.is_verified or row.decision in ("rejected","ambiguous"):
             continue
@@ -78,8 +80,21 @@ def plan():
             if category_conflict(row.external_name,"",team):continue
             score=max(similarity(row.external_name,n) for n in
                 (team.name,team.short_name) if n)
-            if score>=.78:
+            if score >= (floor if show_below else .78):
                 scored.append((cid,score))
+        if show_below:
+            ranked=sorted(scored,key=lambda x:(-x[1],x[0]))
+            if ranked and floor<=ranked[0][1]<.88:
+                top=ranked[:3]
+                below.append({
+                    "bsd_id":sid,
+                    "bsd_name":row.external_name,
+                    "leagues":", ".join(sorted(league_names.get(t,str(t)) for t in leagues_for_team)),
+                    "candidates":[(cid,eligible[cid].name,round(score,4)) for cid,score in top],
+                    "gap":round(top[0][1]-top[1][1],4) if len(top)>1 else None,
+                    "preclaim":row.canonical_object_id,
+                })
+            scored=[(cid,score) for cid,score in scored if score>=.78]
         chosen=rank_unique(scored)
         if chosen is None:
             stats["ambiguous_or_weak"]+=1
@@ -95,6 +110,9 @@ def plan():
     stats["ready"]=len(ready)
     stats["scored_unique"]=len(claims)
     stats["total_unresolved"]=len(rows)-len(fixed)
+    if show_below:
+        below.sort(key=lambda x:(-x["candidates"][0][2],x["bsd_name"],x["bsd_id"]))
+        return ready,dict(stats),below
     return ready,dict(stats)
 
 class Command(BaseCommand):
@@ -102,7 +120,23 @@ class Command(BaseCommand):
     def add_arguments(self,p):
         p.add_argument("--apply",action="store_true")
         p.add_argument("--expected-count",type=int)
+        p.add_argument("--show-below",action="store_true")
+        p.add_argument("--floor",type=float,default=0.55)
     def handle(self,*args,**o):
+        if o["show_below"]:
+            if o["apply"] or not 0 <= o["floor"] < .88:
+                raise CommandError("Use --show-below without --apply; --floor in [0,0.88)")
+            _,stats,below=plan(show_below=True,floor=o["floor"])
+            self.stdout.write("LOW_FUZZY_COUNT="+str(len(below)))
+            for x in below:
+                self.stdout.write("BSD="+str(x["bsd_id"])+
+                    " | "+x["bsd_name"]+
+                    " | TOURNAMENTS="+x["leagues"]+
+                    " | OPTIONS="+repr(x["candidates"])+
+                    " | GAP="+str(x["gap"])+
+                    " | PRECLAIM="+str(x["preclaim"]))
+            self.stdout.write("HTTP=0 DB_WRITES=0 VPS=UNTOUCHED")
+            return
         ready,stats=plan()
         self.stdout.write("BSD_FUZZY_CLUBS "+repr(stats))
         self.stdout.write("READY_COUNT="+str(len(ready)))
