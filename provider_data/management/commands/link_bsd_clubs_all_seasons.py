@@ -41,6 +41,22 @@ def alias_key(value):
     return "".join(c for c in text if c.isalnum())
 
 
+CLUB_WORDS = re.compile(r"\\b(?:football club|futbol club|futebol clube|soccer club|sporting club|club de futbol|club de football)\\b", re.I)
+WORD_INITIALS = re.compile(r"^(?:fc|fk|cf|sc|afc|ac|фк)[.\\s-]+|[.\\s-]+(?:fc|fk|cf|sc|afc|ac|фк)$", re.I)
+
+
+def extended_alias_key(value):
+    """Remove ONLY complete generic club designators, keep place and B/U21/W."""
+    if not isinstance(value, str):
+        return ""
+    value = unicodedata.normalize("NFKD", value).casefold()
+    value = "".join(c for c in value if not unicodedata.combining(c))
+    value = CLUB_WORDS.sub(" ", value)
+    value = WORD_INITIALS.sub("", value)
+    value = re.sub(r"\\b(?:football|futbol|futebol|soccer|club|clube|klub)\\b", " ", value)
+    return alias_key(value)
+
+
 def memberships(rows, leagues):
     result=defaultdict(set)
     for ev in rows:
@@ -91,6 +107,7 @@ def plan():
     api_native=_official_api_teams({str(i.external_id) for i in api_items})
     by_name=defaultdict(set)
     by_alias=defaultdict(set)
+    by_extended=defaultdict(set)
     team_targets={}
     for item in api_items:
         team_targets[item.team_id]=item.team
@@ -102,6 +119,8 @@ def plan():
             if len(key)>=4:by_name[key].add(item.team_id)
             alias=alias_key(name)
             if len(alias)>=5:by_alias[alias].add(item.team_id)
+            extended=extended_alias_key(name)
+            if len(extended)>=6:by_extended[extended].add(item.team_id)
 
     rows=list(ProviderEntityLink.objects.filter(
         provider=bsd,entity_type="team").order_by("pk"))
@@ -126,6 +145,10 @@ def plan():
             matches_by_name=by_alias.get(alias_key(row.external_name),set())
             if matches_by_name:
                 diagnostics["alias_candidates"]+=1
+        if not matches_by_name:
+            matches_by_name=by_extended.get(extended_alias_key(row.external_name),set())
+            if matches_by_name:
+                diagnostics["extended_alias_candidates"]+=1
         if not matches_by_name:
             diagnostics["no_native_name"]+=1
             continue
