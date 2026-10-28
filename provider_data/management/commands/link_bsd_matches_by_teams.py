@@ -21,10 +21,13 @@ def decide_fixture(source, candidates):
     found=[]
     for match_id, dt, hs, aws in candidates:
         seconds=abs((when-dt).total_seconds())
-        if seconds>7200:continue
-        sh,sa=source.get("home_score"),source.get("away_score")
         status=str(source.get("status") or "").lower()
-        if status in ("finished","ft","afterpenalties","afterextratime"):
+        final=status in ("finished","ft","afterpenalties","afterextratime")
+        # Different source timezones / date-only midnight labels.
+        # Only final score-matched fixtures may use the extended window.
+        if seconds>(108000 if final else 7200):continue
+        sh,sa=source.get("home_score"),source.get("away_score")
+        if final:
             if sh is None or sa is None or hs is None or aws is None:continue
             if str(sh)!=str(hs) or str(sa)!=str(aws):continue
         found.append((seconds,match_id))
