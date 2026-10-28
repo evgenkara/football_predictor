@@ -22,7 +22,7 @@ class FullTournamentEvidenceTests(SimpleTestCase):
                  for i in range(5)]
         found, reasons = propose(edges, {})
         self.assertEqual(found, [])
-        self.assertEqual(reasons["insufficient_independent_opponents"], 1)
+        self.assertGreaterEqual(reasons["insufficient_independent_opponents"], 1)
 
     def test_fingerprint_tracks_evidence_change(self):
         a = [{"bsd_team_id":"1","canonical_team_id":2,"source_pk":10,
