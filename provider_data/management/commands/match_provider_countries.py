@@ -168,13 +168,19 @@ class Command(BaseCommand):
     def handle(self,*args,**opts):
         bsd,api,provenance=build_catalog()
         matched,missing_bsd,missing_api=match_country_facts(bsd,api)
-        regions = {"Africa", "Asia", "Europe", "International", "North America", "Oceania", "South America", "World"}\n        regional_bsd = sorted(set(missing_bsd) & regions)\n        national_bsd = sorted(set(missing_bsd) - regions)\n        result={"matched":matched, "bsd_only":missing_bsd,\n                "bsd_regions":regional_bsd, "bsd_national_unmatched":national_bsd,
+        regions = {"Africa", "Asia", "Europe", "International", "North America", "Oceania", "South America", "World"}
+        regional_bsd = sorted(set(missing_bsd) & regions)
+        national_bsd = sorted(set(missing_bsd) - regions)
+        result={"matched":matched, "bsd_only":missing_bsd,
+                "bsd_regions":regional_bsd, "bsd_national_unmatched":national_bsd,
                 "api_only":missing_api,"provenance":provenance,
                 "bsd_count":len(bsd),"api_count":len(api),
                 "note":"Native /countries and /leagues observations preferred. Canonical fallback is not independent provider proof."}
         self.stdout.write("COUNTRIES BSD=%d API=%d MATCHED=%d BSD_ONLY=%d API_ONLY=%d" % (
             len(bsd),len(api),len(matched),len(missing_bsd),len(missing_api)))
-        self.stdout.write("API_COUNTRY_PROVENANCE="+repr(provenance))\n        self.stdout.write("BSD_REGIONAL_CATEGORIES="+repr(regional_bsd))\n        self.stdout.write("BSD_UNMATCHED_COUNTRIES="+repr(national_bsd))
+        self.stdout.write("API_COUNTRY_PROVENANCE="+repr(provenance))
+        self.stdout.write("BSD_REGIONAL_CATEGORIES="+repr(regional_bsd))
+        self.stdout.write("BSD_UNMATCHED_COUNTRIES="+repr(national_bsd))
         if not provenance.get("countries_native_receipt") and not provenance.get("leagues_native_observation"):
             self.stdout.write("API_COUNTRY_NATIVE_ARCHIVE=MISSING — existing canonical country codes are fallback only")
         for row in matched:
