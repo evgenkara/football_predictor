@@ -73,9 +73,12 @@ def build_candidates():
     bsd_countries, api_countries, _ = build_catalog()
     matched, _, _ = match_country_facts(bsd_countries, api_countries)
     pairs = {row["bsd"]: row["api"] for row in matched}
-    # International categories require their own tournament confirmation.
-    # Mapping a whole continent to World would be unsafe.
-    pairs = {k:v for k,v in pairs.items() if k not in REGIONS}
+    # International regions are competition scopes, NOT countries.
+    # Match only the individual league's exact, unique native name;
+    # never create a region-to-World country identity.
+    for region in REGIONS:
+        if region != "World":
+            pairs[region] = "World"
     sources = []
     for row in ProviderEntityLink.objects.filter(provider=bsd,entity_type="tournament").iterator(chunk_size=200):
         ev = row.evidence if isinstance(row.evidence, dict) else {}
