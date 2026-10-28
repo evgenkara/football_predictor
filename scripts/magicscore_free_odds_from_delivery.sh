@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Runtime counterpart of /etc/magicscore/free-odds-from-delivery.sh.
-# The provider delivery worktree is deliberately pinned independently of
-# moving origin/main, just as the production product-sync wrapper already is.
+# Failure-isolated free-odds collector from the canonical local main checkout.
 set -Eeuo pipefail
 umask 077
 
@@ -14,31 +12,9 @@ if [[ "${MAGICSCORE_FREE_ODDS_COLLECT_ENABLED:-0}" != "1" ]]; then
     exit 0
 fi
 
-# The installer substitutes this placeholder with the exact clean delivery
-# worktree commit. The installed file therefore needs no env configuration,
-# cannot accidentally follow moving origin/main, and fails closed if copied
-# directly from source without pin injection.
-PIN="__MAGICSCORE_FREE_ODDS_DELIVERY_COMMIT__"
-if [[ ! "$PIN" =~ ^[0-9a-f]{40}$ ]]; then
-    echo "FREE ODDS: immutable delivery commit not installed" >&2
-    exit 1
-fi
-ACTUAL_HEAD="$(git -C "$WT" rev-parse HEAD)" || {
-    echo "FREE ODDS: delivery worktree inaccessible" >&2
-    exit 1
-}
-if [[ "$ACTUAL_HEAD" != "$PIN" ]]; then
-    echo "FREE ODDS: delivery checkout differs from immutable pin" >&2
-    exit 1
-fi
-DIRTY="$(git -C "$WT" status --porcelain --untracked-files=no)" || {
-    echo "FREE ODDS: cannot verify worktree cleanliness" >&2
-    exit 1
-}
-if [[ -n "$DIRTY" ]]; then
-    echo "FREE ODDS: delivery checkout contains tracked modifications" >&2
-    exit 1
-fi
+[[ "$(git -C "$WT" branch --show-current)" == main ]]
+git -C "$WT" merge-base --is-ancestor origin/main HEAD
+[[ -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')" ]]
 
 exec 9>"$BASE/logs/magicscore_free_odds.lock"
 if ! flock -n 9; then

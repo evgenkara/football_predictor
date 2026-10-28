@@ -1,4 +1,4 @@
-"""Offline proof: actual /etc wrapper pins delivery, survives partial odds failure."""
+"""Offline proof: free odds runs only from clean canonical local main."""
 import os
 import subprocess
 import tempfile
@@ -7,15 +7,12 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[2]
-PIN = "b" * 40
-
-
 class FreeOddsDeliveryWrapperTests(unittest.TestCase):
-    def run_wrapper(self, *, pin=PIN, checkout=PIN, fail=""):
+    def run_wrapper(self, *, branch="main", ancestor=True, dirty="", fail=""):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             base = root / "base"
-            wt = root / "delivery"
+            wt = root / "main"
             mockbin = root / "bin"
             (base / ".venv/bin").mkdir(parents=True)
             (base / "logs").mkdir()
@@ -24,10 +21,12 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
             git = mockbin / "git"
             git.write_text(
                 '#!/usr/bin/env bash\n'
-                'if [[ "$3" == rev-parse && "$4" == HEAD ]]; then\n'
-                '  echo "$TEST_CHECKOUT"\n'
+                'if [[ "$3" == branch && "$4" == --show-current ]]; then\n'
+                '  echo "$TEST_BRANCH"\n'
+                'elif [[ "$3" == merge-base && "$4" == --is-ancestor ]]; then\n'
+                '  [[ "$TEST_ANCESTOR" == 1 ]]\n'
                 'elif [[ "$3" == status ]]; then\n'
-                '  exit 0\n'
+                '  printf "%s" "$TEST_DIRTY"\n'
                 'else\n'
                 '  echo "UNEXPECTED GIT COMMAND" >&2; exit 9\n'
                 'fi\n'
@@ -42,14 +41,10 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
             )
             runner.chmod(0o755)
             source = (REPO / "scripts/magicscore_free_odds_from_delivery.sh").read_text()
-            marker = "__MAGICSCORE_FREE_ODDS_DELIVERY_COMMIT__"
-            self.assertEqual(source.count(marker), 1)
-            # Mirror the installer: inject a real immutable SHA into a
-            # standalone runtime script, never into the Django .env file.
-            source = source.replace(marker, pin).replace(
+            source = source.replace(
                 "BASE=/data/projects/football_predictor", f"BASE={base}", 1,
             ).replace(
-                "WT=/data/projects/football_predictor_delivery", f"WT={wt}", 1,
+                "WT=/data/projects/football_predictor", f"WT={wt}", 1,
             )
             script = root / "wrapper.sh"
             script.write_text(source)
@@ -58,8 +53,9 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
                 **os.environ,
                 "PATH": str(mockbin) + ":" + os.environ["PATH"],
                 "MAGICSCORE_FREE_ODDS_COLLECT_ENABLED": "1",
-                "MAGICSCORE_PROVIDER_DELIVERY_SHA": "",  # deliberately absent from root .env
-                "TEST_CHECKOUT": checkout,
+                "TEST_BRANCH": branch,
+                "TEST_ANCESTOR": "1" if ancestor else "0",
+                "TEST_DIRTY": dirty,
                 "TEST_LOG": str(log),
                 "TEST_FAIL": fail,
             }
@@ -70,7 +66,7 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
             calls = log.read_text().splitlines() if log.exists() else []
             return proc, calls
 
-    def test_main_moves_but_pinned_checkout_still_runs(self):
+    def test_clean_main_descending_from_origin_runs(self):
         result, calls = self.run_wrapper()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(calls), 3)
@@ -82,19 +78,18 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
         self.assertIn("FAILED source=the_odds_api", result.stderr)
         self.assertIn("OK source=propline_extended", result.stdout)
 
-    def test_missing_pin_fails_closed_without_provider_calls(self):
-        result, calls = self.run_wrapper(pin="")
+    def test_non_main_branch_fails_closed_without_provider_calls(self):
+        result, calls = self.run_wrapper(branch="feature")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(calls, [])
-        self.assertIn("immutable delivery commit not installed", result.stderr)
 
-    def test_installed_commit_is_enforced_without_provider_env(self):
-        result, calls = self.run_wrapper(pin=PIN, checkout=PIN)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 3)
+    def test_diverged_main_fails_closed_without_provider_calls(self):
+        result, calls = self.run_wrapper(ancestor=False)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(calls, [])
 
-    def test_checkout_mismatch_fails_closed_without_provider_calls(self):
-        result, calls = self.run_wrapper(checkout="a" * 40)
+    def test_tracked_code_change_fails_closed_without_provider_calls(self):
+        result, calls = self.run_wrapper(dirty=" M scripts/runtime.py\n")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(calls, [])
 
