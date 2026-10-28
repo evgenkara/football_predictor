@@ -90,7 +90,7 @@ def native_ids(tournament_id, *, max_rows):
         evidence__league_id__in=[league, int(league)] if league.isdecimal() else [league],
     ).order_by("pk").values("external_id", "evidence")[:max_rows + 1])
     if len(rows) > max_rows:
-        raise CommandError("Tournament exceeds --max-rows; refusing partial inference")
+        raise CommandError(f"Tournament exceeds --max-rows={max_rows}; refusing partial inference")
     anchors = dict(ProviderEntityLink.objects.filter(
         provider=bsd, entity_type="team", is_verified=True,
         decision="accepted", canonical_content_type=team_ct,
@@ -194,7 +194,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--tournament-id",type=int,required=True)
-        parser.add_argument("--max-rows",type=int,default=20000)
+        parser.add_argument("--max-rows",type=int,default=200000)
         parser.add_argument("--apply",action="store_true")
         parser.add_argument("--expected-fingerprint",default="")
 
