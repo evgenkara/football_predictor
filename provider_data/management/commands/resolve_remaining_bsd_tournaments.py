@@ -21,8 +21,8 @@ ALIASES = {
     "stoiximansuperleague": {"stoiximansuperleague", "superleague1", "superleague"},
     "africacupofnations2023": {"africacupofnations", "afcon", "africacupofnations2023"},
     "internationalfriendlygames": {"friendlies", "internationalfriendlies", "friendlyinternational"},
-    "ligaf": {"ligaf", "primeradivisionwomen"},
-    "coupedetunisie": {"coupedetunisie", "tunisiancup"},
+    "ligaf": {"ligaf", "primeradivisionwomen", "primeradivisionfemenina", "femeninaprimera", "womensprimera", "ligaiberdrola"},
+    "coupedetunisie": {"coupedetunisie", "tunisiancup", "coupetunisie"},
     "chinesesuperleague": {"chinesesuperleague", "superleague"},
     "worldcupqualificationuefa": {"worldcupqualificationeurope", "worldcupqualificationuefa"},
     "worldcupqualificationconmebol": {"worldcupqualificationsouthamerica", "worldcupqualificationconmebol"},
@@ -33,7 +33,7 @@ ALIASES = {
     "copaamerica2024": {"copaamerica", "copaamerica2024"},
     "afcasiancup2023": {"asiancup", "afcasiancup", "afcasiancup2023"},
     "concacafgoldcup2025": {"concacafgoldcup", "goldcup", "concacafgoldcup2025"},
-    "nwsl": {"nwsl", "nationalwomenssoccerleague"},
+    "nwsl": {"nwsl", "nationalwomenssoccerleague", "womenssoccerleague"},
     "clubfriendlies": {"clubfriendlies", "friendliesclubs", "clubfriendly"},
     "czechfirstleague": {"czechfirstleague", "1liga", "firstleague"},
 }
@@ -111,6 +111,11 @@ def prepare():
         if nid not in api_ids or len(facts)!=1:continue
         country,name=next(iter(facts))
         all_targets.append((nid,api_ids[nid],country,name))
+    # Canonical names can supply an additional explicit native alias, but
+    # NEVER replace native API identity or manufacture an identity claim.
+    canonical_names=dict(Tournament.objects.filter(
+        pk__in=[x[1] for x in all_targets]
+    ).values_list("pk","name"))
     claims=list(ProviderEntityLink.objects.filter(provider=bsd,entity_type="tournament"))
     owned={r.canonical_object_id for r in claims if r.is_verified and r.decision=="accepted"
            and r.canonical_content_type_id==ct.pk}
@@ -131,7 +136,11 @@ def prepare():
             continue
         scoped=[(nid,tid,country,name) for nid,tid,country,name in all_targets
                 if country_scope(c.strip(),country,pairs)]
-        named=[x for x in scoped if name_proof(row.external_name,x[3])]
+        named=[x for x in scoped if (
+            name_proof(row.external_name,x[3]) or
+            (row.canonical_object_id == x[1] and
+             name_proof(row.external_name,canonical_names.get(x[1],"")))
+        )]
         independent=fixture_targets.get(str(row.external_id))
         # Independently verified fixtures may override naming differences,
         # but only with the same canonical API tournament in the right region.
@@ -141,6 +150,7 @@ def prepare():
         )
         if selected is None:
             reasons[method]+=1
+            reasons["bsd_" + str(row.external_id)] = method
             continue
         nid,tid,country,name=selected
         if row.canonical_object_id is not None and (
@@ -150,6 +160,7 @@ def prepare():
             continue
         if tid in owned:
             reasons["already_claimed"]+=1
+            reasons["bsd_" + str(row.external_id)] = "already_claimed"
             continue
         planned.append((row.pk,row.external_id,tid,nid,country,name))
         reasons[method]+=1
