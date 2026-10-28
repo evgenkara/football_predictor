@@ -96,6 +96,13 @@ def plan():
     ).values_list("external_id","canonical_object_id"))
     match_links=dict(ProviderMatchLink.objects.filter(
         provider=bsd).values_list("external_match_id","match_id"))
+    claimed_targets=defaultdict(set)
+    for ext,canonical in verified_fixtures.items():
+        claimed_targets[canonical].add(str(ext))
+    for ext,canonical in ProviderMatchLink.objects.filter(
+        provider=bsd,is_verified=True,is_safe=True
+    ).values_list("external_match_id","match_id").iterator(chunk_size=5000):
+        claimed_targets[canonical].add(str(ext))
 
     source_candidates=[]
     stats=Counter()
@@ -124,6 +131,9 @@ def plan():
             stats["no_unique_fixture"]+=1
             continue
         mid,h,a=target
+        if claimed_targets.get(mid,set())-{str(sid)}:
+            stats["already_owned_fixture"]+=1
+            continue
         if (claim is not None and (ctype!=mct.pk or claim!=mid)):
             stats["preclaim_conflict"]+=1
             continue
