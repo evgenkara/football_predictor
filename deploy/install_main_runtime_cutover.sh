@@ -93,6 +93,41 @@ repo_guard() {
   done
 }
 
+preflight_units() {
+  local unit
+  for unit in "${REPLACED_SERVICES[@]}"; do
+    systemctl cat "$unit" >/dev/null 2>&1 || die "installed unit not found: $unit"
+  done
+  bash -n \
+    "$ROOT/scripts/magicscore_full_product_from_delivery.sh" \
+    "$ROOT/scripts/magicscore_nonodds_sources_cycle.sh" \
+    "$ROOT/scripts/magicscore_free_odds_from_delivery.sh" \
+    "$ROOT/scripts/magicscore_provider_archive_push.sh" \
+    "$ROOT/scripts/magicscore_bsd_history_auto_push.sh" \
+    "$ROOT/scripts/magicscore_m2_fair_provider_push.sh"
+  systemd-analyze verify \
+    "$ROOT/deploy/systemd/magicscore-full-product-sync.service" \
+    "$ROOT/deploy/systemd/magicscore-full-archive@.service" \
+    "$ROOT/deploy/systemd/magicscore-bsd-archive-worker@.service" \
+    "$ROOT/deploy/systemd/magicscore-provider-product-sync.service" \
+    "$ROOT/deploy/systemd/magicscore-pfl-coverage.service" \
+    "$ROOT/deploy/systemd/magicscore-pro-set-pieces.service"
+}
+
+assert_timer_window() {
+  local unit next now next_epoch
+  now="$(date +%s)"
+  for unit in "${SYSTEM_TIMERS[@]}"; do
+    [[ "$(systemctl is-active "$unit" 2>/dev/null || true)" == active ]] || continue
+    next="$(systemctl show "$unit" -p NextElapseUSecRealtime --value 2>/dev/null || true)"
+    [[ -n "$next" && "$next" != n/a ]] || continue
+    next_epoch="$(date -d "$next" +%s 2>/dev/null || true)"
+    [[ -n "$next_epoch" ]] || die "cannot parse next activation for $unit: $next"
+    (( next_epoch - now > 120 )) \
+      || die "$unit is due within 120 seconds; retry after it finishes"
+  done
+}
+
 record_state() {
   local scope=$1 unit=$2 enabled active
   if [[ "$scope" == system ]]; then
@@ -413,7 +448,9 @@ rollback() {
 
 apply_cutover() {
   local applied=0
+  assert_timer_window
   make_backup
+  assert_timer_window
   trap 'rc=$?; if (( rc != 0 && applied == 1 )); then note "apply failed; rolling back"; rollback "$BACKUP_DIR" || true; fi; exit $rc' EXIT
   applied=1
   stop_target_timers
@@ -450,12 +487,14 @@ case "$MODE" in
   --check)
     repo_guard
     userctl show-environment >/dev/null
+    preflight_units
     show_current
     note "CHECK OK (no changes made)"
     ;;
   --apply)
     repo_guard
     userctl show-environment >/dev/null
+    preflight_units
     apply_cutover
     ;;
   --rollback)
