@@ -37,3 +37,17 @@ class ClubCoreTests(SimpleTestCase):
         self.assertEqual(select_unique_core(
             {"one":"CD Sonseca","two":"SC Sonseca"},
             [(1,"Sonseca","")]),{})
+
+from provider_data.management.commands.link_bsd_clubs_core_alias import is_friendly
+
+class FriendlyTournamentFilterTests(SimpleTestCase):
+    def test_skip_all_friendly_variants(self):
+        self.assertTrue(is_friendly("Club Friendlies"))
+        self.assertTrue(is_friendly("International Friendly Games"))
+        self.assertTrue(is_friendly("Friendlies Clubs"))
+        self.assertTrue(is_friendly("Friendlies"))
+
+    def test_keep_official_tournaments(self):
+        self.assertFalse(is_friendly("Coupe de France"))
+        self.assertFalse(is_friendly("Premier League"))
+        self.assertFalse(is_friendly("UEFA Super Cup"))
