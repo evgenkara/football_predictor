@@ -88,8 +88,6 @@ def build_candidates():
         if isinstance(c,str):
             if row.decision in ("rejected", "ambiguous"):
                 continue
-            if row.canonical_object_id is not None and not row.is_verified:
-                continue
             sources.append({"id":row.external_id,"name":row.external_name,
                             "country":c.strip(),"pk":row.pk})
     native_leagues = defaultdict(set)
@@ -119,7 +117,15 @@ def build_candidates():
         canonical_content_type=ct).values_list("external_id","canonical_object_id")}
     ready, stats = candidates_from_catalog(sources,targets,established,pairs)
     lookup = {r["id"]:r for r in sources}
-    out = [(lookup[s]["pk"],s,t,key) for s,t,key in ready]
+    out = []
+    for sid, tid, key in ready:
+        row = ProviderEntityLink.objects.get(pk=lookup[sid]["pk"])
+        if row.canonical_object_id is not None and (
+            row.canonical_object_id != tid or row.canonical_content_type_id != ct.pk
+        ):
+            stats["preclaim_conflicts"] += 1
+            continue
+        out.append((row.pk, sid, tid, key))
     stats["bsd_tournaments"] = len(sources)
     stats["api_native_leagues"] = len(targets)
     stats["country_pairs"] = len(pairs)
@@ -157,8 +163,12 @@ class Command(BaseCommand):
                 raise CommandError("Country or native league evidence changed")
             for pk,s,t,key in fresh:
                 row=ProviderEntityLink.objects.select_for_update().get(pk=pk)
-                if row.is_verified or row.decision in ("rejected","ambiguous") or row.canonical_object_id is not None:
+                if row.is_verified or row.decision in ("rejected","ambiguous"):
                     raise CommandError("Existing claim changed")
+                if row.canonical_object_id is not None and (
+                    row.canonical_object_id != t or row.canonical_content_type_id != ct.pk
+                ):
+                    raise CommandError("Existing canonical target conflicts")
                 if ProviderEntityLink.objects.filter(provider=bsd,entity_type="tournament",
                     canonical_content_type=ct,canonical_object_id=t,
                     is_verified=True,decision="accepted").exclude(pk=pk).exists():
