@@ -22,7 +22,7 @@ def unique_anchor_fixture(source, candidates):
     score=source["score"]
     found=[]
     for mid,dt,hs,aws,unknown in candidates:
-        if dt is None or abs((dt-when).total_seconds())>600:
+        if dt is None or abs((dt-when).total_seconds())>7200:
             continue
         # Require independently observed FINAL score on both sources.
         if score!=(hs,aws):
