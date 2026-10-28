@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 from provider_data.management.commands.link_bsd_clubs_all_seasons import (
-    memberships, reciprocal_unique,
+    memberships, reciprocal_unique, alias_key,
 )
 
 
@@ -23,3 +23,14 @@ class AllSeasonsClubsTests(SimpleTestCase):
 
     def test_ambiguous_team_not_linked(self):
         self.assertEqual(reciprocal_unique({"a":{1,2},"b":{3}}),{"b":3})
+
+    def test_fc_prefix_suffix(self):
+        self.assertEqual(alias_key("FC Barcelona"),alias_key("Barcelona FC"))
+
+    def test_cyrillic_transliteration(self):
+        self.assertEqual(alias_key("Шахтар"),alias_key("Shakhtar"))
+
+    def test_distinct_teams_remain_distinct(self):
+        self.assertNotEqual(alias_key("Arsenal"),alias_key("Arsenal W"))
+        self.assertNotEqual(alias_key("Chelsea"),alias_key("Chelsea U21"))
+        self.assertNotEqual(alias_key("Barcelona"),alias_key("Barcelona B"))
