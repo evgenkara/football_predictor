@@ -12,8 +12,10 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 from football.models import ExternalTournamentId
+from provider_data.archive_models import ProviderArchiveReceipt, ProviderArchiveEntityObservation
+from provider_data.models import Provider
 from provider_data.models import ProviderEntityLink
-from provider_data.services.bsd_team_first_identity import _league_country
+from provider_data.services.bsd_team_first_identity import _league_country, exact_name, country_code
 
 
 def match_country_facts(bsd, api):
@@ -81,15 +83,65 @@ def build_catalog():
             bsd[label][0].update(codes)
             bsd[label][1].update(names)
     api = defaultdict(lambda:[set(),set()])
-    for external_id,tournament in ExternalTournamentId.objects.filter(
-        provider="api_football"
-    ).select_related("tournament").values_list(
-        "external_id","tournament__country_code"
-    ).iterator(chunk_size=1000):
-        code = str(tournament or "").strip().upper()
-        if len(code) in (2,3) and code.isalpha():
-            api[code][0].add(code)
-    return {k:(v[0],v[1]) for k,v in bsd.items()}, {k:(v[0],v[1]) for k,v in api.items()}
+    provenance = Counter()
+    provider = Provider.objects.filter(slug="api_football").first()
+    if provider:
+        # A saved /countries receipt contains the API-Football native catalog.
+        # Read at most the newest successful receipt, no provider HTTP.
+        receipt = ProviderArchiveReceipt.objects.filter(
+            provider=provider, endpoint="/countries",
+            http_status=200, payload_json_valid=True
+        ).order_by("-pk").first()
+        if receipt:
+            try:
+                payload = receipt.json()
+            except (ValueError, OSError, EOFError):
+                payload = {}
+            for item in payload.get("response", []) if isinstance(payload, dict) else []:
+                if not isinstance(item, dict):
+                    continue
+                name = item.get("name")
+                code = item.get("code")
+                if not isinstance(name, str) or not name.strip():
+                    continue
+                name = name.strip()
+                api[name][1].add(exact_name(name))
+                if country_code(code):
+                    api[name][0].add(country_code(code))
+                provenance["countries_native_receipt"] += 1
+        # /leagues observations contain source-native country objects.
+        # Extract country facts only from explicit country fields.
+        obs = ProviderArchiveEntityObservation.objects.filter(
+            provider=provider, receipt__endpoint="/leagues",
+            receipt__http_status=200
+        ).values_list("data",flat=True)
+        for data in obs.iterator(chunk_size=1000):
+            if not isinstance(data, dict):
+                continue
+            country = data.get("country")
+            if not isinstance(country, dict):
+                continue
+            label = country.get("name")
+            if not isinstance(label,str) or not label.strip():
+                continue
+            label = label.strip()
+            api[label][1].add(exact_name(label))
+            code = country_code(country.get("code"))
+            if code:
+                api[label][0].add(code)
+            provenance["leagues_native_observation"] += 1
+    # Canonical country_code is an explicit FALLBACK, not a native observation.
+    # Do not call fallback rows independent provider-country proof.
+    if not api:
+        for external_id,tournament in ExternalTournamentId.objects.filter(
+            provider="api_football"
+        ).values_list("external_id","tournament__country_code").iterator(chunk_size=1000):
+            code = country_code(tournament)
+            if code:
+                api[code][0].add(code)
+                provenance["canonical_fallback"] += 1
+    return ({k:(v[0],v[1]) for k,v in bsd.items()},
+            {k:(v[0],v[1]) for k,v in api.items()}, dict(provenance))
 
 
 class Command(BaseCommand):
@@ -99,15 +151,15 @@ class Command(BaseCommand):
         parser.add_argument("--output",default="",help="Optional JSON report path")
 
     def handle(self,*args,**opts):
-        bsd,api=build_catalog()
+        bsd,api,provenance=build_catalog()
         matched,missing_bsd,missing_api=match_country_facts(bsd,api)
         result={"matched":matched, "bsd_only":missing_bsd,
-                "api_only":missing_api,
+                "api_only":missing_api,"provenance":provenance,
                 "bsd_count":len(bsd),"api_count":len(api),
-                "note":"API side derives from canonical Tournament.country_code with ExternalTournamentId; not independent API wire proof"}
+                "note":"Native /countries and /leagues observations preferred. Canonical fallback is not independent provider proof."}
         self.stdout.write("COUNTRIES BSD=%d API=%d MATCHED=%d BSD_ONLY=%d API_ONLY=%d" % (
             len(bsd),len(api),len(matched),len(missing_bsd),len(missing_api)))
-        for row in matched:
+        self.stdout.write("API_COUNTRY_PROVENANCE="+repr(provenance))\n        for row in matched:
             self.stdout.write("COUNTRY_MATCH BSD=%s API=%s evidence=%s" % (
                 row["bsd"],row["api"],row["evidence"]))
         if opts["output"]:
