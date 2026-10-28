@@ -27,3 +27,19 @@ class OneAnchorClubTests(SimpleTestCase):
         self.assertEqual(assignments({
             "one":{33:{(1,10),(2,20)}},"two":{33:{(3,30),(4,40)}}
         },{},{33}),{})
+
+    def test_timezone_shift_within_two_hours(self):
+        self.assertEqual(unique_anchor_fixture(
+            {"when":D,"score":(2,1)},
+            [(7,D+timedelta(minutes=90),2,1,33)]),(7,33))
+
+    def test_outside_two_hours_is_not_verified(self):
+        self.assertIsNone(unique_anchor_fixture(
+            {"when":D,"score":(2,1)},
+            [(7,D+timedelta(hours=3),2,1,33)]))
+
+    def test_two_candidate_matches_cannot_prove_identity(self):
+        self.assertIsNone(unique_anchor_fixture(
+            {"when":D,"score":(2,1)},
+            [(7,D+timedelta(minutes=45),2,1,33),
+             (8,D+timedelta(minutes=60),2,1,33)]))
