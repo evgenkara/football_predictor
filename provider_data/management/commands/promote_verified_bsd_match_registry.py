@@ -11,6 +11,26 @@ from football.models import Match
 from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
 
 
+def classify_existing(row, target, ct_id):
+    """Pure fail-closed link status for reuse before and after lock."""
+    if row is None:
+        return "missing"
+    if row.decision in ("rejected", "ambiguous"):
+        return "conflict"
+    if row.canonical_object_id is not None and (
+        row.canonical_object_id != target or
+        row.canonical_content_type_id != ct_id
+    ):
+        return "conflict"
+    if row.is_verified:
+        if (row.decision == "accepted" and
+            row.canonical_content_type_id == ct_id and
+            row.canonical_object_id == target):
+            return "already"
+        return "conflict"
+    return "ready"
+
+
 def reconcile_verified_matches(*, apply=False):
     bsd = Provider.objects.get(slug="bsd_football")
     ct = ContentType.objects.get_for_model(Match)
