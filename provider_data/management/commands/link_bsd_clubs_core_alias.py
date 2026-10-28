@@ -59,6 +59,10 @@ def select_unique_core(source_names,targets):
     rev=Counter(matches.values())
     return {sid:cid for sid,cid in matches.items() if rev[cid]==1}
 
+def is_friendly(name):
+    value=(name or "").casefold()
+    return "friendl" in value or "товарищ" in value
+
 def plan():
     bsd=Provider.objects.get(slug="bsd_football")
     tct=ContentType.objects.get_for_model(Tournament)
@@ -66,6 +70,12 @@ def plan():
     lg=dict(ProviderEntityLink.objects.filter(provider=bsd,entity_type="tournament",
         is_verified=True,decision="accepted",canonical_content_type=tct
     ).values_list("external_id","canonical_object_id"))
+    friendly_ids=set(ProviderEntityLink.objects.filter(
+        provider=bsd,entity_type="tournament",is_verified=True,
+        decision="accepted",canonical_content_type=tct
+    ).values_list("external_id","external_name"))
+    friendly_ids={sid for sid,name in friendly_ids if is_friendly(name)}
+    official_leagues={sid:tid for sid,tid in lg.items() if sid not in friendly_ids}
     rows={r.external_id:r for r in ProviderEntityLink.objects.filter(
         provider=bsd,entity_type="team").iterator(chunk_size=3000)}
     fixed={sid:r.canonical_object_id for sid,r in rows.items()
@@ -75,20 +85,23 @@ def plan():
         provider="api_football").select_related("team").iterator(chunk_size=3000)}
     source=memberships(ProviderEntityLink.objects.filter(
         provider=bsd,entity_type="match").values_list("evidence",flat=True
-        ).iterator(chunk_size=5000),lg)
+        ).iterator(chunk_size=5000),official_leagues)
     by_league=defaultdict(set)
     for tid,h,a in Match.objects.filter(
-        tournament_id__in=set(lg.values())).values_list(
+        tournament_id__in=set(official_leagues.values())).values_list(
         "tournament_id","home_team_id","away_team_id").iterator(chunk_size=5000):
         if h in api and h not in owned:by_league[tid].add(h)
         if a in api and a not in owned:by_league[tid].add(a)
     suggested={}
     stats=Counter()
+    stats["skipped_friendly_tournaments"]=len(friendly_ids)
     for sid,row in rows.items():
         if sid in fixed or row.is_verified or row.decision in ("rejected","ambiguous"):
             continue
         ids=set().union(*(by_league.get(t,set()) for t in source.get(sid,set())))
-        if not ids:continue
+        if not ids:
+            stats["without_official_target"]+=1
+            continue
         # A core-name match is stronger than a low score: it preserves the
         # distinguishing location and age/team suffixes.
         pool=[]
