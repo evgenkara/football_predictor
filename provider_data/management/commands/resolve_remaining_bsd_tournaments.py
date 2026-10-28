@@ -129,8 +129,13 @@ def prepare():
         if not isinstance(c,str):
             reasons["missing_country"]+=1
             continue
-        options=[(nid,tid,country,name) for nid,tid,country,name in all_targets
-                 if country_scope(c.strip(),country,pairs) and name_proof(row.external_name,name)]
+        scoped=[(nid,tid,country,name) for nid,tid,country,name in all_targets
+                if country_scope(c.strip(),country,pairs)]
+        named=[x for x in scoped if name_proof(row.external_name,x[3])]
+        independent=fixture_targets.get(str(row.external_id))
+        # Independently verified fixtures may override naming differences,
+        # but only with the same canonical API tournament in the right region.
+        options=scoped if independent is not None else named
         selected, method=choose_verified_target(
             row.external_id, row.canonical_object_id, options, fixture_targets
         )
@@ -147,6 +152,7 @@ def prepare():
             reasons["already_claimed"]+=1
             continue
         planned.append((row.pk,row.external_id,tid,nid,country,name))
+        reasons[method]+=1
     dest=Counter(x[2] for x in planned)
     ready=[x for x in planned if dest[x[2]]==1]
     reasons["collisions"]+=len(planned)-len(ready)
