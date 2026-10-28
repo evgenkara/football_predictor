@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from django.test import SimpleTestCase
 from unittest.mock import patch, MagicMock
-from provider_data.management.commands.verify_bsd_graph_teams import parse_event, independent_anchor_proof
+from provider_data.management.commands.verify_bsd_graph_teams import parse_event, independent_anchor_proof, saved_api_native_team_facts
 
 
 class VerifiedGraphGateTests(SimpleTestCase):
@@ -45,3 +45,26 @@ class VerifiedGraphGateTests(SimpleTestCase):
             reason, evidence = independent_anchor_proof(MagicMock(), "23", 55)
             self.assertEqual(reason, "NO_BSD_TEAM_ROW")
             self.assertIsNone(evidence)
+
+    @patch("provider_data.management.commands.verify_bsd_graph_teams.Provider")
+    @patch("provider_data.management.commands.verify_bsd_graph_teams.ProviderArchiveEntityObservation")
+    def test_saved_team_details_from_alternative_endpoint(self, obs, providers):
+        providers.objects.filter.return_value.first.return_value = MagicMock()
+        obs.objects.filter.return_value.order_by.return_value.values.return_value.__getitem__.return_value = [
+            {"data":{"team":{"id":321,"name":"Club A","country":"Ukraine"}},
+             "receipt__endpoint":"/teams/statistics"}]
+        fact, reason = saved_api_native_team_facts("321")
+        self.assertEqual(reason, "OK")
+        self.assertEqual(fact["name"], "club a")
+        self.assertEqual(fact["endpoints"], ["/teams/statistics"])
+
+    @patch("provider_data.management.commands.verify_bsd_graph_teams.Provider")
+    @patch("provider_data.management.commands.verify_bsd_graph_teams.ProviderArchiveEntityObservation")
+    def test_wrong_native_team_id_rejected(self, obs, providers):
+        providers.objects.filter.return_value.first.return_value = MagicMock()
+        obs.objects.filter.return_value.order_by.return_value.values.return_value.__getitem__.return_value = [
+            {"data":{"team":{"id":999,"name":"Wrong"}},
+             "receipt__endpoint":"/players/squads"}]
+        fact, reason = saved_api_native_team_facts("321")
+        self.assertIsNone(fact)
+        self.assertEqual(reason, "NO_API_NATIVE_TEAM_FACT")
