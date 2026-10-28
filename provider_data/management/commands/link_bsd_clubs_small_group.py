@@ -86,15 +86,24 @@ def plan():
             proof[(key,sid)][opposite].add((str(external_id),mid))
     proposals=defaultdict(set)
     stats=Counter()
+    by_size=Counter()
+    skipped=Counter()
     for key,bmembers in bsd_groups.items():
         amembers=api_groups.get(key,set())
-        if not amembers:continue
+        if not amembers:
+            skipped["missing_api_season"]+=1
+            continue
         known={fixed[b] for b in bmembers if b in fixed}
-        if not known.issubset(amembers):continue
+        if not known.issubset(amembers):
+            skipped["known_team_not_in_api_fixture_roster"]+=1
+            continue
         unknown=sorted(bmembers-set(fixed))
         remain=amembers-known-owned
-        if len(unknown)!=len(remain) or not 1<=len(unknown)<=4:continue
+        if len(unknown)!=len(remain) or not 1<=len(unknown)<=4:
+            skipped["different_remaining_roster_sizes"]+=1
+            continue
         stats["eligible_groups"]+=1
+        by_size[len(unknown)]+=1
         # A candidate must have an independent witness fixture against an
         # already matched opponent. Multiple candidates are resolved jointly.
         scores={(sid,cid):len({x[0] for x in proof.get((key,sid),{}).get(cid,set())})
@@ -105,6 +114,9 @@ def plan():
             for sid,cid in matches.items():
                 proposals[sid].add((cid,key))
     ready=[];reverse=Counter()
+    stats["groups_with_unique_supported_assignment"]=stats["solved_groups"]
+    stats["distinct_proposed_clubs"]=len(proposals)
+    stats["conflicting_season_targets"]=sum(len({cid for cid,_ in ps})!=1 for ps in proposals.values())
     for sid,proposals_for_sid in proposals.items():
         targets={cid for cid,key in proposals_for_sid}
         if len(targets)!=1:continue
@@ -118,6 +130,8 @@ def plan():
     ready=sorted(x for x in ready if reverse[x[2]]==1)
     stats["ready"]=len(ready)
     stats["one_to_four_groups"]=len(bsd_groups)
+    stats["eligible_by_size"]=dict(by_size)
+    stats["skipped_groups"]=dict(skipped)
     return ready,dict(stats)
 
 class Command(BaseCommand):
