@@ -31,3 +31,12 @@ class CountryOnlyMatchingTests(SimpleTestCase):
         self.assertEqual(valid_api_code("GB-ENG"), "GB-ENG")
         self.assertEqual(valid_api_code("FR"), "FR")
         self.assertEqual(valid_api_code("nonsense"), "")
+
+    def test_usa_alpha3_matches_alpha2(self):
+        matched, bsd_only, api_only = match_country_facts(
+            {"USA": ({"USA"}, set())},
+            {"USA": ({"US"}, {"usa"})},
+        )
+        self.assertEqual([(x["bsd"], x["api"]) for x in matched], [("USA", "USA")])
+        self.assertEqual(bsd_only, [])
+        self.assertEqual(api_only, [])
