@@ -60,9 +60,26 @@ def plan():
         dt=parse_dt(ev.get("kickoff"))
         if dt is None:continue
         source[(tid,dt.year)].append((str(eid),ev))
+    # Guard against a poorly collected multi-match cup looking like a
+    # one-match competition in just one isolated year.
+    a_years=defaultdict(set);b_years=defaultdict(set)
+    for (tid,year),events in native.items():
+        a_years[tid].add((year,len(events)))
+    for (tid,year),events in source.items():
+        b_years[tid].add((year,len(events)))
+    one_game_tournaments=set()
+    for tid,years in a_years.items():
+        b=b_years.get(tid,set())
+        if (len(years)>=2 and len(b)>=2 and
+            all(n==1 for year,n in years) and
+            all(n==1 for year,n in b) and
+            len({y for y,n in years}&{y for y,n in b})>=2):
+            one_game_tournaments.add(tid)
     proposals=defaultdict(set)
     stats=Counter()
+    stats["confirmed_one_game_tournaments"]=len(one_game_tournaments)
     for key,fixtures in source.items():
+        if key[0] not in one_game_tournaments:continue
         if len(fixtures)!=1 or len(native.get(key,()))!=1:continue
         (sid,ev),=fixtures
         (mid,ah,aa,hs,aws),=native[key]
