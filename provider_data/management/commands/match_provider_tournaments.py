@@ -86,6 +86,10 @@ def build_candidates():
         if isinstance(c,dict):
             c = c.get("name") or c.get("code")
         if isinstance(c,str):
+            if row.decision in ("rejected", "ambiguous"):
+                continue
+            if row.canonical_object_id is not None and not row.is_verified:
+                continue
             sources.append({"id":row.external_id,"name":row.external_name,
                             "country":c.strip(),"pk":row.pk})
     native_leagues = defaultdict(set)
