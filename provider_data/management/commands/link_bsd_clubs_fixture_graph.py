@@ -13,7 +13,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from football.models import Match, Team, Tournament, ExternalTeamId
+from football.models import Match, Team, Tournament, ExternalTeamId, ExternalMatchId
 from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
 from provider_data.management.commands.resolve_bsd_global_identity import parse_dt
 from provider_data.services.bsd_team_first_identity import category_conflict
@@ -75,6 +75,10 @@ def plan():
         r.canonical_content_type_id==ct.pk}
     api={r.team_id:r.team for r in ExternalTeamId.objects.filter(
         provider="api_football").select_related("team").iterator(chunk_size=3000)}
+    # Only API-native canonical matches may independently prove a BSD ID.
+    # A canonical match created from BSD itself would be circular evidence.
+    api_match_ids=set(ExternalMatchId.objects.filter(
+        provider="api_football").values_list("match_id",flat=True))
     # Minimal in-memory index, one pass through canonical match catalogue.
     index=defaultdict(list)
     for mid,tid,h,a,dt,hs,aws in Match.objects.filter(
@@ -82,7 +86,8 @@ def plan():
         "pk","tournament_id","home_team_id","away_team_id",
         "start_timestamp","home_score","away_score"
     ).iterator(chunk_size=5000):
-        if dt is None or hs is None or aws is None:continue
+        if mid not in api_match_ids or dt is None or hs is None or aws is None:
+            continue
         try:score=(int(hs),int(aws))
         except (ValueError,TypeError):continue
         index[(tid,int(dt.timestamp()//60),*score)].append(
@@ -172,6 +177,7 @@ def plan():
             continue
         ready.append((row.pk,sid,cid,matches,opponents))
     ready.sort()
+    stats["api_native_match_ids"]=len(api_match_ids)
     stats["source_clubs_with_candidate_proofs"]=len(proofs)
     stats["multiple_target_clubs"]=sum(len(x)>1 for x in proofs.values())
     stats["eligible_clubs"]=len(proposed)
