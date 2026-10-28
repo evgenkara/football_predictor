@@ -13,6 +13,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from football.models import Match, ExternalTeamId, Team, Tournament
+from provider_data.archive_models import ProviderArchiveEntityObservation
 from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
 from provider_data.services.bsd_team_first_identity import (
     team_first_candidates, apply_team_first, _official_api_teams,
@@ -78,6 +79,47 @@ def independent_catalog_matches(candidate_ids, *, page_size=2000):
     return eligible
 
 
+
+def saved_api_native_team_facts(api_team_id):
+    """Only exact source-native team IDs in HTTP-200 stored archive observations.
+
+    Accept explicit team objects from a narrow endpoint allowlist; never use
+    player IDs, observation labels or inferred aliases as team identity.
+    Conflicting native names/countries fail closed.
+    """
+    api = Provider.objects.filter(slug="api_football").first()
+    if api is None:
+        return None, "NO_API_PROVIDER"
+    allowed = ("/teams", "/teams/statistics", "/players/squads")
+    rows = ProviderArchiveEntityObservation.objects.filter(
+        provider=api, receipt__endpoint__in=allowed,
+        receipt__http_status=200, entity_type="team",
+        external_id=str(api_team_id),
+    ).order_by("-pk").values("data", "receipt__endpoint")[:100]
+    names, countries, endpoints = set(), set(), set()
+    for row in rows:
+        data = row["data"] if isinstance(row["data"], dict) else {}
+        obj = data.get("team")
+        if not isinstance(obj, dict) or type(obj.get("id")) is not int:
+            continue
+        if str(obj["id"]) != str(api_team_id):
+            continue
+        endpoints.add(row["receipt__endpoint"])
+        name = obj.get("name")
+        if isinstance(name, str) and name.strip():
+            names.add(name.strip().casefold())
+        country = obj.get("country")
+        if isinstance(country, str) and country.strip():
+            countries.add(country.strip().casefold())
+    if len(names) > 1 or len(countries) > 1:
+        return None, "API_NATIVE_FACT_CONFLICT"
+    if not names:
+        return None, "NO_API_NATIVE_TEAM_FACT"
+    from provider_data.services.bsd_team_first_identity import _country_facts
+    return {"name":next(iter(names)), "country":_country_facts(next(iter(countries)) if countries else ""),
+            "endpoints":sorted(endpoints)}, "OK"
+
+
 def independent_anchor_proof(bsd, sid, cid):
     """Evidence outside kickoff/score candidate matching; no inferred name link.
 
@@ -124,9 +166,9 @@ def independent_anchor_proof(bsd, sid, cid):
     if category_conflict(source.external_name,
                          src_league.external_name if src_league else "", target):
         return "TEAM_CATEGORY_CONFLICT", None
-    official = _official_api_teams({str(api[0].external_id)}).get(str(api[0].external_id))
-    if not official:
-        return "NO_API_NATIVE_TEAM_FACT", None
+    official, reason = saved_api_native_team_facts(api[0].external_id)
+    if official is None:
+        return reason, None
     src_country = _league_country(src_league)
     dst_country = _country_facts(target.country_code)
     native_country = official["country"]
