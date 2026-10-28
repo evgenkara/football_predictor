@@ -42,6 +42,9 @@ def propose(edges, anchors, *, min_witnesses=3):
             matches[source][target].add(mid)
             if anchors.get(other) == opposite:
                 witnesses[source][target].add(other)
+    # Any contradictory established anchor fails the entire tournament closed.
+    if conflicts:
+        raise CommandError("Verified team anchor contradicts tournament graph")
     # A different target anywhere in the full graph vetoes the source.
     preliminary = {}
     reasons = Counter()
