@@ -167,7 +167,8 @@ class Command(BaseCommand):
             len(bsd),len(api),len(matched),len(missing_bsd),len(missing_api)))
         self.stdout.write("API_COUNTRY_PROVENANCE="+repr(provenance))
         if not provenance.get("countries_native_receipt") and not provenance.get("leagues_native_observation"):
-            self.stdout.write("API_COUNTRY_NATIVE_ARCHIVE=MISSING — existing canonical country codes are fallback only")\n        for row in matched:
+            self.stdout.write("API_COUNTRY_NATIVE_ARCHIVE=MISSING — existing canonical country codes are fallback only")
+        for row in matched:
             self.stdout.write("COUNTRY_MATCH BSD=%s API=%s evidence=%s" % (
                 row["bsd"],row["api"],row["evidence"]))
         if opts["output"]:
