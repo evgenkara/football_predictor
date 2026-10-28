@@ -37,3 +37,11 @@ class RemainingTournamentIdentityTests(SimpleTestCase):
         result, method = choose_verified_target("42", None, [], {"42": 501})
         self.assertIsNone(result)
         self.assertEqual(method, "fixture_name_or_claim_conflict")
+
+    def test_spanish_womens_league_explicit_alias(self):
+        self.assertTrue(name_proof("Liga F", "Primera Division Femenina"))
+        self.assertFalse(name_proof("Liga F", "Primera Division"))
+
+    def test_tunisia_national_cup_explicit_alias(self):
+        self.assertTrue(name_proof("Coupe de Tunisie", "Tunisian Cup"))
+        self.assertFalse(name_proof("Coupe de Tunisie", "League Cup"))
