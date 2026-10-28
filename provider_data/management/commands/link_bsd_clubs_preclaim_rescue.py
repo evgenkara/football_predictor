@@ -162,9 +162,9 @@ class Command(BaseCommand):
             ).values_list("canonical_object_id",flat=True))
             for pk,sid,cid,method,n,src,dst in ready:
                 row=ProviderEntityLink.objects.select_for_update().get(pk=pk)
-                if cid in occupied or row.is_verified or row.decision in (
+                if (cid in occupied or row.is_verified or row.decision in (
                     "rejected","ambiguous") or row.canonical_content_type_id!=ct.pk
-                    or row.canonical_object_id!=cid:
+                    or row.canonical_object_id!=cid):
                     raise CommandError("Conflicting identity ownership")
                 row.is_verified=True
                 row.decision="accepted"
