@@ -36,6 +36,8 @@ def tokens(name):
 
 def club_core(name):
     parts=tokens(name)
+    if len(parts)>2 and parts[0]=='1' and parts[1] in GENERIC:
+        parts.pop(0)
     while len(parts)>1 and parts[0] in GENERIC:
         parts.pop(0)
     while len(parts)>1 and parts[-1] in SAFE_SUFFIX:
