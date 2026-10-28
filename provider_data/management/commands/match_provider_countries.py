@@ -39,6 +39,15 @@ def match_country_facts(bsd, api):
             for key in names:
                 out[("name", key)].add(label)
         return out
+    # Explicit ISO alpha-3 / alpha-2 equivalence; never fuzzy-match codes.
+    # BSD may store USA as a three-letter code, API-Football uses US.
+    iso_equivalent = {"USA": "US"}
+    def normalize_codes(rows):
+        return {
+            label: ({iso_equivalent.get(code, code) for code in codes}, names)
+            for label, (codes, names) in rows.items()
+        }
+    bsd, api = normalize_codes(bsd), normalize_codes(api)
     a, b = index(bsd), index(api)
     proposals = defaultdict(set)
     evidence = defaultdict(set)
@@ -159,13 +168,13 @@ class Command(BaseCommand):
     def handle(self,*args,**opts):
         bsd,api,provenance=build_catalog()
         matched,missing_bsd,missing_api=match_country_facts(bsd,api)
-        result={"matched":matched, "bsd_only":missing_bsd,
+        regions = {"Africa", "Asia", "Europe", "International", "North America", "Oceania", "South America", "World"}\n        regional_bsd = sorted(set(missing_bsd) & regions)\n        national_bsd = sorted(set(missing_bsd) - regions)\n        result={"matched":matched, "bsd_only":missing_bsd,\n                "bsd_regions":regional_bsd, "bsd_national_unmatched":national_bsd,
                 "api_only":missing_api,"provenance":provenance,
                 "bsd_count":len(bsd),"api_count":len(api),
                 "note":"Native /countries and /leagues observations preferred. Canonical fallback is not independent provider proof."}
         self.stdout.write("COUNTRIES BSD=%d API=%d MATCHED=%d BSD_ONLY=%d API_ONLY=%d" % (
             len(bsd),len(api),len(matched),len(missing_bsd),len(missing_api)))
-        self.stdout.write("API_COUNTRY_PROVENANCE="+repr(provenance))
+        self.stdout.write("API_COUNTRY_PROVENANCE="+repr(provenance))\n        self.stdout.write("BSD_REGIONAL_CATEGORIES="+repr(regional_bsd))\n        self.stdout.write("BSD_UNMATCHED_COUNTRIES="+repr(national_bsd))
         if not provenance.get("countries_native_receipt") and not provenance.get("leagues_native_observation"):
             self.stdout.write("API_COUNTRY_NATIVE_ARCHIVE=MISSING — existing canonical country codes are fallback only")
         for row in matched:
