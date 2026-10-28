@@ -48,6 +48,13 @@ def reconcile_verified_matches(*, apply=False):
                 else:
                     counts["conflicts"] += 1
                 continue
+            if ProviderEntityLink.objects.filter(
+                provider=bsd, entity_type="match", is_verified=True,
+                decision="accepted", canonical_content_type=ct,
+                canonical_object_id=target,
+            ).exclude(pk=row.pk).exists():
+                counts["reverse_conflicts"] += 1
+                continue
             if not apply:
                 counts["ready"] += 1
                 continue
@@ -59,6 +66,12 @@ def reconcile_verified_matches(*, apply=False):
                 )
             ):
                 raise CommandError("Identity changed under lock; atomic rollback")
+            if ProviderEntityLink.objects.filter(
+                provider=bsd, entity_type="match", is_verified=True,
+                decision="accepted", canonical_content_type=ct,
+                canonical_object_id=target,
+            ).exclude(pk=row.pk).exists():
+                raise CommandError("Reverse identity changed; atomic rollback")
             row.canonical_content_type = ct
             row.canonical_object_id = target
             row.decision = "accepted"
