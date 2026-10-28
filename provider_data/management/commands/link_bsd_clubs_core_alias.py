@@ -46,7 +46,7 @@ def club_core(name):
 
 def exact_core(a,b):
     x=club_core(a);y=club_core(b)
-    return len(x)>=5 and x==y
+    return len(x)>=4 and x==y
 
 def select_unique_core(source_names,targets):
     """target records have (ID, name, short_name), no duplicate targets."""
