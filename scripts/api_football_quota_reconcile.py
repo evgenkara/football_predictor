@@ -97,6 +97,67 @@ def reconcile_one(quota, get_status, *, now=None):
 
 
 
+
+STALLED_RECHECK = timedelta(minutes=30)
+
+
+def repair_stalled_paid_player_pool(quota, get_status, *, now=None):
+    """Revalidate a spent-looking paid player pool using authenticated /status.
+
+    Only called by the existing Match Center quota timer. Never turns the
+    unverified response headers into credits, never resets consumer usage,
+    and discounts every concurrent *actual* debit (not reporting categories).
+    """
+    from data_collector.api_football.paid_quota_policy import (
+        active as paid_active, priority_floor,
+    )
+
+    now = now or datetime.now(timezone.utc)
+    day = now.astimezone(timezone.utc).date().isoformat()
+
+    def charged(used):
+        # full_archive includes player_career/calendar. Those are labels,
+        # not additional requests.
+        return sum(v for k, v in used.items()
+                   if k not in ("player_career", "calendar"))
+
+    with quota.state() as state:
+        if state["day"] != day or state.get("quota_header_hold") or not paid_active(state, now=now):
+            return "NOT_ELIGIBLE", None
+        if state["remaining"] > priority_floor(state, "player"):
+            return "NOT_STALLED", None
+        prior = state.get("quota_stalled_recheck_attempt_utc")
+        if _in_cooldown(prior, now, STALLED_RECHECK):
+            return "COOLDOWN", None
+        state["quota_stalled_recheck_attempt_utc"] = now.isoformat()
+        snapshot = dict(state["used"])
+        old = state["remaining"]
+
+    try:
+        observed = verified_remaining(get_status())
+    except Exception as exc:
+        return "STATUS_FAILED", type(exc).__name__
+    if datetime.now(timezone.utc).date().isoformat() != day:
+        return "DAY_CHANGED", None
+
+    with quota.state() as state:
+        if (state["day"] != day or state.get("quota_header_hold")
+                or not paid_active(state, now=now)
+                or any(state["used"].get(k, 0) < n for k, n in snapshot.items())):
+            return "STATE_CHANGED", None
+        extra = charged(state["used"]) - charged(snapshot)
+        if extra < 0:
+            return "STATE_CHANGED", None
+        safe = max(0, observed - extra)
+        if safe <= state["remaining"]:
+            return "NO_CREDIT", state["remaining"]
+        # Authenticated same-day /status is authoritative; never credit
+        # more than the actual vendor remaining after concurrent charges.
+        state["remaining"] = safe
+        state["quota_status_reconciled_utc"] = now.isoformat()
+        return "REPAIRED", safe
+
+
 OUTAGE_ALERT_AFTER = timedelta(minutes=15)
 ALERT_RETRY_COOLDOWN = timedelta(minutes=30)
 
@@ -288,6 +349,13 @@ def main():
         if baseline_result in {"BASELINED", "STATUS_FAILED"}:
             print("QUOTA DAILY BASELINE:", baseline_result,
                   "remaining=" + str(remaining) if baseline_result == "BASELINED" else "")
+        # Paid player queue may stall after a conservative, irreversible
+        # min(header, ledger) update. Recheck only at the protected floor,
+        # at most once per 30 minutes using authenticated /status.
+        if baseline_result == "ALREADY_BASELINED":
+            fix, corrected = repair_stalled_paid_player_pool(quota, get_status)
+            if fix in ("REPAIRED", "STATUS_FAILED"):
+                print("QUOTA PLAYER STALL:", fix, "remaining=" + str(corrected))
         return 0
 
     if result == "RECOVERED":
