@@ -152,9 +152,10 @@ def evaluate(tournament_id, max_rows):
         if source.is_verified or source.canonical_object_id is not None:
             counters["already_claimed_or_conflicted"] += 1
             continue
-        if source.parent_external_id and source.parent_external_id != league_id:
-            counters["different_team_parent_tournament"] += 1
-            continue
+        # A club may participate in multiple tournaments. The catalog
+        # parent is a provenance hint, never a negative identity assertion.
+        # Graph evidence still needs verified opponents, reciprocal
+        # uniqueness, country and category checks.
         target = Team.objects.filter(pk=tid).first()
         if target is None or category_conflict(source.external_name, tournament_link.external_name, target):
             counters["category_conflict"] += 1
