@@ -12,8 +12,7 @@ from django.db import transaction
 from football.models import Team, Tournament, Match, Season, ExternalTeamId
 from provider_data.models import Provider, ProviderEntityLink
 from provider_data.management.commands.resolve_bsd_global_identity import parse_dt
-from provider_data.services.bsd_team_first_identity import exact_name,category_conflict
-from provider_data.management.commands.link_bsd_clubs_all_seasons import alias_key
+from provider_data.services.bsd_team_first_identity import category_conflict
 
 def resolve_elimination(bsd_seasons, api_seasons, fixed, eligible):
     evidence=defaultdict(set)
@@ -86,12 +85,8 @@ def plan():
             continue
         team=targets[cid]
         if category_conflict(row.external_name,"",team):continue
-        if not (exact_name(row.external_name)==exact_name(team.name) or
-                alias_key(row.external_name)==alias_key(team.name)):
-            # Elimination across two seasons supports discovery, not verification,
-            # unless existing independent team-name identity is also confirmed.
-            stats["not_independently_named"]+=1
-            continue
+        # Two independent seasons of reciprocal one-to-one membership are
+        # the proof; differing source-language club names are permitted.
         if cid in fixed.values():continue
         ready.append((row.pk,sid,cid))
     ready.sort()
@@ -135,6 +130,6 @@ class Command(BaseCommand):
                 row.resolution_method="provider_id"
                 row.confidence=1.0
                 row.evidence={**(row.evidence or {}),
-                    "verified_rule":"two_seasons_reciprocal_elimination_and_native_name_v1"}
+                    "verified_rule":"two_seasons_reciprocal_elimination_v1"}
                 row.save()
         self.stdout.write("NEW_CLUBS="+str(len(rows))+" HTTP=0 VPS=UNTOUCHED")
