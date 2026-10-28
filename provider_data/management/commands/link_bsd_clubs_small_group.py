@@ -7,6 +7,8 @@ evidence, never names or season-only absence. No external HTTP.
 from collections import defaultdict, Counter
 from datetime import timedelta
 from itertools import permutations
+import re
+import unicodedata
 from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -25,6 +27,30 @@ def select_permutation(bids, aids, scores, min_proofs=1):
             valid.append(pairs)
             if len(valid)>1:return {}
     return valid[0] if len(valid)==1 else {}
+
+def normalized(name):
+    value=unicodedata.normalize("NFKD",name or "")
+    value="".join(ch for ch in value if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+","",value.casefold())
+
+def resolve_roster_only(bids,aids,bsd_names,api_names,known_count):
+    """Unique same-season remaining participants; forbid single-fixture guesses.
+
+    One club: >= 8 already matched members, and near-complete sides.
+    Two to four: unique exact normalized name bijection only.
+    """
+    if not bids or len(bids)!=len(aids) or len(bids)>4:return {}
+    if len(bids)==1:
+        if known_count<8:return {}
+        return {next(iter(bids)):next(iter(aids))}
+    proposed={}
+    for b in bids:
+        key=normalized(bsd_names.get(b,""))
+        if not key or len(key)<4:return {}
+        possible=[a for a in aids if normalized(api_names.get(a,""))==key]
+        if len(possible)!=1:return {}
+        proposed[b]=possible[0]
+    return proposed if len(set(proposed.values()))==len(bids) else {}
 
 def plan():
     bsd=Provider.objects.get(slug="bsd_football")
@@ -109,6 +135,13 @@ def plan():
         scores={(sid,cid):len({x[0] for x in proof.get((key,sid),{}).get(cid,set())})
             for sid in unknown for cid in remain}
         matches=select_permutation(unknown,remain,scores)
+        if not matches:
+            matches=resolve_roster_only(unknown,remain,
+                {sid:rows[sid].external_name for sid in unknown},
+                {cid:api[cid].name for cid in remain if cid in api},
+                len(known))
+            if matches:
+                stats["roster_eliminations"]+=len(matches)
         if matches:
             stats["solved_groups"]+=1
             for sid,cid in matches.items():
