@@ -1,5 +1,5 @@
 from django.test import SimpleTestCase
-from provider_data.management.commands.match_provider_countries import match_country_facts
+from provider_data.management.commands.match_provider_countries import match_country_facts, valid_api_code
 
 
 class CountryOnlyMatchingTests(SimpleTestCase):
@@ -26,3 +26,8 @@ class CountryOnlyMatchingTests(SimpleTestCase):
             {"A":({"BR"},set()),"B":({"BR"},set())},
             {"BR":({"BR"},set())})
         self.assertEqual(m,[])
+
+    def test_api_regional_country_code(self):
+        self.assertEqual(valid_api_code("GB-ENG"), "GB-ENG")
+        self.assertEqual(valid_api_code("FR"), "FR")
+        self.assertEqual(valid_api_code("nonsense"), "")
