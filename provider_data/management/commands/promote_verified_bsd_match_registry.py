@@ -49,24 +49,11 @@ def reconcile_verified_matches(*, apply=False):
             row = ProviderEntityLink.objects.filter(
                 provider=bsd, entity_type="match", external_id=eid
             ).first()
-            if row is None:
-                counts["missing_entity_link"] += 1
-                continue
-            if row.decision in ("rejected", "ambiguous") or (
-                row.canonical_object_id is not None and (
-                    row.canonical_object_id != target or
-                    row.canonical_content_type_id != ct.pk
-                )
-            ):
-                counts["conflicts"] += 1
-                continue
-            if row.is_verified:
-                if (row.decision == "accepted" and
-                    row.canonical_content_type_id == ct.pk and
-                    row.canonical_object_id == target):
-                    counts["already_verified"] += 1
-                else:
-                    counts["conflicts"] += 1
+            status = classify_existing(row, target, ct.pk)
+            if status != "ready":
+                counts[{"missing":"missing_entity_link",
+                        "conflict":"conflicts",
+                        "already":"already_verified"}[status]] += 1
                 continue
             if ProviderEntityLink.objects.filter(
                 provider=bsd, entity_type="match", is_verified=True,
@@ -79,12 +66,7 @@ def reconcile_verified_matches(*, apply=False):
                 counts["ready"] += 1
                 continue
             row = ProviderEntityLink.objects.select_for_update().get(pk=row.pk)
-            if row.is_verified or row.decision in ("rejected", "ambiguous") or (
-                row.canonical_object_id is not None and (
-                    row.canonical_object_id != target or
-                    row.canonical_content_type_id != ct.pk
-                )
-            ):
+            if classify_existing(row, target, ct.pk) != "ready":
                 raise CommandError("Identity changed under lock; atomic rollback")
             if ProviderEntityLink.objects.filter(
                 provider=bsd, entity_type="match", is_verified=True,
