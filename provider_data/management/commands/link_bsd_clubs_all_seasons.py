@@ -5,6 +5,8 @@ canonical Match tournament+team. No dependency on mapped season and no inferred
 match identity. Exact native names only, reciprocal uniqueness and safe conflicts.
 """
 from collections import Counter, defaultdict
+import re
+import unicodedata
 from django.contrib.contenttypes.models import ContentType
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -14,6 +16,29 @@ from provider_data.services.bsd_team_first_identity import (
     exact_name, category_conflict, _league_country, _country_facts,
     _country_comparison, _official_api_teams
 )
+
+
+# Alias matching is conservative: preserve identity-bearing age, gender,
+# reserve and city tokens. Historical names are never automatically guessed.
+CYRILLIC = dict(zip(
+    "абвгдежзийклмнопрстуфхцчшщыьэюя",
+    ("a","b","v","g","d","e","zh","z","i","y","k","l","m","n",
+     "o","p","r","s","t","u","f","kh","ts","ch","sh","shch",
+     "y","","e","yu","ya")
+))
+OPTIONAL_PREFIX = re.compile(r"^(?:fc|fk|cf|sc|ac|afc|f c|фк)\\s+",re.I)
+OPTIONAL_SUFFIX = re.compile(r"\\s+(?:fc|fk|cf|sc|ac|afc|фк)$",re.I)
+
+
+def alias_key(value):
+    if not isinstance(value,str):
+        return ""
+    text=unicodedata.normalize("NFKD",value).casefold()
+    text="".join(c for c in text if not unicodedata.combining(c))
+    text=OPTIONAL_PREFIX.sub("",text)
+    text=OPTIONAL_SUFFIX.sub("",text)
+    text="".join(CYRILLIC.get(c,c) for c in text)
+    return "".join(c for c in text if c.isalnum())
 
 
 def memberships(rows, leagues):
@@ -65,6 +90,7 @@ def plan():
         provider="api_football").select_related("team").iterator(chunk_size=2000))
     api_native=_official_api_teams({str(i.external_id) for i in api_items})
     by_name=defaultdict(set)
+    by_alias=defaultdict(set)
     team_targets={}
     for item in api_items:
         team_targets[item.team_id]=item.team
@@ -74,6 +100,8 @@ def plan():
         for name in names:
             key=exact_name(name)
             if len(key)>=4:by_name[key].add(item.team_id)
+            alias=alias_key(name)
+            if len(alias)>=5:by_alias[alias].add(item.team_id)
 
     rows=list(ProviderEntityLink.objects.filter(
         provider=bsd,entity_type="team").order_by("pk"))
@@ -94,6 +122,10 @@ def plan():
             diagnostics["no_bsd_participation"]+=1
             continue
         matches_by_name=by_name.get(exact_name(row.external_name),set())
+        if not matches_by_name:
+            matches_by_name=by_alias.get(alias_key(row.external_name),set())
+            if matches_by_name:
+                diagnostics["alias_candidates"]+=1
         if not matches_by_name:
             diagnostics["no_native_name"]+=1
             continue
