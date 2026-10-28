@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 from provider_data.management.commands.resolve_remaining_bsd_tournaments import (
-    name_proof, country_scope,
+    name_proof, country_scope, choose_verified_target,
 )
 
 
@@ -20,3 +20,20 @@ class RemainingTournamentIdentityTests(SimpleTestCase):
     def test_international_world_lookup(self):
         self.assertTrue(country_scope("Asia", "World", {}))
         self.assertFalse(country_scope("Asia", "Italy", {}))
+
+    def test_independent_fixtures_resolve_different_native_names(self):
+        candidates = [("99", 501, "World", "Continental Championship")]
+        result, method = choose_verified_target("42", 501, candidates, {"42": 501})
+        self.assertEqual(result[1], 501)
+        self.assertEqual(method, "independent_verified_fixtures")
+
+    def test_independent_fixtures_reject_conflicting_preclaim(self):
+        candidates = [("99", 501, "World", "Continental Championship")]
+        result, method = choose_verified_target("42", 999, candidates, {"42": 501})
+        self.assertIsNone(result)
+        self.assertEqual(method, "fixture_name_or_claim_conflict")
+
+    def test_independent_fixtures_reject_absent_country_target(self):
+        result, method = choose_verified_target("42", None, [], {"42": 501})
+        self.assertIsNone(result)
+        self.assertEqual(method, "fixture_name_or_claim_conflict")
