@@ -10,7 +10,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from football.models import ExternalTournamentId, Tournament
 from provider_data.archive_models import ProviderArchiveEntityObservation
-from provider_data.models import Provider, ProviderEntityLink
+from provider_data.models import Provider, ProviderEntityLink, ProviderMatchLink
 from provider_data.management.commands.match_provider_countries import build_catalog, match_country_facts
 from provider_data.management.commands.match_provider_tournaments import REGIONS, league_id, league_name
 from provider_data.services.bsd_team_first_identity import exact_name
@@ -51,6 +51,42 @@ def country_scope(country, api_country, country_pairs):
     return bool(expected and api_country == expected)
 
 
+def fixture_proofs(provider):
+    """Two already independently verified fixtures with distinct club pairs."""
+    found=defaultdict(lambda: defaultdict(set))
+    rows=ProviderMatchLink.objects.filter(
+        provider=provider,is_verified=True,is_safe=True
+    ).exclude(external_tournament_id="").values_list(
+        "external_tournament_id","match__tournament_id",
+        "match_id","match__home_team_id","match__away_team_id"
+    )
+    for league,tid,mid,home,away in rows.iterator(chunk_size=1000):
+        found[str(league)][tid].add((mid,home,away))
+    result={}
+    for league, choices in found.items():
+        if len(choices)!=1:
+            continue
+        tid, proofs=next(iter(choices.items()))
+        if len({p[0] for p in proofs})>=2 and len({(p[1],p[2]) for p in proofs})>=2:
+            result[league]=tid
+    return result
+
+
+def choose_verified_target(source_id, claimed_target, options, fixture_targets):
+    """Prefer existing independently verified fixtures, never an unchecked claim."""
+    by_id={x[1]:x for x in options}
+    fixture_target=fixture_targets.get(str(source_id))
+    if fixture_target is not None:
+        if fixture_target in by_id and (claimed_target is None or claimed_target==fixture_target):
+            return by_id[fixture_target], "independent_verified_fixtures"
+        return None, "fixture_name_or_claim_conflict"
+    if len(by_id)==1:
+        candidate=next(iter(by_id.values()))
+        if claimed_target is None or claimed_target==candidate[1]:
+            return candidate, "unique_native_country_name"
+    return None, "no_unique_name_match"
+
+
 def prepare():
     bsd=Provider.objects.get(slug="bsd_football")
     api=Provider.objects.get(slug="api_football")
@@ -80,6 +116,7 @@ def prepare():
            and r.canonical_content_type_id==ct.pk}
     planned=[]
     reasons=Counter()
+    fixture_targets=fixture_proofs(bsd)
     for row in claims:
         if row.is_verified and row.decision=="accepted" and row.canonical_content_type_id==ct.pk:
             continue
@@ -94,11 +131,13 @@ def prepare():
             continue
         options=[(nid,tid,country,name) for nid,tid,country,name in all_targets
                  if country_scope(c.strip(),country,pairs) and name_proof(row.external_name,name)]
-        options={x[1]:x for x in options}
-        if len(options)!=1:
-            reasons["no_unique_name_match"]+=1
+        selected, method=choose_verified_target(
+            row.external_id, row.canonical_object_id, options, fixture_targets
+        )
+        if selected is None:
+            reasons[method]+=1
             continue
-        tid, (nid,_,country,name)=next(iter(options.items()))
+        nid,tid,country,name=selected
         if row.canonical_object_id is not None and (
             row.canonical_object_id!=tid or row.canonical_content_type_id!=ct.pk
         ):
