@@ -45,8 +45,8 @@ echo "=== DEPLOY WEB RUNTIME TO VPS (BACKUP + ROLLBACK GUARDS) ==="
 "${SCP[@]}" "$ARCHIVE" "$REMOTE:/tmp/magicscore-$SHA.tar.gz"
 "${SSH[@]}" "$REMOTE" "/opt/magicscore/bin/deploy_magicscore.sh '$SHA' '/tmp/magicscore-$SHA.tar.gz'"
 
-echo "=== VERIFY VPS PRODUCT IMPORTER SUPPORTS SCHEMA V5 ==="
-"${SSH[@]}" "$REMOTE" 'grep -Eq "^SCHEMA_VERSION[[:space:]]*=[[:space:]]*5[[:space:]]*$" /opt/magicscore/app/predictions/services/product_sync.py && systemctl is-active --quiet magicscore-web.service' || {
+echo "=== VERIFY VPS PRODUCT IMPORTER SUPPORTS PREMATCH SCHEMA V7 ==="
+"${SSH[@]}" "$REMOTE" 'grep -Eq "^PREMATCH_PRODUCT_SCHEMA_VERSION[[:space:]]*=[[:space:]]*7([[:space:]]|$)" /opt/magicscore/app/predictions/services/product_sync.py && systemctl is-active --quiet magicscore-web.service' || {
     echo "STOP: VPS importer/schema or web status mismatch; Product Sync not pushed" >&2
     exit 1
 }
@@ -59,4 +59,4 @@ echo "=== VERIFY VPS IMPORT RESULT ==="
     echo "STOP: remote product import did not report success" >&2
     exit 1
 }
-echo "NINE-SOURCE PRODUCT SYNC: COMPLETE; schema v5; VPS web active"
+echo "NINE-SOURCE PRODUCT SYNC: COMPLETE; schema v7 ACK verified; VPS web active"

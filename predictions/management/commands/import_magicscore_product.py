@@ -2,6 +2,7 @@ from django.core.management.base import BaseCommand
 
 from predictions.services.product_sync import (
     import_product_payload,
+    PREMATCH_ACK_LABEL,
     read_product_payload,
 )
 
@@ -37,6 +38,15 @@ class Command(BaseCommand):
                 f"updated={result['updated']} "
                 f"unchanged={result['unchanged']}"
             )
+
+            if label == PREMATCH_ACK_LABEL:
+                self.stdout.write(
+                    "PREMATCH_T48_ACK "
+                    f"schema={result['schema_version']} "
+                    f"predictions={result['prediction_source']} "
+                    f"injuries={result['injury_source']} "
+                    f"result={result['status']}"
+                )
 
         if options["dry_run"]:
             self.stdout.write(

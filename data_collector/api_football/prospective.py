@@ -38,6 +38,10 @@ class OddsProvenanceConflict(ValueError):
     pass
 
 
+class LegacySnapshotConflict(OddsProvenanceConflict):
+    """Legacy T24 writer found multiple append-only observations."""
+
+
 class FixtureNoLongerProspective(Exception):
     """The fixture reached kickoff while its snapshot was fetched."""
 
@@ -146,6 +150,27 @@ def count_odds(rows):
     return len(bookmakers), bet_blocks
 
 
+def get_or_create_legacy_snapshot(model, *, match_id, defaults):
+    """Return at most one legacy T24 row; never pick an ambiguous receipt."""
+    rows = list(
+        model.objects.select_for_update()
+        .filter(match_id=match_id, snapshot_label=SNAPSHOT_LABEL)
+        .order_by("pk")[:2]
+    )
+    if len(rows) > 1:
+        raise LegacySnapshotConflict(
+            f"multiple legacy T24 snapshots match={match_id}; "
+            "complete the non-overlapping T48 cutover"
+        )
+    if rows:
+        return rows[0], False
+    return model.objects.create(
+        match_id=match_id,
+        snapshot_label=SNAPSHOT_LABEL,
+        **defaults,
+    ), True
+
+
 def save_odds_observation(link, observation):
     """Persist a complete observation; the first committed success wins.
 
@@ -156,12 +181,10 @@ def save_odds_observation(link, observation):
         state = ApiFootballOddsCollectionState.objects.select_for_update().filter(match_id=link.match_id).first()
         if state and state.quarantined_at:
             raise OddsProvenanceConflict("Odds record is quarantined: " + state.quarantine_reason)
-        snapshot, created = (
-            ApiFootballOddsSnapshot.objects.select_for_update().get_or_create(
-                match_id=link.match_id,
-                snapshot_label=SNAPSHOT_LABEL,
-                defaults=observation,
-            )
+        snapshot, created = get_or_create_legacy_snapshot(
+            ApiFootballOddsSnapshot,
+            match_id=link.match_id,
+            defaults=observation,
         )
         if not created and snapshot.available:
             return snapshot, "terminal"
@@ -793,11 +816,12 @@ class ProspectiveContextCollector:
                     self.retry_promoted += 1
                 created = outcome == "created"
             else:
-                snapshot, created = self.config["model"].objects.get_or_create(
-                    match=link.match,
-                    snapshot_label=SNAPSHOT_LABEL,
-                    defaults=common,
-                )
+                with transaction.atomic():
+                    snapshot, created = get_or_create_legacy_snapshot(
+                        self.config["model"],
+                        match_id=link.match_id,
+                        defaults=common,
+                    )
                 if not created:
                     self.existing_skipped += 1
                     return

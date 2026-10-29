@@ -129,6 +129,7 @@ run_retry \
 # 2. PROSPECTIVE API-FOOTBALL PREDICTIONS
 # ================================================================
 
+if [[ "${API_FOOTBALL_PREMATCH_T48_ENABLED:-0}" != "1" ]]; then
 export API_FOOTBALL_QUOTA_CONSUMER=predictions
 run_retry \
     "API-FOOTBALL PREDICTIONS" \
@@ -191,6 +192,10 @@ run_retry \
         "API-FOOTBALL PRE-MATCH ODDS"
     )
 }
+
+else
+    echo "PREMATCH T48 owner enabled; legacy daily predictions/injuries/odds skipped."
+fi
 
 # ================================================================
 # 5. HISTORICAL ARCHIVE — completed-state check, zero HTTP

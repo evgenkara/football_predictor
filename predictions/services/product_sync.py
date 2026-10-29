@@ -43,6 +43,7 @@ from predictions.models import (
 
 SCHEMA_VERSION = 5
 ARCHIVE_DELIVERY_SCHEMA_VERSION = 6  # opt-in: old VPS importer must reject
+PREMATCH_PRODUCT_SCHEMA_VERSION = 7  # old importers must fail, never ignore
 MODEL_VERSION = "magicscore_1x2_v0.9.1"
 SNAPSHOT_LABEL = "PROSPECTIVE"
 
@@ -96,6 +97,7 @@ MODEL_ORDER = (
 PUBLIC_ODDS_SECTION = "predictions.CanonicalOddsQuote"
 PREMATCH_PREDICTION_SECTION = "predictions.ApiFootballPredictionSnapshot"
 PREMATCH_INJURY_SECTION = "predictions.ApiFootballInjurySnapshot"
+PREMATCH_ACK_LABEL = "prematch_t48_ack"
 PUBLIC_ODDS_PROVIDERS = ("api_football", "beton_altenar", "propline", "the_odds_api")
 
 EXCLUDED_FIELDS = {
@@ -1094,11 +1096,16 @@ def build_product_payload(
             SECTION, export_provider_batch,
         )
         sections[SECTION] = export_provider_batch(after_id=archive_after_id)
+        # Schema v6 has its own explicit provider-archive ACK contract. Never
+        # smuggle v7 prematch sections into it: an older v6 importer could
+        # otherwise ignore them while reporting archive success.
+        sections.pop(PREMATCH_PREDICTION_SECTION, None)
+        sections.pop(PREMATCH_INJURY_SECTION, None)
 
     return {
         "schema_version": (
             ARCHIVE_DELIVERY_SCHEMA_VERSION
-            if archive_after_id is not None else SCHEMA_VERSION
+            if archive_after_id is not None else PREMATCH_PRODUCT_SCHEMA_VERSION
         ),
         "model_version": MODEL_VERSION,
         "generated_at": now,
@@ -1486,7 +1493,9 @@ def read_product_payload(input_path):
         payload = json.load(handle)
 
     if payload.get("schema_version") not in (
-        SCHEMA_VERSION, ARCHIVE_DELIVERY_SCHEMA_VERSION,
+        SCHEMA_VERSION,
+        ARCHIVE_DELIVERY_SCHEMA_VERSION,
+        PREMATCH_PRODUCT_SCHEMA_VERSION,
     ):
         raise RuntimeError(
             "Unsupported product sync schema version"
@@ -1494,6 +1503,16 @@ def read_product_payload(input_path):
     if (payload.get("schema_version") == ARCHIVE_DELIVERY_SCHEMA_VERSION
             and "provider_data.ProductEntity" not in payload.get("sections", {})):
         raise RuntimeError("Archive delivery schema requires provider entity section")
+    prematch_sections = {
+        PREMATCH_PREDICTION_SECTION,
+        PREMATCH_INJURY_SECTION,
+    }
+    present_prematch = prematch_sections & set(payload.get("sections", {}))
+    if payload.get("schema_version") == PREMATCH_PRODUCT_SCHEMA_VERSION:
+        if present_prematch != prematch_sections:
+            raise RuntimeError("Schema v7 requires both prematch sections")
+    elif present_prematch:
+        raise RuntimeError("Prematch sections require schema v7")
 
     if payload.get("model_version") != MODEL_VERSION:
         raise RuntimeError(
@@ -1806,6 +1825,17 @@ def import_product_payload(
         "sections",
         {},
     )
+    schema_version = payload.get("schema_version")
+    prematch_sections = {
+        PREMATCH_PREDICTION_SECTION,
+        PREMATCH_INJURY_SECTION,
+    }
+    present_prematch = prematch_sections & set(sections)
+    if schema_version == PREMATCH_PRODUCT_SCHEMA_VERSION:
+        if present_prematch != prematch_sections:
+            raise RuntimeError("Schema v7 requires both prematch sections")
+    elif present_prematch:
+        raise RuntimeError("Prematch sections require schema v7")
 
     if (payload.get("schema_version") == ARCHIVE_DELIVERY_SCHEMA_VERSION
             and "provider_data.ProductEntity" not in sections):
@@ -1859,6 +1889,20 @@ def import_product_payload(
                 results[label] = _sync_section(
                     label=label, model=model, section=sections[label],
                 )
+
+        if schema_version == PREMATCH_PRODUCT_SCHEMA_VERSION:
+            prediction_result = results[PREMATCH_PREDICTION_SECTION]
+            injury_result = results[PREMATCH_INJURY_SECTION]
+            results[PREMATCH_ACK_LABEL] = {
+                "source": prediction_result["source"] + injury_result["source"],
+                "created": prediction_result["created"] + injury_result["created"],
+                "updated": prediction_result["updated"] + injury_result["updated"],
+                "unchanged": prediction_result["unchanged"] + injury_result["unchanged"],
+                "schema_version": PREMATCH_PRODUCT_SCHEMA_VERSION,
+                "prediction_source": prediction_result["source"],
+                "injury_source": injury_result["source"],
+                "status": "dry_run" if dry_run else "success",
+            }
 
         results["web.TeamRoster"] = _import_public_rosters(
             sections.get("web.TeamRoster")
