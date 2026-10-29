@@ -160,10 +160,12 @@ def _plan(*, provider, now, hours, past_hours, max_matches, max_players, max_new
         if len(player_ids) >= max_players:
             break
         player_ids.add(pid)
-    # Verified match lineups first, roster depth afterwards; new requests are
-    # created only from known player IDs and never reopen terminal tasks.
+    # Keep new-task selection within the *same* bounded selected player set.
+    # Saved match lineups first; already-known squad IDs only fill remaining
+    # slots. Do not fabricate a profile or requeue a terminal task.
     ordered_players = list(dict.fromkeys(
-        legacy_players + sorted(player_ids, key=int)
+        [p for p in legacy_players if p in player_ids]
+        + sorted(player_ids, key=int)
     ))[:max_players]
     new_player_tasks = _missing_player_tasks(
         provider, ordered_players, max_new_player_tasks,
