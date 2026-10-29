@@ -15,6 +15,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from football.models import ExternalMatchId, RawMatchData
+
 from provider_data.archive_models import (
     ProviderArchiveEntityObservation, ProviderArchiveTask,
 )
@@ -35,12 +37,136 @@ HISTORICAL_SEASON_PRIORITY = 29  # Exact native-ID season only.
 BULK_TEAM_SEASON_PRIORITY = 28  # One /players page can enrich multiple players.
 
 
-def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
-          max_promotions):
+
+def _legacy_lineup_player_ids(fixtures, *, now, past_hours, hours):
+    """Recover exact player IDs from already saved API-Football match lineups.
+
+    A native ExternalMatchId must identify the same canonical match and the
+    original response must echo that fixture and one of its native team IDs.
+    Never join a player by name or accept unverified fixture identity.
+    """
+    fixture_by_id = {
+        _id(row["external_match_id"]): row for row in fixtures
+        if _id(row.get("external_match_id"))
+    }
+    if not fixture_by_id:
+        return []
+    aliases = ExternalMatchId.objects.filter(
+        provider="api_football",
+        external_id__in=fixture_by_id,
+        match__start_timestamp__gte=now - timedelta(hours=past_hours),
+        match__start_timestamp__lte=now + timedelta(hours=hours),
+    ).values_list("match_id", "external_id", "match__start_timestamp")
+    by_match = {}
+    for match_id, external_id, kickoff in aliases.iterator(chunk_size=500):
+        fid = _id(external_id)
+        row = fixture_by_id.get(fid)
+        if (row and abs((kickoff - row["match__start_timestamp"]).total_seconds())
+                <= 3 * 3600):
+            by_match[match_id] = fid
+    if not by_match:
+        return []
+    players_by_fixture = defaultdict(set)
+    raws = RawMatchData.objects.filter(
+        match_id__in=by_match, provider="api_football", data_type="lineups",
+    ).only("match_id", "data").iterator(chunk_size=100)
+    for raw in raws:
+        fid = by_match[raw.match_id]
+        data = raw.data
+        if not isinstance(data, dict):
+            continue
+        request = data.get("parameters")
+        response = data.get("response")
+        if (not isinstance(request, dict)
+                or _id(request.get("fixture")) != fid
+                or not isinstance(response, list)):
+            continue
+        fixture = fixture_by_id[fid]
+        teams = {
+            _id(fixture.get("external_home_team_id")),
+            _id(fixture.get("external_away_team_id")),
+        }
+        teams.discard(None)
+        for side in response:
+            if not isinstance(side, dict):
+                continue
+            team = side.get("team")
+            if (not isinstance(team, dict)
+                    or _id(team.get("id")) not in teams):
+                continue
+            for field in ("startXI", "substitutes"):
+                people = side.get(field)
+                if not isinstance(people, list):
+                    continue
+                for item in people:
+                    p = item.get("player") if isinstance(item, dict) else None
+                    pid = _id(p.get("id")) if isinstance(p, dict) else None
+                    if (pid and isinstance(p.get("name"), str)
+                            and p["name"].strip()):
+                        players_by_fixture[fid].add(pid)
+    ordered = []
+    seen = set()
+    for fixture in fixtures:
+        fid = _id(fixture["external_match_id"])
+        for pid in sorted(players_by_fixture[fid], key=int):
+            if pid not in seen:
+                ordered.append(pid)
+                seen.add(pid)
+    return ordered
+
+
+def _missing_player_tasks(provider, ordered_ids, maximum):
+    """Plan only missing, source-verified player jobs, bounded and idempotent."""
+    if not maximum:
+        return []
+    planned = []
+    endpoints = (
+        ("/players/teams", 25),
+        ("/players/seasons", 26),
+        ("/players/profiles", 23),
+    )
+    for start in range(0, len(ordered_ids), 100):
+        batch = ordered_ids[start:start + 100]
+        wanted = []
+        for pid in batch:
+            for endpoint, priority in endpoints:
+                params = {"player": int(pid)}
+                wanted.append((
+                    task_key(endpoint, params), pid, endpoint, params, priority,
+                ))
+        existing = set(ProviderArchiveTask.objects.filter(
+            provider=provider, request_hash__in=[row[0] for row in wanted],
+        ).values_list("request_hash", flat=True))
+        for key, pid, endpoint, params, priority in wanted:
+            if key not in existing:
+                planned.append((pid, endpoint, params, priority))
+                if len(planned) == maximum:
+                    return planned
+    return planned
+
+
+def _plan(*, provider, now, hours, past_hours, max_matches, max_players, max_new_squads,
+          max_promotions, max_new_player_tasks):
     fixtures, team_ids, squad_sources, player_ids = find_active_players(
         provider, now=now, max_links=max_matches,
         max_players=max_players, max_squads=5000, horizon_hours=hours,
+        past_hours=past_hours,
         balance_across_teams=True,
+    )
+    legacy_players = _legacy_lineup_player_ids(
+        fixtures, now=now, past_hours=past_hours, hours=hours,
+    ) if max_new_player_tasks else []
+    for pid in legacy_players:
+        if len(player_ids) >= max_players:
+            break
+        player_ids.add(pid)
+    # Verified match lineups first, roster depth afterwards; new requests are
+    # created only from known player IDs and never reopen terminal tasks.
+    ordered_players = list(dict.fromkeys(
+        legacy_players + sorted(player_ids, key=int)
+    ))[:max_players]
+    new_player_tasks = _missing_player_tasks(
+        provider, ordered_players, max_new_player_tasks,
     )
     first_kickoff = None
     team_first = {}
@@ -195,7 +321,14 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
                   + sum(len(ids) for ids in bulk_repairs.values()))
     report = dict(
         mode="PREVIEW",
-        upcoming_matches=len(fixtures), first_kickoff=(
+        upcoming_matches=len(fixtures),
+        retrospective_matches=sum(
+            f["match__start_timestamp"] < now for f in fixtures
+        ),
+        legacy_lineup_player_ids=len(legacy_players),
+        new_player_tasks_planned=len(new_player_tasks),
+        new_player_task_cap=max_new_player_tasks,
+        first_kickoff=(
             first_kickoff.isoformat() if first_kickoff else None
         ), native_teams=len(team_ids), squad_sources=squad_sources,
         verified_recent_rosters=len(active_rosters),
@@ -217,19 +350,24 @@ def _plan(*, provider, now, hours, max_matches, max_players, max_new_squads,
         squad_tasks_invalid_owner=squad_counts["invalid_owner"],
         http=0, quota_debits=0,
     )
-    return grouped, new_squads, bulk_repairs, report
+    return grouped, new_squads, bulk_repairs, new_player_tasks, report
 
 
-def focus_upcoming_player_careers(*, apply=False, hours=24, max_matches=1000,
+def focus_upcoming_player_careers(*, apply=False, hours=24, past_hours=0,
+                                  max_new_player_tasks=0, max_matches=1000,
                                   max_players=20000, max_new_squads=500,
                                   max_promotions=100000, now=None):
     for name, value, ceiling in (
-        ("hours", hours, 96), ("max_matches", max_matches, 1000),
+        ("hours", hours, 96), ("past_hours", past_hours, 96),
+        ("max_new_player_tasks", max_new_player_tasks, 1500),
+        ("max_matches", max_matches, 1000),
         ("max_players", max_players, 30000),
         ("max_new_squads", max_new_squads, 500),
         ("max_promotions", max_promotions, 150000),
     ):
-        minimum = 0 if name == "max_new_squads" else 1
+        minimum = 0 if name in (
+            "max_new_squads", "past_hours", "max_new_player_tasks"
+        ) else 1
         if type(value) is not int or not minimum <= value <= ceiling:
             raise ValueError(f"{name} must be {minimum}..{ceiling}")
     provider = Provider.objects.filter(slug="api_football").first()
@@ -241,8 +379,9 @@ def focus_upcoming_player_careers(*, apply=False, hours=24, max_matches=1000,
     # only to due-safe pending/retry requests. Neither done/blocked nor
     # not_before, receipt bytes or quota debits are ever modified.
     with transaction.atomic():
-        grouped, new_squads, bulk_repairs, report = _plan(
+        grouped, new_squads, bulk_repairs, new_player_tasks, report = _plan(
             provider=provider, now=now, hours=hours,
+            past_hours=past_hours, max_new_player_tasks=max_new_player_tasks,
             max_matches=max_matches, max_players=max_players,
             max_new_squads=max_new_squads,
             max_promotions=max_promotions,
@@ -279,6 +418,13 @@ def focus_upcoming_player_careers(*, apply=False, hours=24, max_matches=1000,
                     priority=SQUAD_PRIORITY,
                     kind="team", resource_id=team_id,
                 )
+            player_created = 0
+            for pid, endpoint, params, priority in new_player_tasks:
+                player_created += enqueue(
+                    provider, endpoint, params, priority=priority,
+                    kind="player", resource_id=pid,
+                )
+            report.update(player_tasks_created=player_created)
             report.update(mode="APPLY", promoted=promoted,
                           bulk_page_owners_repaired=repaired, created=created)
         else:
@@ -292,6 +438,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--hours", type=int, default=24)
+        parser.add_argument("--past-hours", type=int, default=0)
+        parser.add_argument("--max-new-player-tasks", type=int, default=0)
         parser.add_argument("--max-matches", type=int, default=1000)
         parser.add_argument("--max-players", type=int, default=20000)
         parser.add_argument("--max-new-squads", type=int, default=500)
@@ -304,6 +452,8 @@ class Command(BaseCommand):
             report = focus_upcoming_player_careers(
                 apply=options["apply"],
                 hours=options["hours"],
+                past_hours=options["past_hours"],
+                max_new_player_tasks=options["max_new_player_tasks"],
                 max_matches=options["max_matches"],
                 max_players=options["max_players"],
                 max_new_squads=options["max_new_squads"],
