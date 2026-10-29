@@ -505,7 +505,8 @@ class ActivePlayerCareerPriorityTests(TestCase):
         date = kicked.date().isoformat()
         calendar_task = ProviderArchiveTask.objects.create(
             provider=self.api, endpoint="/fixtures",
-            params={"date": date}, resource_kind="date", resource_id=date,
+            params={"date": date}, resource_kind="legacy_calendar",
+            resource_id="",
             request_hash=task_key("/fixtures", {"date": date}),
         )
         calendar = ProviderArchiveReceipt.objects.create(
@@ -541,7 +542,7 @@ class ActivePlayerCareerPriorityTests(TestCase):
             "player", status="blocked", priority=50,
         )
         kwargs = dict(
-            now=as_of, hours=6, past_hours=48,
+            now=as_of, hours=6, past_hours=48, max_players=1,
             max_new_player_tasks=12, max_new_squads=0,
         )
         with patch("requests.sessions.Session.request",
@@ -549,6 +550,8 @@ class ActivePlayerCareerPriorityTests(TestCase):
             preview = focus_upcoming_player_careers(**kwargs)
             self.assertEqual(preview["retrospective_matches"], 1)
             self.assertEqual(preview["legacy_lineup_player_ids"], 1)
+            self.assertEqual(preview["player_ids"], 1)
+            self.assertEqual(preview["match_days_kyiv"]["2026-10-29"], 1)
             self.assertGreaterEqual(preview["new_player_tasks_planned"], 2)
             self.assertEqual(preview["db_writes"], 0)
             self.assertFalse(ProviderArchiveTask.objects.filter(
@@ -569,6 +572,48 @@ class ActivePlayerCareerPriorityTests(TestCase):
             self.assertEqual(again["player_tasks_created"], 0)
         blocked.refresh_from_db()
         self.assertEqual((blocked.status, blocked.priority), ("blocked", 50))
+
+
+    def test_raw_calendar_cap_preserves_recent_matchday_when_future_is_full(self):
+        from datetime import datetime, timezone as utc
+        as_of = datetime(2026, 10, 30, 0, 15, tzinfo=utc.utc)
+        for day, offsets in (("2026-10-30", [1, 2, 3, 4, 5]),
+                             ("2026-10-29", [-8])):
+            task = ProviderArchiveTask.objects.create(
+                provider=self.api, endpoint="/fixtures",
+                params={"date": day}, resource_kind="legacy_calendar",
+                resource_id="", request_hash=task_key(
+                    "/fixtures", {"date": day},
+                ),
+            )
+            receipt = ProviderArchiveReceipt.objects.create(
+                provider=self.api, task=task, endpoint="/fixtures",
+                params={"date": day}, http_status=200,
+                payload_json_valid=True,
+                observed_at=as_of - timedelta(hours=10),
+            )
+            for i, hours in enumerate(offsets):
+                native = 9200 + hours + 20
+                kick = as_of + timedelta(hours=hours)
+                ProviderArchiveEntityObservation.objects.create(
+                    provider=self.api, receipt=receipt, entity_type="match",
+                    external_id=str(native), source_pointer=f"/response/{i}",
+                    observed_at=receipt.observed_at,
+                    data={
+                        "fixture": {"id": native, "date": kick.isoformat()},
+                        "teams": {
+                            "home": {"id": 101}, "away": {"id": 102},
+                        },
+                    },
+                )
+        selected = _recent_raw_fixture_rows(
+            self.api, now=as_of, max_links=4, horizon_hours=24,
+            past_hours=24,
+        )
+        self.assertEqual(len(selected), 4)
+        self.assertEqual(
+            sum(row["match__start_timestamp"] < as_of for row in selected), 1,
+        )
 
     def test_focus_past_window_excludes_old_fixture_without_requeue(self):
         from datetime import datetime, timezone as utc
