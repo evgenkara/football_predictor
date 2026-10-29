@@ -541,6 +541,20 @@ class ProductSyncContextTests(TestCase):
         self.assertEqual(ack["schema_version"], 7)
         self.assertEqual(ack["prediction_source"], 1)
         self.assertEqual(ack["injury_source"], 1)
+        repeated = import_product_payload(payload)
+        self.assertEqual(repeated[PREMATCH_ACK_LABEL]["status"], "success")
+        self.assertEqual(
+            ApiFootballPredictionSnapshot.objects.filter(
+                match=self.product_match,
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            ApiFootballInjurySnapshot.objects.filter(
+                match=self.product_match,
+            ).count(),
+            1,
+        )
 
         with TemporaryDirectory() as directory:
             path = Path(directory) / "product.json.gz"
@@ -576,6 +590,15 @@ class ProductSyncContextTests(TestCase):
         self.assertEqual(payload["schema_version"], 6)
         self.assertNotIn(PREMATCH_PREDICTION_SECTION, payload["sections"])
         self.assertNotIn(PREMATCH_INJURY_SECTION, payload["sections"])
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "provider.json.gz"
+            write_product_payload(payload, path)
+            output = StringIO()
+            call_command("import_magicscore_product", input=str(path), stdout=output)
+        self.assertIn(
+            "PRODUCT_SYNC_ACK schema=6 kind=product_snapshot_v1 result=success",
+            output.getvalue(),
+        )
 
     def test_invalid_prematch_v7_flag_fails_closed(self):
         with patch.dict(os.environ, {PREMATCH_V7_ENV: "yes"}):
@@ -598,3 +621,15 @@ class ProductSyncContextTests(TestCase):
             )
             self.assertIn("PREMATCH_T48_ACK schema=7", script, relative)
             self.assertIn("no v5 fallback", script, relative)
+
+    def test_provider_v6_ack_precedes_each_cursor_commit(self):
+        provider = Path("scripts/magicscore_provider_archive_push.sh").read_text()
+        ack = "PRODUCT_SYNC_ACK schema=6 kind=provider_archive_delta_v1 result=success"
+        self.assertIn(ack, provider)
+        self.assertLess(provider.index(ack), provider.index('mv -f "$pointer" "$stream_cursor_file"'))
+        full = Path("scripts/magicscore_full_product_from_delivery.sh").read_text()
+        self.assertIn("require separate Product Sync invocations", full)
+        self.assertIn(
+            "PRODUCT_SYNC_ACK schema=6 kind=product_snapshot_v1 result=success",
+            full,
+        )

@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from unittest.mock import patch
 
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase
 
 from data_collector.api_football.prematch_t48 import (
@@ -398,3 +399,38 @@ class PrematchT48Tests(TestCase):
         self.assertTrue(ApiFootballInjurySnapshot.objects.filter(match=match).exists())
         self.assertTrue(ApiFootballOddsSnapshot.objects.filter(match=match).exists())
         self.assertTrue(all(client.closed for client in clients))
+
+    def test_explicit_kinds_exclude_odds_and_reject_duplicates(self):
+        match, _ = self.make_match()
+        clients = [
+            FakeClient([coverage(predictions=True), prediction()]),
+            FakeClient([
+                coverage(injuries=True),
+                {"response": [{"player": {"id": 9}, "reason": "test"}]},
+            ]),
+        ]
+        output = StringIO()
+        with patch(
+            "data_collector.management.commands.collect_api_football_prematch_t48.ApiFootballClient",
+            side_effect=clients,
+        ) as client_class:
+            call_command(
+                "collect_api_football_prematch_t48",
+                kinds=["predictions", "injuries"],
+                max_requests_per_kind=10,
+                stdout=output,
+            )
+        self.assertEqual(client_class.call_count, 2)
+        self.assertTrue(ApiFootballPredictionSnapshot.objects.filter(match=match).exists())
+        self.assertTrue(ApiFootballInjurySnapshot.objects.filter(match=match).exists())
+        self.assertFalse(ApiFootballOddsSnapshot.objects.filter(match=match).exists())
+        self.assertEqual(
+            [row["kind"] for row in json.loads(output.getvalue())["kinds"]],
+            ["predictions", "injuries"],
+        )
+        with self.assertRaisesRegex(CommandError, "must not contain duplicates"):
+            call_command(
+                "collect_api_football_prematch_t48",
+                kinds=["predictions", "predictions"],
+                max_requests_per_kind=10,
+            )

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Magicscore T-48 predictions and injuries hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+AccuracySec=60s
+Unit=magicscore-prematch-t48.service
+
+[Install]
+WantedBy=timers.target

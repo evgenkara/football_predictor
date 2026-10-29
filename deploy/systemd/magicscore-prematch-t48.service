@@ -1,0 +1,20 @@
+[Unit]
+Description=Magicscore T-48 predictions and injuries collector
+After=postgresql.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=/data/projects/football_predictor/.env
+ExecStart=/data/projects/football_predictor/scripts/api_football_prematch_t48.sh
+TimeoutStartSec=1800
+MemoryMax=1600M
+MemorySwapMax=512M
+CPUQuota=70%
+Nice=10
+NoNewPrivileges=true
+UMask=0077
+StandardOutput=journal
+StandardError=journal

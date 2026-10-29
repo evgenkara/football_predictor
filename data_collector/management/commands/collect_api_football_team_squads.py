@@ -22,9 +22,11 @@ from django.utils import timezone
 from football.models import ExternalTeamId, Match, Team
 from provider_data.models import Provider, ProviderFetchRun, ProviderRawSnapshot
 from data_collector.api_football.client import ApiFootballClient
-from data_collector.api_football.quota import QuotaPaused, DailyQuota
+from data_collector.api_football.quota import (
+    QuotaPaused, DailyQuota, configured_daily_limit,
+)
 
-DAILY_CAP = 20  # shared 650/day match_center pool still enforces hard quota
+DAILY_CAP = 20  # shared match_center pool still enforces the hard LIVE cap
 FRESH_DAYS = 21  # preserve scarce requests for new clubs; product accepts <=30d
 
 
@@ -33,7 +35,12 @@ def configure_quota():
     if not env.get("API_FOOTBALL_API_KEY"):
         return "KEY_MISSING"
     from data_collector.api_football.archive_policy import BUDGETS
-    expected = dict(BUDGETS, match_center=650)
+    if configured_daily_limit() == 75000:
+        from data_collector.api_football.paid_quota_policy import MATCH_CENTER
+        match_center = MATCH_CENTER
+    else:
+        match_center = 650
+    expected = dict(BUDGETS, match_center=match_center)
     if env.get("API_FOOTBALL_QUOTA_CONSUMER", "match_center") != "match_center":
         return "QUOTA_CONSUMER_CONFLICT"
     if env.get("API_FOOTBALL_QUOTA_BUDGETS"):
