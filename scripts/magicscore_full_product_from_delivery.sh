@@ -48,6 +48,7 @@ trap 'rm -f "$tmp"' EXIT
 cd "$WT"
 "$PY" -B manage.py export_magicscore_product \
     --output "$tmp" --past-days 3 --future-days 14 \
+    --future-calendar-timezone Europe/Kyiv \
     "${ARCHIVE_ARGS[@]}"
 
 "$PY" - "$tmp" "$ARCHIVE_DELIVERY" <<'PY'

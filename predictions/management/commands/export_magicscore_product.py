@@ -25,6 +25,13 @@ class Command(BaseCommand):
             default=14,
         )
         parser.add_argument(
+            "--future-calendar-timezone",
+            help=(
+                "End the future window after the final complete local date "
+                "instead of future-days * 24 hours from export time."
+            ),
+        )
+        parser.add_argument(
             "--archive-after-id", type=int, default=None,
             help="Optional receipt-index cursor for bounded provider-native JSON delivery.",
         )
@@ -33,6 +40,7 @@ class Command(BaseCommand):
         payload = build_product_payload(
             past_days=options["past_days"],
             future_days=options["future_days"],
+            future_calendar_timezone=options["future_calendar_timezone"],
             archive_after_id=options["archive_after_id"],
         )
 

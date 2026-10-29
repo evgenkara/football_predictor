@@ -42,7 +42,8 @@ echo "=== EXPORT ==="
 "$PYTHON" manage.py export_magicscore_product \
     --output "$TMP" \
     --past-days 3 \
-    --future-days "$FUTURE_DAYS"
+    --future-days "$FUTURE_DAYS" \
+    --future-calendar-timezone Europe/Kyiv
 
 echo "=== TRANSFER ==="
 
