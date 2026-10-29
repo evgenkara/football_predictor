@@ -157,17 +157,13 @@ def _plan(*, provider, now, hours, past_hours, max_matches, max_players, max_new
     legacy_players = _legacy_lineup_player_ids(
         fixtures, now=now, past_hours=past_hours, hours=hours,
     ) if max_new_player_tasks else []
-    for pid in legacy_players:
-        if len(player_ids) >= max_players:
-            break
-        player_ids.add(pid)
-    # Keep new-task selection within the *same* bounded selected player set.
-    # Saved match lineups first; already-known squad IDs only fill remaining
-    # slots. Do not fabricate a profile or requeue a terminal task.
+    # Prioritize actual saved match XI/bench over a huge club roster.  The
+    # balanced roster scan may already have filled max_players before the
+    # fixture-specific IDs were encountered.
     ordered_players = list(dict.fromkeys(
-        [p for p in legacy_players if p in player_ids]
-        + sorted(player_ids, key=int)
+        legacy_players + sorted(player_ids, key=int)
     ))[:max_players]
+    player_ids = set(ordered_players)
     new_player_tasks = _missing_player_tasks(
         provider, ordered_players, max_new_player_tasks,
     )
