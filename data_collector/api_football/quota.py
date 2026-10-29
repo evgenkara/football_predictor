@@ -6,7 +6,7 @@ charges atomic even for overlapping clients. Lost responses are never refunded.
 import fcntl
 import json
 import os
-from .archive_policy import LIVE_CONSUMERS
+from .archive_policy import LIVE_CONSUMERS, SAFETY_RESERVE
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -43,8 +43,10 @@ class DailyQuota:
         self.limits = limits
         if consumer not in limits or any(type(n) is not int or n < 0 for n in limits.values()):
             raise ValueError('Invalid quota consumer/budgets')
+        # Keep accepting the established 7.5k fallback allocation. Its hard
+        # runtime floor below is 1,000, so nominal caps may not all be spent.
         if sum(limits.values()) > self.daily_limit - 500:
-            raise ValueError('Budgets exceed configured daily limit minus 500 safety margin')
+            raise ValueError('Budgets exceed configured daily limit minus safety margin')
 
     @classmethod
     def from_environment(cls):
@@ -121,7 +123,7 @@ class DailyQuota:
             if used >= self.limits[self.consumer]:
                 raise QuotaPaused('consumer_daily_budget', state['remaining'])
             # Unspent odds allocation is unavailable to every other consumer.
-            protected = 500
+            protected = SAFETY_RESERVE
             # Repairs can use only residual capacity after every live consumer.
             # Other consumers retain A5's existing odds protection unchanged.
             protected_consumers = (
@@ -142,7 +144,7 @@ class DailyQuota:
             )
             if paid_floor is not None:
                 if self.consumer == "match_center":
-                    # LIVE's own 10k limit is checked above. A player
+                    # LIVE's own 6.5k limit is checked above. A player
                     # reservation cannot prevent these P0 requests, even
                     # after upstream headers reduce the shared balance.
                     paid_floor = paid_priority_floor(state, "live")

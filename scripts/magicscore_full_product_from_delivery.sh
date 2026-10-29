@@ -15,10 +15,18 @@ LOCK=/tmp/magicscore-product-sync.lock
 # installed on VPS. Old schema-v5 importers reject extension payloads.
 ARCHIVE_DELIVERY="${MAGICSCORE_PROVIDER_DELIVERY_V1:-0}"
 PREMATCH_V7="${MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED:-0}"
+case "$ARCHIVE_DELIVERY" in
+    0|1) ;;
+    *) echo "MAGICSCORE_PROVIDER_DELIVERY_V1 must be 0 or 1" >&2; exit 2 ;;
+esac
 case "$PREMATCH_V7" in
     0|1) ;;
     *) echo "MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED must be 0 or 1" >&2; exit 2 ;;
 esac
+if [[ "$ARCHIVE_DELIVERY" == 1 && "$PREMATCH_V7" == 1 ]]; then
+    echo "Provider schema v6 and prematch schema v7 require separate Product Sync invocations" >&2
+    exit 2
+fi
 export MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED="$PREMATCH_V7"
 CURSOR_FILE="$BASE/artifacts/provider_product_delivery/v1.cursor"
 ARCHIVE_ARGS=()
@@ -100,6 +108,12 @@ IMPORT_LOG="$(ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
 # IMPORTANT: never advance local cursor at rsync time; only after successful
 # remote import. Schema v6 forces outdated VPS importers to fail closed.
 if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
+    grep -Fxq \
+        'PRODUCT_SYNC_ACK schema=6 kind=product_snapshot_v1 result=success' \
+        <<<"$IMPORT_LOG" || {
+        echo "FULL PRODUCT: missing current-invocation provider schema-v6 ACK; cursor unchanged" >&2
+        exit 1
+    }
     next="$("$PY" - "$tmp" <<'PY'
 import gzip, json, sys
 with gzip.open(sys.argv[1], "rt", encoding="utf-8") as f:

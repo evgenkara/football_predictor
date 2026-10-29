@@ -4,12 +4,12 @@
 # A smaller verified tier remains supported for safe rollback.
 export API_FOOTBALL_BUDGET_MODE=LIVE_RESEARCH
 export API_FOOTBALL_QUOTA_LEDGER="$PROJECT/logs/api_football_quota.json"
-# Keep legacy research allocations unchanged; Match Center grows only at 75k.
+# Keep legacy research allocations unchanged. LIVE is hard-capped at 6,500
+# only after the existing /status reconciliation verifies the 75k tier.
 export API_FOOTBALL_DAILY_LIMIT="${API_FOOTBALL_DAILY_LIMIT:-75000}"
 case "$API_FOOTBALL_DAILY_LIMIT" in
   75000)
-    # 10k for all LIVE Match Center work: scores, events, statistics, XIs.
-    export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100,"match_center":10000}'
+    export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100,"match_center":6500}'
     ;;
   7500)
     export API_FOOTBALL_QUOTA_BUDGETS='{"recent":400,"predictions":1000,"injuries":1200,"odds":600,"odds_retry":1800,"odds_m20":1200,"historical":0,"historical_repair":100,"match_center":650}'
@@ -26,4 +26,4 @@ ODDS_CYCLE_MAX=150
 M20_DAILY_MAX=1200
 PROTECTED_RESERVE=2900  # Legacy floor; DailyQuota also protects unspent M20 allocation dynamically.
 REPAIR_DAILY_MAX=100 # Explicit known gaps only; ledger protects ALL unspent live caps
-SAFETY_RESERVE=500
+SAFETY_RESERVE=1000

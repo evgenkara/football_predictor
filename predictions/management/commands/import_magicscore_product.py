@@ -60,3 +60,9 @@ class Command(BaseCommand):
                     "Product import complete"
                 )
             )
+            self.stdout.write(
+                "PRODUCT_SYNC_ACK "
+                f"schema={payload['schema_version']} "
+                f"kind={payload.get('kind', 'product_snapshot_v1')} "
+                "result=success"
+            )

@@ -14,15 +14,25 @@ class Command(BaseCommand):
     help = "Capture quota-safe API-Football prematch T-48/T-24/T-6 snapshots."
 
     def add_arguments(self, parser):
+        parser.add_argument(
+            "--kinds",
+            nargs="+",
+            choices=("predictions", "injuries", "odds"),
+            default=("predictions", "injuries", "odds"),
+            help="Explicit endpoint owners to run (duplicates are rejected).",
+        )
         parser.add_argument("--max-requests-per-kind", type=int, default=100)
         parser.add_argument("--request-interval", type=float, default=0.25)
-        parser.add_argument("--daily-reserve", type=int, default=500)
+        parser.add_argument("--daily-reserve", type=int, default=1000)
 
     def handle(self, *args, **options):
         if options["max_requests_per_kind"] < 2:
             raise CommandError("--max-requests-per-kind must be >= 2")
+        kinds = tuple(options["kinds"])
+        if len(kinds) != len(set(kinds)):
+            raise CommandError("--kinds must not contain duplicates")
         results = []
-        for kind in ("predictions", "injuries", "odds"):
+        for kind in kinds:
             odds_after_pk = None
             if kind == "odds":
                 odds_after_pk = (

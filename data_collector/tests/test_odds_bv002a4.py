@@ -2,7 +2,7 @@ import json
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import requests
 from django.test import SimpleTestCase
@@ -22,6 +22,9 @@ LIMITS = {'recent': 400, 'predictions': 1000, 'injuries': 1200, 'odds': 600, 'od
 
 class QuotaTests(SimpleTestCase):
     def setUp(self):
+        limit = patch.dict("os.environ", {"API_FOOTBALL_DAILY_LIMIT": "7500"})
+        limit.start()
+        self.addCleanup(limit.stop)
         self.directory = TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.path = Path(self.directory.name) / 'quota.json'
@@ -35,11 +38,11 @@ class QuotaTests(SimpleTestCase):
         return DailyQuota(self.path, consumer, LIMITS)
 
     def test_historical_cannot_touch_odds_and_odds_can_spend_reserved_allocation(self):
-        self.seed(2901)
+        self.seed(3401)
         self.quota('historical').charge(2300)
         with self.assertRaisesRegex(QuotaPaused, 'daily_reserve'):
             self.quota('historical').charge(2300)
-        self.assertEqual(self.quota('odds').charge(500)[1], 2899)
+        self.assertEqual(self.quota('odds').charge(500)[1], 3399)
 
     def test_caps_survive_new_clients_and_headers_never_refund(self):
         self.seed(5000, {'historical': 1999})
@@ -51,7 +54,7 @@ class QuotaTests(SimpleTestCase):
 
     def test_all_consumers_fit_7000_and_safety_floor_is_hard(self):
         self.assertEqual(sum(LIMITS.values()), 7000)
-        self.seed(501, {k: v for k, v in LIMITS.items() if k != 'odds'})
+        self.seed(1001, {k: v for k, v in LIMITS.items() if k != 'odds'})
         self.quota('odds').charge(0)
         with self.assertRaisesRegex(QuotaPaused, 'daily_reserve'):
             self.quota('odds').charge(0)
@@ -90,7 +93,7 @@ class QuotaTests(SimpleTestCase):
         self.assertEqual(json.loads(self.path.read_text())['remaining'], 7499)
 
     def test_http_retry_cannot_cross_shared_budget(self):
-        self.seed(1000, {'odds': 599, 'odds_retry': 1800})
+        self.seed(1001, {'odds': 599, 'odds_retry': 1800})
         client = ApiFootballClient(api_key='test', cache_dir=self.directory.name, min_request_interval=0)
         self.addCleanup(client.close)
         client.quota = self.quota('odds')
@@ -169,17 +172,33 @@ class PolicyConfigurationTests(SimpleTestCase):
         import subprocess
         root = Path(__file__).resolve().parents[2]
         result = subprocess.run(['bash', '-c',
-            'PROJECT="$1"; source "$PROJECT/scripts/api_football_quota_policy.sh"; '
+            'API_FOOTBALL_DAILY_LIMIT=7500; PROJECT="$1"; source "$PROJECT/scripts/api_football_quota_policy.sh"; '
             'printf "%s\\n" "$API_FOOTBALL_QUOTA_BUDGETS" "$ODDS_DAILY_MAX" '
             '"$ODDS_CYCLE_MAX" "$PROTECTED_RESERVE" "$REPAIR_DAILY_MAX" "$SAFETY_RESERVE"',
             'quota-test', str(root)], check=True, capture_output=True, text=True)
         values = result.stdout.splitlines()
         from data_collector.api_football.archive_policy import BUDGETS
-        self.assertEqual(json.loads(values[0]), BUDGETS)
-        self.assertEqual(values[1:], ['600', '150', '2900', '100', '500'])
+        self.assertEqual(json.loads(values[0]), dict(BUDGETS, match_center=650))
+        self.assertEqual(values[1:], ['600', '150', '2900', '100', '1000'])
+
+    def test_paid_shell_policy_caps_live_and_keeps_common_reserve(self):
+        import subprocess
+        root = Path(__file__).resolve().parents[2]
+        result = subprocess.run([
+            'bash', '-c',
+            'API_FOOTBALL_DAILY_LIMIT=75000; PROJECT="$1"; '
+            'source "$PROJECT/scripts/api_football_quota_policy.sh"; '
+            'printf "%s\\n" "$API_FOOTBALL_QUOTA_BUDGETS" "$SAFETY_RESERVE"',
+            'quota-test', str(root),
+        ], check=True, capture_output=True, text=True)
+        budgets, reserve = result.stdout.splitlines()
+        self.assertEqual(json.loads(budgets)["match_center"], 6500)
+        self.assertEqual(reserve, "1000")
 
     def test_daily_odds_cannot_use_the_retry_allocation(self):
-        with TemporaryDirectory() as directory:
+        with TemporaryDirectory() as directory, patch.dict(
+            "os.environ", {"API_FOOTBALL_DAILY_LIMIT": "7500"}
+        ):
             path = Path(directory) / 'quota.json'
             path.write_text(json.dumps(dict(day=timezone.now().date().isoformat(), remaining=2300,
                                             used={'odds': 600})))

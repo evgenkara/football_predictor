@@ -192,10 +192,17 @@ PY
         -e "ssh -i $KEY -o BatchMode=yes -o StrictHostKeyChecking=yes" \
         "$tmp" "magicsync@$HOST:$REMOTE"
 
-    # Each remote import MUST succeed before the next batch and next cursor.
-    ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+    # Each remote import MUST emit this invocation's schema-v6 ACK before the
+    # next batch and before the independently owned local cursor can move.
+    IMPORT_LOG="$(ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
         "magicsync@$HOST" \
-        'sudo /usr/bin/systemctl start magicscore-product-import.service'
+        'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && /usr/bin/cat /var/lib/magicscore-product-import/last-run.log')"
+    grep -Fxq \
+        'PRODUCT_SYNC_ACK schema=6 kind=provider_archive_delta_v1 result=success' \
+        <<<"$IMPORT_LOG" || {
+        echo "PROVIDER DELIVERY: missing current-invocation schema-v6 ACK; cursor unchanged" >&2
+        exit 1
+    }
 
     pointer="$(mktemp "${stream_cursor_file}.XXXXXX")"
     printf '%s\n' "$next" > "$pointer"

@@ -176,6 +176,8 @@ Fixtures discovered: 13
 class LiveBudgetTests(NoHTTP, SimpleTestCase):
     def setUp(self):
         self.block_http();self.temp=TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        limit = patch.dict("os.environ", {"API_FOOTBALL_DAILY_LIMIT": "7500"})
+        limit.start();self.addCleanup(limit.stop)
         self.path=Path(self.temp.name)/'quota.json'
 
     def seed(self,remaining,used=None):
@@ -185,7 +187,7 @@ class LiveBudgetTests(NoHTTP, SimpleTestCase):
 
     def test_new_maxima_and_safety_reserve(self):
         self.assertEqual(sum(BUDGETS.values()),6300);self.assertEqual(BUDGETS['historical'],0)
-        self.assertEqual(7500-500-sum(BUDGETS.values()),700)
+        self.assertEqual(7500-1000-sum(BUDGETS.values()),200)
 
     def test_backfill_zero_and_existing_usage_not_refunded(self):
         self.seed(4469,{'historical':1398});old=self.path.read_bytes()
@@ -193,13 +195,13 @@ class LiveBudgetTests(NoHTTP, SimpleTestCase):
         self.assertEqual(json.loads(self.path.read_text()),json.loads(old))
 
     def test_repair_protects_every_unspent_live_budget(self):
-        self.seed(6701);self.charge('historical_repair')
+        self.seed(7201);self.charge('historical_repair')
         with self.assertRaisesRegex(QuotaPaused,'daily_reserve'):self.charge('historical_repair')
-        self.assertEqual(self.charge('recent')[1],6699)
+        self.assertEqual(self.charge('recent')[1],7199)
 
     def test_unused_repair_allocation_is_not_reserved_from_live(self):
-        self.seed(501,{k:v for k,v in BUDGETS.items() if k not in ('recent','historical_repair')})
-        self.assertEqual(self.charge('recent')[1],500)
+        self.seed(1001,{k:v for k,v in BUDGETS.items() if k not in ('recent','historical_repair')})
+        self.assertEqual(self.charge('recent')[1],1000)
         with self.assertRaisesRegex(QuotaPaused,'daily_reserve'):self.charge('recent')
 
     def test_repair_daily_max_cannot_borrow_freed_backfill_capacity(self):

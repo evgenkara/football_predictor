@@ -7,7 +7,7 @@ BUDGET_MODE = 'LIVE_RESEARCH'
 HISTORICAL_MODE = 'REPAIR_ONLY'
 CURSOR_KEY = 'api_football_global_history_v1'
 PROVIDER_LIMIT = 7500
-SAFETY_RESERVE = 500
+SAFETY_RESERVE = 1000
 LIVE_CONSUMERS = (
     'recent',
     'predictions',
