@@ -71,7 +71,7 @@ def _fixture_priority(kickoff, now):
 
 
 def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000,
-                             horizon_hours=None):
+                             horizon_hours=None, past_hours=0):
     """Exact API-Football fixture IDs for imminent squads, HTTP=0.
 
     Date-scoped, successful /fixtures receipts are a better source than the
@@ -82,7 +82,8 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000,
     """
     rows, seen = [], set()
     oldest = now - timedelta(days=30)
-    first_kickoff = now if horizon_hours is not None else now - timedelta(days=2)
+    first_kickoff = (now - timedelta(hours=past_hours)
+                     if horizon_hours is not None else now - timedelta(days=2))
     last_kickoff = (
         now + timedelta(hours=horizon_hours) if horizon_hours is not None
         else now + timedelta(days=14)
@@ -128,11 +129,18 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000,
     utc_day = now.astimezone(utc.utc).date()
     scoped_receipts = set()
     covered_days = set()
-    for offset in range(15):
+    # The day-scoped source archive must cover the previous matchdays too.
+    if horizon_hours is None:
+        offsets = range(15)
+    else:
+        before = (past_hours + 23) // 24
+        offsets = (list(range(0, (horizon_hours + 23) // 24 + 2))
+                   + list(range(-1, -before - 2, -1)))
+    for offset in offsets:
         day = (utc_day + timedelta(days=offset)).isoformat()
         receipt_id = (ProviderArchiveReceipt.objects.filter(
             provider=provider, task__provider=provider,
-            task__resource_kind="date", task__resource_id=day,
+            task__endpoint="/fixtures",
             endpoint="/fixtures", params__date=day,
             task__params__date=day, http_status=200,
             payload_json_valid=True,
@@ -166,8 +174,8 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000,
             ).exclude(receipt_id__in=scoped_receipts)
              .exclude(
                  receipt__endpoint="/fixtures",
-                 receipt__task__resource_kind="date",
-                 receipt__task__resource_id__in=covered_days,
+                 receipt__params__date__in=covered_days,
+                 receipt__task__endpoint="/fixtures",
              )
              .only("external_id", "data")
              .order_by("-observed_at", "-pk")[:scan_limit]
@@ -175,16 +183,26 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000,
         for obs in fallback.iterator(chunk_size=500):
             accept(obs)
 
-    return sorted(
+    ordered = sorted(
         rows, key=lambda row: (
             _fixture_priority(row["match__start_timestamp"], now),
             int(row["external_match_id"]),
         ),
-    )[:max_links]
+    )
+    if past_hours:
+        # IMPORTANT: cap each source before merging with canonical links.
+        # Without this reservation, 1,000 future RAW fixtures consume the
+        # full raw budget and yesterday's 29 Oct matches never reach focus.
+        upcoming_budget = max_links - max(1, max_links // 4)
+        future = [r for r in ordered if r["match__start_timestamp"] >= now]
+        recent = [r for r in ordered if r["match__start_timestamp"] < now]
+        return (future[:upcoming_budget]
+                + recent[:max_links - min(upcoming_budget, len(future))])
+    return ordered[:max_links]
 
 def find_active_players(provider, *, now, max_links=600, max_squads=500,
                         max_players=2500, horizon_hours=None,
-                        balance_across_teams=False):
+                        balance_across_teams=False, past_hours=0):
     """Near-match exact native team IDs -> real recent squad/player IDs.
 
     horizon_hours restricts to genuinely upcoming fixtures only; default
@@ -194,7 +212,11 @@ def find_active_players(provider, *, now, max_links=600, max_squads=500,
         type(horizon_hours) is not int or not 1 <= horizon_hours <= 96
     ):
         raise ValueError("horizon_hours must be an integer in 1..96")
-    start = now if horizon_hours is not None else now - timedelta(days=2)
+    if (type(past_hours) is not int or not 0 <= past_hours <= 96
+            or (horizon_hours is None and past_hours)):
+        raise ValueError("past_hours must be 0..96 with a finite horizon_hours")
+    start = (now - timedelta(hours=past_hours)
+             if horizon_hours is not None else now - timedelta(days=2))
     end = (now + timedelta(hours=horizon_hours)
            if horizon_hours is not None else now + timedelta(days=14))
     # Bounded two-bucket canonical selection. A large backlog of recently
@@ -215,7 +237,7 @@ def find_active_players(provider, *, now, max_links=600, max_squads=500,
     past = (list(verified.filter(
         match__start_timestamp__lt=now,
     ).order_by("-match__start_timestamp", "pk").values(*fields)[:space])
-            if space and horizon_hours is None else [])
+            if space and (horizon_hours is None or past_hours) else [])
 
     # RAW-only fixtures are independent evidence. Merge *before* applying
     # the shared cap; otherwise all 600 canonical links can starve RAW-only
@@ -223,17 +245,27 @@ def find_active_players(provider, *, now, max_links=600, max_squads=500,
     combined = {}
     for row in upcoming + past + _recent_raw_fixture_rows(
         provider, now=now, max_links=max_links,
-        horizon_hours=horizon_hours,
+        horizon_hours=horizon_hours, past_hours=past_hours,
     ):
         native = _id(row["external_match_id"])
         if native:
             combined.setdefault(native, row)  # Prefer independently linked.
-    link_rows = sorted(
+    ordered = sorted(
         combined.values(), key=lambda row: (
             _fixture_priority(row["match__start_timestamp"], now),
             int(row["external_match_id"]),
         ),
-    )[:max_links]
+    )
+    if past_hours:
+        # Reserve 25% of the bounded matchday focus for recently played
+        # fixtures: a busy future calendar must never starve past lineups.
+        upcoming_budget = max_links - max(1, max_links // 4)
+        future = [r for r in ordered if r["match__start_timestamp"] >= now]
+        recent = [r for r in ordered if r["match__start_timestamp"] < now]
+        link_rows = (future[:upcoming_budget]
+                     + recent[:max_links - min(upcoming_budget, len(future))])
+    else:
+        link_rows = ordered[:max_links]
 
     team_ids, recent_fixtures, team_priority = set(), set(), {}
     for row in link_rows:

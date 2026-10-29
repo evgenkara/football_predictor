@@ -9,7 +9,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from football.models import Match, Season, Team, Tournament
+from football.models import ExternalMatchId, Match, RawMatchData, Season, Team, Tournament
 from provider_data.archive_models import (
     ProviderArchiveEntityObservation, ProviderArchiveReceipt,
     ProviderArchiveTask,
@@ -479,6 +479,169 @@ class ActivePlayerCareerPriorityTests(TestCase):
             self.assertEqual(task.priority, priority)
         from data_collector.api_football.paid_quota_policy import classify_task
         self.assertEqual(classify_task(orphan), "player")
+
+
+    def test_oct29_saved_lineups_recover_past_match_and_seed_missing_careers(self):
+        """Regression: exact native 2026-10-29 player cards must not be lost."""
+        from datetime import datetime, timezone as utc
+        from provider_data.management.commands.focus_upcoming_player_careers import (
+            focus_upcoming_player_careers,
+        )
+
+        as_of = datetime(2026, 10, 30, 0, 15, tzinfo=utc.utc)
+        kicked = datetime(2026, 10, 29, 17, 0, tzinfo=utc.utc)
+        base = Match.objects.get(
+            home_team=self.home, away_team=self.away,
+            start_timestamp__gte=self.now,
+        )
+        past = Match.objects.create(
+            home_team=self.home, away_team=self.away,
+            tournament=base.tournament, season=base.season,
+            start_timestamp=kicked,
+        )
+        ExternalMatchId.objects.create(
+            provider="api_football", match=past, external_id="9009",
+        )
+        date = kicked.date().isoformat()
+        calendar_task = ProviderArchiveTask.objects.create(
+            provider=self.api, endpoint="/fixtures",
+            params={"date": date}, resource_kind="legacy_calendar",
+            resource_id="",
+            request_hash=task_key("/fixtures", {"date": date}),
+        )
+        calendar = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=calendar_task, endpoint="/fixtures",
+            params=calendar_task.params, http_status=200,
+            payload_json_valid=True, observed_at=kicked - timedelta(hours=4),
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=calendar, entity_type="match",
+            external_id="9009", source_pointer="/response/0",
+            observed_at=calendar.observed_at,
+            data={
+                "fixture": {"id": 9009, "date": kicked.isoformat()},
+                "teams": {"home": {"id": 101}, "away": {"id": 102}},
+            },
+        )
+        RawMatchData.objects.create(
+            match=past, provider="api_football", data_type="lineups",
+            data={
+                "parameters": {"fixture": "9009"},
+                "response": [{
+                    "team": {"id": 101},
+                    "startXI": [{
+                        "player": {"id": 9988, "name": "Past match player"},
+                    }],
+                    "substitutes": [],
+                }],
+            },
+        )
+        # A blocked response must never be automatically retried or reopened.
+        blocked = self.task(
+            9988, "/players/teams", {"player": 9988},
+            "player", status="blocked", priority=50,
+        )
+        kwargs = dict(
+            now=as_of, hours=6, past_hours=48, max_players=1,
+            max_new_player_tasks=12, max_new_squads=0,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("Provider HTTP forbidden")):
+            preview = focus_upcoming_player_careers(**kwargs)
+            self.assertEqual(preview["retrospective_matches"], 1)
+            self.assertEqual(preview["legacy_lineup_player_ids"], 1)
+            self.assertEqual(preview["player_ids"], 1)
+            self.assertEqual(preview["match_days_kyiv"]["2026-10-29"], 1)
+            self.assertGreaterEqual(preview["new_player_tasks_planned"], 2)
+            self.assertEqual(preview["db_writes"], 0)
+            self.assertFalse(ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/players/seasons",
+                resource_id="9988",
+            ).exists())
+            applied = focus_upcoming_player_careers(apply=True, **kwargs)
+            self.assertGreaterEqual(applied["player_tasks_created"], 2)
+            self.assertEqual(
+                ProviderArchiveTask.objects.filter(
+                    provider=self.api, resource_id="9988",
+                    status="pending", endpoint__in=(
+                        "/players/seasons", "/players/profiles",
+                    ),
+                ).count(), 2,
+            )
+            again = focus_upcoming_player_careers(apply=True, **kwargs)
+            self.assertEqual(again["player_tasks_created"], 0)
+        blocked.refresh_from_db()
+        self.assertEqual((blocked.status, blocked.priority), ("blocked", 50))
+
+
+    def test_raw_calendar_cap_preserves_recent_matchday_when_future_is_full(self):
+        from datetime import datetime, timezone as utc
+        as_of = datetime(2026, 10, 30, 0, 15, tzinfo=utc.utc)
+        for day, offsets in (("2026-10-30", [1, 2, 3, 4, 5]),
+                             ("2026-10-29", [-8])):
+            task = ProviderArchiveTask.objects.create(
+                provider=self.api, endpoint="/fixtures",
+                params={"date": day}, resource_kind="legacy_calendar",
+                resource_id="", request_hash=task_key(
+                    "/fixtures", {"date": day},
+                ),
+            )
+            receipt = ProviderArchiveReceipt.objects.create(
+                provider=self.api, task=task, endpoint="/fixtures",
+                params={"date": day}, http_status=200,
+                payload_json_valid=True,
+                observed_at=as_of - timedelta(hours=10),
+            )
+            for i, hours in enumerate(offsets):
+                native = 9200 + hours + 20
+                kick = as_of + timedelta(hours=hours)
+                ProviderArchiveEntityObservation.objects.create(
+                    provider=self.api, receipt=receipt, entity_type="match",
+                    external_id=str(native), source_pointer=f"/response/{i}",
+                    observed_at=receipt.observed_at,
+                    data={
+                        "fixture": {"id": native, "date": kick.isoformat()},
+                        "teams": {
+                            "home": {"id": 101}, "away": {"id": 102},
+                        },
+                    },
+                )
+        selected = _recent_raw_fixture_rows(
+            self.api, now=as_of, max_links=4, horizon_hours=24,
+            past_hours=24,
+        )
+        self.assertEqual(len(selected), 4)
+        self.assertEqual(
+            sum(row["match__start_timestamp"] < as_of for row in selected), 1,
+        )
+
+    def test_focus_past_window_excludes_old_fixture_without_requeue(self):
+        from datetime import datetime, timezone as utc
+        from provider_data.management.commands.focus_upcoming_player_careers import (
+            focus_upcoming_player_careers,
+        )
+        as_of = datetime(2026, 10, 30, 0, 15, tzinfo=utc.utc)
+        kicked = as_of - timedelta(hours=60)
+        base = Match.objects.get(home_team=self.home, away_team=self.away)
+        old = Match.objects.create(
+            home_team=self.home, away_team=self.away,
+            tournament=base.tournament, season=base.season,
+            start_timestamp=kicked,
+        )
+        ProviderMatchLink.objects.create(
+            provider=self.api, match=old,
+            external_match_id="9010",
+            external_home_team_id="101",
+            external_away_team_id="102",
+            is_safe=True, is_verified=True,
+        )
+        report = focus_upcoming_player_careers(
+            now=as_of, past_hours=48, hours=6,
+            max_new_player_tasks=12, max_new_squads=0,
+        )
+        self.assertEqual(report["retrospective_matches"], 0)
+        self.assertEqual(report["new_player_tasks_planned"], 0)
+        self.assertEqual(report["db_writes"], 0)
 
     def test_focused_upcoming_horizon_and_promotion_cap_fail_closed(self):
         due = self.task(
