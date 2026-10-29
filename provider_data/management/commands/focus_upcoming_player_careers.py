@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from django.core.management.base import BaseCommand, CommandError
@@ -452,6 +452,10 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
+        parser.add_argument(
+            "--as-of", default="",
+            help="Timezone-aware ISO timestamp for historical READ-ONLY preview",
+        )
         parser.add_argument("--hours", type=int, default=24)
         parser.add_argument("--past-hours", type=int, default=0)
         parser.add_argument("--max-new-player-tasks", type=int, default=0)
@@ -464,8 +468,24 @@ class Command(BaseCommand):
         try:
             # BaseCommand adds verbosity, settings, skip_checks, etc.
             # Pass only our declared CLI arguments to the business function.
+            as_of = options["as_of"]
+            if as_of and options["apply"]:
+                raise ValueError("--as-of is read-only; remove --apply")
+            snapshot = None
+            if as_of:
+                try:
+                    snapshot = datetime.fromisoformat(
+                        as_of.replace("Z", "+00:00")
+                    )
+                except ValueError as exc:
+                    raise ValueError("Invalid --as-of ISO date") from exc
+                if snapshot.tzinfo is None:
+                    raise ValueError("--as-of must include a timezone")
+                if snapshot > timezone.now() + timedelta(days=2):
+                    raise ValueError("--as-of cannot be far in the future")
             report = focus_upcoming_player_careers(
                 apply=options["apply"],
+                now=snapshot,
                 hours=options["hours"],
                 past_hours=options["past_hours"],
                 max_new_player_tasks=options["max_new_player_tasks"],
