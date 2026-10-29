@@ -28,11 +28,14 @@ bypassing the shared ledger.
 
 ## Delivery and isolation
 
-Full Product Sync transports bounded typed prediction/injury rows but excludes
+Default Full Product Sync remains schema v5 and does not include the new
+sections. Only explicit `MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED=1` produces
+schema v7 and transports bounded typed prediction/injury rows while excluding
 their provider RAW. Public odds use the existing canonical odds ledger and its
 public whitelist. API-Football predictions remain source observations: this
 path never creates or updates `MagicscorePredictionSnapshot`, `OfficialPick` or
-Telegram delivery records.
+Telegram delivery records. The flag accepts only `0` or `1`; invalid values
+stop export.
 
 ## Activation after acceptance
 
@@ -46,22 +49,29 @@ the accepted commit in this order:
    migration or failed backup. Migration 0026 creates operational state and
    relaxes snapshot uniqueness to append-only receipts. Do not reverse it once
    v7 rows exist: rollback leaves the additive schema in place.
-2. Upgrade the VPS code/importer **first**, while its current schema-v5 sender
-   is still active; apply `predictions.0026` there and run the product importer
-   regression/dry-run. The new importer accepts legacy v5 and archive v6, but
-   schema v7 requires both prematch sections. Do not switch the local exporter
-   until this compatibility check passes.
-3. Briefly pause the full Product Sync sender. Install the accepted SHA in the
-   local collector checkout, apply `predictions.0026`, run `manage.py check`
-   and the offline gate. Do not invoke the T−48 command yet.
-4. Export one schema-v7 full Product Sync payload and inspect it locally: both
+2. Keep `MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED=0` (also the default). Upgrade
+   the VPS code/importer **first** while normal local sends remain schema v5;
+   apply `predictions.0026` there and run the product importer regression/dry
+   run. The new importer accepts legacy v5 and archive v6, but schema v7
+   requires both prematch sections.
+3. Install the accepted SHA in the local collector checkout, apply
+   `predictions.0026`, run `manage.py check` and the offline gate. With no v7
+   flag, export/import one normal payload and verify it is still schema v5 with
+   no prematch sections. This is the safe intermediate state after local
+   fast-forward; calendar/results delivery remains compatible with the old or
+   upgraded VPS importer. Do not invoke the T−48 command yet.
+4. Only after VPS code, migration and importer compatibility are verified,
+   explicitly set `MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED=1` for both full
+   Product Sync sender entry points. Export one schema-v7 payload and inspect
+   it locally: both
    `predictions.ApiFootballPredictionSnapshot` and
    `predictions.ApiFootballInjurySnapshot` must exist. Transfer/import it only
    through the existing Product Sync lock. Accept delivery only when the
    **current systemd invocation** prints
    `PREMATCH_T48_ACK schema=7 predictions=N injuries=N result=success`.
-   Generic `PRODUCT_SYNC_ACK` alone is insufficient. Resume the sender only
-   after this proof.
+   Generic `PRODUCT_SYNC_ACK` alone is insufficient. A v7 transfer/import or
+   ACK failure stops the sender; it must not retry schema v5 automatically.
+   Diagnose/repair the importer before a new operator-selected attempt.
 5. For collector cutover, stop only the legacy unattended timer briefly, wait
    for `api_football_collection.lock`, and configure its service environment
    `API_FOOTBALL_PREMATCH_T48_ENABLED=1`. This keeps recent/calendar and
@@ -78,7 +88,9 @@ the accepted commit in this order:
    consumers, no duplicate fresh calls, and a subsequent schema-v7 Product
    Sync current-invocation ACK. Do not bypass a quota hold for this check.
 
-Rollback before any new writer run: disable the new timer and restore
+Rollback before any new writer run: disable the new timer, explicitly restore
+`MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED=0` for later operator-approved v5 sends,
+and restore
 `API_FOOTBALL_PREMATCH_T48_ENABLED=0`. Rollback after snapshots exist: do the
 same writer rollback but keep migration 0026/data; the legacy collision guard
 will fail closed rather than choose between multiple T24 receipts. Roll back

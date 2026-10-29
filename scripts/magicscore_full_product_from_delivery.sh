@@ -14,6 +14,12 @@ LOCK=/tmp/magicscore-product-sync.lock
 # Keep delivery off until the schema-v6 importer and 0009 migration are
 # installed on VPS. Old schema-v5 importers reject extension payloads.
 ARCHIVE_DELIVERY="${MAGICSCORE_PROVIDER_DELIVERY_V1:-0}"
+PREMATCH_V7="${MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED:-0}"
+case "$PREMATCH_V7" in
+    0|1) ;;
+    *) echo "MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED must be 0 or 1" >&2; exit 2 ;;
+esac
+export MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED="$PREMATCH_V7"
 CURSOR_FILE="$BASE/artifacts/provider_product_delivery/v1.cursor"
 ARCHIVE_ARGS=()
 if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
@@ -51,20 +57,24 @@ cd "$WT"
     --future-calendar-timezone Europe/Kyiv \
     "${ARCHIVE_ARGS[@]}"
 
-"$PY" - "$tmp" "$ARCHIVE_DELIVERY" <<'PY'
+"$PY" - "$tmp" "$ARCHIVE_DELIVERY" "$PREMATCH_V7" <<'PY'
 import gzip, json, sys
 with gzip.open(sys.argv[1], "rt", encoding="utf-8") as f:
     p = json.load(f)
-assert p.get("schema_version") == (6 if sys.argv[2] == "1" else 7)
+expected = 6 if sys.argv[2] == "1" else 7 if sys.argv[3] == "1" else 5
+assert p.get("schema_version") == expected
 if sys.argv[2] == "1":
     a = p["sections"].get("provider_data.ProductEntity")
     assert a is not None and a["through_id"] >= a["after_id"]
     print("PROVIDER DELIVERY: observations=%d cursor=%d..%d" % (
         len(a["rows"]), a["after_id"], a["through_id"],
     ))
-else:
+elif expected == 7:
     assert "predictions.ApiFootballPredictionSnapshot" in p["sections"]
     assert "predictions.ApiFootballInjurySnapshot" in p["sections"]
+else:
+    assert "predictions.ApiFootballPredictionSnapshot" not in p["sections"]
+    assert "predictions.ApiFootballInjurySnapshot" not in p["sections"]
 assert p.get("kind") != "live_delta_v1"
 sections = p["sections"]
 matches = sections["football.Match"]["rows"]
@@ -107,13 +117,21 @@ PY
     chmod 600 "$pointer"
     mv -f "$pointer" "$CURSOR_FILE"
     echo "PROVIDER DELIVERY: IMPORTED; COMMITTED CURSOR=$next"
-else
+elif [[ "$PREMATCH_V7" == 1 ]]; then
+    # Fail closed. Never retry/fallback to v5 after a v7 transfer/import error.
     grep -Eq '^PREMATCH_T48_ACK schema=7 predictions=[0-9]+ injuries=[0-9]+ result=success$' \
         <<<"$IMPORT_LOG" || {
-        echo "FULL PRODUCT: missing current-invocation prematch v7 ACK" >&2
+        echo "FULL PRODUCT: missing current-invocation prematch v7 ACK; no v5 fallback" >&2
         exit 1
     }
     grep -E '^PREMATCH_T48_ACK ' <<<"$IMPORT_LOG"
 fi
 echo "FULL PRODUCT: TRANSFERRED AND IMPORT COMPLETED"
-echo "PRODUCT_SYNC_ACK importer=magicscore-product-import.service schema=$([[ "$ARCHIVE_DELIVERY" == 1 ]] && echo 6 || echo 7) result=success"
+if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
+    IMPORT_SCHEMA=6
+elif [[ "$PREMATCH_V7" == 1 ]]; then
+    IMPORT_SCHEMA=7
+else
+    IMPORT_SCHEMA=5
+fi
+echo "PRODUCT_SYNC_ACK importer=magicscore-product-import.service schema=$IMPORT_SCHEMA result=success"

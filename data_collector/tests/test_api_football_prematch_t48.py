@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone as dt_timezone
 from io import StringIO
 import json
+import os
 from zoneinfo import ZoneInfo
 from unittest.mock import patch
 
@@ -250,7 +251,11 @@ class PrematchT48Tests(TestCase):
         self.assertEqual(result["useful"], 1)
         snapshot = ApiFootballInjurySnapshot.objects.get(match=match)
         self.assertEqual(snapshot.injury_count, 1)
-        payload = build_product_payload(now=self.now)
+        with patch.dict(
+            os.environ,
+            {"MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED": "1"},
+        ):
+            payload = build_product_payload(now=self.now)
         injury_section = payload["sections"][PREMATCH_INJURY_SECTION]
         prediction_section = payload["sections"][PREMATCH_PREDICTION_SECTION]
         self.assertEqual(len(injury_section["rows"]), 1)
