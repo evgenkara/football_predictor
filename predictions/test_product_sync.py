@@ -2,8 +2,10 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 from copy import deepcopy
 from decimal import Decimal
 from io import StringIO
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.test import TestCase
@@ -26,6 +28,7 @@ from predictions.services.product_sync import (
     PREMATCH_INJURY_SECTION,
     PREMATCH_PREDICTION_SECTION,
     PREMATCH_PRODUCT_SCHEMA_VERSION,
+    PREMATCH_V7_ENV,
     build_product_context_payload,
     build_product_payload,
     import_product_payload,
@@ -35,6 +38,9 @@ from predictions.services.product_sync import (
 
 class ProductSyncContextTests(TestCase):
     def setUp(self):
+        self.v7_env = patch.dict(os.environ, {PREMATCH_V7_ENV: "0"})
+        self.v7_env.start()
+        self.addCleanup(self.v7_env.stop)
         self.now = timezone.now().replace(microsecond=0)
         self.tournament = Tournament.objects.create(name="Sync Test League")
         self.season = Season.objects.create(
@@ -477,9 +483,9 @@ class ProductSyncContextTests(TestCase):
         # The upgraded importer remains compatible with a genuine legacy v5
         # payload, which cannot claim delivery of v7 prematch sections.
         del payload["sections"][PUBLIC_ODDS_SECTION]
-        del payload["sections"][PREMATCH_PREDICTION_SECTION]
-        del payload["sections"][PREMATCH_INJURY_SECTION]
-        payload["schema_version"] = 5
+        self.assertEqual(payload["schema_version"], 5)
+        self.assertNotIn(PREMATCH_PREDICTION_SECTION, payload["sections"])
+        self.assertNotIn(PREMATCH_INJURY_SECTION, payload["sections"])
         result = import_product_payload(payload)
         self.assertNotIn(PUBLIC_ODDS_SECTION, result)
         self.assertNotIn(PREMATCH_ACK_LABEL, result)
@@ -519,7 +525,15 @@ class ProductSyncContextTests(TestCase):
             available=True,
             injury_count=2,
         )
-        payload = self.build_fast()
+        default_payload = self.build_fast()
+        self.assertEqual(default_payload["schema_version"], 5)
+        self.assertNotIn(PREMATCH_PREDICTION_SECTION, default_payload["sections"])
+        self.assertNotIn(PREMATCH_INJURY_SECTION, default_payload["sections"])
+        default_result = import_product_payload(default_payload)
+        self.assertNotIn(PREMATCH_ACK_LABEL, default_result)
+
+        with patch.dict(os.environ, {PREMATCH_V7_ENV: "1"}):
+            payload = self.build_fast()
         self.assertEqual(payload["schema_version"], PREMATCH_PRODUCT_SCHEMA_VERSION)
         result = import_product_payload(payload)
         ack = result[PREMATCH_ACK_LABEL]
@@ -540,10 +554,47 @@ class ProductSyncContextTests(TestCase):
 
         missing = deepcopy(payload)
         del missing["sections"][PREMATCH_INJURY_SECTION]
-        with self.assertRaisesRegex(RuntimeError, "requires both prematch sections"):
-            import_product_payload(missing)
-
         mislabeled = deepcopy(payload)
         mislabeled["schema_version"] = 5
         with self.assertRaisesRegex(RuntimeError, "require schema v7"):
             import_product_payload(mislabeled)
+
+        with patch.dict(os.environ, {PREMATCH_V7_ENV: "1"}):
+            with self.assertRaisesRegex(RuntimeError, "requires both prematch sections"):
+                import_product_payload(missing)
+            # An opt-in v7 error remains v7. There is no implicit v5 fallback.
+            self.assertEqual(self.build_fast()["schema_version"], 7)
+
+    def test_archive_schema_v6_ignores_prematch_v7_opt_in(self):
+        with patch.dict(os.environ, {PREMATCH_V7_ENV: "1"}):
+            payload = build_product_payload(
+                now=self.now,
+                past_days=3,
+                future_days=14,
+                archive_after_id=0,
+            )
+        self.assertEqual(payload["schema_version"], 6)
+        self.assertNotIn(PREMATCH_PREDICTION_SECTION, payload["sections"])
+        self.assertNotIn(PREMATCH_INJURY_SECTION, payload["sections"])
+
+    def test_invalid_prematch_v7_flag_fails_closed(self):
+        with patch.dict(os.environ, {PREMATCH_V7_ENV: "yes"}):
+            with self.assertRaisesRegex(RuntimeError, "must be 0 or 1"):
+                self.build_fast()
+
+    def test_both_senders_default_v5_and_forbid_automatic_v7_fallback(self):
+        for relative in (
+            "scripts/magicscore_product_sync_push.sh",
+            "scripts/magicscore_full_product_from_delivery.sh",
+        ):
+            script = Path(relative).read_text()
+            self.assertIn(
+                'MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED:-0', script, relative,
+            )
+            self.assertIn(
+                'export MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED="$PREMATCH_V7"',
+                script,
+                relative,
+            )
+            self.assertIn("PREMATCH_T48_ACK schema=7", script, relative)
+            self.assertIn("no v5 fallback", script, relative)

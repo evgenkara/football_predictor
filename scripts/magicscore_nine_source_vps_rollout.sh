@@ -59,4 +59,4 @@ echo "=== VERIFY VPS IMPORT RESULT ==="
     echo "STOP: remote product import did not report success" >&2
     exit 1
 }
-echo "NINE-SOURCE PRODUCT SYNC: COMPLETE; schema v7 ACK verified; VPS web active"
+echo "NINE-SOURCE PRODUCT SYNC: COMPLETE; explicit sender schema contract verified; VPS web active"

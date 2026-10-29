@@ -98,6 +98,7 @@ PUBLIC_ODDS_SECTION = "predictions.CanonicalOddsQuote"
 PREMATCH_PREDICTION_SECTION = "predictions.ApiFootballPredictionSnapshot"
 PREMATCH_INJURY_SECTION = "predictions.ApiFootballInjurySnapshot"
 PREMATCH_ACK_LABEL = "prematch_t48_ack"
+PREMATCH_V7_ENV = "MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED"
 PUBLIC_ODDS_PROVIDERS = ("api_football", "beton_altenar", "propline", "the_odds_api")
 
 EXCLUDED_FIELDS = {
@@ -141,6 +142,13 @@ def _records(label, model, queryset):
             .values(*fields)
         ),
     }
+
+
+def prematch_product_v7_enabled():
+    value = os.getenv(PREMATCH_V7_ENV, "0")
+    if value not in {"0", "1"}:
+        raise RuntimeError(f"{PREMATCH_V7_ENV} must be 0 or 1")
+    return value == "1"
 
 
 # Compact LIVE clock carries only the verified minute and canonical match ID.
@@ -785,6 +793,10 @@ def build_product_payload(
     archive_after_id=None,
 ):
     now = now or timezone.now()
+    prematch_v7 = (
+        archive_after_id is None
+        and prematch_product_v7_enabled()
+    )
 
     window_start = now - timedelta(days=past_days)
     if future_calendar_timezone:
@@ -977,18 +989,19 @@ def build_product_payload(
     # Bounded, typed provider context only. Raw provider envelopes remain in
     # the collector database; source predictions are observations and are not
     # imported as Magicscore/PRO/Telegram probabilities.
-    prematch_predictions = ApiFootballPredictionSnapshot.objects.filter(
-        match_id__in=match_ids,
-        available=True,
-        kickoff=F("match__start_timestamp"),
-        captured_at__lt=F("kickoff"),
-    )
-    prematch_injuries = ApiFootballInjurySnapshot.objects.filter(
-        match_id__in=match_ids,
-        available=True,
-        kickoff=F("match__start_timestamp"),
-        captured_at__lt=F("kickoff"),
-    )
+    if prematch_v7:
+        prematch_predictions = ApiFootballPredictionSnapshot.objects.filter(
+            match_id__in=match_ids,
+            available=True,
+            kickoff=F("match__start_timestamp"),
+            captured_at__lt=F("kickoff"),
+        )
+        prematch_injuries = ApiFootballInjurySnapshot.objects.filter(
+            match_id__in=match_ids,
+            available=True,
+            kickoff=F("match__start_timestamp"),
+            captured_at__lt=F("kickoff"),
+        )
 
     # Explicitly ship only current, causal, normalized odds for website use.
     # All providers have been matched upstream; no raw API receipts, oddsPapi,
@@ -1030,16 +1043,6 @@ def build_product_payload(
             ApiFootballOddsSnapshot,
             official_odds_snapshots,
         ),
-        PREMATCH_PREDICTION_SECTION: _records(
-            PREMATCH_PREDICTION_SECTION,
-            ApiFootballPredictionSnapshot,
-            prematch_predictions,
-        ),
-        PREMATCH_INJURY_SECTION: _records(
-            PREMATCH_INJURY_SECTION,
-            ApiFootballInjurySnapshot,
-            prematch_injuries,
-        ),
         PUBLIC_ODDS_SECTION: _records(
             PUBLIC_ODDS_SECTION, CanonicalOddsQuote, public_quotes,
         ),
@@ -1054,6 +1057,18 @@ def build_product_payload(
             official_picks,
         ),
     }
+
+    if prematch_v7:
+        sections[PREMATCH_PREDICTION_SECTION] = _records(
+            PREMATCH_PREDICTION_SECTION,
+            ApiFootballPredictionSnapshot,
+            prematch_predictions,
+        )
+        sections[PREMATCH_INJURY_SECTION] = _records(
+            PREMATCH_INJURY_SECTION,
+            ApiFootballInjurySnapshot,
+            prematch_injuries,
+        )
 
     # Match-window filtering must not make a verified club crest disappear.
     # Keep the fixture/prediction/raw populations unchanged.
@@ -1096,16 +1111,13 @@ def build_product_payload(
             SECTION, export_provider_batch,
         )
         sections[SECTION] = export_provider_batch(after_id=archive_after_id)
-        # Schema v6 has its own explicit provider-archive ACK contract. Never
-        # smuggle v7 prematch sections into it: an older v6 importer could
-        # otherwise ignore them while reporting archive success.
-        sections.pop(PREMATCH_PREDICTION_SECTION, None)
-        sections.pop(PREMATCH_INJURY_SECTION, None)
 
     return {
         "schema_version": (
             ARCHIVE_DELIVERY_SCHEMA_VERSION
-            if archive_after_id is not None else PREMATCH_PRODUCT_SCHEMA_VERSION
+            if archive_after_id is not None
+            else PREMATCH_PRODUCT_SCHEMA_VERSION if prematch_v7
+            else SCHEMA_VERSION
         ),
         "model_version": MODEL_VERSION,
         "generated_at": now,
