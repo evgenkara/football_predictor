@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from collections import Counter, defaultdict
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -326,12 +327,19 @@ def _plan(*, provider, now, hours, past_hours, max_matches, max_players, max_new
 
     promotable = (sum(len(ids) for ids in grouped.values())
                   + sum(len(ids) for ids in bulk_repairs.values()))
+    match_days_kyiv = Counter(
+        row["match__start_timestamp"].astimezone(
+            ZoneInfo("Europe/Kyiv")
+        ).date().isoformat()
+        for row in fixtures
+    )
     report = dict(
         mode="PREVIEW",
         upcoming_matches=len(fixtures),
         retrospective_matches=sum(
             f["match__start_timestamp"] < now for f in fixtures
         ),
+        match_days_kyiv=dict(sorted(match_days_kyiv.items())),
         legacy_lineup_player_ids=len(legacy_players),
         new_player_tasks_planned=len(new_player_tasks),
         new_player_task_cap=max_new_player_tasks,
