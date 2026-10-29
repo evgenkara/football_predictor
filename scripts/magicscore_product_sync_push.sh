@@ -80,7 +80,7 @@ IMPORT_LOG="$(ssh \
     -o BatchMode=yes \
     -o StrictHostKeyChecking=yes \
     "$REMOTE_USER@$REMOTE_HOST" \
-    'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && invocation="$(/usr/bin/systemctl show magicscore-product-import.service -p InvocationID --value)" && /usr/bin/journalctl "_SYSTEMD_INVOCATION_ID=$invocation" -o cat --no-pager')"
+    'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && /usr/bin/cat /var/lib/magicscore-product-import/last-run.log')"
 
 if [[ "$PREMATCH_V7" == 1 ]]; then
     # Fail closed. Never retry/fallback to v5 after a v7 transfer/import error.

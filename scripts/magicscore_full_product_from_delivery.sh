@@ -94,7 +94,7 @@ rsync -az --chmod=F640 \
     "$tmp" "magicsync@$HOST:$REMOTE"
 IMPORT_LOG="$(ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
     "magicsync@$HOST" \
-    'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && invocation="$(/usr/bin/systemctl show magicscore-product-import.service -p InvocationID --value)" && /usr/bin/journalctl "_SYSTEMD_INVOCATION_ID=$invocation" -o cat --no-pager')"
+    'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && /usr/bin/cat /var/lib/magicscore-product-import/last-run.log')"
 
 # systemctl start of the ONESHOT importer returns nonzero on import failure.
 # IMPORTANT: never advance local cursor at rsync time; only after successful
