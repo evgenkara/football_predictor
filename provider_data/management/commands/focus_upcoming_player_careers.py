@@ -176,8 +176,13 @@ def _plan(*, provider, now, hours, past_hours, max_matches, max_players, max_new
         for key in ("external_home_team_id", "external_away_team_id"):
             native_id = _id(fixture.get(key))
             if native_id:
+                # Upcoming games ahead of retrospective catch-up, ordered
+                # by proximity rather than the oldest chronological kickoff.
+                rank = (0, (kickoff - now).total_seconds()) if kickoff >= now else (
+                    1, (now - kickoff).total_seconds()
+                )
                 team_first[native_id] = min(
-                    kickoff, team_first.get(native_id, kickoff),
+                    rank, team_first.get(native_id, rank),
                 )
 
     ordered_teams = sorted(
