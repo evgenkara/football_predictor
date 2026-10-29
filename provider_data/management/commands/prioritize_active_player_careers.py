@@ -140,7 +140,7 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000,
         day = (utc_day + timedelta(days=offset)).isoformat()
         receipt_id = (ProviderArchiveReceipt.objects.filter(
             provider=provider, task__provider=provider,
-            task__resource_kind="date", task__resource_id=day,
+            task__endpoint="/fixtures",
             endpoint="/fixtures", params__date=day,
             task__params__date=day, http_status=200,
             payload_json_valid=True,
@@ -174,8 +174,8 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000,
             ).exclude(receipt_id__in=scoped_receipts)
              .exclude(
                  receipt__endpoint="/fixtures",
-                 receipt__task__resource_kind="date",
-                 receipt__task__resource_id__in=covered_days,
+                 receipt__params__date__in=covered_days,
+                 receipt__task__endpoint="/fixtures",
              )
              .only("external_id", "data")
              .order_by("-observed_at", "-pk")[:scan_limit]
