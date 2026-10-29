@@ -9,10 +9,9 @@ source "$PROJECT/scripts/api_football_quota_policy.sh" || exit 1
 LOG_DIR="$PROJECT/logs"
 LOG="$LOG_DIR/api_football_unattended.log"
 
-# Release-safe default: extending discovery beyond the previously validated
-# +8-day horizon requires an explicit operator opt-in. Stage 2D backfills use
-# the management command directly in supervised, date-bounded tranches.
-RECENT_DAYS_FORWARD="${API_FOOTBALL_RECENT_DAYS_FORWARD:-8}"
+# Maintain the next 14 complete Europe/Kyiv calendar days automatically.
+# The command expands that local window to every intersecting UTC date.
+RECENT_DAYS_FORWARD="${API_FOOTBALL_RECENT_DAYS_FORWARD:-14}"
 
 if ! [[ "$RECENT_DAYS_FORWARD" =~ ^[0-9]+$ ]] \
     || (( RECENT_DAYS_FORWARD < 2 || RECENT_DAYS_FORWARD > 45 )); then
@@ -105,9 +104,8 @@ run_retry() {
 # ================================================================
 
 export API_FOOTBALL_QUOTA_CONSUMER=recent
-# The unattended default remains +8. A wider horizon is enabled only through
-# the explicit environment setting after its operational gate is approved.
-# Detailed payloads are still fetched only for finished fixtures.
+# Detailed payloads are still fetched only for finished fixtures. Calendar
+# date discovery runs first and remains inside the existing recent budget.
 run_retry \
     "RECENT SYNC" \
     "$PYTHON" \
@@ -115,6 +113,9 @@ run_retry \
     sync_api_football_recent \
     --days-back 2 \
     --days-forward "$RECENT_DAYS_FORWARD" \
+    --upcoming-local-days "$RECENT_DAYS_FORWARD" \
+    --calendar-timezone Europe/Kyiv \
+    --calendar-marker "$LOG_DIR/api_football_recent_calendar_success.json" \
     --max-requests 400 \
     --request-interval 0.25 \
 || {
