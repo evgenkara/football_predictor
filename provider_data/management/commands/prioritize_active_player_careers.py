@@ -240,12 +240,22 @@ def find_active_players(provider, *, now, max_links=600, max_squads=500,
         native = _id(row["external_match_id"])
         if native:
             combined.setdefault(native, row)  # Prefer independently linked.
-    link_rows = sorted(
+    ordered = sorted(
         combined.values(), key=lambda row: (
             _fixture_priority(row["match__start_timestamp"], now),
             int(row["external_match_id"]),
         ),
-    )[:max_links]
+    )
+    if past_hours:
+        # Reserve 25% of the bounded matchday focus for recently played
+        # fixtures: a busy future calendar must never starve past lineups.
+        upcoming_budget = max_links - max(1, max_links // 4)
+        future = [r for r in ordered if r["match__start_timestamp"] >= now]
+        recent = [r for r in ordered if r["match__start_timestamp"] < now]
+        link_rows = (future[:upcoming_budget]
+                     + recent[:max_links - min(upcoming_budget, len(future))])
+    else:
+        link_rows = ordered[:max_links]
 
     team_ids, recent_fixtures, team_priority = set(), set(), {}
     for row in link_rows:
