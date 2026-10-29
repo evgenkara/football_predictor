@@ -8,10 +8,11 @@ per fixture/kind/slot. Every completed provider response is append-only.
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from data_collector.api_football.prospective import (
     build_coverage_set,
@@ -42,6 +43,10 @@ CONFIG = {
     "injuries": ("injuries", "injuries", ApiFootballInjurySnapshot),
     "odds": ("odds", "odds", ApiFootballOddsSnapshot),
 }
+
+
+class ProviderProvenanceConflict(ValueError):
+    """Provider payload disagrees with the requested canonical fixture."""
 
 
 def temporal_slot(hours_to_kickoff: float) -> str | None:
@@ -79,7 +84,7 @@ class PrematchT48Collector:
             "useful": 0, "api_calls": 0, "quota_hold": None,
             "delivery_eligible": 0, "import_ack": "not_invoked",
             "identity_blocked": 0, "retry_deferred": 0,
-            "retry_exhausted": 0,
+            "retry_exhausted": 0, "coverage_error": None,
         }
 
     def run(self):
@@ -151,9 +156,18 @@ class PrematchT48Collector:
             if not candidates:
                 return self._finish()
 
-            coverage = build_coverage_set(
-                self._request("leagues", {}), self.coverage_key,
-            )
+            try:
+                coverage = build_coverage_set(
+                    self._request("leagues", {}), self.coverage_key,
+                )
+            except QuotaPaused:
+                raise
+            except Exception as exc:
+                self.summary["failed"] += 1
+                self.summary["coverage_error"] = (
+                    f"{type(exc).__name__}: {exc}"
+                )[:255]
+                return self._finish()
             season_ids = {link.match.season_id for link, _, _, _ in candidates}
             seasons = dict(
                 ExternalSeasonId.objects.filter(
@@ -175,6 +189,7 @@ class PrematchT48Collector:
                     break
                 try:
                     raw = self._fetch_fixture(str(link.external_id))
+                    self._validate_provider_rows(raw.get("response"), link)
                     captured_at = self.clock()
                     if captured_at >= link.match.start_timestamp:
                         raise ValueError("kickoff_reached_before_persist")
@@ -204,6 +219,17 @@ class PrematchT48Collector:
                     self.summary["captured"] += 1
                 except QuotaPaused:
                     raise
+                except ProviderProvenanceConflict as exc:
+                    state.attempts += 1
+                    state.last_attempt_at = self.clock()
+                    state.status = state.Status.BLOCKED
+                    state.last_error = str(exc)[:255]
+                    state.next_attempt_at = None
+                    state.save(update_fields=(
+                        "attempts", "last_attempt_at", "status", "last_error",
+                        "next_attempt_at",
+                    ))
+                    self.summary["identity_blocked"] += 1
                 except Exception as exc:
                     attempted = self.client.request_count > self.summary["api_calls"]
                     if attempted:
@@ -301,6 +327,49 @@ class PrematchT48Collector:
                     bet_count=bet_count,
                 )
             self.model.objects.create(**common)
+
+    def _validate_provider_rows(self, rows, link):
+        if not isinstance(rows, list):
+            raise ValueError("Malformed API response list")
+        expected_id = str(link.external_id)
+        expected_kickoff = link.match.start_timestamp.astimezone(dt_timezone.utc)
+        for row in rows:
+            if not isinstance(row, dict):
+                raise ValueError("Malformed API response row")
+            if "fixture" not in row:
+                continue
+            fixture = row["fixture"]
+            if not isinstance(fixture, dict):
+                raise ProviderProvenanceConflict("provider fixture is not an object")
+            observed_id = fixture.get("id")
+            if observed_id is not None and str(observed_id) != expected_id:
+                raise ProviderProvenanceConflict(
+                    f"fixture_id_mismatch expected={expected_id} observed={observed_id}"
+                )
+            observed_times = []
+            if fixture.get("date") is not None:
+                parsed = parse_datetime(str(fixture["date"]))
+                if parsed is None:
+                    raise ProviderProvenanceConflict("fixture_date_unparseable")
+                if timezone.is_naive(parsed):
+                    parsed = timezone.make_aware(parsed, dt_timezone.utc)
+                observed_times.append(parsed.astimezone(dt_timezone.utc))
+            if fixture.get("timestamp") is not None:
+                try:
+                    observed_times.append(datetime.fromtimestamp(
+                        int(fixture["timestamp"]), tz=dt_timezone.utc,
+                    ))
+                except (TypeError, ValueError, OverflowError) as exc:
+                    raise ProviderProvenanceConflict(
+                        "fixture_timestamp_unparseable"
+                    ) from exc
+            for observed in observed_times:
+                if observed != expected_kickoff:
+                    raise ProviderProvenanceConflict(
+                        "fixture_kickoff_mismatch "
+                        f"expected={expected_kickoff.isoformat()} "
+                        f"observed={observed.isoformat()}"
+                    )
 
     @staticmethod
     def _season_key(value):

@@ -1,6 +1,10 @@
 from datetime import datetime, timedelta, timezone as dt_timezone
+from io import StringIO
+import json
 from zoneinfo import ZoneInfo
+from unittest.mock import patch
 
+from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
 
 from data_collector.api_football.prematch_t48 import (
@@ -294,3 +298,98 @@ class PrematchT48Tests(TestCase):
         public = payload["sections"]["predictions.CanonicalOddsQuote"]
         self.assertEqual(len(public["rows"]), 3)
         self.assertTrue(all(row["source_snapshot_key"] == f"api_football:{snapshot.pk}" for row in public["rows"]))
+
+    def test_misaligned_second_odds_page_is_blocked_before_materialization(self):
+        match, link = self.make_match()
+        expected_date = match.start_timestamp.isoformat()
+        first = {
+            "paging": {"current": 1, "total": 2},
+            "response": [{"fixture": {"id": int(link.external_id), "date": expected_date}, "bookmakers": []}],
+        }
+        malicious = {
+            "paging": {"current": 2, "total": 2},
+            "response": [{"fixture": {"id": 999999, "date": expected_date}, "bookmakers": []}],
+        }
+        result = self.collect(
+            FakeClient([coverage(odds=True), first, malicious]), kind="odds",
+        )
+        self.assertEqual(result["identity_blocked"], 1)
+        self.assertFalse(ApiFootballOddsSnapshot.objects.filter(match=match).exists())
+        self.assertFalse(CanonicalOddsQuote.objects.filter(match=match).exists())
+        state = ApiFootballPrematchCollectionState.objects.get(match=match, kind="odds")
+        self.assertEqual(state.status, state.Status.BLOCKED)
+        self.assertIn("fixture_id_mismatch", state.last_error)
+
+    def test_provider_old_kickoff_after_reschedule_is_blocked_for_prediction(self):
+        match, link = self.make_match()
+        old_kickoff = match.start_timestamp - timedelta(hours=4)
+        raw = prediction()
+        raw["response"][0]["fixture"] = {
+            "id": int(link.external_id),
+            "date": old_kickoff.isoformat(),
+        }
+        result = self.collect(FakeClient([coverage(predictions=True), raw]))
+        self.assertEqual(result["identity_blocked"], 1)
+        self.assertFalse(ApiFootballPredictionSnapshot.objects.filter(match=match).exists())
+        state = ApiFootballPrematchCollectionState.objects.get(match=match)
+        self.assertEqual(state.status, state.Status.BLOCKED)
+        self.assertIn("fixture_kickoff_mismatch", state.last_error)
+
+    def test_legacy_multi_t24_collision_fails_explicitly_without_mutation(self):
+        from data_collector.api_football.prospective import save_odds_observation
+
+        match, link = self.make_match(hours=23)
+        for offset in (2, 1):
+            ApiFootballOddsSnapshot.objects.create(
+                match=match,
+                fixture_id=link.external_id,
+                snapshot_label="T24",
+                kickoff=match.start_timestamp,
+                captured_at=self.now - timedelta(hours=offset),
+                hours_to_kickoff=23 + offset,
+                available=False,
+            )
+        before = list(ApiFootballOddsSnapshot.objects.filter(match=match).values())
+        observation = {
+            "fixture_id": link.external_id,
+            "kickoff": match.start_timestamp,
+            "captured_at": self.now,
+            "hours_to_kickoff": 23,
+            "available": True,
+            "source_updated_at": None,
+            "bookmaker_count": 1,
+            "bet_count": 1,
+            "raw_data": {"response": []},
+        }
+        with self.assertRaisesRegex(ValueError, "multiple legacy T24 snapshots"):
+            save_odds_observation(link, observation)
+        self.assertEqual(before, list(ApiFootballOddsSnapshot.objects.filter(match=match).values()))
+
+    def test_coverage_error_in_one_kind_does_not_stop_command(self):
+        match, _ = self.make_match()
+        clients = [
+            FakeClient([{"response": "malformed"}]),
+            FakeClient([coverage(injuries=True), {"response": []}]),
+            FakeClient([coverage(odds=True), {
+                "paging": {"current": 1, "total": 1}, "response": [],
+            }]),
+        ]
+        output = StringIO()
+        with patch(
+            "data_collector.management.commands.collect_api_football_prematch_t48.ApiFootballClient",
+            side_effect=clients,
+        ):
+            call_command(
+                "collect_api_football_prematch_t48",
+                max_requests_per_kind=10,
+                stdout=output,
+            )
+        report = json.loads(output.getvalue())
+        by_kind = {row["kind"]: row for row in report["kinds"]}
+        self.assertIsNotNone(by_kind["predictions"]["coverage_error"])
+        self.assertEqual(by_kind["predictions"]["failed"], 1)
+        self.assertEqual(by_kind["injuries"]["captured"], 1)
+        self.assertEqual(by_kind["odds"]["captured"], 1)
+        self.assertTrue(ApiFootballInjurySnapshot.objects.filter(match=match).exists())
+        self.assertTrue(ApiFootballOddsSnapshot.objects.filter(match=match).exists())
+        self.assertTrue(all(client.closed for client in clients))

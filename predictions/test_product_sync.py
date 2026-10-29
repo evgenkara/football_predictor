@@ -1,12 +1,19 @@
 from datetime import datetime, timedelta, timezone as dt_timezone
+from copy import deepcopy
 from decimal import Decimal
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
+from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
 from football.models import Match, RawMatchData, Season, Team, Tournament
 from predictions.models import (
+    ApiFootballInjurySnapshot,
     ApiFootballOddsSnapshot,
+    ApiFootballPredictionSnapshot,
     CanonicalOddsQuote,
     MagicscorePredictionSnapshot,
     OfficialPick,
@@ -15,9 +22,14 @@ from predictions.services.product_sync import (
     MODEL_VERSION,
     SNAPSHOT_LABEL,
     PUBLIC_ODDS_SECTION,
+    PREMATCH_ACK_LABEL,
+    PREMATCH_INJURY_SECTION,
+    PREMATCH_PREDICTION_SECTION,
+    PREMATCH_PRODUCT_SCHEMA_VERSION,
     build_product_context_payload,
     build_product_payload,
     import_product_payload,
+    write_product_payload,
 )
 
 
@@ -462,11 +474,15 @@ class ProductSyncContextTests(TestCase):
         self.assertEqual(
             CanonicalOddsQuote.objects.get(pk=quote_pk).source_provenance, {}
         )
-        # Existing collectors can keep delivering v5 before their source
-        # checkout is updated; web import must not block those packages.
+        # The upgraded importer remains compatible with a genuine legacy v5
+        # payload, which cannot claim delivery of v7 prematch sections.
         del payload["sections"][PUBLIC_ODDS_SECTION]
+        del payload["sections"][PREMATCH_PREDICTION_SECTION]
+        del payload["sections"][PREMATCH_INJURY_SECTION]
+        payload["schema_version"] = 5
         result = import_product_payload(payload)
         self.assertNotIn(PUBLIC_ODDS_SECTION, result)
+        self.assertNotIn(PREMATCH_ACK_LABEL, result)
 
     def test_quote_import_rejects_mutation_of_existing_snapshot(self):
         quote = self._quote_for_product()
@@ -478,3 +494,56 @@ class ProductSyncContextTests(TestCase):
             import_product_payload(payload)
         self.assertEqual(CanonicalOddsQuote.objects.get(pk=quote.pk).decimal_odds,
                          quote.decimal_odds)
+
+    def test_schema_v7_requires_sections_and_returns_explicit_prematch_ack(self):
+        captured = self.product_match.start_timestamp - timedelta(hours=4)
+        ApiFootballPredictionSnapshot.objects.create(
+            match=self.product_match,
+            fixture_id="provider-fixture",
+            snapshot_label="T24",
+            kickoff=self.product_match.start_timestamp,
+            captured_at=captured,
+            hours_to_kickoff=4,
+            available=True,
+            home_probability=.5,
+            draw_probability=.3,
+            away_probability=.2,
+        )
+        ApiFootballInjurySnapshot.objects.create(
+            match=self.product_match,
+            fixture_id="provider-fixture",
+            snapshot_label="T24",
+            kickoff=self.product_match.start_timestamp,
+            captured_at=captured,
+            hours_to_kickoff=4,
+            available=True,
+            injury_count=2,
+        )
+        payload = self.build_fast()
+        self.assertEqual(payload["schema_version"], PREMATCH_PRODUCT_SCHEMA_VERSION)
+        result = import_product_payload(payload)
+        ack = result[PREMATCH_ACK_LABEL]
+        self.assertEqual(ack["status"], "success")
+        self.assertEqual(ack["schema_version"], 7)
+        self.assertEqual(ack["prediction_source"], 1)
+        self.assertEqual(ack["injury_source"], 1)
+
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "product.json.gz"
+            write_product_payload(payload, path)
+            output = StringIO()
+            call_command("import_magicscore_product", input=str(path), stdout=output)
+        self.assertIn(
+            "PREMATCH_T48_ACK schema=7 predictions=1 injuries=1 result=success",
+            output.getvalue(),
+        )
+
+        missing = deepcopy(payload)
+        del missing["sections"][PREMATCH_INJURY_SECTION]
+        with self.assertRaisesRegex(RuntimeError, "requires both prematch sections"):
+            import_product_payload(missing)
+
+        mislabeled = deepcopy(payload)
+        mislabeled["schema_version"] = 5
+        with self.assertRaisesRegex(RuntimeError, "require schema v7"):
+            import_product_payload(mislabeled)

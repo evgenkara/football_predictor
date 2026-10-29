@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Export schema-v5 canonical product from the canonical local main checkout.
+# Export versioned canonical product from the canonical local main checkout.
 # Purpose: deliver newly registered PFL and API-Football club rosters to VPS.
 # No provider HTTP; does not alter existing fast LIVE Delta or context timers.
 set -Eeuo pipefail
@@ -55,13 +55,16 @@ cd "$WT"
 import gzip, json, sys
 with gzip.open(sys.argv[1], "rt", encoding="utf-8") as f:
     p = json.load(f)
-assert p.get("schema_version") == (6 if sys.argv[2] == "1" else 5)
+assert p.get("schema_version") == (6 if sys.argv[2] == "1" else 7)
 if sys.argv[2] == "1":
     a = p["sections"].get("provider_data.ProductEntity")
     assert a is not None and a["through_id"] >= a["after_id"]
     print("PROVIDER DELIVERY: observations=%d cursor=%d..%d" % (
         len(a["rows"]), a["after_id"], a["through_id"],
     ))
+else:
+    assert "predictions.ApiFootballPredictionSnapshot" in p["sections"]
+    assert "predictions.ApiFootballInjurySnapshot" in p["sections"]
 assert p.get("kind") != "live_delta_v1"
 sections = p["sections"]
 matches = sections["football.Match"]["rows"]
@@ -79,9 +82,9 @@ PY
 rsync -az --chmod=F640 \
     -e "ssh -i $KEY -o BatchMode=yes -o StrictHostKeyChecking=yes" \
     "$tmp" "magicsync@$HOST:$REMOTE"
-ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+IMPORT_LOG="$(ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
     "magicsync@$HOST" \
-    'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success'
+    'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && invocation="$(/usr/bin/systemctl show magicscore-product-import.service -p InvocationID --value)" && /usr/bin/journalctl "_SYSTEMD_INVOCATION_ID=$invocation" -o cat --no-pager')"
 
 # systemctl start of the ONESHOT importer returns nonzero on import failure.
 # IMPORTANT: never advance local cursor at rsync time; only after successful
@@ -104,6 +107,13 @@ PY
     chmod 600 "$pointer"
     mv -f "$pointer" "$CURSOR_FILE"
     echo "PROVIDER DELIVERY: IMPORTED; COMMITTED CURSOR=$next"
+else
+    grep -Eq '^PREMATCH_T48_ACK schema=7 predictions=[0-9]+ injuries=[0-9]+ result=success$' \
+        <<<"$IMPORT_LOG" || {
+        echo "FULL PRODUCT: missing current-invocation prematch v7 ACK" >&2
+        exit 1
+    }
+    grep -E '^PREMATCH_T48_ACK ' <<<"$IMPORT_LOG"
 fi
 echo "FULL PRODUCT: TRANSFERRED AND IMPORT COMPLETED"
-echo "PRODUCT_SYNC_ACK importer=magicscore-product-import.service result=success"
+echo "PRODUCT_SYNC_ACK importer=magicscore-product-import.service schema=$([[ "$ARCHIVE_DELIVERY" == 1 ]] && echo 6 || echo 7) result=success"
