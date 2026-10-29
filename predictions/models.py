@@ -195,7 +195,9 @@ class ProspectiveBet(models.Model):
 class ApiFootballPredictionSnapshot(models.Model):
 
     class SnapshotLabel(models.TextChoices):
+        T48 = "T48", "T-48h"
         T24 = "T24", "T-24h"
+        T6 = "T6", "T-6h"
 
     match = models.ForeignKey(
         "football.Match",
@@ -216,10 +218,7 @@ class ApiFootballPredictionSnapshot(models.Model):
 
     kickoff = models.DateTimeField()
 
-    captured_at = models.DateTimeField(
-        auto_now_add=True,
-        db_index=True,
-    )
+    captured_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     hours_to_kickoff = models.FloatField()
 
@@ -309,10 +308,7 @@ class ApiFootballPredictionSnapshot(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=[
-                    "match",
-                    "snapshot_label",
-                ],
+                fields=["match", "snapshot_label", "kickoff", "captured_at"],
                 name=(
                     "unique_api_football_"
                     "prediction_match_snapshot"
@@ -352,7 +348,9 @@ class ApiFootballPredictionSnapshot(models.Model):
 class ApiFootballInjurySnapshot(models.Model):
 
     class SnapshotLabel(models.TextChoices):
+        T48 = "T48", "T-48h"
         T24 = "T24", "T-24h"
+        T6 = "T6", "T-6h"
 
     match = models.ForeignKey(
         "football.Match",
@@ -401,10 +399,7 @@ class ApiFootballInjurySnapshot(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=[
-                    "match",
-                    "snapshot_label",
-                ],
+                fields=["match", "snapshot_label", "kickoff", "captured_at"],
                 name=(
                     "unique_api_football_"
                     "injury_match_snapshot"
@@ -436,7 +431,9 @@ class ApiFootballInjurySnapshot(models.Model):
 class ApiFootballOddsSnapshot(models.Model):
 
     class SnapshotLabel(models.TextChoices):
+        T48 = "T48", "T-48h"
         T24 = "T24", "T-24h"
+        T6 = "T6", "T-6h"
 
     match = models.ForeignKey(
         "football.Match",
@@ -502,10 +499,7 @@ class ApiFootballOddsSnapshot(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=[
-                    "match",
-                    "snapshot_label",
-                ],
+                fields=["match", "snapshot_label", "kickoff", "captured_at"],
                 name=(
                     "unique_api_football_"
                     "odds_match_snapshot"
@@ -886,6 +880,52 @@ class ApiFootballOddsCollectionState(models.Model):
     coverage_supported = models.BooleanField(null=True)
     quarantined_at = models.DateTimeField(null=True)
     quarantine_reason = models.TextField(blank=True)
+
+
+class ApiFootballPrematchCollectionState(models.Model):
+    """Retry/dedup state; immutable source observations live in snapshots."""
+
+    class Kind(models.TextChoices):
+        PREDICTIONS = "predictions", "Predictions"
+        INJURIES = "injuries", "Injuries"
+        ODDS = "odds", "Odds"
+
+    class Status(models.TextChoices):
+        DUE = "due", "Due"
+        EMPTY = "empty", "Empty"
+        ERROR = "error", "Error"
+        CAPTURED = "captured", "Captured"
+        UNAVAILABLE = "unavailable", "Provider unavailable"
+        BLOCKED = "blocked", "Blocked"
+
+    match = models.ForeignKey("football.Match", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    snapshot_label = models.CharField(max_length=16)
+    fixture_id = models.CharField(max_length=128)
+    selected_kickoff = models.DateTimeField()
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.DUE, db_index=True,
+    )
+    first_seen_at = models.DateTimeField(default=timezone.now)
+    last_attempt_at = models.DateTimeField(null=True, blank=True)
+    next_attempt_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    consecutive_empty = models.PositiveSmallIntegerField(default=0)
+    last_error = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("match", "kind", "snapshot_label", "selected_kickoff"),
+                name="uniq_api_football_prematch_state_slot",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=("kind", "status", "next_attempt_at"),
+                name="api_football_prematch_due_idx",
+            ),
+        ]
 
 
 class MagicscorePredictionSnapshot(models.Model):

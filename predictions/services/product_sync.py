@@ -32,7 +32,9 @@ from football.models import (
 from web.services.media import official_pfl_logo_source
 
 from predictions.models import (
+    ApiFootballInjurySnapshot,
     ApiFootballOddsSnapshot,
+    ApiFootballPredictionSnapshot,
     CanonicalOddsQuote,
     MagicscorePredictionSnapshot,
     OfficialPick,
@@ -92,6 +94,8 @@ MODEL_ORDER = (
 # Additive opt-in section: older export files still import unchanged.
 # No provider RAW is transmitted to the site.
 PUBLIC_ODDS_SECTION = "predictions.CanonicalOddsQuote"
+PREMATCH_PREDICTION_SECTION = "predictions.ApiFootballPredictionSnapshot"
+PREMATCH_INJURY_SECTION = "predictions.ApiFootballInjurySnapshot"
 PUBLIC_ODDS_PROVIDERS = ("api_football", "beton_altenar", "propline", "the_odds_api")
 
 EXCLUDED_FIELDS = {
@@ -106,6 +110,8 @@ EXCLUDED_FIELDS = {
     # Official Pick freezes all publication-relevant odds values.
     # The raw bookmaker envelope is not required on the product VPS.
     "predictions.ApiFootballOddsSnapshot": {"raw_data"},
+    PREMATCH_PREDICTION_SECTION: {"raw_data"},
+    PREMATCH_INJURY_SECTION: {"raw_data"},
     PUBLIC_ODDS_SECTION: {"source_provenance", "oddspapi_snapshot"},
     "predictions.MagicscorePredictionSnapshot": set(),
     "predictions.OfficialPick": set(),
@@ -966,6 +972,22 @@ def build_product_payload(
         )
     )
 
+    # Bounded, typed provider context only. Raw provider envelopes remain in
+    # the collector database; source predictions are observations and are not
+    # imported as Magicscore/PRO/Telegram probabilities.
+    prematch_predictions = ApiFootballPredictionSnapshot.objects.filter(
+        match_id__in=match_ids,
+        available=True,
+        kickoff=F("match__start_timestamp"),
+        captured_at__lt=F("kickoff"),
+    )
+    prematch_injuries = ApiFootballInjurySnapshot.objects.filter(
+        match_id__in=match_ids,
+        available=True,
+        kickoff=F("match__start_timestamp"),
+        captured_at__lt=F("kickoff"),
+    )
+
     # Explicitly ship only current, causal, normalized odds for website use.
     # All providers have been matched upstream; no raw API receipts, oddsPapi,
     # provider secrets or research artifacts go to VPS.
@@ -1005,6 +1027,16 @@ def build_product_payload(
             "predictions.ApiFootballOddsSnapshot",
             ApiFootballOddsSnapshot,
             official_odds_snapshots,
+        ),
+        PREMATCH_PREDICTION_SECTION: _records(
+            PREMATCH_PREDICTION_SECTION,
+            ApiFootballPredictionSnapshot,
+            prematch_predictions,
+        ),
+        PREMATCH_INJURY_SECTION: _records(
+            PREMATCH_INJURY_SECTION,
+            ApiFootballInjurySnapshot,
+            prematch_injuries,
         ),
         PUBLIC_ODDS_SECTION: _records(
             PUBLIC_ODDS_SECTION, CanonicalOddsQuote, public_quotes,
@@ -1540,6 +1572,13 @@ def _sync_section(
         )
     elif model is CanonicalOddsQuote:
         immutable = set(_field_names(PUBLIC_ODDS_SECTION, CanonicalOddsQuote)) - {"id"}
+    elif model in (ApiFootballPredictionSnapshot, ApiFootballInjurySnapshot):
+        label = (
+            PREMATCH_PREDICTION_SECTION
+            if model is ApiFootballPredictionSnapshot
+            else PREMATCH_INJURY_SECTION
+        )
+        immutable = set(_field_names(label, model)) - {"id"}
 
     for raw_row in rows:
         row = _coerce_row(
@@ -1808,6 +1847,18 @@ def import_product_payload(
                 model=CanonicalOddsQuote,
                 section=sections[PUBLIC_ODDS_SECTION],
             )
+
+        # Additive optional sections keep older release payloads/importers
+        # compatible. These models are source context only and have no path to
+        # MagicscorePredictionSnapshot, OfficialPick or Telegram delivery.
+        for label, model in (
+            (PREMATCH_PREDICTION_SECTION, ApiFootballPredictionSnapshot),
+            (PREMATCH_INJURY_SECTION, ApiFootballInjurySnapshot),
+        ):
+            if label in sections:
+                results[label] = _sync_section(
+                    label=label, model=model, section=sections[label],
+                )
 
         results["web.TeamRoster"] = _import_public_rosters(
             sections.get("web.TeamRoster")
