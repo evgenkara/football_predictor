@@ -183,12 +183,22 @@ def _recent_raw_fixture_rows(provider, *, now, max_links, scan_limit=8000,
         for obs in fallback.iterator(chunk_size=500):
             accept(obs)
 
-    return sorted(
+    ordered = sorted(
         rows, key=lambda row: (
             _fixture_priority(row["match__start_timestamp"], now),
             int(row["external_match_id"]),
         ),
-    )[:max_links]
+    )
+    if past_hours:
+        # IMPORTANT: cap each source before merging with canonical links.
+        # Without this reservation, 1,000 future RAW fixtures consume the
+        # full raw budget and yesterday's 29 Oct matches never reach focus.
+        upcoming_budget = max_links - max(1, max_links // 4)
+        future = [r for r in ordered if r["match__start_timestamp"] >= now]
+        recent = [r for r in ordered if r["match__start_timestamp"] < now]
+        return (future[:upcoming_budget]
+                + recent[:max_links - min(upcoming_budget, len(future))])
+    return ordered[:max_links]
 
 def find_active_players(provider, *, now, max_links=600, max_squads=500,
                         max_players=2500, horizon_hours=None,
