@@ -210,6 +210,14 @@ class ProductSyncContextTests(TestCase):
         )
         self.assertNotIn(self.history_match.pk, match_ids)
 
+    def test_additive_import_does_not_remove_older_existing_matches(self):
+        payload = self.build_fast()
+        older_id = self.history_match.pk
+
+        import_product_payload(payload)
+
+        self.assertTrue(Match.objects.filter(pk=older_id).exists())
+
     def test_45_day_product_window_includes_distant_canonical_fixture(self):
         distant = self.make_match(
             self.home,

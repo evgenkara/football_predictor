@@ -1,12 +1,15 @@
 from datetime import (
     datetime,
+    time as datetime_time,
     timedelta,
     timezone as dt_timezone,
 )
 from collections import Counter
 import json
+import os
 from pathlib import Path
 import time
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from data_collector.api_football.quota import QuotaPaused
 
@@ -53,6 +56,27 @@ class Command(BaseCommand):
             "--days-forward",
             type=int,
             default=2,
+        )
+
+        parser.add_argument(
+            "--upcoming-local-days",
+            type=int,
+            default=0,
+            help=(
+                "Additionally cover every UTC date intersecting this many "
+                "complete upcoming calendar days in --calendar-timezone."
+            ),
+        )
+
+        parser.add_argument(
+            "--calendar-timezone",
+            default="Europe/Kyiv",
+        )
+
+        parser.add_argument(
+            "--calendar-marker",
+            default="logs/api_football_recent_calendar_success.json",
+            help="Atomic success marker; written only after complete coverage.",
         )
 
         parser.add_argument(
@@ -129,6 +153,8 @@ class Command(BaseCommand):
 
         if options["days_back"] < 0 or options["days_forward"] < 0:
             raise CommandError("day windows must be non-negative")
+        if options["upcoming_local_days"] < 0:
+            raise CommandError("--upcoming-local-days must be non-negative")
         if options["max_new_fixtures"] is not None and options["max_new_fixtures"] < 1:
             raise CommandError("--max-new-fixtures must be positive")
         if options["max_runtime_seconds"] < 0:
@@ -143,9 +169,29 @@ class Command(BaseCommand):
         if start_delta > options["days_forward"]:
             raise CommandError("--start-offset cannot exceed --days-forward")
 
-        today = datetime.now(
-            dt_timezone.utc
-        ).date()
+        fixed_as_of = timezone.now()
+        today = fixed_as_of.astimezone(dt_timezone.utc).date()
+        required_days = []
+        local_window = None
+        if options["upcoming_local_days"]:
+            try:
+                local_window = self._calendar_window(
+                    fixed_as_of,
+                    options["calendar_timezone"],
+                    options["upcoming_local_days"],
+                )
+            except ZoneInfoNotFoundError as exc:
+                raise CommandError(f"unknown calendar timezone: {exc}") from exc
+            required_days = local_window["utc_dates"]
+
+        ordinary_days = [
+            today + timedelta(days=delta)
+            for delta in range(start_delta, options["days_forward"] + 1)
+        ]
+        # Calendar discovery is the protected purpose of this command.  Run
+        # its date calls before supplementary recent/history refreshes so a
+        # later detail request can never starve the upcoming calendar.
+        days = required_days + [day for day in ordinary_days if day not in required_days]
 
         collector = (
             GlobalApiFootballCollector(
@@ -176,19 +222,22 @@ class Command(BaseCommand):
         batch_skipped_new = 0
         batch_priorities = Counter()
         selected_external_ids = []
+        finished_ids = []
         new_selected = 0
         run_started = time.monotonic()
-        fixed_as_of = timezone.now()
         future_team_ids_before = self._future_team_ids(fixed_as_of)
+        successful_days = []
+        attempted_required_days = []
+        calendar_provider_rows = 0
+        stop_reason = None
+        failure = None
 
         try:
 
-            for delta in range(
-                start_delta,
-                options["days_forward"] + 1,
-            ):
+            for day in days:
 
                 if self._runtime_exceeded(options, run_started):
+                    stop_reason = "runtime_limit"
                     break
                 self._require_memory(options)
 
@@ -196,22 +245,20 @@ class Command(BaseCommand):
                     options["max_new_fixtures"] is not None
                     and new_selected >= options["max_new_fixtures"]
                 ):
+                    stop_reason = "new_fixture_limit"
                     break
 
                 if not collector.quota_available():
+                    stop_reason = "quota_unavailable"
                     break
-
-                day = (
-                    today
-                    + timedelta(
-                        days=delta
-                    )
-                )
 
                 self.stdout.write("")
                 self.stdout.write(
                     f"RECENT {day}"
                 )
+
+                if day in required_days:
+                    attempted_required_days.append(day)
 
                 data = (
                     collector._request(
@@ -231,7 +278,10 @@ class Command(BaseCommand):
                     data.get("response")
                     or []
                 )
+                successful_days.append(day)
                 batch_provider_rows += len(rows)
+                if day in required_days:
+                    calendar_provider_rows += len(rows)
 
                 if options["dry_run"]:
                     fixture_ids = []
@@ -275,7 +325,7 @@ class Command(BaseCommand):
                 )
                 self._require_memory(options)
 
-                finished_ids = []
+                day_finished_ids = []
 
                 with transaction.atomic():
 
@@ -306,59 +356,37 @@ class Command(BaseCommand):
                             short_status
                             in FINISHED_STATUSES
                         ):
-                            finished_ids.append(
+                            day_finished_ids.append(
                                 fixture_id
                             )
+                finished_ids.extend(day_finished_ids)
 
-                pending = (
-                    collector
-                    ._pending_fixture_ids(
-                        finished_ids
-                    )
+            pending = collector._pending_fixture_ids(finished_ids)
+            for offset in range(0, len(pending), collector.BATCH_SIZE):
+                if not collector.quota_available():
+                    stop_reason = "quota_unavailable"
+                    break
+                batch = pending[offset:offset + collector.BATCH_SIZE]
+                detail = collector._request(
+                    "fixtures",
+                    {"ids": "-".join(batch)},
+                    use_cache=False,
                 )
-
-                for offset in range(
-                    0,
-                    len(pending),
-                    collector.BATCH_SIZE,
-                ):
-
-                    if not collector.quota_available():
-                        break
-
-                    batch = pending[
-                        offset:
-                        offset
-                        + collector.BATCH_SIZE
-                    ]
-
-                    detail = (
-                        collector._request(
-                            "fixtures",
-                            {
-                                "ids":
-                                    "-".join(
-                                        batch
-                                    )
-                            },
-                            use_cache=False,
-                        )
-                    )
-
-                    detailed += (
-                        collector
-                        ._store_detail_batch(
-                            requested_ids=batch,
-                            data=detail,
-                        )
-                    )
+                detailed += collector._store_detail_batch(
+                    requested_ids=batch,
+                    data=detail,
+                )
 
         except (HistoricalBackfillPaused, QuotaPaused):
 
             # The retry-level guard can stop between
             # attempts after fresh quota headers arrive.
             # This is an expected, restartable pause.
-            pass
+            stop_reason = "quota_paused"
+
+        except Exception as exc:
+            stop_reason = "request_or_write_failed"
+            failure = exc
 
         finally:
 
@@ -460,6 +488,106 @@ class Command(BaseCommand):
                     sort_keys=True,
                 )
             )
+
+        if local_window:
+            required_set = set(required_days)
+            successful_set = set(successful_days)
+            missing_days = sorted(required_set - successful_set)
+            complete = (
+                not missing_days
+                and batch_skipped_new == 0
+                and failure is None
+                and stop_reason is None
+            )
+            latest_success = self._read_latest_success(options["calendar_marker"])
+            db_total = Match.objects.filter(
+                start_timestamp__gte=local_window["start_utc"],
+                start_timestamp__lt=local_window["end_utc"],
+            ).count()
+            if complete and not options["dry_run"]:
+                latest_success = timezone.now().isoformat()
+                self._write_calendar_marker(
+                    options["calendar_marker"],
+                    {
+                        "version": 1,
+                        "timezone": options["calendar_timezone"],
+                        "local_start": local_window["local_start"].isoformat(),
+                        "local_end": local_window["local_end"].isoformat(),
+                        "utc_start": required_days[0].isoformat(),
+                        "utc_end": required_days[-1].isoformat(),
+                        "successful_date_calls": len(required_days),
+                        "completed_at": latest_success,
+                    },
+                )
+            blocks = stop_reason or "none"
+            self.stdout.write(
+                "RECENT_CALENDAR "
+                f"status={'success' if complete else 'not_collected'} "
+                f"local={local_window['local_start']}..{local_window['local_end']} "
+                f"tz={options['calendar_timezone']} "
+                f"utc={required_days[0]}..{required_days[-1]} "
+                f"requested={len(set(attempted_required_days))} successful="
+                f"{len(required_set & successful_set)} "
+                f"provider_fixtures={calendar_provider_rows} "
+                f"created={collector.matches_created} "
+                f"refreshed={collector.matches_existing} "
+                f"db_upcoming_{options['upcoming_local_days']}d={db_total} "
+                f"failures={len(missing_days) + int(failure is not None)} "
+                f"blocks={blocks} latest_success={latest_success}"
+            )
+            if not complete:
+                missing = ",".join(day.isoformat() for day in missing_days) or "none"
+                raise CommandError(
+                    "recent calendar was not fully collected; "
+                    f"missing_utc_dates={missing}; reason={blocks}"
+                )
+
+        if failure is not None:
+            raise CommandError(f"recent sync failed: {failure}") from failure
+
+    @staticmethod
+    def _calendar_window(now, timezone_name, days):
+        zone = ZoneInfo(timezone_name)
+        local_start = now.astimezone(zone).date() + timedelta(days=1)
+        local_end = local_start + timedelta(days=days - 1)
+        start_utc = datetime.combine(
+            local_start, datetime_time.min, tzinfo=zone
+        ).astimezone(dt_timezone.utc)
+        end_utc = datetime.combine(
+            local_end + timedelta(days=1), datetime_time.min, tzinfo=zone
+        ).astimezone(dt_timezone.utc)
+        first_utc_date = start_utc.date()
+        last_utc_date = (end_utc - timedelta(microseconds=1)).date()
+        utc_dates = [
+            first_utc_date + timedelta(days=offset)
+            for offset in range((last_utc_date - first_utc_date).days + 1)
+        ]
+        return {
+            "local_start": local_start,
+            "local_end": local_end,
+            "start_utc": start_utc,
+            "end_utc": end_utc,
+            "utc_dates": utc_dates,
+        }
+
+    @staticmethod
+    def _read_latest_success(path):
+        try:
+            return json.loads(Path(path).read_text(encoding="utf-8"))["completed_at"]
+        except (FileNotFoundError, KeyError, TypeError, ValueError, OSError):
+            return "none"
+
+    @staticmethod
+    def _write_calendar_marker(path, payload):
+        marker = Path(path)
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        temporary = marker.with_name(marker.name + ".tmp")
+        with temporary.open("w", encoding="utf-8") as handle:
+            json.dump(payload, handle, sort_keys=True)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        temporary.replace(marker)
 
     @staticmethod
     def _future_team_ids(now):

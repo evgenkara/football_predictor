@@ -1,9 +1,13 @@
 import os
+import json
+from datetime import datetime, timezone
 from io import StringIO
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase
 
 from data_collector.api_football.client import (
@@ -342,3 +346,140 @@ class RecentSyncQuotaRegressionTests(TestCase):
         self.assertEqual(ExternalMatchId.objects.count(), 3)
         self.assertIn('"created_fixtures": 1', second_output)
         self.assertIn('"refreshed_fixtures": 2', second_output)
+
+    def test_kyiv_complete_days_expand_to_required_utc_dates_across_dst(self):
+        from data_collector.management.commands.sync_api_football_recent import Command
+
+        window = Command._calendar_window(
+            datetime(2026, 10, 24, 20, 30, tzinfo=timezone.utc),
+            "Europe/Kyiv",
+            14,
+        )
+
+        self.assertEqual(str(window["local_start"]), "2026-10-25")
+        self.assertEqual(str(window["local_end"]), "2026-11-07")
+        self.assertEqual(window["start_utc"].isoformat(), "2026-10-24T21:00:00+00:00")
+        self.assertEqual(window["end_utc"].isoformat(), "2026-11-07T22:00:00+00:00")
+        self.assertEqual(str(window["utc_dates"][0]), "2026-10-24")
+        self.assertEqual(str(window["utc_dates"][-1]), "2026-11-07")
+        self.assertEqual(len(window["utc_dates"]), 15)
+
+    def _run_calendar(self, client, marker, now, **options):
+        with patch(
+            "data_collector.management.commands.sync_api_football_recent.timezone.now",
+            return_value=now,
+        ):
+            return self.run_recent(
+                client,
+                upcoming_local_days=14,
+                calendar_timezone="Europe/Kyiv",
+                calendar_marker=str(marker),
+                **options,
+            )
+
+    def test_calendar_valid_empty_days_are_successful_and_persist_marker(self):
+        responses = [
+            FakeResponse(empty_fixtures(), daily_remaining=999 - offset)
+            for offset in range(15)
+        ]
+        client = self.make_client(responses)
+        with TemporaryDirectory() as temporary:
+            marker = Path(temporary) / "calendar.json"
+            output = self._run_calendar(
+                client,
+                marker,
+                datetime(2026, 10, 24, 20, 30, tzinfo=timezone.utc),
+            )
+            payload = json.loads(marker.read_text(encoding="utf-8"))
+
+        self.assertEqual(client.session.get.call_count, 15)
+        self.assertEqual(payload["successful_date_calls"], 15)
+        self.assertIn("status=success", output)
+        self.assertIn("requested=15 successful=15", output)
+        self.assertIn("provider_fixtures=0", output)
+
+    def test_calendar_repeat_run_keeps_canonical_upsert_idempotent(self):
+        row = scheduled_fixture(9001, 901, 902)
+        now = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)
+        with TemporaryDirectory() as temporary:
+            marker = Path(temporary) / "calendar.json"
+            first = self.make_client([
+                FakeResponse({"response": [row]}, daily_remaining=999 - offset)
+                for offset in range(15)
+            ])
+            first_output = self._run_calendar(first, marker, now)
+            second = self.make_client([
+                FakeResponse({"response": [row]}, daily_remaining=900 - offset)
+                for offset in range(15)
+            ])
+            second_output = self._run_calendar(second, marker, now)
+
+        self.assertEqual(Match.objects.count(), 1)
+        self.assertEqual(ExternalMatchId.objects.count(), 1)
+        self.assertIn("created=1 refreshed=14", first_output)
+        self.assertIn("created=0 refreshed=15", second_output)
+
+    def test_calendar_partial_http_failure_is_not_success_and_keeps_marker(self):
+        responses = [
+            FakeResponse(empty_fixtures(), daily_remaining=999),
+            FakeResponse(empty_fixtures(), daily_remaining=998, status_code=500),
+        ]
+        client = self.make_client(responses)
+        with TemporaryDirectory() as temporary:
+            marker = Path(temporary) / "calendar.json"
+            previous = {"completed_at": "2026-10-20T00:00:00+00:00"}
+            marker.write_text(json.dumps(previous), encoding="utf-8")
+            stdout = StringIO()
+            with self.assertRaises(CommandError), patch(
+                "data_collector.management.commands.sync_api_football_recent.timezone.now",
+                return_value=datetime(2026, 10, 24, 21, 30, tzinfo=timezone.utc),
+            ), patch(
+                "data_collector.api_football.global_collector.ApiFootballClient",
+                return_value=client,
+            ):
+                call_command(
+                    "sync_api_football_recent",
+                    days_back=0,
+                    days_forward=0,
+                    upcoming_local_days=14,
+                    calendar_marker=str(marker),
+                    min_available_memory_mb=0,
+                    request_interval=0,
+                    stdout=stdout,
+                )
+
+            self.assertEqual(json.loads(marker.read_text()), previous)
+            output = stdout.getvalue()
+
+        self.assertIn("status=not_collected", output)
+        self.assertIn("latest_success=2026-10-20T00:00:00+00:00", output)
+
+    def test_calendar_quota_stop_is_not_success_and_writes_no_marker(self):
+        client = self.make_client(daily_remaining=500)
+        with TemporaryDirectory() as temporary:
+            marker = Path(temporary) / "calendar.json"
+            stdout = StringIO()
+            with self.assertRaises(CommandError), patch(
+                "data_collector.management.commands.sync_api_football_recent.timezone.now",
+                return_value=datetime(2026, 10, 24, 21, 30, tzinfo=timezone.utc),
+            ), patch(
+                "data_collector.api_football.global_collector.ApiFootballClient",
+                return_value=client,
+            ):
+                call_command(
+                    "sync_api_football_recent",
+                    days_back=0,
+                    days_forward=0,
+                    upcoming_local_days=14,
+                    calendar_marker=str(marker),
+                    min_available_memory_mb=0,
+                    request_interval=0,
+                    stdout=stdout,
+                )
+
+            self.assertFalse(marker.exists())
+            output = stdout.getvalue()
+
+        client.session.get.assert_not_called()
+        self.assertIn("requested=0 successful=0", output)
+        self.assertIn("blocks=quota_unavailable", output)

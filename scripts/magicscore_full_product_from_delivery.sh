@@ -80,7 +80,7 @@ rsync -az --chmod=F640 \
     "$tmp" "magicsync@$HOST:$REMOTE"
 ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
     "magicsync@$HOST" \
-    'sudo /usr/bin/systemctl start magicscore-product-import.service'
+    'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success'
 
 # systemctl start of the ONESHOT importer returns nonzero on import failure.
 # IMPORTANT: never advance local cursor at rsync time; only after successful
@@ -105,3 +105,4 @@ PY
     echo "PROVIDER DELIVERY: IMPORTED; COMMITTED CURSOR=$next"
 fi
 echo "FULL PRODUCT: TRANSFERRED AND IMPORT COMPLETED"
+echo "PRODUCT_SYNC_ACK importer=magicscore-product-import.service result=success"

@@ -59,6 +59,6 @@ ssh \
     -o BatchMode=yes \
     -o StrictHostKeyChecking=yes \
     "$REMOTE_USER@$REMOTE_HOST" \
-    'sudo /usr/bin/systemctl start magicscore-product-import.service'
+    'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success'
 
-echo "=== PRODUCT SYNC COMPLETE ==="
+echo "PRODUCT_SYNC_ACK importer=magicscore-product-import.service result=success"
