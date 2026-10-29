@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from decimal import Decimal
 
 from django.test import TestCase
@@ -244,6 +244,44 @@ class ProductSyncContextTests(TestCase):
         self.assertIn(
             distant.pk,
             self.section_ids(release_payload, "football.Match"),
+        )
+
+    def test_complete_kyiv_window_includes_late_day_14_across_dst(self):
+        now = datetime(2026, 10, 24, 20, 30, tzinfo=dt_timezone.utc)
+        late_day_14 = self.make_match(
+            self.home,
+            self.away,
+            days=0,
+            status="scheduled",
+        )
+        late_day_14.start_timestamp = datetime(
+            2026, 11, 7, 21, 30, tzinfo=dt_timezone.utc
+        )
+        late_day_14.save(update_fields=["start_timestamp"])
+
+        rolling_payload = build_product_payload(
+            now=now,
+            past_days=3,
+            future_days=14,
+        )
+        complete_days_payload = build_product_payload(
+            now=now,
+            past_days=3,
+            future_days=14,
+            future_calendar_timezone="Europe/Kyiv",
+        )
+
+        self.assertNotIn(
+            late_day_14.pk,
+            self.section_ids(rolling_payload, "football.Match"),
+        )
+        self.assertIn(
+            late_day_14.pk,
+            self.section_ids(complete_days_payload, "football.Match"),
+        )
+        self.assertEqual(
+            complete_days_payload["window"]["end"],
+            datetime(2026, 11, 7, 22, 0, tzinfo=dt_timezone.utc),
         )
 
     def test_fast_raw_and_predictions_remain_bounded(self):

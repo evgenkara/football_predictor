@@ -12,12 +12,20 @@ class Stage2DReleaseSafetyTests(unittest.TestCase):
         self.assertIn('--days-forward "$RECENT_DAYS_FORWARD"', script)
         self.assertIn('--upcoming-local-days "$RECENT_DAYS_FORWARD"', script)
         self.assertIn('--calendar-timezone Europe/Kyiv', script)
+        self.assertIn('RECENT_DAYS_FORWARD < 14', script)
+        self.assertIn('integer from 14 to 45', script)
         self.assertNotIn("--days-forward 45", script)
 
     def test_product_sync_requires_opt_in_beyond_safe_14_day_default(self):
         script = (ROOT / "scripts/magicscore_product_sync_push.sh").read_text()
         self.assertIn('MAGICSCORE_PRODUCT_SYNC_FUTURE_DAYS:-14', script)
         self.assertIn('--future-days "$FUTURE_DAYS"', script)
+        self.assertIn('--future-calendar-timezone Europe/Kyiv', script)
+
+        full_script = (
+            ROOT / "scripts/magicscore_full_product_from_delivery.sh"
+        ).read_text()
+        self.assertIn('--future-calendar-timezone Europe/Kyiv', full_script)
 
     def test_product_sync_ack_requires_import_start_and_success_result(self):
         for relative in (

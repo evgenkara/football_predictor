@@ -4,8 +4,14 @@ import gzip
 import json
 import os
 import re
-from datetime import datetime, timedelta
+from datetime import (
+    datetime,
+    time as datetime_time,
+    timedelta,
+    timezone as dt_timezone,
+)
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from django.core.management.color import no_style
 from django.core.serializers.json import DjangoJSONEncoder
@@ -766,13 +772,26 @@ def build_product_payload(
     *,
     past_days=3,
     future_days=14,
+    future_calendar_timezone=None,
     now=None,
     archive_after_id=None,
 ):
     now = now or timezone.now()
 
     window_start = now - timedelta(days=past_days)
-    window_end = now + timedelta(days=future_days)
+    if future_calendar_timezone:
+        zone = ZoneInfo(future_calendar_timezone)
+        local_end_date = (
+            now.astimezone(zone).date()
+            + timedelta(days=future_days + 1)
+        )
+        window_end = datetime.combine(
+            local_end_date,
+            datetime_time.min,
+            tzinfo=zone,
+        ).astimezone(dt_timezone.utc)
+    else:
+        window_end = now + timedelta(days=future_days)
 
     product_matches = Match.objects.filter(
         start_timestamp__gte=window_start,

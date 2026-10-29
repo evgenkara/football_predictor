@@ -14,8 +14,8 @@ LOG="$LOG_DIR/api_football_unattended.log"
 RECENT_DAYS_FORWARD="${API_FOOTBALL_RECENT_DAYS_FORWARD:-14}"
 
 if ! [[ "$RECENT_DAYS_FORWARD" =~ ^[0-9]+$ ]] \
-    || (( RECENT_DAYS_FORWARD < 2 || RECENT_DAYS_FORWARD > 45 )); then
-    echo "ERROR: API_FOOTBALL_RECENT_DAYS_FORWARD must be an integer from 2 to 45." >&2
+    || (( RECENT_DAYS_FORWARD < 14 || RECENT_DAYS_FORWARD > 45 )); then
+    echo "ERROR: API_FOOTBALL_RECENT_DAYS_FORWARD must be an integer from 14 to 45." >&2
     exit 2
 fi
 
