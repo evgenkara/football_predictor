@@ -1,0 +1,27 @@
+.magicscore-legal-footer {
+    border-top: 1px solid rgba(255,255,255,.09);
+    background: #0b0e0f;
+    color: rgba(255,255,255,.68);
+    padding: 20px 24px 28px;
+    font-size: 12px;
+}
+.magicscore-legal-footer-inner {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+}
+.magicscore-legal-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+}
+.magicscore-legal-footer a { color: rgba(255,255,255,.78); text-decoration: none; }
+.magicscore-legal-footer a:hover,
+.magicscore-legal-footer a:focus-visible { color: #d5f66c; text-decoration: underline; }
+@media (max-width: 760px) {
+    .magicscore-legal-footer { padding-bottom: 96px; }
+}
