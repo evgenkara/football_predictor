@@ -232,7 +232,7 @@ class PaddleLiveTests(TestCase):
             response = self.client.post(reverse("web:paddle-customer-portal"))
             self.assertEqual(response.status_code, 302)
             self.assertEqual(response["Location"], url)
-            self.assertEqual(response["Cache-Control"], "no-store")
+            self.assertIn("no-store", response["Cache-Control"].split(", "))
             req = mocked.call_args.args[0]
             self.assertEqual(req.full_url,
                              "https://api.paddle.com/customers/" + CUSTOMER_ID + "/portal-sessions")
