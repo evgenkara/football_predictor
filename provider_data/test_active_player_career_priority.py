@@ -384,6 +384,130 @@ class ActivePlayerCareerPriorityTests(TestCase):
         self.assertEqual(squad.priority, 21)
         self.assertEqual(ProviderArchiveTask.objects.count(), existing_count + 1)
 
+
+    def test_full_matchday_career_seeds_all_verified_years_not_just_current(self):
+        """A known club history cannot suppress independent season discovery."""
+        history_task = self.task(
+            563, "/players/teams", {"player": 563}, "player", status="done",
+        )
+        payload = {
+            "parameters": {"player": "563"},
+            "response": [{
+                "team": {"id": 101, "name": "Home"},
+                "seasons": [2018, 2024, self.now.year - 1, self.now.year],
+            }],
+        }
+        content = json.dumps(payload).encode()
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=history_task, endpoint="/players/teams",
+            params=history_task.params, http_status=200,
+            payload_json_valid=True, raw_body_gzip=gzip.compress(content),
+            raw_body_size=len(content), raw_sha256="b" * 64,
+            observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=receipt,
+            entity_type="player_team_history", external_id="563",
+            source_pointer="/response", observed_at=self.now,
+            data={"player_id": 563, "teams": payload["response"]},
+        )
+        other = self.task(
+            999, "/players", {"id": 999, "season": 2018},
+            "player_season", priority=50,
+        )
+        count = ProviderArchiveTask.objects.count()
+        args = (
+            "--focus-matchdays", "--complete-current-career",
+            "--max-players", "10", "--max-tasks", "200",
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            preview = StringIO()
+            call_command("restore_active_player_career_seasons",
+                         *args, stdout=preview)
+            self.assertIn("HTTP=0 DB_WRITES=0", preview.getvalue())
+            self.assertEqual(ProviderArchiveTask.objects.count(), count)
+            apply = StringIO()
+            call_command("restore_active_player_career_seasons",
+                         *args, "--apply", stdout=apply)
+            self.assertIn("HTTP=0 QUOTA_DEBITS=0", apply.getvalue())
+            again = StringIO()
+            call_command("restore_active_player_career_seasons",
+                         *args, "--apply", stdout=again)
+            self.assertIn("created=0", again.getvalue())
+        self.assertEqual(
+            ProviderArchiveTask.objects.get(
+                provider=self.api, endpoint="/players/seasons",
+                params={"player": 563},
+            ).priority, 26,
+        )
+        by_year = {
+            task.params["season"]: task.priority
+            for task in ProviderArchiveTask.objects.filter(
+                provider=self.api, endpoint="/players",
+                resource_id="563", resource_kind="player_season",
+            )
+        }
+        self.assertEqual(by_year, {
+            2018: 29, 2024: 29, self.now.year - 1: 27,
+            self.now.year: 27,
+        })
+        other.refresh_from_db()
+        self.assertEqual(other.priority, 50)
+
+
+    def test_full_career_uses_saved_seasons_not_only_partial_club_history(self):
+        """An independent source-confirmed 2012 season is not lost."""
+        club_task = self.task(
+            563, "/players/teams", {"player": 563}, "player", status="done",
+        )
+        club_payload = {"parameters": {"player": "563"}, "response": [{
+            "team": {"id": 101, "name": "Home"},
+            "seasons": [2025, 2026],
+        }]}
+        club_bytes = json.dumps(club_payload).encode()
+        club_receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=club_task, endpoint="/players/teams",
+            params=club_task.params, http_status=200,
+            payload_json_valid=True, raw_body_gzip=gzip.compress(club_bytes),
+            raw_body_size=len(club_bytes), raw_sha256="b" * 64,
+            observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=club_receipt,
+            entity_type="player_team_history", external_id="563",
+            source_pointer="/response", observed_at=self.now,
+            data={"player_id": 563, "teams": club_payload["response"]},
+        )
+        seasons_task = self.task(
+            563, "/players/seasons", {"player": 563}, "player", status="done",
+        )
+        seasons_payload = {
+            "parameters": {"player": "563"},
+            "response": [2012, 2024, 2025, 2026],
+        }
+        season_bytes = json.dumps(seasons_payload).encode()
+        ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=seasons_task, endpoint="/players/seasons",
+            params=seasons_task.params, http_status=200,
+            payload_json_valid=True, raw_body_gzip=gzip.compress(season_bytes),
+            raw_body_size=len(season_bytes), raw_sha256="c" * 64,
+            observed_at=self.now,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("Provider HTTP forbidden")):
+            call_command(
+                "restore_active_player_career_seasons",
+                "--focus-matchdays", "--complete-current-career",
+                "--max-players", "10", "--max-tasks", "200",
+                "--apply", stdout=StringIO(),
+            )
+        years = set(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players", resource_id="563",
+            resource_kind="player_season",
+        ).values_list("params__season", flat=True))
+        self.assertEqual(years, {2012, 2024, 2025, 2026})
+
     def test_focused_career_expansion_seeds_every_verified_year(self):
         from provider_data.archive_plan import expand
 
