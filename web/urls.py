@@ -30,7 +30,7 @@ from .tiktok_views import (
     tiktok_account_connect,
     tiktok_oauth_callback,
 )
-from .billing_views import paddle_checkout, paddle_webhook
+from .billing_views import (paddle_checkout, paddle_webhook, paddle_live_webhook, paddle_customer_portal)
 from .account_views import (
     account_center,
     account_favorite_delete,
@@ -48,6 +48,8 @@ urlpatterns = [
     path("refunds/", refund_policy, name="refund-policy"),
     path("account/checkout/", paddle_checkout, name="paddle-checkout"),
     path("billing/paddle/webhook/", paddle_webhook, name="paddle-webhook"),
+    path("billing/paddle/live/webhook/", paddle_live_webhook, name="paddle-live-webhook"),
+    path("account/billing/manage/", paddle_customer_portal, name="paddle-customer-portal"),
     path(
         "tiktok/oauth/callback/",
         tiktok_oauth_callback,
