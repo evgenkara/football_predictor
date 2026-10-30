@@ -1,0 +1,14 @@
+[Unit]
+Description=Magicscore public sitemap player snapshot (offline DB read only)
+After=postgresql.service
+ConditionPathExists=/opt/magicscore/app/manage.py
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/magicscore/app
+EnvironmentFile=-/opt/magicscore/.env
+ExecStart=/usr/bin/flock -n /run/magicscore-sitemap-snapshot.lock /usr/bin/bash /opt/magicscore/app/scripts/refresh_sitemap_snapshot_vps.sh
+TimeoutStartSec=20min
+NoNewPrivileges=true
+PrivateTmp=true
