@@ -35,6 +35,7 @@ def paddle_checkout(request):
     )
     prefix = "MAGICSCORE_PADDLE_LIVE_" if environment == LIVE else "MAGICSCORE_PADDLE_SANDBOX_"
     return render(request, "web/paddle_checkout.html", {
+        "checkout_environment": environment,
         "checkout_config": {
             "environment": environment,
             "token": getattr(settings, prefix + "CLIENT_TOKEN"),
