@@ -1,0 +1,57 @@
+{% extends "web/base.html" %}
+{% load static i18n %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'web/legal.css' %}?v={{ static_v }}">
+{% endblock %}
+{% block content %}
+{% get_current_language as legal_language %}
+<section class="legal-page">
+  <div class="legal-kicker">MAGICSCORE · LEGAL</div>
+  {% if legal_language == "en" %}
+    <h1>Refund Policy</h1>
+    <p class="legal-updated">Updated: 30 October 2026</p>
+    <div class="legal-card">
+      <h2>1. Payment provider</h2>
+      <p>When paid subscriptions become available, purchases of Magicscore PRO will be processed by Paddle, acting as merchant of record and seller. Live payment processing is not yet enabled.</p>
+      <h2>2. Refunds and statutory rights</h2>
+      <p>For transactions handled by Paddle, refunds and applicable withdrawal rights are governed by <a href="https://www.paddle.com/legal/refund-policy" rel="noopener noreferrer">Paddle's Refund Policy</a> and mandatory consumer law. Some consumers may have a statutory withdrawal period; eligibility depends on location and purchase circumstances. Refunds are not automatically guaranteed for every request.</p>
+      <h2>3. How to request a refund</h2>
+      <p>Contact <a href="https://paddle.net" rel="noopener noreferrer">Paddle buyer support</a> or use the link in your Paddle receipt. For product issues, email <a href="mailto:support@magicscore.pro">support@magicscore.pro</a>.</p>
+      <h2>4. Cancelling renewal</h2>
+      <p>After live payments launch, you can cancel automatic renewal using the Paddle Customer Portal linked in your purchase receipt. Cancellation normally takes effect at the end of the current paid billing period and prevents future renewals. Cancellation alone does not grant a refund.</p>
+      <h2>5. Your rights</h2>
+      <p>Nothing here limits non-waivable rights under applicable law. If this summary conflicts with Paddle's policy for a Paddle transaction, Paddle's terms govern, subject to mandatory law.</p>
+    </div>
+  {% elif legal_language == "uk" %}
+    <h1>Політика повернення коштів</h1>
+    <p class="legal-updated">Оновлено: 30 жовтня 2026 року</p>
+    <div class="legal-card">
+      <h2>1. Платіжний провайдер</h2>
+      <p>Після запуску платних підписок оплати Magicscore PRO оброблятиме Paddle як продавець та merchant of record. Реальні платежі наразі вимкнені.</p>
+      <h2>2. Повернення та права споживачів</h2>
+      <p>Для покупок через Paddle повернення коштів та обов'язкові права на відмову регулюються <a href="https://www.paddle.com/legal/refund-policy" rel="noopener noreferrer">Політикою повернення Paddle</a> і застосовним законодавством. У деяких країнах діє законний строк відмови; право залежить від країни та умов покупки. Повернення не гарантується автоматично за кожним запитом.</p>
+      <h2>3. Як подати запит</h2>
+      <p>Зверніться до <a href="https://paddle.net" rel="noopener noreferrer">підтримки покупців Paddle</a> або скористайтеся посиланням у чеку. З питань роботи продукту пишіть на <a href="mailto:support@magicscore.pro">support@magicscore.pro</a>.</p>
+      <h2>4. Скасування підписки</h2>
+      <p>Після запуску Live-платежів автоподовження можна скасувати в Paddle Customer Portal за посиланням із чека. Скасування зазвичай набирає чинності наприкінці оплаченого періоду і припиняє майбутні списання; саме по собі воно не означає повернення коштів.</p>
+      <h2>5. Законні права</h2>
+      <p>Ці умови не обмежують обов'язкові права споживачів. Для покупок через Paddle пріоритет мають правила Paddle з урахуванням застосовного закону.</p>
+    </div>
+  {% else %}
+    <h1>Политика возвратов</h1>
+    <p class="legal-updated">Обновлено: 30 октября 2026 года</p>
+    <div class="legal-card">
+      <h2>1. Платёжный провайдер</h2>
+      <p>После запуска платных подписок оплата Magicscore PRO будет проходить через Paddle, который выступает продавцом и merchant of record. Реальные платежи пока отключены.</p>
+      <h2>2. Возвраты и права покупателей</h2>
+      <p>Для покупок через Paddle возвраты и предусмотренные законом права на отказ регулируются <a href="https://www.paddle.com/legal/refund-policy" rel="noopener noreferrer">Политикой возвратов Paddle</a> и обязательными нормами защиты потребителей. В некоторых странах действует установленный законом срок отказа; применимость зависит от страны и обстоятельств покупки. Возврат не гарантируется автоматически для каждого запроса.</p>
+      <h2>3. Как запросить возврат</h2>
+      <p>Обратитесь в <a href="https://paddle.net" rel="noopener noreferrer">поддержку покупателей Paddle</a> или воспользуйтесь ссылкой в чеке Paddle. По вопросам работы Magicscore пишите на <a href="mailto:support@magicscore.pro">support@magicscore.pro</a>.</p>
+      <h2>4. Отмена продления</h2>
+      <p>После запуска Live-платежей автопродление можно отменить в Paddle Customer Portal по ссылке из чека. Отмена обычно вступает в силу в конце оплаченного периода и предотвращает новые списания; сама по себе отмена не означает возврат денег.</p>
+      <h2>5. Законные права</h2>
+      <p>Ничто в этих условиях не ограничивает обязательные права потребителей. Для платежей через Paddle действуют правила Paddle с учётом применимого законодательства.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
