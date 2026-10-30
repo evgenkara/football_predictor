@@ -73,6 +73,12 @@ class SitemapSnapshotTests(SimpleTestCase):
         self.assertIn(b"/player/12/", response.content)
         query.assert_called_once_with()
 
+    def test_corrupt_snapshot_falls_back_safely(self):
+        self.path.write_text("[]", encoding="utf-8")
+        self.assertIsNone(read_player_ids_snapshot())
+        self.path.write_text("{bad-json", encoding="utf-8")
+        self.assertIsNone(read_player_ids_snapshot())
+
     def test_rejects_large_unexpected_shrink_without_overwrite(self):
         write_player_ids_snapshot([1, 2, 3, 4, 5, 6])
         with self.assertRaises(ValueError):
