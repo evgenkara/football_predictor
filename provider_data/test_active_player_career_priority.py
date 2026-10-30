@@ -455,6 +455,59 @@ class ActivePlayerCareerPriorityTests(TestCase):
         other.refresh_from_db()
         self.assertEqual(other.priority, 50)
 
+
+    def test_full_career_uses_saved_seasons_not_only_partial_club_history(self):
+        """An independent source-confirmed 2012 season is not lost."""
+        club_task = self.task(
+            563, "/players/teams", {"player": 563}, "player", status="done",
+        )
+        club_payload = {"parameters": {"player": "563"}, "response": [{
+            "team": {"id": 101, "name": "Home"},
+            "seasons": [2025, 2026],
+        }]}
+        club_bytes = json.dumps(club_payload).encode()
+        club_receipt = ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=club_task, endpoint="/players/teams",
+            params=club_task.params, http_status=200,
+            payload_json_valid=True, raw_body_gzip=gzip.compress(club_bytes),
+            raw_body_size=len(club_bytes), raw_sha256="b" * 64,
+            observed_at=self.now,
+        )
+        ProviderArchiveEntityObservation.objects.create(
+            provider=self.api, receipt=club_receipt,
+            entity_type="player_team_history", external_id="563",
+            source_pointer="/response", observed_at=self.now,
+            data={"player_id": 563, "teams": club_payload["response"]},
+        )
+        seasons_task = self.task(
+            563, "/players/seasons", {"player": 563}, "player", status="done",
+        )
+        seasons_payload = {
+            "parameters": {"player": "563"},
+            "response": [2012, 2024, 2025, 2026],
+        }
+        season_bytes = json.dumps(seasons_payload).encode()
+        ProviderArchiveReceipt.objects.create(
+            provider=self.api, task=seasons_task, endpoint="/players/seasons",
+            params=seasons_task.params, http_status=200,
+            payload_json_valid=True, raw_body_gzip=gzip.compress(season_bytes),
+            raw_body_size=len(season_bytes), raw_sha256="c" * 64,
+            observed_at=self.now,
+        )
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("Provider HTTP forbidden")):
+            call_command(
+                "restore_active_player_career_seasons",
+                "--focus-matchdays", "--complete-current-career",
+                "--max-players", "10", "--max-tasks", "200",
+                "--apply", stdout=StringIO(),
+            )
+        years = set(ProviderArchiveTask.objects.filter(
+            provider=self.api, endpoint="/players", resource_id="563",
+            resource_kind="player_season",
+        ).values_list("params__season", flat=True))
+        self.assertEqual(years, {2012, 2024, 2025, 2026})
+
     def test_focused_career_expansion_seeds_every_verified_year(self):
         from provider_data.archive_plan import expand
 
