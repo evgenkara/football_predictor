@@ -1,15 +1,20 @@
-"""Paddle Sandbox billing: verified, idempotent, fail-closed subscription projection.
+"""Paddle billing with strict Sandbox/Live isolation and fail-closed grants.
 
-No client callback is trusted to grant access. The only way to bind a Paddle
-subscription to a user is a cryptographically random, server-created checkout
-intent carried through Paddle custom_data in a signed webhook.
+Only signed Paddle subscription webhooks may grant PRO. Browser callbacks,
+portal links and unsigned events can never grant access. Live checkout stays
+OFF unless explicitly enabled independently of Live webhooks and portal.
 """
 from __future__ import annotations
 
 import hashlib
 import hmac
+import json
+import re
 import time
 import uuid
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 from django.conf import settings
 from django.db import transaction
@@ -18,6 +23,8 @@ from django.utils.dateparse import parse_datetime
 
 from api.models import PaddleBillingEvent, PaddleCheckoutIntent, PaddleSubscription
 
+SANDBOX = "sandbox"
+LIVE = "live"
 
 SUBSCRIPTION_EVENTS = frozenset({
     "subscription.created",
@@ -30,9 +37,16 @@ SUBSCRIPTION_EVENTS = frozenset({
     "subscription.trialing",
 })
 
+_CUSTOMER_ID_RE = re.compile(r"^ctm_[a-z0-9]{26}$")
+_SUBSCRIPTION_ID_RE = re.compile(r"^sub_[a-z0-9]{26}$")
+_PORTAL_HOSTS = frozenset({
+    "customer-portal.paddle.com",
+    "sandbox-customer-portal.paddle.com",
+})
+
 
 def sandbox_enabled():
-    """Sandbox must NEVER be able to sell/grant access on production."""
+    """Sandbox cannot grant access when DEBUG is False."""
     return bool(
         settings.DEBUG
         and getattr(settings, "MAGICSCORE_PADDLE_SANDBOX_ENABLED", False)
@@ -40,22 +54,77 @@ def sandbox_enabled():
     )
 
 
-def checkout_enabled():
+def live_webhook_enabled():
+    """Allows verified Live webhooks independently of the purchase switch."""
     return bool(
-        sandbox_enabled()
-        and getattr(settings, "MAGICSCORE_PADDLE_SANDBOX_CLIENT_TOKEN", "")
+        not settings.DEBUG
+        and getattr(settings, "MAGICSCORE_PADDLE_LIVE_WEBHOOK_ENABLED", False)
+        and getattr(settings, "MAGICSCORE_PADDLE_LIVE_PRICE_ID", "")
+        and getattr(settings, "MAGICSCORE_PADDLE_LIVE_WEBHOOK_SECRET", "")
     )
 
 
+def live_checkout_enabled():
+    return bool(
+        live_webhook_enabled()
+        and getattr(settings, "MAGICSCORE_PADDLE_LIVE_CHECKOUT_ENABLED", False)
+        and getattr(settings, "MAGICSCORE_PADDLE_LIVE_CLIENT_TOKEN", "")
+    )
+
+
+def checkout_environment():
+    if sandbox_enabled() and getattr(
+        settings, "MAGICSCORE_PADDLE_SANDBOX_CLIENT_TOKEN", ""
+    ):
+        return SANDBOX
+    if live_checkout_enabled():
+        return LIVE
+    return None
+
+
+def checkout_enabled():
+    return checkout_environment() is not None
+
+
+def webhook_enabled(environment):
+    if environment == SANDBOX:
+        return sandbox_enabled() and bool(
+            getattr(settings, "MAGICSCORE_PADDLE_SANDBOX_WEBHOOK_SECRET", "")
+        )
+    if environment == LIVE:
+        return live_webhook_enabled()
+    return False
+
+
+def _configured_price(environment):
+    if environment == SANDBOX:
+        return getattr(settings, "MAGICSCORE_PADDLE_SANDBOX_PRICE_ID", "")
+    if environment == LIVE:
+        return getattr(settings, "MAGICSCORE_PADDLE_LIVE_PRICE_ID", "")
+    return ""
+
+
+def _access_environment():
+    if sandbox_enabled():
+        return SANDBOX
+    if live_webhook_enabled():
+        return LIVE
+    return None
+
+
 def paid_pro_subscription(user, *, now=None):
-    if not getattr(user, "is_authenticated", False) or not sandbox_enabled():
+    if not getattr(user, "is_authenticated", False):
+        return None
+    environment = _access_environment()
+    if environment is None:
         return None
     now = now or timezone.now()
     return (
         PaddleSubscription.objects.filter(
             user=user,
+            environment=environment,
             status="active",
-            price_id=settings.MAGICSCORE_PADDLE_SANDBOX_PRICE_ID,
+            price_id=_configured_price(environment),
             current_period_ends_at__gt=now,
         )
         .order_by("-current_period_ends_at")
@@ -102,16 +171,14 @@ def _price_id(data):
     return ""
 
 
-def process_subscription_event(event):
-    """Process a verified Paddle event. Caller must verify HMAC first.
+def process_subscription_event(event, *, environment=SANDBOX):
+    """Process an already authenticated event; no browser-supplied user IDs.
 
-    Older out-of-order events never overwrite newer subscription state.
-    Unknown subscriptions require a fresh server-issued intent and the exact
-    configured price. Event IDs are unique and written transactionally.
+    Existing records are never moved between billing environments. Event
+    replays are idempotent; stale events never overwrite later state.
     """
-    # Paddle's webhook simulator uses ntfsimevt_ instead of evt_. Treat
-    # these as signed connectivity tests only: HTTP 200, never any DB write
-    # or subscription grant, even if simulated custom_data matches an intent.
+    if not webhook_enabled(environment):
+        return "disabled"
     event_id = event.get("event_id")
     if isinstance(event_id, str) and event_id.startswith("ntfsimevt_"):
         return "simulated"
@@ -139,8 +206,10 @@ def process_subscription_event(event):
             .filter(subscription_id=subscription_id)
             .first()
         )
+        if subscription is not None and subscription.environment != environment:
+            return "ignored"
         if subscription is None:
-            if price_id != settings.MAGICSCORE_PADDLE_SANDBOX_PRICE_ID:
+            if price_id != _configured_price(environment):
                 return "ignored"
             custom_data = data.get("custom_data") or {}
             if not isinstance(custom_data, dict):
@@ -152,7 +221,7 @@ def process_subscription_event(event):
                 return "ignored"
             intent = (
                 PaddleCheckoutIntent.objects.select_for_update()
-                .filter(id=intent_id)
+                .filter(id=intent_id, environment=environment)
                 .first()
             )
             if not intent:
@@ -161,18 +230,26 @@ def process_subscription_event(event):
                 return "ignored"
             subscription = PaddleSubscription.objects.create(
                 user=intent.user,
+                environment=environment,
                 subscription_id=subscription_id,
                 price_id=price_id,
             )
             intent.claimed_subscription_id = subscription_id
             intent.save(update_fields=["claimed_subscription_id"])
+        customer_id = str(data.get("customer_id") or "")
+        if (
+            subscription.customer_id
+            and customer_id
+            and customer_id != subscription.customer_id
+        ):
+            return "ignored"
         if subscription.last_event_at is None or occurred_at >= subscription.last_event_at:
             period = data.get("current_billing_period") or {}
             ends = parse_datetime(period.get("ends_at") or "")
             if ends is not None and timezone.is_naive(ends):
                 ends = None
             subscription.status = str(data.get("status") or "unknown")
-            subscription.customer_id = str(data.get("customer_id") or "")
+            subscription.customer_id = customer_id or subscription.customer_id
             subscription.price_id = price_id
             subscription.current_period_ends_at = ends
             subscription.last_event_at = occurred_at
@@ -186,3 +263,92 @@ def process_subscription_event(event):
             event_type=event["event_type"],
         )
     return "processed"
+
+
+def portal_environment():
+    if (
+        sandbox_enabled()
+        and getattr(settings, "MAGICSCORE_PADDLE_SANDBOX_PORTAL_ENABLED", False)
+        and getattr(settings, "MAGICSCORE_PADDLE_SANDBOX_API_KEY", "")
+    ):
+        return SANDBOX
+    if (
+        live_webhook_enabled()
+        and getattr(settings, "MAGICSCORE_PADDLE_LIVE_PORTAL_ENABLED", False)
+        and getattr(settings, "MAGICSCORE_PADDLE_LIVE_API_KEY", "")
+    ):
+        return LIVE
+    return None
+
+
+def portal_subscription(user):
+    environment = portal_environment()
+    if not environment or not getattr(user, "is_authenticated", False):
+        return None
+    for subscription in PaddleSubscription.objects.filter(
+        user=user, environment=environment
+    ).order_by("-updated_at"):
+        if (
+            _CUSTOMER_ID_RE.fullmatch(subscription.customer_id or "")
+            and _SUBSCRIPTION_ID_RE.fullmatch(subscription.subscription_id or "")
+        ):
+            return subscription
+    return None
+
+
+class PortalUnavailable(Exception):
+    """Do not expose Paddle API credentials or raw provider errors."""
+
+
+def create_portal_url(subscription):
+    """Create a short-lived portal session; never cache or persist the URL."""
+    environment = portal_environment()
+    if environment is None or subscription.environment != environment:
+        raise PortalUnavailable
+    api_key = getattr(
+        settings,
+        "MAGICSCORE_PADDLE_LIVE_API_KEY" if environment == LIVE
+        else "MAGICSCORE_PADDLE_SANDBOX_API_KEY",
+        "",
+    )
+    if not (
+        api_key
+        and _CUSTOMER_ID_RE.fullmatch(subscription.customer_id or "")
+        and _SUBSCRIPTION_ID_RE.fullmatch(subscription.subscription_id or "")
+    ):
+        raise PortalUnavailable
+
+    base = "https://api.paddle.com" if environment == LIVE else "https://sandbox-api.paddle.com"
+    body = json.dumps({"subscription_ids": [subscription.subscription_id]}).encode("utf-8")
+    req = Request(
+        base + "/customers/" + subscription.customer_id + "/portal-sessions",
+        data=body,
+        headers={
+            "Authorization": "Bearer " + api_key,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(req, timeout=8) as response:
+            if response.status != 201:
+                raise PortalUnavailable
+            result = json.loads(response.read(65536))
+    except (HTTPError, URLError, ValueError, TimeoutError, OSError) as exc:
+        raise PortalUnavailable from exc
+    try:
+        url = result["data"]["urls"]["general"]["overview"]
+        parts = urlsplit(url)
+        if (
+            parts.scheme != "https"
+            or parts.hostname not in _PORTAL_HOSTS
+            or parts.username is not None
+            or parts.password is not None
+            or parts.port not in (None, 443)
+            or not parts.path.startswith("/cpl_")
+        ):
+            raise PortalUnavailable
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        raise PortalUnavailable from exc
+    return url
