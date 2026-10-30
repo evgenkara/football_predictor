@@ -14,6 +14,8 @@ from provider_data.product_models import ProviderProductEntity
 from web.services.native_player_sections import (
     PLAYER_CARD_ENDPOINTS, player_url,
 )
+from web.services.sitemap_players_snapshot import read_player_ids_snapshot
+
 from web.services.team_center import team_url
 
 
@@ -159,6 +161,15 @@ def _published_native_player_ids():
     )
     return sorted(int(native_id) for native_id in ids)
 
+
+def _sitemap_player_ids():
+    """Read an atomic VPS snapshot; retain legacy DB behavior until prewarmed."""
+    snapshot_ids = read_player_ids_snapshot()
+    if snapshot_ids is not None:
+        return snapshot_ids
+    return _published_native_player_ids()
+
+
 def robots_txt(request):
     body = "\n".join(
         [
@@ -206,7 +217,7 @@ def sitemap_index(request):
 
     # Player Center only publishes exact provider-native identities that
     # have an accessible /player/<id>/ page (not every source observation).
-    player_pages = _page_count(len(_published_native_player_ids()))
+    player_pages = _page_count(len(_sitemap_player_ids()))
     for page in range(1, player_pages + 1):
         sitemap_urls.append(
             _absolute(reverse(
@@ -300,7 +311,7 @@ def sitemap_teams(request, page):
 
 
 def sitemap_players(request, page):
-    player_ids = _published_native_player_ids()
+    player_ids = _sitemap_player_ids()
     pages = _page_count(len(player_ids))
     if page < 1 or page > pages:
         raise Http404

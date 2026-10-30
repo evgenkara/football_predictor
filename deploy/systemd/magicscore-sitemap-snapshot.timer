@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh Magicscore public player sitemap snapshot every 6 hours
+
+[Timer]
+OnCalendar=*-*-* 02,08,14,20:15:00
+RandomizedDelaySec=5min
+Persistent=true
+Unit=magicscore-sitemap-snapshot.service
+
+[Install]
+WantedBy=timers.target
