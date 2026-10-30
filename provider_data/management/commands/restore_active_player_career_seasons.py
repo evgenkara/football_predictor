@@ -231,10 +231,11 @@ class Command(BaseCommand):
                     and (pid, "/players/teams") not in raw_latest):
                 specs.append(("/players/teams", {"player": int(pid)}, "player", pid,
                               25 if focused else 30))
-            # /players/teams may list only a subset of a real career.
-            # Always try the independent /players/seasons discovery endpoint,
-            # even when club membership has already been found.
-            if (pid, "/players/seasons") not in raw_latest:
+            # A known club history can be only a partial career.
+            # Require independent /players/seasons discovery in the explicit
+            # focused full-career mode, preserving historical default behavior.
+            if ((focused or pid not in latest)
+                    and (pid, "/players/seasons") not in raw_latest):
                 specs.append(("/players/seasons", {"player": int(pid)}, "player", pid,
                               26 if focused else 30))
             for season in sorted(latest.get(pid, ()), reverse=True):
