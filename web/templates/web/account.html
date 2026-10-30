@@ -189,8 +189,20 @@
         </div>
 
         <p class="account-pro-price-note">
-            {% translate "Стоимость PRO — $6 в месяц. Оплата пока доступна только в тестовой среде." %}
+            {% if paddle_checkout_live %}
+                {% translate "PRO — $6 в месяц с автоматическим продлением до отмены." %}
+            {% else %}
+                {% translate "Стоимость PRO — $6 в месяц. Оплата пока доступна только в тестовой среде." %}
+            {% endif %}
         </p>
+        {% if paddle_portal_available %}
+        <form method="post" action="{% url 'web:paddle-customer-portal' %}">
+            {% csrf_token %}
+            <button type="submit" class="account-secondary-button">
+                {% translate "Управлять подпиской и оплатой" %}
+            </button>
+        </form>
+        {% endif %}
 
         <div class="account-payment-note">
             <span>♕</span>
@@ -199,7 +211,11 @@
                 <strong>{% translate "Один аккаунт Magicscore" %}</strong>
 
                 <p>
-                    {% translate "Доступ PRO будет единым для сайта и будущего Android-приложения. Оплата пока не запущена." %}
+                    {% if paddle_checkout_live %}
+                        {% translate "Подписка PRO действует на сайте и в будущем Android-приложении. Отмена через Paddle Customer Portal." %}
+                    {% else %}
+                        {% translate "Доступ PRO будет единым для сайта и будущего Android-приложения. Оплата пока не запущена." %}
+                    {% endif %}
                 </p>
             </div>
         </div>
