@@ -21,7 +21,7 @@ from predictions.services.product_entitlements import (
     ProductEntitlementService,
 )
 from web.services.team_center import team_url
-from web.services.paddle_billing import checkout_enabled
+from web.services.paddle_billing import checkout_enabled, live_checkout_enabled, portal_subscription
 
 
 
@@ -227,6 +227,8 @@ def account_center(request: HttpRequest) -> HttpResponse:
             "display_plan": current_plan,
             "favorites": favorites,
             "paddle_checkout_available": checkout_enabled(),
+            "paddle_checkout_live": live_checkout_enabled(),
+            "paddle_portal_available": portal_subscription(request.user) is not None,
             "telegram_linked": bool(
                 account
                 and account.telegram_subscriber_id
