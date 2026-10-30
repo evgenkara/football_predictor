@@ -52,12 +52,14 @@ class PaddleCheckoutIntent(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    environment = models.CharField(max_length=12, default="sandbox")
     claimed_subscription_id = models.CharField(max_length=96, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
 
 class PaddleSubscription(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    environment = models.CharField(max_length=12, default="sandbox")
     subscription_id = models.CharField(max_length=96, unique=True)
     customer_id = models.CharField(max_length=96, blank=True)
     price_id = models.CharField(max_length=96)

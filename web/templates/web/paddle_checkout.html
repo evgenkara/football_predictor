@@ -7,9 +7,19 @@
 <section class="shell" style="max-width:760px;margin:60px auto;padding:24px">
     <h1>{% translate "Magicscore PRO" %}</h1>
     <p>{% translate "Расширенная футбольная аналитика — $6 в месяц." %}</p>
+    {% if checkout_environment == "sandbox" %}
     <p>{% translate "Тестовый режим: реальные деньги не списываются." %}</p>
+    {% else %}
+    <p>{% translate "Ежемесячная подписка с автоматическим продлением. Отмена через Paddle Customer Portal." %}</p>
+    <p><a href="{% url 'web:terms' %}">{% translate "Условия" %}</a> ·
+       <a href="{% url 'web:refund-policy' %}">{% translate "Возвраты" %}</a></p>
+    {% endif %}
     <button id="paddle-checkout-open" type="button" class="account-primary-button">
+        {% if checkout_environment == "sandbox" %}
         {% translate "Открыть тестовую оплату" %}
+        {% else %}
+        {% translate "Оформить подписку PRO" %}
+        {% endif %}
     </button>
     <p id="paddle-checkout-state" role="status" aria-live="polite"></p>
     <p><a href="{% url 'web:account' %}">{% translate "Вернуться в профиль" %}</a></p>
@@ -27,7 +37,9 @@
         status.textContent = "{% filter escapejs %}{% translate 'Сервис оплаты сейчас недоступен.' %}{% endfilter %}";
         return;
     }
-    Paddle.Environment.set("sandbox");
+    if (config.environment === "sandbox") {
+        Paddle.Environment.set("sandbox");
+    }
     Paddle.Initialize({
         token: config.token,
         eventCallback: function (event) {

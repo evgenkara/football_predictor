@@ -2171,3 +2171,23 @@ msgstr "Умови використання"
 #: web/templates/web/base.html
 msgid "Юридическая информация"
 msgstr "Юридична інформація"
+
+#: web/templates/web/account.html web/templates/web/paddle_checkout.html
+msgid "Ежемесячная подписка с автоматическим продлением. Отмена через Paddle Customer Portal."
+msgstr "Щомісячна підписка з автоматичним поновленням. Скасування через Paddle Customer Portal."
+
+#: web/templates/web/account.html web/templates/web/paddle_checkout.html
+msgid "Оформить подписку PRO"
+msgstr "Оформити підписку PRO"
+
+#: web/templates/web/account.html web/templates/web/paddle_checkout.html
+msgid "Управлять подпиской и оплатой"
+msgstr "Керувати підпискою та оплатою"
+
+#: web/templates/web/account.html web/templates/web/paddle_checkout.html
+msgid "PRO — $6 в месяц с автоматическим продлением до отмены."
+msgstr "PRO — $6 на місяць з автоматичним поновленням до скасування."
+
+#: web/templates/web/account.html web/templates/web/paddle_checkout.html
+msgid "Подписка PRO действует на сайте и в будущем Android-приложении. Отмена через Paddle Customer Portal."
+msgstr "Підписка PRO діє на сайті та в майбутньому Android-застосунку. Скасування через Paddle Customer Portal."

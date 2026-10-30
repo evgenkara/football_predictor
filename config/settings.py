@@ -343,3 +343,35 @@ MAGICSCORE_PADDLE_SANDBOX_CLIENT_TOKEN = os.environ.get(
 MAGICSCORE_PADDLE_SANDBOX_WEBHOOK_SECRET = os.environ.get(
     "MAGICSCORE_PADDLE_SANDBOX_WEBHOOK_SECRET", ""
 ).strip()
+MAGICSCORE_PADDLE_SANDBOX_PORTAL_ENABLED = (
+    os.environ.get("MAGICSCORE_PADDLE_SANDBOX_PORTAL_ENABLED", "0") == "1"
+)
+MAGICSCORE_PADDLE_SANDBOX_API_KEY = os.environ.get(
+    "MAGICSCORE_PADDLE_SANDBOX_API_KEY", ""
+).strip()
+
+# Live credentials are entirely separate from Sandbox. All three switches
+# default OFF; Live checkout also requires a working signed-webhook endpoint.
+# Never copy Sandbox keys or price IDs to these settings.
+MAGICSCORE_PADDLE_LIVE_WEBHOOK_ENABLED = (
+    os.environ.get("MAGICSCORE_PADDLE_LIVE_WEBHOOK_ENABLED", "0") == "1"
+)
+MAGICSCORE_PADDLE_LIVE_CHECKOUT_ENABLED = (
+    os.environ.get("MAGICSCORE_PADDLE_LIVE_CHECKOUT_ENABLED", "0") == "1"
+)
+MAGICSCORE_PADDLE_LIVE_PORTAL_ENABLED = (
+    os.environ.get("MAGICSCORE_PADDLE_LIVE_PORTAL_ENABLED", "0") == "1"
+)
+MAGICSCORE_PADDLE_LIVE_PRICE_ID = os.environ.get(
+    "MAGICSCORE_PADDLE_LIVE_PRICE_ID", ""
+).strip()
+MAGICSCORE_PADDLE_LIVE_CLIENT_TOKEN = os.environ.get(
+    "MAGICSCORE_PADDLE_LIVE_CLIENT_TOKEN", ""
+).strip()
+MAGICSCORE_PADDLE_LIVE_WEBHOOK_SECRET = os.environ.get(
+    "MAGICSCORE_PADDLE_LIVE_WEBHOOK_SECRET", ""
+).strip()
+MAGICSCORE_PADDLE_LIVE_API_KEY = os.environ.get(
+    "MAGICSCORE_PADDLE_LIVE_API_KEY", ""
+).strip()
+
