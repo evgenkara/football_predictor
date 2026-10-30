@@ -118,6 +118,20 @@ class PaddleLiveTests(TestCase):
         self.assertEqual(self.webhook(self.event()).status_code, 404)
         self.assertEqual(ProductEntitlementService.for_user(self.user).plan, FREE)
 
+    @override_settings(MAGICSCORE_PADDLE_LIVE_WEBHOOK_ENABLED=False)
+    def test_live_webhook_disabled_by_default_when_flag_off(self):
+        self.assertEqual(self.webhook(self.event()).status_code, 404)
+        self.assertEqual(PaddleSubscription.objects.count(), 0)
+
+    @override_settings(MAGICSCORE_PADDLE_LIVE_CHECKOUT_ENABLED=True,
+                       MAGICSCORE_PADDLE_LIVE_CLIENT_TOKEN="test_wrong_environment")
+    def test_live_checkout_rejects_sandbox_client_token(self):
+        self.assertEqual(self.client.get(reverse("web:paddle-checkout")).status_code, 404)
+
+    @override_settings(MAGICSCORE_PADDLE_LIVE_WEBHOOK_SECRET="pdl_ntfset_sandbox_different")
+    def test_reused_sandbox_signing_secret_disables_live(self):
+        self.assertEqual(self.webhook(self.event()).status_code, 404)
+
     def test_forged_wrong_secret_and_old_signature_rejected(self):
         event = self.event()
         no_sig = self.client.post(
@@ -259,6 +273,35 @@ class PaddleLiveTests(TestCase):
             csrf_client.post(reverse("web:paddle-customer-portal")).status_code,
             403,
         )
+
+    @override_settings(
+        DEBUG=True,
+        MAGICSCORE_PADDLE_SANDBOX_PORTAL_ENABLED=True,
+        MAGICSCORE_PADDLE_SANDBOX_API_KEY="pdl_sdbx_mock",
+    )
+    def test_sandbox_portal_uses_sandbox_api_and_sandbox_host(self):
+        subscription_id = "sub_" + "f" * 26
+        PaddleSubscription.objects.create(
+            user=self.user, environment="sandbox",
+            subscription_id=subscription_id, customer_id=CUSTOMER_ID,
+            price_id="pri_sandbox_different",
+        )
+        url = (
+            "https://sandbox-customer-portal.paddle.com/"
+            "cpl_01j7zbyqs3vah3aafp4jf62qaw?action=overview&token=fake"
+        )
+        with patch("web.services.paddle_billing.urlopen") as mocked:
+            reply = mocked.return_value.__enter__.return_value
+            reply.status = 201
+            reply.read.return_value = json.dumps({
+                "data": {"urls": {"general": {"overview": url}}}
+            }).encode()
+            response = self.client.post(reverse("web:paddle-customer-portal"))
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response["Location"], url)
+            req = mocked.call_args.args[0]
+            self.assertTrue(req.full_url.startswith("https://sandbox-api.paddle.com/"))
+        self.assertEqual(self.webhook(self.event()).status_code, 404)
 
     def test_portal_feature_off_without_api_requests(self):
         PaddleSubscription.objects.create(
