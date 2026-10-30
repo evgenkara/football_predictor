@@ -39,12 +39,6 @@ SUBSCRIPTION_EVENTS = frozenset({
 
 _CUSTOMER_ID_RE = re.compile(r"^ctm_[a-z0-9]{26}$")
 _SUBSCRIPTION_ID_RE = re.compile(r"^sub_[a-z0-9]{26}$")
-_PORTAL_HOSTS = frozenset({
-    "customer-portal.paddle.com",
-    "sandbox-customer-portal.paddle.com",
-})
-
-
 def sandbox_enabled():
     """Sandbox cannot grant access when DEBUG is False."""
     return bool(
@@ -61,6 +55,12 @@ def live_webhook_enabled():
         and getattr(settings, "MAGICSCORE_PADDLE_LIVE_WEBHOOK_ENABLED", False)
         and getattr(settings, "MAGICSCORE_PADDLE_LIVE_PRICE_ID", "")
         and getattr(settings, "MAGICSCORE_PADDLE_LIVE_WEBHOOK_SECRET", "")
+        and getattr(settings, "MAGICSCORE_PADDLE_LIVE_PRICE_ID", "") != getattr(
+            settings, "MAGICSCORE_PADDLE_SANDBOX_PRICE_ID", ""
+        )
+        and getattr(settings, "MAGICSCORE_PADDLE_LIVE_WEBHOOK_SECRET", "") != getattr(
+            settings, "MAGICSCORE_PADDLE_SANDBOX_WEBHOOK_SECRET", ""
+        )
     )
 
 
@@ -68,7 +68,7 @@ def live_checkout_enabled():
     return bool(
         live_webhook_enabled()
         and getattr(settings, "MAGICSCORE_PADDLE_LIVE_CHECKOUT_ENABLED", False)
-        and getattr(settings, "MAGICSCORE_PADDLE_LIVE_CLIENT_TOKEN", "")
+        and str(getattr(settings, "MAGICSCORE_PADDLE_LIVE_CLIENT_TOKEN", "")).startswith("live_")
     )
 
 
@@ -342,7 +342,10 @@ def create_portal_url(subscription):
         parts = urlsplit(url)
         if (
             parts.scheme != "https"
-            or parts.hostname not in _PORTAL_HOSTS
+            or parts.hostname != (
+                "customer-portal.paddle.com" if environment == LIVE
+                else "sandbox-customer-portal.paddle.com"
+            )
             or parts.username is not None
             or parts.password is not None
             or parts.port not in (None, 443)
