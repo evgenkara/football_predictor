@@ -2149,3 +2149,19 @@ msgstr "Test mode: no real charges are made."
 #: web/templates/web/match_detail.html
 msgid "Автогол"
 msgstr "Own goal"
+
+#: web/templates/web/base.html
+msgid "Возвраты"
+msgstr "Refunds"
+
+#: web/templates/web/base.html
+msgid "Тарифы"
+msgstr "Pricing"
+
+#: web/templates/web/base.html
+msgid "Условия"
+msgstr "Terms of Use"
+
+#: web/templates/web/base.html
+msgid "Юридическая информация"
+msgstr "Legal information"
