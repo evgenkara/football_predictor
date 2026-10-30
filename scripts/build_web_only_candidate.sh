@@ -30,7 +30,7 @@ trap cleanup EXIT
 echo "===== 1. ARCHIVE TRACKED WEB RUNTIME ====="
 git archive --format=tar --output="$WORK/git-source.tar" "$SHA" \
     manage.py requirements.txt \
-    config api web football predictions provider_data data_collector chronicle locale deploy
+    config api web football predictions provider_data data_collector chronicle locale deploy scripts/refresh_sitemap_snapshot_vps.sh
 
 "$PY" -B - "$WORK/git-source.tar" "$WORK/candidate.tar.gz" "$SHA" <<'PY'
 import gzip
@@ -45,7 +45,7 @@ source_path, target_path, sha = sys.argv[1:]
 roots = {
     "manage.py", "requirements.txt", "config", "api", "web",
     "football", "predictions", "provider_data", "data_collector",
-    "chronicle", "locale", "deploy",
+    "chronicle", "locale", "deploy", "scripts",
 }
 forbidden_roots = {"artifacts", "cache", "backups", "docs", "datasets", "research", "scripts"}
 allowed_commands = {
@@ -56,6 +56,7 @@ allowed_commands = {
     "web/management/commands/refresh_pfl_first_standings.py",
     "web/management/commands/refresh_pfl_postmatch_standings.py",
     "web/management/commands/enrich_player_wikimedia.py",
+    "web/management/commands/refresh_sitemap_players.py",
     "web/services/wikimedia_enrichment.py",
     "web/migrations/0002_wikimedia_player_enrichment.py",
 }
@@ -104,6 +105,11 @@ required = {
     "provider_data/migrations/0001_initial.py",
     "provider_data/migrations/0002_providersnapshotcapability.py",
     "provider_data/migrations/0003_providerplayermatchobservation.py",
+    "web/management/commands/refresh_sitemap_players.py",
+    "web/services/sitemap_players_snapshot.py",
+    "scripts/refresh_sitemap_snapshot_vps.sh",
+    "deploy/systemd/magicscore-sitemap-snapshot.service",
+    "deploy/systemd/magicscore-sitemap-snapshot.timer",
     "provider_data/migrations/0004_providerplayermatchobservation_is_complete.py",
     "provider_data/migrations/0005_providerentityidentifier.py",
     "provider_data/migrations/0006_providermatchlineupobservation_and_more.py",
@@ -112,6 +118,8 @@ def permitted(name):
     p = PurePosixPath(name)
     if p.is_absolute() or ".." in p.parts:
         raise ValueError("Unsafe path: " + name)
+    if name == "scripts/refresh_sitemap_snapshot_vps.sh":
+        return True
     if not p.parts or p.parts[0] in forbidden_roots:
         return False
     if p.parts[0] not in roots:
@@ -124,7 +132,11 @@ def permitted(name):
     if filename.startswith("test_") or filename in {"tests.py", "conftest.py"}:
         return False
     if p.parts[0] == "deploy":
-        return name == "deploy/magicscore_release_deploy.sh"
+        return name in {
+            "deploy/magicscore_release_deploy.sh",
+            "deploy/systemd/magicscore-sitemap-snapshot.service",
+            "deploy/systemd/magicscore-sitemap-snapshot.timer",
+        }
     # Keep database state models and migrations. Remove provider collection
     # clients, schedulers, identity labs and all their entrypoints.
     if p.parts[0] == "data_collector":
