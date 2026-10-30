@@ -34,7 +34,7 @@ def _validate_ids(ids):
 def _read_cached(path, mtime_ns, size, inode):
     # The stat tuple changes on atomic os.replace; only one parse per worker.
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if data.get("version") != 1:
+    if not isinstance(data, dict) or data.get("version") != 1:
         raise ValueError("Unsupported sitemap snapshot format")
     return tuple(_validate_ids(data.get("player_ids")))
 
