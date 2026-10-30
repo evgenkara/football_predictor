@@ -9,6 +9,7 @@
 {% endblock %}
 
 {% block content %}
+{% get_current_language as LEGAL_LANGUAGE %}
 
 <section class="legal-page">
 
@@ -112,6 +113,17 @@
             {% blocktranslate trimmed %}Magicscore применяет разумные технические и организационные меры для защиты пользовательской информации и ограничения несанкционированного доступа.{% endblocktranslate %}
         </p>
 
+
+        {% if LEGAL_LANGUAGE == "en" %}
+        <h2>Payment processing</h2>
+        <p>When live subscriptions launch, Paddle will act as the payment merchant of record and process relevant checkout, transaction and subscription information. Magicscore stores only the payment identifiers, subscription states and events needed to provide PRO access; it does not require users to provide card details directly to Magicscore.</p>
+        {% elif LEGAL_LANGUAGE == "uk" %}
+        <h2>Обробка платежів</h2>
+        <p>Після запуску платних підписок Paddle оброблятиме необхідні дані оплати, транзакцій та підписок як merchant of record. Magicscore зберігатиме лише ідентифікатори платежів, стани підписок та події, необхідні для доступу PRO; вводити реквізити картки безпосередньо на Magicscore не потрібно.</p>
+        {% else %}
+        <h2>Обработка платежей</h2>
+        <p>После запуска платных подписок Paddle будет обрабатывать необходимые данные оплаты, транзакций и подписок в качестве merchant of record. Magicscore будет хранить только платёжные идентификаторы, статусы подписок и события, необходимые для доступа PRO; вводить данные карты непосредственно на Magicscore не требуется.</p>
+        {% endif %}
 
         <h2>{% blocktranslate trimmed %}9. Контакт{% endblocktranslate %}</h2>
 

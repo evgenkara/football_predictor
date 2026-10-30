@@ -4,6 +4,8 @@ from django.views.generic import RedirectView
 
 from .legal_views import (
     cookie_policy,
+    pricing_page,
+    refund_policy,
     legacy_content_gone,
     policy_page,
     privacy_policy,
@@ -42,6 +44,8 @@ app_name = "web"
 
 
 urlpatterns = [
+    path("pricing/", pricing_page, name="pricing"),
+    path("refunds/", refund_policy, name="refund-policy"),
     path("account/checkout/", paddle_checkout, name="paddle-checkout"),
     path("billing/paddle/webhook/", paddle_webhook, name="paddle-webhook"),
     path(

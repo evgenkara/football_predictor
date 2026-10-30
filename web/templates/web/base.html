@@ -128,6 +128,7 @@
     >
 
 {% block extra_css %}{% endblock %}
+<link rel="stylesheet" href="{% static 'web/legal-footer.css' %}?v={{ static_v }}">
 </head>
 
 <body class="product2-shell {% block body_class %}{% endblock %}">
@@ -386,6 +387,19 @@
         {% endblock %}
     </div>
 </main>
+
+<footer class="magicscore-legal-footer">
+  <div class="magicscore-legal-footer-inner">
+    <span>© Magicscore · <a href="mailto:support@magicscore.pro">support@magicscore.pro</a></span>
+    <nav aria-label="{% translate 'Юридическая информация' %}">
+      <a href="{% url 'web:pricing' %}">{% translate "Тарифы" %}</a>
+      <a href="{% url 'web:terms' %}">{% translate "Условия" %}</a>
+      <a href="{% url 'web:refund-policy' %}">{% translate "Возвраты" %}</a>
+      <a href="{% url 'web:privacy-policy' %}">{% translate "Конфиденциальность" %}</a>
+      <a href="{% url 'web:cookie-policy' %}">Cookies</a>
+    </nav>
+  </div>
+</footer>
 
 
 <nav class="mobile-nav">

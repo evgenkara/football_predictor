@@ -10,9 +10,17 @@ def _legal_context():
     return {
         "privacy_email": os.getenv(
             "MAGICSCORE_PRIVACY_EMAIL",
-            "",
+            "support@magicscore.pro",
         ).strip(),
     }
+
+
+def pricing_page(request):
+    return render(request, "web/pricing.html", _legal_context())
+
+
+def refund_policy(request):
+    return render(request, "web/refunds.html", _legal_context())
 
 
 def privacy_policy(request):
