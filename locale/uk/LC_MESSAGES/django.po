@@ -2155,3 +2155,19 @@ msgstr "Тестовий режим: реальні кошти не списую
 #: web/templates/web/match_detail.html
 msgid "Автогол"
 msgstr "Автогол"
+
+#: web/templates/web/base.html
+msgid "Возвраты"
+msgstr "Повернення"
+
+#: web/templates/web/base.html
+msgid "Тарифы"
+msgstr "Тарифи"
+
+#: web/templates/web/base.html
+msgid "Условия"
+msgstr "Умови використання"
+
+#: web/templates/web/base.html
+msgid "Юридическая информация"
+msgstr "Юридична інформація"
