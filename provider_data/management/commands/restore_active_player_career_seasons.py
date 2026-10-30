@@ -95,6 +95,11 @@ class Command(BaseCommand):
         parser.add_argument("--max-players", type=int, default=2500)
         parser.add_argument("--max-tasks", type=int, default=30000)
         parser.add_argument(
+            "--focus-matchdays", action="store_true",
+            help=("Use exact source-native fixtures within +/-48h, prioritize "
+                  "confirmed lineups ahead of club rosters, HTTP=0"),
+        )
+        parser.add_argument(
             "--complete-current-career", action="store_true",
             help=("Recover exact current/previous player season statistics and "
                   "season-scoped injuries from saved verified career history; "
@@ -111,9 +116,35 @@ class Command(BaseCommand):
 
         now = timezone.now()
         complete_current = opts["complete_current_career"]
+        focused = opts["focus_matchdays"]
+        if focused and not complete_current:
+            raise CommandError(
+                "--focus-matchdays requires --complete-current-career"
+            )
         matches, _, sources, active = find_active_players(
             provider, now=now, max_players=maximum,
+            **({
+                "horizon_hours": 48, "past_hours": 48,
+                "balance_across_teams": True,
+            } if focused else {}),
         )
+        lineup_ids = []
+        if focused:
+            from provider_data.management.commands.focus_upcoming_player_careers import (
+                _legacy_lineup_player_ids,
+            )
+            lineup_ids = _legacy_lineup_player_ids(
+                matches, now=now, past_hours=48, hours=48,
+            )
+            # As with matchday priority, an XI player must not be evicted
+            # merely because 5,000 wide club roster IDs were discovered first.
+            active = set(dict.fromkeys(
+                lineup_ids + sorted(active, key=int)
+            ).keys())
+            if len(active) > maximum:
+                active = set(list(dict.fromkeys(
+                    lineup_ids + sorted(active, key=int)
+                ))[:maximum])
         if not active:
             self.stdout.write(
                 f"PLAYER PRE2025: matches={len(matches)} squad_sources={sources} "
@@ -198,19 +229,24 @@ class Command(BaseCommand):
         for pid in sorted(active, key=int):
             if (pid not in projected_players
                     and (pid, "/players/teams") not in raw_latest):
-                specs.append(("/players/teams", {"player": int(pid)}, "player", pid, 30))
-            if pid not in latest and (pid, "/players/seasons") not in raw_latest:
-                specs.append(("/players/seasons", {"player": int(pid)}, "player", pid, 30))
+                specs.append(("/players/teams", {"player": int(pid)}, "player", pid,
+                              25 if focused else 30))
+            # /players/teams may list only a subset of a real career.
+            # Always try the independent /players/seasons discovery endpoint,
+            # even when club membership has already been found.
+            if (pid, "/players/seasons") not in raw_latest:
+                specs.append(("/players/seasons", {"player": int(pid)}, "player", pid,
+                              26 if focused else 30))
             for season in sorted(latest.get(pid, ()), reverse=True):
                 specs.append((
                     "/players", {"id": int(pid), "season": season},
-                    "player_season", pid, 38,
+                    "player_season", pid, 29 if focused else 38,
                 ))
             if complete_current:
                 for season in sorted(recent.get(pid, ()), reverse=True):
                     specs.append((
                         "/players", {"id": int(pid), "season": season},
-                        "player_season", pid, 31,
+                        "player_season", pid, 27 if focused else 31,
                     ))
                     specs.append((
                         "/injuries", {"player": int(pid), "season": season},
@@ -250,8 +286,9 @@ class Command(BaseCommand):
             )
         ).only("pk", "params", "endpoint", "resource_kind",
                "resource_id", "priority")
-        priorities = {30: [], 38: []}
-        if complete_current:
+        priorities = ({25: [], 26: [], 27: [], 29: [], 34: []}
+                      if focused else {30: [], 38: []})
+        if complete_current and not focused:
             priorities.update({31: [], 34: []})
         existing_due = 0
         for task in pending.iterator(chunk_size=500):
@@ -265,18 +302,19 @@ class Command(BaseCommand):
             if (task.resource_kind == "player"
                     and task.endpoint in ("/players/teams", "/players/seasons")
                     and _id(params.get("player")) == pid):
-                if task.priority > 30:
-                    priorities[30].append(task.pk)
+                target = (25 if task.endpoint == "/players/teams" else 26) if focused else 30
+                if task.priority > target:
+                    priorities[target].append(task.pk)
             elif (task.resource_kind == "player_season"
                   and task.endpoint == "/players"
                   and _id(params.get("id")) == pid
                   and type(params.get("season")) is int):
                 season = params["season"]
                 if (complete_current and season in recent.get(pid, ())
-                        and task.priority > 31):
-                    priorities[31].append(task.pk)
-                elif 1900 <= season < 2025 and task.priority > 38:
-                    priorities[38].append(task.pk)
+                        and task.priority > (27 if focused else 31)):
+                    priorities[27 if focused else 31].append(task.pk)
+                elif 1900 <= season < 2025 and task.priority > (29 if focused else 38):
+                    priorities[29 if focused else 38].append(task.pk)
             elif (complete_current and task.resource_kind == "player"
                   and task.endpoint == "/injuries"
                   and _id(params.get("player")) == pid
@@ -291,7 +329,9 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"PLAYER PRE2025 DRY RUN: matches={len(matches)} "
                 f"squad_sources={sources} active={len(active)} "
-                f"saved_histories={len(latest)} raw_receipts_scanned={raw_seen} "
+                f"saved_histories={len(latest)} "
+                f"focused_lineup_players={len(lineup_ids)} "
+                f"raw_receipts_scanned={raw_seen} "
                 f"missing_history={len(active) - len(latest)} "
                 f"verified_pre2025_seasons={seasons_count} "
                 f"verified_recent_seasons={sum(map(len, recent.values()))} "
@@ -331,6 +371,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"PLAYER PRE2025: active={len(active)} "
             f"saved_histories={len(latest)} "
+            f"focused_lineup_players={len(lineup_ids)} "
             f"verified_pre2025_seasons={seasons_count} "
             f"verified_recent_seasons={sum(map(len, recent.values()))} "
             f"missing_tasks={len(missing)} created={created} "
