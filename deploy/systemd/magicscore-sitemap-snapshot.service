@@ -5,10 +5,11 @@ ConditionPathExists=/opt/magicscore/app/manage.py
 
 [Service]
 Type=oneshot
-User=root
+User=magicscore
 WorkingDirectory=/opt/magicscore/app
-EnvironmentFile=-/opt/magicscore/.env
-ExecStart=/usr/bin/flock -n /run/magicscore-sitemap-snapshot.lock /usr/bin/bash /opt/magicscore/app/scripts/refresh_sitemap_snapshot_vps.sh
+RuntimeDirectory=magicscore-sitemap
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/flock -n /run/magicscore-sitemap/refresh.lock /opt/magicscore/bin/env_exec.py /usr/bin/bash /opt/magicscore/app/scripts/refresh_sitemap_snapshot_vps.sh
 TimeoutStartSec=20min
 NoNewPrivileges=true
 PrivateTmp=true
