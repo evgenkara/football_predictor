@@ -189,7 +189,10 @@ def process_subscription_event(event, *, environment=SANDBOX):
         return "invalid"
     subscription_id = str(data.get("id") or "")
     event_id = str(event.get("event_id") or "")
-    occurred_at = parse_datetime(event.get("occurred_at") or "")
+    try:
+        occurred_at = parse_datetime(event.get("occurred_at") or "")
+    except (ValueError, TypeError):
+        return "invalid"
     if not (
         subscription_id.startswith("sub_")
         and event_id.startswith("evt_")
@@ -245,7 +248,12 @@ def process_subscription_event(event, *, environment=SANDBOX):
             return "ignored"
         if subscription.last_event_at is None or occurred_at >= subscription.last_event_at:
             period = data.get("current_billing_period") or {}
-            ends = parse_datetime(period.get("ends_at") or "")
+            if not isinstance(period, dict):
+                period = {}
+            try:
+                ends = parse_datetime(period.get("ends_at") or "")
+            except (ValueError, TypeError):
+                ends = None
             if ends is not None and timezone.is_naive(ends):
                 ends = None
             subscription.status = str(data.get("status") or "unknown")
