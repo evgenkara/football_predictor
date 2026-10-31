@@ -60,6 +60,13 @@ def _route_name(request):
 
 
 def _canonical_for(context, request, route_name):
+    # Google considers each server-rendered pagination page a distinct URL.
+    # Never canonicalize page>1 back to the homepage or hide later fixtures.
+    if route_name in {"home", "live-matches"}:
+        pagination = context.get("home_pagination") or {}
+        if pagination.get("number", 1) > 1:
+            return _absolute(pagination["current_url"])
+
     if route_name == "home":
         return _absolute(
             reverse("web:home")
