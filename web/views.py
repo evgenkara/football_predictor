@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Prefetch
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -50,6 +51,42 @@ from web.services.tournaments import (
 
 
 API_FOOTBALL = "api_football"
+
+# Avoid >2 MiB uncompressed HTML; production previously had 1,630 cards.
+HOME_MATCHES_PER_PAGE = 120
+
+
+def _paginate_match_groups(groups, requested_page):
+    """Keep each fixture on exactly one crawlable page, in display order."""
+    try:
+        page = int(requested_page)
+    except (ValueError, TypeError):
+        raise Http404("Invalid match page")
+    if page < 1:
+        raise Http404("Invalid match page")
+
+    total = sum(len(group["matches"]) for group in groups)
+    pages = max(1, (total + HOME_MATCHES_PER_PAGE - 1) // HOME_MATCHES_PER_PAGE)
+    if page > pages:
+        raise Http404("Match page out of range")
+
+    start = (page - 1) * HOME_MATCHES_PER_PAGE
+    end = min(page * HOME_MATCHES_PER_PAGE, total)
+    visible_groups = []
+    offset = 0
+    for group in groups:
+        size = len(group["matches"])
+        local_start = max(0, start - offset)
+        local_end = min(size, end - offset)
+        if local_start < local_end:
+            visible_groups.append({
+                **group, "matches": group["matches"][local_start:local_end],
+            })
+        offset += size
+        if offset >= end:
+            break
+    return visible_groups, page, pages, total
+
 
 
 OUTCOME_LABELS = {
@@ -770,11 +807,32 @@ def _home_matches(request, *, live_only):
             }
         )
 
+    match_groups, page_number, total_pages, total_matches = _paginate_match_groups(
+        match_groups, request.GET.get("page", "1")
+    )
+
+    def page_url(number):
+        params = request.GET.copy()
+        params["page"] = str(number)
+        if not live_only:
+            params["date"] = selected_date.isoformat()
+        return f"{request.path}?{params.urlencode()}"
+
+    home_pagination = {
+        "number": page_number,
+        "total_pages": total_pages,
+        "total_matches": total_matches,
+        "current_url": page_url(page_number),
+        "previous_url": page_url(page_number - 1) if page_number > 1 else "",
+        "next_url": page_url(page_number + 1) if page_number < total_pages else "",
+    }
+
     with timezone.override(requested_timezone):
         return render(
             request,
             "web/home.html",
             {
+                "home_pagination": home_pagination,
                 "matches": matches,
                 "match_groups": match_groups,
                 "top_matches": top_matches,
