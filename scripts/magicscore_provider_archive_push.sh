@@ -19,23 +19,60 @@ if [[ "${MAGICSCORE_PROVIDER_DELIVERY_V1:-0}" != 1 ]]; then
     exit 0
 fi
 
-test -x "$PY"
-test -r "$KEY"
-test -f "$WT/.env"
-# A caller may pin an exact SHA for a one-off replay. Normal scheduled delivery
-# runs only from the canonical, clean main checkout at origin/main.
+# Report precise preflight failures. A silent exit 1 here previously made
+# the ten-minute timer look healthy while no player careers reached the VPS.
+[[ -x "$PY" ]] || { echo "PROVIDER DELIVERY BLOCKED: missing Python venv" >&2; exit 1; }
+[[ -r "$KEY" ]] || { echo "PROVIDER DELIVERY BLOCKED: unreadable SSH identity" >&2; exit 1; }
+[[ -f "$WT/.env" ]] || { echo "PROVIDER DELIVERY BLOCKED: missing checkout .env" >&2; exit 1; }
+# A caller may still pin an exact SHA for an explicitly approved replay.
 EXPECTED_SHA="${MAGICSCORE_PROVIDER_DELIVERY_SHA:-}"
 if [[ -n "$EXPECTED_SHA" ]]; then
-    [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+    [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+        echo "PROVIDER DELIVERY BLOCKED: invalid pinned SHA" >&2; exit 1;
+    }
     [[ "$(git -C "$WT" rev-parse HEAD)" == "$EXPECTED_SHA" ]] || {
-        echo "PROVIDER DELIVERY: pinned checkout SHA mismatch" >&2
+        echo "PROVIDER DELIVERY BLOCKED: pinned checkout SHA mismatch" >&2
         exit 1
     }
 else
-    [[ "$(git -C "$WT" branch --show-current)" == main ]]
-    git -C "$WT" merge-base --is-ancestor origin/main HEAD
+    [[ "$(git -C "$WT" branch --show-current)" == main ]] || {
+        echo "PROVIDER DELIVERY BLOCKED: runtime checkout is not main" >&2
+        exit 1
+    }
+    git -C "$WT" rev-parse --verify origin/main >/dev/null 2>&1 || {
+        echo "PROVIDER DELIVERY BLOCKED: missing origin/main ref" >&2
+        exit 1
+    }
+    if git -C "$WT" merge-base --is-ancestor origin/main HEAD; then
+        : # Runtime main is at or ahead of the tracked remote.
+    elif git -C "$WT" merge-base --is-ancestor HEAD origin/main; then
+        # Other teams deploy unrelated homepage/SEO/payment commits to main.
+        # A clean, previously reviewed main checkout must not lose career
+        # delivery merely because another service fetched those new commits.
+        # Fail closed if the delivery pipeline or its database contract changed.
+        delivery_changes="$(git -C "$WT" diff --name-only HEAD origin/main -- \
+            scripts/magicscore_provider_archive_push.sh \
+            provider_data/product_delivery.py \
+            provider_data/product_models.py \
+            provider_data/archive_models.py \
+            provider_data/migrations \
+            provider_data/management/commands/export_magicscore_provider_delta.py \
+            predictions/services/product_sync.py)"
+        if [[ -n "$delivery_changes" ]]; then
+            printf 'PROVIDER DELIVERY BLOCKED: updated delivery files require checkout update:\\n%s\\n' "$delivery_changes" >&2
+            exit 1
+        fi
+        echo "PROVIDER DELIVERY: clean main behind origin/main; delivery files unchanged, continuing"
+    else
+        echo "PROVIDER DELIVERY BLOCKED: main and origin/main diverged" >&2
+        exit 1
+    fi
 fi
-test -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
+tracked_changes="$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
+if [[ -n "$tracked_changes" ]]; then
+    echo "PROVIDER DELIVERY BLOCKED: tracked runtime files changed (checkout not clean)" >&2
+    exit 1
+fi
 
 exec 9>"$LOCK"
 if ! flock -n 9; then
