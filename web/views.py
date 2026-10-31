@@ -1,4 +1,5 @@
 import os
+from urllib.parse import urlencode
 from collections import OrderedDict
 from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
@@ -812,11 +813,16 @@ def _home_matches(request, *, live_only):
     )
 
     def page_url(number):
-        params = request.GET.copy()
-        params["page"] = str(number)
+        # Stable query order makes each page's self-canonical URL deterministic.
+        params = []
         if not live_only:
-            params["date"] = selected_date.isoformat()
-        return f"{request.path}?{params.urlencode()}"
+            params.append(("date", selected_date.isoformat()))
+        if request.GET.get("timezone"):
+            params.append(("timezone", timezone_name))
+        if selected_tournament_obj is not None:
+            params.append(("tournament", str(selected_tournament_obj.pk)))
+        params.append(("page", str(number)))
+        return f"{request.path}?{urlencode(params)}"
 
     home_pagination = {
         "number": page_number,
