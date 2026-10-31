@@ -410,6 +410,78 @@ class HomeExperienceTests(TestCase):
         self.assertEqual(response.context["favorite_team_ids"], set())
         self.assertNotContains(response, "Избранная команда")
 
+    @patch("web.views.HOME_MATCHES_PER_PAGE", 120)
+    def test_large_fixture_day_hydrates_only_one_page(self):
+        from web.views import _attach_media
+
+        # A large match day used to hydrate every team/season and prefetch
+        # all predictions before the 120-card HTML pagination.
+        bulk = [
+            Match(
+                tournament=self.ordinary_league,
+                season=self.ordinary_season,
+                home_team=self.favorite_team,
+                away_team=self.other_team,
+                start_timestamp=self.ordinary_match.start_timestamp,
+                status="scheduled",
+            )
+            for _ in range(240)
+        ]
+        Match.objects.bulk_create(bulk)
+
+        with patch("web.views._attach_media", wraps=_attach_media) as media:
+            first = self.client.get(reverse("web:home"))
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.context["counts"]["all"], 244)
+        self.assertEqual(first.context["home_pagination"]["total_pages"], 3)
+        self.assertEqual(first.content.count(b"p2-match-card state-"), 120)
+        self.assertEqual(media.call_count, 2)
+        self.assertEqual(len(media.call_args_list[0].args[0]), 0)
+        self.assertEqual(len(media.call_args_list[1].args[0]), 120)
+
+        second = self.client.get(
+            reverse("web:home"),
+            {"date": self.day.isoformat(), "page": "2"},
+        )
+        third = self.client.get(
+            reverse("web:home"),
+            {"date": self.day.isoformat(), "page": "3"},
+        )
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(third.status_code, 200)
+        self.assertEqual(second.content.count(b"p2-match-card state-"), 120)
+        self.assertEqual(third.content.count(b"p2-match-card state-"), 4)
+
+        def visible_ids(response):
+            return [
+                match.pk
+                for group in response.context["match_groups"]
+                for match in group["matches"]
+            ]
+
+        ids = visible_ids(first) + visible_ids(second) + visible_ids(third)
+        self.assertEqual(len(ids), 244)
+        self.assertEqual(len(set(ids)), 244)
+
+    @patch("web.views.HOME_MATCHES_PER_PAGE", 1)
+    @patch(
+        "web.views.ProductEntitlementService.for_user",
+        return_value=SimpleNamespace(plan="pro"),
+    )
+    def test_full_day_prediction_counter_survives_pagination(self, _pro):
+        first = self.client.get(reverse("web:home"))
+        later = self.client.get(
+            reverse("web:home"),
+            {"date": self.day.isoformat(), "page": "2"},
+        )
+        self.assertEqual(first.context["counts"]["all"], 4)
+        self.assertEqual(later.context["counts"]["all"], 4)
+        self.assertEqual(first.context["counts"]["predictions"], 1)
+        self.assertEqual(later.context["counts"]["predictions"], 1)
+        self.assertEqual(
+            first.context["home_pagination"]["total_pages"], 4
+        )
+
     @patch("web.views.HOME_MATCHES_PER_PAGE", 2)
     def test_home_pages_have_distinct_cards_and_crawlable_links(self):
         root = reverse("web:home")
