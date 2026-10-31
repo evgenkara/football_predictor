@@ -56,7 +56,8 @@
                 <p>{% translate "Обзор" %}</p>
                 <h2 id="competitions-title">{% translate "Турниры" %}</h2>
             </div>
-            <nav class="p2-competition-list" data-tournament-list aria-label="{% translate 'Фильтр турниров' %}">
+            {% spaceless %}
+<nav class="p2-competition-list" data-tournament-list aria-label="{% translate 'Фильтр турниров' %}">
                 <a href="?{% if not live_only %}date={{ selected_date|date:'Y-m-d' }}&amp;{% endif %}timezone={{ selected_timezone }}" class="p2-competition-row{% if not selected_tournament %} is-active{% endif %}" {% if not selected_tournament %}aria-current="page"{% endif %}>
                     <span class="p2-competition-glyph" aria-hidden="true">◎</span>
                     <span>{% translate "Все матчи" %}</span>
@@ -78,6 +79,7 @@
                     </a>
                 {% endfor %}
             </nav>
+{% endspaceless %}
         </aside>
 
         <section class="p2-feed" id="matches" aria-labelledby="matches-title">
@@ -93,7 +95,8 @@
                 </div>
             </header>
 
-            <details class="p2-mobile-filter">
+            {% spaceless %}
+<details class="p2-mobile-filter">
                 <summary><span aria-hidden="true">◎</span><span>{% if selected_tournament_obj %}{{ selected_tournament_obj.web_display_name|tournament_name_i18n }}{% else %}{% translate "Все турниры" %}{% endif %}</span><b>{{ counts.all }}</b></summary>
                 <div>
                     <a href="?{% if not live_only %}date={{ selected_date|date:'Y-m-d' }}&amp;{% endif %}timezone={{ selected_timezone }}">{% translate "Все турниры" %}</a>
@@ -102,6 +105,7 @@
                     {% endfor %}
                 </div>
             </details>
+{% endspaceless %}
 
             {% if not live_only %}
             <div class="p2-date-calendar" data-p2-calendar>
@@ -160,7 +164,8 @@
 </script>
             {% endif %}
 
-            <div class="p2-league-stack" data-tournament-list>
+            {% spaceless %}
+<div class="p2-league-stack" data-tournament-list>
                 {% for group in match_groups %}
                     <section class="p2-league{% if not live_only %} is-collapsed{% endif %}" data-league-section data-tournament-row data-tournament-id="{{ group.tournament.id }}">
                         <div class="p2-league-header">
@@ -241,6 +246,18 @@
                     </section>
                 {% endfor %}
             </div>
+{% endspaceless %}
+            {% if home_pagination.total_pages > 1 %}
+            <nav class="p2-page-nav" aria-label="{% translate 'Страницы матчей' %}">
+                {% if home_pagination.previous_url %}
+                <a class="p2-page-nav-link" href="{{ home_pagination.previous_url }}" rel="prev">{% translate "Предыдущие матчи" %}</a>
+                {% endif %}
+                <span class="p2-page-nav-info">{% blocktranslate with number=home_pagination.number pages=home_pagination.total_pages %}Страница {{ number }} из {{ pages }}{% endblocktranslate %}</span>
+                {% if home_pagination.next_url %}
+                <a class="p2-page-nav-link" href="{{ home_pagination.next_url }}" rel="next">{% translate "Следующие матчи" %} →</a>
+                {% endif %}
+            </nav>
+            {% endif %}
         </section>
 
         <aside class="p2-insights" aria-label="{% translate 'Magicscore insights' %}">

@@ -409,3 +409,67 @@ class HomeExperienceTests(TestCase):
 
         self.assertEqual(response.context["favorite_team_ids"], set())
         self.assertNotContains(response, "Избранная команда")
+
+    @patch("web.views.HOME_MATCHES_PER_PAGE", 2)
+    def test_home_pages_have_distinct_cards_and_crawlable_links(self):
+        root = reverse("web:home")
+        first = self.client.get(root)
+        second = self.client.get(root, {"date": self.day.isoformat(), "page": "2"})
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(first.context["home_pagination"]["total_pages"], 2)
+        self.assertEqual(first.context["counts"]["all"], 4)
+        self.assertEqual(second.context["counts"]["all"], 4)
+
+        def rendered_ids(response):
+            return [
+                match.pk
+                for group in response.context["match_groups"]
+                for match in group["matches"]
+            ]
+
+        ids1 = rendered_ids(first)
+        ids2 = rendered_ids(second)
+        self.assertEqual(len(ids1), 2)
+        self.assertEqual(len(ids2), 2)
+        self.assertFalse(set(ids1) & set(ids2))
+        self.assertEqual(
+            set(ids1 + ids2),
+            {
+                self.ordinary_match.pk, self.predicted_match.pk,
+                self.live_match.pk, self.cancelled_match.pk,
+            },
+        )
+        self.assertContains(first, 'rel="next"')
+        self.assertContains(second, 'rel="prev"')
+        self.assertNotContains(second, 'rel="next"')
+        self.assertContains(
+            second,
+            f'https://magicscore.pro/?date={self.day.isoformat()}&amp;page=2',
+            html=False,
+        )
+        self.assertContains(first, 'href="https://magicscore.pro/"')
+        self.assertNotContains(first, 'rel="prev"')
+
+    @patch("web.views.HOME_MATCHES_PER_PAGE", 2)
+    def test_pagination_invalid_pages_are_404_and_filter_is_respected(self):
+        root = reverse("web:home")
+        for page in ("bad", "0", "-1", "3", "999999"):
+            self.assertEqual(
+                self.client.get(root, {"page": page}).status_code,
+                404,
+            )
+
+        filtered = self.client.get(root, {
+            "tournament": str(self.ordinary_league.pk),
+        })
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(filtered.context["home_pagination"]["total_pages"], 1)
+        self.assertEqual(
+            [
+                match.pk
+                for group in filtered.context["match_groups"]
+                for match in group["matches"]
+            ],
+            [self.ordinary_match.pk],
+        )

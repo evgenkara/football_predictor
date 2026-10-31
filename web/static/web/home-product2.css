@@ -1247,3 +1247,29 @@
     }
     .live-matches-page .p2-competitions { display: none; }
 }
+
+
+/* Crawlable bounded fixture pagination; available on desktop and mobile. */
+.p2-page-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+    padding: 12px;
+    border: 1px solid var(--p2-border);
+    border-radius: 10px;
+}
+.p2-page-nav-link {
+    color: #d9f7a6;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-size: 13px;
+}
+.p2-page-nav-link:focus-visible,
+.p2-page-nav-link:hover { color: #ffffff; }
+.p2-page-nav-info {
+    color: #c7cfd2;
+    font-size: 12px;
+}

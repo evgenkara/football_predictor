@@ -1173,3 +1173,16 @@ msgstr "Добавить турнир в избранное"
 #: web/templates/web/home.html
 msgid "Удалить турнир из избранного"
 msgstr "Удалить турнир из избранного"
+
+#: web/templates/web/home.html
+msgid "Предыдущие матчи"
+msgstr "Предыдущие матчи"
+
+#: web/templates/web/home.html
+msgid "Следующие матчи"
+msgstr "Следующие матчи"
+
+#: web/templates/web/home.html
+#, python-format
+msgid "Страница %(number)s из %(pages)s"
+msgstr "Страница %(number)s из %(pages)s"

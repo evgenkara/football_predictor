@@ -2185,3 +2185,16 @@ msgstr "PRO — $6/month, automatically renews until canceled."
 #: web/templates/web/account.html web/templates/web/paddle_checkout.html
 msgid "Подписка PRO действует на сайте и в будущем Android-приложении. Отмена через Paddle Customer Portal."
 msgstr "PRO access covers the website and the future Android app. Cancel in Paddle Customer Portal."
+
+#: web/templates/web/home.html
+msgid "Предыдущие матчи"
+msgstr "Previous matches"
+
+#: web/templates/web/home.html
+msgid "Следующие матчи"
+msgstr "Next matches"
+
+#: web/templates/web/home.html
+#, python-format
+msgid "Страница %(number)s из %(pages)s"
+msgstr "Page %(number)s of %(pages)s"
