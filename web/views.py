@@ -17,6 +17,7 @@ from football.models import (
     ExternalTeamId,
     ExternalTournamentId,
     Match,
+    Tournament,
 )
 from predictions.services.match_analysis import (
     build_match_analysis_payload,
@@ -485,61 +486,45 @@ def _home_matches(request, *, live_only):
             start_timestamp__lt=end,
         )
 
-    base_matches = (
+    # A small day index is enough for the competition sidebar, full-day
+    # counters, favorites and display-order pagination. Do NOT hydrate
+    # full Match/Team/Season JSON or prefetch predictions for every fixture.
+    index_rows = list(
         matches_query
-        .select_related(
-            "home_team",
-            "away_team",
-            "tournament",
-            "season",
-        )
-        .prefetch_related(
-            Prefetch(
-                "magicscore_prediction_snapshots",
-                queryset=prediction_qs,
-                to_attr="_web_predictions",
-            ),
-        )
-        .order_by(
-            "start_timestamp",
-            "tournament__name",
+        .order_by("start_timestamp", "tournament__name")
+        .values_list(
+            "pk", "tournament_id", "home_team_id", "away_team_id",
+            "start_timestamp", "status", "home_score", "away_score",
         )
     )
-
-    all_matches = list(base_matches)
-
-    tournaments = OrderedDict()
-
-    for match in all_matches:
-        tournaments[match.tournament_id] = (
-            match.tournament
+    all_matches = [
+        SimpleNamespace(
+            pk=row[0], id=row[0],
+            tournament_id=row[1],
+            home_team_id=row[2], away_team_id=row[3],
+            start_timestamp=row[4], status=row[5],
+            home_score=row[6], away_score=row[7],
         )
+        for row in index_rows
+    ]
 
     tournament_match_counts = {}
-
     for match in all_matches:
-        tournament_match_counts[
-            match.tournament_id
-        ] = (
-            tournament_match_counts.get(
-                match.tournament_id,
-                0,
-            )
-            + 1
+        tournament_match_counts[match.tournament_id] = (
+            tournament_match_counts.get(match.tournament_id, 0) + 1
         )
 
-    _attach_media(
-        all_matches,
-        tournaments,
+    # Preserve first-seen tournament order in the complete day index.
+    tournament_by_id = Tournament.objects.in_bulk(tournament_match_counts)
+    tournaments = OrderedDict(
+        (tournament_id, tournament_by_id[tournament_id])
+        for tournament_id in tournament_match_counts
     )
 
+    # Tournament presentations do not need the day's full Match objects.
+    _attach_media([], tournaments)
     for tournament_id, tournament in tournaments.items():
-        tournament.web_match_count = (
-            tournament_match_counts.get(
-                tournament_id,
-                0,
-            )
-        )
+        tournament.web_match_count = tournament_match_counts[tournament_id]
 
     selected_tournament_obj = None
 
@@ -581,53 +566,16 @@ def _home_matches(request, *, live_only):
 
     effective_plan = ProductEntitlementService.for_user(request.user).plan
 
+    # These calculations depend only on the small index fields.
     for match in matches:
         match.web_pro_locked = not can_view(
             match, effective_plan=effective_plan,
         )
-        predictions = (
-            getattr(match, "_web_predictions", [])
-            if not match.web_pro_locked else []
-        )
-
-        match.web_prediction = (
-            predictions[0]
-            if predictions
-            else None
-        )
-
-        match.web_prediction_label = (
-            OUTCOME_LABELS.get(
-                match.web_prediction.predicted_outcome,
-                match.web_prediction.predicted_outcome,
-            )
-            if match.web_prediction is not None
-            else None
-        )
-
-        match.web_state = _match_state(
-            match
-        )
-
-        match.web_status_label = (
-            _match_status_label(match)
-        )
-
-        match.web_live_minute = (
-            _api_football_elapsed(match)
-            if (match.status or "").strip().lower() == "live"
-            else None
-        )
-
-        match.web_home_is_favorite = (
-            match.home_team_id in favorite_team_ids
-        )
-        match.web_away_is_favorite = (
-            match.away_team_id in favorite_team_ids
-        )
+        match.web_state = _match_state(match)
+        match.web_home_is_favorite = match.home_team_id in favorite_team_ids
+        match.web_away_is_favorite = match.away_team_id in favorite_team_ids
         match.web_has_favorite = (
-            match.web_home_is_favorite
-            or match.web_away_is_favorite
+            match.web_home_is_favorite or match.web_away_is_favorite
         )
 
     grouped = OrderedDict()
@@ -703,39 +651,27 @@ def _home_matches(request, *, live_only):
         ),
     )
 
-    prediction_matches = [
-        match
-        for match in matches
-        if match.web_prediction is not None
+    # Keep the full-day prediction counter without loading prediction
+    # objects. Only currently-valid, viewable snapshots can count.
+    readable_ids = [
+        match.pk for match in matches if not match.web_pro_locked
     ]
-
-    top_matches = sorted(
-        prediction_matches,
-        key=lambda match: (
-            float(match.web_prediction.confidence or 0),
-            -match.id,
-        ),
-        reverse=True,
-    )[:6]
-
+    prediction_ids = (
+        set(
+            prediction_qs
+            .filter(match_id__in=readable_ids)
+            .order_by()
+            .values_list("match_id", flat=True)
+            .distinct()
+        )
+        if readable_ids else set()
+    )
     counts = {
         "all": len(matches),
-        "live": sum(
-            match.web_state == "live"
-            for match in matches
-        ),
-        "upcoming": sum(
-            match.web_state == "upcoming"
-            for match in matches
-        ),
-        "finished": sum(
-            match.web_state == "finished"
-            for match in matches
-        ),
-        "predictions": sum(
-            match.web_prediction is not None
-            for match in matches
-        ),
+        "live": sum(match.web_state == "live" for match in matches),
+        "upcoming": sum(match.web_state == "upcoming" for match in matches),
+        "finished": sum(match.web_state == "finished" for match in matches),
+        "predictions": sum(match.pk in prediction_ids for match in matches),
     }
 
     today = timezone.localdate(timezone=requested_timezone)
@@ -811,6 +747,71 @@ def _home_matches(request, *, live_only):
     match_groups, page_number, total_pages, total_matches = _paginate_match_groups(
         match_groups, request.GET.get("page", "1")
     )
+
+    # Full ORM objects, team JSON and prediction snapshots are fetched for
+    # the current page ONLY, never for the complete day's fixture index.
+    page_ids = [
+        fixture.pk
+        for group in match_groups
+        for fixture in group["matches"]
+    ]
+    page_objects = {
+        match.pk: match
+        for match in (
+            Match.objects
+            .filter(pk__in=page_ids)
+            .select_related("home_team", "away_team", "tournament", "season")
+            .prefetch_related(
+                Prefetch(
+                    "magicscore_prediction_snapshots",
+                    queryset=prediction_qs,
+                    to_attr="_web_predictions",
+                ),
+            )
+        )
+    } if page_ids else {}
+
+    matches = []
+    for group in match_groups:
+        hydrated_matches = []
+        for fixture in group["matches"]:
+            match = page_objects[fixture.pk]
+            match.web_pro_locked = fixture.web_pro_locked
+            match.web_state = fixture.web_state
+            match.web_home_is_favorite = fixture.web_home_is_favorite
+            match.web_away_is_favorite = fixture.web_away_is_favorite
+            match.web_has_favorite = fixture.web_has_favorite
+            predictions = (
+                getattr(match, "_web_predictions", [])
+                if not match.web_pro_locked else []
+            )
+            match.web_prediction = predictions[0] if predictions else None
+            match.web_prediction_label = (
+                OUTCOME_LABELS.get(
+                    match.web_prediction.predicted_outcome,
+                    match.web_prediction.predicted_outcome,
+                )
+                if match.web_prediction is not None else None
+            )
+            match.web_status_label = _match_status_label(match)
+            match.web_live_minute = (
+                _api_football_elapsed(match)
+                if (match.status or "").strip().lower() == "live"
+                else None
+            )
+            hydrated_matches.append(match)
+            matches.append(match)
+        group["matches"] = hydrated_matches
+
+    _attach_media(matches, tournaments)
+    top_matches = sorted(
+        (match for match in matches if match.web_prediction is not None),
+        key=lambda match: (
+            float(match.web_prediction.confidence or 0),
+            -match.id,
+        ),
+        reverse=True,
+    )[:6]
 
     def page_url(number):
         # Stable query order makes each page's self-canonical URL deterministic.
