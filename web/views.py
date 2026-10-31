@@ -755,6 +755,12 @@ def _home_matches(request, *, live_only):
         for group in match_groups
         for fixture in group["matches"]
     ]
+    readable_page_ids = [
+        fixture.pk
+        for group in match_groups
+        for fixture in group["matches"]
+        if not fixture.web_pro_locked
+    ]
     page_objects = {
         match.pk: match
         for match in (
@@ -764,7 +770,9 @@ def _home_matches(request, *, live_only):
             .prefetch_related(
                 Prefetch(
                     "magicscore_prediction_snapshots",
-                    queryset=prediction_qs,
+                    queryset=prediction_qs.filter(
+                        match_id__in=readable_page_ids
+                    ),
                     to_attr="_web_predictions",
                 ),
             )
