@@ -247,6 +247,17 @@
                 {% endfor %}
             </div>
 {% endspaceless %}
+            {% if home_pagination.total_pages > 1 %}
+            <nav class="p2-page-nav" aria-label="{% translate 'Страницы матчей' %}">
+                {% if home_pagination.previous_url %}
+                <a class="p2-page-nav-link" href="{{ home_pagination.previous_url }}" rel="prev">{% translate "Предыдущие матчи" %}</a>
+                {% endif %}
+                <span class="p2-page-nav-info">{% blocktranslate with number=home_pagination.number pages=home_pagination.total_pages %}Страница {{ number }} из {{ pages }}{% endblocktranslate %}</span>
+                {% if home_pagination.next_url %}
+                <a class="p2-page-nav-link" href="{{ home_pagination.next_url }}" rel="next">{% translate "Следующие матчи" %} →</a>
+                {% endif %}
+            </nav>
+            {% endif %}
         </section>
 
         <aside class="p2-insights" aria-label="{% translate 'Magicscore insights' %}">
