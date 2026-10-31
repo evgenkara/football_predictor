@@ -59,7 +59,7 @@ else
             provider_data/management/commands/export_magicscore_provider_delta.py \
             predictions/services/product_sync.py)"
         if [[ -n "$delivery_changes" ]]; then
-            printf 'PROVIDER DELIVERY BLOCKED: updated delivery files require checkout update:\\n%s\\n' "$delivery_changes" >&2
+            printf 'PROVIDER DELIVERY BLOCKED: updated delivery files require checkout update:\n%s\n' "$delivery_changes" >&2
             exit 1
         fi
         echo "PROVIDER DELIVERY: clean main behind origin/main; delivery files unchanged, continuing"
