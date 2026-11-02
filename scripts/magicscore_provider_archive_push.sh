@@ -24,6 +24,17 @@ fi
 [[ -x "$PY" ]] || { echo "PROVIDER DELIVERY BLOCKED: missing Python venv" >&2; exit 1; }
 [[ -r "$KEY" ]] || { echo "PROVIDER DELIVERY BLOCKED: unreadable SSH identity" >&2; exit 1; }
 [[ -f "$WT/.env" ]] || { echo "PROVIDER DELIVERY BLOCKED: missing checkout .env" >&2; exit 1; }
+# Only files used by this delivery process can affect source-to-VPS
+# integrity. Local odds collector edits must not disable player delivery.
+# The provider_data package includes models, exporters and publication policy.
+DELIVERY_CRITICAL_PATHS=(
+    manage.py
+    config
+    provider_data
+    predictions/services/product_sync.py
+    predictions/management/commands/export_magicscore_provider_delta.py
+    scripts/magicscore_provider_archive_push.sh
+)
 # A caller may still pin an exact SHA for an explicitly approved replay.
 EXPECTED_SHA="${MAGICSCORE_PROVIDER_DELIVERY_SHA:-}"
 if [[ -n "$EXPECTED_SHA" ]]; then
@@ -51,13 +62,7 @@ else
         # delivery merely because another service fetched those new commits.
         # Fail closed if the delivery pipeline or its database contract changed.
         delivery_changes="$(git -C "$WT" diff --name-only HEAD origin/main -- \
-            scripts/magicscore_provider_archive_push.sh \
-            provider_data/product_delivery.py \
-            provider_data/product_models.py \
-            provider_data/archive_models.py \
-            provider_data/migrations \
-            provider_data/management/commands/export_magicscore_provider_delta.py \
-            predictions/services/product_sync.py)"
+            "${DELIVERY_CRITICAL_PATHS[@]}")"
         if [[ -n "$delivery_changes" ]]; then
             printf 'PROVIDER DELIVERY BLOCKED: updated delivery files require checkout update:\n%s\n' "$delivery_changes" >&2
             exit 1
@@ -68,10 +73,18 @@ else
         exit 1
     fi
 fi
-tracked_changes="$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
-if [[ -n "$tracked_changes" ]]; then
-    echo "PROVIDER DELIVERY BLOCKED: tracked runtime files changed (checkout not clean)" >&2
+# Scope dirty-tree protection to the code that executes this delivery.
+# Work in other parts of main (e.g. an odds collector memory fix) is safe to
+# leave intact and does not authorize changing any provider-delivery code.
+delivery_dirty="$(git -C "$WT" status --porcelain --untracked-files=no -- \
+    "${DELIVERY_CRITICAL_PATHS[@]}")"
+if [[ -n "$delivery_dirty" ]]; then
+    printf 'PROVIDER DELIVERY BLOCKED: local delivery dependencies modified:\n%s\n' "$delivery_dirty" >&2
     exit 1
+fi
+unrelated_dirty="$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
+if [[ -n "$unrelated_dirty" ]]; then
+    echo "PROVIDER DELIVERY: unrelated tracked modifications present; protected delivery paths are clean"
 fi
 
 exec 9>"$LOCK"
