@@ -47,9 +47,37 @@ test -r "$KEY"
 test -f "$WT/.env"
 test "$(git -C "$WT" branch --show-current)" = main
 git -C "$WT" merge-base --is-ancestor origin/main HEAD
-# Runtime cursors and prospective state under artifacts/ are intentionally
-# mutable. Fail closed on tracked code/config changes without rejecting them.
-test -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
+# Product export depends on these tracked Django/schema/exporter paths.
+# Unrelated collector work (e.g. in-progress API-Football odds memory fixes)
+# must not stop delivery of the existing canonical data to the VPS.
+# The main/origin-main ancestry check above remains mandatory.
+FULL_PRODUCT_CRITICAL_PATHS=(
+    manage.py
+    config
+    api
+    football
+    web
+    predictions
+    provider_data
+    chronicle
+    data_collector/__init__.py
+    data_collector/apps.py
+    data_collector/models.py
+    data_collector/migrations
+    scripts/magicscore_full_product_from_delivery.sh
+)
+product_dirty="$(git -C "$WT" status --porcelain --untracked-files=no -- \
+    "${FULL_PRODUCT_CRITICAL_PATHS[@]}")"
+if [[ -n "$product_dirty" ]]; then
+    printf 'FULL PRODUCT BLOCKED: local export/runtime dependencies modified:\\n%s\\n' "$product_dirty" >&2
+    exit 1
+fi
+# Preserve visibility of unrelated dirty tracked files, without refusing to
+# export. Mutable artifact cursors remain outside the protected source tree.
+unrelated_dirty="$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
+if [[ -n "$unrelated_dirty" ]]; then
+    echo "FULL PRODUCT: unrelated tracked edits present; export dependencies are clean"
+fi
 
 exec 9>"$LOCK"
 if ! flock -w 90 9; then
