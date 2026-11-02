@@ -1,0 +1,150 @@
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from uuid import UUID
+
+from django.core.exceptions import ValidationError
+from django.utils.dateparse import parse_datetime
+
+
+SCHEMA_VERSION = 1
+SOURCE = "local_collector"
+MAX_BODY_BYTES = 64 * 1024
+MAX_RETAINED_SNAPSHOTS = 288
+
+STATUSES = {"ok", "problem", "unknown"}
+COLLECTOR_NAMES = {
+    "match_center",
+    "calendar",
+    "m20_odds",
+}
+QUOTA_PROVIDERS = {"api_football"}
+DELIVERY_NAMES = {
+    "product_sync",
+    "live_delta",
+    "provider_archive",
+}
+
+
+def _aware_datetime(value, field, *, nullable=False):
+    if value is None and nullable:
+        return None
+    if not isinstance(value, str):
+        raise ValidationError(f"{field} must be an ISO-8601 string")
+    parsed = parse_datetime(value)
+    if parsed is None or parsed.utcoffset() is None:
+        raise ValidationError(f"{field} must include a UTC offset")
+    return parsed
+
+
+def _exact_keys(value, allowed, required, field):
+    if not isinstance(value, dict):
+        raise ValidationError(f"{field} must be an object")
+    keys = set(value)
+    if not set(required) <= keys or not keys <= set(allowed):
+        raise ValidationError(f"{field} has invalid fields")
+
+
+def _status(value, field):
+    if value not in STATUSES:
+        raise ValidationError(f"{field} has invalid status")
+
+
+def _optional_text(value, field, limit=160):
+    if value is not None and (
+        not isinstance(value, str) or not value or len(value) > limit
+    ):
+        raise ValidationError(f"{field} has invalid text")
+
+
+def _nullable_integer(value, field):
+    if value is not None and (type(value) is not int or value < 0):
+        raise ValidationError(f"{field} must be a non-negative integer or null")
+
+
+def validate_envelope(value):
+    _exact_keys(
+        value,
+        {"schema_version", "source", "event_id", "observed_at", "payload"},
+        {"schema_version", "source", "event_id", "observed_at", "payload"},
+        "snapshot",
+    )
+    if value["schema_version"] != SCHEMA_VERSION:
+        raise ValidationError("unsupported schema_version")
+    if value["source"] != SOURCE:
+        raise ValidationError("unsupported source")
+    try:
+        event_id = UUID(value["event_id"])
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ValidationError("event_id must be a UUID") from exc
+    observed_at = _aware_datetime(value["observed_at"], "observed_at")
+    payload = validate_payload(value["payload"])
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "source": SOURCE,
+        "event_id": event_id,
+        "observed_at": observed_at,
+        "payload": payload,
+    }
+
+
+def validate_payload(payload):
+    _exact_keys(
+        payload,
+        {"collectors", "quotas", "delivery", "system"},
+        {"collectors", "quotas", "delivery", "system"},
+        "payload",
+    )
+    if not all(isinstance(payload[key], list) for key in ("collectors", "quotas", "delivery")):
+        raise ValidationError("telemetry sections must be arrays")
+    if len(payload["collectors"]) > len(COLLECTOR_NAMES):
+        raise ValidationError("too many collectors")
+    if len(payload["quotas"]) > len(QUOTA_PROVIDERS):
+        raise ValidationError("too many quotas")
+    if len(payload["delivery"]) > len(DELIVERY_NAMES):
+        raise ValidationError("too many delivery rows")
+
+    seen = set()
+    for index, item in enumerate(payload["collectors"]):
+        field = f"collectors[{index}]"
+        _exact_keys(item, {"name", "status", "last_success_at", "last_error_at", "detail"}, {"name", "status", "last_success_at", "last_error_at", "detail"}, field)
+        if item["name"] not in COLLECTOR_NAMES or item["name"] in seen:
+            raise ValidationError(f"{field} has invalid name")
+        seen.add(item["name"])
+        _status(item["status"], field)
+        _aware_datetime(item["last_success_at"], field, nullable=True)
+        _aware_datetime(item["last_error_at"], field, nullable=True)
+        _optional_text(item["detail"], field)
+
+    seen = set()
+    for index, item in enumerate(payload["quotas"]):
+        field = f"quotas[{index}]"
+        _exact_keys(item, {"provider", "status", "remaining", "limit", "used", "observed_at"}, {"provider", "status", "remaining", "limit", "used", "observed_at"}, field)
+        if item["provider"] not in QUOTA_PROVIDERS or item["provider"] in seen:
+            raise ValidationError(f"{field} has invalid provider")
+        seen.add(item["provider"])
+        _status(item["status"], field)
+        for key in ("remaining", "limit", "used"):
+            _nullable_integer(item[key], f"{field}.{key}")
+        _aware_datetime(item["observed_at"], field, nullable=True)
+
+    seen = set()
+    for index, item in enumerate(payload["delivery"]):
+        field = f"delivery[{index}]"
+        _exact_keys(item, {"name", "status", "last_ack_at", "cursor", "detail"}, {"name", "status", "last_ack_at", "cursor", "detail"}, field)
+        if item["name"] not in DELIVERY_NAMES or item["name"] in seen:
+            raise ValidationError(f"{field} has invalid name")
+        seen.add(item["name"])
+        _status(item["status"], field)
+        _aware_datetime(item["last_ack_at"], field, nullable=True)
+        _nullable_integer(item["cursor"], f"{field}.cursor")
+        _optional_text(item["detail"], field)
+
+    system = payload["system"]
+    _exact_keys(system, {"memory_available_bytes", "disk_free_bytes", "disk_total_bytes"}, {"memory_available_bytes", "disk_free_bytes", "disk_total_bytes"}, "system")
+    for key in ("memory_available_bytes", "disk_free_bytes", "disk_total_bytes"):
+        _nullable_integer(system[key], f"system.{key}")
+
+    # Normalize through JSON so callers cannot persist custom dict/list types.
+    return json.loads(json.dumps(payload, ensure_ascii=False))

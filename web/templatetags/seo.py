@@ -117,7 +117,12 @@ def seo_meta(context):
     )
     og_type = "website"
 
-    if route_name == "live-matches":
+    if route_name == "control-center":
+        title = "Центр управления | Magicscore"
+        description = "Закрытая операционная панель Magicscore."
+        robots = "noindex,nofollow"
+
+    elif route_name == "live-matches":
         title = _("LIVE футбол: матчи в прямом эфире | Magicscore")
         description = _(
             "Текущие футбольные матчи LIVE: счёт, минута игры "
