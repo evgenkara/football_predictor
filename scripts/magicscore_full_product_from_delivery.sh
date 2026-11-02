@@ -69,7 +69,7 @@ FULL_PRODUCT_CRITICAL_PATHS=(
 product_dirty="$(git -C "$WT" status --porcelain --untracked-files=no -- \
     "${FULL_PRODUCT_CRITICAL_PATHS[@]}")"
 if [[ -n "$product_dirty" ]]; then
-    printf 'FULL PRODUCT BLOCKED: local export/runtime dependencies modified:\\n%s\\n' "$product_dirty" >&2
+    printf 'FULL PRODUCT BLOCKED: local export/runtime dependencies modified:\n%s\n' "$product_dirty" >&2
     exit 1
 fi
 # Preserve visibility of unrelated dirty tracked files, without refusing to
