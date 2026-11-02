@@ -1,0 +1,18 @@
+[Unit]
+Description=Magicscore bounded Control Center heartbeat
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+WorkingDirectory=/data/projects/football_predictor
+EnvironmentFile=-/data/projects/football_predictor/.env
+Environment=API_FOOTBALL_QUOTA_LEDGER=/data/projects/football_predictor/logs/api_football_quota.json
+ExecStart=/data/projects/football_predictor/.venv/bin/python -B manage.py send_control_telemetry --send --timeout 5
+TimeoutStartSec=15
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal

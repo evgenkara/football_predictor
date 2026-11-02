@@ -1,0 +1,48 @@
+.control-center-page .page { padding-top: 42px; }
+.control-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; margin-bottom: 28px; }
+.control-eyebrow { margin: 0 0 8px; color: var(--lime); font: 700 11px/1.4 "Space Grotesk", sans-serif; letter-spacing: .16em; }
+.control-hero h1 { margin: 0; font: 700 clamp(30px, 5vw, 52px)/1 "Space Grotesk", sans-serif; letter-spacing: -.035em; }
+.control-subtitle { margin: 12px 0 0; color: var(--text-secondary); font-size: 14px; }
+.control-connection { min-width: 230px; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: rgba(18,20,22,.9); }
+.control-connection-dot { width: 10px; height: 10px; flex: 0 0 auto; border-radius: 50%; background: var(--text-muted); box-shadow: 0 0 0 5px rgba(100,107,114,.12); }
+.control-connection--ok .control-connection-dot { background: var(--success); box-shadow: 0 0 0 5px rgba(94,227,139,.11), 0 0 18px rgba(94,227,139,.4); }
+.control-connection--stale .control-connection-dot { background: var(--danger); box-shadow: 0 0 0 5px rgba(255,95,109,.11); }
+.control-connection strong, .control-connection span { display: block; }
+.control-connection strong { font-size: 13px; }
+.control-connection span { margin-top: 3px; color: var(--text-muted); font-size: 11px; }
+.control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.control-card { overflow: hidden; border: 1px solid var(--border); border-radius: 18px; background: linear-gradient(145deg, rgba(26,29,32,.95), rgba(14,16,18,.98)); box-shadow: 0 16px 44px rgba(0,0,0,.18); }
+.control-card > header { display: flex; align-items: center; gap: 13px; padding: 19px 20px 17px; border-bottom: 1px solid var(--border); }
+.control-card-icon { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid rgba(200,255,0,.18); border-radius: 10px; background: var(--lime-soft); color: var(--lime); font-weight: 800; }
+.control-card h2, .control-card h3, .control-card p { margin: 0; }
+.control-card h2 { font: 650 16px/1.25 "Space Grotesk", sans-serif; }
+.control-card header p { margin-top: 3px; color: var(--text-muted); font-size: 11px; }
+.control-row { min-height: 77px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 20px; border-bottom: 1px solid rgba(38,42,46,.7); }
+.control-row:last-child { border-bottom: 0; }
+.control-row h3 { font-size: 13px; font-weight: 700; }
+.control-row p, .control-row small { display: block; margin-top: 5px; color: var(--text-muted); font-size: 10px; }
+.control-badge { flex: 0 0 auto; min-width: 76px; padding: 6px 9px; border-radius: 999px; text-align: center; text-transform: uppercase; font-size: 9px; font-weight: 800; letter-spacing: .06em; }
+.control-badge--ok { color: var(--success); background: rgba(94,227,139,.1); }
+.control-badge--problem, .control-badge--stale { color: var(--danger); background: rgba(255,95,109,.1); }
+.control-badge--unknown { color: var(--text-secondary); background: rgba(143,150,158,.1); }
+.control-metric { text-align: right; }
+.control-metric strong, .control-metric span { display: block; }
+.control-metric strong { color: var(--lime); font: 700 22px/1 "Space Grotesk", sans-serif; }
+.control-metric span { margin-top: 4px; color: var(--text-muted); font-size: 9px; }
+.control-quota-side { display: flex; align-items: center; gap: 12px; }
+.control-system-grid { display: grid; grid-template-columns: repeat(2, 1fr); }
+.control-system-grid > div { min-height: 78px; padding: 17px 20px; border-right: 1px solid rgba(38,42,46,.7); border-bottom: 1px solid rgba(38,42,46,.7); }
+.control-system-grid > div:nth-child(2n) { border-right: 0; }
+.control-system-grid > div:nth-last-child(-n+2) { border-bottom: 0; }
+.control-system-grid span, .control-system-grid strong { display: block; }
+.control-system-grid span { color: var(--text-muted); font-size: 10px; }
+.control-system-grid strong { margin-top: 8px; font: 650 17px/1 "Space Grotesk", sans-serif; }
+.control-empty { padding: 28px 20px; color: var(--text-muted); font-size: 12px; text-align: center; }
+.control-footnote { margin: 18px 0 0; color: var(--text-muted); font-size: 10px; text-align: right; }
+@media (max-width: 760px) {
+  .control-center-page .page { padding-top: 25px; }
+  .control-hero { align-items: stretch; flex-direction: column; }
+  .control-connection { min-width: 0; }
+  .control-grid { grid-template-columns: 1fr; }
+  .control-card { border-radius: 15px; }
+}

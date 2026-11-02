@@ -1,0 +1,12 @@
+[Unit]
+Description=Send Magicscore Control Center heartbeat every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+AccuracySec=15s
+RandomizedDelaySec=10s
+Persistent=false
+Unit=magicscore-control-heartbeat.service
+
+[Install]
+WantedBy=timers.target

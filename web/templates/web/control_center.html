@@ -1,0 +1,101 @@
+{% extends "web/base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'web/control-center.css' %}">
+{% endblock %}
+
+{% block body_class %}control-center-page{% endblock %}
+
+{% block content %}
+<section class="control-hero">
+    <div>
+        <p class="control-eyebrow">MAGICSCORE · OWNER ONLY</p>
+        <h1>Центр управления</h1>
+        <p class="control-subtitle">Последний подтверждённый снимок локальной инфраструктуры</p>
+    </div>
+    <div class="control-connection control-connection--{{ connection_status }}">
+        <span class="control-connection-dot" aria-hidden="true"></span>
+        <div>
+            <strong>
+                {% if connection_status == "ok" %}Связь активна{% elif connection_status == "stale" %}Нет связи{% else %}Нет данных{% endif %}
+            </strong>
+            <span>
+                {% if snapshot %}Измерено {{ snapshot.observed_at|date:"d.m.Y H:i:s T" }}{% else %}Снимки ещё не поступали{% endif %}
+            </span>
+        </div>
+    </div>
+</section>
+
+<div class="control-grid">
+    <section class="control-card">
+        <header><span class="control-card-icon">◉</span><div><h2>Сборщики</h2><p>Циклы локального контура</p></div></header>
+        <div class="control-rows">
+            {% for row in payload.collectors %}
+            <article class="control-row">
+                <div>
+                    <h3>{% if row.name == "match_center" %}Match Center{% elif row.name == "calendar" %}Календарь{% elif row.name == "m20_odds" %}M20 Odds{% else %}{{ row.name }}{% endif %}</h3>
+                    <p>{% if row.last_success_at %}Последний успех: {{ row.last_success_at|date:"d.m.Y H:i:s" }}{% else %}Успешный цикл не подтверждён{% endif %}</p>
+                    {% if row.detail %}<small>{{ row.detail }}</small>{% endif %}
+                </div>
+                <span class="control-badge control-badge--{% if is_stale %}stale{% else %}{{ row.status }}{% endif %}">
+                    {% if is_stale %}нет связи{% elif row.status == "ok" %}OK{% elif row.status == "problem" %}проблема{% else %}нет данных{% endif %}
+                </span>
+            </article>
+            {% empty %}<div class="control-empty">Нет подтверждённых данных о сборщиках</div>{% endfor %}
+        </div>
+    </section>
+
+    <section class="control-card">
+        <header><span class="control-card-icon">◔</span><div><h2>Квоты</h2><p>Только локальные подтверждённые ledger</p></div></header>
+        <div class="control-rows">
+            {% for row in payload.quotas %}
+            <article class="control-row control-row--metric">
+                <div><h3>{% if row.provider == "api_football" %}API-Football{% else %}{{ row.provider }}{% endif %}</h3><p>{% if row.observed_at %}Ledger: {{ row.observed_at|date:"d.m.Y H:i:s" }}{% else %}Ledger недоступен{% endif %}</p></div>
+                <div class="control-quota-side">
+                    <div class="control-metric"><strong>{% if row.remaining != None %}{{ row.remaining }}{% else %}—{% endif %}</strong><span>{% if row.limit != None %}из {{ row.limit }}{% else %}лимит неизвестен{% endif %}</span></div>
+                    <span class="control-badge control-badge--{% if is_stale %}stale{% else %}{{ row.status }}{% endif %}">{% if is_stale %}нет связи{% elif row.status == "ok" %}OK{% elif row.status == "problem" %}проблема{% else %}нет данных{% endif %}</span>
+                </div>
+            </article>
+            {% empty %}<div class="control-empty">Нет подтверждённых данных о квотах</div>{% endfor %}
+        </div>
+    </section>
+
+    <section class="control-card">
+        <header><span class="control-card-icon">⇄</span><div><h2>Доставка</h2><p>Подтверждения и локальные курсоры</p></div></header>
+        <div class="control-rows">
+            {% for row in payload.delivery %}
+            <article class="control-row">
+                <div>
+                    <h3>{% if row.name == "product_sync" %}Product Sync{% elif row.name == "live_delta" %}LIVE Delta{% else %}Provider Archive{% endif %}</h3>
+                    <p>
+                        {% if row.last_ack_at %}Подтверждённый ACK: {{ row.last_ack_at|date:"d.m.Y H:i:s" }}
+                        {% elif row.last_run_at %}Последний успешный запуск: {{ row.last_run_at|date:"d.m.Y H:i:s" }}
+                        {% else %}Успешный запуск не подтверждён{% endif %}
+                        {% if row.cursor != None %} · cursor {{ row.cursor }}{% endif %}
+                    </p>
+                    {% if row.detail %}<small>{{ row.detail }}</small>{% endif %}
+                </div>
+                <span class="control-badge control-badge--{% if is_stale %}stale{% else %}{{ row.status }}{% endif %}">
+                    {% if is_stale %}нет связи{% elif row.status == "ok" %}ACK OK{% elif row.status == "problem" %}проблема{% else %}не подтверждено{% endif %}
+                </span>
+            </article>
+            {% empty %}<div class="control-empty">Нет подтверждённых данных о доставке</div>{% endfor %}
+        </div>
+    </section>
+
+    <section class="control-card">
+        <header><span class="control-card-icon">▦</span><div><h2>Система</h2><p>Без root и фоновых проверок</p></div></header>
+        {% if snapshot %}
+        <div class="control-system-grid">
+            <div><span>Свободно RAM</span><strong>{% if payload.system.memory_available_bytes != None %}{{ payload.system.memory_available_bytes|filesizeformat }}{% else %}—{% endif %}</strong></div>
+            <div><span>Свободно на диске</span><strong>{% if payload.system.disk_free_bytes != None %}{{ payload.system.disk_free_bytes|filesizeformat }}{% else %}—{% endif %}</strong></div>
+            <div><span>Размер диска</span><strong>{% if payload.system.disk_total_bytes != None %}{{ payload.system.disk_total_bytes|filesizeformat }}{% else %}—{% endif %}</strong></div>
+            <div><span>Получено VPS</span><strong>{{ snapshot.received_at|date:"H:i:s" }}</strong></div>
+        </div>
+        {% else %}<div class="control-empty">Нет подтверждённых системных данных</div>{% endif %}
+    </section>
+</div>
+
+<p class="control-footnote">Данные не обновляются из браузера и не вызывают внешние футбольные API.</p>
+{% endblock %}

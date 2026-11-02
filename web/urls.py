@@ -38,12 +38,15 @@ from .account_views import (
     account_register,
     account_logout,
 )
+from .control_views import control_center, control_ingest
 
 
 app_name = "web"
 
 
 urlpatterns = [
+    path("control/ingest/", control_ingest, name="control-ingest"),
+    path("control/", control_center, name="control-center"),
     path("pricing/", pricing_page, name="pricing"),
     path("refunds/", refund_policy, name="refund-policy"),
     path("account/checkout/", paddle_checkout, name="paddle-checkout"),

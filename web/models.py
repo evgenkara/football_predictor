@@ -1,4 +1,7 @@
 from django.db import models
+from django.core.exceptions import ValidationError
+
+import json
 
 from .services.tiktok_crypto import (
     decrypt_secret,
@@ -116,3 +119,48 @@ class WikimediaPlayerEnrichment(models.Model):
         indexes = [
             models.Index(fields=["state", "checked_at"], name="wm_player_enrich_state_idx"),
         ]
+
+
+class ControlTelemetrySnapshot(models.Model):
+    """A bounded, secret-free operational heartbeat received by the web app."""
+
+    MAX_PAYLOAD_BYTES = 48 * 1024
+    SOURCE_LOCAL_COLLECTOR = "local_collector"
+    SOURCE_CHOICES = ((SOURCE_LOCAL_COLLECTOR, "Local collector"),)
+
+    source = models.CharField(max_length=32, choices=SOURCE_CHOICES)
+    observed_at = models.DateTimeField()
+    received_at = models.DateTimeField(auto_now_add=True)
+    event_id = models.UUIDField(unique=True)
+    schema_version = models.PositiveSmallIntegerField(default=1)
+    payload = models.JSONField()
+
+    class Meta:
+        ordering = ("-observed_at", "-received_at")
+        indexes = [
+            models.Index(
+                fields=["source", "-observed_at"],
+                name="control_source_observed_idx",
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(source="local_collector"),
+                name="control_source_allowed",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(schema_version=1),
+                name="control_schema_v1",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        try:
+            encoded = json.dumps(
+                self.payload, separators=(",", ":"), ensure_ascii=False
+            ).encode("utf-8")
+        except (TypeError, ValueError) as exc:
+            raise ValidationError({"payload": "Payload must be valid JSON."}) from exc
+        if len(encoded) > self.MAX_PAYLOAD_BYTES:
+            raise ValidationError({"payload": "Payload is too large."})
