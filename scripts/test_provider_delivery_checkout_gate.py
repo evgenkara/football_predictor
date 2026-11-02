@@ -35,13 +35,15 @@ class ProviderDeliveryCheckoutGateTests(unittest.TestCase):
         self.wt.joinpath("scripts").mkdir()
         self.wt.joinpath("web").mkdir()
         self.wt.joinpath("provider_data").mkdir()
+        self.wt.joinpath("data_collector/management/commands").mkdir(parents=True)
         self.wt.joinpath("scripts/magicscore_provider_archive_push.sh").write_text("v1\n")
         self.wt.joinpath("provider_data/product_delivery.py").write_text("v1\n")
         self.wt.joinpath("web/home.py").write_text("v1\n")
+        self.wt.joinpath("data_collector/management/commands/collect_api_football_odds.py").write_text("v1\n")
         self.wt.joinpath(".env").write_text("test-only\n")
         self.key = self.wt / "fake-key"
         self.key.write_text("test-only\n")
-        git(self.wt, "add", "scripts", "web", "provider_data")
+        git(self.wt, "add", "scripts", "web", "provider_data", "data_collector")
         git(self.wt, "commit", "-qm", "baseline")
         git(self.wt, "update-ref", "refs/remotes/origin/main", "HEAD")
         source = SCRIPT.read_text(encoding="utf-8")
@@ -89,11 +91,30 @@ class ProviderDeliveryCheckoutGateTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("updated delivery files", result.stderr)
 
-    def test_dirty_runtime_blocks(self):
-        self.wt.joinpath("web/home.py").write_text("dirty\n")
+    def test_dirty_delivery_source_blocks(self):
+        self.wt.joinpath("provider_data/product_delivery.py").write_text("dirty\n")
         result = self.run_gate()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("not clean", result.stderr)
+        self.assertIn("delivery dependencies modified", result.stderr)
+
+    def test_dirty_odds_collector_does_not_block_player_delivery(self):
+        self.wt.joinpath(
+            "data_collector/management/commands/collect_api_football_odds.py"
+        ).write_text("memory fix in progress\n")
+        result = self.run_gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("protected delivery paths are clean", result.stdout)
+
+    def test_dirty_unrelated_homepage_does_not_block_player_delivery(self):
+        self.wt.joinpath("web/home.py").write_text("page edit\n")
+        result = self.run_gate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_dirty_delivery_script_blocks(self):
+        self.wt.joinpath("scripts/magicscore_provider_archive_push.sh").write_text("dirty\n")
+        result = self.run_gate()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("delivery dependencies modified", result.stderr)
 
     def test_diverged_runtime_blocks(self):
         self.remote_advances("web/home.py")
