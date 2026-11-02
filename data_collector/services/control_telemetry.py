@@ -4,39 +4,56 @@ import json
 import os
 import shutil
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
 
 SERVICE_ROWS = {
-    "match_center": "magicscore-match-center-sync.service",
-    "calendar": "magicscore-full-archive@recent.service",
-    "m20_odds": "magicscore-m20-odds.service",
+    "match_center": (
+        "magicscore-match-center-sync.service", timedelta(minutes=10)
+    ),
+    "calendar": ("magicscore-full-archive@recent.service", None),
+    "m20_odds": ("magicscore-m20-odds.service", timedelta(minutes=90)),
 }
 DELIVERY_SERVICES = {
-    "product_sync": "magicscore-full-product-sync.service",
-    "provider_archive": "magicscore-provider-product-sync.service",
+    "product_sync": (
+        "magicscore-full-product-sync.service", timedelta(hours=7)
+    ),
+    "provider_archive": (
+        "magicscore-provider-product-sync.service", timedelta(minutes=30)
+    ),
 }
 MAX_LEDGER_BYTES = 64 * 1024
+REPORTING_ONLY_QUOTA_KEYS = {"player_career", "calendar"}
+ACK_RUN_MATCH_WINDOW = timedelta(minutes=5)
 
 
-def _iso_from_usec(raw):
+def _uptime_seconds():
+    try:
+        return float(Path("/proc/uptime").read_text(encoding="ascii").split()[0])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _iso_from_monotonic(raw, *, now, uptime):
     try:
         value = int(raw)
     except (TypeError, ValueError):
         return None
-    if value <= 0:
+    if value <= 0 or uptime is None:
         return None
-    return datetime.fromtimestamp(value / 1_000_000, tz=timezone.utc).isoformat()
+    boot_time = now - timedelta(seconds=uptime)
+    return (boot_time + timedelta(microseconds=value)).isoformat()
 
 
-def _service_state(unit):
+def _service_state(unit, *, now=None, stale_after=None):
+    now = now or datetime.now(timezone.utc)
     try:
         completed = subprocess.run(
             [
                 "systemctl", "show", unit, "--no-pager",
-                "--property=LoadState,ActiveState,Result,ExecMainStatus,InactiveEnterTimestampUSec,ActiveEnterTimestampUSec",
+                "--property=LoadState,ActiveState,SubState,Result,ExecMainStatus,InactiveEnterTimestampMonotonic,ActiveEnterTimestampMonotonic",
             ],
             check=False,
             capture_output=True,
@@ -52,29 +69,74 @@ def _service_state(unit):
             values[key] = value
     if completed.returncode != 0 or values.get("LoadState") != "loaded":
         return {"status": "unknown", "last_success_at": None, "last_error_at": None, "detail": "unit не найден"}
-    timestamp = _iso_from_usec(
-        values.get("InactiveEnterTimestampUSec")
-        or values.get("ActiveEnterTimestampUSec")
+    uptime = _uptime_seconds()
+    inactive_at = _iso_from_monotonic(
+        values.get("InactiveEnterTimestampMonotonic"),
+        now=now,
+        uptime=uptime,
     )
+    active_at = _iso_from_monotonic(
+        values.get("ActiveEnterTimestampMonotonic"),
+        now=now,
+        uptime=uptime,
+    )
+    active_state = values.get("ActiveState")
+    sub_state = values.get("SubState")
     result = values.get("Result")
     exit_status = values.get("ExecMainStatus")
-    if result == "success" and exit_status in ("", "0"):
-        return {"status": "ok", "last_success_at": timestamp, "last_error_at": None, "detail": None}
+
+    if active_state == "failed":
+        return {
+            "status": "problem", "last_success_at": None,
+            "last_error_at": inactive_at or active_at,
+            "detail": f"systemd: {result or active_state}",
+        }
+    if active_state == "active":
+        return {
+            "status": "unknown", "last_success_at": None,
+            "last_error_at": None,
+            "detail": (
+                f"работает ({sub_state or 'active'}); "
+                "завершённый цикл не подтверждён"
+            ),
+        }
     if result and result != "success":
-        return {"status": "problem", "last_success_at": None, "last_error_at": timestamp, "detail": f"systemd: {result}"}
+        return {
+            "status": "problem", "last_success_at": None,
+            "last_error_at": inactive_at or active_at,
+            "detail": f"systemd: {result}",
+        }
+    if (
+        active_state == "inactive"
+        and result == "success"
+        and exit_status in ("", "0")
+        and inactive_at
+    ):
+        completed_at = datetime.fromisoformat(inactive_at)
+        if stale_after is not None and now - completed_at > stale_after:
+            return {
+                "status": "problem", "last_success_at": inactive_at,
+                "last_error_at": None, "detail": "последний запуск устарел",
+            }
+        return {
+            "status": "ok", "last_success_at": inactive_at,
+            "last_error_at": None, "detail": None,
+        }
     return {"status": "unknown", "last_success_at": None, "last_error_at": None, "detail": "результат цикла неизвестен"}
 
 
-def _quota_row(now):
+def _quota_row(now, project_root):
     path_text = os.getenv("API_FOOTBALL_QUOTA_LEDGER", "")
     limit_text = os.getenv("API_FOOTBALL_DAILY_LIMIT", "")
     unknown = {
         "provider": "api_football", "status": "unknown",
         "remaining": None, "limit": None, "used": None, "observed_at": None,
     }
-    if not path_text:
-        return unknown
-    path = Path(path_text)
+    path = (
+        Path(path_text)
+        if path_text
+        else Path(project_root) / "logs/api_football_quota.json"
+    )
     try:
         if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_LEDGER_BYTES:
             return unknown
@@ -87,42 +149,86 @@ def _quota_row(now):
             or any(type(item) is not int or item < 0 for item in used_values.values())
         ):
             return unknown
-        limit = int(limit_text) if limit_text in {"7500", "75000"} else None
         ledger_day = value.get("day")
         current = ledger_day == now.date().isoformat()
+        confirmed_paid = (
+            current
+            and value.get("confirmed_api_limit") == 75000
+            and value.get("quota_status_baselined_day") == ledger_day
+        )
+        # A configured paid tier is not proof of entitlement. The legacy
+        # 7.5k mode remains displayable, while 75k needs today's verified
+        # /status marker in the authoritative ledger.
+        limit = (
+            75000 if confirmed_paid
+            else 7500 if limit_text == "7500"
+            else None
+        )
         observed = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).isoformat()
         return {
             "provider": "api_football",
             "status": "ok" if current else "problem",
             "remaining": remaining,
             "limit": limit,
-            "used": sum(used_values.values()),
+            "used": sum(
+                count for key, count in used_values.items()
+                if key not in REPORTING_ONLY_QUOTA_KEYS
+            ),
             "observed_at": observed,
         }
     except (OSError, ValueError, json.JSONDecodeError):
         return unknown
 
 
-def _numeric_cursor(path):
+def _ack_cursor(path):
     try:
         path = Path(path)
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 32:
-            return None
+            return None, None
         raw = path.read_text(encoding="ascii").strip()
         value = int(raw)
-        return value if value >= 0 and raw == str(value) else None
+        if value < 0 or raw != str(value):
+            return None, None
+        committed_at = datetime.fromtimestamp(
+            path.stat().st_mtime, tz=timezone.utc
+        ).isoformat()
+        return value, committed_at
     except (OSError, ValueError):
-        return None
+        return None, None
 
 
-def _delivery_row(name, unit, *, cursor=None):
-    state = _service_state(unit)
+def _delivery_row(
+    name, unit, *, now, stale_after, cursor=None, cursor_ack_at=None
+):
+    state = _service_state(unit, now=now, stale_after=stale_after)
+    last_run_at = state["last_success_at"]
+    matched_ack = None
+    if cursor_ack_at and last_run_at:
+        ack_time = datetime.fromisoformat(cursor_ack_at)
+        run_time = datetime.fromisoformat(last_run_at)
+        if abs(ack_time - run_time) <= ACK_RUN_MATCH_WINDOW:
+            matched_ack = cursor_ack_at
+
+    if state["status"] == "problem":
+        status = "problem"
+        detail = state["detail"]
+    elif name == "provider_archive" and matched_ack:
+        status = "ok"
+        detail = None
+    else:
+        status = "unknown"
+        detail = (
+            "успешный запуск сервиса; remote ACK отдельно не подтверждён"
+            if last_run_at
+            else state["detail"]
+        )
     return {
         "name": name,
-        "status": state["status"],
-        "last_ack_at": state["last_success_at"],
+        "status": status,
+        "last_run_at": last_run_at,
+        "last_ack_at": matched_ack,
         "cursor": cursor,
-        "detail": state["detail"],
+        "detail": detail,
     }
 
 
@@ -135,13 +241,15 @@ def _live_delta_row(project_root):
             raise ValueError
         return {
             "name": "live_delta", "status": "unknown",
-            "last_ack_at": parsed.isoformat(), "cursor": None,
+            "last_run_at": parsed.isoformat(),
+            "last_ack_at": None, "cursor": None,
             "detail": "локальный checkpoint; remote ACK не подтверждён",
         }
     except (OSError, ValueError):
         return {
             "name": "live_delta", "status": "unknown",
-            "last_ack_at": None, "cursor": None, "detail": None,
+            "last_run_at": None, "last_ack_at": None,
+            "cursor": None, "detail": None,
         }
 
 
@@ -160,22 +268,26 @@ def build_control_envelope(*, project_root, now=None):
     if now.utcoffset() is None:
         raise ValueError("now must be timezone-aware")
     collectors = []
-    for name, unit in SERVICE_ROWS.items():
-        collectors.append({"name": name, **_service_state(unit)})
+    for name, (unit, stale_after) in SERVICE_ROWS.items():
+        collectors.append({
+            "name": name,
+            **_service_state(unit, now=now, stale_after=stale_after),
+        })
+    provider_cursor, provider_ack_at = _ack_cursor(
+        Path(project_root) / "artifacts/provider_product_delivery/v1.cursor"
+    )
     delivery = [
         _delivery_row(
             name,
             unit,
-            cursor=(
-                _numeric_cursor(
-                    Path(project_root)
-                    / "artifacts/provider_product_delivery/v1.cursor"
-                )
-                if name == "provider_archive"
-                else None
+            now=now,
+            stale_after=stale_after,
+            cursor=provider_cursor if name == "provider_archive" else None,
+            cursor_ack_at=(
+                provider_ack_at if name == "provider_archive" else None
             ),
         )
-        for name, unit in DELIVERY_SERVICES.items()
+        for name, (unit, stale_after) in DELIVERY_SERVICES.items()
     ]
     delivery.insert(1, _live_delta_row(project_root))
     try:
@@ -190,7 +302,9 @@ def build_control_envelope(*, project_root, now=None):
         "observed_at": now.astimezone(timezone.utc).isoformat(),
         "payload": {
             "collectors": collectors,
-            "quotas": [_quota_row(now.astimezone(timezone.utc))],
+            "quotas": [
+                _quota_row(now.astimezone(timezone.utc), project_root)
+            ],
             "delivery": delivery,
             "system": {
                 "memory_available_bytes": _memory_available(),

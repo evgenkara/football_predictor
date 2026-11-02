@@ -60,6 +60,8 @@ def control_center(request):
         if row["observed_at"]:
             row["observed_at"] = parse_datetime(row["observed_at"])
     for row in payload["delivery"]:
+        if row["last_run_at"]:
+            row["last_run_at"] = parse_datetime(row["last_run_at"])
         if row["last_ack_at"]:
             row["last_ack_at"] = parse_datetime(row["last_ack_at"])
     response = render(request, "web/control_center.html", {

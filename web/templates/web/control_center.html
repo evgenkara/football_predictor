@@ -68,11 +68,16 @@
             <article class="control-row">
                 <div>
                     <h3>{% if row.name == "product_sync" %}Product Sync{% elif row.name == "live_delta" %}LIVE Delta{% else %}Provider Archive{% endif %}</h3>
-                    <p>{% if row.last_ack_at %}ACK: {{ row.last_ack_at|date:"d.m.Y H:i:s" }}{% else %}ACK не подтверждён{% endif %}{% if row.cursor != None %} · cursor {{ row.cursor }}{% endif %}</p>
+                    <p>
+                        {% if row.last_ack_at %}Подтверждённый ACK: {{ row.last_ack_at|date:"d.m.Y H:i:s" }}
+                        {% elif row.last_run_at %}Последний успешный запуск: {{ row.last_run_at|date:"d.m.Y H:i:s" }}
+                        {% else %}Успешный запуск не подтверждён{% endif %}
+                        {% if row.cursor != None %} · cursor {{ row.cursor }}{% endif %}
+                    </p>
                     {% if row.detail %}<small>{{ row.detail }}</small>{% endif %}
                 </div>
                 <span class="control-badge control-badge--{% if is_stale %}stale{% else %}{{ row.status }}{% endif %}">
-                    {% if is_stale %}нет связи{% elif row.status == "ok" %}OK{% elif row.status == "problem" %}проблема{% else %}нет данных{% endif %}
+                    {% if is_stale %}нет связи{% elif row.status == "ok" %}ACK OK{% elif row.status == "problem" %}проблема{% else %}не подтверждено{% endif %}
                 </span>
             </article>
             {% empty %}<div class="control-empty">Нет подтверждённых данных о доставке</div>{% endfor %}

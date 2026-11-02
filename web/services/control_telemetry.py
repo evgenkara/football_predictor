@@ -132,14 +132,24 @@ def validate_payload(payload):
     seen = set()
     for index, item in enumerate(payload["delivery"]):
         field = f"delivery[{index}]"
-        _exact_keys(item, {"name", "status", "last_ack_at", "cursor", "detail"}, {"name", "status", "last_ack_at", "cursor", "detail"}, field)
+        _exact_keys(item, {"name", "status", "last_run_at", "last_ack_at", "cursor", "detail"}, {"name", "status", "last_run_at", "last_ack_at", "cursor", "detail"}, field)
         if item["name"] not in DELIVERY_NAMES or item["name"] in seen:
             raise ValidationError(f"{field} has invalid name")
         seen.add(item["name"])
         _status(item["status"], field)
+        _aware_datetime(item["last_run_at"], field, nullable=True)
         _aware_datetime(item["last_ack_at"], field, nullable=True)
         _nullable_integer(item["cursor"], f"{field}.cursor")
         _optional_text(item["detail"], field)
+        if item["name"] != "provider_archive" and (
+            item["last_ack_at"] is not None or item["cursor"] is not None
+        ):
+            raise ValidationError(f"{field} cannot claim a persisted ACK")
+        if item["status"] == "ok" and (
+            item["name"] != "provider_archive"
+            or item["last_ack_at"] is None
+        ):
+            raise ValidationError(f"{field} has unverified OK status")
 
     system = payload["system"]
     _exact_keys(system, {"memory_available_bytes", "disk_free_bytes", "disk_total_bytes"}, {"memory_available_bytes", "disk_free_bytes", "disk_total_bytes"}, "system")

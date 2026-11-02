@@ -4,9 +4,9 @@
 
 ## Фактический контракт v1
 
-- `collectors`: `match_center`, `calendar`, `m20_odds`; статус systemd, время последнего подтверждённого успеха/ошибки.
-- `quotas`: локальный read-only снимок общего API-Football ledger: `remaining`, настроенный runtime limit, суммарный `used`, mtime ledger. Команда не создаёт и не изменяет ledger.
-- `delivery`: подтверждённый результат `product_sync` и `provider_archive`; для `live_delta` показывается только локальный checkpoint с явной пометкой, что это не remote ACK.
+- `collectors`: `match_center`, `calendar`, `m20_odds`; завершённый oneshot считается успешным только по `inactive/success`, а `active/running` означает лишь «работает» без заявления об успешном цикле. Старые oneshot-запуски помечаются проблемой.
+- `quotas`: локальный read-only снимок общего API-Football ledger: `remaining`, фактические HTTP `used` без включённых в `full_archive` классификаторов `player_career`/`calendar`, mtime ledger. Путь явно задан в heartbeat unit и имеет read-only fallback `logs/api_football_quota.json`. Лимит 75k показывается только при сегодняшнем `confirmed_api_limit=75000` и baseline marker в ledger.
+- `delivery`: systemd сообщает только последний успешный запуск. Он не называется ACK. `provider_archive` получает статус `ACK OK` лишь когда mtime ACK-gated cursor совпадает с тем же запуском; `product_sync` без отдельного persistent ACK остаётся «не подтверждено». Для `live_delta` показывается только локальный checkpoint с явной пометкой, что это не remote ACK.
 - `system`: доступная RAM из `/proc/meminfo`, свободное и общее место файловой системы проекта.
 
 Неизвестное значение остаётся `null`/«—». Heartbeat старше 10 минут отображается как «нет связи». Сервер хранит максимум 288 снимков источника (около суток при пятиминутном таймере); JSON ограничен 48 KiB, HTTP body — 64 KiB.
