@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -25,7 +25,10 @@ from data_collector.services.control_telemetry import (
     _service_state,
     build_control_envelope,
 )
-from data_collector.services.control_v3 import collector_rows, model_rows, quota_v3
+from data_collector.services.control_v3 import (
+    _scheduled_success_stale, collector_rows, model_rows, quota_v3,
+)
+from web.control_views import _group_collectors
 
 
 SECRET = "control-center-test-secret-32-bytes-long"
@@ -710,3 +713,40 @@ class ControlCommandTests(TestCase):
             )
         self.assertEqual(state["status"], "problem")
         self.assertEqual(state["detail"], "последний запуск устарел")
+
+
+class ControlV31RegressionTests(SimpleTestCase):
+    def test_stale_success_when_new_timer_trigger_followed_last_exit(self):
+        now = timezone.now()
+        success = (now - timedelta(hours=2)).isoformat()
+        trigger = (now - timedelta(minutes=10)).isoformat()
+        future = (now + timedelta(minutes=10)).isoformat()
+        self.assertTrue(_scheduled_success_stale(now, success, trigger, future))
+
+    def test_daily_timer_success_is_not_falsely_stale_before_next_run(self):
+        now = timezone.now()
+        success = (now - timedelta(hours=5)).isoformat()
+        trigger = (now - timedelta(hours=5, minutes=1)).isoformat()
+        future = (now + timedelta(hours=19)).isoformat()
+        self.assertFalse(_scheduled_success_stale(now, success, trigger, future))
+
+    def test_missing_timer_evidence_does_not_invent_outage(self):
+        now = timezone.now()
+        success = (now - timedelta(days=2)).isoformat()
+        self.assertFalse(_scheduled_success_stale(now, success, None, None))
+
+    def test_service_groups_preserve_all_rows_and_expand_problem_groups(self):
+        rows = [
+            {"name": "free_odds", "status": "problem", "unit_running": False},
+            {"name": "match_center", "status": "ok", "unit_running": False},
+            {"name": "bsd", "status": "unknown", "unit_running": True},
+            {"name": "unregistered_service", "status": "unknown", "unit_running": False},
+        ]
+        groups = _group_collectors(rows)
+        self.assertEqual(sum(len(group["rows"]) for group in groups), len(rows))
+        self.assertEqual(sum(group["problem_count"] for group in groups), 1)
+        self.assertEqual(sum(group["running_count"] for group in groups), 1)
+        self.assertEqual(
+            {row["display_name"] for group in groups for row in group["rows"]},
+            {"Бесплатные коэффициенты", "Матч-центр", "BSD", "unregistered_service"},
+        )

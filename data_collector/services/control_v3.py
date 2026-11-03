@@ -217,6 +217,31 @@ def _systemd_realtime(value):
         return None
 
 
+def _scheduled_success_stale(now, success_at, trigger_at, next_run_at):
+    """Expire successful exits against the actual systemd timer cadence.
+
+    A new trigger after an old exit is evidence the reported last success
+    no longer describes the latest scheduled execution. We never infer a
+    cadence from a service's name.
+    """
+    if not success_at or not trigger_at:
+        return False
+    try:
+        success = datetime.fromisoformat(success_at)
+        trigger = datetime.fromisoformat(trigger_at)
+        if trigger > success + timedelta(minutes=2):
+            return True
+        if not next_run_at:
+            return False
+        next_run = datetime.fromisoformat(next_run_at)
+        interval = next_run - trigger
+        if not timedelta(0) < interval < timedelta(days=35):
+            return False
+        return now - success > max(timedelta(minutes=10), interval * 2)
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
 def collector_rows(now, uptime):
     units = []
     for _, service, timer, _ in COLLECTOR_REGISTRY:
@@ -240,6 +265,11 @@ def collector_rows(now, uptime):
         started = _mono_iso(s.get("ExecMainStartTimestampMonotonic"), now, uptime)
         last_success = completed if not active and result == "success" and s.get("ExecMainStatus") in {"", "0"} else None
         last_error = completed if s.get("ActiveState") == "failed" or (result and result != "success") else None
+        next_run_at = (
+            _mono_iso(t.get("NextElapseUSecMonotonic"), now, uptime)
+            or _systemd_realtime(t.get("NextElapseUSecRealtime"))
+        ) if t else None
+        last_trigger_at = _mono_iso(t.get("LastTriggerUSecMonotonic"), now, uptime) if t else None
         if mode in {"disabled", "policy_disabled"}:
             status, detail = "disabled", "выключено политикой/расписанием"
         elif s.get("ActiveState") == "failed" or result in {"timeout", "oom-kill", "watchdog"}:
@@ -247,7 +277,10 @@ def collector_rows(now, uptime):
         elif active:
             status, detail = "unknown", "unit работает; полезные данные отдельно не подтверждены"
         elif last_success:
-            status, detail = "ok", None
+            if mode == "scheduled" and _scheduled_success_stale(now, last_success, last_trigger_at, next_run_at):
+                status, detail = "stale", "последний успешный запуск устарел относительно расписания timer"
+            else:
+                status, detail = "ok", None
         else:
             status, detail = "unknown", "завершённый успешный цикл не подтверждён"
         runtime = None
@@ -258,10 +291,7 @@ def collector_rows(now, uptime):
             "status": status, "unit_running": active,
             "last_completed_at": completed, "last_success_at": last_success,
             "last_error_at": last_error,
-            "next_run_at": (
-                _mono_iso(t.get("NextElapseUSecMonotonic"), now, uptime)
-                or _systemd_realtime(t.get("NextElapseUSecRealtime"))
-            ) if t else None,
+            "next_run_at": next_run_at,
             "process_started_at": started, "runtime_seconds": runtime,
             "cpu_usage_nsec": _uint(s.get("CPUUsageNSec")),
             "memory_current_bytes": _uint(s.get("MemoryCurrent")),

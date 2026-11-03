@@ -28,6 +28,64 @@ from .services.control_telemetry import (
 SIGNATURE_WINDOW_SECONDS = 300
 STALE_AFTER = timedelta(minutes=10)
 
+# Presentation only. Collector identifiers and signed telemetry remain stable.
+COLLECTOR_GROUPS = (
+    ("Матчи и LIVE", ("match_center", "calendar", "results", "standings")),
+    ("Источники API", ("api_archive", "bsd", "goal")),
+    ("Коэффициенты", ("free_odds", "odds_retry", "odds_late", "m20_odds", "t24_odds", "t48_prematch")),
+    ("Игроки", ("player_career",)),
+    ("Синхронизация", ("provider_delivery", "incremental_product_sync", "product_sync", "product_context")),
+)
+COLLECTOR_TITLES = {
+    "match_center": "Матч-центр", "calendar": "Календарь",
+    "results": "Результаты", "standings": "Турнирные таблицы",
+    "api_archive": "Архив API-Football", "bsd": "BSD", "goal": "GOAL",
+    "free_odds": "Бесплатные коэффициенты", "odds_retry": "Коэффициенты: повтор",
+    "odds_late": "Коэффициенты: поздние", "m20_odds": "M20 Odds",
+    "t24_odds": "T24 Odds", "t48_prematch": "Прематч T48",
+    "player_career": "Карьеры игроков", "provider_delivery": "Доставка архива",
+    "incremental_product_sync": "Product Sync", "product_sync": "Full Product Sync",
+    "product_context": "Контекст матчей",
+}
+DATA_TITLES = {
+    "calendar_14d": "Обновление календаря", "live_delta_local": "LIVE Delta (локально)",
+    "provider_daily_report": "Суточный отчёт", "schedule_upcoming_14d": "Матчи на 14 дней",
+    "prematch_analytics_14d": "С предматчевой аналитикой",
+    "live_score": "LIVE: счёт", "live_events": "LIVE: события",
+    "live_statistics": "LIVE: статистика", "live_lineups": "LIVE: составы",
+    "player_useful_daily": "Новые сезоны игроков", "player_queue": "Очередь игроков",
+    "player_capability_coverage": "Полнота профилей", "vps_publication": "Публикация на VPS",
+    "provider_http_2xx": "Ответы 2xx", "provider_http_errors": "Ошибки источников",
+    "provider_http_429": "Ограничения 429",
+}
+
+
+def _group_collectors(rows):
+    by_name = {row["name"]: row for row in rows}
+    grouped, included = [], set()
+    for title, names in COLLECTOR_GROUPS + (("Другие сервисы", tuple(
+        name for name in by_name if name not in {
+            item for _, members in COLLECTOR_GROUPS for item in members
+        }
+    )),):
+        group_rows = []
+        for name in names:
+            if name not in by_name or name in included:
+                continue
+            item = by_name[name]
+            item["display_name"] = COLLECTOR_TITLES.get(name, name)
+            group_rows.append(item)
+            included.add(name)
+        if group_rows:
+            grouped.append({
+                "title": title, "rows": group_rows,
+                "problem_count": sum(r["status"] in ("problem", "stale") for r in group_rows),
+                "running_count": sum(bool(r.get("unit_running")) for r in group_rows),
+            })
+    return grouped
+
+
+
 
 def _private(response):
     response["Cache-Control"] = "private, no-store"
@@ -79,15 +137,20 @@ def control_center(request):
     if snapshot and snapshot.schema_version >= 2:
         _add_delivery_progress(payload["delivery"], snapshots, now)
         progress_history = _progress_history(snapshots)
+    collector_groups = _group_collectors(payload["collectors"]) if snapshot and snapshot.schema_version == 3 else []
+    data_measured, data_missing = [], []
+    for item in payload.get("data", []):
+        item["display_name"] = DATA_TITLES.get(item["name"], item["name"])
+        (data_missing if item.get("value") is None and item.get("total") is None else data_measured).append(item)
     incidents = []
     if is_stale:
         incidents.append("Heartbeat локального контура устарел")
     for row in payload.get("collectors", []):
-        if row.get("status") == "problem":
-            incidents.append(f"{row.get('name')}: {row.get('detail') or 'ошибка сервиса'}")
-    for row in payload.get("quotas", []):
-        if row.get("provider") == "api_football" and row.get("status") in {"problem", "stale", "unknown"}:
-            incidents.append(f"Квота {row.get('provider')}: {row.get('detail') or row.get('status')}")
+        if row.get("status") in {"problem", "stale"}:
+            label = COLLECTOR_TITLES.get(row.get("name"), row.get("name"))
+            incidents.append(f"{label}: {row.get('detail') or 'ошибка или просроченный запуск'}")
+    # Stale provider quota evidence is not an outage. Its uncertainty
+    # belongs in the quota card, not in the actionable incident list.
     response = render(request, "web/control_center.html", {
         "snapshot": snapshot,
         "payload": payload,
@@ -96,6 +159,9 @@ def control_center(request):
             "stale" if is_stale else "ok" if snapshot else "missing"
         ),
         "progress_history": progress_history,
+        "collector_groups": collector_groups,
+        "data_measured": data_measured,
+        "data_missing": data_missing,
         "incidents": incidents[:8],
     })
     return _private(response)
