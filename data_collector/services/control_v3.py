@@ -47,6 +47,8 @@ MODEL_REPORTS = (
     ("unified_market_pairwise", "2", "MULTI", "prospective", "artifacts/model_arena/unified_market_pairwise_v2/prospective_report.json"),
     ("express_router", "1.2", "2_LEG_EXPRESS", "prospective", "artifacts/model_arena/express_router_v1_2/prospective_report.json"),
     ("m17_predictability_router", "3", "1X2", "prospective", "artifacts/model_arena/m17_v3_predictability_router_v1/prospective_report.json"),
+    ("v091_frozen", "0.9.1", "1X2", "historical", "artifacts/model_lab/v091_modernization_v1/final_report.json"),
+    ("deep_signal_m20", "1", "1X2", "backtest", "artifacts/model_arena/deep_signal_m20_v1/report.json"),
 )
 
 
@@ -468,6 +470,44 @@ def _model_row(model_id, version, market, cohort, path, value, modified):
             "voids": p.get("void"), "pending": p.get("unsettled"),
             "baseline_accuracy": baseline.get("accuracy"),
             "sample_warning": p.get("finished") is None or p.get("finished") < 100,
+        })
+    elif model_id == "v091_frozen":
+        frozen = value.get("frozen_v091") if isinstance(value.get("frozen_v091"), dict) else {}
+        reconciliation = frozen.get("reconciliation") if isinstance(frozen.get("reconciliation"), dict) else {}
+        m = reconciliation.get("historical_cohort") if isinstance(reconciliation.get("historical_cohort"), dict) else {}
+        n = m.get("n")
+        accuracy = m.get("accuracy")
+        wins = round(n * accuracy) if type(n) is int and type(accuracy) in (int, float) else None
+        row.update({
+            "freeze_sha": value.get("base_commit"), "policy": "ALWAYS",
+            "data_status": "historical_aligned", "predictions": n,
+            "eligible_frozen": n, "settled": n, "wins": wins,
+            "losses": n - wins if wins is not None else None,
+            "unique_fixtures": n, "accuracy": accuracy, "accuracy_n": n,
+            "brier": m.get("brier"), "brier_n": n if m.get("brier") is not None else None,
+            "log_loss": m.get("log_loss"), "log_loss_n": n if m.get("log_loss") is not None else None,
+            "ece": m.get("ece_10"), "sample_warning": n is None or n < 100,
+            "provenance": path + "#frozen_v091.reconciliation.historical_cohort",
+        })
+    elif model_id == "deep_signal_m20":
+        results = value.get("results") if isinstance(value.get("results"), dict) else {}
+        holdout = results.get("HOLDOUT") if isinstance(results.get("HOLDOUT"), dict) else {}
+        m = holdout.get("SELECTED") if isinstance(holdout.get("SELECTED"), dict) else {}
+        baseline = holdout.get("MARKET_T6") if isinstance(holdout.get("MARKET_T6"), dict) else {}
+        n = m.get("n")
+        accuracy = m.get("accuracy")
+        wins = round(n * accuracy) if type(n) is int and type(accuracy) in (int, float) else None
+        row.update({
+            "policy": "SELECTED_HOLDOUT", "data_status": "backtest_holdout",
+            "predictions": n, "eligible_frozen": n, "settled": n,
+            "wins": wins, "losses": n - wins if wins is not None else None,
+            "unique_fixtures": n, "accuracy": accuracy, "accuracy_n": n,
+            "baseline_accuracy": baseline.get("accuracy"),
+            "brier": m.get("brier"), "brier_n": n if m.get("brier") is not None else None,
+            "log_loss": m.get("ll"), "log_loss_n": n if m.get("ll") is not None else None,
+            "market_brier": baseline.get("brier"),
+            "sample_warning": n is None or n < 100,
+            "provenance": path + "#results.HOLDOUT.SELECTED",
         })
     return row
 

@@ -18,8 +18,9 @@
 - Collector `active/running`, успешный завершённый exit и `data_fresh_at` —
   разные поля. Для unit без явного useful-data marker freshness остаётся
   неизвестной. Policy-disabled timer не создаёт ложный инцидент.
-- Модельные строки читаются из allowlist существующих `prospective_report.json`.
-  Cohort всегда указан явно; отсутствующие real price, aligned baseline,
+- Модельные строки читаются из allowlist существующих отчётов: prospective,
+  frozen historical cohort и отдельный holdout backtest. Cohort всегда указан
+  явно; отсутствующие real price, aligned baseline,
   probability metric, CLV, interval или settlement timestamp остаются `N/A`.
   GET `/control/` ничего не пересчитывает.
 - VPS system telemetry не создаётся через SSH: без существующего trusted

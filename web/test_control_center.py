@@ -571,6 +571,35 @@ class ControlCommandTests(TestCase):
         self.assertEqual(row["brier_n"], 100)
         self.assertFalse(row["sample_warning"])
 
+    def test_model_export_keeps_historical_and_backtest_cohorts_separate(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            historical = root / "artifacts/model_lab/v091_modernization_v1"
+            historical.mkdir(parents=True)
+            (historical / "final_report.json").write_text(json.dumps({
+                "base_commit": "c" * 40,
+                "frozen_v091": {"reconciliation": {"historical_cohort": {
+                    "n": 100, "accuracy": .6, "brier": .55,
+                    "log_loss": .9, "ece_10": .03,
+                }}},
+            }))
+            backtest = root / "artifacts/model_arena/deep_signal_m20_v1"
+            backtest.mkdir(parents=True)
+            (backtest / "report.json").write_text(json.dumps({
+                "results": {"HOLDOUT": {
+                    "SELECTED": {"n": 80, "accuracy": .55, "brier": .58, "ll": .95},
+                    "MARKET_T6": {"n": 80, "accuracy": .57, "brier": .56, "ll": .92},
+                }},
+            }))
+            rows = {row["cohort"]: row for row in model_rows(root)}
+        self.assertEqual(set(rows), {"historical", "backtest"})
+        self.assertEqual(rows["historical"]["data_status"], "historical_aligned")
+        self.assertEqual(rows["historical"]["brier_n"], 100)
+        self.assertIsNone(rows["historical"]["roi"])
+        self.assertEqual(rows["backtest"]["market_brier"], .56)
+        self.assertEqual(rows["backtest"]["brier"], .58)
+        self.assertIsNone(rows["backtest"]["roi_n"])
+
     def test_policy_disabled_service_is_not_an_incident_or_false_success(self):
         metadata = {
             "magicscore-goal.service": {
