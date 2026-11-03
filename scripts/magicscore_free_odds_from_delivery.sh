@@ -14,7 +14,19 @@ fi
 
 [[ "$(git -C "$WT" branch --show-current)" == main ]]
 git -C "$WT" merge-base --is-ancestor origin/main HEAD
-[[ -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')" ]]
+# The API-Football odds collector is being edited independently of these
+# PropLine / The Odds API entrypoints. Keep every other tracked-code guard;
+# do not let that one unrelated work-in-progress silently block Free Odds.
+if ! dirty="$(git -C "$WT" status --porcelain --untracked-files=no -- . \
+    ':(exclude)artifacts/**' \
+    ':(exclude)data_collector/management/commands/collect_api_football_odds.py')"; then
+    echo "FREE ODDS: failed to inspect tracked code changes" >&2
+    exit 1
+fi
+if [[ -n "$dirty" ]]; then
+    printf 'FREE ODDS: protected tracked changes block collection:\n%s\n' "$dirty" >&2
+    exit 1
+fi
 
 exec 9>"$BASE/logs/magicscore_free_odds.lock"
 if ! flock -n 9; then
