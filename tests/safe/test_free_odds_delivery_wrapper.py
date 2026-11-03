@@ -94,6 +94,46 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
         self.assertEqual(calls, [])
 
 
+
+class FreeOddsActualGitGuardTests(unittest.TestCase):
+    def test_ignores_odds_work_in_progress_but_not_free_odds_commands(self):
+        """Real Git pathspec check; no providers, DB or running services."""
+        source = (REPO / "scripts/magicscore_free_odds_from_delivery.sh").read_text()
+        excluded = ":(exclude)data_collector/management/commands/collect_api_football_odds.py"
+        self.assertIn("'" + excluded + "'", source)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*args):
+                return subprocess.run(
+                    ["git", "-C", str(root), *args],
+                    check=True, capture_output=True, text=True,
+                ).stdout
+
+            git("init", "-q")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.invalid")
+            odds = root / "data_collector/management/commands/collect_api_football_odds.py"
+            free = root / "provider_data/management/commands/collect_soccer_odds_feeds.py"
+            artifact = root / "artifacts/model_arena/prospective.json"
+            for path in (odds, free, artifact):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("original", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-qm", "baseline")
+
+            guard = (
+                "status", "--porcelain", "--untracked-files=no", "--",
+                ".", ":(exclude)artifacts/**", excluded,
+            )
+            odds.write_text("in-progress API Football odds fix", encoding="utf-8")
+            artifact.write_text("live prospective report", encoding="utf-8")
+            self.assertEqual(git(*guard), "")
+
+            free.write_text("modified Free Odds source", encoding="utf-8")
+            self.assertIn("collect_soccer_odds_feeds.py", git(*guard))
+
+
 class MainDeliveryGuardSourceTests(unittest.TestCase):
     def test_m1_and_m2_follow_main_without_immutable_sha_pin(self):
         for name in (
