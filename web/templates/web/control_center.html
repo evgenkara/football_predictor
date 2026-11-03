@@ -225,7 +225,7 @@
                         <div><dt>Последний отчёт</dt><dd>{% if row.generated_at %}{{ row.generated_at|date:"d.m.Y H:i" }}{% else %}—{% endif %}</dd></div>
                         <div><dt>Freeze</dt><dd>{% if row.freeze_sha %}{{ row.freeze_sha|slice:":12" }}…{% else %}—{% endif %}</dd></div>
                     </dl>
-                    {% if row.sample_warning %}<p class="control-reason">Малая либо неподтверждённая выборка: вывод о превосходстве модели недопустим.</p>{% endif %}
+                    {% if row.sample_warning %}<p class="control-reason">Малая или неподтверждённая выборка — вывод о превосходстве модели недопустим.</p>{% endif %}
                     <p class="control-evidence">Источник: {{ row.provenance|default:"не подтверждён" }}</p>
                 </div>
             </details>
