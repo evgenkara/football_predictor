@@ -25,8 +25,15 @@ DELIVERY_SERVICES = {
     ),
 }
 MAX_LEDGER_BYTES = 64 * 1024
+MAX_RECEIPT_BYTES = 4096
 REPORTING_ONLY_QUOTA_KEYS = {"player_career", "calendar"}
 ACK_RUN_MATCH_WINDOW = timedelta(minutes=5)
+DELIVERY_RECEIPTS = {
+    "product_sync": ("full_product_sync_v1.receipt.json", timedelta(hours=7)),
+    "career": ("career_v1.receipt.json", timedelta(minutes=30)),
+    "player": ("player_v1.receipt.json", timedelta(minutes=30)),
+    "archive": ("archive_v1.receipt.json", timedelta(minutes=30)),
+}
 
 
 def _uptime_seconds():
@@ -253,6 +260,90 @@ def _live_delta_row(project_root):
         }
 
 
+def _read_delivery_receipt(path, *, expected_name):
+    """Read only the small ACK receipt written atomically by delivery scripts."""
+    try:
+        path = Path(path)
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_RECEIPT_BYTES:
+            return None
+        value = json.loads(path.read_text(encoding="utf-8"))
+        allowed = {
+            "version", "name", "last_success_at", "received_at",
+            "schema", "kind", "run_id", "source_sha", "objects",
+            "cursor", "records_acked_total",
+        }
+        if not isinstance(value, dict) or set(value) - allowed:
+            return None
+        if value.get("version") != 1 or value.get("name") != expected_name:
+            return None
+        ack = datetime.fromisoformat(value["last_success_at"].replace("Z", "+00:00"))
+        received = datetime.fromisoformat(value["received_at"].replace("Z", "+00:00"))
+        if ack.utcoffset() is None or received.utcoffset() is None or received < ack - timedelta(minutes=5):
+            return None
+        if type(value.get("schema")) is not int or value["schema"] not in (5, 6, 7):
+            return None
+        if not isinstance(value.get("kind"), str) or not value["kind"]:
+            return None
+        if not isinstance(value.get("run_id"), str) or not value["run_id"] or len(value["run_id"]) > 64:
+            return None
+        source_sha = value.get("source_sha")
+        if not isinstance(source_sha, str) or len(source_sha) != 64 or any(c not in "0123456789abcdef" for c in source_sha):
+            return None
+        if type(value.get("objects")) is not int or value["objects"] < 0:
+            return None
+        if expected_name in {"career", "player", "archive"}:
+            if value["schema"] != 6 or value["kind"] != "provider_archive_delta_v1":
+                return None
+            for key in ("cursor", "records_acked_total"):
+                if type(value.get(key)) is not int or value[key] < 0:
+                    return None
+        elif "cursor" in value or "records_acked_total" in value:
+            return None
+        return value
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def _v2_delivery_row(name, *, unit_state, receipt, now, stale_after):
+    last_run_at = unit_state["last_success_at"]
+    if unit_state["status"] == "problem":
+        status, detail = "problem", unit_state["detail"]
+    elif receipt is None:
+        status, detail = "unknown", "подтверждённый receipt отсутствует"
+    else:
+        ack_at = datetime.fromisoformat(receipt["last_success_at"].replace("Z", "+00:00"))
+        if now - ack_at > stale_after:
+            status, detail = "stale", "последний подтверждённый ACK устарел"
+        else:
+            status, detail = "ok", None
+    return {
+        "name": name,
+        "status": status,
+        "last_run_at": last_run_at,
+        "last_confirmed_ack_at": receipt["last_success_at"] if receipt else None,
+        "cursor": receipt.get("cursor") if receipt else None,
+        "records_acked_total": receipt.get("records_acked_total") if receipt else None,
+        "schema": receipt.get("schema") if receipt else None,
+        "kind": receipt.get("kind") if receipt else None,
+        "run_id": receipt.get("run_id") if receipt else None,
+        "source_sha": receipt.get("source_sha") if receipt else None,
+        "objects": receipt.get("objects") if receipt else None,
+        "detail": detail,
+    }
+
+
+def _v2_live_delta_row(project_root):
+    legacy = _live_delta_row(project_root)
+    return {
+        "name": "live_delta", "status": legacy["status"],
+        "last_run_at": legacy["last_run_at"],
+        "last_confirmed_ack_at": None, "cursor": None,
+        "records_acked_total": None, "schema": None, "kind": None,
+        "run_id": None, "source_sha": None, "objects": None,
+        "detail": legacy["detail"],
+    }
+
+
 def _memory_available():
     try:
         for line in Path("/proc/meminfo").read_text(encoding="ascii").splitlines():
@@ -273,30 +364,32 @@ def build_control_envelope(*, project_root, now=None):
             "name": name,
             **_service_state(unit, now=now, stale_after=stale_after),
         })
-    provider_cursor, provider_ack_at = _ack_cursor(
-        Path(project_root) / "artifacts/provider_product_delivery/v1.cursor"
+    receipt_root = Path(project_root) / "artifacts/provider_product_delivery"
+    product_state = _service_state(
+        DELIVERY_SERVICES["product_sync"][0], now=now,
+        stale_after=DELIVERY_SERVICES["product_sync"][1],
     )
-    delivery = [
-        _delivery_row(
+    provider_state = _service_state(
+        DELIVERY_SERVICES["provider_archive"][0], now=now,
+        stale_after=DELIVERY_SERVICES["provider_archive"][1],
+    )
+    delivery = []
+    for name in ("product_sync", "career", "player", "archive"):
+        filename, stale_after = DELIVERY_RECEIPTS[name]
+        receipt = _read_delivery_receipt(receipt_root / filename, expected_name=name)
+        delivery.append(_v2_delivery_row(
             name,
-            unit,
-            now=now,
-            stale_after=stale_after,
-            cursor=provider_cursor if name == "provider_archive" else None,
-            cursor_ack_at=(
-                provider_ack_at if name == "provider_archive" else None
-            ),
-        )
-        for name, (unit, stale_after) in DELIVERY_SERVICES.items()
-    ]
-    delivery.insert(1, _live_delta_row(project_root))
+            unit_state=product_state if name == "product_sync" else provider_state,
+            receipt=receipt, now=now, stale_after=stale_after,
+        ))
+    delivery.insert(1, _v2_live_delta_row(project_root))
     try:
         disk = shutil.disk_usage(project_root)
         disk_free, disk_total = disk.free, disk.total
     except OSError:
         disk_free = disk_total = None
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "source": "local_collector",
         "event_id": str(uuid4()),
         "observed_at": now.astimezone(timezone.utc).isoformat(),

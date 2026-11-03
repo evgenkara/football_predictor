@@ -1,22 +1,27 @@
-# Magicscore Control Center v1
+# Magicscore Control Center v2
 
-`/control/` — закрытая read-only панель для Django-superuser. Она показывает последний принятый heartbeat локального сборщика и не обращается к футбольным API.
+`/control/` — закрытая read-only панель Django-superuser. Браузер и heartbeat не обращаются к футбольным API и не выполняют SSH. VPS хранит не более 288 снимков; JSON payload ограничен 48 KiB, HTTP body — 64 KiB.
 
-## Фактический контракт v1
+## Доказательства и unknown policy
 
-- `collectors`: `match_center`, `calendar`, `m20_odds`; завершённый oneshot считается успешным только по `inactive/success`, а `active/running` означает лишь «работает» без заявления об успешном цикле. Старые oneshot-запуски помечаются проблемой.
-- `quotas`: локальный read-only снимок общего API-Football ledger: `remaining`, фактические HTTP `used` без включённых в `full_archive` классификаторов `player_career`/`calendar`, mtime ledger. Путь явно задан в heartbeat unit и имеет read-only fallback `logs/api_football_quota.json`. Лимит 75k показывается только при сегодняшнем `confirmed_api_limit=75000` и baseline marker в ledger.
-- `delivery`: systemd сообщает только последний успешный запуск. Он не называется ACK. `provider_archive` получает статус `ACK OK` лишь когда mtime ACK-gated cursor совпадает с тем же запуском; `product_sync` без отдельного persistent ACK остаётся «не подтверждено». Для `live_delta` показывается только локальный checkpoint с явной пометкой, что это не remote ACK.
-- `system`: доступная RAM из `/proc/meminfo`, свободное и общее место файловой системы проекта.
+- `Full Product Sync` получает `OK` только из атомарного `full_product_sync_v1.receipt.json`, записанного после свежего remote importer log и точной строки `PRODUCT_SYNC_ACK schema=5 kind=product_snapshot_v1 result=success`. Успешный exit systemd, локальная строка `TRANSFERRED` и старый `last-run.log` не являются ACK.
+- `Карьеры`, `Игроки`, `Архив` имеют независимые курсоры и receipts. Receipt появляется только после цепочки `export → rsync → свежий remote log → exact schema-6 ACK → atomic cursor update`. Опциональный `career_preoct_replay` остаётся отдельным и в основную карьерную метрику не входит.
+- Каждый receipt содержит только bounded allowlist: время ACK/получения, schema/kind, случайный run id, SHA-256 переданного gzip, число объектов, а для потоков — cursor и накопительный счётчик реально ACK-объектов. Секретов, SSH paths и логов в telemetry нет.
+- `cursor delta` считается относительно предыдущего v2 heartbeat. Динамика 1h/24h считается на VPS только при наличии более старого снимка и монотонного `records_acked_total`; иначе показывается `—`, а не ноль.
+- `OK` без полного receipt запрещён валидатором. Нет receipt или надёжного backlog signal — `не подтверждено`; просроченный ACK — `устарело`; доказанная ошибка unit — `проблема`. Пустая очередь не объявляется обработанной без отдельного дешёвого доказательства backlog.
+- Heartbeat старше 10 минут означает `нет связи`. Порог свежести ACK: Full Sync 7 часов, каждый provider stream 30 минут.
 
-Неизвестное значение остаётся `null`/«—». Heartbeat старше 10 минут отображается как «нет связи». Сервер хранит максимум 288 снимков источника (около суток при пятиминутном таймере); JSON ограничен 48 KiB, HTTP body — 64 KiB.
+Schema v1 остаётся принимаемой и отображаемой. Schema v2 добавляет четыре доказательные линии; HMAC-SHA256, пяти­минутное replay-window, admin-only доступ и retention не изменены.
 
-## Безопасное включение после merge (не выполнено этим PR)
+## Безопасное обновление: web first, local second
 
-1. Развернуть web release известного SHA штатным web-only deploy с backup и миграцией `web.0004_controltelemetrysnapshot`. В VPS environment добавить одинаковый с локальным агентом случайный секрет длиной не менее 32 bytes как `MAGICSCORE_CONTROL_INGEST_SECRET`. HTTPS обязателен.
-2. В локальном `/data/projects/football_predictor/.env` добавить тот же секрет и `MAGICSCORE_CONTROL_INGEST_URL=https://magicscore.pro/control/ingest/`. Не выводить секрет в shell history или журнал.
-3. До установки таймера выполнить только dry-run: `.venv/bin/python -B manage.py send_control_telemetry`. Вывод содержит только allowlist-метрики и строку `HTTP=0`.
-4. После проверки VPS health выполнить один ручной send: `.venv/bin/python -B manage.py send_control_telemetry --send --timeout 5`, затем войти суперпользователем на `/control/` и проверить время/статусы.
-5. Только после ручного подтверждения установить файлы `deploy/systemd/magicscore-control-heartbeat.{service,timer}` в systemd, выполнить daemon-reload и включить timer. Сборщики, их timers и quota policy не перезапускать и не менять.
+Production deployment не является частью PR. После merge использовать полный SHA из `main`.
 
-Rollback: остановить/отключить только новый heartbeat timer, удалить переменные Control Center из environments и вернуть предыдущий web release штатным deploy rollback. Таблица снимков не участвует в Product Sync и не влияет на collector database.
+1. На VPS создать обычный immutable web-only release штатным deploy-процессом, сделать backup и применить миграцию `web.0005_controltelemetry_schema_v2`. Не менять importer, Product Sync timers и collector timers. Проверить `manage.py check`, web product tests, health и что legacy schema-v1 heartbeat всё ещё принимается.
+2. Убедиться, что `/control/` доступен только superuser, прошлый v1 snapshot отображается, а `MAGICSCORE_CONTROL_INGEST_SECRET` не изменился. При проблеме вернуть symlink на предыдущий release; новая constraint принимает v1, поэтому потеря связи не требуется.
+3. Только после web-проверки установить на локальном runtime известный SHA адресных файлов telemetry и delivery scripts, сохранив незакоммиченную odds-правку. Не переключать/очищать грязное дерево и не перезапускать сборщики.
+4. Выполнить dry-run без HTTP: `.venv/bin/python -B manage.py send_control_telemetry`. Затем один ручной heartbeat: `.venv/bin/python -B manage.py send_control_telemetry --send --timeout 5`.
+5. В `/control/` проверить persisted schema=2, четыре отдельные карточки и отсутствие ложного `OK` там, где receipt ещё не создан. Существующий heartbeat timer менять или включать заново не требуется.
+6. Receipts создадутся только следующими штатными успешными delivery runs. Не запускать Full Sync ради зелёной панели и не обходить общий lock.
+
+Rollback локальной части: вернуть только адресные telemetry/delivery scripts предыдущего SHA и выполнить ручной schema-v1 heartbeat старым отправителем. Rollback VPS: штатно вернуть предыдущий immutable web release; таблица snapshots не участвует в Product Sync и collector database.

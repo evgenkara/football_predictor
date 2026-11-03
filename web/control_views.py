@@ -44,9 +44,10 @@ def control_center(request):
     if not request.user.is_authenticated or not request.user.is_superuser:
         return _private(HttpResponseNotFound())
 
-    snapshot = ControlTelemetrySnapshot.objects.filter(
+    snapshots = list(ControlTelemetrySnapshot.objects.filter(
         source=ControlTelemetrySnapshot.SOURCE_LOCAL_COLLECTOR
-    ).first()
+    )[:MAX_RETAINED_SNAPSHOTS])
+    snapshot = snapshots[0] if snapshots else None
     now = timezone.now()
     is_stale = snapshot is not None and now - snapshot.observed_at > STALE_AFTER
     payload = deepcopy(snapshot.payload) if snapshot else {
@@ -62,8 +63,13 @@ def control_center(request):
     for row in payload["delivery"]:
         if row["last_run_at"]:
             row["last_run_at"] = parse_datetime(row["last_run_at"])
-        if row["last_ack_at"]:
-            row["last_ack_at"] = parse_datetime(row["last_ack_at"])
+        ack_field = "last_confirmed_ack_at" if snapshot and snapshot.schema_version == 2 else "last_ack_at"
+        if row.get(ack_field):
+            row[ack_field] = parse_datetime(row[ack_field])
+    progress_history = []
+    if snapshot and snapshot.schema_version == 2:
+        _add_delivery_progress(payload["delivery"], snapshots, now)
+        progress_history = _progress_history(snapshots)
     response = render(request, "web/control_center.html", {
         "snapshot": snapshot,
         "payload": payload,
@@ -71,8 +77,57 @@ def control_center(request):
         "connection_status": (
             "stale" if is_stale else "ok" if snapshot else "missing"
         ),
+        "progress_history": progress_history,
     })
     return _private(response)
+
+
+def _snapshot_rows(snapshot):
+    if snapshot.schema_version != 2 or not isinstance(snapshot.payload, dict):
+        return {}
+    rows = snapshot.payload.get("delivery")
+    if not isinstance(rows, list):
+        return {}
+    return {row.get("name"): row for row in rows if isinstance(row, dict)}
+
+
+def _add_delivery_progress(current_rows, snapshots, now):
+    current = {row["name"]: row for row in current_rows}
+    older = [item for item in snapshots[1:] if item.schema_version == 2]
+    previous = _snapshot_rows(older[0]) if older else {}
+    for name, row in current.items():
+        row["cursor_delta"] = None
+        row["records_acked_1h"] = None
+        row["records_acked_24h"] = None
+        if name not in {"career", "player", "archive"}:
+            continue
+        old_cursor = previous.get(name, {}).get("cursor")
+        if type(row.get("cursor")) is int and type(old_cursor) is int and row["cursor"] >= old_cursor:
+            row["cursor_delta"] = row["cursor"] - old_cursor
+        for hours, key in ((1, "records_acked_1h"), (24, "records_acked_24h")):
+            baseline = next(
+                (item for item in older if item.observed_at <= now - timedelta(hours=hours)),
+                None,
+            )
+            old_total = _snapshot_rows(baseline).get(name, {}).get("records_acked_total") if baseline else None
+            total = row.get("records_acked_total")
+            if type(total) is int and type(old_total) is int and total >= old_total:
+                row[key] = total - old_total
+
+
+def _progress_history(snapshots):
+    history = []
+    previous = None
+    for snapshot in reversed([item for item in snapshots if item.schema_version == 2]):
+        rows = _snapshot_rows(snapshot)
+        cursors = tuple(rows.get(name, {}).get("cursor") for name in ("career", "player", "archive"))
+        if cursors != previous:
+            history.append({
+                "observed_at": snapshot.observed_at,
+                "career": cursors[0], "player": cursors[1], "archive": cursors[2],
+            })
+            previous = cursors
+    return history[-12:]
 
 
 @csrf_exempt

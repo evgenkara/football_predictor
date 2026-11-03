@@ -11,7 +11,11 @@
 .control-connection strong { font-size: 13px; }
 .control-connection span { margin-top: 3px; color: var(--text-muted); font-size: 11px; }
 .control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.control-nav { display: flex; gap: 8px; overflow-x: auto; margin: -10px 0 20px; padding: 2px 0 8px; }
+.control-nav a { flex: 0 0 auto; padding: 8px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-secondary); background: rgba(18,20,22,.8); font-size: 10px; font-weight: 700; text-decoration: none; }
+.control-nav a:hover { border-color: rgba(200,255,0,.35); color: var(--lime); }
 .control-card { overflow: hidden; border: 1px solid var(--border); border-radius: 18px; background: linear-gradient(145deg, rgba(26,29,32,.95), rgba(14,16,18,.98)); box-shadow: 0 16px 44px rgba(0,0,0,.18); }
+.control-card--wide { grid-column: 1 / -1; }
 .control-card > header { display: flex; align-items: center; gap: 13px; padding: 19px 20px 17px; border-bottom: 1px solid var(--border); }
 .control-card-icon { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid rgba(200,255,0,.18); border-radius: 10px; background: var(--lime-soft); color: var(--lime); font-weight: 800; }
 .control-card h2, .control-card h3, .control-card p { margin: 0; }
@@ -38,6 +42,20 @@
 .control-system-grid span { color: var(--text-muted); font-size: 10px; }
 .control-system-grid strong { margin-top: 8px; font: 650 17px/1 "Space Grotesk", sans-serif; }
 .control-empty { padding: 28px 20px; color: var(--text-muted); font-size: 12px; text-align: center; }
+.control-delivery-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.control-delivery-card { min-width: 0; padding: 18px; border-right: 1px solid rgba(38,42,46,.7); }
+.control-delivery-card:last-child { border-right: 0; }
+.control-delivery-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.control-facts { display: grid; gap: 10px; margin: 18px 0 14px; }
+.control-facts div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.control-facts dt { color: var(--text-muted); font-size: 9px; }
+.control-facts dd { margin: 0; text-align: right; font: 650 12px/1.2 "Space Grotesk", sans-serif; }
+.control-facts small { color: var(--success); }
+.control-evidence, .control-reason { overflow-wrap: anywhere; color: var(--text-muted); font-size: 9px; line-height: 1.45; }
+.control-reason { margin-top: 7px !important; color: var(--danger); }
+.control-history > div { display: grid; grid-template-columns: 140px repeat(3, 1fr); gap: 16px; padding: 11px 20px; border-bottom: 1px solid rgba(38,42,46,.7); color: var(--text-secondary); font-size: 10px; }
+.control-history > div:last-child { border-bottom: 0; }
+.control-history time { color: var(--text-muted); }
 .control-footnote { margin: 18px 0 0; color: var(--text-muted); font-size: 10px; text-align: right; }
 @media (max-width: 760px) {
   .control-center-page .page { padding-top: 25px; }
@@ -45,4 +63,13 @@
   .control-connection { min-width: 0; }
   .control-grid { grid-template-columns: 1fr; }
   .control-card { border-radius: 15px; }
+  .control-delivery-grid { grid-template-columns: 1fr; }
+  .control-delivery-card { border-right: 0; border-bottom: 1px solid rgba(38,42,46,.7); }
+  .control-delivery-card:last-child { border-bottom: 0; }
+  .control-history > div { grid-template-columns: 1fr 1fr; gap: 7px 12px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .control-delivery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .control-delivery-card:nth-child(2n) { border-right: 0; }
+  .control-delivery-card:nth-child(-n+2) { border-bottom: 1px solid rgba(38,42,46,.7); }
 }
