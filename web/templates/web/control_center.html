@@ -2,7 +2,7 @@
 {% load static tz %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'web/control-center.css' %}">
+<link rel="stylesheet" href="{% static 'web/control-center.css' %}?v={{ static_v }}">
 {% endblock %}
 
 {% block body_class %}control-center-page{% endblock %}
