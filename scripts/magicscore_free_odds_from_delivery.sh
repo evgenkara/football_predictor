@@ -24,7 +24,7 @@ if ! dirty="$(git -C "$WT" status --porcelain --untracked-files=no -- . \
     exit 1
 fi
 if [[ -n "$dirty" ]]; then
-    printf 'FREE ODDS: protected tracked changes block collection:\\n%s\\n' "$dirty" >&2
+    printf 'FREE ODDS: protected tracked changes block collection:\n%s\n' "$dirty" >&2
     exit 1
 fi
 
