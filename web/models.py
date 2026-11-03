@@ -149,8 +149,8 @@ class ControlTelemetrySnapshot(models.Model):
                 name="control_source_allowed",
             ),
             models.CheckConstraint(
-                condition=models.Q(schema_version__in=(1, 2)),
-                name="control_schema_v1_v2",
+                condition=models.Q(schema_version__in=(1, 2, 3)),
+                name="control_schema_v1_v2_v3",
             ),
         ]
 

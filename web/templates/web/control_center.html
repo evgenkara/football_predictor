@@ -28,10 +28,17 @@
 </section>
 
 <nav class="control-nav" aria-label="Разделы Control Center">
-    <a href="#delivery">Доставка</a><a href="#history">История</a><a href="#collectors">Сборщики</a><a href="#quotas">Квоты</a><a href="#system">Система</a>
+    <a href="#overview">Обзор</a><a href="#collectors">Источники</a><a href="#quotas">Квоты</a><a href="#data">Данные</a><a href="#delivery">Доставка</a><a href="#models">Модели</a><a href="#system">Система</a>
 </nav>
 
 <div class="control-grid">
+    <section class="control-card control-card--wide" id="overview">
+        <header><span class="control-card-icon">!</span><div><h2>Активные инциденты</h2><p>Только actionable и неполные подтверждения</p></div></header>
+        <div class="control-rows">
+            {% for incident in incidents %}<div class="control-incident">{{ incident }}</div>
+            {% empty %}<div class="control-empty">Активных подтверждённых инцидентов нет</div>{% endfor %}
+        </div>
+    </section>
     <section class="control-card" id="collectors">
         <header><span class="control-card-icon">◉</span><div><h2>Сборщики</h2><p>Циклы локального контура</p></div></header>
         <div class="control-rows">
@@ -39,11 +46,14 @@
             <article class="control-row">
                 <div>
                     <h3>{% if row.name == "match_center" %}Match Center{% elif row.name == "calendar" %}Календарь{% elif row.name == "m20_odds" %}M20 Odds{% else %}{{ row.name }}{% endif %}</h3>
-                    <p>{% if row.last_success_at %}Последний успех: {{ row.last_success_at|date:"d.m.Y H:i:s" }}{% else %}Успешный цикл не подтверждён{% endif %}</p>
+                    {% if snapshot.schema_version == 3 %}
+                    <p>unit: {% if row.unit_running %}running{% else %}{{ row.mode }}{% endif %}{% if row.last_success_at %} · завершённый успех {{ row.last_success_at|date:"d.m.Y H:i:s" }}{% endif %}</p>
+                    <small>{% if row.next_run_at %}Следующий timer: {{ row.next_run_at|date:"d.m.Y H:i:s" }}{% else %}Следующий запуск не подтверждён{% endif %}{% if row.memory_peak_bytes != None %} · peak {{ row.memory_peak_bytes|filesizeformat }}{% endif %}</small>
+                    {% else %}<p>{% if row.last_success_at %}Последний успех: {{ row.last_success_at|date:"d.m.Y H:i:s" }}{% else %}Успешный цикл не подтверждён{% endif %}</p>{% endif %}
                     {% if row.detail %}<small>{{ row.detail }}</small>{% endif %}
                 </div>
                 <span class="control-badge control-badge--{% if is_stale %}stale{% else %}{{ row.status }}{% endif %}">
-                    {% if is_stale %}нет связи{% elif row.status == "ok" %}OK{% elif row.status == "problem" %}проблема{% else %}нет данных{% endif %}
+                    {% if is_stale %}нет связи{% elif row.status == "ok" %}OK{% elif row.status == "problem" %}проблема{% elif row.status == "disabled" %}выключен{% else %}не подтверждено{% endif %}
                 </span>
             </article>
             {% empty %}<div class="control-empty">Нет подтверждённых данных о сборщиках</div>{% endfor %}
@@ -51,41 +61,66 @@
     </section>
 
     <section class="control-card" id="quotas">
-        <header><span class="control-card-icon">◔</span><div><h2>Квоты</h2><p>Только локальные подтверждённые ledger</p></div></header>
+        <header><span class="control-card-icon">◔</span><div><h2>Квоты</h2><p>Provider confirmation отдельно от local ledger</p></div></header>
         <div class="control-rows">
             {% for row in payload.quotas %}
             <article class="control-row control-row--metric">
+                {% if snapshot.schema_version == 3 %}
+                <div class="control-quota-v3">
+                    <h3>{% if row.provider == "api_football" %}API-Football{% elif row.provider == "the_odds_api" %}The Odds API{% else %}{{ row.provider|upper }}{% endif %}</h3>
+                    <p>Provider verified: {% if row.provider_remaining != None %}{{ row.provider_remaining }} remaining{% else %}UNKNOWN{% endif %} / limit {% if row.provider_limit != None %}{{ row.provider_limit }}{% else %}—{% endif %}</p>
+                    <small>{% if row.provider_confirmed_at %}{{ row.provider_provenance }} · {{ row.provider_confirmed_at|date:"d.m.Y H:i:s T" }}{% else %}Внешнего подтверждения нет{% endif %}</small>
+                    <p>Ledger accounting: remaining {% if row.ledger_remaining != None %}{{ row.ledger_remaining }}{% else %}—{% endif %} · debit {% if row.ledger_used != None %}{{ row.ledger_used }}{% else %}—{% endif %} · reserve {{ row.safety_reserve }}</p>
+                    <div class="control-budget-list">{% for budget in row.budgets %}<span>{{ budget.name }}: {% if budget.used != None %}{{ budget.used }}{% else %}N/A{% endif %}{% if budget.cap != None %}/{{ budget.cap }}{% endif %}</span>{% endfor %}</div>
+                    {% if row.detail %}<small>{{ row.detail }}</small>{% endif %}
+                </div>
+                <span class="control-badge control-badge--{% if is_stale %}stale{% else %}{{ row.status }}{% endif %}">{% if is_stale %}нет связи{% elif row.status == "stale" %}STALE{% elif row.status == "ok" %}CONFIRMED{% else %}UNKNOWN{% endif %}</span>
+                {% else %}
                 <div><h3>{% if row.provider == "api_football" %}API-Football{% else %}{{ row.provider }}{% endif %}</h3><p>{% if row.observed_at %}Ledger: {{ row.observed_at|date:"d.m.Y H:i:s" }}{% else %}Ledger недоступен{% endif %}</p></div>
                 <div class="control-quota-side">
                     <div class="control-metric"><strong>{% if row.remaining != None %}{{ row.remaining }}{% else %}—{% endif %}</strong><span>{% if row.limit != None %}из {{ row.limit }}{% else %}лимит неизвестен{% endif %}</span></div>
                     <span class="control-badge control-badge--{% if is_stale %}stale{% else %}{{ row.status }}{% endif %}">{% if is_stale %}нет связи{% elif row.status == "ok" %}OK{% elif row.status == "problem" %}проблема{% else %}нет данных{% endif %}</span>
                 </div>
+                {% endif %}
             </article>
             {% empty %}<div class="control-empty">Нет подтверждённых данных о квотах</div>{% endfor %}
         </div>
     </section>
 
+    {% if snapshot.schema_version == 3 %}
+    <section class="control-card control-card--wide" id="data">
+        <header><span class="control-card-icon">≋</span><div><h2>Поступление данных</h2><p>Готовые bounded-счётчики; неизвестное не заменяется нулём</p></div></header>
+        <div class="control-data-grid">
+            {% for row in payload.data %}<article>
+                <h3>{{ row.name }}</h3><strong>{% if row.value != None %}{{ row.value }}{% if row.total != None %}/{{ row.total }}{% endif %}{% else %}N/A{% endif %}</strong>
+                <p>{{ row.status }} · {% if row.observed_at %}{{ row.observed_at|date:"d.m.Y H:i:s T" }}{% else %}время неизвестно{% endif %}</p>
+                <small>{{ row.detail }}</small>
+            </article>{% empty %}<div class="control-empty">Готовые агрегаты данных не найдены</div>{% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
     <section class="control-card control-card--wide" id="delivery">
         <header><span class="control-card-icon">⇄</span><div><h2>Доставка</h2><p>Подтверждения и локальные курсоры</p></div></header>
         <div class="control-delivery-grid">
             {% for row in payload.delivery %}
-            {% if snapshot.schema_version == 2 and row.name != "live_delta" %}
+            {% if snapshot.schema_version >= 2 %}
             <article class="control-delivery-card">
                 <div class="control-delivery-heading">
-                    <h3>{% if row.name == "product_sync" %}Full Product Sync{% elif row.name == "career" %}Карьеры{% elif row.name == "player" %}Игроки{% else %}Архив{% endif %}</h3>
+                    <h3>{% if row.name == "product_sync" %}Full Product Sync{% elif row.name == "live_delta" %}LIVE Delta{% elif row.name == "career" %}Карьеры{% elif row.name == "player" %}Игроки{% else %}Архив{% endif %}</h3>
                     <span class="control-badge control-badge--{% if is_stale %}stale{% else %}{{ row.status }}{% endif %}">
                         {% if is_stale %}нет связи{% elif row.status == "ok" %}ACK OK{% elif row.status == "stale" %}устарело{% elif row.status == "problem" %}проблема{% else %}не подтверждено{% endif %}
                     </span>
                 </div>
                 <dl class="control-facts">
                     <div><dt>Последний ACK</dt><dd>{% if row.last_confirmed_ack_at %}<time title="UTC: {{ row.last_confirmed_ack_at|timezone:'UTC'|date:'Y-m-d H:i:s T' }}">{{ row.last_confirmed_ack_at|timezone:'Europe/Kyiv'|date:'d.m.Y H:i:s T' }}</time>{% else %}—{% endif %}</dd></div>
-                    {% if row.name != "product_sync" %}
+                    {% if row.name == "career" or row.name == "player" or row.name == "archive" %}
                     <div><dt>Курсор</dt><dd>{% if row.cursor != None %}{{ row.cursor }}{% else %}—{% endif %}{% if row.cursor_delta != None %} <small>+{{ row.cursor_delta }}</small>{% endif %}</dd></div>
                     <div><dt>За 1 ч / 24 ч</dt><dd>{% if row.records_acked_1h != None %}+{{ row.records_acked_1h }}{% else %}—{% endif %} / {% if row.records_acked_24h != None %}+{{ row.records_acked_24h }}{% else %}—{% endif %}</dd></div>
-                    {% else %}
+                    {% elif row.name == "product_sync" %}
                     <div><dt>Объекты</dt><dd>{% if row.objects != None %}{{ row.objects }}{% else %}—{% endif %}</dd></div>
                     <div><dt>Схема</dt><dd>{% if row.schema != None %}{{ row.schema }}{% else %}—{% endif %}</dd></div>
-                    {% endif %}
+                    {% else %}<div><dt>Подтверждение</dt><dd>local only</dd></div><div><dt>Remote ACK</dt><dd>—</dd></div>{% endif %}
                 </dl>
                 <p class="control-evidence">{% if row.last_run_at %}Запуск: {{ row.last_run_at|timezone:'Europe/Kyiv'|date:'d.m.Y H:i:s T' }} · {% endif %}{% if row.source_sha %}SHA {{ row.source_sha|slice:':10' }}…{% else %}Доказательство доставки отсутствует{% endif %}</p>
                 {% if row.detail %}<p class="control-reason">{{ row.detail }}</p>{% endif %}
@@ -111,7 +146,7 @@
         </div>
     </section>
 
-    {% if snapshot.schema_version == 2 %}
+    {% if snapshot.schema_version >= 2 %}
     <section class="control-card control-card--wide" id="history">
         <header><span class="control-card-icon">↗</span><div><h2>История прогресса</h2><p>Изменения курсоров в сохранённых heartbeat</p></div></header>
         <div class="control-history">
@@ -122,14 +157,37 @@
     </section>
     {% endif %}
 
+    {% if snapshot.schema_version == 3 %}
+    <section class="control-card control-card--wide" id="models">
+        <header><span class="control-card-icon">∑</span><div><h2>Модели и результаты</h2><p>Только frozen prospective/historical/backtest отчёты, когорты не смешиваются</p></div></header>
+        <div class="control-model-grid">
+            {% for row in payload.models %}<article class="control-model-card">
+                <div class="control-delivery-heading"><h3>{{ row.model_id }} v{{ row.version }}</h3><span class="control-badge control-badge--unknown">{{ row.cohort }}</span></div>
+                <p>{{ row.market }} · policy {% if row.policy %}{{ row.policy }}{% else %}N/A{% endif %}</p>
+                <dl class="control-facts">
+                    <div><dt>N / settled</dt><dd>{% if row.predictions != None %}{{ row.predictions }}{% else %}N/A{% endif %} / {% if row.settled != None %}{{ row.settled }}{% else %}N/A{% endif %}</dd></div>
+                    <div><dt>ROI / real price N</dt><dd>{% if row.roi != None %}{{ row.roi|floatformat:3 }}{% else %}N/A{% endif %} / {% if row.roi_n != None %}{{ row.roi_n }}{% else %}N/A{% endif %}</dd></div>
+                    <div><dt>Brier / N</dt><dd>{% if row.brier != None %}{{ row.brier|floatformat:4 }}{% else %}N/A{% endif %} / {% if row.brier_n != None %}{{ row.brier_n }}{% else %}N/A{% endif %}</dd></div>
+                    <div><dt>Market baseline</dt><dd>{% if row.market_brier != None %}{{ row.market_brier|floatformat:4 }}{% else %}N/A{% endif %}</dd></div>
+                    <div><dt>Avg odds / net</dt><dd>{% if row.average_odds != None %}{{ row.average_odds|floatformat:3 }}{% else %}N/A{% endif %} / {% if row.net_units != None %}{{ row.net_units|floatformat:2 }}u{% else %}N/A{% endif %}</dd></div>
+                </dl>
+                {% if row.sample_warning %}<p class="control-reason">Малая или неподтверждённая выборка — вывод о превосходстве недопустим.</p>{% endif %}
+                <p class="control-evidence">freeze {% if row.freeze_sha %}{{ row.freeze_sha|slice:':12' }}…{% else %}N/A{% endif %} · {% if row.generated_at %}{{ row.generated_at|date:"d.m.Y H:i T" }}{% else %}время N/A{% endif %}</p>
+            </article>{% empty %}<div class="control-empty">Allowlisted отчёты моделей не найдены</div>{% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
     <section class="control-card" id="system">
         <header><span class="control-card-icon">▦</span><div><h2>Система</h2><p>Без root и фоновых проверок</p></div></header>
         {% if snapshot %}
         <div class="control-system-grid">
             <div><span>Свободно RAM</span><strong>{% if payload.system.memory_available_bytes != None %}{{ payload.system.memory_available_bytes|filesizeformat }}{% else %}—{% endif %}</strong></div>
+            {% if snapshot.schema_version == 3 %}<div><span>Load 1/5/15</span><strong>{% if payload.system.load_average %}{{ payload.system.load_average|join:" / " }}{% else %}—{% endif %}</strong></div>{% endif %}
             <div><span>Свободно на диске</span><strong>{% if payload.system.disk_free_bytes != None %}{{ payload.system.disk_free_bytes|filesizeformat }}{% else %}—{% endif %}</strong></div>
             <div><span>Размер диска</span><strong>{% if payload.system.disk_total_bytes != None %}{{ payload.system.disk_total_bytes|filesizeformat }}{% else %}—{% endif %}</strong></div>
             <div><span>Получено VPS</span><strong>{{ snapshot.received_at|date:"H:i:s" }}</strong></div>
+            {% if snapshot.schema_version == 3 %}<div><span>VPS runtime telemetry</span><strong>{{ payload.system.vps_status }}</strong></div>{% endif %}
         </div>
         {% else %}<div class="control-empty">Нет подтверждённых системных данных</div>{% endif %}
     </section>

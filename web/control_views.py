@@ -51,25 +51,43 @@ def control_center(request):
     now = timezone.now()
     is_stale = snapshot is not None and now - snapshot.observed_at > STALE_AFTER
     payload = deepcopy(snapshot.payload) if snapshot else {
-        "collectors": [], "quotas": [], "delivery": [], "system": {}
+        "collectors": [], "quotas": [], "delivery": [], "data": [],
+        "models": [], "system": {}
     }
     for row in payload["collectors"]:
-        for field in ("last_success_at", "last_error_at"):
-            if row[field]:
+        for field in ("last_completed_at", "last_success_at", "last_error_at", "next_run_at", "process_started_at", "data_fresh_at"):
+            if row.get(field):
                 row[field] = parse_datetime(row[field])
     for row in payload["quotas"]:
-        if row["observed_at"]:
-            row["observed_at"] = parse_datetime(row["observed_at"])
+        for field in ("observed_at", "provider_confirmed_at", "ledger_observed_at"):
+            if row.get(field):
+                row[field] = parse_datetime(row[field])
     for row in payload["delivery"]:
         if row["last_run_at"]:
             row["last_run_at"] = parse_datetime(row["last_run_at"])
-        ack_field = "last_confirmed_ack_at" if snapshot and snapshot.schema_version == 2 else "last_ack_at"
+        ack_field = "last_confirmed_ack_at" if snapshot and snapshot.schema_version >= 2 else "last_ack_at"
         if row.get(ack_field):
             row[ack_field] = parse_datetime(row[ack_field])
     progress_history = []
-    if snapshot and snapshot.schema_version == 2:
+    for row in payload.get("data", []):
+        if row.get("observed_at"):
+            row["observed_at"] = parse_datetime(row["observed_at"])
+    for row in payload.get("models", []):
+        for field in ("interval_start", "interval_end", "generated_at", "latest_settlement_at"):
+            if row.get(field):
+                row[field] = parse_datetime(row[field])
+    if snapshot and snapshot.schema_version >= 2:
         _add_delivery_progress(payload["delivery"], snapshots, now)
         progress_history = _progress_history(snapshots)
+    incidents = []
+    if is_stale:
+        incidents.append("Heartbeat локального контура устарел")
+    for row in payload.get("quotas", []):
+        if row.get("status") in {"problem", "stale", "unknown"}:
+            incidents.append(f"Квота {row.get('provider')}: {row.get('detail') or row.get('status')}")
+    for row in payload.get("collectors", []):
+        if row.get("status") == "problem":
+            incidents.append(f"{row.get('name')}: {row.get('detail') or 'ошибка сервиса'}")
     response = render(request, "web/control_center.html", {
         "snapshot": snapshot,
         "payload": payload,
@@ -78,12 +96,13 @@ def control_center(request):
             "stale" if is_stale else "ok" if snapshot else "missing"
         ),
         "progress_history": progress_history,
+        "incidents": incidents[:8],
     })
     return _private(response)
 
 
 def _snapshot_rows(snapshot):
-    if snapshot.schema_version != 2 or not isinstance(snapshot.payload, dict):
+    if snapshot.schema_version not in (2, 3) or not isinstance(snapshot.payload, dict):
         return {}
     rows = snapshot.payload.get("delivery")
     if not isinstance(rows, list):
@@ -93,7 +112,7 @@ def _snapshot_rows(snapshot):
 
 def _add_delivery_progress(current_rows, snapshots, now):
     current = {row["name"]: row for row in current_rows}
-    older = [item for item in snapshots[1:] if item.schema_version == 2]
+    older = [item for item in snapshots[1:] if item.schema_version in (2, 3)]
     previous = _snapshot_rows(older[0]) if older else {}
     for name, row in current.items():
         row["cursor_delta"] = None
@@ -118,7 +137,7 @@ def _add_delivery_progress(current_rows, snapshots, now):
 def _progress_history(snapshots):
     history = []
     previous = None
-    for snapshot in reversed([item for item in snapshots if item.schema_version == 2]):
+    for snapshot in reversed([item for item in snapshots if item.schema_version in (2, 3)]):
         rows = _snapshot_rows(snapshot)
         cursors = tuple(rows.get(name, {}).get("cursor") for name in ("career", "player", "archive"))
         if cursors != previous:

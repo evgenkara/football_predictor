@@ -57,8 +57,9 @@ class Command(BaseCommand):
             if day_file.exists():
                 self.stdout.write(f"REPORT ALREADY SENT: {day}")
                 return
-            text, cursors = build_report(
+            text, cursors, summary = build_report(
                 day, ledger_path=ledger_path, root=root, state_dir=state_dir,
+                include_summary=True,
             )
             if not bot.send(text):
                 raise CommandError("Technical Telegram delivery failed; will retry")
@@ -66,6 +67,7 @@ class Command(BaseCommand):
                 "day": day.isoformat(),
                 "sent_at_utc": datetime.now(UTC.utc).isoformat(),
                 "cursors": cursors,
+                "summary": summary,
             }
             fd, name = tempfile.mkstemp(prefix=".report-", dir=state_dir)
             try:

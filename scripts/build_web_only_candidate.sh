@@ -112,6 +112,7 @@ required = {
     "web/static/web/control-center.css",
     "web/migrations/0004_controltelemetrysnapshot.py",
     "web/migrations/0005_controltelemetry_schema_v2.py",
+    "web/migrations/0006_controltelemetry_schema_v3.py",
     "web/services/sitemap_players_snapshot.py",
     "scripts/refresh_sitemap_snapshot_vps.sh",
     "deploy/systemd/magicscore-sitemap-snapshot.service",

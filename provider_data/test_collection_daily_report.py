@@ -120,6 +120,12 @@ class DailyCollectionReportTests(TestCase):
                         date=self.day.isoformat(),
                     )
                     self.assertTrue(marker.exists())
+                    saved = json.loads(marker.read_text())
+                    self.assertEqual(saved["summary"]["schema"], 1)
+                    self.assertIn("upcoming_14d", saved["summary"]["product"])
+                    self.assertEqual(
+                        saved["summary"]["player"]["new_unique_seasons"], 1
+                    )
                     call_command(
                         "send_collection_telegram_report",
                         date=self.day.isoformat(),
