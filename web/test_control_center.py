@@ -377,7 +377,7 @@ class ControlPageTests(TestCase):
         self.assertNotContains(response, "provider verified: 21000")
         self.assertRegex(
             response.content.decode("utf-8"),
-            r"/static/web/control-center\\.css\\?v=[0-9a-f]{12}",
+            r"/static/web/control-center\.css\?v=[0-9a-f]{12}",
         )
 
 
