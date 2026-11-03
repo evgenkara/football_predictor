@@ -1,30 +1,21 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from uuid import UUID
 
 from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_datetime
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSIONS = {1, 2}
 SOURCE = "local_collector"
 MAX_BODY_BYTES = 64 * 1024
 MAX_RETAINED_SNAPSHOTS = 288
-
-STATUSES = {"ok", "problem", "unknown"}
-COLLECTOR_NAMES = {
-    "match_center",
-    "calendar",
-    "m20_odds",
-}
+STATUSES = {"ok", "problem", "unknown", "stale"}
+COLLECTOR_NAMES = {"match_center", "calendar", "m20_odds"}
 QUOTA_PROVIDERS = {"api_football"}
-DELIVERY_NAMES = {
-    "product_sync",
-    "live_delta",
-    "provider_archive",
-}
+LEGACY_DELIVERY_NAMES = {"product_sync", "live_delta", "provider_archive"}
+V2_DELIVERY_NAMES = {"product_sync", "live_delta", "career", "player", "archive"}
 
 
 def _aware_datetime(value, field, *, nullable=False):
@@ -70,7 +61,8 @@ def validate_envelope(value):
         {"schema_version", "source", "event_id", "observed_at", "payload"},
         "snapshot",
     )
-    if value["schema_version"] != SCHEMA_VERSION:
+    version = value["schema_version"]
+    if version not in SCHEMA_VERSIONS:
         raise ValidationError("unsupported schema_version")
     if value["source"] != SOURCE:
         raise ValidationError("unsupported source")
@@ -79,9 +71,9 @@ def validate_envelope(value):
     except (AttributeError, TypeError, ValueError) as exc:
         raise ValidationError("event_id must be a UUID") from exc
     observed_at = _aware_datetime(value["observed_at"], "observed_at")
-    payload = validate_payload(value["payload"])
+    payload = validate_payload(value["payload"], schema_version=version)
     return {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": version,
         "source": SOURCE,
         "event_id": event_id,
         "observed_at": observed_at,
@@ -89,7 +81,7 @@ def validate_envelope(value):
     }
 
 
-def validate_payload(payload):
+def validate_payload(payload, *, schema_version=1):
     _exact_keys(
         payload,
         {"collectors", "quotas", "delivery", "system"},
@@ -102,7 +94,8 @@ def validate_payload(payload):
         raise ValidationError("too many collectors")
     if len(payload["quotas"]) > len(QUOTA_PROVIDERS):
         raise ValidationError("too many quotas")
-    if len(payload["delivery"]) > len(DELIVERY_NAMES):
+    delivery_names = LEGACY_DELIVERY_NAMES if schema_version == 1 else V2_DELIVERY_NAMES
+    if len(payload["delivery"]) > len(delivery_names):
         raise ValidationError("too many delivery rows")
 
     seen = set()
@@ -132,29 +125,60 @@ def validate_payload(payload):
     seen = set()
     for index, item in enumerate(payload["delivery"]):
         field = f"delivery[{index}]"
-        _exact_keys(item, {"name", "status", "last_run_at", "last_ack_at", "cursor", "detail"}, {"name", "status", "last_run_at", "last_ack_at", "cursor", "detail"}, field)
-        if item["name"] not in DELIVERY_NAMES or item["name"] in seen:
-            raise ValidationError(f"{field} has invalid name")
-        seen.add(item["name"])
-        _status(item["status"], field)
-        _aware_datetime(item["last_run_at"], field, nullable=True)
-        _aware_datetime(item["last_ack_at"], field, nullable=True)
-        _nullable_integer(item["cursor"], f"{field}.cursor")
-        _optional_text(item["detail"], field)
-        if item["name"] != "provider_archive" and (
-            item["last_ack_at"] is not None or item["cursor"] is not None
-        ):
-            raise ValidationError(f"{field} cannot claim a persisted ACK")
-        if item["status"] == "ok" and (
-            item["name"] != "provider_archive"
-            or item["last_ack_at"] is None
-        ):
-            raise ValidationError(f"{field} has unverified OK status")
+        if schema_version == 1:
+            _validate_v1_delivery(item, field, seen)
+        else:
+            _validate_v2_delivery(item, field, seen)
 
     system = payload["system"]
     _exact_keys(system, {"memory_available_bytes", "disk_free_bytes", "disk_total_bytes"}, {"memory_available_bytes", "disk_free_bytes", "disk_total_bytes"}, "system")
     for key in ("memory_available_bytes", "disk_free_bytes", "disk_total_bytes"):
         _nullable_integer(system[key], f"system.{key}")
-
-    # Normalize through JSON so callers cannot persist custom dict/list types.
     return json.loads(json.dumps(payload, ensure_ascii=False))
+
+
+def _validate_v1_delivery(item, field, seen):
+    keys = {"name", "status", "last_run_at", "last_ack_at", "cursor", "detail"}
+    _exact_keys(item, keys, keys, field)
+    if item["name"] not in LEGACY_DELIVERY_NAMES or item["name"] in seen:
+        raise ValidationError(f"{field} has invalid name")
+    seen.add(item["name"])
+    _status(item["status"], field)
+    _aware_datetime(item["last_run_at"], field, nullable=True)
+    _aware_datetime(item["last_ack_at"], field, nullable=True)
+    _nullable_integer(item["cursor"], f"{field}.cursor")
+    _optional_text(item["detail"], field)
+    if item["name"] != "provider_archive" and (item["last_ack_at"] is not None or item["cursor"] is not None):
+        raise ValidationError(f"{field} cannot claim a persisted ACK")
+    if item["status"] == "ok" and (item["name"] != "provider_archive" or item["last_ack_at"] is None):
+        raise ValidationError(f"{field} has unverified OK status")
+
+
+def _validate_v2_delivery(item, field, seen):
+    keys = {
+        "name", "status", "last_run_at", "last_confirmed_ack_at", "cursor",
+        "records_acked_total", "schema", "kind", "run_id", "source_sha", "objects", "detail",
+    }
+    _exact_keys(item, keys, keys, field)
+    name = item["name"]
+    if name not in V2_DELIVERY_NAMES or name in seen:
+        raise ValidationError(f"{field} has invalid name")
+    seen.add(name)
+    _status(item["status"], field)
+    _aware_datetime(item["last_run_at"], field, nullable=True)
+    _aware_datetime(item["last_confirmed_ack_at"], field, nullable=True)
+    for key in ("cursor", "records_acked_total", "schema", "objects"):
+        _nullable_integer(item[key], f"{field}.{key}")
+    for key, limit in (("kind", 64), ("run_id", 64), ("source_sha", 64), ("detail", 160)):
+        _optional_text(item[key], f"{field}.{key}", limit=limit)
+    has_ack = item["last_confirmed_ack_at"] is not None
+    evidence = (item["schema"], item["kind"], item["run_id"], item["source_sha"], item["objects"])
+    if has_ack != all(value is not None for value in evidence):
+        raise ValidationError(f"{field} has incomplete ACK evidence")
+    if item["status"] == "ok" and not has_ack:
+        raise ValidationError(f"{field} has unverified OK status")
+    if name in {"career", "player", "archive"}:
+        if has_ack and (item["cursor"] is None or item["records_acked_total"] is None or item["kind"] != "provider_archive_delta_v1" or item["schema"] != 6):
+            raise ValidationError(f"{field} has invalid stream receipt")
+    elif item["cursor"] is not None or item["records_acked_total"] is not None:
+        raise ValidationError(f"{field} cannot expose a cursor")

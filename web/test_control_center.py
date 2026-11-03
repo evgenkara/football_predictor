@@ -21,7 +21,9 @@ from web.models import ControlTelemetrySnapshot
 from data_collector.services.control_telemetry import (
     _delivery_row,
     _quota_row,
+    _read_delivery_receipt,
     _service_state,
+    build_control_envelope,
 )
 
 
@@ -59,6 +61,39 @@ def envelope(*, observed_at=None, event_id=None):
             },
         },
     }
+
+
+def v2_envelope(*, observed_at=None, cursors=(100, 200, 300), totals=(10, 20, 30)):
+    observed_at = observed_at or timezone.now()
+    value = envelope(observed_at=observed_at)
+    value["schema_version"] = 2
+    rows = []
+    for name, cursor, total in zip(("career", "player", "archive"), cursors, totals):
+        rows.append({
+            "name": name, "status": "ok",
+            "last_run_at": observed_at.isoformat(),
+            "last_confirmed_ack_at": observed_at.isoformat(),
+            "cursor": cursor, "records_acked_total": total,
+            "schema": 6, "kind": "provider_archive_delta_v1",
+            "run_id": str(uuid4()), "source_sha": "a" * 64,
+            "objects": 5, "detail": None,
+        })
+    value["payload"]["delivery"] = [{
+        "name": "product_sync", "status": "ok",
+        "last_run_at": observed_at.isoformat(),
+        "last_confirmed_ack_at": observed_at.isoformat(),
+        "cursor": None, "records_acked_total": None,
+        "schema": 5, "kind": "product_snapshot_v1",
+        "run_id": str(uuid4()), "source_sha": "b" * 64,
+        "objects": 123, "detail": None,
+    }, {
+        "name": "live_delta", "status": "unknown",
+        "last_run_at": None, "last_confirmed_ack_at": None,
+        "cursor": None, "records_acked_total": None,
+        "schema": None, "kind": None, "run_id": None,
+        "source_sha": None, "objects": None, "detail": None,
+    }, *rows]
+    return value
 
 
 def signed_headers(body, *, timestamp=None, secret=SECRET):
@@ -102,6 +137,19 @@ class ControlIngestTests(TestCase):
         replay = self.post(value)
         self.assertEqual(replay.status_code, 409)
         self.assertEqual(ControlTelemetrySnapshot.objects.count(), 1)
+
+    def test_v2_is_accepted_and_incomplete_or_private_evidence_is_rejected(self):
+        value = v2_envelope()
+        self.assertEqual(self.post(value).status_code, 202)
+        self.assertEqual(ControlTelemetrySnapshot.objects.get().schema_version, 2)
+
+        incomplete = v2_envelope()
+        incomplete["payload"]["delivery"][0]["source_sha"] = None
+        self.assertEqual(self.post(incomplete).status_code, 400)
+
+        private = v2_envelope()
+        private["payload"]["delivery"][0]["log_path"] = "/private/log"
+        self.assertEqual(self.post(private).status_code, 400)
 
     def test_missing_bad_or_stale_hmac_is_rejected_without_write(self):
         value = envelope()
@@ -227,6 +275,31 @@ class ControlPageTests(TestCase):
         self.assertContains(response, "Нет связи")
         self.assertNotContains(response, "Связь активна")
 
+    def test_v2_renders_independent_cards_and_verified_progress_history(self):
+        now = timezone.now()
+        for offset, cursors, totals in (
+            (-25, (90, 180, 290), (1, 2, 3)),
+            (-2, (95, 190, 295), (4, 8, 10)),
+            (0, (100, 200, 300), (9, 15, 20)),
+        ):
+            value = v2_envelope(
+                observed_at=now + timedelta(hours=offset), cursors=cursors, totals=totals
+            )
+            ControlTelemetrySnapshot.objects.create(
+                source=value["source"], event_id=value["event_id"], schema_version=2,
+                observed_at=value["observed_at"], payload=value["payload"],
+            )
+        self.client.force_login(self.superuser)
+        response = self.client.get(self.url)
+        for text in ("Full Product Sync", "Карьеры", "Игроки", "Архив", "История прогресса"):
+            self.assertContains(response, text)
+        career = next(row for row in response.context["payload"]["delivery"] if row["name"] == "career")
+        player = next(row for row in response.context["payload"]["delivery"] if row["name"] == "player")
+        self.assertEqual(career["cursor_delta"], 5)
+        self.assertEqual(career["records_acked_24h"], 8)
+        self.assertEqual(player["cursor_delta"], 10)
+        self.assertNotContains(response, "/private/")
+
 
 class ControlCommandTests(TestCase):
     def _systemctl(self, *args, **kwargs):
@@ -262,6 +335,52 @@ class ControlCommandTests(TestCase):
         football_api.assert_not_called()
         self.assertIn("DRY RUN:", output.getvalue())
         self.assertIn('"remaining": 7000', output.getvalue())
+
+    def test_three_ack_receipts_are_independent_and_cursor_only_is_not_green(self):
+        now = timezone.now()
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            receipts = root / "artifacts/provider_product_delivery"
+            receipts.mkdir(parents=True)
+            (receipts / "v1.cursor").write_text("999\n")
+            for name, cursor, total in (("career", 11, 3), ("player", 22, 4)):
+                (receipts / f"{name}_v1.receipt.json").write_text(json.dumps({
+                    "version": 1, "name": name,
+                    "last_success_at": now.isoformat(), "received_at": now.isoformat(),
+                    "schema": 6, "kind": "provider_archive_delta_v1",
+                    "run_id": str(uuid4()), "source_sha": "a" * 64,
+                    "objects": 2, "cursor": cursor, "records_acked_total": total,
+                }))
+            with patch(
+                "data_collector.services.control_telemetry.subprocess.run",
+                side_effect=self._systemctl,
+            ):
+                value = build_control_envelope(project_root=root, now=now)
+        rows = {row["name"]: row for row in value["payload"]["delivery"]}
+        self.assertEqual(value["schema_version"], 2)
+        self.assertEqual(rows["career"]["cursor"], 11)
+        self.assertEqual(rows["player"]["cursor"], 22)
+        self.assertEqual(rows["archive"]["status"], "unknown")
+        self.assertIsNone(rows["archive"]["cursor"])
+
+    def test_stale_or_mismatched_receipt_never_claims_ok(self):
+        now = timezone.now()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "receipt.json"
+            value = {
+                "version": 1, "name": "career",
+                "last_success_at": (now - timedelta(hours=1)).isoformat(),
+                "received_at": (now - timedelta(hours=1)).isoformat(),
+                "schema": 6, "kind": "provider_archive_delta_v1",
+                "run_id": str(uuid4()), "source_sha": "a" * 64,
+                "objects": 1, "cursor": 10, "records_acked_total": 1,
+            }
+            path.write_text(json.dumps(value))
+            self.assertIsNotNone(_read_delivery_receipt(path, expected_name="career"))
+            self.assertIsNone(_read_delivery_receipt(path, expected_name="player"))
+            value["schema"] = 5
+            path.write_text(json.dumps(value))
+            self.assertIsNone(_read_delivery_receipt(path, expected_name="career"))
 
     @override_settings(
         MAGICSCORE_CONTROL_INGEST_SECRET=SECRET,

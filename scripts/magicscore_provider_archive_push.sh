@@ -12,6 +12,7 @@ KEY=/home/karabass/.ssh/magicscore_product_sync
 HOST=173.212.235.213
 REMOTE=/var/lib/magicscore-sync/inbox/product.json.gz
 LOCK=/tmp/magicscore-product-sync.lock
+source "$BASE/scripts/control_delivery_ack.sh"
 CURSOR_FILE="$BASE/artifacts/provider_product_delivery/v1.cursor"
 
 if [[ "${MAGICSCORE_PROVIDER_DELIVERY_V1:-0}" != 1 ]]; then
@@ -34,6 +35,7 @@ DELIVERY_CRITICAL_PATHS=(
     predictions/services/product_sync.py
     predictions/management/commands/export_magicscore_provider_delta.py
     scripts/magicscore_provider_archive_push.sh
+    scripts/control_delivery_ack.sh
 )
 # A caller may still pin an exact SHA for an explicitly approved replay.
 EXPECTED_SHA="${MAGICSCORE_PROVIDER_DELIVERY_SHA:-}"
@@ -124,6 +126,8 @@ cd "$WT"
 deliver_stream() {
     local stream="$1"
     local stream_cursor_file="$CURSOR_FILE"
+    local receipt_name="$stream"
+    local stream_receipt_file="$BASE/artifacts/provider_product_delivery/${stream}_v1.receipt.json"
     local stream_max_batches="$MAX_BATCHES"
     local -a selector=()
     if [[ "$stream" == "player" ]]; then
@@ -134,6 +138,10 @@ deliver_stream() {
         stream_cursor_file="$CAREER_CURSOR_FILE"
         stream_max_batches="$CAREER_BATCHES"
         selector=(--career-only)
+        if [[ "$CAREER_REPLAY" == 1 ]]; then
+            receipt_name="career_replay"
+            stream_receipt_file="$BASE/artifacts/provider_product_delivery/career_preoct_replay_v1.receipt.json"
+        fi
     fi
 cursor=0
 if [[ -f "$stream_cursor_file" ]]; then
@@ -172,7 +180,7 @@ for ((batch=1; batch<=stream_max_batches; batch++)); do
         --output "$tmp" --after-id "$cursor" "${selector[@]}"
 
     # Validate the exported cursor before transporting; this does NOT commit it.
-    next="$("$PY" - "$tmp" "$cursor" "$stream" <<'PY'
+    validation="$("$PY" - "$tmp" "$cursor" "$stream" <<'PY'
 import gzip
 import json
 import sys
@@ -230,8 +238,15 @@ if sys.argv[3] == "player":
         for row in page["rows"]
     )
 print(page["through_id"])
+print(len(page["rows"]))
 PY
 )"
+    next="$(sed -n '1p' <<<"$validation")"
+    batch_objects="$(sed -n '2p' <<<"$validation")"
+    [[ "$next" =~ ^(0|[1-9][0-9]*)$ && "$batch_objects" =~ ^(0|[1-9][0-9]*)$ ]] || {
+        echo "PROVIDER DELIVERY: invalid bounded export metrics" >&2
+        exit 1
+    }
 
     if [[ "$next" == "$cursor" ]]; then
         echo "PROVIDER DELIVERY: $stream caught up at cursor=$cursor"
@@ -246,10 +261,9 @@ PY
     # next batch and before the independently owned local cursor can move.
     IMPORT_LOG="$(ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
         "magicsync@$HOST" \
-        'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && /usr/bin/cat /var/lib/magicscore-product-import/last-run.log')"
-    grep -Fxq \
-        'PRODUCT_SYNC_ACK schema=6 kind=provider_archive_delta_v1 result=success' \
-        <<<"$IMPORT_LOG" || {
+        'before=$(/usr/bin/stat -c "%y:%s:%i" /var/lib/magicscore-product-import/last-run.log 2>/dev/null || echo missing); before_sig=$(printf %s "$before" | /usr/bin/sha256sum | /usr/bin/cut -d" " -f1); started=$(/usr/bin/date +%s); sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && after=$(/usr/bin/stat -c "%y:%s:%i" /var/lib/magicscore-product-import/last-run.log) && after_sig=$(printf %s "$after" | /usr/bin/sha256sum | /usr/bin/cut -d" " -f1) && log_mtime=$(/usr/bin/stat -c %Y /var/lib/magicscore-product-import/last-run.log) && echo "CONTROL_REMOTE_LOG started=$started mtime=$log_mtime before=$before_sig after=$after_sig" && /usr/bin/cat /var/lib/magicscore-product-import/last-run.log')"
+    magicscore_verify_remote_ack "$IMPORT_LOG" \
+        'PRODUCT_SYNC_ACK schema=6 kind=provider_archive_delta_v1 result=success' || {
         echo "PROVIDER DELIVERY: missing current-invocation schema-v6 ACK; cursor unchanged" >&2
         exit 1
     }
@@ -259,6 +273,43 @@ PY
     chmod 600 "$pointer"
     mv -f "$pointer" "$stream_cursor_file"
     cursor="$next"
+    "$PY" - "$tmp" "$stream_receipt_file" "$receipt_name" "$cursor" "$batch_objects" <<'PY'
+import hashlib, json, os, sys, tempfile, uuid
+from datetime import datetime, timezone
+
+source, target, name, cursor, objects = sys.argv[1:]
+cursor, objects = int(cursor), int(objects)
+previous_total = 0
+try:
+    with open(target, encoding="utf-8") as stream:
+        previous = json.load(stream)
+    if previous.get("version") == 1 and previous.get("name") == name:
+        previous_total = int(previous["records_acked_total"])
+        if previous_total < 0: previous_total = 0
+except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+    pass
+with open(source, "rb") as stream:
+    source_sha = hashlib.sha256(stream.read()).hexdigest()
+now = datetime.now(timezone.utc).isoformat()
+receipt = {
+    "version": 1, "name": name,
+    "last_success_at": now, "received_at": now,
+    "schema": 6, "kind": "provider_archive_delta_v1",
+    "run_id": str(uuid.uuid4()), "source_sha": source_sha,
+    "objects": objects, "cursor": cursor,
+    "records_acked_total": previous_total + objects,
+}
+fd, temporary = tempfile.mkstemp(prefix=os.path.basename(target) + ".", dir=os.path.dirname(target))
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump(receipt, stream, sort_keys=True, separators=(",", ":"))
+        stream.write("\n")
+        stream.flush(); os.fsync(stream.fileno())
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, target)
+finally:
+    if os.path.exists(temporary): os.unlink(temporary)
+PY
     committed=$((committed + 1))
     echo "PROVIDER DELIVERY: $stream batch=$batch committed cursor=$cursor"
 done

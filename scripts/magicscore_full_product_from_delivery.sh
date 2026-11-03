@@ -11,6 +11,7 @@ KEY=/home/karabass/.ssh/magicscore_product_sync
 HOST=173.212.235.213
 REMOTE="/var/lib/magicscore-sync/inbox/product.json.gz"
 LOCK=/tmp/magicscore-product-sync.lock
+source "$BASE/scripts/control_delivery_ack.sh"
 # Keep delivery off until the schema-v6 importer and 0009 migration are
 # installed on VPS. Old schema-v5 importers reject extension payloads.
 ARCHIVE_DELIVERY="${MAGICSCORE_PROVIDER_DELIVERY_V1:-0}"
@@ -29,6 +30,7 @@ if [[ "$ARCHIVE_DELIVERY" == 1 && "$PREMATCH_V7" == 1 ]]; then
 fi
 export MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED="$PREMATCH_V7"
 CURSOR_FILE="$BASE/artifacts/provider_product_delivery/v1.cursor"
+FULL_RECEIPT_FILE="$BASE/artifacts/provider_product_delivery/full_product_sync_v1.receipt.json"
 ARCHIVE_ARGS=()
 if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
     cursor=0
@@ -65,6 +67,7 @@ FULL_PRODUCT_CRITICAL_PATHS=(
     data_collector/models.py
     data_collector/migrations
     scripts/magicscore_full_product_from_delivery.sh
+    scripts/control_delivery_ack.sh
 )
 product_dirty="$(git -C "$WT" status --porcelain --untracked-files=no -- \
     "${FULL_PRODUCT_CRITICAL_PATHS[@]}")"
@@ -130,11 +133,25 @@ rsync -az --chmod=F640 \
     "$tmp" "magicsync@$HOST:$REMOTE"
 IMPORT_LOG="$(ssh -i "$KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
     "magicsync@$HOST" \
-    'sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && /usr/bin/cat /var/lib/magicscore-product-import/last-run.log')"
+    'before=$(/usr/bin/stat -c "%y:%s:%i" /var/lib/magicscore-product-import/last-run.log 2>/dev/null || echo missing); before_sig=$(printf %s "$before" | /usr/bin/sha256sum | /usr/bin/cut -d" " -f1); started=$(/usr/bin/date +%s); sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && after=$(/usr/bin/stat -c "%y:%s:%i" /var/lib/magicscore-product-import/last-run.log) && after_sig=$(printf %s "$after" | /usr/bin/sha256sum | /usr/bin/cut -d" " -f1) && log_mtime=$(/usr/bin/stat -c %Y /var/lib/magicscore-product-import/last-run.log) && echo "CONTROL_REMOTE_LOG started=$started mtime=$log_mtime before=$before_sig after=$after_sig" && /usr/bin/cat /var/lib/magicscore-product-import/last-run.log')"
 
+# A successful oneshot is not an import ACK. The importer log itself must have
+# been rewritten during this SSH invocation, then contain the exact schema/kind.
 # systemctl start of the ONESHOT importer returns nonzero on import failure.
 # IMPORTANT: never advance local cursor at rsync time; only after successful
 # remote import. Schema v6 forces outdated VPS importers to fail closed.
+if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
+    EXPECTED_ACK='PRODUCT_SYNC_ACK schema=6 kind=product_snapshot_v1 result=success'
+elif [[ "$PREMATCH_V7" == 1 ]]; then
+    EXPECTED_ACK='PRODUCT_SYNC_ACK schema=7 kind=product_snapshot_v1 result=success'
+else
+    EXPECTED_ACK='PRODUCT_SYNC_ACK schema=5 kind=product_snapshot_v1 result=success'
+fi
+magicscore_verify_remote_ack "$IMPORT_LOG" "$EXPECTED_ACK" || {
+    echo "FULL PRODUCT: missing current-invocation exact Product Sync ACK" >&2
+    exit 1
+}
+
 if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
     grep -Fxq \
         'PRODUCT_SYNC_ACK schema=6 kind=product_snapshot_v1 result=success' \
@@ -167,6 +184,41 @@ elif [[ "$PREMATCH_V7" == 1 ]]; then
         exit 1
     }
     grep -E '^PREMATCH_T48_ACK ' <<<"$IMPORT_LOG"
+fi
+
+# Only the ordinary schema-5 full snapshot owns the Control Center Full Sync
+# receipt. Provider and prematch invocations must not overwrite its evidence.
+if [[ "$ARCHIVE_DELIVERY" == 0 && "$PREMATCH_V7" == 0 ]]; then
+    mkdir -p "$(dirname "$FULL_RECEIPT_FILE")"
+    "$PY" - "$tmp" "$FULL_RECEIPT_FILE" <<'PY'
+import gzip, hashlib, json, os, sys, tempfile, uuid
+from datetime import datetime, timezone
+
+source, target = sys.argv[1:]
+with open(source, "rb") as stream:
+    source_sha = hashlib.sha256(stream.read()).hexdigest()
+with gzip.open(source, "rt", encoding="utf-8") as stream:
+    payload = json.load(stream)
+objects = sum(len(section.get("rows", ())) for section in payload["sections"].values())
+now = datetime.now(timezone.utc).isoformat()
+receipt = {
+    "version": 1, "name": "product_sync",
+    "last_success_at": now, "received_at": now,
+    "schema": 5, "kind": "product_snapshot_v1",
+    "run_id": str(uuid.uuid4()), "source_sha": source_sha,
+    "objects": objects,
+}
+fd, temporary = tempfile.mkstemp(prefix=os.path.basename(target) + ".", dir=os.path.dirname(target))
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        json.dump(receipt, stream, sort_keys=True, separators=(",", ":"))
+        stream.write("\n")
+        stream.flush(); os.fsync(stream.fileno())
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, target)
+finally:
+    if os.path.exists(temporary): os.unlink(temporary)
+PY
 fi
 echo "FULL PRODUCT: TRANSFERRED AND IMPORT COMPLETED"
 if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
