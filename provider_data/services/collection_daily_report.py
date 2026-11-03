@@ -8,7 +8,10 @@ from collections import defaultdict
 from datetime import datetime, time, timedelta, timezone as UTC
 from pathlib import Path
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, F, Max, Q, Sum
+
+from football.models import Match, RawMatchData
+from predictions.models import MagicscorePredictionSnapshot
 
 from provider_data.archive_models import (
     ProviderArchiveEntityObservation, ProviderArchiveReceipt, ProviderArchiveTask,
@@ -123,7 +126,47 @@ def _recent_delivery(day, root, state_dir):
     return lines, current
 
 
-def build_report(day, *, ledger_path, root, state_dir):
+def _product_snapshot():
+    """Small indexed current-product aggregate, executed by the daily timer."""
+    now = datetime.now(UTC.utc)
+    end = now + timedelta(days=14)
+    upcoming = Match.objects.filter(start_timestamp__gte=now, start_timestamp__lt=end)
+    upcoming_count = upcoming.count()
+    analytics = MagicscorePredictionSnapshot.objects.filter(
+        match__start_timestamp__gte=now,
+        match__start_timestamp__lt=end,
+        generated_at__lt=F("kickoff"),
+    ).values("match_id").distinct().count()
+    live_ids = list(Match.objects.filter(
+        start_timestamp__gte=now - timedelta(days=1),
+        start_timestamp__lt=now + timedelta(days=1),
+        status__in=("LIVE", "1H", "HT", "2H", "ET", "P", "BT", "INT"),
+    ).values_list("id", flat=True)[:5000])
+    coverage = {}
+    freshness = {}
+    if live_ids:
+        for row in RawMatchData.objects.filter(
+            match_id__in=live_ids,
+            provider="api_football",
+            data_type__in=("event", "statistics", "lineups"),
+        ).exclude(data={}).values("data_type").annotate(
+            fixtures=Count("match_id", distinct=True), latest=Max("fetched_at"),
+        ).order_by():
+            coverage[row["data_type"]] = row["fixtures"]
+            freshness[row["data_type"]] = row["latest"].isoformat() if row["latest"] else None
+    score_count = Match.objects.filter(id__in=live_ids, home_score__isnull=False, away_score__isnull=False).count() if live_ids else 0
+    return {
+        "observed_at": now.isoformat(), "upcoming_14d": upcoming_count,
+        "upcoming_with_prematch_analytics": analytics,
+        "live_matches": len(live_ids), "live_score": score_count,
+        "live_events": coverage.get("event"),
+        "live_statistics": coverage.get("statistics"),
+        "live_lineups": coverage.get("lineups"),
+        "freshness": freshness,
+    }
+
+
+def build_report(day, *, ledger_path, root, state_dir, include_summary=False):
     low, high = _day_bounds(day)
     lines = [f"⚽ MAGICSCORE · СБОР ДАННЫХ · {day.isoformat()} UTC", ""]
     lines.extend(quota_summary(day, ledger_path))
@@ -134,14 +177,18 @@ def build_report(day, *, ledger_path, root, state_dir):
         ).values("provider__slug", "endpoint").annotate(
             n=Count("id"),
             success=Count("id", filter=Q(http_status__gte=200, http_status__lt=300)),
+            rate_limited=Count("id", filter=Q(http_status=429)),
+            errors=Count("id", filter=Q(http_status__lt=200) | Q(http_status__gte=300)),
         ).order_by()
     )
-    sources = defaultdict(lambda: {"n": 0, "success": 0})
+    sources = defaultdict(lambda: {"n": 0, "success": 0, "rate_limited": 0, "errors": 0})
     api_endpoints = defaultdict(int)
     for row in rows:
         slug = row["provider__slug"]
         sources[slug]["n"] += row["n"]
         sources[slug]["success"] += row["success"]
+        sources[slug]["rate_limited"] += row["rate_limited"]
+        sources[slug]["errors"] += row["errors"]
         if slug == "api_football":
             api_endpoints[row["endpoint"]] += row["n"]
     lines.append("🌐 HTTP в архивном пайплайне (фактические квитанции):")
@@ -270,4 +317,21 @@ def build_report(day, *, ledger_path, root, state_dir):
     if not sources.get("api_football", {}).get("n"):
         lines.append("⚠ Нет архивных HTTP API-Football за сутки")
     lines.append("HTTP/RAW/проекция/ACK — разные стадии; пустой ответ не считается карьерой.")
-    return "\n".join(lines), cursors
+    if not include_summary:
+        return "\n".join(lines), cursors
+    summary = {
+        "schema": 1,
+        "product": _product_snapshot(),
+        "providers": {slug: dict(values) for slug, values in sorted(sources.items())},
+        "player": {
+            "new_unique_seasons": new_seasons,
+            "useful_player_season_pairs": len(today_pairs),
+            "new_club_histories": new_histories,
+            "queue_pending_retry": pending,
+        },
+        "typed_observations": [
+            {"provider": row["provider__slug"], "entity_type": row["entity_type"], "count": row["n"]}
+            for row in typed[:20]
+        ],
+    }
+    return "\n".join(lines), cursors, summary

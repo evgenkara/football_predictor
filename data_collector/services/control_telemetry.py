@@ -8,6 +8,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
+from data_collector.services.control_v3 import (
+    attach_data_freshness, collector_rows, data_rows, model_rows, quota_v3,
+    system_v3, uninstrumented_quota_rows,
+)
+
 
 SERVICE_ROWS = {
     "match_center": (
@@ -358,12 +363,8 @@ def build_control_envelope(*, project_root, now=None):
     now = now or datetime.now(timezone.utc)
     if now.utcoffset() is None:
         raise ValueError("now must be timezone-aware")
-    collectors = []
-    for name, (unit, stale_after) in SERVICE_ROWS.items():
-        collectors.append({
-            "name": name,
-            **_service_state(unit, now=now, stale_after=stale_after),
-        })
+    uptime = _uptime_seconds()
+    collectors = attach_data_freshness(collector_rows(now, uptime), project_root)
     receipt_root = Path(project_root) / "artifacts/provider_product_delivery"
     product_state = _service_state(
         DELIVERY_SERVICES["product_sync"][0], now=now,
@@ -383,26 +384,17 @@ def build_control_envelope(*, project_root, now=None):
             receipt=receipt, now=now, stale_after=stale_after,
         ))
     delivery.insert(1, _v2_live_delta_row(project_root))
-    try:
-        disk = shutil.disk_usage(project_root)
-        disk_free, disk_total = disk.free, disk.total
-    except OSError:
-        disk_free = disk_total = None
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "source": "local_collector",
         "event_id": str(uuid4()),
         "observed_at": now.astimezone(timezone.utc).isoformat(),
         "payload": {
             "collectors": collectors,
-            "quotas": [
-                _quota_row(now.astimezone(timezone.utc), project_root)
-            ],
+            "quotas": [quota_v3(now.astimezone(timezone.utc), project_root), *uninstrumented_quota_rows()],
             "delivery": delivery,
-            "system": {
-                "memory_available_bytes": _memory_available(),
-                "disk_free_bytes": disk_free,
-                "disk_total_bytes": disk_total,
-            },
+            "data": data_rows(project_root),
+            "models": model_rows(project_root),
+            "system": system_v3(project_root, uptime),
         },
     }

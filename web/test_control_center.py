@@ -25,6 +25,7 @@ from data_collector.services.control_telemetry import (
     _service_state,
     build_control_envelope,
 )
+from data_collector.services.control_v3 import collector_rows, model_rows, quota_v3
 
 
 SECRET = "control-center-test-secret-32-bytes-long"
@@ -96,6 +97,23 @@ def v2_envelope(*, observed_at=None, cursors=(100, 200, 300), totals=(10, 20, 30
     return value
 
 
+def v3_envelope(*, observed_at=None):
+    value = v2_envelope(observed_at=observed_at)
+    value["schema_version"] = 3
+    value["payload"]["collectors"] = []
+    value["payload"]["quotas"] = []
+    value["payload"]["data"] = []
+    value["payload"]["models"] = []
+    value["payload"]["system"] = {
+        "host": "local_workstation", "memory_available_bytes": None,
+        "memory_total_bytes": None, "disk_free_bytes": None,
+        "disk_total_bytes": None, "load_average": None,
+        "temperature_celsius": None, "uptime_seconds": None,
+        "vps_observed_at": None, "vps_status": "missing",
+    }
+    return value
+
+
 def signed_headers(body, *, timestamp=None, secret=SECRET):
     timestamp = str(timestamp or int(timezone.now().timestamp()))
     digest = hmac.new(
@@ -150,6 +168,15 @@ class ControlIngestTests(TestCase):
         private = v2_envelope()
         private["payload"]["delivery"][0]["log_path"] = "/private/log"
         self.assertEqual(self.post(private).status_code, 400)
+
+    def test_v3_is_accepted_without_breaking_v1_or_v2(self):
+        self.assertEqual(self.post(envelope()).status_code, 202)
+        self.assertEqual(self.post(v2_envelope()).status_code, 202)
+        self.assertEqual(self.post(v3_envelope()).status_code, 202)
+        self.assertEqual(
+            set(ControlTelemetrySnapshot.objects.values_list("schema_version", flat=True)),
+            {1, 2, 3},
+        )
 
     def test_missing_bad_or_stale_hmac_is_rejected_without_write(self):
         value = envelope()
@@ -300,6 +327,52 @@ class ControlPageTests(TestCase):
         self.assertEqual(player["cursor_delta"], 10)
         self.assertNotContains(response, "/private/")
 
+    def test_v3_renders_live_delta_honest_quota_data_and_model_metrics(self):
+        now = timezone.now()
+        value = v3_envelope(observed_at=now)
+        value["payload"]["quotas"] = [{
+            "provider": "api_football", "status": "stale",
+            "provider_limit": 75000, "provider_used": None,
+            "provider_remaining": None, "provider_confirmed_at": (now - timedelta(hours=1)).isoformat(),
+            "provider_provenance": "/status", "ledger_day": now.date().isoformat(),
+            "ledger_remaining": 21000, "ledger_used": 13000,
+            "ledger_observed_at": now.isoformat(), "discrepancy": None,
+            "safety_reserve": 1000,
+            "budgets": [{"name": "live", "cap": 6500, "used": 600}],
+            "detail": "provider remaining/used не сохранены",
+        }]
+        value["payload"]["data"] = [{
+            "name": "live_delta_local", "status": "local",
+            "observed_at": now.isoformat(), "value": None, "total": None,
+            "detail": "локальный checkpoint; VPS ACK не подтверждён",
+            "provenance": "live_delta_checkpoint",
+        }]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "artifacts/model_arena/totals_m14_v1"
+            path.mkdir(parents=True)
+            (path / "m14_25_prospective_report.json").write_text(json.dumps({
+                "freeze_sha256": "b" * 64,
+                "counts": {"candidate_matches": 20, "candidate_rows": 20},
+                "policies": {"M14_P65": {
+                    "selected": 20, "settled": 10, "pending": 10,
+                    "accuracy": .6, "brier": .2,
+                }},
+            }))
+            value["payload"]["models"] = model_rows(folder)
+        ControlTelemetrySnapshot.objects.create(
+            source=value["source"], event_id=value["event_id"], schema_version=3,
+            observed_at=value["observed_at"], payload=value["payload"],
+        )
+        self.client.force_login(self.superuser)
+        response = self.client.get(self.url)
+        for text in (
+            "Provider verified", "UNKNOWN", "Ledger accounting", "LIVE Delta",
+            "Remote ACK", "Модели и результаты", "m14_totals_25", "prospective",
+            "Малая или неподтверждённая выборка", "Поступление данных",
+        ):
+            self.assertContains(response, text)
+        self.assertNotContains(response, "provider verified: 21000")
+
 
 class ControlCommandTests(TestCase):
     def _systemctl(self, *args, **kwargs):
@@ -334,7 +407,8 @@ class ControlCommandTests(TestCase):
         transport.assert_not_called()
         football_api.assert_not_called()
         self.assertIn("DRY RUN:", output.getvalue())
-        self.assertIn('"remaining": 7000', output.getvalue())
+        self.assertIn('"ledger_remaining": 7000', output.getvalue())
+        self.assertIn('"provider_remaining": null', output.getvalue())
 
     def test_three_ack_receipts_are_independent_and_cursor_only_is_not_green(self):
         now = timezone.now()
@@ -357,7 +431,7 @@ class ControlCommandTests(TestCase):
             ):
                 value = build_control_envelope(project_root=root, now=now)
         rows = {row["name"]: row for row in value["payload"]["delivery"]}
-        self.assertEqual(value["schema_version"], 2)
+        self.assertEqual(value["schema_version"], 3)
         self.assertEqual(rows["career"]["cursor"], 11)
         self.assertEqual(rows["player"]["cursor"], 22)
         self.assertEqual(rows["archive"]["status"], "unknown")
@@ -444,6 +518,105 @@ class ControlCommandTests(TestCase):
             }):
                 row = _quota_row(now, folder)
         self.assertIsNone(row["limit"])
+
+    def test_v3_quota_separates_stale_provider_proof_and_local_accounting(self):
+        now = timezone.now()
+        with tempfile.TemporaryDirectory() as folder:
+            ledger = Path(folder) / "quota.json"
+            ledger.write_text(json.dumps({
+                "day": now.date().isoformat(), "remaining": 21_984,
+                "confirmed_api_limit": 75_000,
+                "quota_status_baselined_day": now.date().isoformat(),
+                "quota_status_baselined_utc": (now - timedelta(hours=1)).isoformat(),
+                "used": {
+                    "full_archive": 12_100, "player_career": 12_100,
+                    "calendar": 700, "match_center": 591, "odds": 90,
+                },
+            }))
+            with patch.dict(os.environ, {"API_FOOTBALL_QUOTA_LEDGER": str(ledger)}):
+                row = quota_v3(now, folder)
+        self.assertEqual(row["status"], "stale")
+        self.assertEqual(row["provider_limit"], 75_000)
+        self.assertIsNone(row["provider_remaining"])
+        self.assertIsNone(row["provider_used"])
+        self.assertIsNone(row["discrepancy"])
+        self.assertEqual(row["ledger_remaining"], 21_984)
+        self.assertEqual(row["ledger_used"], 12_781)
+        budgets = {item["name"]: item for item in row["budgets"]}
+        self.assertEqual(budgets["archive_family"]["used"], 12_100)
+        self.assertIsNone(budgets["player"]["used"])
+        self.assertIsNone(budgets["calendar"]["used"])
+
+    def test_v3_model_export_reads_report_only_and_preserves_price_n(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "artifacts/model_arena/totals_m14_v1"
+            path.mkdir(parents=True)
+            (path / "m14_25_prospective_report.json").write_text(json.dumps({
+                "experiment": "m14", "freeze_sha256": "a" * 64,
+                "counts": {"candidate_matches": 120, "candidate_rows": 150},
+                "policies": {"M14_P65": {
+                    "selected": 110, "settled": 100, "pending": 10,
+                    "accuracy": .6, "brier": .22, "logloss": .64,
+                    "average_odds": 1.8, "profit_units": 8.0, "roi": .08,
+                }},
+            }))
+            rows = model_rows(folder)
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["cohort"], "prospective")
+        self.assertEqual(row["settled"], 100)
+        self.assertEqual(row["wins"], 60)
+        self.assertEqual(row["losses"], 40)
+        self.assertEqual(row["roi_n"], 100)
+        self.assertEqual(row["brier_n"], 100)
+        self.assertFalse(row["sample_warning"])
+
+    def test_model_export_keeps_historical_and_backtest_cohorts_separate(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            historical = root / "artifacts/model_lab/v091_modernization_v1"
+            historical.mkdir(parents=True)
+            (historical / "final_report.json").write_text(json.dumps({
+                "base_commit": "c" * 40,
+                "frozen_v091": {"reconciliation": {"historical_cohort": {
+                    "n": 100, "accuracy": .6, "brier": .55,
+                    "log_loss": .9, "ece_10": .03,
+                }}},
+            }))
+            backtest = root / "artifacts/model_arena/deep_signal_m20_v1"
+            backtest.mkdir(parents=True)
+            (backtest / "report.json").write_text(json.dumps({
+                "results": {"HOLDOUT": {
+                    "SELECTED": {"n": 80, "accuracy": .55, "brier": .58, "ll": .95},
+                    "MARKET_T6": {"n": 80, "accuracy": .57, "brier": .56, "ll": .92},
+                }},
+            }))
+            rows = {row["cohort"]: row for row in model_rows(root)}
+        self.assertEqual(set(rows), {"historical", "backtest"})
+        self.assertEqual(rows["historical"]["data_status"], "historical_aligned")
+        self.assertEqual(rows["historical"]["brier_n"], 100)
+        self.assertIsNone(rows["historical"]["roi"])
+        self.assertEqual(rows["backtest"]["market_brier"], .56)
+        self.assertEqual(rows["backtest"]["brier"], .58)
+        self.assertIsNone(rows["backtest"]["roi_n"])
+
+    def test_policy_disabled_service_is_not_an_incident_or_false_success(self):
+        metadata = {
+            "magicscore-goal.service": {
+                "Id": "magicscore-goal.service", "LoadState": "loaded",
+                "ActiveState": "inactive", "Result": "success", "ExecMainStatus": "0",
+            },
+            "magicscore-goal.timer": {
+                "Id": "magicscore-goal.timer", "LoadState": "loaded",
+                "UnitFileState": "disabled",
+            },
+        }
+        with patch("data_collector.services.control_v3._systemd_metadata", return_value=metadata):
+            rows = collector_rows(timezone.now(), 10_000)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["name"], "goal")
+        self.assertEqual(rows[0]["status"], "disabled")
+        self.assertFalse(rows[0]["unit_running"])
 
     def test_active_running_service_is_not_reported_as_successful_cycle(self):
         completed = SimpleNamespace(
