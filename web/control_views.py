@@ -82,12 +82,12 @@ def control_center(request):
     incidents = []
     if is_stale:
         incidents.append("Heartbeat локального контура устарел")
-    for row in payload.get("quotas", []):
-        if row.get("status") in {"problem", "stale", "unknown"}:
-            incidents.append(f"Квота {row.get('provider')}: {row.get('detail') or row.get('status')}")
     for row in payload.get("collectors", []):
         if row.get("status") == "problem":
             incidents.append(f"{row.get('name')}: {row.get('detail') or 'ошибка сервиса'}")
+    for row in payload.get("quotas", []):
+        if row.get("provider") == "api_football" and row.get("status") in {"problem", "stale", "unknown"}:
+            incidents.append(f"Квота {row.get('provider')}: {row.get('detail') or row.get('status')}")
     response = render(request, "web/control_center.html", {
         "snapshot": snapshot,
         "payload": payload,
