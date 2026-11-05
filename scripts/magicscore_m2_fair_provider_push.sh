@@ -14,6 +14,8 @@ REMOTE=magicsync@173.212.235.213
 REMOTE_FILE=/var/lib/magicscore-sync/inbox/product.json.gz
 STATE_DIR="$BASE/artifacts/provider_product_delivery/m2_fair_v1"
 LOCK=/tmp/magicscore-product-sync.lock
+source "$BASE/scripts/control_delivery_ack.sh"
+source "$BASE/scripts/magicscore_m2_delivery_preflight.sh"
 DEADLINE_SECONDS=240
 SOURCES=(
   api_football bsd_football goal_api jleague_official promiedos
@@ -24,12 +26,10 @@ if [[ "${MAGICSCORE_M2_FAIR_ENABLE:-0}" != 1 ]]; then
   echo "M2 FAIR DELIVERY: disabled until v6 production gate"
   exit 0
 fi
-test -x "$PY"
-test -r "$SSH_KEY"
-test -f "$WT/.env"
-test "$(git -C "$WT" branch --show-current)" = main
-git -C "$WT" merge-base --is-ancestor origin/main HEAD
-test -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
+[[ -x "$PY" ]] || { echo "M2 FAIR BLOCKED: missing Python venv" >&2; exit 1; }
+[[ -r "$SSH_KEY" ]] || { echo "M2 FAIR BLOCKED: missing SSH identity" >&2; exit 1; }
+[[ -f "$WT/.env" ]] || { echo "M2 FAIR BLOCKED: missing checkout .env" >&2; exit 1; }
+m2_delivery_preflight "$WT" || exit 1
 
 exec 9>"$LOCK"
 if ! flock -n 9; then
@@ -120,8 +120,17 @@ PY
     rsync -az --chmod=F640 \
       -e "ssh -i $SSH_KEY -o BatchMode=yes -o StrictHostKeyChecking=yes" \
       "$TMP" "$REMOTE:$REMOTE_FILE" || exit 1
-    ssh -i "$SSH_KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
-      "$REMOTE" 'sudo /usr/bin/systemctl start magicscore-product-import.service' || exit 1
+    # An on-demand systemctl start is NOT a durable import ACK. Verify the
+    # current invocation's remote log fingerprint + exact schema-v6 ACK
+    # BEFORE committing the M2 source cursor (same contract as provider sync).
+    IMPORT_LOG="$(ssh -i "$SSH_KEY" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+      "$REMOTE" \
+      'before=$(/usr/bin/stat -c "%y:%s:%i" /var/lib/magicscore-product-import/last-run.log 2>/dev/null || echo missing); before_sig=$(printf %s "$before" | /usr/bin/sha256sum | /usr/bin/cut -d" " -f1); started=$(/usr/bin/date +%s); sudo /usr/bin/systemctl start magicscore-product-import.service && test "$(/usr/bin/systemctl show magicscore-product-import.service -p Result --value)" = success && after=$(/usr/bin/stat -c "%y:%s:%i" /var/lib/magicscore-product-import/last-run.log) && after_sig=$(printf %s "$after" | /usr/bin/sha256sum | /usr/bin/cut -d" " -f1) && log_mtime=$(/usr/bin/stat -c %Y /var/lib/magicscore-product-import/last-run.log) && echo "CONTROL_REMOTE_LOG started=$started mtime=$log_mtime before=$before_sig after=$after_sig" && /usr/bin/cat /var/lib/magicscore-product-import/last-run.log')" || exit 1
+    magicscore_verify_remote_ack "$IMPORT_LOG" \
+      'PRODUCT_SYNC_ACK schema=6 kind=provider_archive_delta_v1 result=success' || {
+      echo "M2 FAIR BLOCKED: missing current-invocation schema-v6 ACK; cursor unchanged" >&2
+      exit 1
+    }
     atomic_cursor "$CURSOR_FILE" "$next" || exit 1
     echo "M2 $slug ACK cursor=$CURSOR->$next"
   ); then
