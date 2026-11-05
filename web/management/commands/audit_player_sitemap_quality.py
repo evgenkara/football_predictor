@@ -53,7 +53,8 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--ids", default="",
-                            help="Comma-separated exact published native IDs (max 64)")\n        parser.add_argument("--after-id", type=int, default=0,
+                            help="Comma-separated exact published native IDs (max 64)")
+        parser.add_argument("--after-id", type=int, default=0,
                             help="Exclusive numeric native ID cursor (default: 0)")
         parser.add_argument("--limit", type=int, default=16,
                             help="At most 64 profiles per invocation")
@@ -129,7 +130,8 @@ class Command(BaseCommand):
             "version": 1, "mode": "SHADOW_ONLY", "source": "rendered_player_profile",
             "published_sitemap_modified": False, "provider_http": 0, "db_writes": 0,
             "public_snapshot_sha256": fingerprint, "public_total": len(ids),
-            "selection_mode": "exact_ids" if explicit else "cursor",\n            "after_id": after, "first_id": first_id, "last_id": last_id,
+            "selection_mode": "exact_ids" if explicit else "cursor",
+            "after_id": after, "first_id": first_id, "last_id": last_id,
             "processed": len(rows), "next_after_id": last_id,
             "completed_public_snapshot": (start is not None and start + len(rows) == len(ids)),
             "grades": summarize(rows), "rows": rows,
