@@ -32,7 +32,7 @@ runuser -u magicscore -- /opt/magicscore/bin/env_exec.py \
   audit_player_sitemap_quality --limit 16 --max-seconds 20 --pause-ms 80
 ```
 
-Response includes `public_total`, `public_snapshot_sha256`, grade counts,
+To inspect the nine previously identified thin candidates without scanning all IDs:\n\n```bash\nrunuser -u magicscore -- /opt/magicscore/bin/env_exec.py \\\n  /opt/magicscore/.venv/bin/python manage.py \\\n  audit_player_sitemap_quality \\\n  --ids 142203,308460,486640,506451,508366,568183,571550,616241,633604 \\\n  --max-seconds 20 --pause-ms 80\n```\n\nResponse includes `public_total`, `public_snapshot_sha256`, grade counts,
 `elapsed_seconds`, `next_after_id`, and a report path. Inspect the report;
 use `--after-id <next_after_id>` for the next *manual* bounded batch. No timer
 is installed. Each run covers at most 64 profiles and aborts on PostgreSQL
