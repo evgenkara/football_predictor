@@ -1,11 +1,13 @@
 """M2: each provider owns one strictly filtered source-native ACK cursor."""
 import hashlib
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from django.core.management import call_command
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.test import TestCase
 from django.utils import timezone
 
@@ -83,6 +85,71 @@ class M2NineSourceDeliveryTests(TestCase):
             seen.append(slug)
         self.assertEqual(seen, list(M2_SOURCES))
         self.assertEqual(ProviderProductEntity.objects.count(), 9)
+
+    def test_non_api_m2_source_preserves_kyiv_midnight_cutoff(self):
+        # __date__gte=2026-10-01 in the active Kyiv timezone is equivalent to
+        # UTC >= 2026-09-30 21:00:00 during summer time. No September API
+        # player-card exception applies to this provider.
+        with timezone.override("Europe/Kyiv"):
+            base = self.events["promiedos"]
+            cutoff = datetime(2026, 9, 30, 21, tzinfo=dt_timezone.utc)
+            samples = (
+                ("old", cutoff - timedelta(microseconds=1), "excluded"),
+                ("boundary", cutoff, "included"),
+            )
+            for label, when, name in samples:
+                receipt = ProviderArchiveReceipt.objects.create(
+                    provider=base.provider, task=base.receipt.task,
+                    endpoint="/native/team", observed_at=when,
+                    http_status=200, payload_json_valid=True,
+                    raw_sha256=hashlib.sha256(label.encode()).hexdigest(),
+                )
+                ProviderArchiveEntityObservation.objects.create(
+                    provider=base.provider, receipt=receipt,
+                    entity_type="team", external_id=label,
+                    source_pointer="/response/0",
+                    observed_at=when, data={"team": {"name": name}},
+                )
+
+            with CaptureQueriesContext(connection) as queries:
+                batch = export_provider_batch(
+                    after_id=0, provider_slug="promiedos",
+                )
+            exported = {row["external_id"] for row in batch["rows"]}
+            self.assertNotIn("old", exported)
+            self.assertIn("boundary", exported)
+            self.assertIn(base.external_id, exported)
+
+            observation_sql = [
+                item["sql"] for item in queries
+                if 'FROM "provider_data_providerarchiveentityobservation"' in item["sql"]
+                and "ORDER BY" in item["sql"]
+            ]
+            self.assertTrue(observation_sql)
+            self.assertNotIn("AT TIME ZONE", observation_sql[0])
+            self.assertNotIn("/fixtures/lineups", observation_sql[0])
+
+    def test_api_football_selector_keeps_legacy_player_exception(self):
+        # The API-Football source must still see a validated September card;
+        # this test checks *export selection* only, not publication approval.
+        api = self.events["api_football"]
+        past = datetime(2026, 9, 15, 12, tzinfo=dt_timezone.utc)
+        receipt = ProviderArchiveReceipt.objects.create(
+            provider=api.provider, task=api.receipt.task,
+            endpoint="/players/squads", observed_at=past, http_status=200,
+            raw_sha256="e" * 64, payload_json_valid=True,
+        )
+        obs = ProviderArchiveEntityObservation.objects.create(
+            provider=api.provider, receipt=receipt, entity_type="player",
+            external_id="712345", source_pointer="/response/players/0",
+            observed_at=past, data={"id": 712345, "name": "Verified Card"},
+        )
+        result = export_provider_batch(
+            after_id=0, provider_slug="api_football",
+        )
+        self.assertIn(obs.pk, [
+            row["source_observation_id"] for row in result["rows"]
+        ])
 
     def test_one_busy_source_cannot_take_another_lane_slot(self):
         api = self.events["api_football"]
