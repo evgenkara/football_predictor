@@ -10,7 +10,7 @@ import json
 import os
 import tempfile
 import time
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
@@ -52,7 +52,7 @@ class Command(BaseCommand):
     help = "Classify a bounded batch of already-published player URLs, shadow only."
 
     def add_arguments(self, parser):
-        parser.add_argument("--after-id", type=int, default=0,
+        parser.add_argument("--ids", default="",\n                            help="Comma-separated exact published native IDs (max 64)")\n        parser.add_argument("--after-id", type=int, default=0,
                             help="Exclusive numeric native ID cursor (default: 0)")
         parser.add_argument("--limit", type=int, default=16,
                             help="At most 64 profiles per invocation")
@@ -78,8 +78,25 @@ class Command(BaseCommand):
         if destination == SNAPSHOT_PATH.resolve() or SNAPSHOT_PATH.resolve() in destination.parents:
             raise CommandError("Shadow output must never overwrite or contain published snapshot")
 
-        start = bisect_right(ids, after)
-        batch = ids[start:start + limit]
+        explicit = options["ids"].strip()
+        if explicit:
+            if after:
+                raise CommandError("--ids cannot be combined with --after-id")
+            try:
+                selected = [int(value.strip()) for value in explicit.split(",")]
+            except (TypeError, ValueError) as exc:
+                raise CommandError("--ids must contain positive integers") from exc
+            if not 1 <= len(selected) <= 64 or len(selected) != len(set(selected)):
+                raise CommandError("--ids must contain 1..64 unique native IDs")
+            batch = sorted(selected)
+            for pid in batch:
+                position = bisect_left(ids, pid)
+                if pid <= 0 or position >= len(ids) or ids[position] != pid:
+                    raise CommandError(f"ID {pid} is not present in published snapshot")
+            start = None
+        else:
+            start = bisect_right(ids, after)
+            batch = ids[start:start + limit]
         if not batch:
             self.stdout.write(json.dumps({"mode": "SHADOW_ONLY", "complete": True,
                                           "public_total": len(ids), "next_after_id": after}))
@@ -111,13 +128,14 @@ class Command(BaseCommand):
             "version": 1, "mode": "SHADOW_ONLY", "source": "rendered_player_profile",
             "published_sitemap_modified": False, "provider_http": 0, "db_writes": 0,
             "public_snapshot_sha256": fingerprint, "public_total": len(ids),
-            "after_id": after, "first_id": first_id, "last_id": last_id,
+            "selection_mode": "exact_ids" if explicit else "cursor",\n            "after_id": after, "first_id": first_id, "last_id": last_id,
             "processed": len(rows), "next_after_id": last_id,
-            "completed_public_snapshot": start + len(rows) == len(ids),
+            "completed_public_snapshot": (start is not None and start + len(rows) == len(ids)),
             "grades": summarize(rows), "rows": rows,
             "elapsed_seconds": round(time.monotonic() - start_clock, 3),
         }
-        target = destination / f"{fingerprint[:12]}-{first_id:09d}-{last_id:09d}.json"
+        batch_hash = hashlib.sha256(",".join(str(i) for i in batch).encode("ascii")).hexdigest()[:8]
+        target = destination / f"{fingerprint[:12]}-{first_id:09d}-{last_id:09d}-{batch_hash}.json"
         if target.exists():
             raise CommandError(f"Refusing to overwrite existing evidence: {target}")
         _atomic_write_json(target, run)
