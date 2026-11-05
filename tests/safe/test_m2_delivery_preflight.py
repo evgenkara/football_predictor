@@ -113,6 +113,16 @@ class M2DeliveryPreflightTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("missing origin/main", result.stderr)
 
+    def test_each_export_is_bounded_before_remote_transport(self):
+        source = DELIVERY.read_text()
+        self.assertIn("M2_EXPORT_TIMEOUT_SECONDS=20", source)
+        self.assertIn("timeout --signal=TERM --kill-after=2s", source)
+        self.assertIn("EXPORT_FAILED status=", source)
+        self.assertLess(
+            source.index("timeout --signal=TERM --kill-after=2s"),
+            source.index("rsync -az --chmod=F640"),
+        )
+
     def test_cursor_commit_requires_exact_ack(self):
         source = DELIVERY.read_text()
         self.assertIn("source \"$BASE/scripts/control_delivery_ack.sh\"", source)
