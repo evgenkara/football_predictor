@@ -52,7 +52,8 @@ class Command(BaseCommand):
     help = "Classify a bounded batch of already-published player URLs, shadow only."
 
     def add_arguments(self, parser):
-        parser.add_argument("--ids", default="",\n                            help="Comma-separated exact published native IDs (max 64)")\n        parser.add_argument("--after-id", type=int, default=0,
+        parser.add_argument("--ids", default="",
+                            help="Comma-separated exact published native IDs (max 64)")\n        parser.add_argument("--after-id", type=int, default=0,
                             help="Exclusive numeric native ID cursor (default: 0)")
         parser.add_argument("--limit", type=int, default=16,
                             help="At most 64 profiles per invocation")
