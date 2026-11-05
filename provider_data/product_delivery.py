@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date, timezone as utc
+from datetime import date, datetime, time, timezone as utc
 
 from django.db import transaction
 from django.utils import timezone
@@ -174,14 +174,29 @@ def export_provider_batch(*, after_id, limit=MAX_ROWS,
             "/players/squads", "/fixtures/lineups", "/fixtures/players",
         ),
     )
+    # For eight non-API-Football M2 lanes, the September player-card
+    # exception is logically impossible. Do not make PostgreSQL plan its
+    # provider/receipt OR-join while searching a source-specific cursor.
+    # A timezone-aware boundary is equivalent to __date__gte in the active
+    # Django timezone, but remains usable as a plain timestamp predicate.
+    if provider_slug is not None and provider_slug != "api_football":
+        first_in_timezone = timezone.make_aware(
+            datetime.combine(FIRST_DATE, time.min),
+            timezone.get_current_timezone(),
+        )
+        date_scope = Q(observed_at__gte=first_in_timezone)
+    elif career_only:
+        date_scope = Q()
+    else:
+        # Preserve the pre-October API-Football player-card exception and all
+        # existing generic/priority delivery behavior exactly as published.
+        date_scope = (
+            Q(observed_at__date__gte=FIRST_DATE) | eligible_player_card
+        )
     queryset = (
         ProviderArchiveEntityObservation.objects
         .filter(
-            # The dedicated historical-career lane must include saved
-            # pre-October observations. Its strict source-native endpoint,
-            # season and owner filters below still govern publication.
-            (Q() if career_only else
-             (Q(observed_at__date__gte=FIRST_DATE) | eligible_player_card)),
+            date_scope,
             id__gt=after_id,
             receipt__http_status__gte=200, receipt__http_status__lt=300,
         )
