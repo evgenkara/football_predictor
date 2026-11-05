@@ -57,6 +57,7 @@ allowed_commands = {
     "web/management/commands/refresh_pfl_postmatch_standings.py",
     "web/management/commands/enrich_player_wikimedia.py",
     "web/management/commands/refresh_sitemap_players.py",
+    "web/management/commands/audit_player_sitemap_quality.py",
     "web/services/wikimedia_enrichment.py",
     "web/migrations/0002_wikimedia_player_enrichment.py",
 }
