@@ -17,6 +17,8 @@ LOCK=/tmp/magicscore-product-sync.lock
 source "$BASE/scripts/control_delivery_ack.sh"
 source "$BASE/scripts/magicscore_m2_delivery_preflight.sh"
 DEADLINE_SECONDS=240
+# One unexpectedly slow local export must not monopolize all nine lanes.
+M2_EXPORT_TIMEOUT_SECONDS=20
 SOURCES=(
   api_football bsd_football goal_api jleague_official promiedos
   pfl_official beton_altenar the_odds_api propline
@@ -81,8 +83,15 @@ for ((offset=0; offset<9; offset++)); do
   if ! (
     set -Eeuo pipefail
     rm -f "$TMP"
-    "$PY" -B manage.py export_magicscore_provider_delta \
-      --provider "$slug" --after-id "$CURSOR" --output "$TMP" >/dev/null || exit 1
+    if timeout --signal=TERM --kill-after=2s "${M2_EXPORT_TIMEOUT_SECONDS}s" \
+      "$PY" -B manage.py export_magicscore_provider_delta \
+      --provider "$slug" --after-id "$CURSOR" --output "$TMP" >/dev/null; then
+      :
+    else
+      result=$?
+      echo "M2 $slug EXPORT_FAILED status=$result max_seconds=$M2_EXPORT_TIMEOUT_SECONDS" >&2
+      exit 1
+    fi
 
     next="$("$PY" - "$TMP" "$CURSOR" "$slug" <<'PY'
 import gzip, json, sys
