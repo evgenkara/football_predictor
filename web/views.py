@@ -38,6 +38,7 @@ from predictions.services.pro_analytics_access import access_state, can_view
 from web.services.pro_goal_preview import goal_preview
 from web.services.pro_set_piece_preview import set_piece_preview
 from web.services.sponsor_slots import get_sponsor_ads
+from web.services.home_index_cache import fixture_day_index_rows
 from web.services.media import (
     country_flag_url,
     team_logo_url,
@@ -489,13 +490,8 @@ def _home_matches(request, *, live_only):
     # A small day index is enough for the competition sidebar, full-day
     # counters, favorites and display-order pagination. Do NOT hydrate
     # full Match/Team/Season JSON or prefetch predictions for every fixture.
-    index_rows = list(
-        matches_query
-        .order_by("start_timestamp", "tournament__name")
-        .values_list(
-            "pk", "tournament_id", "home_team_id", "away_team_id",
-            "start_timestamp", "status", "home_score", "away_score",
-        )
+    index_rows = fixture_day_index_rows(
+        matches_query, start=start, end=end, live_only=live_only,
     )
     all_matches = [
         SimpleNamespace(

@@ -156,6 +156,11 @@ LOCALE_PATHS = [
 ]
 
 TIME_ZONE = os.getenv("DJANGO_TIME_ZONE", "Europe/Kyiv")
+
+# Opt-in server-side cache for shared fixture day indexes (never full HTML).
+MAGICSCORE_HOME_INDEX_CACHE_ENABLED = (
+    os.environ.get("MAGICSCORE_HOME_INDEX_CACHE_ENABLED", "0") == "1"
+)
 MAGICSCORE_NEWS_CHANNEL_URL = os.getenv("MAGICSCORE_NEWS_CHANNEL_URL", "")
 MAGICSCORE_BOT_PUBLIC_URL = os.getenv("MAGICSCORE_BOT_PUBLIC_URL", "")
 MAGICSCORE_CONTROL_INGEST_SECRET = os.getenv(
