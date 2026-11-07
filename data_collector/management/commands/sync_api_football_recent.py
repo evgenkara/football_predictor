@@ -72,6 +72,13 @@ class Command(BaseCommand):
             "--calendar-timezone",
             default="Europe/Kyiv",
         )
+        parser.add_argument(
+            "--calendar-only", action="store_true",
+            help=(
+                "Collect only date-scoped fixtures for the upcoming local "
+                "calendar. Do not request finished fixture details."
+            ),
+        )
 
         parser.add_argument(
             "--calendar-marker",
@@ -155,6 +162,8 @@ class Command(BaseCommand):
             raise CommandError("day windows must be non-negative")
         if options["upcoming_local_days"] < 0:
             raise CommandError("--upcoming-local-days must be non-negative")
+        if options["calendar_only"] and not options["upcoming_local_days"]:
+            raise CommandError("--calendar-only requires --upcoming-local-days")
         if options["max_new_fixtures"] is not None and options["max_new_fixtures"] < 1:
             raise CommandError("--max-new-fixtures must be positive")
         if options["max_runtime_seconds"] < 0:
@@ -192,6 +201,8 @@ class Command(BaseCommand):
         # its date calls before supplementary recent/history refreshes so a
         # later detail request can never starve the upcoming calendar.
         days = required_days + [day for day in ordinary_days if day not in required_days]
+        if options["calendar_only"]:
+            days = required_days  # One request per required UTC date; no extras.
 
         collector = (
             GlobalApiFootballCollector(
@@ -361,7 +372,10 @@ class Command(BaseCommand):
                             )
                 finished_ids.extend(day_finished_ids)
 
-            pending = collector._pending_fixture_ids(finished_ids)
+            pending = (
+                [] if options["calendar_only"]
+                else collector._pending_fixture_ids(finished_ids)
+            )
             for offset in range(0, len(pending), collector.BATCH_SIZE):
                 if not collector.quota_available():
                     stop_reason = "quota_unavailable"
