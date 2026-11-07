@@ -214,7 +214,7 @@ fun MatchDetailScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (match.status == MatchStatus.Finished)
-                                Text(stringResource(R.string.finished), maxLines = 1,
+                                Text("FT", maxLines = 1,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

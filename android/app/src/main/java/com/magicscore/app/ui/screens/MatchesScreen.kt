@@ -267,7 +267,7 @@ private fun WeekPicker(
 
 @Composable private fun matchTime(match: MatchSummary): String = when (match.status) {
     MatchStatus.Live -> stringResource(R.string.live)
-    MatchStatus.Finished -> stringResource(R.string.finished)
+    MatchStatus.Finished -> "FT"
     MatchStatus.Postponed -> stringResource(R.string.postponed)
     else -> DateTimeFormatter.ofPattern("HH:mm")
         .withZone(ZoneId.systemDefault()).format(match.kickoff)
