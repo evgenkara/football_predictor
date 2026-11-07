@@ -39,15 +39,6 @@ class MatchesViewModel(
 
     init {
         load(_uiState.value.selectedDate, silent = false)
-        viewModelScope.launch {
-            while (true) {
-                delay(LIVE_REFRESH_MILLIS)
-                val current = _uiState.value
-                val hasLive = (current.content as? MatchesContentState.Ready)
-                    ?.groups?.any { group -> group.matches.any { it.status.publicValue == "live" } } == true
-                if (current.selectedDate == LocalDate.now(clock) && hasLive) load(current.selectedDate, silent = true)
-            }
-        }
     }
 
     fun previousDay() = load(_uiState.value.selectedDate.minusDays(1), false)
@@ -88,6 +79,79 @@ class MatchesViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = MatchesViewModel(repository) as T
     }
+}
 
-    companion object { const val LIVE_REFRESH_MILLIS = 30_000L }
+/** Independent today-only state for the LIVE destination.
+ *
+ * Polling is explicitly started/stopped by the visible navigation entry, so
+ * changing the calendar date cannot affect LIVE and hidden screens do no work.
+ */
+class LiveMatchesViewModel(
+    private val repository: MatchesRepository,
+    private val clock: Clock = Clock.systemDefaultZone(),
+    private val pollIntervalMillis: Long = POLL_INTERVAL_MILLIS,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(MatchesUiState(LocalDate.now(clock)))
+    val uiState: StateFlow<MatchesUiState> = _uiState.asStateFlow()
+    private var pollingJob: Job? = null
+    private var loadJob: Job? = null
+
+    fun startUpdates() {
+        if (pollingJob?.isActive == true) return
+        load(silent = _uiState.value.content !is MatchesContentState.Loading)
+        pollingJob = viewModelScope.launch {
+            while (true) {
+                delay(pollIntervalMillis)
+                load(silent = true)
+            }
+        }
+    }
+
+    fun stopUpdates() {
+        pollingJob?.cancel()
+        pollingJob = null
+        loadJob?.cancel()
+        loadJob = null
+        _uiState.value = _uiState.value.copy(refreshing = false)
+    }
+
+    fun retry() = load(silent = false)
+    fun refresh() = load(silent = true)
+
+    private fun load(silent: Boolean) {
+        val today = LocalDate.now(clock)
+        loadJob?.cancel()
+        _uiState.value = _uiState.value.copy(
+            selectedDate = today,
+            content = if (silent) _uiState.value.content else MatchesContentState.Loading,
+            refreshing = silent,
+        )
+        loadJob = viewModelScope.launch {
+            try {
+                val groups = repository.getMatchesForDate(today)
+                _uiState.value = _uiState.value.copy(
+                    selectedDate = today,
+                    content = if (groups.sumOf { it.matches.size } == 0) MatchesContentState.Empty
+                    else MatchesContentState.Ready(groups),
+                    backendHealth = BackendHealth.Online,
+                    refreshing = false,
+                )
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    content = if (silent) _uiState.value.content else MatchesContentState.Error,
+                    backendHealth = BackendHealth.Offline,
+                    refreshing = false,
+                )
+            }
+        }
+    }
+
+    class Factory(private val repository: MatchesRepository) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = LiveMatchesViewModel(repository) as T
+    }
+
+    companion object { const val POLL_INTERVAL_MILLIS = 30_000L }
 }

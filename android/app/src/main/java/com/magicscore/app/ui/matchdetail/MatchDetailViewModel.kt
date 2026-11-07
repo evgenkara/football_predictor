@@ -10,6 +10,7 @@ import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.domain.MatchDetail
 import com.magicscore.app.domain.MatchStatus
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,20 +31,36 @@ class MatchDetailViewModel(
     private val id = savedStateHandle.get<String>("id")?.toLongOrNull()
     private val _uiState = MutableStateFlow<MatchDetailUiState>(MatchDetailUiState.Loading)
     val uiState: StateFlow<MatchDetailUiState> = _uiState.asStateFlow()
+    private var pollingJob: Job? = null
+    private var loadJob: Job? = null
 
     init {
         load(false)
-        viewModelScope.launch {
-            while (true) {
-                delay(30_000)
-                val ready = _uiState.value as? MatchDetailUiState.Ready
-                if (ready?.detail?.match?.status == MatchStatus.Live) load(true)
-            }
-        }
     }
 
     fun retry() = load(false)
     fun refresh() = load(true)
+
+    fun startUpdates() {
+        if (pollingJob?.isActive == true) return
+        if (_uiState.value !is MatchDetailUiState.Loading) load(true)
+        pollingJob = viewModelScope.launch {
+            while (true) {
+                delay(POLL_INTERVAL_MILLIS)
+                val status = (_uiState.value as? MatchDetailUiState.Ready)?.detail?.match?.status
+                if (status == MatchStatus.Live || status == MatchStatus.Scheduled) load(true)
+            }
+        }
+    }
+
+    fun stopUpdates() {
+        pollingJob?.cancel()
+        pollingJob = null
+        loadJob?.cancel()
+        loadJob = null
+        val ready = _uiState.value as? MatchDetailUiState.Ready
+        if (ready != null) _uiState.value = ready.copy(refreshing = false)
+    }
 
     private fun load(silent: Boolean) {
         val matchId = id?.takeIf { it > 0 } ?: run {
@@ -52,7 +69,8 @@ class MatchDetailViewModel(
         }
         val previous = _uiState.value as? MatchDetailUiState.Ready
         _uiState.value = if (silent && previous != null) previous.copy(refreshing = true) else MatchDetailUiState.Loading
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             try {
                 _uiState.value = when (val result = repository.getMatch(matchId)) {
                     LookupResult.NotFound -> MatchDetailUiState.NotFound
@@ -72,4 +90,6 @@ class MatchDetailViewModel(
             modelClass: Class<T>, extras: androidx.lifecycle.viewmodel.CreationExtras,
         ): T = MatchDetailViewModel(extras.createSavedStateHandle(), repository) as T
     }
+
+    companion object { const val POLL_INTERVAL_MILLIS = 30_000L }
 }

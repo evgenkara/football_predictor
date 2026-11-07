@@ -1,9 +1,10 @@
 package com.magicscore.app.ui.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -15,6 +16,7 @@ import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.ui.matchdetail.MatchDetailViewModel
 import com.magicscore.app.ui.matches.MatchesUiState
 import com.magicscore.app.ui.matches.MatchesViewModel
+import com.magicscore.app.ui.matches.LiveMatchesViewModel
 import com.magicscore.app.ui.screens.FavoriteTeamsScreen
 import com.magicscore.app.ui.screens.MatchDetailScreen
 import com.magicscore.app.ui.screens.MatchesScreen
@@ -29,14 +31,29 @@ fun MagicscoreNavHost(
     favoriteIds: Set<Long>,
     matchesState: MatchesUiState,
     matchesViewModel: MatchesViewModel,
+    liveViewModel: LiveMatchesViewModel,
     modifier: Modifier = Modifier,
 ) {
     NavHost(navController, AppRoutes.CALENDAR, modifier) {
         composable(AppRoutes.CALENDAR) {
-            MatchesScreen(matchesState, false, matchesViewModel, { navController.navigate(AppRoutes.match(it)) })
+            MatchesScreen(
+                matchesState, false,
+                matchesViewModel::previousDay, matchesViewModel::today,
+                matchesViewModel::nextDay, matchesViewModel::retry,
+                matchesViewModel::refresh,
+                { navController.navigate(AppRoutes.match(it)) },
+            )
         }
         composable(AppRoutes.LIVE) {
-            MatchesScreen(matchesState, true, matchesViewModel, { navController.navigate(AppRoutes.match(it)) })
+            val state by liveViewModel.uiState.collectAsStateWithLifecycle()
+            LifecycleStartEffect(liveViewModel) {
+                liveViewModel.startUpdates()
+                onStopOrDispose { liveViewModel.stopUpdates() }
+            }
+            MatchesScreen(
+                state, true, {}, {}, {}, liveViewModel::retry, liveViewModel::refresh,
+                { navController.navigate(AppRoutes.match(it)) },
+            )
         }
         composable(AppRoutes.FAVORITES) {
             FavoriteTeamsScreen(favoriteIds, repository, favoriteStore::toggle) {
@@ -45,7 +62,11 @@ fun MagicscoreNavHost(
         }
         composable(AppRoutes.MATCH, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
             val vm: MatchDetailViewModel = viewModel(entry, factory = MatchDetailViewModel.Factory(repository))
-            val state by vm.uiState.collectAsState()
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            LifecycleStartEffect(vm) {
+                vm.startUpdates()
+                onStopOrDispose { vm.stopUpdates() }
+            }
             MatchDetailScreen(
                 state, navController::navigateUp, vm::retry, vm::refresh,
                 { navController.navigate(AppRoutes.team(it)) },

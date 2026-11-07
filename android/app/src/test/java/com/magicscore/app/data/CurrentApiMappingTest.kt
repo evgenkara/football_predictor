@@ -2,6 +2,7 @@ package com.magicscore.app.data
 
 import com.magicscore.app.data.remote.HomeDto
 import com.magicscore.app.data.remote.MatchDetailDto
+import com.magicscore.app.data.remote.TeamDetailDto
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,13 +26,31 @@ class CurrentApiMappingTest {
         assertEquals("58%", detail.statistics.single().home)
         assertEquals("Goal", detail.events.single().detail)
         assertTrue(detail.lineups!!.home!!.playersHaveApiIds)
-        assertEquals(123L, detail.lineups.home!!.starters.single().id)
+        assertEquals(123L, detail.lineups.home?.starters?.single()?.id)
         assertEquals("Home win", detail.publicPrediction!!.label)
     }
 
     @Test fun `locked access never exposes prediction`() {
         val locked = json.decodeFromString<MatchDetailDto>(DETAIL_JSON.replace("PUBLIC", "LOCKED")).toDomain()
         assertNull(locked.publicPrediction)
+    }
+
+    @Test fun `match detail accepts incomplete standings without inventing zeroes`() {
+        val row = json.decodeFromString<MatchDetailDto>(NULL_MATCH_STANDINGS_JSON)
+            .toDomain().standings!!.rows.single()
+        assertNull(row.rank)
+        assertNull(row.played)
+        assertNull(row.goalDiff)
+        assertNull(row.points)
+    }
+
+    @Test fun `team detail accepts incomplete standings without inventing zeroes`() {
+        val row = json.decodeFromString<TeamDetailDto>(NULL_TEAM_STANDINGS_JSON)
+            .toDomain().standings!!.rows.single()
+        assertNull(row.rank)
+        assertNull(row.played)
+        assertNull(row.goalDiff)
+        assertNull(row.points)
     }
 
     private companion object {
@@ -53,6 +72,21 @@ class CurrentApiMappingTest {
             "events":[{"minute":"51′","side":"home","icon":"⚽","kind":"goal","type":"Goal","detail":"Goal","player":"A Player","team":"Arsenal"}],
             "lineups":{"home":{"team":"Arsenal","formation":"4-3-3","coach":"Coach","api_player_ids":true,"start":[{"id":123,"name":"A Player","number":9,"pos":"F"}],"subs":[]},"away":null},
             "h2h":[],"standings":null}}
+        """
+        const val NULL_MATCH_STANDINGS_JSON = """{
+          "schema_version":1,"generated_at":"2026-11-07T10:00:00+00:00","access":{"state":"LOCKED"},
+          "match":{"id":9,"kickoff":"2026-11-07T18:00:00+00:00","status":"scheduled",
+            "home":{"id":10,"name":"Home"},"away":{"id":11,"name":"Away"},"score":{"home":null,"away":null},
+            "league":{"id":1,"name":"Second League"}},
+          "prediction":null,"official_pick":null,"sections":{"statistics":[],"events":[],"lineups":null,"h2h":[],
+            "standings":{"available":true,"league_name":"Second League","rows":[{"rank":null,"team_id":101,
+              "team_name":"Incomplete FC","played":null,"goal_diff":null,"points":null,"is_match_team":true}]}}}
+        """
+        const val NULL_TEAM_STANDINGS_JSON = """{
+          "schema_version":1,"team":{"id":10,"name":"Home","display_name":"Home"},
+          "recent_matches":[],"upcoming_matches":[],"standings":{"available":true,"league_name":"Second League",
+            "rows":[{"rank":null,"team_id":101,"team_name":"Incomplete FC","played":null,"goal_diff":null,
+              "points":null,"is_match_team":true}]}}
         """
     }
 }

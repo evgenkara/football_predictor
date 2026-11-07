@@ -135,16 +135,16 @@ import kotlinx.serialization.json.JsonObject
 )
 
 @Serializable data class StandingRowDto(
-    val rank: Int,
+    val rank: Int? = null,
     @SerialName("team_id") val teamId: Long? = null,
     @SerialName("team_name") val teamName: String = "",
     @SerialName("team_display_name") val teamDisplayName: String = teamName,
-    val points: Int = 0,
-    val played: Int = 0,
+    val points: Int? = null,
+    val played: Int? = null,
     val win: Int = 0,
     val draw: Int = 0,
     val lose: Int = 0,
-    @SerialName("goal_diff") val goalDiff: Int = 0,
+    @SerialName("goal_diff") val goalDiff: Int? = null,
     @SerialName("is_match_team") val isMatchTeam: Boolean = false,
 )
 

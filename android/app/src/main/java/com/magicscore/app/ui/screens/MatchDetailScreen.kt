@@ -199,11 +199,13 @@ private fun Boolean.then(value: Long?) = if (this) value else null
 
 @Composable fun StandingsTable(standings: Standings) = LazyColumn(Modifier.fillMaxSize().padding(12.dp)) {
     item { Text(standings.leagueName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp)) }
-    items(standings.rows, key = { "${it.rank}-${it.teamName}" }) { row ->
+    items(standings.rows, key = { "${it.rank ?: "unknown"}-${it.teamName}" }) { row ->
         Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(row.rank.toString(), Modifier.width(32.dp), color = if (row.highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+            Text(row.rank?.toString() ?: "—", Modifier.width(32.dp), color = if (row.highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
             Text(row.teamName, Modifier.weight(1f), fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Normal)
-            Text(row.played.toString(), Modifier.width(34.dp)); Text(row.goalDiff.toString(), Modifier.width(38.dp)); Text(row.points.toString(), fontWeight = FontWeight.Bold)
+            Text(row.played?.toString() ?: "—", Modifier.width(34.dp))
+            Text(row.goalDiff?.toString() ?: "—", Modifier.width(38.dp))
+            Text(row.points?.toString() ?: "—", fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -35,7 +35,6 @@ import com.magicscore.app.domain.MatchSummary
 import com.magicscore.app.domain.TournamentGroup
 import com.magicscore.app.ui.matches.MatchesContentState
 import com.magicscore.app.ui.matches.MatchesUiState
-import com.magicscore.app.ui.matches.MatchesViewModel
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -43,15 +42,19 @@ import java.time.format.DateTimeFormatter
 fun MatchesScreen(
     state: MatchesUiState,
     liveOnly: Boolean,
-    viewModel: MatchesViewModel,
+    onPreviousDay: () -> Unit,
+    onToday: () -> Unit,
+    onNextDay: () -> Unit,
+    onRetry: () -> Unit,
+    onRefresh: () -> Unit,
     onMatch: (Long) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         Header(if (liveOnly) stringResource(R.string.live) else stringResource(R.string.calendar))
-        if (!liveOnly) DateBar(state, viewModel)
+        if (!liveOnly) DateBar(state, onPreviousDay, onToday, onNextDay, onRefresh)
         when (val content = state.content) {
             MatchesContentState.Loading -> Loading()
-            MatchesContentState.Error -> Message(stringResource(R.string.network_error), stringResource(R.string.retry), viewModel::retry)
+            MatchesContentState.Error -> Message(stringResource(R.string.network_error), stringResource(R.string.retry), onRetry)
             MatchesContentState.Empty -> Message(stringResource(if (liveOnly) R.string.no_live else R.string.no_matches))
             is MatchesContentState.Ready -> {
                 val groups = if (liveOnly) content.groups.mapNotNull { group ->
@@ -73,16 +76,22 @@ fun MatchesScreen(
     Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
 }
 
-@Composable private fun DateBar(state: MatchesUiState, vm: MatchesViewModel) = Row(
+@Composable private fun DateBar(
+    state: MatchesUiState,
+    onPreviousDay: () -> Unit,
+    onToday: () -> Unit,
+    onNextDay: () -> Unit,
+    onRefresh: () -> Unit,
+) = Row(
     Modifier.fillMaxWidth().padding(horizontal = 12.dp),
     horizontalArrangement = Arrangement.SpaceBetween,
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    IconButton(vm::previousDay) { Icon(Icons.Default.ChevronLeft, null) }
-    Button(vm::today) { Text("${stringResource(R.string.today)} · ${state.selectedDate.format(DateTimeFormatter.ofPattern("dd MMM"))}") }
+    IconButton(onPreviousDay) { Icon(Icons.Default.ChevronLeft, null) }
+    Button(onToday) { Text("${stringResource(R.string.today)} · ${state.selectedDate.format(DateTimeFormatter.ofPattern("dd MMM"))}") }
     Row {
-        IconButton(vm::refresh) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh)) }
-        IconButton(vm::nextDay) { Icon(Icons.Default.ChevronRight, null) }
+        IconButton(onRefresh) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh)) }
+        IconButton(onNextDay) { Icon(Icons.Default.ChevronRight, null) }
     }
 }
 

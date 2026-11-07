@@ -33,8 +33,8 @@ data class LineupPlayer(
 )
 data class Standings(val leagueName: String, val rows: List<StandingRow>)
 data class StandingRow(
-    val rank: Int, val teamId: Long?, val teamName: String, val played: Int,
-    val goalDiff: Int, val points: Int, val highlighted: Boolean,
+    val rank: Int?, val teamId: Long?, val teamName: String, val played: Int?,
+    val goalDiff: Int?, val points: Int?, val highlighted: Boolean,
 )
 data class PublicPrediction(val label: String, val confidence: Int?)
 data class TeamDetail(

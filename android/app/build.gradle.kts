@@ -8,6 +8,8 @@ plugins {
 
 val releaseApiBaseUrl = providers.gradleProperty("MAGICSCORE_API_BASE_URL")
     .orElse("https://magicscore.pro/api/v1/")
+val debugApiBaseUrl = providers.gradleProperty("MAGICSCORE_DEBUG_API_BASE_URL")
+    .orElse("http://10.0.2.2:8000/api/v1/")
 val releaseStoreFile = providers.environmentVariable("MAGICSCORE_ANDROID_KEYSTORE")
 val releaseStorePassword = providers.environmentVariable("MAGICSCORE_ANDROID_STORE_PASSWORD")
 val releaseKeyAlias = providers.environmentVariable("MAGICSCORE_ANDROID_KEY_ALIAS")
@@ -48,7 +50,7 @@ android {
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"http://10.0.2.2:8000/api/v1/\"",
+                "\"${debugApiBaseUrl.get()}\"",
             )
         }
         release {

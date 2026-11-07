@@ -30,6 +30,7 @@ import com.magicscore.app.data.FavoriteStore
 import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.data.MatchesRepository
 import com.magicscore.app.ui.matches.MatchesViewModel
+import com.magicscore.app.ui.matches.LiveMatchesViewModel
 import com.magicscore.app.ui.navigation.AppRoutes
 import com.magicscore.app.ui.navigation.MagicscoreNavHost
 
@@ -48,6 +49,7 @@ fun MagicscoreApp(
 ) {
     val navController = rememberNavController()
     val matchesViewModel: MatchesViewModel = viewModel(factory = MatchesViewModel.Factory(matchesRepository))
+    val liveViewModel: LiveMatchesViewModel = viewModel(factory = LiveMatchesViewModel.Factory(matchesRepository))
     val matchesState by matchesViewModel.uiState.collectAsState()
     val favoriteIds by favoriteStore.teamIds.collectAsState()
     val backStack by navController.currentBackStackEntryAsState()
@@ -83,12 +85,12 @@ fun MagicscoreApp(
             navigation()
             MagicscoreNavHost(
                 navController, matchDetailRepository, favoriteStore, favoriteIds,
-                matchesState, matchesViewModel, Modifier.weight(1f),
+                matchesState, matchesViewModel, liveViewModel, Modifier.weight(1f),
             )
         } else Scaffold(bottomBar = { if (isRoot) navigation() }) { padding ->
             MagicscoreNavHost(
                 navController, matchDetailRepository, favoriteStore, favoriteIds,
-                matchesState, matchesViewModel, Modifier.padding(padding),
+                matchesState, matchesViewModel, liveViewModel, Modifier.padding(padding),
             )
         }
     }

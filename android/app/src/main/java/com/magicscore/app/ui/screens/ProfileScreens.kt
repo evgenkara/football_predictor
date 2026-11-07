@@ -95,9 +95,9 @@ fun TeamScreen(
         item { SectionTitle(stringResource(R.string.standings)) }
         items(table.rows, key = { "s-${it.rank}-${it.teamName}" }) { row ->
             Row(Modifier.fillMaxWidth().padding(8.dp)) {
-                Text(row.rank.toString(), Modifier.padding(end = 12.dp))
+                Text(row.rank?.toString() ?: "—", Modifier.padding(end = 12.dp))
                 Text(row.teamName, Modifier.weight(1f), fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Normal)
-                Text("${row.played}  ${row.goalDiff}  ${row.points}")
+                Text(listOf(row.played, row.goalDiff, row.points).joinToString("  ") { it?.toString() ?: "—" })
             }
         }
     }

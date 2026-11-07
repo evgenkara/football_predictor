@@ -19,12 +19,12 @@ Path (local, ignored build output): `app/build/outputs/bundle/release/app-releas
 
 Size: approximately 3.6 MB
 
-SHA-256: `0d83d2b3df152c943e51182890e4b10cb48fbb9331f718ac94e6e146ee66d1cd`.
+SHA-256: `a52833a551280f565b7607c7ea40879f63f89d7b4536f03000849da09bf5e6d7`.
 
 The local bundle is intentionally **unsigned** because no signing secrets were supplied. It proves release compilation/minification, but it is not upload-ready. Produce the Play upload artifact with the four protected `MAGICSCORE_ANDROID_*` environment variables documented in `RELEASE_CHECKLIST.md`; never commit the keystore or passwords.
 
 ## Not performed
 
-- No emulator/device was available, so visual/device smoke and screenshots remain manual.
+- Device smoke not completed: emulator could not boot. Physical-device testing and screenshots remain required.
 - No Play Console upload or publication was performed.
 - No VPS, backend, collector, database, provider quota or model pipeline was changed.
