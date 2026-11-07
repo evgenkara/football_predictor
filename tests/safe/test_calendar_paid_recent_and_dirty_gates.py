@@ -107,6 +107,17 @@ class RecentCalendarPaidBudgetTests(unittest.TestCase):
         self.assertEqual(failure.exception.reason, "daily_reserve")
 
 
+class CalendarOnlyCommandContractTests(unittest.TestCase):
+    def test_recovery_switch_skips_extra_days_and_finished_details(self):
+        source = (
+            REPO / "data_collector/management/commands/sync_api_football_recent.py"
+        ).read_text()
+        self.assertIn('parser.add_argument(\\n            "--calendar-only"', source)
+        self.assertIn('days = required_days  # One request per required UTC date', source)
+        self.assertIn('[] if options["calendar_only"]', source)
+        self.assertIn('if options["calendar_only"] and not options["upcoming_local_days"]', source)
+
+
 class IndependentCollectorGitGuardTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
