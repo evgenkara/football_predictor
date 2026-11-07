@@ -41,6 +41,7 @@ class MatchesViewModel(
         load(_uiState.value.selectedDate, silent = false)
     }
 
+    fun selectDate(date: LocalDate) = load(date, false)
     fun previousDay() = load(_uiState.value.selectedDate.minusDays(1), false)
     fun nextDay() = load(_uiState.value.selectedDate.plusDays(1), false)
     fun today() = load(LocalDate.now(clock), false)

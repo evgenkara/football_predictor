@@ -39,7 +39,7 @@ fun MagicscoreNavHost(
             MatchesScreen(
                 matchesState, false,
                 matchesViewModel::previousDay, matchesViewModel::today,
-                matchesViewModel::nextDay, matchesViewModel::retry,
+                matchesViewModel::nextDay, matchesViewModel::selectDate, matchesViewModel::retry,
                 matchesViewModel::refresh,
                 { navController.navigate(AppRoutes.match(it)) },
             )
@@ -51,7 +51,7 @@ fun MagicscoreNavHost(
                 onStopOrDispose { liveViewModel.stopUpdates() }
             }
             MatchesScreen(
-                state, true, {}, {}, {}, liveViewModel::retry, liveViewModel::refresh,
+                state, true, {}, {}, {}, {}, liveViewModel::retry, liveViewModel::refresh,
                 { navController.navigate(AppRoutes.match(it)) },
             )
         }

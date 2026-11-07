@@ -3,6 +3,7 @@ package com.magicscore.app.data
 import com.magicscore.app.data.remote.HomeDto
 import com.magicscore.app.data.remote.MatchDetailDto
 import com.magicscore.app.data.remote.TeamDetailDto
+import com.magicscore.app.data.remote.StandingRowDto
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -50,6 +51,18 @@ class CurrentApiMappingTest {
         assertNull(row.rank)
         assertNull(row.played)
         assertNull(row.goalDiff)
+        assertNull(row.points)
+    }
+
+    @Test fun `standings nullable result columns never fabricate zeroes`() {
+        val row = json.decodeFromString<StandingRowDto>(
+            """{"rank":null,"played":null,"win":null,"draw":null,"lose":null,"points":null,"goal_diff":null}"""
+        )
+        assertNull(row.rank)
+        assertNull(row.played)
+        assertNull(row.win)
+        assertNull(row.draw)
+        assertNull(row.lose)
         assertNull(row.points)
     }
 

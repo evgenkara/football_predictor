@@ -141,9 +141,9 @@ import kotlinx.serialization.json.JsonObject
     @SerialName("team_display_name") val teamDisplayName: String = teamName,
     val points: Int? = null,
     val played: Int? = null,
-    val win: Int = 0,
-    val draw: Int = 0,
-    val lose: Int = 0,
+    val win: Int? = null,
+    val draw: Int? = null,
+    val lose: Int? = null,
     @SerialName("goal_diff") val goalDiff: Int? = null,
     @SerialName("is_match_team") val isMatchTeam: Boolean = false,
 )

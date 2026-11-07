@@ -1,6 +1,20 @@
 package com.magicscore.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import com.magicscore.app.ui.components.TeamLogo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,7 +109,7 @@ fun MatchDetailScreen(
             }
         }
         when (tabs[selected]) {
-            DetailTab.OVERVIEW -> Overview(detail, onTeam)
+            DetailTab.OVERVIEW -> Overview(detail)
             DetailTab.EVENTS -> Events(detail)
             DetailTab.STATISTICS -> Statistics(detail)
             DetailTab.LINEUPS -> Lineups(detail, onPlayer)
@@ -106,70 +120,183 @@ fun MatchDetailScreen(
 
 @Composable private fun ScoreHeader(
     detail: MatchDetail, onTeam: (Long) -> Unit, favorites: Set<Long>, toggle: (Long) -> Unit,
-) = Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-    Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-        TeamCell(detail.match.homeTeam.id, detail.match.homeTeam.name, favorites, onTeam, toggle, Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                if (detail.match.score.home != null || detail.match.score.away != null)
-                    "${detail.match.score.home ?: "—"}  :  ${detail.match.score.away ?: "—"}" else "— : —",
-                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
-            )
-            Text(if (detail.match.status == MatchStatus.Live) "LIVE" else detail.match.status.publicValue.uppercase(),
-                color = if (detail.match.status == MatchStatus.Live) Color(0xFFFF5C68) else MaterialTheme.colorScheme.onSurfaceVariant)
+) = Card(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
+    shape = RoundedCornerShape(18.dp),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ClubHeader(detail.match.homeTeam.id, detail.match.homeTeam.name, detail.match.homeTeam.logo,
+                favorites, onTeam, toggle, Modifier.weight(1f))
+            Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${detail.match.score.home ?: "—"} : ${detail.match.score.away ?: "—"}",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Black, maxLines = 1)
+                Text(
+                    when (detail.match.status) {
+                        MatchStatus.Live -> stringResource(R.string.live)
+                        MatchStatus.Finished -> stringResource(R.string.finished)
+                        MatchStatus.Postponed -> stringResource(R.string.postponed)
+                        else -> detail.match.status.publicValue.uppercase()
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (detail.match.status == MatchStatus.Live) Color(0xFFFF667E)
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            ClubHeader(detail.match.awayTeam.id, detail.match.awayTeam.name, detail.match.awayTeam.logo,
+                favorites, onTeam, toggle, Modifier.weight(1f))
         }
-        TeamCell(detail.match.awayTeam.id, detail.match.awayTeam.name, favorites, onTeam, toggle, Modifier.weight(1f))
+        Text(
+            DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm")
+                .withZone(ZoneId.systemDefault()).format(detail.match.kickoff),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 5.dp),
+        )
     }
 }
 
-@Composable private fun TeamCell(
-    id: Long, name: String, favorites: Set<Long>, onTeam: (Long) -> Unit,
-    toggle: (Long) -> Unit, modifier: Modifier,
+@Composable private fun ClubHeader(
+    id: Long, name: String, logo: String?, favorites: Set<Long>,
+    onTeam: (Long) -> Unit, toggle: (Long) -> Unit, modifier: Modifier,
 ) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(name, Modifier.clickable { onTeam(id) }.padding(4.dp), fontWeight = FontWeight.SemiBold)
-    IconButton({ toggle(id) }) {
-        Icon(if (id in favorites) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+    TeamLogo(logo, name, 40.dp, modifier = Modifier.clickable { onTeam(id) })
+    Text(name, modifier = Modifier.fillMaxWidth().clickable { onTeam(id) }.padding(top = 7.dp),
+        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+    IconButton(onClick = { toggle(id) }, modifier = Modifier.height(32.dp).width(38.dp)) {
+        Icon(
+            if (id in favorites) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
             stringResource(if (id in favorites) R.string.remove_favorite else R.string.add_favorite),
-            tint = MaterialTheme.colorScheme.primary)
+            tint = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
-@Composable private fun Overview(detail: MatchDetail, onTeam: (Long) -> Unit) = LazyColumn(
-    Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+@Composable private fun Overview(detail: MatchDetail) = LazyColumn(
+    Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp),
 ) {
     detail.publicPrediction?.let { prediction ->
         item {
-            Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.public_prediction), color = MaterialTheme.colorScheme.primary)
-                Text(prediction.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                prediction.confidence?.let { Text("$it%") }
-            } }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text(stringResource(R.string.public_prediction), color = MaterialTheme.colorScheme.primary)
+                    Text(prediction.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    prediction.confidence?.let { Text("$it%") }
+                }
+            }
         }
     }
-    if (detail.headToHead.isNotEmpty()) {
-        item { Text(stringResource(R.string.h2h), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-        items(detail.headToHead, key = { it.id }) { MatchCard(it) {} }
+    item { Text(stringResource(R.string.h2h), style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 5.dp)) }
+    if (detail.headToHead.isEmpty()) {
+        item { Text(stringResource(R.string.no_h2h), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    } else {
+        item {
+            Card(shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                detail.headToHead.forEachIndexed { index, match ->
+                    if (index > 0) HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                        thickness = 0.5.dp,
+                    )
+                    Row(Modifier.fillMaxWidth().heightIn(min = 62.dp)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Column(Modifier.width(66.dp)) {
+                            Text(DateTimeFormatter.ofPattern("dd.MM.yy")
+                                .withZone(ZoneId.systemDefault()).format(match.kickoff),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (match.status == MatchStatus.Finished)
+                                Text(stringResource(R.string.finished), maxLines = 1,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(match.homeTeam.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall)
+                            Text(match.awayTeam.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        Column(Modifier.width(25.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(match.score.home?.toString() ?: "—", fontWeight = FontWeight.Bold)
+                            Text(match.score.away?.toString() ?: "—", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
-@Composable private fun Events(detail: MatchDetail) = LazyColumn(Modifier.fillMaxSize().padding(12.dp)) {
+@Composable private fun Events(detail: MatchDetail) = LazyColumn(
+    Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+) {
     items(detail.events) { event ->
-        event.periodHeader?.let { Text(it, Modifier.fillMaxWidth().padding(top = 12.dp), color = MaterialTheme.colorScheme.primary) }
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(event.minute, Modifier.width(52.dp), fontWeight = FontWeight.Bold)
-            Text(event.icon, Modifier.width(34.dp))
-            Column { Text(event.player.ifBlank { event.team }, fontWeight = FontWeight.Medium); Text(event.detail, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Spacer(Modifier.weight(1f)); event.goalScore?.let { Text(it, fontWeight = FontWeight.Bold) }
+        Column {
+            event.periodHeader?.let {
+                Text(it, Modifier.padding(vertical = 8.dp),
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(12.dp)) {
+                Row(Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text(event.minute, Modifier.width(46.dp), fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLarge)
+                    Text(event.icon, Modifier.width(27.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(event.player.ifBlank { event.team }, fontWeight = FontWeight.Medium)
+                        if (event.detail.isNotBlank())
+                            Text(event.detail, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    event.goalScore?.let { Text(it, fontWeight = FontWeight.Bold) }
+                }
+            }
         }
     }
 }
 
-@Composable private fun Statistics(detail: MatchDetail) = LazyColumn(Modifier.fillMaxSize().padding(12.dp)) {
+@Composable private fun Statistics(detail: MatchDetail) = LazyColumn(
+    Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp),
+) {
     items(detail.statistics, key = { it.key }) { stat ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stat.home, Modifier.weight(1f), fontWeight = FontWeight.Bold)
-            Text(stat.label, Modifier.weight(2f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stat.away, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stat.home, Modifier.width(60.dp), fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                Text(stat.label, Modifier.weight(1f).padding(horizontal = 5.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(stat.away, Modifier.width(60.dp), fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+                    textAlign = TextAlign.End)
+            }
+            val home = stat.homeShare
+            val away = stat.awayShare
+            if (home != null && away != null && home.isFinite() && away.isFinite() &&
+                home >= 0f && away >= 0f && home + away > 0f
+            ) {
+                val ratio = (home / (home + away)).coerceIn(0.001f, 0.999f)
+                Row(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(6.dp)),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Box(Modifier.weight(ratio).fillMaxSize()
+                        .background(MaterialTheme.colorScheme.primary))
+                    Box(Modifier.weight(1f - ratio).fillMaxSize()
+                        .background(MaterialTheme.colorScheme.secondary))
+                }
+            }
         }
     }
 }
@@ -197,15 +324,52 @@ private fun Boolean.then(value: Long?) = if (this) value else null
     Modifier.fillMaxWidth().then(if (id != null) Modifier.clickable { onPlayer(id) } else Modifier).padding(vertical = 7.dp),
 ) { Text(number?.toString() ?: "—", Modifier.width(36.dp)); Text(name, Modifier.weight(1f)); Text(position) }
 
-@Composable fun StandingsTable(standings: Standings) = LazyColumn(Modifier.fillMaxSize().padding(12.dp)) {
-    item { Text(standings.leagueName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp)) }
-    items(standings.rows, key = { "${it.rank ?: "unknown"}-${it.teamName}" }) { row ->
-        Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(row.rank?.toString() ?: "—", Modifier.width(32.dp), color = if (row.highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-            Text(row.teamName, Modifier.weight(1f), fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Normal)
-            Text(row.played?.toString() ?: "—", Modifier.width(34.dp))
-            Text(row.goalDiff?.toString() ?: "—", Modifier.width(38.dp))
-            Text(row.points?.toString() ?: "—", fontWeight = FontWeight.Bold)
-        }
+@Composable fun StandingsTable(standings: Standings) = LazyColumn(
+    Modifier.fillMaxSize().padding(12.dp),
+) {
+    item {
+        Text(standings.leagueName, style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 12.dp))
     }
+    item {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("#", Modifier.width(25.dp), style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.standings_team), Modifier.weight(1f),
+                style = MaterialTheme.typography.labelSmall)
+            TableCell(stringResource(R.string.standings_played), 32)
+            TableCell(stringResource(R.string.standings_goal_diff), 34)
+            TableCell(stringResource(R.string.standings_points), 32, true)
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+    }
+    items(standings.rows, key = { "${it.rank ?: "x"}-${it.teamId ?: it.teamName}" }) { row ->
+        Row(Modifier.fillMaxWidth()
+            .background(if (row.highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                else Color.Transparent)
+            .padding(horizontal = 5.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(row.rank?.toString() ?: "—", Modifier.width(25.dp),
+                color = if (row.highlighted) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall)
+            Text(row.teamName, Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            TableCell(row.played?.toString() ?: "—", 32)
+            TableCell(row.goalDiff?.toString() ?: "—", 34)
+            TableCell(row.points?.toString() ?: "—", 32, true)
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+            thickness = 0.5.dp)
+    }
+}
+
+@Composable private fun TableCell(value: String, width: Int, bold: Boolean = false) {
+    Text(value, Modifier.width(width.dp), textAlign = TextAlign.End, maxLines = 1,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
 }

@@ -13,4 +13,12 @@
     <string name="add_favorite">Add to favorites</string><string name="remove_favorite">Remove from favorites</string>
     <string name="public_prediction">Public prediction</string>
     <string name="finished">FT</string><string name="postponed">Postponed</string>
+    <string name="previous_day">Previous day</string>
+    <string name="next_day">Next day</string>
+    <string name="live_matches_count">Live matches: %1$d</string>
+    <string name="no_h2h">No previous meetings available</string>
+    <string name="standings_team">Team</string>
+    <string name="standings_played">P</string>
+    <string name="standings_goal_diff">GD</string>
+    <string name="standings_points">Pts</string>
 </resources>

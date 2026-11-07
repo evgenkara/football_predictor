@@ -1,42 +1,56 @@
 package com.magicscore.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.magicscore.app.R
 import com.magicscore.app.domain.MatchStatus
 import com.magicscore.app.domain.MatchSummary
 import com.magicscore.app.domain.TournamentGroup
+import com.magicscore.app.ui.components.TeamLogo
 import com.magicscore.app.ui.matches.MatchesContentState
 import com.magicscore.app.ui.matches.MatchesUiState
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val LiveRed = Color(0xFFFF667E)
 
 @Composable
 fun MatchesScreen(
@@ -45,99 +59,231 @@ fun MatchesScreen(
     onPreviousDay: () -> Unit,
     onToday: () -> Unit,
     onNextDay: () -> Unit,
+    onSelectDate: (LocalDate) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onMatch: (Long) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Header(if (liveOnly) stringResource(R.string.live) else stringResource(R.string.calendar))
-        if (!liveOnly) DateBar(state, onPreviousDay, onToday, onNextDay, onRefresh)
+        Header(if (liveOnly) stringResource(R.string.live) else stringResource(R.string.calendar), onRefresh)
+        if (!liveOnly) WeekPicker(state.selectedDate, onPreviousDay, onToday, onNextDay, onSelectDate)
         when (val content = state.content) {
             MatchesContentState.Loading -> Loading()
-            MatchesContentState.Error -> Message(stringResource(R.string.network_error), stringResource(R.string.retry), onRetry)
-            MatchesContentState.Empty -> Message(stringResource(if (liveOnly) R.string.no_live else R.string.no_matches))
+            MatchesContentState.Error -> Message(
+                stringResource(R.string.network_error), stringResource(R.string.retry), onRetry,
+            )
+            MatchesContentState.Empty -> Message(
+                stringResource(if (liveOnly) R.string.no_live else R.string.no_matches),
+            )
             is MatchesContentState.Ready -> {
                 val groups = if (liveOnly) content.groups.mapNotNull { group ->
-                    group.copy(matches = group.matches.filter { it.status == MatchStatus.Live }).takeIf { it.matches.isNotEmpty() }
+                    group.copy(matches = group.matches.filter { it.status == MatchStatus.Live })
+                        .takeIf { it.matches.isNotEmpty() }
                 } else content.groups
-                if (groups.isEmpty()) Message(stringResource(R.string.no_live))
-                else MatchList(groups, onMatch)
+                if (groups.isEmpty()) {
+                    Message(stringResource(if (liveOnly) R.string.no_live else R.string.no_matches))
+                } else {
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            start = 12.dp, end = 12.dp, top = 6.dp, bottom = 20.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        if (liveOnly) item(key = "live-count") {
+                            Text(
+                                stringResource(R.string.live_matches_count, groups.sumOf { it.matches.size }),
+                                color = LiveRed, style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                            )
+                        }
+                        items(groups, key = { "league-${it.tournament.id}" }) { group ->
+                            TournamentMatches(group, onMatch)
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-@Composable private fun Header(title: String) = Row(
-    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+@Composable private fun Header(title: String, onRefresh: () -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text("M", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+    Text(
+        "M", color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
+    )
     Spacer(Modifier.width(12.dp))
-    Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    IconButton(onRefresh) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh)) }
 }
 
-@Composable private fun DateBar(
-    state: MatchesUiState,
+@Composable
+private fun WeekPicker(
+    selected: LocalDate,
     onPreviousDay: () -> Unit,
     onToday: () -> Unit,
     onNextDay: () -> Unit,
-    onRefresh: () -> Unit,
-) = Row(
-    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically,
+    onSelectDate: (LocalDate) -> Unit,
 ) {
-    IconButton(onPreviousDay) { Icon(Icons.Default.ChevronLeft, null) }
-    Button(onToday) { Text("${stringResource(R.string.today)} · ${state.selectedDate.format(DateTimeFormatter.ofPattern("dd MMM"))}") }
-    Row {
-        IconButton(onRefresh) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh)) }
-        IconButton(onNextDay) { Icon(Icons.Default.ChevronRight, null) }
+    val locale = Locale.getDefault()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onPreviousDay) {
+                Icon(Icons.Default.ChevronLeft, stringResource(R.string.previous_day))
+            }
+            Text(
+                selected.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                fontWeight = FontWeight.SemiBold,
+            )
+            TextButton(onToday) { Text(stringResource(R.string.today)) }
+            IconButton(onNextDay) {
+                Icon(Icons.Default.ChevronRight, stringResource(R.string.next_day))
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val radius = if (maxWidth < 350.dp) 2 else 3
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (offset in -radius..radius) {
+                    val date = selected.plusDays(offset.toLong())
+                    val active = date == selected
+                    Surface(
+                        onClick = { onSelectDate(date) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(11.dp),
+                        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                        contentColor = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                    ) {
+                        Column(Modifier.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                date.format(DateTimeFormatter.ofPattern("EE", locale)).uppercase(locale),
+                                style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                date.dayOfMonth.toString(),
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
-@Composable private fun MatchList(groups: List<TournamentGroup>, onMatch: (Long) -> Unit) = LazyColumn(
-    Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-) {
-    groups.forEach { group ->
-        item(key = "league-${group.tournament.id}") {
+@Composable private fun TournamentMatches(group: TournamentGroup, onMatch: (Long) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            TeamLogo(group.tournament.logo, group.tournament.name, 24.dp)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    group.tournament.name, style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                group.tournament.country?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        it, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                    )
+                }
+            }
             Text(
-                listOfNotNull(group.tournament.country, group.tournament.name).joinToString(" · "),
-                Modifier.padding(top = 12.dp, bottom = 2.dp),
-                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+                group.matches.size.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
             )
         }
-        items(group.matches, key = { it.id }) { match -> MatchCard(match) { onMatch(match.id) } }
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
+        ) {
+            group.matches.forEachIndexed { index, match ->
+                if (index > 0) HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                    thickness = 0.5.dp,
+                )
+                MatchRow(match) { onMatch(match.id) }
+            }
+        }
     }
 }
 
-@Composable fun MatchCard(match: MatchSummary, onClick: () -> Unit) = Card(
-    Modifier.fillMaxWidth().clickable(onClick = onClick),
-) {
-    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(matchTime(match), Modifier.width(58.dp), color = if (match.status == MatchStatus.Live) Color(0xFFFF5C68) else MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f)) {
-            Text(match.homeTeam.name, fontWeight = FontWeight.Medium)
-            Text(match.awayTeam.name, fontWeight = FontWeight.Medium)
+@Composable private fun MatchRow(match: MatchSummary, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).clickable(onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            matchTime(match), Modifier.width(48.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (match.status == MatchStatus.Live) LiveRed
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center, maxLines = 2,
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            TeamLine(match.homeTeam.logo, match.homeTeam.name)
+            TeamLine(match.awayTeam.logo, match.awayTeam.name)
         }
-        Column(horizontalAlignment = Alignment.End) {
+        Column(
+            Modifier.width(26.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Text(match.score.home?.toString() ?: "—", fontWeight = FontWeight.Bold)
             Text(match.score.away?.toString() ?: "—", fontWeight = FontWeight.Bold)
         }
     }
 }
 
-@Composable private fun matchTime(match: MatchSummary): String = when (match.status) {
-    MatchStatus.Live -> "LIVE"
-    MatchStatus.Finished -> stringResource(R.string.finished)
-    MatchStatus.Postponed -> stringResource(R.string.postponed)
-    else -> DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(match.kickoff)
+@Composable private fun TeamLine(logo: String?, name: String) = Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(9.dp),
+) {
+    TeamLogo(logo, name, 21.dp)
+    Text(
+        name, Modifier.weight(1f),
+        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+        maxLines = 1, overflow = TextOverflow.Ellipsis,
+    )
 }
 
-@Composable fun Loading() = Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator() }
+/** Reused by team profiles: no dead click targets or oversized match cards. */
+@Composable fun MatchCard(match: MatchSummary, onClick: () -> Unit) = Card(
+    Modifier.fillMaxWidth(),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    shape = RoundedCornerShape(14.dp),
+) { MatchRow(match, onClick) }
+
+@Composable private fun matchTime(match: MatchSummary): String = when (match.status) {
+    MatchStatus.Live -> stringResource(R.string.live)
+    MatchStatus.Finished -> stringResource(R.string.finished)
+    MatchStatus.Postponed -> stringResource(R.string.postponed)
+    else -> DateTimeFormatter.ofPattern("HH:mm")
+        .withZone(ZoneId.systemDefault()).format(match.kickoff)
+}
+
+@Composable fun Loading() = Column(
+    Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center,
+    horizontalAlignment = Alignment.CenterHorizontally,
+) { CircularProgressIndicator() }
 
 @Composable fun Message(text: String, action: String? = null, onAction: (() -> Unit)? = null) = Column(
-    Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center,
+    horizontalAlignment = Alignment.CenterHorizontally,
 ) {
-    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (action != null && onAction != null) Button(onAction, Modifier.padding(top = 16.dp)) { Text(action) }
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    if (action != null && onAction != null) {
+        TextButton(onClick = onAction, modifier = Modifier.padding(top = 12.dp)) { Text(action) }
+    }
 }

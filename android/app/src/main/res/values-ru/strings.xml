@@ -7,4 +7,12 @@
     <string name="recent_matches">Последние матчи</string><string name="upcoming_matches">Ближайшие матчи</string><string name="starters">Стартовый состав</string><string name="substitutes">Запасные</string><string name="coach">Тренер</string>
     <string name="add_favorite">В избранное</string><string name="remove_favorite">Убрать из избранного</string>
     <string name="public_prediction">Открытый прогноз</string><string name="finished">Завершён</string><string name="postponed">Перенесён</string>
+    <string name="previous_day">Предыдущий день</string>
+    <string name="next_day">Следующий день</string>
+    <string name="live_matches_count">Матчей LIVE: %1$d</string>
+    <string name="no_h2h">Нет доступных личных встреч</string>
+    <string name="standings_team">Команда</string>
+    <string name="standings_played">И</string>
+    <string name="standings_goal_diff">РМ</string>
+    <string name="standings_points">О</string>
 </resources>
