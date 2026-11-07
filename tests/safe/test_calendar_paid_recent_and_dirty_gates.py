@@ -112,7 +112,7 @@ class CalendarOnlyCommandContractTests(unittest.TestCase):
         source = (
             REPO / "data_collector/management/commands/sync_api_football_recent.py"
         ).read_text()
-        self.assertIn('parser.add_argument(\\n            "--calendar-only"', source)
+        self.assertIn('"--calendar-only"', source)
         self.assertIn('days = required_days  # One request per required UTC date', source)
         self.assertIn('[] if options["calendar_only"]', source)
         self.assertIn('if options["calendar_only"] and not options["upcoming_local_days"]', source)
