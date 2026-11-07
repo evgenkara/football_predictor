@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Magicscore</string>
+    <string name="calendar">Calendar</string><string name="live">LIVE</string><string name="favorites">Favorites</string>
+    <string name="today">Today</string><string name="retry">Retry</string><string name="refresh">Refresh</string>
+    <string name="no_matches">No matches for this date</string><string name="no_live">No live matches right now</string>
+    <string name="no_favorites">Add teams to favorites from a match or team page</string>
+    <string name="network_error">Could not load data. Check your connection.</string>
+    <string name="not_found">This item is unavailable</string><string name="back">Back</string>
+    <string name="overview">Overview</string><string name="events">Events</string><string name="statistics">Statistics</string>
+    <string name="lineups">Lineups</string><string name="standings">Standings</string><string name="h2h">Head-to-head</string>
+    <string name="recent_matches">Recent matches</string><string name="upcoming_matches">Upcoming matches</string>
+    <string name="starters">Starting XI</string><string name="substitutes">Substitutes</string><string name="coach">Coach</string>
+    <string name="add_favorite">Add to favorites</string><string name="remove_favorite">Remove from favorites</string>
+    <string name="public_prediction">Public prediction</string>
+    <string name="finished">FT</string><string name="postponed">Postponed</string>
+</resources>

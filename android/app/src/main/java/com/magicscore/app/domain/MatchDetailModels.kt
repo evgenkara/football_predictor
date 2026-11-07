@@ -1,0 +1,48 @@
+package com.magicscore.app.domain
+
+data class MatchDetail(
+    val match: MatchSummary,
+    val generatedAt: String,
+    val accessState: String,
+    val statistics: List<MatchStatistic>,
+    val events: List<MatchEvent>,
+    val lineups: Lineups?,
+    val headToHead: List<MatchSummary>,
+    val standings: Standings?,
+    val publicPrediction: PublicPrediction?,
+)
+
+data class MatchStatistic(
+    val key: String, val label: String, val home: String, val away: String,
+    val homeShare: Float?, val awayShare: Float?,
+)
+data class MatchEvent(
+    val minute: String, val side: String, val icon: String, val kind: String,
+    val detail: String, val player: String, val assist: String, val team: String,
+    val periodHeader: String?, val goalScore: String?,
+)
+data class Lineups(val home: Lineup?, val away: Lineup?)
+data class Lineup(
+    val team: String, val formation: String, val coach: String,
+    val playersHaveApiIds: Boolean, val starters: List<LineupPlayer>,
+    val substitutes: List<LineupPlayer>,
+)
+data class LineupPlayer(
+    val id: Long?, val name: String, val number: Int?, val position: String,
+    val photo: String?, val nationalityFlag: String,
+)
+data class Standings(val leagueName: String, val rows: List<StandingRow>)
+data class StandingRow(
+    val rank: Int, val teamId: Long?, val teamName: String, val played: Int,
+    val goalDiff: Int, val points: Int, val highlighted: Boolean,
+)
+data class PublicPrediction(val label: String, val confidence: Int?)
+data class TeamDetail(
+    val team: TeamSummary, val country: String?,
+    val recentMatches: List<MatchSummary>, val upcomingMatches: List<MatchSummary>,
+    val standings: Standings?,
+)
+data class PlayerDetail(
+    val id: Long, val name: String, val photo: String?, val nationality: String?,
+    val age: String?, val facts: List<Pair<String, String>>,
+)

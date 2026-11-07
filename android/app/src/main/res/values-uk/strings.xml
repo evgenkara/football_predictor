@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Magicscore</string><string name="calendar">Календар</string><string name="live">LIVE</string><string name="favorites">Обране</string>
+    <string name="today">Сьогодні</string><string name="retry">Повторити</string><string name="refresh">Оновити</string>
+    <string name="no_matches">На цю дату матчів немає</string><string name="no_live">Зараз немає матчів LIVE</string><string name="no_favorites">Додавайте команди до обраного зі сторінки матчу або команди</string>
+    <string name="network_error">Не вдалося завантажити дані. Перевірте з’єднання.</string><string name="not_found">Дані недоступні</string><string name="back">Назад</string>
+    <string name="overview">Огляд</string><string name="events">Події</string><string name="statistics">Статистика</string><string name="lineups">Склади</string><string name="standings">Таблиця</string><string name="h2h">Особисті зустрічі</string>
+    <string name="recent_matches">Останні матчі</string><string name="upcoming_matches">Найближчі матчі</string><string name="starters">Стартовий склад</string><string name="substitutes">Запасні</string><string name="coach">Тренер</string>
+    <string name="add_favorite">До обраного</string><string name="remove_favorite">Прибрати з обраного</string>
+    <string name="public_prediction">Відкритий прогноз</string><string name="finished">Завершено</string><string name="postponed">Перенесено</string>
+</resources>

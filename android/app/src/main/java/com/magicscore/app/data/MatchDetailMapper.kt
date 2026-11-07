@@ -1,0 +1,100 @@
+package com.magicscore.app.data
+
+import com.magicscore.app.data.remote.LineupDto
+import com.magicscore.app.data.remote.LineupPlayerDto
+import com.magicscore.app.data.remote.MatchDetailDto
+import com.magicscore.app.data.remote.PlayerDetailDto
+import com.magicscore.app.data.remote.TeamDetailDto
+import com.magicscore.app.domain.Lineup
+import com.magicscore.app.domain.LineupPlayer
+import com.magicscore.app.domain.Lineups
+import com.magicscore.app.domain.MatchDetail
+import com.magicscore.app.domain.MatchEvent
+import com.magicscore.app.domain.MatchStatistic
+import com.magicscore.app.domain.PlayerDetail
+import com.magicscore.app.domain.PublicPrediction
+import com.magicscore.app.domain.TeamDetail
+import com.magicscore.app.domain.TeamSummary
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+
+internal fun MatchDetailDto.toDomain(): MatchDetail {
+    require(schemaVersion == 1) { "Unsupported match detail schema." }
+    val matchDomain = match.toDomain()
+    val predictionAllowed = access.state != "LOCKED"
+    return MatchDetail(
+        match = matchDomain,
+        generatedAt = generatedAt,
+        accessState = access.state,
+        statistics = sections.statistics.map {
+            MatchStatistic(it.key, it.label, it.home.display(), it.away.display(),
+                it.homeShare?.toFloat(), it.awayShare?.toFloat())
+        },
+        events = sections.events.map {
+            MatchEvent(it.minute, it.side, it.icon, it.kind, it.detail, it.player,
+                it.assist, it.team, it.periodHeader, it.goalScore)
+        },
+        lineups = sections.lineups?.let {
+            Lineups(it.home?.toDomain(), it.away?.toDomain())
+        }?.takeIf { it.home != null || it.away != null },
+        headToHead = sections.h2h.map {
+            com.magicscore.app.data.remote.MatchDto(
+                it.id, kickoff = it.kickoff, status = it.status,
+                home = it.home, away = it.away, score = it.score,
+                league = match.league,
+            ).toDomain()
+        },
+        standings = sections.standings?.toDomain()?.takeIf { it.rows.isNotEmpty() },
+        publicPrediction = if (predictionAllowed) prediction?.let {
+            PublicPrediction(
+                label = it.string("prediction_label") ?: it.string("label") ?: "",
+                confidence = it["confidence"]?.jsonPrimitive?.intOrNull,
+            )
+        }?.takeIf { it.label.isNotBlank() } else null,
+    )
+}
+
+private fun LineupDto.toDomain() = Lineup(
+    team, formation, coach, apiPlayerIds,
+    start.map(LineupPlayerDto::toDomain), subs.map(LineupPlayerDto::toDomain),
+)
+private fun LineupPlayerDto.toDomain() = LineupPlayer(
+    id, name, number, pos, photo, nationalityFlag,
+)
+
+internal fun TeamDetailDto.toDomain() = TeamDetail(
+    team = TeamSummary(team.id, team.displayName, team.logo),
+    country = team.country,
+    recentMatches = recentMatches.map { it.toDomain() },
+    upcomingMatches = upcomingMatches.map { it.toDomain() },
+    standings = standings?.toDomain()?.takeIf { it.rows.isNotEmpty() },
+)
+
+internal fun PlayerDetailDto.toDomain(): PlayerDetail {
+    val id = player.long("id") ?: throw IllegalArgumentException("Player ID is missing.")
+    val facts = statistics.firstOrNull()?.entries.orEmpty().mapNotNull { (key, value) ->
+        value.display().takeIf { it.isNotBlank() && it != "—" }?.let { key to it }
+    }.take(12)
+    return PlayerDetail(
+        id = id,
+        name = player.string("name")
+            ?: listOfNotNull(player.string("firstname"), player.string("lastname")).joinToString(" "),
+        photo = player.string("photo"),
+        nationality = player.string("nationality"),
+        age = player["age"]?.display(),
+        facts = facts,
+    )
+}
+
+private fun JsonElement.display(): String = when (this) {
+    JsonNull -> "—"
+    is JsonPrimitive -> contentOrNull ?: "—"
+    else -> toString()
+}
+private fun JsonObject.string(key: String) = this[key]?.jsonPrimitive?.contentOrNull
+private fun JsonObject.long(key: String) = string(key)?.toLongOrNull()
