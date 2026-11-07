@@ -28,3 +28,21 @@ The local bundle is intentionally **unsigned** because no signing secrets were s
 - Device smoke not completed: emulator could not boot. Physical-device testing and screenshots remain required.
 - No Play Console upload or publication was performed.
 - No VPS, backend, collector, database, provider quota or model pipeline was changed.
+
+## Android UI revision (PR #249; 2026-11-07)
+
+The Gradle gates and AAB SHA-256 above belong to the **previous** implementation,
+not to the new compact Calendar/LIVE and Match Center code. They are retained
+only as historical build evidence and **must not be used for Play upload**.
+
+Changed in the UI revision: club/league logos with Coil networking, compact
+match rows, selectable week, balanced match header, readable H2H, responsive
+statistics and standings, UK/RU/EN labels, nullable standings W/D/L fields.
+
+Required one-time verification on Linux Mint:
+`./gradlew --no-daemon testDebugUnitTest lintRelease bundleRelease assembleDebug -PMAGICSCORE_DEBUG_API_BASE_URL=https://magicscore.pro/api/v1/`
+
+Verify on Pixel 7 Pro: non-empty logos, long club names, calendar date selection,
+LIVE, H2H status alignment, two-line statistics labels, and missing standings
+values displayed as dashes. Record new AAB SHA after a successful build.
+No signed release or production deployment is claimed.
