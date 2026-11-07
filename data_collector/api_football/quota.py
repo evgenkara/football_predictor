@@ -148,6 +148,17 @@ class DailyQuota:
                     # reservation cannot prevent these P0 requests, even
                     # after upstream headers reduce the shared balance.
                     paid_floor = paid_priority_floor(state, "live")
+                elif self.consumer == "recent":
+                    # The daily Kyiv fixture calendar is collected by the
+                    # legacy 'recent' client, not the archive's 'calendar'
+                    # consumer. Its OWN 400/day cap still applies above.
+                    # Do not let P2 player enrichment starve P1 calendar,
+                    # but retain LIVE, the separate 1k archive-calendar
+                    # allocation, other consumer caps, and safety reserves.
+                    paid_floor = paid_shared_floor(
+                        state, exempt="recent", protect_players=False,
+                        protect_calendar=True,
+                    )
                 elif self.consumer == "odds":
                     # Product T24's existing 600/day allowance is P1. The
                     # P2 player share can no longer starve it while actual
