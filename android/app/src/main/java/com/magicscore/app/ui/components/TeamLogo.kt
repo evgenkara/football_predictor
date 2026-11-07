@@ -17,11 +17,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
 
 /** Uses only public logo URLs already returned by the Magicscore API. */
 @Composable
 fun TeamLogo(url: String?, name: String, dimension: Dp, modifier: Modifier = Modifier) {
+    val locale = LocalConfiguration.current.locales[0]
     Box(
         modifier = modifier.size(dimension).clip(RoundedCornerShape(7.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
@@ -29,7 +30,7 @@ fun TeamLogo(url: String?, name: String, dimension: Dp, modifier: Modifier = Mod
     ) {
         if (url.isNullOrBlank()) {
             Text(
-                name.take(1).uppercase(Locale.getDefault()).ifBlank { "•" },
+                name.take(1).uppercase(locale).ifBlank { "•" },
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -48,7 +48,7 @@ import com.magicscore.app.ui.matches.MatchesUiState
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
 
 private val LiveRed = Color(0xFFFF667E)
 
@@ -128,7 +128,7 @@ private fun WeekPicker(
     onNextDay: () -> Unit,
     onSelectDate: (LocalDate) -> Unit,
 ) {
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onPreviousDay) {

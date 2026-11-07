@@ -26,8 +26,9 @@ class CurrentApiMappingTest {
         assertEquals("PUBLIC", detail.accessState)
         assertEquals("58%", detail.statistics.single().home)
         assertEquals("Goal", detail.events.single().detail)
-        assertTrue(detail.lineups!!.home!!.playersHaveApiIds)
-        assertEquals(123L, detail.lineups.home?.starters?.single()?.id)
+        val homeLineup = requireNotNull(detail.lineups?.home)
+        assertTrue(homeLineup.playersHaveApiIds)
+        assertEquals(123L, homeLineup.starters.single().id)
         assertEquals("Home win", detail.publicPrediction!!.label)
     }
 
