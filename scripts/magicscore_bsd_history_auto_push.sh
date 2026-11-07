@@ -27,7 +27,9 @@ test "$(git -C "$WT" branch --show-current)" = main
 git -C "$WT" merge-base --is-ancestor origin/main HEAD
 # Runtime cursors and prospective state are expected to change between timer
 # invocations.  Fail closed on tracked code/config changes, not artifacts.
-test -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')"
+# Ignore only the unrelated, in-progress odds collector source. Never
+# reset or stash it. Keep all other tracked non-artifact changes fail-closed.
+test -z "$(git -C "$WT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**' ':(exclude)data_collector/management/commands/collect_api_football_odds.py')"
 
 # ALL Product Sync client senders must take the same local lock.
 exec 9>/tmp/magicscore-product-sync.lock
