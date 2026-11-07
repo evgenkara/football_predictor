@@ -4,6 +4,7 @@ import com.magicscore.app.data.remote.HomeDto
 import com.magicscore.app.data.remote.MagicscoreApi
 import com.magicscore.app.data.remote.MatchDetailDto
 import com.magicscore.app.data.remote.PlayerDetailDto
+import com.magicscore.app.data.remote.MatchAnalysisDto
 import com.magicscore.app.data.remote.TeamDetailDto
 import java.io.IOException
 import java.time.LocalDate
@@ -39,5 +40,6 @@ class NetworkRepositoryTest {
         override suspend fun getMatch(id: Long, language: String): MatchDetailDto = throw IOException("offline")
         override suspend fun getTeam(id: Long, language: String): TeamDetailDto = throw IOException("offline")
         override suspend fun getPlayer(id: Long, language: String): PlayerDetailDto = throw IOException("offline")
+        override suspend fun getMatchAnalysis(id: Long, language: String): MatchAnalysisDto = throw IOException("offline")
     }
 }

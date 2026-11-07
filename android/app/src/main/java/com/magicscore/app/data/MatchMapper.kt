@@ -17,13 +17,14 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 
 internal fun LeagueGroupDto.toDomain() = TournamentGroup(
-    tournament = TournamentSummary(id, displayName, countryName ?: country, countryCode, logo),
+    tournament = TournamentSummary(id, displayName, countryName ?: country, countryCode, logo, apiFootballId),
     matches = matches.map { it.toDomain(asLeague()) },
 )
 
 private fun LeagueGroupDto.asLeague() = LeagueDto(
     id = id, name = name, displayName = displayName, country = country,
     countryName = countryName, countryCode = countryCode, logo = logo,
+    apiFootballId = apiFootballId,
 )
 
 internal fun MatchDto.toDomain(fallbackLeague: LeagueDto? = null): MatchSummary {
@@ -40,9 +41,12 @@ internal fun MatchDto.toDomain(fallbackLeague: LeagueDto? = null): MatchSummary 
         tournament = TournamentSummary(
             actualLeague.id, actualLeague.displayName,
             actualLeague.countryName ?: actualLeague.country,
-            actualLeague.countryCode, actualLeague.logo,
+            actualLeague.countryCode, actualLeague.logo, actualLeague.apiFootballId,
         ),
         score = MatchScore(score.home, score.away),
+        statusShort = statusShort,
+        statusMinute = statusMinute,
+        statusExtra = statusExtra,
     )
 }
 
@@ -53,5 +57,5 @@ internal fun StandingsDto.toDomain() = Standings(
 
 private fun StandingRowDto.toDomain() = StandingRow(
     rank, teamId, teamDisplayName.ifBlank { teamName }, played,
-    goalDiff, points, isMatchTeam,
+    goalDiff, points, isMatchTeam, teamLogo,
 )

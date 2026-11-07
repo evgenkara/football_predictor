@@ -113,6 +113,11 @@ def serialize_league(tournament, *, priority=None):
         "country_name": presentation.region_name,
         "country_code": tournament.country_code or None,
         "logo": tournament_logo_url(external_id),
+        "api_football_id": (
+            int(external_id)
+            if str(external_id or "").isdigit()
+            else None
+        ),
     }
     if priority is not None:
         data["priority"] = priority
@@ -121,6 +126,48 @@ def serialize_league(tournament, *, priority=None):
 
 def serialize_score(match):
     return {"home": match.home_score, "away": match.away_score}
+
+
+def _stored_match_status(match):
+    """Return only provider status persisted on Match; never infer a clock."""
+    raw = match.raw_data if isinstance(match.raw_data, dict) else {}
+    api = raw.get("api_football") or {}
+    fixture = api.get("fixture") or {}
+    status = (
+        fixture.get("status") if isinstance(fixture, dict) else None
+    ) or api.get("status") or {}
+    if not isinstance(status, dict):
+        status = {}
+
+    short = str(status.get("short") or "").strip().upper() or None
+    canonical = str(match.status or "").strip().lower()
+    canonical_short = {
+        "finished": "FT", "postponed": "PST", "cancelled": "CANC",
+        "interrupted": "INT", "suspended": "SUSP", "abandoned": "ABD",
+        "awarded": "AWD", "walkover": "WO", "scheduled": "NS",
+    }
+    if canonical != "live":
+        return canonical_short.get(canonical, short), None, None
+
+    if short not in {"1H", "HT", "2H", "ET", "BT", "P", "LIVE"}:
+        short = None
+    elapsed = status.get("elapsed")
+    minute = None
+    if not isinstance(elapsed, bool):
+        try:
+            parsed = int(elapsed)
+            minute = parsed if 0 <= parsed <= 150 else None
+        except (TypeError, ValueError):
+            pass
+    extra = status.get("extra")
+    status_extra = None
+    if not isinstance(extra, bool):
+        try:
+            parsed_extra = int(extra)
+            status_extra = parsed_extra if 0 <= parsed_extra <= 30 else None
+        except (TypeError, ValueError):
+            pass
+    return short, minute, status_extra
 
 
 def serialize_prediction(snapshot):
@@ -159,11 +206,15 @@ def serialize_prediction(snapshot):
 
 
 def serialize_match_summary(match):
+    status_short, status_minute, status_extra = _stored_match_status(match)
     return {
         "id": match.pk,
         "fixture_id": _external_id(match),
         "kickoff": _iso(match.start_timestamp),
         "status": match.status,
+        "status_short": status_short,
+        "status_minute": status_minute,
+        "status_extra": status_extra,
         "home": serialize_team(match.home_team),
         "away": serialize_team(match.away_team),
         "score": serialize_score(match),

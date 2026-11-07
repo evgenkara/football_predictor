@@ -15,4 +15,13 @@
     <string name="standings_played">І</string>
     <string name="standings_goal_diff">РМ</string>
     <string name="standings_points">О</string>
+    <string name="half_time">Перерва</string><string name="expand">Розгорнути</string><string name="collapse">Згорнути</string>
+    <string name="favorite_leagues">Обрані ліги</string><string name="favorite_teams">Обрані команди</string>
+    <string name="player_network_error">Не вдалося завантажити профіль гравця. Перевірте з’єднання.</string>
+    <string name="player_server_error">Сервер не зміг завантажити профіль гравця.</string>
+    <string name="player_data_error">Не вдалося прочитати дані профілю гравця.</string>
+    <string name="formation_without_coordinates">Схема: %1$s. Координати гравців недоступні.</string>
+    <string name="match_facts">Факти матчу</string><string name="match_status_fact">Статус: %1$s</string>
+    <string name="available_statistics_fact">Доступно показників статистики: %1$d</string><string name="available_events_fact">Доступно подій: %1$d</string>
+    <string name="analysis_locked">Прогнозний аналіз Magicscore доступний у PRO. Факти матчу вище залишаються безкоштовними.</string>
 </resources>

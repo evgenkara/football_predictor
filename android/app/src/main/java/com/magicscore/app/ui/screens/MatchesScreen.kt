@@ -18,6 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -63,6 +67,11 @@ fun MatchesScreen(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onMatch: (Long) -> Unit,
+    favoriteLeagueIds: Set<Int>,
+    expandedTournamentIds: Set<Long>,
+    touchedTournamentIds: Set<Long>,
+    onToggleLeague: (Int) -> Unit,
+    onSetExpanded: (Long, Boolean) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         Header(if (liveOnly) stringResource(R.string.live) else stringResource(R.string.calendar), onRefresh)
@@ -76,10 +85,15 @@ fun MatchesScreen(
                 stringResource(if (liveOnly) R.string.no_live else R.string.no_matches),
             )
             is MatchesContentState.Ready -> {
-                val groups = if (liveOnly) content.groups.mapNotNull { group ->
+                val filtered = if (liveOnly) content.groups.mapNotNull { group ->
                     group.copy(matches = group.matches.filter { it.status == MatchStatus.Live })
                         .takeIf { it.matches.isNotEmpty() }
                 } else content.groups
+                val groups = filtered.sortedWith(
+                    compareByDescending<TournamentGroup> { it.tournament.apiFootballId in favoriteLeagueIds }
+                        .thenBy { it.tournament.country.orEmpty() }
+                        .thenBy { it.tournament.name },
+                )
                 if (groups.isEmpty()) {
                     Message(stringResource(if (liveOnly) R.string.no_live else R.string.no_matches))
                 } else {
@@ -98,7 +112,15 @@ fun MatchesScreen(
                             )
                         }
                         items(groups, key = { "league-${it.tournament.id}" }) { group ->
-                            TournamentMatches(group, onMatch)
+                            val favorite = group.tournament.apiFootballId in favoriteLeagueIds
+                            val expanded = if (group.tournament.id in touchedTournamentIds) {
+                                group.tournament.id in expandedTournamentIds
+                            } else favorite
+                            TournamentMatches(
+                                group, expanded, favorite, onMatch,
+                                { onSetExpanded(group.tournament.id, !expanded) },
+                                { group.tournament.apiFootballId?.let(onToggleLeague) },
+                            )
                         }
                     }
                 }
@@ -176,10 +198,17 @@ private fun WeekPicker(
     }
 }
 
-@Composable private fun TournamentMatches(group: TournamentGroup, onMatch: (Long) -> Unit) {
+@Composable private fun TournamentMatches(
+    group: TournamentGroup,
+    expanded: Boolean,
+    favorite: Boolean,
+    onMatch: (Long) -> Unit,
+    onToggleExpanded: () -> Unit,
+    onToggleFavorite: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            Modifier.fillMaxWidth().clickable(onClick = onToggleExpanded).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
@@ -201,8 +230,19 @@ private fun WeekPicker(
                 group.matches.size.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
+            if (group.tournament.apiFootballId != null) IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    if (favorite) Icons.Default.Star else Icons.Outlined.StarBorder,
+                    stringResource(if (favorite) R.string.remove_favorite else R.string.add_favorite),
+                    tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                stringResource(if (expanded) R.string.collapse else R.string.expand),
+            )
         }
-        Card(
+        if (expanded) Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             shape = RoundedCornerShape(16.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
@@ -266,7 +306,15 @@ private fun WeekPicker(
 ) { MatchRow(match, onClick) }
 
 @Composable private fun matchTime(match: MatchSummary): String = when (match.status) {
-    MatchStatus.Live -> stringResource(R.string.live)
+    MatchStatus.Live -> when {
+        match.statusShort.equals("HT", ignoreCase = true) -> stringResource(R.string.half_time)
+        match.statusMinute != null -> buildString {
+            append(match.statusMinute)
+            match.statusExtra?.takeIf { it > 0 }?.let { append("+$it") }
+            append('′')
+        }
+        else -> stringResource(R.string.live)
+    }
     MatchStatus.Finished -> "FT"
     MatchStatus.Postponed -> stringResource(R.string.postponed)
     else -> DateTimeFormatter.ofPattern("HH:mm")

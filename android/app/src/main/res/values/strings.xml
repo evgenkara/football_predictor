@@ -21,4 +21,13 @@
     <string name="standings_played">P</string>
     <string name="standings_goal_diff">GD</string>
     <string name="standings_points">Pts</string>
+    <string name="half_time">Half-time</string><string name="expand">Expand</string><string name="collapse">Collapse</string>
+    <string name="favorite_leagues">Favorite leagues</string><string name="favorite_teams">Favorite teams</string>
+    <string name="player_network_error">Player profile could not be loaded. Check your connection.</string>
+    <string name="player_server_error">The server could not load this player profile.</string>
+    <string name="player_data_error">The player profile response could not be read.</string>
+    <string name="formation_without_coordinates">Formation: %1$s. Player positions are unavailable.</string>
+    <string name="match_facts">Match facts</string><string name="match_status_fact">Status: %1$s</string>
+    <string name="available_statistics_fact">Available statistics: %1$d</string><string name="available_events_fact">Available events: %1$d</string>
+    <string name="analysis_locked">Magicscore predictive analysis is available with PRO. Match facts above remain free.</string>
 </resources>

@@ -19,6 +19,12 @@ interface MagicscoreApi {
         @Header("Accept-Language") language: String,
     ): MatchDetailDto
 
+    @GET("matches/{id}/analysis/")
+    suspend fun getMatchAnalysis(
+        @Path("id") id: Long,
+        @Header("Accept-Language") language: String,
+    ): MatchAnalysisDto
+
     @GET("teams/{id}/")
     suspend fun getTeam(
         @Path("id") id: Long,

@@ -3,12 +3,15 @@ package com.magicscore.app.data
 import com.magicscore.app.data.remote.LineupDto
 import com.magicscore.app.data.remote.LineupPlayerDto
 import com.magicscore.app.data.remote.MatchDetailDto
+import com.magicscore.app.data.remote.MatchAnalysisDto
 import com.magicscore.app.data.remote.PlayerDetailDto
 import com.magicscore.app.data.remote.TeamDetailDto
 import com.magicscore.app.domain.Lineup
 import com.magicscore.app.domain.LineupPlayer
 import com.magicscore.app.domain.Lineups
 import com.magicscore.app.domain.MatchDetail
+import com.magicscore.app.domain.MatchAnalysis
+import com.magicscore.app.domain.AnalysisSection
 import com.magicscore.app.domain.MatchEvent
 import com.magicscore.app.domain.MatchStatistic
 import com.magicscore.app.domain.PlayerDetail
@@ -44,7 +47,7 @@ internal fun MatchDetailDto.toDomain(): MatchDetail {
         }?.takeIf { it.home != null || it.away != null },
         headToHead = sections.h2h.map {
             com.magicscore.app.data.remote.MatchDto(
-                it.id, kickoff = it.kickoff, status = it.status,
+                id = it.id, kickoff = it.kickoff, status = it.status,
                 home = it.home, away = it.away, score = it.score,
                 league = match.league,
             ).toDomain()
@@ -61,10 +64,28 @@ internal fun MatchDetailDto.toDomain(): MatchDetail {
 
 private fun LineupDto.toDomain() = Lineup(
     team, formation, coach, apiPlayerIds,
-    start.map(LineupPlayerDto::toDomain), subs.map(LineupPlayerDto::toDomain),
+    start.map { starter ->
+        val positioned = pitchPlayers.firstOrNull { pitch ->
+            (starter.id != null && starter.id == pitch.id) ||
+                (starter.id == null && starter.name == pitch.name)
+        }
+        starter.toDomain(positioned?.pitchX, positioned?.pitchY)
+    },
+    subs.map { it.toDomain() },
 )
-private fun LineupPlayerDto.toDomain() = LineupPlayer(
-    id, name, number, pos, photo, nationalityFlag,
+private fun LineupPlayerDto.toDomain(x: Float? = pitchX, y: Float? = pitchY) = LineupPlayer(
+    id, name, number, pos, photo, nationalityFlag, x, y,
+)
+
+internal fun MatchAnalysisDto.toDomain() = MatchAnalysis(
+    accessState = access.state,
+    title = narrative?.title,
+    summary = narrative?.summary,
+    sections = narrative?.sections.orEmpty()
+        .filterNot { it.type == "h2h" }
+        .map { AnalysisSection(it.type, it.title, it.text) },
+    conclusion = narrative?.conclusion,
+    dataQualityNote = narrative?.dataQualityNote,
 )
 
 internal fun TeamDetailDto.toDomain() = TeamDetail(

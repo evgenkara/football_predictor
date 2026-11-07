@@ -32,14 +32,17 @@ import coil3.compose.AsyncImage
 import com.magicscore.app.R
 import com.magicscore.app.data.LookupResult
 import com.magicscore.app.data.MatchDetailRepository
+import com.magicscore.app.data.RepositoryException
+import com.magicscore.app.data.SUPPORTED_FAVORITE_LEAGUES
 import com.magicscore.app.domain.PlayerDetail
 import com.magicscore.app.domain.TeamDetail
+import com.magicscore.app.ui.components.TeamLogo
 
 private sealed interface ResourceState<out T> {
     data object Loading : ResourceState<Nothing>
     data object Missing : ResourceState<Nothing>
     data class Ready<T>(val value: T) : ResourceState<T>
-    data object Error : ResourceState<Nothing>
+    data class Error(val message: Int) : ResourceState<Nothing>
 }
 
 @Composable
@@ -54,12 +57,12 @@ fun TeamScreen(
                 LookupResult.NotFound -> ResourceState.Missing
                 is LookupResult.Found -> ResourceState.Ready(result.value)
             }
-        } catch (_: Exception) { ResourceState.Error }
+        } catch (_: Exception) { ResourceState.Error(R.string.network_error) }
     }
     when (val current = state) {
         ResourceState.Loading -> Loading()
         ResourceState.Missing -> Message(stringResource(R.string.not_found))
-        ResourceState.Error -> Message(stringResource(R.string.network_error))
+        is ResourceState.Error -> Message(stringResource(current.message))
         is ResourceState.Ready -> TeamContent(current.value, onBack, onMatch, favorites, toggle)
     }
 }
@@ -96,6 +99,7 @@ fun TeamScreen(
         items(table.rows, key = { "s-${it.rank}-${it.teamName}" }) { row ->
             Row(Modifier.fillMaxWidth().padding(8.dp)) {
                 Text(row.rank?.toString() ?: "—", Modifier.padding(end = 12.dp))
+                TeamLogo(row.teamLogo, row.teamName, 24.dp, Modifier.padding(end = 8.dp))
                 Text(row.teamName, Modifier.weight(1f), fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Normal)
                 Text(listOf(row.played, row.goalDiff, row.points).joinToString("  ") { it?.toString() ?: "—" })
             }
@@ -106,18 +110,31 @@ fun TeamScreen(
 @Composable
 fun PlayerScreen(id: Long?, repository: MatchDetailRepository, onBack: () -> Unit) {
     var state by remember(id) { mutableStateOf<ResourceState<PlayerDetail>>(ResourceState.Loading) }
-    LaunchedEffect(id) {
+    var attempt by remember(id) { mutableStateOf(0) }
+    LaunchedEffect(id, attempt) {
         state = try {
             if (id == null) ResourceState.Missing else when (val result = repository.getPlayer(id)) {
                 LookupResult.NotFound -> ResourceState.Missing
                 is LookupResult.Found -> ResourceState.Ready(result.value)
             }
-        } catch (_: Exception) { ResourceState.Error }
+        } catch (_: RepositoryException.Connectivity) {
+            ResourceState.Error(R.string.player_network_error)
+        } catch (_: RepositoryException.MalformedResponse) {
+            ResourceState.Error(R.string.player_data_error)
+        } catch (_: RepositoryException.Http) {
+            ResourceState.Error(R.string.player_server_error)
+        } catch (_: Exception) {
+            ResourceState.Error(R.string.player_data_error)
+        }
     }
     when (val current = state) {
         ResourceState.Loading -> Loading()
-        ResourceState.Missing -> Message(stringResource(R.string.not_found))
-        ResourceState.Error -> Message(stringResource(R.string.network_error))
+        ResourceState.Missing -> Message(
+            stringResource(R.string.not_found), stringResource(R.string.retry),
+        ) { attempt += 1 }
+        is ResourceState.Error -> Message(
+            stringResource(current.message), stringResource(R.string.retry),
+        ) { attempt += 1 }
         is ResourceState.Ready -> LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
             item {
                 IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
@@ -137,7 +154,8 @@ fun PlayerScreen(id: Long?, repository: MatchDetailRepository, onBack: () -> Uni
 
 @Composable
 fun FavoriteTeamsScreen(
-    ids: Set<Long>, repository: MatchDetailRepository, toggle: (Long) -> Unit, onTeam: (Long) -> Unit,
+    ids: Set<Long>, leagueIds: Set<Int>, repository: MatchDetailRepository,
+    toggle: (Long) -> Unit, toggleLeague: (Int) -> Unit, onTeam: (Long) -> Unit,
 ) {
     var teams by remember { mutableStateOf<List<TeamDetail>?>(null) }
     LaunchedEffect(ids) {
@@ -147,11 +165,32 @@ fun FavoriteTeamsScreen(
     }
     Column(Modifier.fillMaxSize()) {
         Text(stringResource(R.string.favorites), Modifier.padding(20.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        when {
-            ids.isEmpty() -> Message(stringResource(R.string.no_favorites))
-            teams == null -> Loading()
-            else -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(teams.orEmpty(), key = { it.team.id }) { detail ->
+        Text(
+            stringResource(R.string.favorite_leagues),
+            Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(SUPPORTED_FAVORITE_LEAGUES, key = { "league-${it.apiFootballId}" }) { league ->
+                Card(Modifier.fillMaxWidth().clickable { toggleLeague(league.apiFootballId) }) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp)) {
+                        Text(league.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                        Icon(
+                            if (league.apiFootballId in leagueIds) Icons.Default.Favorite else Icons.Outlined.FavoriteBorder,
+                            stringResource(if (league.apiFootballId in leagueIds) R.string.remove_favorite else R.string.add_favorite),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+            item { SectionTitle(stringResource(R.string.favorite_teams)) }
+            when {
+                ids.isEmpty() -> item { Text(stringResource(R.string.no_favorites), Modifier.padding(8.dp)) }
+                teams == null -> item { androidx.compose.material3.CircularProgressIndicator(Modifier.padding(24.dp)) }
+                else -> items(teams.orEmpty(), key = { "team-${it.team.id}" }) { detail ->
                     Card(Modifier.fillMaxWidth().clickable { onTeam(detail.team.id) }) {
                         Row(Modifier.fillMaxWidth().padding(16.dp)) {
                             Text(detail.team.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)

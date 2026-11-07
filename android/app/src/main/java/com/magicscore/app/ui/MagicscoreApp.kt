@@ -52,6 +52,9 @@ fun MagicscoreApp(
     val liveViewModel: LiveMatchesViewModel = viewModel(factory = LiveMatchesViewModel.Factory(matchesRepository))
     val matchesState by matchesViewModel.uiState.collectAsState()
     val favoriteIds by favoriteStore.teamIds.collectAsState()
+    val favoriteLeagueIds by favoriteStore.leagueIds.collectAsState()
+    val expandedTournamentIds by favoriteStore.expandedTournamentIds.collectAsState()
+    val touchedTournamentIds by favoriteStore.touchedTournamentIds.collectAsState()
     val backStack by navController.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
     val isRoot = destinations.any { it.route == current }
@@ -85,11 +88,13 @@ fun MagicscoreApp(
             navigation()
             MagicscoreNavHost(
                 navController, matchDetailRepository, favoriteStore, favoriteIds,
+                favoriteLeagueIds, expandedTournamentIds, touchedTournamentIds,
                 matchesState, matchesViewModel, liveViewModel, Modifier.weight(1f),
             )
         } else Scaffold(bottomBar = { if (isRoot) navigation() }) { padding ->
             MagicscoreNavHost(
                 navController, matchDetailRepository, favoriteStore, favoriteIds,
+                favoriteLeagueIds, expandedTournamentIds, touchedTournamentIds,
                 matchesState, matchesViewModel, liveViewModel, Modifier.padding(padding),
             )
         }

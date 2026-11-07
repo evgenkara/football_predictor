@@ -29,6 +29,9 @@ fun MagicscoreNavHost(
     repository: MatchDetailRepository,
     favoriteStore: FavoriteStore,
     favoriteIds: Set<Long>,
+    favoriteLeagueIds: Set<Int>,
+    expandedTournamentIds: Set<Long>,
+    touchedTournamentIds: Set<Long>,
     matchesState: MatchesUiState,
     matchesViewModel: MatchesViewModel,
     liveViewModel: LiveMatchesViewModel,
@@ -42,6 +45,8 @@ fun MagicscoreNavHost(
                 matchesViewModel::nextDay, matchesViewModel::selectDate, matchesViewModel::retry,
                 matchesViewModel::refresh,
                 { navController.navigate(AppRoutes.match(it)) },
+                favoriteLeagueIds, expandedTournamentIds, touchedTournamentIds,
+                favoriteStore::toggleLeague, favoriteStore::setTournamentExpanded,
             )
         }
         composable(AppRoutes.LIVE) {
@@ -53,10 +58,15 @@ fun MagicscoreNavHost(
             MatchesScreen(
                 state, true, {}, {}, {}, {}, liveViewModel::retry, liveViewModel::refresh,
                 { navController.navigate(AppRoutes.match(it)) },
+                favoriteLeagueIds, expandedTournamentIds, touchedTournamentIds,
+                favoriteStore::toggleLeague, favoriteStore::setTournamentExpanded,
             )
         }
         composable(AppRoutes.FAVORITES) {
-            FavoriteTeamsScreen(favoriteIds, repository, favoriteStore::toggle) {
+            FavoriteTeamsScreen(
+                favoriteIds, favoriteLeagueIds, repository,
+                favoriteStore::toggle, favoriteStore::toggleLeague,
+            ) {
                 navController.navigate(AppRoutes.team(it))
             }
         }

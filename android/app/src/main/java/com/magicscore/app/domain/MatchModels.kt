@@ -10,6 +10,9 @@ data class MatchSummary(
     val awayTeam: TeamSummary,
     val tournament: TournamentSummary,
     val score: MatchScore,
+    val statusShort: String? = null,
+    val statusMinute: Int? = null,
+    val statusExtra: Int? = null,
 )
 
 data class TeamSummary(val id: Long, val name: String, val logo: String?)
@@ -19,6 +22,7 @@ data class TournamentSummary(
     val country: String?,
     val countryCode: String?,
     val logo: String?,
+    val apiFootballId: Int? = null,
 )
 data class MatchScore(val home: Int?, val away: Int?)
 

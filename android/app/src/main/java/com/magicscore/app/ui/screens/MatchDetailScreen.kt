@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import com.magicscore.app.ui.components.TeamLogo
+import com.magicscore.app.ui.components.FormationPitch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,7 +58,7 @@ import com.magicscore.app.ui.matchdetail.MatchDetailUiState
 
 private enum class DetailTab(val label: Int) {
     OVERVIEW(R.string.overview), EVENTS(R.string.events), STATISTICS(R.string.statistics),
-    LINEUPS(R.string.lineups), STANDINGS(R.string.standings),
+    LINEUPS(R.string.lineups), H2H(R.string.h2h), STANDINGS(R.string.standings),
 }
 
 @Composable
@@ -93,6 +94,7 @@ fun MatchDetailScreen(
         if (detail.events.isNotEmpty()) add(DetailTab.EVENTS)
         if (detail.statistics.isNotEmpty()) add(DetailTab.STATISTICS)
         if (detail.lineups != null) add(DetailTab.LINEUPS)
+        add(DetailTab.H2H)
         if (detail.standings != null) add(DetailTab.STANDINGS)
     }
     var selected by remember(tabs) { mutableIntStateOf(0) }
@@ -113,6 +115,7 @@ fun MatchDetailScreen(
             DetailTab.EVENTS -> Events(detail)
             DetailTab.STATISTICS -> Statistics(detail)
             DetailTab.LINEUPS -> Lineups(detail, onPlayer)
+            DetailTab.H2H -> HeadToHead(detail)
             DetailTab.STANDINGS -> detail.standings?.let { StandingsTable(it) }
         }
     }
@@ -137,7 +140,15 @@ fun MatchDetailScreen(
                     fontWeight = FontWeight.Black, maxLines = 1)
                 Text(
                     when (detail.match.status) {
-                        MatchStatus.Live -> stringResource(R.string.live)
+                        MatchStatus.Live -> when {
+                            detail.match.statusShort.equals("HT", true) -> stringResource(R.string.half_time)
+                            detail.match.statusMinute != null -> buildString {
+                                append(detail.match.statusMinute)
+                                detail.match.statusExtra?.takeIf { it > 0 }?.let { append("+$it") }
+                                append('′')
+                            }
+                            else -> stringResource(R.string.live)
+                        }
                         MatchStatus.Finished -> stringResource(R.string.finished)
                         MatchStatus.Postponed -> stringResource(R.string.postponed)
                         else -> detail.match.status.publicValue.uppercase()
@@ -180,17 +191,55 @@ fun MatchDetailScreen(
 @Composable private fun Overview(detail: MatchDetail) = LazyColumn(
     Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp),
 ) {
-    detail.publicPrediction?.let { prediction ->
+    val analysis = detail.analysis
+    if (analysis?.accessState != "LOCKED" && analysis?.title != null) {
+        item { Text(analysis.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+        analysis.summary?.let { item { Text(it) } }
+        items(analysis.sections, key = { "analysis-${it.type}-${it.title}" }) { section ->
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(section.title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(section.text)
+                }
+            }
+        }
+        analysis.conclusion?.let { item { Text(it, fontWeight = FontWeight.SemiBold) } }
+        analysis.dataQualityNote?.let {
+            item { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    } else {
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text(stringResource(R.string.public_prediction), color = MaterialTheme.colorScheme.primary)
-                    Text(prediction.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    prediction.confidence?.let { Text("$it%") }
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(stringResource(R.string.match_facts), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.match_status_fact, factualStatus(detail)))
+                    Text(stringResource(R.string.available_statistics_fact, detail.statistics.size))
+                    Text(stringResource(R.string.available_events_fact, detail.events.size))
+                    if (analysis?.accessState == "LOCKED") Text(
+                        stringResource(R.string.analysis_locked),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
     }
+}
+
+@Composable private fun factualStatus(detail: MatchDetail): String = when (detail.match.status) {
+    MatchStatus.Live -> when {
+        detail.match.statusShort.equals("HT", true) -> stringResource(R.string.half_time)
+        detail.match.statusMinute != null -> "${detail.match.statusMinute}′"
+        else -> stringResource(R.string.live)
+    }
+    MatchStatus.Finished -> stringResource(R.string.finished)
+    MatchStatus.Postponed -> stringResource(R.string.postponed)
+    else -> detail.match.status.publicValue.uppercase()
+}
+
+@Composable private fun HeadToHead(detail: MatchDetail) = LazyColumn(
+    Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp),
+) {
     item { Text(stringResource(R.string.h2h), style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 5.dp)) }
     if (detail.headToHead.isEmpty()) {
@@ -310,6 +359,18 @@ fun MatchDetailScreen(
 @Composable private fun LineupCard(lineup: Lineup, onPlayer: (Long) -> Unit) = Card(Modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp)) {
         Text("${lineup.team} · ${lineup.formation}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        if (lineup.starters.any { it.pitchX != null && it.pitchY != null }) {
+            FormationPitch(
+                lineup.starters, lineup.playersHaveApiIds, onPlayer,
+                Modifier.padding(top = 12.dp),
+            )
+        } else if (lineup.formation.isNotBlank()) {
+            Text(
+                stringResource(R.string.formation_without_coordinates, lineup.formation),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         if (lineup.coach.isNotBlank()) Text("${stringResource(R.string.coach)}: ${lineup.coach}")
         Text(stringResource(R.string.starters), color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp))
         lineup.starters.forEach { PlayerRow(it.number, it.name, it.position, lineup.playersHaveApiIds.then(it.id), onPlayer) }
@@ -355,6 +416,7 @@ private fun Boolean.then(value: Long?) = if (this) value else null
                 color = if (row.highlighted) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
+            TeamLogo(row.teamLogo, row.teamName, 24.dp)
             Text(row.teamName, Modifier.weight(1f),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Medium,

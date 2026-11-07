@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonObject
     @SerialName("country_name") val countryName: String? = null,
     @SerialName("country_code") val countryCode: String? = null,
     val logo: String? = null,
+    @SerialName("api_football_id") val apiFootballId: Int? = null,
     val matches: List<MatchDto>,
 )
 
@@ -28,6 +29,9 @@ import kotlinx.serialization.json.JsonObject
     @SerialName("fixture_id") val fixtureId: String? = null,
     val kickoff: String,
     val status: String,
+    @SerialName("status_short") val statusShort: String? = null,
+    @SerialName("status_minute") val statusMinute: Int? = null,
+    @SerialName("status_extra") val statusExtra: Int? = null,
     val home: TeamDto,
     val away: TeamDto,
     val score: ScoreDto,
@@ -49,6 +53,7 @@ import kotlinx.serialization.json.JsonObject
     @SerialName("country_name") val countryName: String? = null,
     @SerialName("country_code") val countryCode: String? = null,
     val logo: String? = null,
+    @SerialName("api_football_id") val apiFootballId: Int? = null,
 )
 
 @Serializable data class ScoreDto(val home: Int? = null, val away: Int? = null)
@@ -106,6 +111,7 @@ import kotlinx.serialization.json.JsonObject
     val coach: String = "",
     @SerialName("api_player_ids") val apiPlayerIds: Boolean = false,
     val start: List<LineupPlayerDto> = emptyList(),
+    @SerialName("pitch_players") val pitchPlayers: List<LineupPlayerDto> = emptyList(),
     val subs: List<LineupPlayerDto> = emptyList(),
 )
 
@@ -117,6 +123,8 @@ import kotlinx.serialization.json.JsonObject
     val photo: String? = null,
     val nationality: String = "",
     @SerialName("nationality_flag") val nationalityFlag: String = "",
+    @SerialName("pitch_x") val pitchX: Float? = null,
+    @SerialName("pitch_y") val pitchY: Float? = null,
 )
 
 @Serializable data class HeadToHeadDto(
@@ -146,6 +154,26 @@ import kotlinx.serialization.json.JsonObject
     val lose: Int? = null,
     @SerialName("goal_diff") val goalDiff: Int? = null,
     @SerialName("is_match_team") val isMatchTeam: Boolean = false,
+    @SerialName("team_logo") val teamLogo: String? = null,
+)
+
+@Serializable data class MatchAnalysisDto(
+    val access: AccessDto,
+    val narrative: AnalysisNarrativeDto? = null,
+)
+
+@Serializable data class AnalysisNarrativeDto(
+    val title: String,
+    val summary: String,
+    val sections: List<AnalysisSectionDto> = emptyList(),
+    val conclusion: String,
+    @SerialName("data_quality_note") val dataQualityNote: String? = null,
+)
+
+@Serializable data class AnalysisSectionDto(
+    val type: String = "",
+    val title: String,
+    val text: String,
 )
 
 @Serializable data class TeamDetailDto(
@@ -170,7 +198,9 @@ import kotlinx.serialization.json.JsonObject
     @SerialName("schema_version") val schemaVersion: Int,
     val player: JsonObject,
     val statistics: List<JsonObject> = emptyList(),
-    @SerialName("career_table") val careerTable: List<JsonObject> = emptyList(),
+    // Current API returns an object with club/national groups; the profile
+    // screen does not consume it yet, but it must not break deserialization.
+    @SerialName("career_table") val careerTable: JsonElement? = null,
     val transfers: List<JsonObject> = emptyList(),
     @SerialName("injury_reports") val injuryReports: List<JsonObject> = emptyList(),
 )

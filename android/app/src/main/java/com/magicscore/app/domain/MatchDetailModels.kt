@@ -10,6 +10,7 @@ data class MatchDetail(
     val headToHead: List<MatchSummary>,
     val standings: Standings?,
     val publicPrediction: PublicPrediction?,
+    val analysis: MatchAnalysis? = null,
 )
 
 data class MatchStatistic(
@@ -30,13 +31,24 @@ data class Lineup(
 data class LineupPlayer(
     val id: Long?, val name: String, val number: Int?, val position: String,
     val photo: String?, val nationalityFlag: String,
+    val pitchX: Float? = null, val pitchY: Float? = null,
 )
 data class Standings(val leagueName: String, val rows: List<StandingRow>)
 data class StandingRow(
     val rank: Int?, val teamId: Long?, val teamName: String, val played: Int?,
     val goalDiff: Int?, val points: Int?, val highlighted: Boolean,
+    val teamLogo: String? = null,
 )
 data class PublicPrediction(val label: String, val confidence: Int?)
+data class MatchAnalysis(
+    val accessState: String,
+    val title: String? = null,
+    val summary: String? = null,
+    val sections: List<AnalysisSection> = emptyList(),
+    val conclusion: String? = null,
+    val dataQualityNote: String? = null,
+)
+data class AnalysisSection(val type: String, val title: String, val text: String)
 data class TeamDetail(
     val team: TeamSummary, val country: String?,
     val recentMatches: List<MatchSummary>, val upcomingMatches: List<MatchSummary>,
