@@ -14,7 +14,9 @@ fi
 }
 [[ "$(git -C "$PROJECT" branch --show-current)" == main ]]
 git -C "$PROJECT" merge-base --is-ancestor origin/main HEAD
-[[ -z "$(git -C "$PROJECT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**')" ]]
+# Ignore only the unrelated, in-progress odds collector source. Never
+# reset or stash it. Keep all other tracked non-artifact changes fail-closed.
+[[ -z "$(git -C "$PROJECT" status --porcelain --untracked-files=no -- . ':(exclude)artifacts/**' ':(exclude)data_collector/management/commands/collect_api_football_odds.py')" ]]
 exec 9>"$PROJECT/logs/magicscore_nonodds_sources.lock"
 if ! flock -n 9; then
     echo "NON-ODDS SOURCES: other cycle active; skip"
