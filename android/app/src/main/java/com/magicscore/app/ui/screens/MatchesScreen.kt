@@ -43,9 +43,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.magicscore.app.R
+import com.magicscore.app.data.supportedLeagueId
+import com.magicscore.app.data.isFavouriteTournament
+import com.magicscore.app.data.favouriteLeagueOrder
 import com.magicscore.app.domain.MatchStatus
 import com.magicscore.app.domain.MatchSummary
 import com.magicscore.app.domain.TournamentGroup
+import com.magicscore.app.domain.TournamentSummary
 import com.magicscore.app.ui.components.TeamLogo
 import com.magicscore.app.ui.matches.MatchesContentState
 import com.magicscore.app.ui.matches.MatchesUiState
@@ -68,9 +72,11 @@ fun MatchesScreen(
     onRefresh: () -> Unit,
     onMatch: (Long) -> Unit,
     favoriteLeagueIds: Set<Int>,
+    favoriteTournamentIds: Set<Long>,
     expandedTournamentIds: Set<Long>,
     touchedTournamentIds: Set<Long>,
     onToggleLeague: (Int) -> Unit,
+    onToggleTournament: (TournamentSummary) -> Unit,
     onSetExpanded: (Long, Boolean) -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -81,17 +87,19 @@ fun MatchesScreen(
             MatchesContentState.Error -> Message(
                 stringResource(R.string.network_error), stringResource(R.string.retry), onRetry,
             )
-            MatchesContentState.Empty -> Message(
-                stringResource(if (liveOnly) R.string.no_live else R.string.no_matches),
-            )
+            MatchesContentState.Empty -> {
+                if (!liveOnly) MatchCounters(emptyList())
+                Message(stringResource(if (liveOnly) R.string.no_live else R.string.no_matches))
+            }
             is MatchesContentState.Ready -> {
                 val filtered = if (liveOnly) content.groups.mapNotNull { group ->
                     group.copy(matches = group.matches.filter { it.status == MatchStatus.Live })
                         .takeIf { it.matches.isNotEmpty() }
                 } else content.groups
                 val groups = filtered.sortedWith(
-                    compareByDescending<TournamentGroup> { it.tournament.apiFootballId in favoriteLeagueIds }
-                        .thenBy { it.tournament.country.orEmpty() }
+                    compareBy<TournamentGroup> {
+                        favouriteLeagueOrder(it.tournament, favoriteLeagueIds, favoriteTournamentIds)
+                    }.thenBy { it.tournament.country.orEmpty() }
                         .thenBy { it.tournament.name },
                 )
                 if (groups.isEmpty()) {
@@ -104,6 +112,9 @@ fun MatchesScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
+                        if (!liveOnly) item(key = "date-summary") {
+                            MatchCounters(content.groups)
+                        }
                         if (liveOnly) item(key = "live-count") {
                             Text(
                                 stringResource(R.string.live_matches_count, groups.sumOf { it.matches.size }),
@@ -112,19 +123,60 @@ fun MatchesScreen(
                             )
                         }
                         items(groups, key = { "league-${it.tournament.id}" }) { group ->
-                            val favorite = group.tournament.apiFootballId in favoriteLeagueIds
+                            val favorite = isFavouriteTournament(
+                                group.tournament, favoriteLeagueIds, favoriteTournamentIds,
+                            )
                             val expanded = if (group.tournament.id in touchedTournamentIds) {
                                 group.tournament.id in expandedTournamentIds
                             } else favorite
                             TournamentMatches(
                                 group, expanded, favorite, onMatch,
                                 { onSetExpanded(group.tournament.id, !expanded) },
-                                { group.tournament.apiFootballId?.let(onToggleLeague) },
+                                {
+                                    val providerId = supportedLeagueId(group.tournament)
+                                    if (providerId != null) onToggleLeague(providerId)
+                                    else onToggleTournament(group.tournament)
+                                },
                             )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MatchCounters(groups: List<TournamentGroup>) {
+    val matches = groups.flatMap { it.matches }
+    val live = matches.count { it.status == MatchStatus.Live }
+    val finished = matches.count {
+        it.status == MatchStatus.Finished ||
+            it.status == MatchStatus.Awarded || it.status == MatchStatus.Walkover
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        CounterChip(stringResource(R.string.matches_total), matches.size, Modifier.weight(1f))
+        CounterChip(stringResource(R.string.live), live, Modifier.weight(1f), LiveRed)
+        CounterChip(stringResource(R.string.matches_finished), finished, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun CounterChip(label: String, count: Int, modifier: Modifier, accent: Color? = null) {
+    Surface(
+        modifier = modifier, shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(Modifier.padding(vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(count.toString(), style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold, color = accent ?: MaterialTheme.colorScheme.onSurface)
+            Text(label, style = MaterialTheme.typography.labelSmall,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -230,7 +282,7 @@ private fun WeekPicker(
                 group.matches.size.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
-            if (group.tournament.apiFootballId != null) IconButton(onClick = onToggleFavorite) {
+            IconButton(onClick = onToggleFavorite) {
                 Icon(
                     if (favorite) Icons.Default.Star else Icons.Outlined.StarBorder,
                     stringResource(if (favorite) R.string.remove_favorite else R.string.add_favorite),

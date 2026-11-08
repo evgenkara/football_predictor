@@ -1,6 +1,7 @@
 package com.magicscore.app.data
 
 import android.content.Context
+import com.magicscore.app.domain.TournamentSummary
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -9,10 +10,13 @@ import kotlinx.coroutines.flow.asStateFlow
 interface FavoriteStore {
     val teamIds: StateFlow<Set<Long>>
     val leagueIds: StateFlow<Set<Int>>
+    val tournamentIds: StateFlow<Set<Long>>
+    val savedTournaments: StateFlow<List<SavedTournament>>
     val expandedTournamentIds: StateFlow<Set<Long>>
     val touchedTournamentIds: StateFlow<Set<Long>>
     fun toggle(teamId: Long)
     fun toggleLeague(apiFootballId: Int)
+    fun toggleTournament(tournament: TournamentSummary)
     fun setTournamentExpanded(tournamentId: Long, expanded: Boolean)
 }
 
@@ -28,6 +32,21 @@ class LocalFavoriteStore(context: Context) : FavoriteStore {
         } else DEFAULT_FAVORITE_LEAGUE_IDS
     )
     override val leagueIds = leagueState.asStateFlow()
+    private val tournamentState = MutableStateFlow(
+        preferences.getStringSet(TOURNAMENT_KEY, emptySet()).orEmpty()
+            .mapNotNull(String::toLongOrNull).toSet(),
+    )
+    override val tournamentIds = tournamentState.asStateFlow()
+    private val savedTournamentState = MutableStateFlow(
+        tournamentState.value.mapNotNull { id ->
+            preferences.getString("tournament_name_$id", null)?.let { name ->
+                SavedTournament(id, name,
+                    preferences.getString("tournament_country_$id", null),
+                    preferences.getString("tournament_logo_$id", null))
+            }
+        }.sortedBy { it.name },
+    )
+    override val savedTournaments = savedTournamentState.asStateFlow()
     private val expandedState = MutableStateFlow(
         preferences.getStringSet(EXPANDED_KEY, emptySet()).orEmpty().mapNotNull(String::toLongOrNull).toSet(),
     )
@@ -55,6 +74,33 @@ class LocalFavoriteStore(context: Context) : FavoriteStore {
         leagueState.value = next
     }
 
+    override fun toggleTournament(tournament: TournamentSummary) {
+        require(tournament.id > 0)
+        val id = tournament.id
+        val adding = id !in tournamentState.value
+        val next = tournamentState.value.toMutableSet().also {
+            if (adding) it.add(id) else it.remove(id)
+        }.toSet()
+        preferences.edit {
+            putStringSet(TOURNAMENT_KEY, next.map(Long::toString).toSet())
+            if (adding) {
+                putString("tournament_name_$id", tournament.name)
+                putString("tournament_country_$id", tournament.country)
+                putString("tournament_logo_$id", tournament.logo)
+            } else {
+                remove("tournament_name_$id")
+                remove("tournament_country_$id")
+                remove("tournament_logo_$id")
+            }
+        }
+        tournamentState.value = next
+        savedTournamentState.value = if (adding) {
+            (savedTournamentState.value + SavedTournament(
+                id, tournament.name, tournament.country, tournament.logo,
+            )).sortedBy { it.name }
+        } else savedTournamentState.value.filterNot { it.id == id }
+    }
+
     override fun setTournamentExpanded(tournamentId: Long, expanded: Boolean) {
         require(tournamentId > 0)
         val next = expandedState.value.toMutableSet().also {
@@ -70,10 +116,15 @@ class LocalFavoriteStore(context: Context) : FavoriteStore {
     private companion object {
         const val TEAM_KEY = "team_ids"
         const val LEAGUE_KEY = "league_ids"
+        const val TOURNAMENT_KEY = "tournament_ids"
         const val EXPANDED_KEY = "expanded_tournament_ids"
         const val TOUCHED_KEY = "touched_tournament_ids"
     }
 }
+
+data class SavedTournament(
+    val id: Long, val name: String, val country: String?, val logo: String?,
+)
 
 val DEFAULT_FAVORITE_LEAGUE_IDS = setOf(39, 140, 135, 78, 61, 333)
 

@@ -291,27 +291,75 @@ fun MatchDetailScreen(
     items(detail.events) { event ->
         Column {
             event.periodHeader?.let {
-                Text(it, Modifier.padding(vertical = 8.dp),
+                Text(it, Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)) {
-                Row(Modifier.fillMaxWidth().padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text(event.minute, Modifier.width(46.dp), fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelLarge)
-                    Text(event.icon, Modifier.width(27.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(event.player.ifBlank { event.team }, fontWeight = FontWeight.Medium)
-                        if (event.detail.isNotBlank())
-                            Text(event.detail, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val home = event.side.equals("home", ignoreCase = true)
+            val away = event.side.equals("away", ignoreCase = true)
+            val name = when {
+                home -> detail.match.homeTeam.name
+                away -> detail.match.awayTeam.name
+                else -> event.team
+            }
+            val logo = when {
+                home -> detail.match.homeTeam.logo
+                away -> detail.match.awayTeam.logo
+                else -> null
+            }
+            val accent = when {
+                home -> MaterialTheme.colorScheme.primary
+                away -> MaterialTheme.colorScheme.secondary
+                else -> MaterialTheme.colorScheme.outline
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.42f)),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (name.isNotBlank()) TeamLogo(logo, name, 20.dp)
+                        Text(name, Modifier.weight(1f), color = accent,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                        Text(event.minute, style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold)
                     }
-                    event.goalScore?.let { Text(it, fontWeight = FontWeight.Bold) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text(event.icon, Modifier.width(27.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(event.player.ifBlank { name }, fontWeight = FontWeight.SemiBold,
+                                maxLines = 2)
+                            val description = localizedEventDetail(event.kind, event.detail)
+                            if (description.isNotBlank()) {
+                                Text(description, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        event.goalScore?.let { Text(it, fontWeight = FontWeight.Bold) }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable private fun localizedEventDetail(kind: String, raw: String): String {
+    val value = raw.trim().lowercase(java.util.Locale.ROOT)
+    return when {
+        value.contains("yellow card") || kind == "yellow-card" ->
+            stringResource(R.string.event_yellow_card)
+        value.contains("red card") || kind == "red-card" ->
+            stringResource(R.string.event_red_card)
+        value.contains("substitution") || kind == "substitution" ->
+            stringResource(R.string.event_substitution)
+        value == "goal" || kind == "goal" ->
+            stringResource(R.string.event_goal)
+        else -> raw
     }
 }
 
@@ -353,28 +401,37 @@ fun MatchDetailScreen(
 @Composable private fun Lineups(detail: MatchDetail, onPlayer: (Long) -> Unit) = LazyColumn(
     Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    listOfNotNull(detail.lineups?.home, detail.lineups?.away).forEach { lineup -> item(lineup.team) { LineupCard(lineup, onPlayer) } }
+    val home = detail.lineups?.home
+    val away = detail.lineups?.away
+    val hasPositions = listOfNotNull(home, away).any { lineup ->
+        lineup.starters.any { it.pitchX != null && it.pitchY != null }
+    }
+    if (hasPositions) {
+        item("combined-pitch") {
+            FormationPitch(home, away, onPlayer)
+        }
+    }
+    listOfNotNull(home, away).forEach { lineup ->
+        item(lineup.team) { LineupCard(lineup, onPlayer) }
+    }
 }
 
-@Composable private fun LineupCard(lineup: Lineup, onPlayer: (Long) -> Unit) = Card(Modifier.fillMaxWidth()) {
+@Composable private fun LineupCard(lineup: Lineup, onPlayer: (Long) -> Unit) = Card(
+    Modifier.fillMaxWidth(),
+    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    shape = RoundedCornerShape(13.dp),
+) {
     Column(Modifier.padding(16.dp)) {
-        Text("${lineup.team} · ${lineup.formation}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        if (lineup.starters.any { it.pitchX != null && it.pitchY != null }) {
-            FormationPitch(
-                lineup.starters, lineup.playersHaveApiIds, onPlayer,
-                Modifier.padding(top = 12.dp),
-            )
-        } else if (lineup.formation.isNotBlank()) {
-            Text(
-                stringResource(R.string.formation_without_coordinates, lineup.formation),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
+        Text("${lineup.team} · ${lineup.formation}", style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold)
         if (lineup.coach.isNotBlank()) Text("${stringResource(R.string.coach)}: ${lineup.coach}")
-        Text(stringResource(R.string.starters), color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp))
+        Text(stringResource(R.string.starters), color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 12.dp))
         lineup.starters.forEach { PlayerRow(it.number, it.name, it.position, lineup.playersHaveApiIds.then(it.id), onPlayer) }
-        if (lineup.substitutes.isNotEmpty()) Text(stringResource(R.string.substitutes), color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp))
+        if (lineup.substitutes.isNotEmpty()) {
+            Text(stringResource(R.string.substitutes), color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 12.dp))
+        }
         lineup.substitutes.forEach { PlayerRow(it.number, it.name, it.position, lineup.playersHaveApiIds.then(it.id), onPlayer) }
     }
 }

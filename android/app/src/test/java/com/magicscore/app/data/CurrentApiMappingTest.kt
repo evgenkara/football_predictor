@@ -64,6 +64,26 @@ class CurrentApiMappingTest {
         assertEquals("M. Karmoun", player.name)
     }
 
+    @Test fun `player shows full verified season career transfer and injury data`() {
+        val payload = json.decodeFromString<PlayerDetailDto>(
+            """{"schema_version":1,"player":{"id":402833,"name":"Player","position":"Goalkeeper","height":"190 cm"},
+            "statistics":[{"team":"Leeds","league":"Premier League","season":2026,"appearances":8,
+                "goals":0,"minutes":720,"rating":"7.28"}],
+            "career_table":{"clubs":[{"period":"2026","team":"Leeds","appearances":8,"goals":0,
+                "source":"API-Football","is_period":false}],"national":[],"unclassified":[]},
+            "transfers":[{"date_display":"01.07.2026","from_team":"Burnley","to_team":"Leeds","type":"Transfer"}],
+            "injury_reports":[{"date_display":"02.09.2026","reason":"Muscle injury","team":"Leeds"}]}"""
+        ).toDomain()
+        assertEquals("Goalkeeper", payload.position)
+        assertEquals("2026", payload.statisticsBySeason.single().year)
+        assertEquals("720", payload.statisticsBySeason.single().minutes)
+        assertEquals("0", payload.statisticsBySeason.single().goals)
+        assertEquals("Leeds", payload.career.single().team)
+        assertEquals("clubs", payload.career.single().category)
+        assertEquals("Burnley", payload.transfers.single().from)
+        assertEquals("Muscle injury", payload.injuries.single().reason)
+    }
+
     @Test fun `team detail accepts incomplete standings without inventing zeroes`() {
         val row = json.decodeFromString<TeamDetailDto>(NULL_TEAM_STANDINGS_JSON)
             .toDomain().standings!!.rows.single()

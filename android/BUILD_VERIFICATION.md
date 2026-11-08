@@ -46,3 +46,27 @@ Verify on Pixel 7 Pro: non-empty logos, long club names, calendar date selection
 LIVE, H2H status alignment, two-line statistics labels, and missing standings
 values displayed as dashes. Record new AAB SHA after a successful build.
 No signed release or production deployment is claimed.
+
+## UI improvement after Pixel 7 Pro feedback (2026-11-08)
+
+The previous AAB checksum and Gradle PASS are for Android v3 and do not
+certify this subsequent code revision. No Play-upload-ready bundle is claimed.
+
+Changes are Android-only: fallback mapping for the six pinned competitions
+when production does not yet send api_football_id, persistent star selection
+for any other canonical tournament, Today counters, team-tagged event cards,
+single horizontal two-club lineup pitch, and structured player biography,
+season records, career, transfers and injuries.
+
+Server requirement remains: the API serializer added in Android v3 must be
+deployed separately before production /home/ can expose status_minute.
+Do not invent elapsed minutes from fixture kickoff or the last event.
+
+One acceptance gate on Linux Mint:
+./gradlew --no-daemon testDebugUnitTest lintRelease bundleRelease assembleDebug \
+  -PMAGICSCORE_DEBUG_API_BASE_URL=https://magicscore.pro/api/v1/
+
+Then install debug APK on Pixel 7 Pro and check:
+six default leagues first on available dates, all league stars, counters,
+team/event attribution, both clubs on one pitch, and all player tabs.
+Only after passing, recalculate the new AAB SHA-256.

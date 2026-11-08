@@ -24,4 +24,33 @@
     <string name="match_facts">Факты матча</string><string name="match_status_fact">Статус: %1$s</string>
     <string name="available_statistics_fact">Доступно показателей статистики: %1$d</string><string name="available_events_fact">Доступно событий: %1$d</string>
     <string name="analysis_locked">Прогнозный анализ Magicscore доступен в PRO. Факты матча выше остаются бесплатными.</string>
+    <string name="matches_total">Всего</string>
+    <string name="matches_finished">Завершено</string>
+    <string name="event_yellow_card">Жёлтая карточка</string>
+    <string name="event_red_card">Красная карточка</string>
+    <string name="event_substitution">Замена</string>
+    <string name="event_goal">Гол</string>
+    <string name="player_profile">Профиль игрока</string>
+    <string name="player_statistics">Статистика</string>
+    <string name="player_career">Карьера</string>
+    <string name="player_transfers">Трансферы</string>
+    <string name="player_injuries">Травмы</string>
+    <string name="player_age_years">%1$s лет</string>
+    <string name="player_shirt_number">Номер</string>
+    <string name="player_height">Рост</string>
+    <string name="player_weight">Вес</string>
+    <string name="player_birth_date">Родился</string>
+    <string name="player_appearances">Матчи</string>
+    <string name="player_goals">Голы</string>
+    <string name="player_assists">Передачи</string>
+    <string name="player_minutes">Минуты</string>
+    <string name="player_rating">Рейтинг</string>
+    <string name="player_saves">Сейвы</string>
+    <string name="player_clubs">Клубы</string>
+    <string name="player_national">Сборные</string>
+    <string name="player_unclassified">Тип команды не установлен</string>
+    <string name="player_career_column">Матчи / голы</string>
+    <string name="player_no_data">Подтверждённые данные пока отсутствуют</string>
+    <string name="player_period_note">Wikidata: показатели за весь период, а не за отдельный сезон.</string>
+    <string name="favorite_other_leagues">Другие избранные лиги</string>
 </resources>

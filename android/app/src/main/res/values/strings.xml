@@ -30,4 +30,33 @@
     <string name="match_facts">Match facts</string><string name="match_status_fact">Status: %1$s</string>
     <string name="available_statistics_fact">Available statistics: %1$d</string><string name="available_events_fact">Available events: %1$d</string>
     <string name="analysis_locked">Magicscore predictive analysis is available with PRO. Match facts above remain free.</string>
+    <string name="matches_total">Total</string>
+    <string name="matches_finished">Finished</string>
+    <string name="event_yellow_card">Yellow card</string>
+    <string name="event_red_card">Red card</string>
+    <string name="event_substitution">Substitution</string>
+    <string name="event_goal">Goal</string>
+    <string name="player_profile">Player</string>
+    <string name="player_statistics">Season stats</string>
+    <string name="player_career">Career</string>
+    <string name="player_transfers">Transfers</string>
+    <string name="player_injuries">Injuries</string>
+    <string name="player_age_years">%1$s years</string>
+    <string name="player_shirt_number">Number</string>
+    <string name="player_height">Height</string>
+    <string name="player_weight">Weight</string>
+    <string name="player_birth_date">Born</string>
+    <string name="player_appearances">Matches</string>
+    <string name="player_goals">Goals</string>
+    <string name="player_assists">Assists</string>
+    <string name="player_minutes">Minutes</string>
+    <string name="player_rating">Rating</string>
+    <string name="player_saves">Saves</string>
+    <string name="player_clubs">Clubs</string>
+    <string name="player_national">National teams</string>
+    <string name="player_unclassified">Other teams</string>
+    <string name="player_career_column">Matches / goals</string>
+    <string name="player_no_data">No verified data available</string>
+    <string name="player_period_note">Wikidata figures describe an entire career period, not individual seasons.</string>
+    <string name="favorite_other_leagues">Other favorite leagues</string>
 </resources>

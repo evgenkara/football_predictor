@@ -34,8 +34,10 @@ import com.magicscore.app.data.LookupResult
 import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.data.RepositoryException
 import com.magicscore.app.data.SUPPORTED_FAVORITE_LEAGUES
+import com.magicscore.app.data.SavedTournament
 import com.magicscore.app.domain.PlayerDetail
 import com.magicscore.app.domain.TeamDetail
+import com.magicscore.app.domain.TournamentSummary
 import com.magicscore.app.ui.components.TeamLogo
 
 private sealed interface ResourceState<out T> {
@@ -135,27 +137,16 @@ fun PlayerScreen(id: Long?, repository: MatchDetailRepository, onBack: () -> Uni
         is ResourceState.Error -> Message(
             stringResource(current.message), stringResource(R.string.retry),
         ) { attempt += 1 }
-        is ResourceState.Ready -> LazyColumn(Modifier.fillMaxSize().padding(16.dp)) {
-            item {
-                IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-                AsyncImage(current.value.photo, null, Modifier.fillMaxWidth().padding(24.dp))
-                Text(current.value.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(listOfNotNull(current.value.nationality, current.value.age).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            items(current.value.facts) { fact ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                    Text(fact.first.replace('_', ' '), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(fact.second, fontWeight = FontWeight.Medium)
-                }
-            }
-        }
+        is ResourceState.Ready -> PlayerProfileContent(current.value, onBack)
     }
 }
 
 @Composable
 fun FavoriteTeamsScreen(
-    ids: Set<Long>, leagueIds: Set<Int>, repository: MatchDetailRepository,
-    toggle: (Long) -> Unit, toggleLeague: (Int) -> Unit, onTeam: (Long) -> Unit,
+    ids: Set<Long>, leagueIds: Set<Int>, tournaments: List<SavedTournament>,
+    repository: MatchDetailRepository,
+    toggle: (Long) -> Unit, toggleLeague: (Int) -> Unit,
+    toggleTournament: (TournamentSummary) -> Unit, onTeam: (Long) -> Unit,
 ) {
     var teams by remember { mutableStateOf<List<TeamDetail>?>(null) }
     LaunchedEffect(ids) {
@@ -183,6 +174,29 @@ fun FavoriteTeamsScreen(
                             stringResource(if (league.apiFootballId in leagueIds) R.string.remove_favorite else R.string.add_favorite),
                             tint = MaterialTheme.colorScheme.primary,
                         )
+                    }
+                }
+            }
+            if (tournaments.isNotEmpty()) {
+                item { SectionTitle(stringResource(R.string.favorite_other_leagues)) }
+                items(tournaments, key = { "custom-league-${it.id}" }) { tournament ->
+                    Card(Modifier.fillMaxWidth().clickable {
+                        toggleTournament(TournamentSummary(
+                            tournament.id, tournament.name, tournament.country, null, tournament.logo,
+                        ))
+                    }) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            TeamLogo(tournament.logo, tournament.name, 28.dp)
+                            Column(Modifier.weight(1f)) {
+                                Text(tournament.name, fontWeight = FontWeight.SemiBold)
+                                tournament.country?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+                            }
+                            Icon(Icons.Default.Favorite,
+                                contentDescription = stringResource(R.string.remove_favorite),
+                                tint = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
             }

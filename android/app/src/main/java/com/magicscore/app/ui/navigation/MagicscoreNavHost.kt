@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.magicscore.app.data.FavoriteStore
+import com.magicscore.app.data.SavedTournament
 import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.ui.matchdetail.MatchDetailViewModel
 import com.magicscore.app.ui.matches.MatchesUiState
@@ -30,6 +31,8 @@ fun MagicscoreNavHost(
     favoriteStore: FavoriteStore,
     favoriteIds: Set<Long>,
     favoriteLeagueIds: Set<Int>,
+    favoriteTournamentIds: Set<Long>,
+    savedTournaments: List<SavedTournament>,
     expandedTournamentIds: Set<Long>,
     touchedTournamentIds: Set<Long>,
     matchesState: MatchesUiState,
@@ -45,8 +48,8 @@ fun MagicscoreNavHost(
                 matchesViewModel::nextDay, matchesViewModel::selectDate, matchesViewModel::retry,
                 matchesViewModel::refresh,
                 { navController.navigate(AppRoutes.match(it)) },
-                favoriteLeagueIds, expandedTournamentIds, touchedTournamentIds,
-                favoriteStore::toggleLeague, favoriteStore::setTournamentExpanded,
+                favoriteLeagueIds, favoriteTournamentIds, expandedTournamentIds, touchedTournamentIds,
+                favoriteStore::toggleLeague, favoriteStore::toggleTournament, favoriteStore::setTournamentExpanded,
             )
         }
         composable(AppRoutes.LIVE) {
@@ -58,14 +61,14 @@ fun MagicscoreNavHost(
             MatchesScreen(
                 state, true, {}, {}, {}, {}, liveViewModel::retry, liveViewModel::refresh,
                 { navController.navigate(AppRoutes.match(it)) },
-                favoriteLeagueIds, expandedTournamentIds, touchedTournamentIds,
-                favoriteStore::toggleLeague, favoriteStore::setTournamentExpanded,
+                favoriteLeagueIds, favoriteTournamentIds, expandedTournamentIds, touchedTournamentIds,
+                favoriteStore::toggleLeague, favoriteStore::toggleTournament, favoriteStore::setTournamentExpanded,
             )
         }
         composable(AppRoutes.FAVORITES) {
             FavoriteTeamsScreen(
-                favoriteIds, favoriteLeagueIds, repository,
-                favoriteStore::toggle, favoriteStore::toggleLeague,
+                favoriteIds, favoriteLeagueIds, savedTournaments, repository,
+                favoriteStore::toggle, favoriteStore::toggleLeague, favoriteStore::toggleTournament,
             ) {
                 navController.navigate(AppRoutes.team(it))
             }

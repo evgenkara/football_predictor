@@ -57,4 +57,33 @@ data class TeamDetail(
 data class PlayerDetail(
     val id: Long, val name: String, val photo: String?, val nationality: String?,
     val age: String?, val facts: List<Pair<String, String>>,
+    val position: String? = null,
+    val shirtNumber: String? = null,
+    val birthDate: String? = null,
+    val height: String? = null,
+    val weight: String? = null,
+    val statisticsBySeason: List<PlayerSeason> = emptyList(),
+    val career: List<PlayerCareer> = emptyList(),
+    val transfers: List<PlayerTransfer> = emptyList(),
+    val injuries: List<PlayerInjury> = emptyList(),
+)
+
+data class PlayerSeason(
+    val year: String?, val team: String, val league: String,
+    val appearances: String?, val goals: String?, val assists: String?,
+    val minutes: String?, val rating: String?, val saves: String?,
+)
+
+data class PlayerCareer(
+    val period: String, val team: String, val teamLogo: String?,
+    val appearances: String?, val goals: String?, val source: String,
+    val category: String, val isPeriod: Boolean,
+)
+
+data class PlayerTransfer(
+    val date: String, val from: String, val to: String, val kind: String,
+)
+
+data class PlayerInjury(
+    val date: String, val team: String, val reason: String,
 )

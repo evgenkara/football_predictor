@@ -53,6 +53,8 @@ fun MagicscoreApp(
     val matchesState by matchesViewModel.uiState.collectAsState()
     val favoriteIds by favoriteStore.teamIds.collectAsState()
     val favoriteLeagueIds by favoriteStore.leagueIds.collectAsState()
+    val favoriteTournamentIds by favoriteStore.tournamentIds.collectAsState()
+    val savedTournaments by favoriteStore.savedTournaments.collectAsState()
     val expandedTournamentIds by favoriteStore.expandedTournamentIds.collectAsState()
     val touchedTournamentIds by favoriteStore.touchedTournamentIds.collectAsState()
     val backStack by navController.currentBackStackEntryAsState()
@@ -88,13 +90,13 @@ fun MagicscoreApp(
             navigation()
             MagicscoreNavHost(
                 navController, matchDetailRepository, favoriteStore, favoriteIds,
-                favoriteLeagueIds, expandedTournamentIds, touchedTournamentIds,
+                favoriteLeagueIds, favoriteTournamentIds, savedTournaments, expandedTournamentIds, touchedTournamentIds,
                 matchesState, matchesViewModel, liveViewModel, Modifier.weight(1f),
             )
         } else Scaffold(bottomBar = { if (isRoot) navigation() }) { padding ->
             MagicscoreNavHost(
                 navController, matchDetailRepository, favoriteStore, favoriteIds,
-                favoriteLeagueIds, expandedTournamentIds, touchedTournamentIds,
+                favoriteLeagueIds, favoriteTournamentIds, savedTournaments, expandedTournamentIds, touchedTournamentIds,
                 matchesState, matchesViewModel, liveViewModel, Modifier.padding(padding),
             )
         }

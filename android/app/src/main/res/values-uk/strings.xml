@@ -24,4 +24,33 @@
     <string name="match_facts">Факти матчу</string><string name="match_status_fact">Статус: %1$s</string>
     <string name="available_statistics_fact">Доступно показників статистики: %1$d</string><string name="available_events_fact">Доступно подій: %1$d</string>
     <string name="analysis_locked">Прогнозний аналіз Magicscore доступний у PRO. Факти матчу вище залишаються безкоштовними.</string>
+    <string name="matches_total">Усього</string>
+    <string name="matches_finished">Завершено</string>
+    <string name="event_yellow_card">Жовта картка</string>
+    <string name="event_red_card">Червона картка</string>
+    <string name="event_substitution">Заміна</string>
+    <string name="event_goal">Гол</string>
+    <string name="player_profile">Профіль гравця</string>
+    <string name="player_statistics">Статистика</string>
+    <string name="player_career">Кар\'єра</string>
+    <string name="player_transfers">Трансфери</string>
+    <string name="player_injuries">Травми</string>
+    <string name="player_age_years">%1$s років</string>
+    <string name="player_shirt_number">Номер</string>
+    <string name="player_height">Зріст</string>
+    <string name="player_weight">Вага</string>
+    <string name="player_birth_date">Народився</string>
+    <string name="player_appearances">Матчі</string>
+    <string name="player_goals">Голи</string>
+    <string name="player_assists">Передачі</string>
+    <string name="player_minutes">Хвилини</string>
+    <string name="player_rating">Рейтинг</string>
+    <string name="player_saves">Сейви</string>
+    <string name="player_clubs">Клуби</string>
+    <string name="player_national">Збірні</string>
+    <string name="player_unclassified">Тип команди не встановлено</string>
+    <string name="player_career_column">Матчі / голи</string>
+    <string name="player_no_data">Підтверджених даних поки немає</string>
+    <string name="player_period_note">Wikidata: показники за весь період, не за окремий сезон.</string>
+    <string name="favorite_other_leagues">Інші обрані ліги</string>
 </resources>
