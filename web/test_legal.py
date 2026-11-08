@@ -27,13 +27,15 @@ class LegalPagesTests(TestCase):
         )
 
 
-    def test_public_pricing_page(self):
+    def test_old_pricing_page_redirects_to_free_signup(self):
         response = self.client.get(reverse("web:pricing"))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "PRO — $6 в месяц")
-        self.assertContains(response, "Реальные платежи пока недоступны")
-        self.assertContains(response, "support@magicscore.pro")
-        self.assertContains(response, reverse("web:refund-policy"))
+        self.assertRedirects(
+            response, reverse("web:account-register"),
+            fetch_redirect_response=False,
+        )
+        signup = self.client.get(response.url)
+        self.assertContains(signup, "Создать аккаунт")
+        self.assertNotContains(signup, "PRO — $6 в месяц")
 
     def test_refund_policy(self):
         response = self.client.get(reverse("web:refund-policy"))
