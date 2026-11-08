@@ -83,18 +83,9 @@
 
         <div class="account-hero-actions">
 
-            {% if entitlement.plan != "pro" %}
-                <a
-                    href="#plans"
-                    class="account-primary-button"
-                >
-                    {% translate "Узнать о PRO" %}
-                </a>
-            {% else %}
-                <span class="account-pro-active">
-                    ✓ {% translate "Максимальный доступ активен" %}
-                </span>
-            {% endif %}
+            <a href="{% url 'web:home' %}" class="account-primary-button">
+                {% translate "Смотреть матчи и прогнозы" %}
+            </a>
 
             <form
                 method="post"
@@ -115,111 +106,26 @@
     </section>
 
 
-    <section
-        class="account-section"
-        id="plans"
-    >
-
+    <section class="account-section" id="access">
         <div class="account-section-head">
             <div>
-                <p class="account-eyebrow">
-                    PRO ANALYTICS 2.0
-                </p>
-
-                <h2>{% translate "Magicscore: FREE и PRO" %}</h2>
+                <p class="account-eyebrow">MAGICSCORE ANALYTICS</p>
+                <h2>{% translate "Аналитика доступна бесплатно" %}</h2>
             </div>
-
-            <p>
-                {% translate "Футбольные данные доступны бесплатно. AI-прогнозы до начала матча — в PRO. После финального свистка аналитика становится публичной." %}
-            </p>
+            <p>{% translate "После регистрации вы можете смотреть подробные предматчевые прогнозы и анализ там, где данные уже доступны. После подтверждённого завершения матча анализ открыт всем." %}</p>
         </div>
-
-        <div class="account-plan-grid">
-
-            {% for plan in plans %}
-
-                <article
-                    class="account-plan-card
-                    plan-{{ plan.key }}
-                    {% if plan.is_current %}is-current{% endif %}"
-                >
-
-                    {% if plan.is_current %}
-                        <span class="account-current-label">
-                            {% translate "ТЕКУЩИЙ ПЛАН" %}
-                        </span>
-                    {% endif %}
-
-                    <div class="account-plan-card-head">
-                        <strong>{{ plan.name }}</strong>
-                        <span>{{ plan.tagline }}</span>
-                    </div>
-
-                    <ul>
-                        {% for feature in plan.features %}
-                            <li>
-                                <i>✓</i>
-                                <span>{{ feature }}</span>
-                            </li>
-                        {% endfor %}
-                    </ul>
-
-                    {% if plan.is_current %}
-                        <span class="account-plan-action is-current">
-                            {% translate "Активен" %}
-                        </span>
-                    {% elif plan.key == "pro" %}
-                        {% if paddle_checkout_available %}
-                            <a class="account-plan-action" href="{% url 'web:paddle-checkout' %}">
-                                {% translate "Оформить PRO — $6/мес." %}
-                            </a>
-                        {% else %}
-                            <span class="account-plan-action">PRO</span>
-                        {% endif %}
-                    {% else %}
-                        <span class="account-plan-action is-muted">
-                            FREE
-                        </span>
-                    {% endif %}
-
-                </article>
-
-            {% endfor %}
-
-        </div>
-
-        <p class="account-pro-price-note">
-            {% if paddle_checkout_live %}
-                {% translate "PRO — $6 в месяц с автоматическим продлением до отмены." %}
-            {% else %}
-                {% translate "Стоимость PRO — $6 в месяц. Оплата пока доступна только в тестовой среде." %}
-            {% endif %}
-        </p>
         {% if paddle_portal_available %}
+        <div class="account-payment-note">
+            <div>
+                <strong>{% translate "Ранее оформленная подписка" %}</strong>
+                <p>{% translate "Бесплатный доступ не отменяет ранее оформленную подписку автоматически. Вы можете управлять продлением и платежами через Paddle." %}</p>
+            </div>
+        </div>
         <form method="post" action="{% url 'web:paddle-customer-portal' %}">
             {% csrf_token %}
-            <button type="submit" class="account-secondary-button">
-                {% translate "Управлять подпиской и оплатой" %}
-            </button>
+            <button type="submit" class="account-secondary-button">{% translate "Управлять подпиской и оплатой" %}</button>
         </form>
         {% endif %}
-
-        <div class="account-payment-note">
-            <span>♕</span>
-
-            <div>
-                <strong>{% translate "Один аккаунт Magicscore" %}</strong>
-
-                <p>
-                    {% if paddle_checkout_live %}
-                        {% translate "Подписка PRO действует на сайте и в будущем Android-приложении. Отмена через Paddle Customer Portal." %}
-                    {% else %}
-                        {% translate "Доступ PRO будет единым для сайта и будущего Android-приложения. Оплата пока не запущена." %}
-                    {% endif %}
-                </p>
-            </div>
-        </div>
-
     </section>
 
 

@@ -266,7 +266,6 @@ def sitemap_static(request):
         _absolute(
             reverse("web:live-matches")
         ),
-        _absolute(reverse("web:pricing")),
         _absolute(reverse("web:terms")),
         _absolute(reverse("web:refund-policy")),
         _absolute(reverse("web:privacy-policy")),

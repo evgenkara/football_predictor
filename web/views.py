@@ -565,7 +565,7 @@ def _home_matches(request, *, live_only):
     # These calculations depend only on the small index fields.
     for match in matches:
         match.web_pro_locked = not can_view(
-            match, effective_plan=effective_plan,
+            match, request.user, effective_plan=effective_plan,
         )
         match.web_state = _match_state(match)
         match.web_home_is_favorite = match.home_team_id in favorite_team_ids

@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 
 from django.http import HttpResponseGone
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
 
 def _legal_context():
@@ -16,7 +16,8 @@ def _legal_context():
 
 
 def pricing_page(request):
-    return render(request, "web/pricing.html", _legal_context())
+    # Old indexed URLs stay usable without offering a new purchase.
+    return redirect("web:account" if request.user.is_authenticated else "web:account-register")
 
 
 def refund_policy(request):

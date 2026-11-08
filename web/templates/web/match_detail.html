@@ -134,9 +134,9 @@
         <div class="mc2-pro-locked mspro-paywall" data-pro-analytics-locked>
             <span class="mspro-paywall-icon" aria-hidden="true">✦</span>
             <div>
-                <p class="mspro-paywall-kicker">MAGICSCORE PRO</p>
-                <h2 id="intelligence-title">{% translate "PRO Аналитика" %}</h2>
-                <p>{% translate "Прогнозы и расширенный анализ доступны по тарифу PRO. После завершения матча аналитика откроется всем." %}</p>
+                <p class="mspro-paywall-kicker">MAGICSCORE ANALYTICS</p>
+                <h2 id="intelligence-title">{% translate "Подробный анализ матча" %}</h2>
+                <p>{% translate "Войдите или зарегистрируйтесь, чтобы бесплатно смотреть прогнозы и расширенный анализ до матча. После подтверждённого завершения матча анализ открыт всем." %}</p>
                 <div class="mspro-paywall-topics" aria-label="{% translate 'Вероятности исходов' %}">
                     <span>{% translate "Вероятности исходов" %}</span>
                     <span>{% translate "Общие тоталы" %}</span>
@@ -144,7 +144,8 @@
                     <span>{% translate "Угловые" %}</span>
                     <span>{% translate "Жёлтые карточки" %}</span>
                 </div>
-                <a href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}">{% translate "Доступно с PRO" %} <span aria-hidden="true">→</span></a>
+                <a href="{% url 'web:account-register' %}?next={{ request.path|urlencode }}">{% translate "Зарегистрироваться бесплатно" %} <span aria-hidden="true">→</span></a>
+                <a href="{% url 'web:account-login' %}?next={{ request.path|urlencode }}">{% translate "Уже есть аккаунт? Войти" %}</a>
             </div>
         </div>
     {% elif prediction %}
@@ -202,13 +203,13 @@
     <section class="mspro-dashboard" data-pro-premium-dashboard aria-labelledby="mspro-dashboard-title">
         <header class="mspro-head">
             <div>
-                <p class="mspro-eyebrow"><span class="mspro-crown" aria-hidden="true">✦</span> MAGICSCORE PRO</p>
-                <h2 id="mspro-dashboard-title">{% if MATCH_LANGUAGE_CODE == "uk" %}Преміум-аналітика матчу{% elif MATCH_LANGUAGE_CODE == "en" %}Premium match analytics{% else %}Премиум-аналитика матча{% endif %}</h2>
+                <p class="mspro-eyebrow"><span class="mspro-crown" aria-hidden="true">✦</span> MAGICSCORE ANALYTICS</p>
+                <h2 id="mspro-dashboard-title">{% if MATCH_LANGUAGE_CODE == "uk" %}Детальний аналіз матчу{% elif MATCH_LANGUAGE_CODE == "en" %}Detailed match analytics{% else %}Подробная аналитика матча{% endif %}</h2>
                 <p class="mspro-subtitle">
                     {% if MATCH_LANGUAGE_CODE == "uk" %}Імовірності, результативність і статистичні оцінки{% elif MATCH_LANGUAGE_CODE == "en" %}Probabilities, scoring and statistical insights{% else %}Вероятности, результативность и статистические оценки{% endif %}
                 </p>
             </div>
-            {% if pro_access_state == "PRO" %}<span class="mspro-premium-mark">{% translate "Доступно с PRO" %}</span>{% endif %}
+            {% if pro_access_state == "PRO" %}<span class="mspro-premium-mark">{% translate "Доступно после входа" %}</span>{% endif %}
         </header>
 
         {% if prediction %}

@@ -31,6 +31,10 @@ def access_state(match, user=None, *, now=None, effective_plan=None):
     now = now or timezone.now()
     if final_verified(match, now=now):
         return "PUBLIC"
+    # Retain legacy unlocked API state "PRO" for existing clients.
+    if (getattr(user, "is_authenticated", False)
+            and getattr(user, "is_active", True)):
+        return "PRO"
     if effective_plan is None:
         effective_plan = ProductEntitlementService.for_user(user, now=now).plan
     if effective_plan == "pro":

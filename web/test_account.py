@@ -59,6 +59,16 @@ class AccountCenterTests(TestCase):
             "Создать аккаунт",
         )
 
+    def test_old_pricing_url_redirects_and_purchase_links_are_hidden(self):
+        self.assertEqual(self.client.get(reverse("web:pricing")).status_code, 302)
+        self.assertEqual(self.client.get(reverse("web:pricing")).url, reverse("web:account-register"))
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(reverse("web:pricing")).url, reverse("web:account"))
+        page = self.client.get(reverse("web:account"))
+        self.assertContains(page, "Аналитика доступна бесплатно")
+        self.assertNotContains(page, "Оформить PRO")
+        self.assertNotContains(page, "paddle-checkout")
+
     def test_free_account_renders(self):
         self.client.force_login(
             self.user
@@ -258,6 +268,25 @@ class AccountRegistrationTests(TestCase):
             ),
             user.pk,
         )
+
+    def test_registration_preserves_safe_return_path(self):
+        target = reverse("web:match-detail", args=[123])
+        response = self.client.post(reverse("web:account-register"), {
+            "username": "return-user", "email": "return@example.com",
+            "password1": "VeryStrongPass2026!", "password2": "VeryStrongPass2026!",
+            "next": target,
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, target)
+
+    def test_registration_rejects_external_redirect(self):
+        response = self.client.post(reverse("web:account-register"), {
+            "username": "safe-user", "email": "safe@example.com",
+            "password1": "VeryStrongPass2026!", "password2": "VeryStrongPass2026!",
+            "next": "https://evil.example/collect",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("web:account"))
 
     def test_register_blocks_case_insensitive_duplicate_email(self):
         User.objects.create_user(

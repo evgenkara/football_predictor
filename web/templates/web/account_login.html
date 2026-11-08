@@ -83,7 +83,7 @@
         <div class="account-auth-switch">
             <span>{% translate "Нет аккаунта?" %}</span>
 
-            <a href="{% url 'web:account-register' %}">
+            <a href="{% url 'web:account-register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
                 {% translate "Создать аккаунт" %}
             </a>
         </div>
