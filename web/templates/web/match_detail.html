@@ -136,7 +136,7 @@
             <div>
                 <p class="mspro-paywall-kicker">MAGICSCORE ANALYTICS</p>
                 <h2 id="intelligence-title">{% translate "Подробный анализ матча" %}</h2>
-                <p>{% translate "Войдите или зарегистрируйтесь, чтобы бесплатно смотреть прогнозы и расширенный анализ до матча. После подтверждённого завершения матча анализ открыт всем." %}</p>
+                <p>{% if LANGUAGE_CODE == "en" %}Log in or sign up to see forecasts and detailed pre-match analysis for free. After the verified final whistle, analysis is public.{% elif LANGUAGE_CODE == "uk" %}Увійдіть або зареєструйтеся, щоб безкоштовно переглядати прогнози й розширений аналіз до матчу. Після підтвердженого завершення матчу аналітика відкрита всім.{% else %}Войдите или зарегистрируйтесь, чтобы бесплатно смотреть прогнозы и расширенный анализ до матча. После подтверждённого завершения матча анализ открыт всем.{% endif %}</p>
                 <div class="mspro-paywall-topics" aria-label="{% translate 'Вероятности исходов' %}">
                     <span>{% translate "Вероятности исходов" %}</span>
                     <span>{% translate "Общие тоталы" %}</span>
@@ -144,8 +144,8 @@
                     <span>{% translate "Угловые" %}</span>
                     <span>{% translate "Жёлтые карточки" %}</span>
                 </div>
-                <a href="{% url 'web:account-register' %}?next={{ request.path|urlencode }}">{% translate "Зарегистрироваться бесплатно" %} <span aria-hidden="true">→</span></a>
-                <a href="{% url 'web:account-login' %}?next={{ request.path|urlencode }}">{% translate "Уже есть аккаунт? Войти" %}</a>
+                <a href="{% url 'web:account-register' %}?next={{ request.path|urlencode }}">{% if LANGUAGE_CODE == "en" %}Sign up for free{% elif LANGUAGE_CODE == "uk" %}Зареєструватися безкоштовно{% else %}Зарегистрироваться бесплатно{% endif %} <span aria-hidden="true">→</span></a>
+                <a href="{% url 'web:account-login' %}?next={{ request.path|urlencode }}">{% if LANGUAGE_CODE == "en" %}Already have an account? Log in{% elif LANGUAGE_CODE == "uk" %}Уже маєте акаунт? Увійти{% else %}Уже есть аккаунт? Войти{% endif %}</a>
             </div>
         </div>
     {% elif prediction %}
@@ -209,7 +209,7 @@
                     {% if MATCH_LANGUAGE_CODE == "uk" %}Імовірності, результативність і статистичні оцінки{% elif MATCH_LANGUAGE_CODE == "en" %}Probabilities, scoring and statistical insights{% else %}Вероятности, результативность и статистические оценки{% endif %}
                 </p>
             </div>
-            {% if pro_access_state == "PRO" %}<span class="mspro-premium-mark">{% translate "Доступно после входа" %}</span>{% endif %}
+            {% if pro_access_state == "PRO" %}<span class="mspro-premium-mark">{% if LANGUAGE_CODE == "en" %}Available after login{% elif LANGUAGE_CODE == "uk" %}Доступно після входу{% else %}Доступно после входа{% endif %}</span>{% endif %}
         </header>
 
         {% if prediction %}

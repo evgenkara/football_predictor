@@ -84,7 +84,7 @@
         <div class="account-hero-actions">
 
             <a href="{% url 'web:home' %}" class="account-primary-button">
-                {% translate "Смотреть матчи и прогнозы" %}
+                {% if LANGUAGE_CODE == "en" %}View matches and predictions{% elif LANGUAGE_CODE == "uk" %}Матчі та прогнози{% else %}Смотреть матчи и прогнозы{% endif %}
             </a>
 
             <form
@@ -110,15 +110,15 @@
         <div class="account-section-head">
             <div>
                 <p class="account-eyebrow">MAGICSCORE ANALYTICS</p>
-                <h2>{% translate "Аналитика доступна бесплатно" %}</h2>
+                <h2>{% if LANGUAGE_CODE == "en" %}Analytics is free with an account{% elif LANGUAGE_CODE == "uk" %}Аналітика безкоштовна з акаунтом{% else %}Аналитика доступна бесплатно{% endif %}</h2>
             </div>
-            <p>{% translate "После регистрации вы можете смотреть подробные предматчевые прогнозы и анализ там, где данные уже доступны. После подтверждённого завершения матча анализ открыт всем." %}</p>
+            <p>{% if LANGUAGE_CODE == "en" %}After registration, you can view detailed pre-match forecasts and analysis wherever data are available. After the verified final whistle, analysis is public to everyone.{% elif LANGUAGE_CODE == "uk" %}Після реєстрації ви можете переглядати детальні передматчеві прогнози та аналіз там, де дані вже доступні. Після підтвердженого завершення матчу аналітика відкрита всім.{% else %}После регистрации вы можете смотреть подробные предматчевые прогнозы и анализ там, где данные уже доступны. После подтверждённого завершения матча анализ открыт всем.{% endif %}</p>
         </div>
         {% if paddle_portal_available %}
         <div class="account-payment-note">
             <div>
-                <strong>{% translate "Ранее оформленная подписка" %}</strong>
-                <p>{% translate "Бесплатный доступ не отменяет ранее оформленную подписку автоматически. Вы можете управлять продлением и платежами через Paddle." %}</p>
+                <strong>{% if LANGUAGE_CODE == "en" %}Existing subscription{% elif LANGUAGE_CODE == "uk" %}Раніше оформлена підписка{% else %}Ранее оформленная подписка{% endif %}</strong>
+                <p>{% if LANGUAGE_CODE == "en" %}Free access does not automatically cancel an existing subscription. You can manage renewal and payments through Paddle.{% elif LANGUAGE_CODE == "uk" %}Безкоштовний доступ не скасовує раніше оформлену підписку автоматично. Ви можете керувати продовженням і платежами через Paddle.{% else %}Бесплатный доступ не отменяет ранее оформленную подписку автоматически. Вы можете управлять продлением и платежами через Paddle.{% endif %}</p>
             </div>
         </div>
         <form method="post" action="{% url 'web:paddle-customer-portal' %}">

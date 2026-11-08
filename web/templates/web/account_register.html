@@ -20,7 +20,7 @@
         </h1>
 
         <p class="account-login-copy">
-            {% translate "Зарегистрируйтесь бесплатно, чтобы смотреть подробный анализ матчей до их начала." %}
+            {% if LANGUAGE_CODE == "en" %}Sign up for free to view detailed match analysis before kick-off.{% elif LANGUAGE_CODE == "uk" %}Зареєструйтеся безкоштовно, щоб переглядати детальний аналіз матчів до їх початку.{% else %}Зарегистрируйтесь бесплатно, чтобы смотреть подробный анализ матчей до их начала.{% endif %}
         </p>
 
         <form
