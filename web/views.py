@@ -956,6 +956,19 @@ def _home_matches(request, *, live_only, tournament_page=None):
         for subset in home_digest.values():
             for digest_match in subset:
                 digest_match.web_state = _match_state(digest_match)
+                # The imported LIVE clock is already persisted in canonical
+                # Match.raw_data. Never synthesize an elapsed minute.
+                digest_match.web_status_label = (
+                    _match_status_label(digest_match)
+                    if digest_match.web_state == "live" else None
+                )
+        shown = home_digest["other_today"]
+        home_digest["filters"] = {
+            "all": len(shown),
+            "live": sum(m.web_state == "live" for m in shown),
+            "upcoming": sum(m.web_state == "upcoming" for m in shown),
+            "finished": sum(m.web_state == "finished" for m in shown),
+        }
 
     catalog_groups = build_tournament_catalog(
         selected_date=selected_date,
