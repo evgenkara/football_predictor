@@ -964,7 +964,22 @@ def _home_matches(request, *, live_only, tournament_page=None):
     ]
 
     next_tournament_fixture_day = None
+    previous_tournament_fixture_day = None
     if tournament_page is not None and not matches:
+        previous_kickoff = (
+            Match.objects.filter(
+                tournament_id=tournament_page.pk,
+                start_timestamp__lt=start,
+                start_timestamp__gte=start - timedelta(days=120),
+            )
+            .order_by("-start_timestamp")
+            .values_list("start_timestamp", flat=True)
+            .first()
+        )
+        if previous_kickoff is not None:
+            previous_tournament_fixture_day = timezone.localtime(
+                previous_kickoff, requested_timezone,
+            ).date()
         next_kickoff = (
             Match.objects.filter(
                 tournament_id=tournament_page.pk,
@@ -986,6 +1001,7 @@ def _home_matches(request, *, live_only, tournament_page=None):
             "web/home.html",
             {
                 "next_tournament_fixture_day": next_tournament_fixture_day,
+                "previous_tournament_fixture_day": previous_tournament_fixture_day,
                 "home_pagination": home_pagination,
                 "matches": matches,
                 "match_groups": match_groups,
