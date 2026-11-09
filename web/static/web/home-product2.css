@@ -1436,3 +1436,51 @@
     object-fit: contain;
 }
 .p2-favorite-shortcut small { color: var(--p2-lime); font-family: var(--p2-numeric); }
+
+
+/* Tournament Hub fix: direct country list, never a closed desktop details. */
+.p2-region-catalog { display: block; }
+.p2-region { display: block; padding: 2px 0 12px; }
+.p2-region-title {
+    margin: 8px 9px 5px;
+    color: var(--p2-text-muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+}
+.p2-region-countries { padding: 0; }
+.p2-country { display: block; }
+.p2-country > summary { padding: 7px 8px; min-height: 42px; }
+.p2-country[open] > summary {
+    background: rgba(255, 255, 255, .045);
+    color: var(--p2-text);
+}
+.p2-country-tournaments { padding: 1px 0 8px 13px; }
+.p2-catalog-toggle { display: none; }
+.p2-catalog-shell > .p2-catalog-inner { display: block; }
+@media (max-width: 900px) {
+    .p2-catalog-toggle {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 48px;
+        padding: 0 13px;
+        border: 1px solid var(--p2-border);
+        border-radius: 12px;
+        background: var(--p2-elevated);
+        color: var(--p2-text);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .p2-catalog-toggle > span:last-child { margin-left: auto; }
+    .p2-catalog-shell:not([open]) > .p2-catalog-inner { display: block; }
+    .p2-catalog-shell.is-ready:not(.is-open) > .p2-catalog-inner { display: none; }
+    .p2-catalog-shell.is-ready.is-open > .p2-catalog-inner { display: block; }
+    .p2-catalog-inner { margin-top: 8px; }
+    .p2-region-catalog { max-height: min(60vh, 540px); }
+}
