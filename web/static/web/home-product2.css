@@ -1811,3 +1811,278 @@
     .product2-home-page .p2-daily-stats .p2-day-stat small { font-size: 9px; }
     .p2-digest-columns { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* MOCKUP V5 — the matchday content always uses real SSR fixture records.
+   Cosmetic wings are only presented when viewport gutters actually exist. */
+.product2-home-page .p2-home { position: relative; }
+.p2-wide-wings { display: none; }
+.p2-wing { width: 100%; min-width: 0; }
+.p2-wing-first-party {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-height: 480px;
+    padding: 22px 15px 15px;
+    overflow: hidden;
+    border: 1px solid rgba(198,255,37,.16);
+    border-radius: 16px;
+    background:
+        radial-gradient(circle at 50% 86%, rgba(199,255,25,.075), transparent 35%),
+        linear-gradient(145deg, rgba(20,27,22,.94), rgba(9,13,13,.94));
+}
+.p2-wing-first-party::after {
+    content: "";
+    position: absolute;
+    left: -34%;
+    right: -34%;
+    bottom: 75px;
+    height: 110px;
+    border-top: 1px solid rgba(199,255,25,.25);
+    border-radius: 50%;
+    transform: rotate(-12deg);
+    pointer-events: none;
+}
+.p2-wing-kicker {
+    display: block;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.5;
+    letter-spacing: .15em;
+    color: var(--p2-text-muted);
+}
+.p2-wing-first-party strong {
+    margin-top: 26px;
+    font-family: "Space Grotesk", "Manrope", sans-serif;
+    font-size: 19px;
+    letter-spacing: -.025em;
+    line-height: 1.18;
+    color: var(--p2-text);
+}
+.p2-wing-first-party p {
+    margin: 17px 0 0;
+    font-size: 11px;
+    line-height: 1.65;
+    color: var(--p2-text-secondary);
+}
+.p2-wing-first-party a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    min-height: 39px;
+    padding: 0 11px;
+    border: 1px solid rgba(199,255,25,.55);
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--p2-lime);
+}
+.p2-wing-first-party a:hover,
+.p2-wing-first-party a:focus-visible {
+    background: rgba(199,255,25,.11);
+}
+.p2-wing-pitch {
+    position: relative;
+    display: grid;
+    margin-top: auto;
+    margin-bottom: 45px;
+    height: 95px;
+    place-items: center;
+    transform: perspective(120px) rotateX(35deg);
+    border: 1px solid rgba(199,255,25,.26);
+    border-radius: 10px;
+    background: repeating-linear-gradient(90deg, rgba(145,211,43,.055) 0 12px, transparent 12px 24px);
+}
+.p2-wing-pitch span {
+    font-size: 35px;
+    opacity: .66;
+}
+.p2-wing-chart {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    gap: 12px;
+    height: 113px;
+    margin-top: auto;
+    margin-bottom: 44px;
+    border-bottom: 1px solid rgba(199,255,25,.25);
+}
+.p2-wing-chart span {
+    display: block;
+    width: 13px;
+    border-radius: 5px 5px 0 0;
+    background: linear-gradient(0deg, rgba(199,255,25,.13), rgba(199,255,25,.76));
+}
+.p2-wing-chart span:nth-child(1) { height: 37%; }
+.p2-wing-chart span:nth-child(2) { height: 75%; }
+.p2-wing-chart span:nth-child(3) { height: 53%; }
+.p2-wing-chart span:nth-child(4) { height: 95%; }
+
+/* Live rows from the bounded digest: actual imported match clocks only. */
+.p2-digest-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+    margin: -2px 0 0;
+}
+.p2-digest-tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 33px;
+    padding: 5px 11px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--p2-text-secondary);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 680;
+}
+.p2-digest-tabs button b {
+    font-family: var(--p2-numeric);
+    font-size: 11px;
+}
+.p2-digest-tabs button:hover { color: var(--p2-text); }
+.p2-digest-tabs button.is-active {
+    border-color: rgba(199,255,25,.24);
+    background: rgba(199,255,25,.085);
+    color: var(--p2-lime);
+}
+.p2-digest-tabs button:focus-visible, .p2-empty-choose:focus-visible {
+    outline: 2px solid var(--p2-lime);
+    outline-offset: 2px;
+}
+.p2-live-pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ff5368;
+    box-shadow: 0 0 0 3px rgba(255,83,104,.09);
+}
+.p2-digest-row[hidden], .p2-digest-filter-empty[hidden] { display: none !important; }
+.p2-digest-filter-empty {
+    margin: 0;
+    padding: 18px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--p2-text-muted);
+}
+.p2-digest-competition {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.p2-digest-competition img {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    object-fit: contain;
+}
+.p2-digest-teams {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.p2-digest-teams img {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    object-fit: contain;
+}
+.p2-digest-score { display: inline-flex; align-items: center; gap: 8px; }
+.p2-digest-live {
+    margin-left: 0;
+    min-width: 27px;
+    font-size: 12px;
+    font-weight: 850;
+    text-align: right;
+    white-space: nowrap;
+    color: #ff546f;
+}
+.p2-empty-choose {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 37px;
+    margin: 12px auto 0;
+    padding: 6px 13px;
+    border: 1px solid rgba(199,255,25,.55);
+    border-radius: 10px;
+    background: rgba(199,255,25,.045);
+    color: var(--p2-lime);
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+/* Country icons are locally rendered (native flags or our own England SVG).
+   No remote flag CDN fetches and no fluctuating geometry. */
+.p2-country-flag-emoji {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 17px;
+    flex: 0 0 19px;
+    line-height: 1;
+    font-size: 17px;
+    overflow: hidden;
+}
+.product2-home-page .p2-region-title {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 7px 9px;
+    margin: 0 0 3px;
+    border-radius: 8px;
+    background: #171d1b;
+    color: var(--p2-text-secondary);
+}
+.product2-home-page .p2-country > summary { padding: 6px 8px; }
+.product2-home-page .p2-country[open] > summary {
+    color: var(--p2-lime);
+    background: rgba(199,255,25,.055);
+}
+.product2-home-page .p2-region-catalog { scrollbar-gutter: stable; }
+.product2-home-page .p2-feed { overflow: visible; }
+
+/* Sponsor creative is never displayed twice: when wide side wings are
+   available the old inline placements disappear; otherwise they remain. */
+@media (min-width: 1690px) {
+    .p2-wide-wings {
+        display: block;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+    .p2-wide-wings .p2-wing {
+        position: absolute;
+        top: 4px;
+        width: clamp(132px, calc((100vw - 1180px)/2 - 48px), 204px);
+        pointer-events: auto;
+    }
+    .p2-wide-wings .p2-wing--left { right: calc(100% + 24px); }
+    .p2-wide-wings .p2-wing--right { left: calc(100% + 24px); }
+    .p2-wide-wings .sponsor-slot {
+        min-height: 380px;
+        display: flex;
+        flex-direction: column;
+    }
+    .p2-wide-wings .sponsor-slot__link { flex: 1 1 auto; aspect-ratio: auto; }
+    .product2-home-page .p2-insights .p2-sponsor-stack { display: none; }
+}
+@media (max-width: 950px) {
+    .p2-digest-teams img { display: none; }
+}
+@media (max-width: 540px) {
+    .p2-digest-tabs button { padding: 5px 8px; font-size: 10px; }
+    .p2-digest-row { gap: 5px 8px; }
+    .p2-digest-live { font-size: 11px; }
+    .p2-digest-competition img { width: 15px; height: 15px; }
+}
