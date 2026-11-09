@@ -367,12 +367,32 @@ def attach_data_freshness(rows, project_root, *, now=None):
     return rows
 
 
+def _season_collection_summary(root, now):
+    """Read only the bounded season completion ledger; no DB or provider I/O."""
+    state, _ = _small_json(Path(root) / "artifacts/season_calendar/last_success.json", 512 * 1024)
+    if not isinstance(state, dict) or state.get("version") != 1:
+        return "сезонный сбор: нет подтверждения"
+    stamps = state.get("last_success")
+    if not isinstance(stamps, dict):
+        return "сезонный сбор: недоступен"
+    fresh = 0
+    for raw in stamps.values():
+        try:
+            dt = datetime.fromisoformat(raw)
+            if dt.utcoffset() is not None and timedelta(0) <= now - dt < timedelta(days=7):
+                fresh += 1
+        except (TypeError, ValueError, AttributeError):
+            pass
+    return f"сезонные лиги: {fresh} проверено за 7д"
+
+
 def data_rows(project_root, *, now=None):
     root = Path(project_root)
     now = now or datetime.now(timezone.utc)
     rows = []
     calendar, observed = _small_json(root / "logs/api_football_recent_calendar_success.json", 16 * 1024)
     covered, required, expected = _calendar_coverage(calendar, now)
+    season_summary = _season_collection_summary(root, now)
     last = (
         f'{calendar.get("local_start", "?")}…{calendar.get("local_end", "?")}'
         if isinstance(calendar, dict) else "нет"
@@ -383,8 +403,8 @@ def data_rows(project_root, *, now=None):
         "value": calendar["successful_date_calls"] if covered else None,
         "total": expected if covered else None,
         "detail": (
-            f"Подтверждены UTC date-вызовы за {required}; публикация на VPS отдельно"
-            if covered else f"Нет подтверждения на {required}; последнее покрытие: {last}"
+            f"UTC date-вызовы за {required}; {season_summary}; VPS отдельно"
+            if covered else f"Нет сбора {required}; последний: {last}; {season_summary}"
         ),
         "provenance": "recent_calendar_success" if covered else "missing",
     })

@@ -31,6 +31,8 @@ fi
 export MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED="$PREMATCH_V7"
 CURSOR_FILE="$BASE/artifacts/provider_product_delivery/v1.cursor"
 FULL_RECEIPT_FILE="$BASE/artifacts/provider_product_delivery/full_product_sync_v1.receipt.json"
+SEASONAL_CURSOR_FILE="$BASE/artifacts/season_calendar/publication.cursor"
+SEASONAL_ARGS=()
 ARCHIVE_ARGS=()
 if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
     cursor=0
@@ -89,12 +91,28 @@ if ! flock -w 90 9; then
 fi
 
 tmp="$(mktemp /tmp/magicscore-roster-product.XXXXXX.json.gz)"
-trap 'rm -f "$tmp"' EXIT
+export_log="$(mktemp /tmp/magicscore-seasonal-export.XXXXXX.log)"
+trap 'rm -f "$tmp" "$export_log"' EXIT
+# Only the existing schema-v5 full product owns the distant fixture cursor.
+# The cursor is saved AFTER the remote importer confirms this exact payload.
+seasonal_after=0
+if [[ "$ARCHIVE_DELIVERY" == 0 && "$PREMATCH_V7" == 0 ]]; then
+    if [[ -s "$SEASONAL_CURSOR_FILE" ]]; then
+        seasonal_after="$(cat "$SEASONAL_CURSOR_FILE")"
+    fi
+    [[ "$seasonal_after" =~ ^(0|[1-9][0-9]*)$ ]] || {
+        echo "FULL PRODUCT: invalid seasonal calendar cursor" >&2; exit 1;
+    }
+    SEASONAL_ARGS=(
+        --seasonal-after-id "$seasonal_after"
+        --seasonal-max-rows 2000 --seasonal-horizon-days 460
+    )
+fi
 cd "$WT"
 "$PY" -B manage.py export_magicscore_product \
     --output "$tmp" --past-days 3 --future-days 14 \
     --future-calendar-timezone Europe/Kyiv \
-    "${ARCHIVE_ARGS[@]}"
+    "${ARCHIVE_ARGS[@]}" "${SEASONAL_ARGS[@]}" | tee "$export_log"
 
 "$PY" - "$tmp" "$ARCHIVE_DELIVERY" "$PREMATCH_V7" <<'PY'
 import gzip, json, sys
@@ -184,6 +202,35 @@ elif [[ "$PREMATCH_V7" == 1 ]]; then
         exit 1
     }
     grep -E '^PREMATCH_T48_ACK ' <<<"$IMPORT_LOG"
+fi
+
+# Parse only the locally generated seasonal batch metadata and advance
+# the pointer after an exact successful schema-v5 importer acknowledgment.
+# A terminal page resets to zero so all leagues are periodically revisited.
+if [[ "$ARCHIVE_DELIVERY" == 0 && "$PREMATCH_V7" == 0 ]]; then
+    seasonal_next="$("$PY" - "$export_log" "$seasonal_after" <<'PY'
+import re, sys
+lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
+found = [s for s in lines if s.startswith("SEASONAL_CALENDAR_EXPORT ")]
+if len(found) != 1:
+    raise SystemExit("FULL PRODUCT: missing unique seasonal export evidence")
+m = re.fullmatch(
+    r"SEASONAL_CALENDAR_EXPORT after=([0-9]+) through=([0-9]+) "
+    r"rows=([0-9]+) has_more=([01])", found[0],
+)
+if not m or int(m[1]) != int(sys.argv[2]) or int(m[3]) > 2000:
+    raise SystemExit("FULL PRODUCT: invalid seasonal batch metadata")
+if (int(m[4]) == 1) != (int(m[2]) > 0):
+    raise SystemExit("FULL PRODUCT: seasonal cursor/has_more mismatch")
+print(int(m[2]))
+PY
+)"
+    mkdir -p "$(dirname "$SEASONAL_CURSOR_FILE")"
+    new_cursor="$(mktemp "${SEASONAL_CURSOR_FILE}.XXXXXX")"
+    printf '%s\n' "$seasonal_next" >"$new_cursor"
+    chmod 600 "$new_cursor"
+    mv -f "$new_cursor" "$SEASONAL_CURSOR_FILE"
+    echo "SEASONAL_CALENDAR: VPS_ACK_OK after=$seasonal_after next=$seasonal_next"
 fi
 
 # Only the ordinary schema-5 full snapshot owns the Control Center Full Sync
