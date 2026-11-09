@@ -58,6 +58,18 @@ class SeasonAPIContracts(SimpleTestCase):
         selected = future_fixtures({"response": rows}, league=999, season=2026, now=NOW)
         self.assertEqual([r["fixture"]["id"] for r in selected], [103])
 
+    def test_undated_tbd_does_not_abort_valid_future_fixtures(self):
+        rows = [
+            {"fixture": {"id": 301, "date": None,
+                         "status": {"short": "TBD"}},
+             "league": {"id": 999, "season": 2026}},
+            {"fixture": {"id": 302, "date": "2027-01-08T20:00:00+00:00",
+                         "status": {"short": "NS"}},
+             "league": {"id": 999, "season": 2026}},
+        ]
+        selected = future_fixtures({"response": rows}, league=999, season=2026, now=NOW)
+        self.assertEqual([r["fixture"]["id"] for r in selected], [302])
+
     def test_weekly_refresh_and_no_fuzzy_identity(self):
         state = {"version": 1, "last_success": {
             "39:2026": (NOW - timedelta(days=1)).isoformat(),
