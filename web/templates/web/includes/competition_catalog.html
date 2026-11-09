@@ -1,5 +1,5 @@
 {% load i18n %}
-<nav class="ms-catalog" data-competition-catalog data-catalog-endpoint="{% url 'web:competition-catalog-country' %}"
+<nav class="ms-catalog" data-competition-catalog data-catalog-endpoint="{% url 'web:competition-catalog-country' %}" data-label-add="{% translate 'Добавить турнир в избранное' %}" data-label-remove="{% translate 'Удалить турнир из избранного' %}"
      aria-label="{% if LANGUAGE_CODE == 'en' %}Competitions{% elif LANGUAGE_CODE == 'uk' %}Турніри за країнами{% else %}Турниры по странам{% endif %}">
     {% for region in catalog_groups %}
     <details class="ms-catalog-region"{% if region.key == "Europe" %} open{% endif %}>
