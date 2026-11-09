@@ -562,6 +562,7 @@ def _home_matches(request, *, live_only, tournament_page=None):
     # full Match/Team/Season JSON or prefetch predictions for every fixture.
     index_rows = fixture_day_index_rows(
         matches_query, start=start, end=end, live_only=live_only,
+        tournament_id=tournament_page.pk if tournament_page is not None else None,
     )
     all_matches = [
         SimpleNamespace(
