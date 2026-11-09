@@ -8,7 +8,13 @@
                 <details class="p2-country">
                     <summary>
                         <span class="p2-catalog-arrow" aria-hidden="true">▸</span>
-                        <span>{{ country.name }}</span>
+                        {% if country.flag %}
+                            <img class="p2-country-flag" src="{{ country.flag }}" width="19" height="14" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                            <span class="p2-country-flag-fallback" aria-hidden="true" hidden>◉</span>
+                        {% else %}
+                            <span class="p2-country-flag-fallback" aria-hidden="true">◎</span>
+                        {% endif %}
+                        <span class="p2-country-label">{{ country.name }}</span>
                         <small>{{ country.tournaments|length }}</small>
                     </summary>
                     <div class="p2-country-tournaments">
