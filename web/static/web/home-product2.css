@@ -1484,3 +1484,330 @@
     .p2-catalog-inner { margin-top: 8px; }
     .p2-region-catalog { max-height: min(60vh, 540px); }
 }
+
+
+/* MAGICSCORE HOME v4 — stable two-column matchday workspace.
+   Keep the whole country navigation within its grid cell when expanded. */
+.product2-home-page .p2-home-grid {
+    grid-template-columns: minmax(0, 236px) minmax(0, 1fr);
+    grid-template-areas: "competitions feed" "insights feed";
+    grid-template-rows: auto 1fr;
+    gap: 17px 22px;
+    align-items: start;
+}
+.product2-home-page .p2-competitions,
+.product2-home-page .p2-insights,
+.product2-home-page .p2-feed,
+.product2-home-page .p2-catalog-shell,
+.product2-home-page .p2-catalog-inner,
+.product2-home-page .p2-region-catalog,
+.product2-home-page .p2-region,
+.product2-home-page .p2-country {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.product2-home-page .p2-competitions,
+.product2-home-page .p2-insights {
+    width: 100%;
+    position: static;
+    align-self: start;
+}
+.product2-home-page .p2-region-catalog {
+    max-height: min(540px, 64vh);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.product2-home-page .p2-country > summary {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    gap: 7px;
+}
+.product2-home-page .p2-country .p2-country-label {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.p2-country-flag, .p2-country-flag-fallback {
+    width: 19px;
+    height: 14px;
+    display: inline-grid;
+    flex: 0 0 19px;
+    place-items: center;
+    border-radius: 2px;
+    object-fit: cover;
+    font-size: 11px;
+}
+.p2-country-flag[hidden], .p2-country-flag-fallback[hidden] {
+    display: none;
+}
+.product2-home-page .p2-country-tournaments,
+.product2-home-page .p2-catalog-tournament {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.product2-home-page .p2-catalog-tournament a {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+.product2-home-page .p2-catalog-tournament a span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.product2-home-page .p2-region-title { margin: 10px 7px 7px; }
+
+/* Compact hero instead of a large blank marketing billboard. */
+.product2-home-page .p2-hero {
+    min-height: 174px;
+    grid-template-columns: minmax(0, 1fr) minmax(145px, .24fr);
+}
+.product2-home-page .p2-hero-copy {
+    max-width: none;
+    padding: 22px 28px;
+}
+.product2-home-page .p2-hero-heading {
+    max-width: none;
+    margin: 8px 0;
+    font-size: clamp(25px, 2.8vw, 38px);
+    line-height: 1.07;
+    letter-spacing: -.037em;
+}
+.product2-home-page .p2-hero-heading em { display: inline; }
+.product2-home-page .p2-hero-heading em::before { content: " "; }
+.product2-home-page .p2-hero-lead {
+    max-width: 650px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.product2-home-page .p2-hero-actions { margin-top: 12px; }
+.product2-home-page .p2-hero-actions .p2-button { min-height: 36px; }
+.product2-home-page .p2-hero-proof { display: none; }
+.product2-home-page .p2-hero-art { min-height: 174px; }
+.product2-home-page .p2-pitch { transform: scale(.65) perspective(520px) rotateX(55deg) rotateZ(-8deg); transform-origin: right bottom; }
+
+/* Four visible counts, computed from the complete day index, never from
+   whichever favorites happen to have fixtures. */
+.product2-home-page .p2-daily-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    justify-content: stretch;
+    margin: 0;
+    width: 100%;
+}
+.product2-home-page .p2-daily-stats .p2-day-stat {
+    min-width: 0;
+    display: grid;
+    align-content: center;
+    justify-content: start;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--p2-border);
+    border-radius: 11px;
+    background: var(--p2-elevated);
+    color: var(--p2-text);
+    font-size: 12px;
+    text-decoration: none;
+    text-transform: none;
+}
+.product2-home-page .p2-daily-stats .p2-day-stat strong {
+    font: 800 22px/1.05 var(--p2-numeric);
+    color: var(--p2-text);
+}
+.product2-home-page .p2-daily-stats .p2-day-stat small {
+    color: var(--p2-text-muted);
+    font-size: 10px;
+    font-family: inherit;
+    white-space: normal;
+}
+.product2-home-page .p2-daily-stats .p2-day-stat.is-live {
+    background: rgba(255,82,104,.065);
+    border-color: rgba(255,82,104,.2);
+}
+.product2-home-page .p2-daily-stats .p2-day-stat.is-live strong { color: var(--p2-live); }
+.product2-home-page .p2-daily-stats .p2-day-stat.is-live small { color: var(--p2-live); }
+.product2-home-page .p2-feed-header {
+    min-width: 0;
+    min-height: 0;
+}
+.product2-home-page .p2-feed-header h1 {
+    overflow-wrap: anywhere;
+    line-height: 1.16;
+}
+.product2-home-page .p2-favorite-shortcuts {
+    max-width: 100%;
+    min-width: 0;
+}
+.product2-home-page .p2-empty {
+    padding: 18px 15px;
+    border-style: dashed;
+}
+.product2-home-page .p2-empty > span { display: none; }
+.product2-home-page .p2-empty h2 { margin-top: 0; font-size: 14px; }
+.product2-home-page .p2-empty p { line-height: 1.5; }
+
+/* The compact SEO-friendly daily briefing uses real, bounded match links. */
+.p2-day-briefing { display: grid; min-width: 0; gap: 12px; margin-top: 7px; }
+.p2-digest-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 12px;
+}
+.p2-digest-heading h2 {
+    color: var(--p2-text);
+    margin: 5px 0 0;
+    font-family: "Space Grotesk", "Manrope", sans-serif;
+    font-size: clamp(17px, 1.75vw, 22px);
+    letter-spacing: -.02em;
+}
+.p2-digest-subtitle { color: var(--p2-text-muted); font-size: 11px; text-align: right; }
+.p2-digest-panel {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--p2-border);
+    border-radius: 13px;
+    background: var(--p2-elevated);
+}
+.p2-digest-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--p2-border);
+}
+.p2-digest-panel-heading h3 {
+    margin: 0;
+    color: var(--p2-text);
+    font-size: 13px;
+    font-weight: 750;
+}
+.p2-digest-panel-heading > span {
+    color: var(--p2-text-muted);
+    font-size: 12px;
+    font-family: var(--p2-numeric);
+}
+.p2-digest-rows { display: grid; }
+.p2-digest-row {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.7fr) auto 12px;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 13px;
+    border-bottom: 1px solid rgba(255,255,255,.045);
+    color: var(--p2-text-secondary);
+    font-size: 11px;
+}
+.p2-digest-row:last-child { border-bottom: 0; }
+.p2-digest-row:hover, .p2-nearby-row:hover { background: rgba(255,255,255,.045); }
+.p2-digest-competition {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--p2-text-muted);
+    font-size: 10px;
+}
+.p2-digest-teams {
+    min-width: 0;
+    color: var(--p2-text);
+    font-weight: 660;
+    line-height: 1.35;
+}
+.p2-digest-dash { color: var(--p2-text-muted); }
+.p2-digest-score { color: var(--p2-text); font-family: var(--p2-numeric); white-space: nowrap; }
+.p2-digest-live { color: var(--p2-live); font-size: 9px; font-style: normal; margin-left: 3px; }
+.p2-digest-chevron { font-size: 18px; color: var(--p2-lime); }
+.p2-digest-columns {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    align-items: start;
+    gap: 10px;
+}
+.p2-nearby-row {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,.045);
+    font-size: 11px;
+    color: var(--p2-text);
+}
+.p2-nearby-row:last-child { border-bottom: 0; }
+.p2-nearby-meta {
+    grid-column: 1 / -1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    color: var(--p2-text-muted);
+}
+.p2-nearby-teams { min-width: 0; overflow-wrap: anywhere; }
+.p2-nearby-row strong, .p2-nearby-open {
+    align-self: center;
+    color: var(--p2-lime);
+    font-family: var(--p2-numeric);
+    white-space: nowrap;
+}
+.p2-nearby-open { font-size: 18px; }
+.p2-digest-no-fixtures { padding: 15px; margin: 0; color: var(--p2-text-muted); font-size: 11px; }
+
+@media (min-width: 1480px) {
+    .product2-home-page .p2-home-grid {
+        grid-template-columns: minmax(0, 238px) minmax(0, 1fr) minmax(0, 255px);
+        grid-template-rows: auto;
+        grid-template-areas: "competitions feed insights";
+    }
+}
+@media (max-width: 900px) {
+    .product2-home-page .p2-home-grid {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        grid-template-areas: "competitions" "feed" "insights";
+    }
+    .product2-home-page .p2-competitions {
+        position: static;
+        width: 100%;
+        overflow: hidden;
+    }
+    .product2-home-page .p2-region-catalog { max-height: min(60vh, 520px); }
+    .product2-home-page .p2-hero {
+        grid-template-columns: minmax(0, 1fr) 170px;
+    }
+}
+@media (max-width: 767px) {
+    .product2-home-page .p2-hero { display: none; }
+    .product2-home-page .p2-daily-stats .p2-day-stat { display: grid; }
+    .product2-home-page .p2-daily-stats .p2-day-stat strong { font-size: 20px; }
+    .product2-home-page .p2-daily-stats .p2-day-stat small { font-size: 10px; }
+    .p2-digest-heading { align-items: start; }
+    .p2-digest-subtitle { display: none; }
+    .p2-digest-row {
+        grid-template-columns: minmax(0, 1fr) auto 12px;
+        gap: 5px 8px;
+    }
+    .p2-digest-competition { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+    .product2-home-page .p2-daily-stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+    }
+    .product2-home-page .p2-daily-stats .p2-day-stat { padding: 8px 5px; }
+    .product2-home-page .p2-daily-stats .p2-day-stat strong { font-size: 18px; }
+    .product2-home-page .p2-daily-stats .p2-day-stat small { font-size: 9px; }
+    .p2-digest-columns { grid-template-columns: minmax(0, 1fr); }
+}
