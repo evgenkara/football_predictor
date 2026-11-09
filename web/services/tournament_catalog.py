@@ -16,6 +16,7 @@ from football.models import Match, Tournament, ExternalTournamentId
 from web.services.localization import country_name
 from web.services.country_regions import (
     country_flag_emoji, region_by_country, normalize_country,
+    EXTRA_NAME_BY_CODE,
 )
 from web.services.media import country_flag_url, tournament_logo_url
 from web.services.tournaments import (
@@ -248,13 +249,15 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
             country = country_name(source) or source
         elif tournament.country_code and region != "world":
             code = str(tournament.country_code).strip().upper()
-            country = country_name(COUNTRY_CODE_NAMES.get(code, code)) or code
+            source = COUNTRY_CODE_NAMES.get(code, EXTRA_NAME_BY_CODE.get(code, code))
+            country = country_name(source) or source
         else:
             country = INTERNATIONAL_LABELS[language]
         flag_source = raw_country
         if not flag_source or normalize_country(flag_source) == "world":
+            code = str(tournament.country_code or "").upper()
             flag_source = COUNTRY_CODE_NAMES.get(
-                str(tournament.country_code or "").upper(), ""
+                code, EXTRA_NAME_BY_CODE.get(code, "")
             )
         emoji = country_flag_emoji(
             country_name=flag_source,
