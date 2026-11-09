@@ -78,6 +78,13 @@ CANONICAL_COUNTRY_NAMES = {
     for name in _CANONICAL_COUNTRIES
 }
 
+VIRTUAL_COUNTRY_NAMES = {
+    "Europe": ("Еврокубки", "Єврокубки", "European competitions"),
+    "Asia": ("Континентальные турниры", "Континентальні турніри", "Asian competitions"),
+    "Americas": ("Континентальные турниры", "Континентальні турніри", "Continental competitions"),
+    "Africa": ("Континентальные турниры", "Континентальні турніри", "African competitions"),
+    "World": ("Международные турниры", "Міжнародні турніри", "International competitions"),
+}
 REGION_NAMES = {
     "Europe": ("Европа", "Європа", "Europe"),
     "Asia": ("Азия", "Азія", "Asia"),
@@ -91,7 +98,11 @@ REGION_NAMES = {
 def normalized_country(country, code, tournament_name):
     name = str(country or "").strip()
     if not name:
-        name = COUNTRY_CODES.get(str(code or "").strip().upper(), "World")
+        source_code = str(code or "").strip()
+        name = COUNTRY_CODES.get(
+            source_code.upper(),
+            source_code if len(source_code) > 3 else "World",
+        )
     name = ALIASES.get(name, name)
     name = CANONICAL_COUNTRY_NAMES.get(
         " ".join(name.casefold().replace("-", " ").split()), name,
@@ -163,7 +174,10 @@ def navigation_groups():
     for key, leagues in directory.items():
         groups[region_of(key)].append({
             "key": key,
-            "name": country_name(key) or key,
+            "name": (
+                VIRTUAL_COUNTRY_NAMES[key][{"ru": 0, "uk": 1, "en": 2}.get(language_code(), 2)]
+                if key in VIRTUAL_COUNTRY_NAMES else (country_name(key) or key)
+            ),
             "count": len(leagues),
         })
     lang = language_code()
