@@ -219,7 +219,7 @@ def _attach_product_records(matches, *, user):
     # One entitlement read per response, not one account DB query per match.
     plan = ProductEntitlementService.for_user(user).plan
     for match in matches:
-        if can_view(match, effective_plan=plan):
+        if can_view(match, user, effective_plan=plan):
             predictions = getattr(match, "_product_predictions", ())
             picks = getattr(match, "_product_official_picks", ())
         else:
@@ -652,7 +652,7 @@ def match_analysis(request, match_id):
     if state == "LOCKED":
         response = Response({
             "schema_version": 2,
-            "access": {"state": "LOCKED", "required_plan": "PRO"},
+            "access": {"state": "LOCKED", "required_plan": "PRO", "required_authentication": True},
             "sections_available": ["1x2", "goal_totals", "btts", "score", "analysis"],
         })
         response["Cache-Control"] = "private, no-store"
@@ -732,7 +732,7 @@ def picks(request):
     )
     rows = _canonical_official_picks(list(queryset))
     plan = ProductEntitlementService.for_user(request.user).plan
-    rows = [pick for pick in rows if can_view(pick.match, effective_plan=plan)]
+    rows = [pick for pick in rows if can_view(pick.match, request.user, effective_plan=plan)]
 
     response = Response({
         "schema_version": 1,

@@ -23,6 +23,9 @@ from web.services.paddle_billing import (
 @login_required(login_url="/account/login/")
 @never_cache
 def paddle_checkout(request):
+    # Existing legacy flags cannot restart sales without explicit opt-in.
+    if not getattr(settings, "MAGICSCORE_PUBLIC_CHECKOUT_ENABLED", False):
+        return HttpResponse(status=404)
     environment = checkout_environment()
     if environment is None:
         return HttpResponse(status=404)

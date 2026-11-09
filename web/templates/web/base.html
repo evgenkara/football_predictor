@@ -187,13 +187,6 @@
                 LIVE
             </a>
 
-            <a
-                href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}"
-                class="premium-link"
-            >
-                ♕ PREMIUM
-            </a>
-
         </nav>
 
         <div
@@ -392,7 +385,6 @@
   <div class="magicscore-legal-footer-inner">
     <span>© Magicscore · <a href="mailto:support@magicscore.pro">support@magicscore.pro</a></span>
     <nav aria-label="{% translate 'Юридическая информация' %}">
-      <a href="{% url 'web:pricing' %}">{% translate "Тарифы" %}</a>
       <a href="{% url 'web:terms' %}">{% translate "Условия" %}</a>
       <a href="{% url 'web:refund-policy' %}">{% translate "Возвраты" %}</a>
       <a href="{% url 'web:privacy-policy' %}">{% translate "Конфиденциальность" %}</a>
@@ -426,23 +418,6 @@
             ◉
         </span>
         {% translate "Лайв" %}
-    </a>
-
-    <span class="mobile-nav-item is-disabled" aria-disabled="true">
-        <span class="mobile-nav-icon">
-            ▥
-        </span>
-        {% translate "Аналитика" %}
-    </span>
-
-    <a
-        href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}"
-        class="mobile-nav-item"
-    >
-        <span class="mobile-nav-icon">
-            ♕
-        </span>
-        {% translate "Подписка" %}
     </a>
 
     <a

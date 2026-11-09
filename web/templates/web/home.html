@@ -27,8 +27,8 @@
                 <a class="p2-button p2-button--primary" href="#matches">
                     {% translate "Смотреть матчи" %} <span aria-hidden="true">→</span>
                 </a>
-                <a class="p2-button p2-button--secondary" href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}">
-                    {% translate "Возможности Premium" %}
+                <a class="p2-button p2-button--secondary" href="{% if request.user.is_authenticated %}{% url 'web:account' %}{% else %}{% url 'web:account-register' %}{% endif %}">
+                    {% if LANGUAGE_CODE == "en" %}Free analytics{% elif LANGUAGE_CODE == "uk" %}Безкоштовна аналітика{% else %}Бесплатная аналитика{% endif %}
                 </a>
             </div>
             <dl class="p2-hero-proof" aria-label="{% translate 'Данные выбранного дня' %}">
@@ -229,7 +229,7 @@
                                                 {% if match.web_prediction.settled %}<span class="p2-result{% if match.web_prediction.correct %} is-correct{% else %} is-wrong{% endif %}">{% if match.web_prediction.correct %}✓{% else %}×{% endif %}</span>{% endif %}
                                             </div>
                                         {% else %}
-                                            <div class="p2-no-pick"><small>{% if match.web_pro_locked and match.web_state != "cancelled" %}{% translate "PRO Аналитика — доступно с PRO" %}{% else %}{% translate "Вероятности пока недоступны" %}{% endif %}</small></div>
+                                            <div class="p2-no-pick"><small>{% if match.web_pro_locked and match.web_state != "cancelled" %}{% if LANGUAGE_CODE == "en" %}Detailed analysis — sign in{% elif LANGUAGE_CODE == "uk" %}Детальний аналіз — після входу{% else %}Подробный анализ — после регистрации{% endif %}{% else %}{% translate "Вероятности пока недоступны" %}{% endif %}</small></div>
                                         {% endif %}
                                     </div>
                                     <span class="p2-match-open" aria-hidden="true">›</span>
@@ -262,10 +262,10 @@
 
         <aside class="p2-insights" aria-label="{% translate 'Magicscore insights' %}">
             <section class="p2-side-card p2-premium-card">
-                <p class="p2-section-kicker">MAGICSCORE PREMIUM</p>
+                <p class="p2-section-kicker">MAGICSCORE ANALYTICS</p>
                 <h2>{% translate "Больше контекста. Меньше шума." %}</h2>
-                <p>{% translate "Управляйте планом и доступными возможностями в едином аккаунте." %}</p>
-                <a href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}">{% translate "Открыть Premium" %} <span aria-hidden="true">→</span></a>
+                <p>{% if LANGUAGE_CODE == "en" %}Create a free account to access pre-match analysis and forecasts.{% elif LANGUAGE_CODE == "uk" %}Створіть безкоштовний акаунт, щоб переглядати передматчеву аналітику та прогнози.{% else %}Создайте бесплатный аккаунт, чтобы получить доступ к предматчевой аналитике и прогнозам.{% endif %}</p>
+                <a href="{% if request.user.is_authenticated %}{% url 'web:account' %}{% else %}{% url 'web:account-register' %}{% endif %}">{% if LANGUAGE_CODE == "en" %}Explore analytics{% elif LANGUAGE_CODE == "uk" %}Переглянути аналітику{% else %}Открыть аналитику{% endif %} <span aria-hidden="true">→</span></a>
             </section>
 
             <section class="p2-side-card p2-android-card" aria-disabled="true">

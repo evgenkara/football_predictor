@@ -19,6 +19,7 @@ SECRET = "pdl_ntfset_test_only_do_not_use_live"
 
 SANDBOX = {
     "DEBUG": True,
+    "MAGICSCORE_PUBLIC_CHECKOUT_ENABLED": True,
     "MAGICSCORE_PADDLE_SANDBOX_ENABLED": True,
     "MAGICSCORE_PADDLE_SANDBOX_CLIENT_TOKEN": "test_local_token",
     "MAGICSCORE_PADDLE_SANDBOX_PRICE_ID": PRICE_ID,
@@ -80,6 +81,12 @@ class PaddleSandboxTests(TestCase):
             pk=config["intent"], user=self.user,
         ).exists())
         self.assertEqual(ProductEntitlementService.for_user(self.user).plan, FREE)
+
+    @override_settings(MAGICSCORE_PUBLIC_CHECKOUT_ENABLED=False)
+    def test_public_checkout_disabled_even_when_legacy_flags_enabled(self):
+        existing = PaddleCheckoutIntent.objects.count()
+        self.assertEqual(self.client.get(reverse("web:paddle-checkout")).status_code, 404)
+        self.assertEqual(PaddleCheckoutIntent.objects.count(), existing)
 
     def test_unsigned_and_forged_webhook_cannot_grant_access(self):
         event = self.event()

@@ -73,7 +73,7 @@ class Product2HomeContractTests(TestCase):
         self.assertIn("Long Home United", card)
         self.assertIn("Away City", card)
         self.assertIn('data-has-prediction="false"', card)
-        self.assertIn("PRO Аналитика", card)
+        self.assertIn("Подробный анализ", card)
         self.assertNotIn("p2-probabilities", card)
         self.assertNotIn("p2-odds", card)
         self.assertNotIn("MAGICSCORE PICK", card)
@@ -303,7 +303,7 @@ class Product2HomeContractTests(TestCase):
                 "Решения в деталях.",
                 "Матчи, вероятности исходов и аналитика Magicscore — в одном спокойном рабочем пространстве.",
                 "Смотреть матчи",
-                "Возможности Premium",
+                "Бесплатная аналитика",
                 "Данные выбранного дня",
                 "матчи",
                 "с прогнозом",
@@ -315,7 +315,7 @@ class Product2HomeContractTests(TestCase):
                 "Decisions in detail.",
                 "Matches, outcome probabilities and Magicscore analytics — in one focused workspace.",
                 "View matches",
-                "Premium features",
+                "Free analytics",
                 "Selected day data",
                 "matches",
                 "with predictions",
@@ -327,7 +327,7 @@ class Product2HomeContractTests(TestCase):
                 "Рішення в деталях.",
                 "Матчі, ймовірності результатів та аналітика Magicscore — в одному зручному робочому просторі.",
                 "Переглянути матчі",
-                "Можливості Premium",
+                "Безкоштовна аналітика",
                 "Дані вибраного дня",
                 "матчі",
                 "із прогнозом",

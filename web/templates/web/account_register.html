@@ -20,7 +20,7 @@
         </h1>
 
         <p class="account-login-copy">
-            {% translate "Создайте единый аккаунт для Web и будущего приложения Magicscore." %}
+            {% if LANGUAGE_CODE == "en" %}Sign up for free to view detailed match analysis before kick-off.{% elif LANGUAGE_CODE == "uk" %}Зареєструйтеся безкоштовно, щоб переглядати детальний аналіз матчів до їх початку.{% else %}Зарегистрируйтесь бесплатно, чтобы смотреть подробный анализ матчей до их начала.{% endif %}
         </p>
 
         <form
@@ -28,6 +28,7 @@
             class="account-login-form"
         >
             {% csrf_token %}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
             {% if form.errors %}
                 <div class="account-form-error">
@@ -116,7 +117,7 @@
         <div class="account-auth-switch">
             <span>{% translate "Уже есть аккаунт?" %}</span>
 
-            <a href="{% url 'web:account-login' %}">
+            <a href="{% url 'web:account-login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
                 {% translate "Войти" %}
             </a>
         </div>

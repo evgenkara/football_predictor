@@ -21,7 +21,7 @@ from predictions.services.product_entitlements import (
     ProductEntitlementService,
 )
 from web.services.team_center import team_url
-from web.services.paddle_billing import checkout_enabled, live_checkout_enabled, portal_subscription
+from web.services.paddle_billing import portal_subscription
 
 
 
@@ -49,32 +49,6 @@ class ProductRegistrationForm(UserCreationForm):
             "email",
         )
 
-
-PLAN_PRESENTATION = {
-    FREE: {
-        "name": "FREE",
-        "tagline": _("Футбол в прямом эфире — бесплатно"),
-        "features": (
-            _("Расписание, результаты и LIVE"),
-            _("Составы, события и статистика матчей"),
-            _("Команды, игроки, таблицы и форма"),
-            _("Краткая информация перед матчем"),
-        ),
-    },
-    PRO: {
-        "name": "PRO",
-        "tagline": _("Полная AI-аналитика до матча"),
-        "features": (
-            _("Все футбольные данные из FREE"),
-            _("Прогнозы 1X2 и вероятности исходов"),
-            _("ОЗ, общие и индивидуальные тоталы — после проверки качества"),
-            _("Точный счёт — после проверки качества"),
-            _("Карточки, угловые и дополнительный анализ — по мере готовности моделей"),
-            _("Текстовый разбор и расширенная аналитика матча"),
-            _("После завершения матча аналитика открывается всем"),
-        ),
-    },
-}
 
 
 def _status_label(entitlement):
@@ -121,15 +95,21 @@ def account_register(request: HttpRequest) -> HttpResponse:
             user,
         )
 
-        return redirect(
-            "web:account"
-        )
+        next_url = request.POST.get("next") or request.GET.get("next")
+        if next_url and url_has_allowed_host_and_scheme(
+            url=next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return redirect(next_url)
+        return redirect("web:account")
 
     return render(
         request,
         "web/account_register.html",
         {
             "form": form,
+            "next": request.POST.get("next") or request.GET.get("next", ""),
         },
     )
 
@@ -198,21 +178,6 @@ def account_center(request: HttpRequest) -> HttpResponse:
             favorite.team
         )
 
-    current_plan = entitlement.plan if entitlement.plan != PLUS else FREE
-
-    plans = []
-
-    for key in (FREE, PRO):
-        presentation = PLAN_PRESENTATION[key]
-
-        plans.append(
-            {
-                "key": key,
-                **presentation,
-                "is_current": key == current_plan,
-            }
-        )
-
     return render(
         request,
         "web/account.html",
@@ -223,11 +188,8 @@ def account_center(request: HttpRequest) -> HttpResponse:
                 if entitlement.plan == PLUS
                 else _status_label(entitlement)
             ),
-            "plans": plans,
-            "display_plan": current_plan,
+            "display_plan": entitlement.plan if entitlement.plan != PLUS else FREE,
             "favorites": favorites,
-            "paddle_checkout_available": checkout_enabled(),
-            "paddle_checkout_live": live_checkout_enabled(),
             "paddle_portal_available": portal_subscription(request.user) is not None,
             "telegram_linked": bool(
                 account

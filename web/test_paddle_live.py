@@ -94,7 +94,8 @@ class PaddleLiveTests(TestCase):
         self.assertEqual(ProductEntitlementService.for_user(self.user).plan, FREE)
         self.assertFalse(PaddleSubscription.objects.exists())
 
-    @override_settings(MAGICSCORE_PADDLE_LIVE_CHECKOUT_ENABLED=True)
+    @override_settings(MAGICSCORE_PADDLE_LIVE_CHECKOUT_ENABLED=True,
+                       MAGICSCORE_PUBLIC_CHECKOUT_ENABLED=True)
     def test_live_checkout_uses_only_live_price_token_and_intent(self):
         response = self.client.get(reverse("web:paddle-checkout"))
         self.assertEqual(response.status_code, 200)
