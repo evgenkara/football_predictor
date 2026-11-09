@@ -2054,7 +2054,7 @@
 
 /* Sponsor creative is never displayed twice: when wide side wings are
    available the old inline placements disappear; otherwise they remain. */
-@media (min-width: 1690px) {
+@media (min-width: 1600px) {
     .p2-wide-wings {
         display: block;
         position: absolute;
