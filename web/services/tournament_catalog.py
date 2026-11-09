@@ -49,6 +49,45 @@ REGION_CODES = {
     "oceania": set(("AUS AU NZL NZ FJI FJ PNG PG NCL NC SLB SB VUT VU").split()),
 }
 
+# Readable fallbacks for tournaments with only canonical country_code.
+# Do not display bare ENG/ESP/UKR codes as country labels.
+COUNTRY_CODE_NAMES = {
+    "ENG": "England", "GBR": "England", "GB": "England", "UK": "England",
+    "SCO": "Scotland", "WAL": "Wales", "NIR": "Northern-Ireland",
+    "ESP": "Spain", "ES": "Spain", "ITA": "Italy", "IT": "Italy",
+    "DEU": "Germany", "GER": "Germany", "DE": "Germany",
+    "FRA": "France", "FR": "France", "UKR": "Ukraine", "UA": "Ukraine",
+    "PRT": "Portugal", "PT": "Portugal", "NLD": "Netherlands", "NL": "Netherlands",
+    "BEL": "Belgium", "BE": "Belgium", "TUR": "Turkey", "TR": "Turkey",
+    "GRC": "Greece", "GR": "Greece", "AUT": "Austria", "AT": "Austria",
+    "CHE": "Switzerland", "CH": "Switzerland", "POL": "Poland", "PL": "Poland",
+    "CZE": "Czech Republic", "CZ": "Czech Republic", "HRV": "Croatia",
+    "HR": "Croatia", "SRB": "Serbia", "RS": "Serbia", "DNK": "Denmark",
+    "DK": "Denmark", "NOR": "Norway", "NO": "Norway", "SWE": "Sweden",
+    "SE": "Sweden", "FIN": "Finland", "FI": "Finland", "ROU": "Romania",
+    "RO": "Romania", "BGR": "Bulgaria", "BG": "Bulgaria", "HUN": "Hungary",
+    "HU": "Hungary", "SVK": "Slovakia", "SK": "Slovakia", "SVN": "Slovenia",
+    "SI": "Slovenia", "IRL": "Ireland", "IE": "Ireland", "ISL": "Iceland",
+    "IS": "Iceland", "CYP": "Cyprus", "CY": "Cyprus", "GEO": "Georgia",
+    "GE": "Georgia", "KAZ": "Kazakhstan", "KZ": "Kazakhstan",
+    "JPN": "Japan", "JP": "Japan", "CHN": "China", "CN": "China",
+    "KOR": "South-Korea", "KR": "South-Korea", "IND": "India", "IN": "India",
+    "IDN": "Indonesia", "ID": "Indonesia", "THA": "Thailand", "TH": "Thailand",
+    "VNM": "Vietnam", "VN": "Vietnam", "AUS": "Australia", "AU": "Australia",
+    "NZL": "New-Zealand", "NZ": "New-Zealand", "USA": "USA", "US": "USA",
+    "CAN": "Canada", "CA": "Canada", "MEX": "Mexico", "MX": "Mexico",
+    "BRA": "Brazil", "BR": "Brazil", "ARG": "Argentina", "AR": "Argentina",
+    "CHL": "Chile", "CL": "Chile", "COL": "Colombia", "CO": "Colombia",
+    "PER": "Peru", "PE": "Peru", "URY": "Uruguay", "UY": "Uruguay",
+    "ECU": "Ecuador", "EC": "Ecuador",
+    "EGY": "Egypt", "EG": "Egypt", "MAR": "Morocco", "MA": "Morocco",
+    "TUN": "Tunisia", "TN": "Tunisia", "DZA": "Algeria", "DZ": "Algeria",
+    "NGA": "Nigeria", "NG": "Nigeria", "GHA": "Ghana", "GH": "Ghana",
+    "ZAF": "South-Africa", "ZA": "South-Africa",
+    "SAU": "Saudi-Arabia", "SA": "Saudi-Arabia", "QAT": "Qatar",
+    "QA": "Qatar", "ARE": "United-Arab-Emirates", "AE": "United-Arab-Emirates",
+}
+
 REGION_COUNTRIES = {
     "europe": {"england", "spain", "germany", "italy", "france",
                "ukraine", "portugal", "netherlands", "belgium", "scotland",
@@ -159,7 +198,8 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         elif raw_country and str(raw_country).casefold() != "world":
             country = country_name(raw_country) or str(raw_country)
         elif tournament.country_code and region != "world":
-            country = str(tournament.country_code).upper()
+            code = str(tournament.country_code).strip().upper()
+            country = country_name(COUNTRY_CODE_NAMES.get(code, code)) or code
         else:
             country = INTERNATIONAL_LABELS[language]
         groups[region][country].append({
@@ -174,7 +214,16 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         if not countries:
             continue
         country_rows = []
-        for name, competitions in sorted(countries.items(), key=lambda x: x[0].casefold()):
+        preferred_countries = {
+            country_name(source): position
+            for position, source in enumerate(
+                ("England", "Spain", "Germany", "Italy", "France", "Ukraine")
+            )
+        }
+        for name, competitions in sorted(
+            countries.items(),
+            key=lambda row: (preferred_countries.get(row[0], 99), row[0].casefold()),
+        ):
             country_rows.append({
                 "name": name,
                 "tournaments": sorted(
