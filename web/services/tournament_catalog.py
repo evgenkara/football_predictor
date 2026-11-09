@@ -95,8 +95,7 @@ COUNTRY_CODE_NAMES = {
 # Only explicit ISO2 identities produce country flags. Unknown or
 # international competitions use a neutral icon instead of a guessed flag.
 FLAG_CODES = {
-    "England": "gb", "Scotland": "gb", "Wales": "gb",
-    "Northern-Ireland": "gb", "Spain": "es", "Italy": "it",
+    "England": "gb", "Spain": "es", "Italy": "it",
     "Germany": "de", "France": "fr", "Ukraine": "ua",
     "Portugal": "pt", "Netherlands": "nl", "Belgium": "be",
     "Turkey": "tr", "Greece": "gr", "Austria": "at",
@@ -118,6 +117,26 @@ FLAG_CODES = {
     "Saudi-Arabia": "sa", "Qatar": "qa",
     "United-Arab-Emirates": "ae",
 }
+# UK home nations are separate football identities, not the Union Jack.
+# Bundled 4:3 SVGs from MIT-licensed lipis/flag-icons (license in static flags).
+UK_FOOTBALL_FLAG_ASSETS = {
+    "scotland": "web/flags/scotland.svg",
+    "wales": "web/flags/wales.svg",
+    "northern-ireland": "web/flags/northern-ireland.svg",
+}
+UK_FOOTBALL_CODE_NAMES = {"SCO": "scotland", "WAL": "wales", "NIR": "northern-ireland"}
+
+
+def uk_football_flag_asset(*, name="", code=""):
+    normalized = normalize_country(name)
+    return (
+        UK_FOOTBALL_FLAG_ASSETS.get(normalized)
+        or UK_FOOTBALL_FLAG_ASSETS.get(
+            UK_FOOTBALL_CODE_NAMES.get(str(code or "").strip().upper(), "")
+        )
+    )
+
+
 KNOWN_ISO2_FLAGS = frozenset(FLAG_CODES.values())
 
 
@@ -125,6 +144,8 @@ def catalog_flag_url(*, country_code="", provider_country=""):
     """Return a verified flag URL; never guess a country from an arbitrary code."""
     source = str(provider_country or "").strip()
     code = str(country_code or "").strip().upper()
+    if uk_football_flag_asset(name=source, code=code):
+        return None  # never mislabel Scotland, Wales or Northern Ireland 🇬🇧
     if normalize_country(source) in {"world", "international", "global", "europe"}:
         source = ""
     source = COUNTRY_CODE_NAMES.get(source.upper(), source)
@@ -296,15 +317,20 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
             flag_source = COUNTRY_CODE_NAMES.get(
                 code, LEGACY_ISO3_COUNTRY_NAMES.get(code, EXTRA_NAME_BY_CODE.get(code, ""))
             )
+        regional_flag_asset = uk_football_flag_asset(
+            name=flag_source, code=tournament.country_code,
+        )
         emoji = country_flag_emoji(
             country_name=flag_source,
             country_code=tournament.country_code,
             known_iso2=FLAG_CODES,
-        ) if region != "world" else ""
+        ) if region != "world" and not regional_flag_asset else ""
         groups[region][country].append({
             "flag_asset": (
                 "web/flags/globe.svg"
                 if country == INTERNATIONAL_LABELS[language]
+                else regional_flag_asset
+                if regional_flag_asset
                 else "web/flags/czechia.svg"
                 if normalize_country(flag_source) in {"czechia", "czech-republic"}
                 or str(tournament.country_code or "").upper() in {"CZE", "CZ"}
@@ -317,7 +343,7 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
             "flag": catalog_flag_url(
                 country_code=tournament.country_code,
                 provider_country=flag_source,
-            ) if region not in ("world", "other") else None,
+            ) if region not in ("world", "other") and not regional_flag_asset else None,
             "id": tid,
             "name": presentation.tournament_name,
             "url": reverse("web:tournament-detail", args=[tid]),

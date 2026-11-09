@@ -164,6 +164,41 @@ class HomeMatchdayDigestTests(TestCase):
         self.assertLess(row.index("Vermelho Home"), row.index("Azul Away"))
         self.assertLess(row.index("Azul Away"), row.index("test-away.png"))
 
+    def test_uk_football_nation_flags_are_local_not_union_jack(self):
+        from web.services.tournament_catalog import (
+            build_tournament_catalog, catalog_flag_url, uk_football_flag_asset,
+        )
+        cases = (
+            ("Scotland", "SCO", "web/flags/scotland.svg"),
+            ("Wales", "WAL", "web/flags/wales.svg"),
+            ("Northern Ireland", "NIR", "web/flags/northern-ireland.svg"),
+        )
+        fixtures = []
+        for name, code, expected in cases:
+            with self.subTest(football_nation=name):
+                self.assertEqual(uk_football_flag_asset(name=name), expected)
+                self.assertEqual(uk_football_flag_asset(code=code), expected)
+                self.assertIsNone(catalog_flag_url(country_code=code, provider_country=name))
+                self.assertIsNone(catalog_flag_url(provider_country=name))
+            fixtures.append(Tournament.objects.create(
+                name=f"{name} Premier League", country_code=code,
+                raw_data={"api_football": {"country": name}},
+            ))
+        with patch("web.services.tournament_catalog._catalog_tournament_ids",
+                   return_value=[fixture.pk for fixture in fixtures]):
+            groups = build_tournament_catalog()
+        flags = {
+            item["id"]: (item["flag_asset"], item["flag"], item["flag_emoji"])
+            for region in groups for country in region["countries"]
+            for item in country["tournaments"]
+        }
+        for fixture, (_, _, asset) in zip(fixtures, cases):
+            self.assertEqual(flags[fixture.pk], (asset, None, ""))
+            from pathlib import Path
+            self.assertTrue(
+                (Path(__file__).resolve().parent / "static" / asset.removeprefix("web/")).is_file()
+            )
+
     def test_real_imported_live_minute_is_visible_in_digest(self):
         self.today_other.status = "live"
         self.today_other.home_score = 1
