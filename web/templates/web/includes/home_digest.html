@@ -4,7 +4,7 @@
     <div class="p2-digest-heading">
         <div>
             <p class="p2-section-kicker">MAGICSCORE MATCHDAY</p>
-            <h2 id="day-briefing-title">{% if LANGUAGE_CODE == "en" %}Around the football world{% elif LANGUAGE_CODE == "uk" %}Футбол навколо світу{% else %}Футбол сегодня{% endif %}</h2>
+            <h2 id="day-briefing-title">{% if is_today %}{% if LANGUAGE_CODE == "en" %}Around the football world today{% elif LANGUAGE_CODE == "uk" %}Футбол сьогодні{% else %}Футбол сегодня{% endif %}{% else %}{% if LANGUAGE_CODE == "en" %}Football on the selected date{% elif LANGUAGE_CODE == "uk" %}Футбол за обрану дату{% else %}Футбол за выбранную дату{% endif %}{% endif %}</h2>
         </div>
         <span class="p2-digest-subtitle">{% if LANGUAGE_CODE == "en" %}Selected fixtures and nearby matchdays{% elif LANGUAGE_CODE == "uk" %}Матчі обраного та сусідніх днів{% else %}Матчи выбранного и соседних дней{% endif %}</span>
     </div>
