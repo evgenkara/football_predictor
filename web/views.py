@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Prefetch
 from django.http import Http404, HttpResponsePermanentRedirect
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -476,7 +476,8 @@ def home(request):
     # Legacy filtered/paginated homepage links become clean, crawlable routes.
     tournament = request.GET.get("tournament")
     if tournament is not None:
-        if not tournament.isascii() or not tournament.isdecimal() or int(tournament) < 1:
+        if (len(tournament) > 18 or not tournament.isascii()
+                or not tournament.isdecimal() or int(tournament) < 1):
             raise Http404("Invalid tournament")
         path = reverse("web:tournament-detail", args=[int(tournament)])
         params = [(key, request.GET[key]) for key in ("date", "timezone") if request.GET.get(key)]
