@@ -140,6 +140,17 @@ def seo_meta(context):
             "аналитика Magicscore."
         )
 
+    elif route_name == "tournament-detail":
+        tournament = context.get("selected_tournament_obj")
+        if tournament is not None:
+            name = localize_entity_name(tournament, "tournament")
+            country = getattr(tournament, "web_region_name", "")
+            title = f"{name}: матчи, календарь и результаты | Magicscore"
+            description = (
+                f"{country} — {name}. Расписание и результаты матчей "
+                "по датам, статистика и футбольная аналитика Magicscore."
+            )
+
     elif route_name == "match-detail":
         match = context.get("match")
 
@@ -314,6 +325,12 @@ def analytics_page_event(context):
             event_name = "match_open"
             params["match_id"] = match.pk
 
+    elif route_name == "tournament-detail":
+        tournament = context.get("selected_tournament_obj")
+        if tournament is not None:
+            event_name = "tournament_open"
+            params["tournament_id"] = tournament.pk
+
     elif route_name == "team-detail":
         team = context.get("team")
 
@@ -403,6 +420,17 @@ def breadcrumb_json_ld(context):
                 ),
             }
         )
+
+    elif route_name == "tournament-detail":
+        tournament = context.get("selected_tournament_obj")
+        if tournament is None:
+            return ""
+        items.append({
+            "@type": "ListItem",
+            "position": 2,
+            "name": tournament.name,
+            "item": _absolute(reverse("web:tournament-detail", args=[tournament.pk])),
+        })
 
     elif route_name == "team-detail":
         team = context.get("team")

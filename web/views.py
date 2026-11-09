@@ -1,4 +1,6 @@
+import json
 import os
+from urllib.parse import unquote
 from urllib.parse import urlencode
 from collections import OrderedDict
 from datetime import date, datetime, time, timedelta
@@ -6,8 +8,9 @@ from types import SimpleNamespace
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Prefetch
-from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.http import Http404, HttpResponsePermanentRedirect
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.utils.translation import get_language, gettext_lazy as _
@@ -39,6 +42,7 @@ from web.services.pro_goal_preview import goal_preview
 from web.services.pro_set_piece_preview import set_piece_preview
 from web.services.sponsor_slots import get_sponsor_ads
 from web.services.home_index_cache import fixture_day_index_rows
+from web.services.competition_catalog import navigation_groups
 from web.services.media import (
     country_flag_url,
     team_logo_url,
@@ -56,7 +60,50 @@ from web.services.tournaments import (
 API_FOOTBALL = "api_football"
 
 # Avoid >2 MiB uncompressed HTML; production previously had 1,630 cards.
-HOME_MATCHES_PER_PAGE = 120
+HOME_MATCHES_PER_PAGE = 120  # LIVE only; the home view no longer paginates.
+HOME_FAVORITE_CARD_LIMIT = 240
+TOURNAMENT_DAY_CARD_LIMIT = 180
+FAVORITE_LEAGUES_COOKIE = "magicscore.favorite_leagues.v1"
+MAX_FAVORITE_LEAGUES = 48
+
+
+def _selected_favorite_tournament_ids(request, defaults):
+    """Browser favorites are canonical IDs, never user claims about access."""
+    raw = request.COOKIES.get(FAVORITE_LEAGUES_COOKIE)
+    if raw is None:
+        return list(defaults)
+    if len(raw) > 1200:
+        return list(defaults)
+    try:
+        ids = json.loads(unquote(raw))
+    except (TypeError, ValueError):
+        return list(defaults)
+    if not isinstance(ids, list):
+        return list(defaults)
+    result = []
+    for item in ids[:MAX_FAVORITE_LEAGUES]:
+        if not isinstance(item, (str, int)) or isinstance(item, bool):
+            continue
+        value = str(item)
+        if value.isascii() and value.isdecimal() and 0 < int(value) < 2**63:
+            tid = int(value)
+            if tid not in result:
+                result.append(tid)
+    return result
+
+
+def _bounded_groups(groups, limit):
+    """Preserve visible favorites while bounding Match ORM/HTML work."""
+    remaining = limit
+    total = sum(len(group["matches"]) for group in groups)
+    result = []
+    for group in groups:
+        take = min(remaining, len(group["matches"]))
+        if take or not group["matches"]:
+            result.append({**group, "matches": group["matches"][:take]})
+        remaining -= take
+    return result, total - min(total, limit)
+
 
 
 def _paginate_match_groups(groups, requested_page):
@@ -426,7 +473,26 @@ def _attach_media(matches, tournaments):
 
 @never_cache
 def home(request):
+    # Legacy filtered/paginated homepage links become clean, crawlable routes.
+    tournament = request.GET.get("tournament")
+    if tournament is not None:
+        if not tournament.isascii() or not tournament.isdecimal() or int(tournament) < 1:
+            raise Http404("Invalid tournament")
+        path = reverse("web:tournament-detail", args=[int(tournament)])
+        params = [(key, request.GET[key]) for key in ("date", "timezone") if request.GET.get(key)]
+        return HttpResponsePermanentRedirect(path + (("?" + urlencode(params)) if params else ""))
+    if "page" in request.GET:
+        params = [(key, request.GET[key]) for key in ("date", "timezone") if request.GET.get(key)]
+        return HttpResponsePermanentRedirect(
+            reverse("web:home") + (("?" + urlencode(params)) if params else "")
+        )
     return _home_matches(request, live_only=False)
+
+
+@never_cache
+def tournament_detail(request, tournament_id):
+    tournament = get_object_or_404(Tournament, pk=tournament_id)
+    return _home_matches(request, live_only=False, tournament_obj=tournament)
 
 
 @never_cache
@@ -435,15 +501,12 @@ def live_matches(request):
     return _home_matches(request, live_only=True)
 
 
-def _home_matches(request, *, live_only):
+def _home_matches(request, *, live_only, tournament_obj=None):
     requested_timezone, timezone_name = _requested_timezone(request)
     selected_date = _requested_date(request, requested_timezone)
     start, end = _day_bounds(selected_date, requested_timezone)
 
-    selected_tournament = request.GET.get(
-        "tournament",
-        "",
-    )
+    selected_tournament = str(tournament_obj.pk) if tournament_obj else ""
 
     default_favorite_by_provider = dict(
         ExternalTournamentId.objects
@@ -464,6 +527,9 @@ def _home_matches(request, *, live_only):
         if provider_id in default_favorite_by_provider
     ]
 
+    selected_favorite_league_ids = _selected_favorite_tournament_ids(
+        request, default_favorite_league_ids,
+    )
     prediction_qs = product_prediction_queryset()
 
     if live_only:
@@ -510,47 +576,44 @@ def _home_matches(request, *, live_only):
             tournament_match_counts.get(match.tournament_id, 0) + 1
         )
 
-    # Preserve first-seen tournament order in the complete day index.
-    tournament_by_id = Tournament.objects.in_bulk(tournament_match_counts)
-    tournaments = OrderedDict(
-        (tournament_id, tournament_by_id[tournament_id])
-        for tournament_id in tournament_match_counts
-    )
-
-    # Tournament presentations do not need the day's full Match objects.
-    _attach_media([], tournaments)
-    for tournament_id, tournament in tournaments.items():
-        tournament.web_match_count = tournament_match_counts[tournament_id]
-
-    selected_tournament_obj = None
-
-    if selected_tournament:
-        try:
-            tournament_id = int(
-                selected_tournament
-            )
-        except ValueError:
-            tournament_id = None
-
-        if tournament_id:
-            selected_tournament_obj = (
-                tournaments.get(
-                    tournament_id
-                )
-            )
-
-            matches = [
-                match
-                for match in all_matches
-                if match.tournament_id
-                == tournament_id
-            ]
-
-        else:
-            matches = all_matches
-
+    # Only hydrate tournament identities needed for this surface. The country
+    # directory uses a separately cached column-only query.
+    if live_only:
+        required_ids = set(tournament_match_counts)
+    elif tournament_obj is not None:
+        required_ids = {tournament_obj.pk}
     else:
+        required_ids = set(selected_favorite_league_ids)
+    tournament_by_id = Tournament.objects.in_bulk(required_ids)
+    if tournament_obj is not None:
+        tournament_by_id[tournament_obj.pk] = tournament_obj
+    tournaments = OrderedDict(
+        (tid, tournament_by_id[tid])
+        for tid in sorted(tournament_by_id)
+    )
+    _attach_media([], tournaments)
+    for tid, tournament in tournaments.items():
+        tournament.web_match_count = tournament_match_counts.get(tid, 0)
+
+    selected_tournament_obj = tournament_obj
+    if live_only:
         matches = all_matches
+    elif tournament_obj is not None:
+        matches = [match for match in all_matches
+                   if match.tournament_id == tournament_obj.pk]
+    else:
+        matches = [match for match in all_matches
+                   if match.tournament_id in tournament_by_id]
+
+    # A permanent tournament page is useful even on a fixture-free day.
+    next_matches = []
+    if tournament_obj is not None and not matches:
+        next_matches = list(
+            Match.objects
+            .filter(tournament_id=tournament_obj.pk, start_timestamp__gte=end)
+            .order_by("start_timestamp", "pk")
+            .values("pk", "start_timestamp", "home_team__name", "away_team__name")[:5]
+        )
 
     favorite_team_ids = set()
     if request.user.is_authenticated:
@@ -576,49 +639,28 @@ def _home_matches(request, *, live_only):
 
     grouped = OrderedDict()
 
+    # Favorite competitions remain visible even on dates with zero fixtures.
+    for tid, tournament in tournaments.items():
+        priority = league_priority(tournament.name, tournament.country_code)
+        grouped[tid] = {
+            "tournament": tournament,
+            "logo_url": tournament.web_logo_url,
+            "flag_url": tournament.web_flag_url,
+            "region_name": tournament.web_region_name,
+            "display_name": tournament.web_display_name,
+            "display_title": tournament.web_display_title,
+            "is_favorite": tournament.web_is_favorite,
+            "priority": priority,
+            "is_priority": priority < len(LEAGUE_PRIORITIES),
+            "has_user_favorite": False,
+            "api_football_id": tournament.web_api_football_id,
+            "matches": [],
+            "live_count": 0,
+        }
+
     for match in matches:
         key = match.tournament_id
-
-        if key not in grouped:
-            tournament = tournaments[key]
-            priority = league_priority(
-                tournament.name,
-                tournament.country_code,
-            )
-
-            grouped[key] = {
-                "tournament": tournament,
-                "logo_url": (
-                    tournament.web_logo_url
-                ),
-                "flag_url": (
-                    tournament.web_flag_url
-                ),
-                "region_name": (
-                    tournament.web_region_name
-                ),
-                "display_name": (
-                    tournament.web_display_name
-                ),
-                "display_title": (
-                    tournament.web_display_title
-                ),
-                "is_favorite": (
-                    tournament.web_is_favorite
-                ),
-                "priority": priority,
-                "is_priority": priority < len(LEAGUE_PRIORITIES),
-                "has_user_favorite": False,
-                "api_football_id": (
-                    tournament.web_api_football_id
-                ),
-                "matches": [],
-                "live_count": 0,
-            }
-
-        grouped[key]["matches"].append(
-            match
-        )
+        grouped[key]["matches"].append(match)
         grouped[key]["has_user_favorite"] = (
             grouped[key]["has_user_favorite"]
             or match.web_has_favorite
@@ -662,11 +704,13 @@ def _home_matches(request, *, live_only):
         )
         if readable_ids else set()
     )
+    # Home counters describe the full selected day, not only favorite cards.
+    counter_matches = all_matches if not live_only and tournament_obj is None else matches
     counts = {
-        "all": len(matches),
-        "live": sum(match.web_state == "live" for match in matches),
-        "upcoming": sum(match.web_state == "upcoming" for match in matches),
-        "finished": sum(match.web_state == "finished" for match in matches),
+        "all": len(counter_matches),
+        "live": sum(_match_state(match) == "live" for match in counter_matches),
+        "upcoming": sum(_match_state(match) == "upcoming" for match in counter_matches),
+        "finished": sum(_match_state(match) == "finished" for match in counter_matches),
         "predictions": sum(match.pk in prediction_ids for match in matches),
     }
 
@@ -740,9 +784,16 @@ def _home_matches(request, *, live_only):
             }
         )
 
-    match_groups, page_number, total_pages, total_matches = _paginate_match_groups(
-        match_groups, request.GET.get("page", "1")
-    )
+    if live_only:
+        match_groups, page_number, total_pages, total_matches = _paginate_match_groups(
+            match_groups, request.GET.get("page", "1")
+        )
+        omitted_match_count = 0
+    else:
+        cap = TOURNAMENT_DAY_CARD_LIMIT if tournament_obj else HOME_FAVORITE_CARD_LIMIT
+        match_groups, omitted_match_count = _bounded_groups(match_groups, cap)
+        page_number = total_pages = 1
+        total_matches = len(matches)
 
     # Full ORM objects, team JSON and prediction snapshots are fetched for
     # the current page ONLY, never for the complete day's fixture index.
@@ -844,6 +895,11 @@ def _home_matches(request, *, live_only):
             "web/home.html",
             {
                 "home_pagination": home_pagination,
+                "omitted_match_count": omitted_match_count,
+                "next_matches": next_matches,
+                "catalog_groups": navigation_groups(),
+                "selected_favorite_league_ids": selected_favorite_league_ids,
+                "is_tournament_page": tournament_obj is not None,
                 "matches": matches,
                 "match_groups": match_groups,
                 "top_matches": top_matches,

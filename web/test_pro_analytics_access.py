@@ -94,6 +94,7 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertIsNone(page.context["experimental_goals"])
             self.assertIsNone(page.context["experimental_counts"])
 
+            self.client.cookies["magicscore.favorite_leagues.v1"] = f'[{match.tournament_id}]'
             homepage = self.client.get(reverse("web:home"), {"date": date})
             from html import unescape
             import re
@@ -161,6 +162,7 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertIsNotNone(web.context["analysis_narrative"])
 
             date = timezone.localtime(self.upcoming.start_timestamp).date().isoformat()
+            self.client.cookies["magicscore.favorite_leagues.v1"] = f'[{self.upcoming.tournament_id}]'
             home = self.client.get(reverse("web:home"), {"date": date})
             self.assertContains(home, 'data-has-prediction="true"')
 
