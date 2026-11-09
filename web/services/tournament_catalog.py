@@ -14,6 +14,9 @@ from django.utils.translation import get_language
 
 from football.models import Match, Tournament, ExternalTournamentId
 from web.services.localization import country_name
+from web.services.country_regions import (
+    country_flag_emoji, region_by_country, normalize_country,
+)
 from web.services.media import country_flag_url, tournament_logo_url
 from web.services.tournaments import (
     DEFAULT_FAVORITE_API_FOOTBALL_IDS, tournament_presentation,
@@ -177,11 +180,11 @@ def _region_for(tournament, raw_country):
     for region in REGION_ORDER[:-1]:
         if code in REGION_CODES[region]:
             return region
-    source = str(raw_country or "").strip().casefold().replace(" ", "-")
+    source = normalize_country(raw_country)
     for region in REGION_ORDER[:-1]:
         if source in REGION_COUNTRIES.get(region, ()):
             return region
-    return "world"
+    return region_by_country(name=raw_country, code=code) or "world"
 
 
 def _catalog_tournament_ids():
@@ -248,7 +251,18 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
             country = country_name(COUNTRY_CODE_NAMES.get(code, code)) or code
         else:
             country = INTERNATIONAL_LABELS[language]
+        flag_source = raw_country
+        if not flag_source or normalize_country(flag_source) == "world":
+            flag_source = COUNTRY_CODE_NAMES.get(
+                str(tournament.country_code or "").upper(), ""
+            )
+        emoji = country_flag_emoji(
+            country_name=flag_source,
+            country_code=tournament.country_code,
+            known_iso2=FLAG_CODES,
+        ) if region != "world" else ""
         groups[region][country].append({
+            "flag_emoji": emoji,
             "pinned": presentation.is_favorite,
             "flag": catalog_flag_url(
                 country_code=tournament.country_code,
@@ -277,6 +291,9 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         ):
             country_rows.append({
                 "name": name,
+                "flag_emoji": next(
+                    (item["flag_emoji"] for item in competitions if item["flag_emoji"]), ""
+                ),
                 "flag": next((item["flag"] for item in competitions if item["flag"]), None),
                 "tournaments": sorted(
                     competitions,
