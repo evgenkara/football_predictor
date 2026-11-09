@@ -94,6 +94,15 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertIsNone(page.context["experimental_goals"])
             self.assertIsNone(page.context["experimental_counts"])
 
+            # Favorite-first homepage excludes this non-pinned test league.
+            # Selecting it must not disclose anonymous pre-match analytics.
+            unselected = self.client.get(reverse("web:home"), {"date": date})
+            self.assertNotContains(
+                unselected, f'data-match-id="{match.pk}"'
+            )
+            self.client.cookies["magicscore.favorite_leagues.v1"] = (
+                '["' + str(self.league.pk) + '"]'
+            )
             homepage = self.client.get(reverse("web:home"), {"date": date})
             from html import unescape
             import re
