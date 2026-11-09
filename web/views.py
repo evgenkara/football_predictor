@@ -41,6 +41,7 @@ from web.services.pro_goal_preview import goal_preview
 from web.services.pro_set_piece_preview import set_piece_preview
 from web.services.sponsor_slots import get_sponsor_ads
 from web.services.home_index_cache import fixture_day_index_rows
+from web.services.home_digest import build_home_digest
 from web.services.tournament_catalog import build_tournament_catalog
 from web.services.media import (
     country_flag_url,
@@ -945,6 +946,17 @@ def _home_matches(request, *, live_only, tournament_page=None):
         "next_url": page_url(page_number + 1) if page_number < total_pages else "",
     }
 
+    home_digest = None
+    if not live_only and tournament_page is None:
+        home_digest = build_home_digest(
+            start=start, end=end, day_rows=all_matches,
+            displayed_ids=[match.pk for match in matches],
+            favorite_ids=favorite_league_ids,
+        )
+        for subset in home_digest.values():
+            for digest_match in subset:
+                digest_match.web_state = _match_state(digest_match)
+
     catalog_groups = build_tournament_catalog(
         selected_date=selected_date,
         selected_tournament=tournament_page,
@@ -1013,6 +1025,7 @@ def _home_matches(request, *, live_only, tournament_page=None):
                 "tournament_page": tournament_page is not None,
                 "catalog_groups": catalog_groups,
                 "favorite_shortcuts": favorite_shortcuts,
+                "home_digest": home_digest,
                 "tournaments": list(
                     tournaments.values()
                 ),
