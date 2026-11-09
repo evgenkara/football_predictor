@@ -124,11 +124,15 @@ def future_fixtures(payload, *, league, season, now):
         if str(source.get("id")) != str(league) or source.get("season") != season:
             raise CommandError("Source league/season identity mismatch")
         fixture = row.get("fixture") or {}
+        # Finished and TBD games may legitimately have no usable kickoff;
+        # they are not season calendar candidates and must not abort the
+        # whole league's otherwise valid upcoming schedule.
+        if (fixture.get("status") or {}).get("short") not in ALLOWED_STATUSES:
+            continue
         kickoff = parse_datetime(fixture.get("date") or "")
         if kickoff is None or timezone.is_naive(kickoff):
-            raise CommandError("Invalid source fixture kickoff")
-        if (now - timedelta(days=1) <= kickoff < now + timedelta(days=460)
-                and (fixture.get("status") or {}).get("short") in ALLOWED_STATUSES):
+            raise CommandError("Invalid scheduled fixture kickoff")
+        if now - timedelta(days=1) <= kickoff < now + timedelta(days=460):
             selected.append(row)
     return selected
 
