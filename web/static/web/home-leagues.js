@@ -62,10 +62,17 @@
     }
 
     function syncFavoritesCookie(document, favorites) {
-        if (!document || typeof document.cookie !== "string") return;
+        if (!document || typeof document.cookie !== "string") return false;
         const encoded = encodeURIComponent(JSON.stringify(Array.from(favorites)));
-        document.cookie = STORAGE_KEY + "=" + encoded
-            + "; Path=/; Max-Age=31536000; SameSite=Lax";
+        try {
+            document.cookie = STORAGE_KEY + "=" + encoded
+                + "; Path=/; Max-Age=31536000; SameSite=Lax";
+            return document.cookie.split(";").some(
+                (part) => part.trim() === STORAGE_KEY + "=" + encoded
+            );
+        } catch (error) {
+            return false;
+        }
     }
 
     function defaultExpanded(favorites) {
@@ -158,8 +165,8 @@
         );
         const preferredIds = Array.from(favorites);
         const outOfSync = JSON.stringify(serverIds) !== JSON.stringify(preferredIds);
-        syncFavoritesCookie(document, favorites);
-        if (outOfSync && document.defaultView?.location?.reload) {
+        const cookieSynced = syncFavoritesCookie(document, favorites);
+        if (outOfSync && cookieSynced && document.defaultView?.location?.reload) {
             document.defaultView.location.reload();
             return;
         }
