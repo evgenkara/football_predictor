@@ -135,7 +135,7 @@ def _catalog_tournament_ids():
 
 def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
     """Return localized continent / country / tournament accordion rows."""
-    ids = _catalog_tournament_ids()
+    ids = list(_catalog_tournament_ids())
     if selected_tournament is not None and selected_tournament.pk not in ids:
         ids.append(selected_tournament.pk)
     if not ids:
