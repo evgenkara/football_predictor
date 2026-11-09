@@ -148,11 +148,11 @@ REGION_COUNTRIES = {
                "ghana", "south-africa", "senegal"},
     "oceania": {"australia", "new-zealand"},
 }
-REGION_ORDER = ("europe", "asia", "americas", "africa", "oceania", "world")
+REGION_ORDER = ("europe", "asia", "americas", "africa", "oceania", "world", "other")
 REGION_LABELS = {
-    "ru": ("Европа", "Азия", "Америка", "Африка", "Океания", "Мир"),
-    "uk": ("Європа", "Азія", "Америка", "Африка", "Океанія", "Світ"),
-    "en": ("Europe", "Asia", "Americas", "Africa", "Oceania", "World"),
+    "ru": ("Европа", "Азия", "Америка", "Африка", "Океания", "Мир", "Другие страны"),
+    "uk": ("Європа", "Азія", "Америка", "Африка", "Океанія", "Світ", "Інші країни"),
+    "en": ("Europe", "Asia", "Americas", "Africa", "Oceania", "World", "Other countries"),
 }
 INTERNATIONAL_LABELS = {
     "ru": "Международные турниры",
@@ -178,14 +178,24 @@ def _region_for(tournament, raw_country):
         return "africa"
 
     code = str(tournament.country_code or "").strip().upper()
-    for region in REGION_ORDER[:-1]:
+    country_regions = ("europe", "asia", "americas", "africa", "oceania")
+    for region in country_regions:
         if code in REGION_CODES[region]:
             return region
     source = normalize_country(raw_country)
-    for region in REGION_ORDER[:-1]:
+    for region in country_regions:
         if source in REGION_COUNTRIES.get(region, ()):
             return region
-    return region_by_country(name=raw_country, code=code) or "world"
+    region = region_by_country(name=raw_country, code=code)
+    if region:
+        return region
+    # World is for international tournaments, never a bucket for an
+    # unknown country's domestic competition.
+    if source and source not in ("world", "global", "international"):
+        return "other"
+    if code:
+        return "other"
+    return "world"
 
 
 def _catalog_tournament_ids():
