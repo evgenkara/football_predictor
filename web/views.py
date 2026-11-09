@@ -592,7 +592,7 @@ def _home_matches(request, *, live_only, tournament_page=None):
     # Tournament presentations do not need the day's full Match objects.
     _attach_media([], tournaments)
     for tournament_id, tournament in tournaments.items():
-        tournament.web_match_count = tournament_match_counts[tournament_id]
+        tournament.web_match_count = tournament_match_counts.get(tournament_id, 0)
 
     selected_tournament_obj = None
 
