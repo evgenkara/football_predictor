@@ -9,6 +9,12 @@
         <span class="p2-digest-subtitle">{% if LANGUAGE_CODE == "en" %}Selected fixtures and nearby matchdays{% elif LANGUAGE_CODE == "uk" %}Матчі обраного та сусідніх днів{% else %}Матчи выбранного и соседних дней{% endif %}</span>
     </div>
     {% if home_digest.other_today %}
+    <nav class="p2-digest-tabs" data-digest-filters aria-label="{% if LANGUAGE_CODE == 'en' %}Filter daily matches{% elif LANGUAGE_CODE == 'uk' %}Фільтр матчів дня{% else %}Фильтр матчей дня{% endif %}">
+        <button type="button" class="is-active" data-digest-filter="all" aria-pressed="true">{% if LANGUAGE_CODE == "en" %}Selection{% elif LANGUAGE_CODE == "uk" %}Добірка{% else %}Подборка{% endif %} <b>{{ home_digest.filters.all }}</b></button>
+        <button type="button" data-digest-filter="live" aria-pressed="false"><span class="p2-live-pulse" aria-hidden="true"></span>LIVE <b>{{ home_digest.filters.live }}</b></button>
+        <button type="button" data-digest-filter="upcoming" aria-pressed="false">{% if LANGUAGE_CODE == "en" %}Upcoming{% elif LANGUAGE_CODE == "uk" %}Незабаром{% else %}Скоро{% endif %} <b>{{ home_digest.filters.upcoming }}</b></button>
+        <button type="button" data-digest-filter="finished" aria-pressed="false">{% if LANGUAGE_CODE == "en" %}Finished{% elif LANGUAGE_CODE == "uk" %}Завершено{% else %}Завершены{% endif %} <b>{{ home_digest.filters.finished }}</b></button>
+    </nav>
     <div class="p2-digest-panel">
         <div class="p2-digest-panel-heading">
             <h3>{% if LANGUAGE_CODE == "en" %}Other matches on this day{% elif LANGUAGE_CODE == "uk" %}Інші матчі цього дня{% else %}Другие матчи этого дня{% endif %}</h3>
@@ -16,21 +22,28 @@
         </div>
         <div class="p2-digest-rows">
             {% for match in home_digest.other_today %}
-            <a class="p2-digest-row" href="{% url 'web:match-detail' match.pk %}">
-                <span class="p2-digest-competition">{{ match.tournament|tournament_name_i18n }}</span>
-                <span class="p2-digest-teams">{{ match.home_team|team_name_i18n }} <span class="p2-digest-dash">—</span> {{ match.away_team|team_name_i18n }}</span>
+            <a class="p2-digest-row" href="{% url 'web:match-detail' match.pk %}" data-digest-state="{{ match.web_state }}">
+                <span class="p2-digest-competition">{% if match.tournament_logo_url %}<img src="{{ match.tournament_logo_url }}" width="18" height="18" alt="" loading="lazy" decoding="async">{% endif %}{{ match.tournament|tournament_name_i18n }}</span>
+                <span class="p2-digest-teams">
+                    {% if match.home_logo_url %}<img src="{{ match.home_logo_url }}" width="18" height="18" alt="" loading="lazy" decoding="async">{% endif %}
+                    <span>{{ match.home_team|team_name_i18n }}</span>
+                    <span class="p2-digest-dash">—</span>
+                    {% if match.away_logo_url %}<img src="{{ match.away_logo_url }}" width="18" height="18" alt="" loading="lazy" decoding="async">{% endif %}
+                    <span>{{ match.away_team|team_name_i18n }}</span>
+                </span>
                 <span class="p2-digest-score">
                     {% if match.web_state == "finished" or match.web_state == "live" %}
                         {{ match.home_score|default_if_none:"–" }}:{{ match.away_score|default_if_none:"–" }}
                     {% else %}
                         <time datetime="{{ match.start_timestamp|date:'c' }}">{{ match.start_timestamp|date:"H:i" }}</time>
                     {% endif %}
-                    {% if match.web_state == "live" %}<em class="p2-digest-live">LIVE</em>{% endif %}
+                    {% if match.web_state == "live" %}<em class="p2-digest-live" aria-label="{% if LANGUAGE_CODE == 'en' %}Live clock{% elif LANGUAGE_CODE == 'uk' %}Хвилина матчу{% else %}Минута матча{% endif %}">{{ match.web_status_label|default:"LIVE" }}</em>{% endif %}
                 </span>
                 <span class="p2-digest-chevron" aria-hidden="true">›</span>
             </a>
             {% endfor %}
         </div>
+        <p class="p2-digest-filter-empty" data-digest-empty hidden>{% if LANGUAGE_CODE == "en" %}No matches of this status in the selection{% elif LANGUAGE_CODE == "uk" %}У добірці немає матчів із таким статусом{% else %}В подборке нет матчей с таким статусом{% endif %}</p>
     </div>
     {% endif %}
     <div class="p2-digest-columns">
