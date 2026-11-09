@@ -34,6 +34,8 @@
 @media (max-width: 900px) {
   .p2-mobile-filter .ms-catalog { max-height: 62vh; padding: 7px; margin-top: 7px; }
   .p2-mobile-filter .ms-catalog summary { min-height: 39px; }
+  .p2-mobile-filter .ms-catalog-region-title,
+  .p2-mobile-filter .ms-catalog-country-title { grid-template-columns: minmax(0,1fr) auto 12px; border: 0; padding: 5px 10px; }
   .p2-mobile-filter { display: block; }
   .p2-mobile-filter > summary { cursor: pointer; }
   .p2-competitions { display: none; }
