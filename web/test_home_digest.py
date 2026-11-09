@@ -168,6 +168,13 @@ class HomeMatchdayDigestTests(TestCase):
         self.assertEqual(region_by_country(code="BI"), "africa")
         self.assertEqual(region_by_country(code="BN"), "asia")
         self.assertIsNone(region_by_country(name="World"))
+        self.assertEqual(
+            _region_for(Tournament(name="Mysteryland First League"), "Mysteryland"),
+            "other",
+        )
+        self.assertEqual(
+            _region_for(Tournament(name="World Cup"), "World"), "world",
+        )
 
     def test_legacy_iso_country_code_shows_country_instead_of_world(self):
         country = Tournament.objects.create(
