@@ -271,6 +271,45 @@
             });
         });
 
+        // Selection tabs filter only the SSR-rendered daily digest;
+        // no provider HTTP, new match queries, or hidden model analytics.
+        const digestRows = Array.from(
+            document.querySelectorAll("[data-digest-state]")
+        );
+        const digestButtons = Array.from(
+            document.querySelectorAll("[data-digest-filter]")
+        );
+        const digestEmpty = document.querySelector("[data-digest-empty]");
+        digestButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+                const state = button.dataset.digestFilter;
+                if (!["all", "live", "upcoming", "finished"].includes(state)) {
+                    return;
+                }
+                digestButtons.forEach((item) => {
+                    const active = item === button;
+                    item.classList.toggle("is-active", active);
+                    item.setAttribute("aria-pressed", String(active));
+                });
+                let visible = 0;
+                digestRows.forEach((row) => {
+                    row.hidden = state !== "all" && row.dataset.digestState !== state;
+                    if (!row.hidden) visible += 1;
+                });
+                if (digestEmpty) digestEmpty.hidden = visible !== 0;
+            });
+        });
+
+        const chooseTournament = document.querySelector("[data-show-catalog]");
+        if (chooseTournament && catalogShell && catalogToggle) {
+            chooseTournament.addEventListener("click", () => {
+                catalogShell.classList.add("is-open");
+                catalogToggle.setAttribute("aria-expanded", "true");
+                const firstCountry = catalogShell.querySelector(".p2-country");
+                if (firstCountry) firstCountry.open = true;
+                catalogShell.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+            });
+        }
         reorder();
     }
 
