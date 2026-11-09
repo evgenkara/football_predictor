@@ -227,7 +227,7 @@ PY
 )"
     mkdir -p "$(dirname "$SEASONAL_CURSOR_FILE")"
     new_cursor="$(mktemp "${SEASONAL_CURSOR_FILE}.XXXXXX")"
-    printf '%s\\n' "$seasonal_next" >"$new_cursor"
+    printf '%s\n' "$seasonal_next" >"$new_cursor"
     chmod 600 "$new_cursor"
     mv -f "$new_cursor" "$SEASONAL_CURSOR_FILE"
     echo "SEASONAL_CALENDAR: VPS_ACK_OK after=$seasonal_after next=$seasonal_next"
