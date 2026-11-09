@@ -6,7 +6,8 @@ import json
 from datetime import datetime, time, timedelta
 from urllib.parse import quote
 
-from django.test import TestCase
+from unittest.mock import patch
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -118,6 +119,76 @@ class TournamentHubTests(TestCase):
         self.assertTrue(response.url.startswith(reverse(
             "web:tournament-detail", args=[self.spain.pk]
         )))
+
+    def test_catalog_is_country_first_not_hidden_in_closed_desktop_details(self):
+        response = self.client.get(reverse("web:home"))
+        markup = response.content.decode()
+        self.assertIn('<div class="p2-catalog-shell" data-catalog-shell>', markup)
+        self.assertIn('class="p2-catalog-inner" id="p2-country-catalog"', markup)
+        self.assertIn('<details class="p2-country">', markup)
+        self.assertIn('class="p2-region-title"', markup)
+        self.assertNotIn('<details class="p2-region"', markup)
+        self.assertIn('Англия', markup)
+        self.assertIn('Испания', markup)
+
+    def test_home_to_tournament_preserves_non_today_selected_date(self):
+        day = self.today + timedelta(days=2)
+        self.client.cookies["magicscore.favorite_leagues.v1"] = json.dumps([
+            self.future_league.pk
+        ])
+        response = self.client.get(reverse("web:home"), {"date": day.isoformat()})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(self.fixtures[self.future_league.pk].pk,
+                      [m.pk for m in response.context["matches"]])
+        tournament_url = reverse("web:tournament-detail", args=[self.future_league.pk])
+        self.assertContains(response, (
+            f'{tournament_url}?date={day.isoformat()}&amp;timezone='
+        ), html=False)
+        page = self.client.get(tournament_url, {"date": day.isoformat()})
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(
+            self.fixtures[self.future_league.pk].pk,
+            [m.pk for m in page.context["matches"]],
+        )
+
+    @override_settings(MAGICSCORE_HOME_INDEX_CACHE_ENABLED=True)
+    def test_cache_scope_does_not_erase_other_tournament_or_day_counters(self):
+        values = {}
+        with patch("web.services.home_index_cache.cache") as cache:
+            cache.get.side_effect = lambda key: values.get(key)
+            cache.set.side_effect = (
+                lambda key, rows, timeout: values.__setitem__(key, rows)
+            )
+            url = reverse("web:tournament-detail", args=[self.premier.pk])
+            first = self.client.get(url)
+            self.assertEqual(
+                [m.pk for m in first.context["matches"]],
+                [self.fixtures[self.premier.pk].pk],
+            )
+            other_url = reverse("web:tournament-detail", args=[self.spain.pk])
+            second = self.client.get(other_url)
+            self.assertEqual(
+                [m.pk for m in second.context["matches"]],
+                [self.fixtures[self.spain.pk].pk],
+            )
+            home = self.client.get(reverse("web:home"))
+            self.assertEqual(home.context["counts"]["all"], 2)
+            self.assertEqual(
+                [m.pk for m in home.context["matches"]],
+                [self.fixtures[self.premier.pk].pk],
+            )
+            self.assertEqual(len(values), 3)
+
+    def test_international_competition_is_not_misidentified_as_country(self):
+        league = Tournament.objects.create(
+            name="UEFA Conference League", country_code="",
+            raw_data={"api_football": {"country": "World"}},
+        )
+        response = self.client.get(reverse(
+            "web:tournament-detail", args=[league.pk]
+        ))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Международные турниры")
 
     def test_missing_tournament_is_404(self):
         self.assertEqual(self.client.get(reverse(
