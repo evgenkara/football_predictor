@@ -148,6 +148,11 @@ class DailyQuota:
                     # reservation cannot prevent these P0 requests, even
                     # after upstream headers reduce the shared balance.
                     paid_floor = paid_priority_floor(state, "live")
+                elif self.consumer == "calendar":
+                    # P1 seasonal fixture discovery spends a separate, hard
+                    # 1,000/day allocation, ahead of P2 players. Preserve P0
+                    # LIVE, all legacy allocations and the 1,000 safety floor.
+                    paid_floor = paid_priority_floor(state, "calendar")
                 elif self.consumer == "recent":
                     # The daily Kyiv fixture calendar is collected by the
                     # legacy 'recent' client, not the archive's 'calendar'
