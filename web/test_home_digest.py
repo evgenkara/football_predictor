@@ -205,6 +205,26 @@ class HomeMatchdayDigestTests(TestCase):
                 (Path(__file__).resolve().parent / "static" / asset).is_file()
             )
 
+    def test_scottish_match_fallback_uses_scotland_flag(self):
+        import json
+
+        scotland = Tournament.objects.create(
+            name="Scottish Domestic League", country_code="SCO",
+            raw_data={"api_football": {"country": "Scotland"}},
+        )
+        season = Season.objects.create(tournament=scotland, name="2026")
+        fixture = Match.objects.create(
+            tournament=scotland, season=season,
+            home_team=self.home_team, away_team=self.away_team,
+            start_timestamp=self.today_other.start_timestamp, status="scheduled",
+        )
+        self.client.cookies["magicscore.favorite_leagues.v1"] = json.dumps([scotland.pk])
+        response = self.client.get(reverse("web:home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(fixture.pk, [m.pk for m in response.context["matches"]])
+        self.assertContains(response, "/static/web/flags/scotland.svg")
+        self.assertNotContains(response, "media.api-sports.io/flags/sco.svg")
+
     def test_real_imported_live_minute_is_visible_in_digest(self):
         self.today_other.status = "live"
         self.today_other.home_score = 1

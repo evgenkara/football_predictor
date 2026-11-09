@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Prefetch
+from django.templatetags.static import static
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -42,7 +43,7 @@ from web.services.pro_set_piece_preview import set_piece_preview
 from web.services.sponsor_slots import get_sponsor_ads
 from web.services.home_index_cache import fixture_day_index_rows
 from web.services.home_digest import build_home_digest
-from web.services.tournament_catalog import build_tournament_catalog
+from web.services.tournament_catalog import build_tournament_catalog, uk_football_flag_asset
 from web.services.media import (
     country_flag_url,
     team_logo_url,
@@ -433,8 +434,13 @@ def _attach_media(matches, tournaments):
             or tournament_raw_id
         )
 
-        match.tournament_flag_url = country_flag_url(
-            match.tournament.country_code
+        nation_flag_asset = uk_football_flag_asset(
+            name=((match.tournament.raw_data or {}).get("api_football") or {}).get("country"),
+            code=match.tournament.country_code,
+        )
+        match.tournament_flag_url = (
+            static(nation_flag_asset) if nation_flag_asset
+            else country_flag_url(match.tournament.country_code)
         )
 
     for tournament_id, tournament in tournaments.items():
@@ -467,11 +473,14 @@ def _attach_media(matches, tournaments):
             presentation.is_favorite
         )
 
+        nation_flag_asset = uk_football_flag_asset(
+            name=((tournament.raw_data or {}).get("api_football") or {}).get("country"),
+            code=tournament.country_code,
+        )
         tournament.web_flag_url = (
-            presentation.flag_url
-            or country_flag_url(
-                tournament.country_code
-            )
+            static(nation_flag_asset) if nation_flag_asset
+            else presentation.flag_url
+            or country_flag_url(tournament.country_code)
         )
 
 
