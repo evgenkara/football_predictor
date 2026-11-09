@@ -21,7 +21,7 @@
         return Array.from(new Set(
             value
                 .map(String)
-                .filter((id) => /^\d+$/.test(id))
+                .filter((id) => /^\d+$/.test(id) && Number(id) > 0 && Number(id) < 2147483648)
         ));
     }
 
@@ -59,6 +59,13 @@
         } catch (error) {
             // League controls remain usable when storage is unavailable.
         }
+    }
+
+    function syncFavoritesCookie(document, favorites) {
+        if (!document || typeof document.cookie !== "string") return;
+        const encoded = encodeURIComponent(JSON.stringify(Array.from(favorites)));
+        document.cookie = STORAGE_KEY + "=" + encoded
+            + "; Path=/; Max-Age=31536000; SameSite=Lax";
     }
 
     function defaultExpanded(favorites) {
@@ -134,9 +141,19 @@
             (home?.dataset.defaultFavoriteLeagueIds || "").split(",")
         );
         const favorites = loadFavorites(storage, defaultIds);
-        // LIVE page opens all current competitions immediately, while the
-        // normal home still expands saved favorites only.
-        const expanded = home?.dataset.liveOnly === "true"
+        // Mirror existing browser preferences before server-side filtering.
+        const serverIds = normalizeIds(
+            (home?.dataset.serverFavoriteLeagueIds || "").split(",")
+        );
+        const preferredIds = Array.from(favorites);
+        const outOfSync = JSON.stringify(serverIds) !== JSON.stringify(preferredIds);
+        syncFavoritesCookie(document, favorites);
+        if (outOfSync && document.defaultView?.location?.reload) {
+            document.defaultView.location.reload();
+            return;
+        }
+        const expanded = (home?.dataset.liveOnly === "true"
+                          || home?.dataset.tournamentPage === "true")
             ? new Set(sections.map((section) => String(section.dataset.tournamentId)))
             : defaultExpanded(favorites);
         const lists = Array.from(document.querySelectorAll("[data-tournament-list]"));
@@ -211,8 +228,28 @@
                 toggleFavorite(favorites, expanded, id);
 
                 writeFavorites(storage, favorites);
+                syncFavoritesCookie(document, favorites);
                 render(section);
                 reorder();
+                document.defaultView?.location?.reload?.();
+            });
+        });
+
+        document.querySelectorAll("[data-catalog-favorite]").forEach((button) => {
+            const id = String(button.dataset.catalogFavorite);
+            const selected = favorites.has(id);
+            button.setAttribute("aria-pressed", String(selected));
+            button.textContent = selected ? "★" : "☆";
+            button.setAttribute(
+                "aria-label",
+                selected ? button.dataset.labelRemove : button.dataset.labelAdd
+            );
+            button.addEventListener("click", () => {
+                if (favorites.has(id)) favorites.delete(id);
+                else favorites.add(id);
+                writeFavorites(storage, favorites);
+                syncFavoritesCookie(document, favorites);
+                document.defaultView?.location?.reload?.();
             });
         });
 

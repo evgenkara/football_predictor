@@ -1,3 +1,4 @@
+import json
 from datetime import date, datetime, time, timedelta
 from unittest.mock import patch
 from types import SimpleNamespace
@@ -122,6 +123,12 @@ class HomeExperienceTests(TestCase):
             user=cls.other_user,
             team=cls.other_team,
         )
+
+    def setUp(self):
+        # Legacy broad feed tests explicitly opt into both fixture leagues.
+        self.client.cookies["magicscore.favorite_leagues.v1"] = json.dumps([
+            self.premier_league.pk, self.ordinary_league.pk,
+        ])
 
     @classmethod
     def _make_match(
@@ -410,12 +417,9 @@ class HomeExperienceTests(TestCase):
         self.assertEqual(response.context["favorite_team_ids"], set())
         self.assertNotContains(response, "Избранная команда")
 
-    @patch("web.views.HOME_MATCHES_PER_PAGE", 120)
-    def test_large_fixture_day_hydrates_only_one_page(self):
+    def test_home_bounded_hydration_without_pagination(self):
         from web.views import _attach_media
 
-        # A large match day used to hydrate every team/season and prefetch
-        # all predictions before the 120-card HTML pagination.
         bulk = [
             Match(
                 tournament=self.ordinary_league,
@@ -428,120 +432,56 @@ class HomeExperienceTests(TestCase):
             for _ in range(240)
         ]
         Match.objects.bulk_create(bulk)
-
         with patch("web.views._attach_media", wraps=_attach_media) as media:
-            first = self.client.get(reverse("web:home"))
-        self.assertEqual(first.status_code, 200)
-        self.assertEqual(first.context["counts"]["all"], 244)
-        self.assertEqual(first.context["home_pagination"]["total_pages"], 3)
-        self.assertEqual(first.content.count(b"p2-match-card state-"), 120)
+            response = self.client.get(reverse("web:home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["counts"]["all"], 244)
+        self.assertLessEqual(len(response.context["matches"]), 120)
+        self.assertLessEqual(
+            len([m for m in response.context["matches"]
+                 if m.tournament_id == self.ordinary_league.pk]), 24,
+        )
         self.assertEqual(media.call_count, 2)
-        self.assertEqual(len(media.call_args_list[0].args[0]), 0)
-        self.assertEqual(len(media.call_args_list[1].args[0]), 120)
+        self.assertLessEqual(len(media.call_args_list[-1].args[0]), 120)
+        self.assertNotContains(response, 'class="p2-page-nav"')
+        self.assertContains(response, reverse(
+            "web:tournament-detail", args=[self.ordinary_league.pk]
+        ))
 
-        second = self.client.get(
-            reverse("web:home"),
-            {"date": self.day.isoformat(), "page": "2"},
+    def test_global_day_counters_survive_favorites_filter(self):
+        self.client.cookies["magicscore.favorite_leagues.v1"] = json.dumps(
+            [self.premier_league.pk]
         )
-        third = self.client.get(
-            reverse("web:home"),
-            {"date": self.day.isoformat(), "page": "3"},
-        )
-        self.assertEqual(second.status_code, 200)
-        self.assertEqual(third.status_code, 200)
-        self.assertEqual(second.content.count(b"p2-match-card state-"), 120)
-        self.assertEqual(third.content.count(b"p2-match-card state-"), 4)
+        response = self.client.get(reverse("web:home"))
+        self.assertEqual(response.context["counts"]["all"], 4)
+        self.assertEqual(len(response.context["matches"]), 3)
+        self.assertNotContains(response, f'data-match-id="{self.ordinary_match.pk}"')
+        self.assertContains(response, "Избранные турниры")
 
-        def visible_ids(response):
-            return [
-                match.pk
-                for group in response.context["match_groups"]
-                for match in group["matches"]
-            ]
-
-        ids = visible_ids(first) + visible_ids(second) + visible_ids(third)
-        self.assertEqual(len(ids), 244)
-        self.assertEqual(len(set(ids)), 244)
-
-    @patch("web.views.HOME_MATCHES_PER_PAGE", 1)
-    @patch(
-        "web.views.ProductEntitlementService.for_user",
-        return_value=SimpleNamespace(plan="pro"),
-    )
-    def test_full_day_prediction_counter_survives_pagination(self, _pro):
-        first = self.client.get(reverse("web:home"))
-        later = self.client.get(
-            reverse("web:home"),
-            {"date": self.day.isoformat(), "page": "2"},
-        )
-        self.assertEqual(first.context["counts"]["all"], 4)
-        self.assertEqual(later.context["counts"]["all"], 4)
-        self.assertEqual(first.context["counts"]["predictions"], 1)
-        self.assertEqual(later.context["counts"]["predictions"], 1)
-        self.assertEqual(
-            first.context["home_pagination"]["total_pages"], 4
-        )
-
-    @patch("web.views.HOME_MATCHES_PER_PAGE", 2)
-    def test_home_pages_have_distinct_cards_and_crawlable_links(self):
-        root = reverse("web:home")
-        first = self.client.get(root)
-        second = self.client.get(root, {"date": self.day.isoformat(), "page": "2"})
-        self.assertEqual(first.status_code, 200)
-        self.assertEqual(second.status_code, 200)
-        self.assertEqual(first.context["home_pagination"]["total_pages"], 2)
-        self.assertEqual(first.context["counts"]["all"], 4)
-        self.assertEqual(second.context["counts"]["all"], 4)
-
-        def rendered_ids(response):
-            return [
-                match.pk
-                for group in response.context["match_groups"]
-                for match in group["matches"]
-            ]
-
-        ids1 = rendered_ids(first)
-        ids2 = rendered_ids(second)
-        self.assertEqual(len(ids1), 2)
-        self.assertEqual(len(ids2), 2)
-        self.assertFalse(set(ids1) & set(ids2))
-        self.assertEqual(
-            set(ids1 + ids2),
-            {
-                self.ordinary_match.pk, self.predicted_match.pk,
-                self.live_match.pk, self.cancelled_match.pk,
-            },
-        )
-        self.assertContains(first, 'rel="next"')
-        self.assertContains(second, 'rel="prev"')
-        self.assertNotContains(second, 'rel="next"')
-        self.assertContains(
-            second,
-            f'https://magicscore.pro/?date={self.day.isoformat()}&amp;page=2',
-            html=False,
-        )
-        self.assertContains(first, 'href="https://magicscore.pro/"')
-        self.assertNotContains(first, 'rel="prev"')
-
-    @patch("web.views.HOME_MATCHES_PER_PAGE", 2)
-    def test_pagination_invalid_pages_are_404_and_filter_is_respected(self):
-        root = reverse("web:home")
-        for page in ("bad", "0", "-1", "3", "999999"):
-            self.assertEqual(
-                self.client.get(root, {"page": page}).status_code,
-                404,
-            )
-
-        filtered = self.client.get(root, {
+    def test_legacy_tournament_link_redirects_to_canonical_page(self):
+        response = self.client.get(reverse("web:home"), {
             "tournament": str(self.ordinary_league.pk),
+            "date": self.day.isoformat(),
         })
-        self.assertEqual(filtered.status_code, 200)
-        self.assertEqual(filtered.context["home_pagination"]["total_pages"], 1)
-        self.assertEqual(
-            [
-                match.pk
-                for group in filtered.context["match_groups"]
-                for match in group["matches"]
-            ],
-            [self.ordinary_match.pk],
-        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.startswith(
+            reverse("web:tournament-detail", args=[self.ordinary_league.pk])
+        ))
+        tournament = self.client.get(response.url)
+        self.assertEqual(tournament.status_code, 200)
+        self.assertContains(tournament, f'data-match-id="{self.ordinary_match.pk}"')
+        self.assertNotContains(tournament, f'data-match-id="{self.predicted_match.pk}"')
+        self.assertContains(tournament, 'data-tournament-page="true"')
+
+    def test_legacy_pagination_redirects_to_date_without_rendering_large_feed(self):
+        response = self.client.get(reverse("web:home"), {"page": "2"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("web:home"))
+
+    def test_empty_favorites_do_not_display_all_matches(self):
+        self.client.cookies["magicscore.favorite_leagues.v1"] = "[]"
+        response = self.client.get(reverse("web:home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["counts"]["all"], 4)
+        self.assertEqual(response.context["matches"], [])
+        self.assertNotContains(response, 'class="p2-match-card')

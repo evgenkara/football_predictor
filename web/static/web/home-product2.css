@@ -1273,3 +1273,166 @@
     color: #c7cfd2;
     font-size: 12px;
 }
+
+/* Tournament hub: one accessible navigation tree on desktop and mobile. */
+.p2-catalog-shell > summary { display: none; }
+.p2-catalog-shell:not([open]) > .p2-catalog-inner { display: block; }
+.p2-region-catalog {
+    max-height: calc(100vh - 170px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 6px;
+    border: 1px solid var(--p2-border);
+    border-radius: var(--p2-radius-md);
+    background: var(--p2-elevated);
+}
+.p2-region, .p2-country { min-width: 0; }
+.p2-region > summary, .p2-country > summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 41px;
+    padding: 6px 9px;
+    border-radius: 9px;
+    cursor: pointer;
+    color: var(--p2-text-secondary);
+    font-size: 12px;
+    list-style: none;
+}
+.p2-region > summary::-webkit-details-marker,
+.p2-country > summary::-webkit-details-marker { display: none; }
+.p2-region > summary:hover, .p2-country > summary:hover {
+    background: rgba(255,255,255,.06);
+    color: var(--p2-text);
+}
+.p2-region > summary strong { flex: 1; }
+.p2-country > summary span:nth-child(2) { flex: 1; }
+.p2-region summary small, .p2-country summary small {
+    color: var(--p2-text-muted);
+    font-size: 11px;
+    font-family: var(--p2-numeric);
+}
+.p2-region-countries { padding: 0 0 7px 12px; }
+.p2-country-tournaments { padding: 0 0 8px 12px; }
+.p2-catalog-arrow { transition: transform .16s; font-size: 11px; }
+.p2-region[open] > summary .p2-catalog-arrow,
+.p2-country[open] > summary .p2-catalog-arrow { transform: rotate(90deg); }
+.p2-catalog-tournament {
+    display: flex;
+    align-items: center;
+    min-height: 39px;
+    border-radius: 8px;
+    gap: 3px;
+}
+.p2-catalog-tournament:hover { background: rgba(255,255,255,.04); }
+.p2-catalog-tournament a {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 3px;
+    color: var(--p2-text-secondary);
+    font-size: 11px;
+}
+.p2-catalog-tournament a span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.p2-catalog-tournament a[aria-current=page] { color: var(--p2-lime); }
+.p2-catalog-tournament a img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+.p2-catalog-tournament button {
+    min-width: 35px;
+    min-height: 35px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--p2-text-muted);
+    cursor: pointer;
+    font-size: 20px;
+}
+.p2-catalog-tournament button[aria-pressed=true] { color: var(--p2-lime); }
+.p2-catalog-tournament button:focus-visible,
+.p2-region summary:focus-visible, .p2-country summary:focus-visible {
+    outline: 2px solid var(--p2-lime);
+    outline-offset: 1px;
+}
+.p2-catalog-empty { padding: 12px; color: var(--p2-text-muted); font-size: 12px; }
+@media (max-width: 900px) {
+    .p2-home-grid {
+        grid-template-areas: "competitions" "feed" "insights";
+    }
+    .p2-competitions { display: block; position: static; }
+    .p2-competitions .p2-rail-heading { display: none; }
+    .p2-catalog-shell > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 48px;
+        padding: 0 14px;
+        border: 1px solid var(--p2-border);
+        border-radius: 12px;
+        background: var(--p2-elevated);
+        color: var(--p2-text);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        list-style: none;
+    }
+    .p2-catalog-shell > summary::-webkit-details-marker { display: none; }
+    .p2-catalog-shell:not([open]) > .p2-catalog-inner { display: none; }
+    .p2-catalog-shell > .p2-catalog-inner { margin-top: 8px; }
+    .p2-region-catalog { max-height: 50vh; }
+}
+
+.p2-league-page-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 35px;
+    padding: 4px 7px;
+    color: var(--p2-text-secondary);
+    font-size: 10px;
+    white-space: nowrap;
+}
+.p2-league-page-link:hover { color: var(--p2-lime); }
+@media (max-width: 540px) {
+    .p2-league-page-link { font-size: 0; padding: 4px; }
+    .p2-league-page-link span { font-size: 16px; }
+}
+
+.p2-favorite-shortcuts {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 1px 0 6px;
+    scrollbar-width: thin;
+}
+.p2-favorite-shortcut {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 5px 11px;
+    border: 1px solid var(--p2-border-strong);
+    border-radius: 10px;
+    background: var(--p2-elevated);
+    color: var(--p2-text-secondary);
+    font-size: 11px;
+}
+.p2-favorite-shortcut:hover {
+    border-color: rgba(199,255,25,.5);
+    color: var(--p2-text);
+}
+.p2-favorite-shortcut img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
+.p2-favorite-shortcut small { color: var(--p2-lime); font-family: var(--p2-numeric); }

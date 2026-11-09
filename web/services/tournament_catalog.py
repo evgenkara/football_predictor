@@ -1,0 +1,190 @@
+"""Read-only competition catalog built from saved canonical fixtures.
+
+The cached index contains IDs only. No provider HTTP, write, or model changes.
+Competition pages remain addressable even when they have no match today.
+"""
+from collections import defaultdict
+from datetime import timedelta
+
+from django.core.cache import cache
+from django.conf import settings
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import get_language
+
+from football.models import Match, Tournament, ExternalTournamentId
+from web.services.localization import country_name
+from web.services.media import tournament_logo_url
+from web.services.tournaments import (
+    DEFAULT_FAVORITE_API_FOOTBALL_IDS, tournament_presentation,
+)
+
+
+CATALOG_CACHE_KEY = "ms:competition:active_ids:v1"
+CATALOG_TTL_SECONDS = 900
+CATALOG_MAX_TOURNAMENTS = 2000
+
+# ISO2/ISO3 codes from the canonical tournament country_code, not guesses
+# based on the league's name. Countries without a verified mapping go to World.
+REGION_CODES = {
+    "europe": set(("ENG GBR GB UK SCO WAL NIR ESP ES ITA IT DEU GER DE FRA FR UKR UA "
+                   "PRT PT NLD NL BEL BE TUR TR GRC GR AUT AT CHE CH POL PL CZE CZ "
+                   "HRV HR SRB RS DNK DK NOR NO SWE SE FIN FI ROU RO BGR BG HUN HU "
+                   "SVK SK SVN SI ALB AL AND AD ARM AM AZE AZ BLR BY BIH BA CYP CY "
+                   "EST EE GEO GE GIB GI IRL IE ISL IS KAZ KZ KOS XK LVA LV LTU LT "
+                   "LUX LU MLT MT MDA MD MKD MK MNE ME RUS RU SMR SM").split()),
+    "asia": set(("JPN JP CHN CN KOR KR PRK KP IND IN IDN ID THA TH VNM VN MYS MY "
+                 "SGP SG PHL PH HKG HK TWN TW UZB UZ KAZ KZ IRN IR IRQ IQ SAU SA "
+                 "QAT QA ARE AE UAE OMN OM BHR BH KWT KW JOR JO ISR IL PSE PS "
+                 "LBN LB SYR SY YEM YE PAK PK BGD BD NPL NP LKA LK MNG MN "
+                 "MMR MM KHM KH LAO LA KGZ KG TJK TJ TKM TM AFG AF").split()),
+    "americas": set(("USA US CAN CA MEX MX BRA BR ARG AR CHL CL COL CO PER PE "
+                     "URY UY PRY PY BOL BO ECU EC VEN VE CRI CR PAN PA GTM GT "
+                     "SLV SV HND HN NIC NI CUB CU JAM JM HTI HT DOM DO "
+                     "TTO TT SUR SR GUY GY").split()),
+    "africa": set(("EGY EG MAR MA TUN TN DZA DZ NGA NG GHA GH ZAF ZA SEN SN "
+                   "CIV CI CMR CM COD CD COG CG KEN KE UGA UG ETH ET "
+                   "TZA TZ ZMB ZM ZWE ZW MLI ML BFA BF GIN GN "
+                   "GAB GA AGO AO MOZ MZ RWA RW SDN SD SOM SO").split()),
+    "oceania": set(("AUS AU NZL NZ FJI FJ PNG PG NCL NC SLB SB VUT VU").split()),
+}
+
+REGION_COUNTRIES = {
+    "europe": {"england", "spain", "germany", "italy", "france",
+               "ukraine", "portugal", "netherlands", "belgium", "scotland",
+               "turkey", "poland", "greece", "austria", "switzerland"},
+    "asia": {"japan", "china", "india", "south-korea", "saudi-arabia",
+             "qatar", "iran", "united-arab-emirates", "thailand"},
+    "americas": {"usa", "united-states", "mexico", "brazil", "argentina",
+                 "colombia", "chile", "peru", "canada"},
+    "africa": {"egypt", "morocco", "tunisia", "algeria", "nigeria",
+               "ghana", "south-africa", "senegal"},
+    "oceania": {"australia", "new-zealand"},
+}
+REGION_ORDER = ("europe", "americas", "asia", "africa", "oceania", "world")
+REGION_LABELS = {
+    "ru": ("Европа", "Америка", "Азия", "Африка", "Океания", "Мир"),
+    "uk": ("Європа", "Америка", "Азія", "Африка", "Океанія", "Світ"),
+    "en": ("Europe", "Americas", "Asia", "Africa", "Oceania", "World"),
+}
+INTERNATIONAL_LABELS = {
+    "ru": "Международные турниры",
+    "uk": "Міжнародні турніри",
+    "en": "International tournaments",
+}
+
+
+def _region_for(tournament, raw_country):
+    name = str(tournament.name or "").casefold()
+    if any(term in name for term in ("uefa", "champions league", "europa league",
+                                     "conference league", "nations league")):
+        if "afc " in name or "concacaf" in name or "caf " in name:
+            pass
+        elif "conmebol" not in name:
+            return "europe"
+    if any(term in name for term in ("afc ", "asian cup", "asia cup")):
+        return "asia"
+    if any(term in name for term in ("conmebol", "libertadores", "sudamericana",
+                                     "concacaf", "copa america")):
+        return "americas"
+    if any(term in name for term in ("caf ", "africa cup")):
+        return "africa"
+
+    code = str(tournament.country_code or "").strip().upper()
+    for region in REGION_ORDER[:-1]:
+        if code in REGION_CODES[region]:
+            return region
+    source = str(raw_country or "").strip().casefold().replace(" ", "-")
+    for region in REGION_ORDER[:-1]:
+        if source in REGION_COUNTRIES.get(region, ()):
+            return region
+    return "world"
+
+
+def _catalog_tournament_ids():
+    # Transaction-isolated Django test databases must never reuse an ID
+    # index from another test's rolled-back fixtures.
+    testing = str(settings.DATABASES["default"]["NAME"]).startswith("test_")
+    try:
+        ids = None if testing else cache.get(CATALOG_CACHE_KEY)
+    except Exception:
+        ids = None
+    if ids is not None:
+        return ids
+    now = timezone.now()
+    # Active-season window: dayless catalog, bounded and globally cached.
+    recent = list(
+        Match.objects.filter(
+            start_timestamp__gte=now - timedelta(days=120),
+            start_timestamp__lt=now + timedelta(days=120),
+        ).order_by().values_list("tournament_id", flat=True)
+        .distinct()[:CATALOG_MAX_TOURNAMENTS]
+    )
+    defaults = list(ExternalTournamentId.objects.filter(
+        provider="api_football",
+        external_id__in=DEFAULT_FAVORITE_API_FOOTBALL_IDS,
+    ).values_list("tournament_id", flat=True))
+    ids = sorted(set(recent) | set(defaults))
+    if not testing:
+        try:
+            cache.set(CATALOG_CACHE_KEY, ids, timeout=CATALOG_TTL_SECONDS)
+        except Exception:
+            pass
+    return ids
+
+
+def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
+    """Return localized continent / country / tournament accordion rows."""
+    ids = _catalog_tournament_ids()
+    if selected_tournament is not None and selected_tournament.pk not in ids:
+        ids.append(selected_tournament.pk)
+    if not ids:
+        return []
+    rows = Tournament.objects.in_bulk(ids)
+    provider_ids = dict(ExternalTournamentId.objects.filter(
+        tournament_id__in=ids, provider="api_football",
+    ).values_list("tournament_id", "external_id"))
+    language = (get_language() or "ru").split("-", 1)[0].lower()
+    if language not in REGION_LABELS:
+        language = "en"
+    groups = defaultdict(lambda: defaultdict(list))
+    for tid, tournament in rows.items():
+        raw = (tournament.raw_data or {}).get("api_football") or {}
+        api_id = provider_ids.get(tid) or raw.get("id")
+        presentation = tournament_presentation(tournament, api_id)
+        raw_country = raw.get("country")
+        region = _region_for(tournament, raw_country)
+        if presentation.is_favorite:
+            country = presentation.region_name
+        elif raw_country and str(raw_country).casefold() != "world":
+            country = country_name(raw_country) or str(raw_country)
+        elif tournament.country_code and region != "world":
+            country = str(tournament.country_code).upper()
+        else:
+            country = INTERNATIONAL_LABELS[language]
+        groups[region][country].append({
+            "id": tid,
+            "name": presentation.tournament_name,
+            "url": reverse("web:tournament-detail", args=[tid]),
+            "logo": tournament_logo_url(api_id),
+        })
+    output = []
+    for idx, region in enumerate(REGION_ORDER):
+        countries = groups.get(region)
+        if not countries:
+            continue
+        country_rows = []
+        for name, competitions in sorted(countries.items(), key=lambda x: x[0].casefold()):
+            country_rows.append({
+                "name": name,
+                "tournaments": sorted(
+                    competitions,
+                    key=lambda x: (x["name"].casefold(), x["id"]),
+                ),
+            })
+        output.append({
+            "name": REGION_LABELS[language][idx],
+            "key": region,
+            "countries": country_rows,
+        })
+    return output

@@ -161,6 +161,9 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertIsNotNone(web.context["analysis_narrative"])
 
             date = timezone.localtime(self.upcoming.start_timestamp).date().isoformat()
+            self.client.cookies["magicscore.favorite_leagues.v1"] = (
+                '["' + str(self.upcoming.tournament_id) + '"]'
+            )
             home = self.client.get(reverse("web:home"), {"date": date})
             self.assertContains(home, 'data-has-prediction="true"')
 
