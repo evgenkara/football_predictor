@@ -1,0 +1,126 @@
+"""Homepage matchday value when the six pinned competitions are quiet."""
+from datetime import datetime, time, timedelta
+from pathlib import Path
+from unittest.mock import patch
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from football.models import ExternalTournamentId, Match, Season, Team, Tournament
+from web.services.tournament_catalog import catalog_flag_url
+
+
+class HomeMatchdayDigestTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.day = timezone.localdate()
+        cls.favorite = Tournament.objects.create(
+            name="Premier League", country_code="ENG",
+            raw_data={"api_football": {"country": "England"}},
+        )
+        cls.other = Tournament.objects.create(
+            name="Brazil National League", country_code="BRA",
+            raw_data={"api_football": {"country": "Brazil"}},
+        )
+        ExternalTournamentId.objects.create(
+            tournament=cls.favorite, external_id="39", provider="api_football",
+        )
+        cls.seasons = {
+            league.pk: Season.objects.create(tournament=league, name="2026")
+            for league in (cls.favorite, cls.other)
+        }
+        cls.home_team = Team.objects.create(name="Vermelho Home")
+        cls.away_team = Team.objects.create(name="Azul Away")
+        cls.today_other = cls.make_match(cls.other, 0, "scheduled")
+        cls.recent = cls.make_match(cls.favorite, -1, "FT", 2, 1)
+        cls.upcoming = cls.make_match(cls.favorite, 1, "scheduled")
+
+    @classmethod
+    def make_match(cls, tournament, days, status, hs=None, as_=None):
+        date_value = cls.day + timedelta(days=days)
+        kickoff = timezone.make_aware(
+            datetime.combine(date_value, time(13, 0)),
+            timezone.get_current_timezone(),
+        )
+        return Match.objects.create(
+            tournament=tournament, season=cls.seasons[tournament.pk],
+            home_team=cls.home_team, away_team=cls.away_team,
+            start_timestamp=kickoff, status=status,
+            home_score=hs, away_score=as_,
+        )
+
+    def test_quiet_favorites_still_render_real_content_and_global_counts(self):
+        with patch("requests.sessions.Session.request", side_effect=AssertionError(
+            "The homepage must not fetch new football data"
+        )):
+            response = self.client.get(reverse("web:home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["matches"], [])
+        self.assertEqual(response.context["counts"]["all"], 1)
+        self.assertEqual(response.context["counts"]["upcoming"], 1)
+        self.assertContains(response, "В избранных лигах нет матчей")
+        self.assertContains(response, 'class="p2-feed-summary p2-daily-stats"')
+        self.assertContains(response, "Всего матчей")
+        self.assertContains(response, "Завершено")
+        self.assertContains(response, "Последние результаты")
+        self.assertContains(response, "Ближайшие матчи")
+        for match in (self.today_other, self.recent, self.upcoming):
+            self.assertContains(
+                response, reverse("web:match-detail", args=[match.pk]),
+            )
+        self.assertEqual(response.content.count(b'class="p2-match-card'), 0)
+
+    def test_compact_digest_does_not_duplicate_selected_favorites(self):
+        self.make_match(self.favorite, 0, "scheduled")
+        response = self.client.get(reverse("web:home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["matches"]), 1)
+        self.assertEqual(len(response.context["home_digest"]["other_today"]), 1)
+        self.assertEqual(
+            response.context["home_digest"]["other_today"][0].pk,
+            self.today_other.pk,
+        )
+
+    def test_digest_bounded_with_many_tournament_fixtures(self):
+        for i in range(20):
+            tournament = Tournament.objects.create(
+                name=f"Regional {i}", country_code="BRA",
+            )
+            season = Season.objects.create(tournament=tournament, name="2026")
+            Match.objects.create(
+                tournament=tournament, season=season,
+                home_team=self.home_team, away_team=self.away_team,
+                start_timestamp=self.today_other.start_timestamp,
+                status="scheduled",
+            )
+        response = self.client.get(reverse("web:home"))
+        digest = response.context["home_digest"]
+        self.assertLessEqual(len(digest["other_today"]), 8)
+        self.assertLessEqual(len(digest["recent"]), 5)
+        self.assertLessEqual(len(digest["upcoming"]), 5)
+        self.assertLessEqual(
+            response.content.count(b'class="p2-digest-row"'), 8,
+        )
+
+    def test_country_flags_from_known_codes_not_guesses(self):
+        self.assertEqual(
+            catalog_flag_url(country_code="ENG"),
+            "https://media.api-sports.io/flags/gb.svg",
+        )
+        self.assertEqual(
+            catalog_flag_url(country_code="BRA"),
+            "https://media.api-sports.io/flags/br.svg",
+        )
+        self.assertIsNone(catalog_flag_url(provider_country="World"))
+        self.assertIsNone(catalog_flag_url(country_code="ZZZ"))
+
+    def test_sidebar_never_grows_beyond_its_grid_column(self):
+        css = Path("web/static/web/home-product2.css").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("grid-template-columns: minmax(0, 236px) minmax(0, 1fr)", css)
+        self.assertIn(".p2-country .p2-country-label", css)
+        self.assertIn("text-overflow: ellipsis", css)
+        self.assertIn("overflow-x: hidden", css)
+        self.assertIn(".p2-daily-stats .p2-day-stat", css)
