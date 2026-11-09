@@ -8,7 +8,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from football.models import ExternalTournamentId, Match, Season, Team, Tournament
-from web.services.tournament_catalog import catalog_flag_url
+from web.services.tournament_catalog import catalog_flag_url, _region_for
+from web.services.country_regions import country_flag_emoji, region_by_country
 
 
 class HomeMatchdayDigestTests(TestCase):
@@ -115,9 +116,71 @@ class HomeMatchdayDigestTests(TestCase):
             html.index('class="p2-region-catalog"'),
         )
         self.assertEqual(html.count('class="p2-day-stat'), 4)
-        self.assertContains(
-            response, "https://media.api-sports.io/flags/gb.svg",
+        self.assertContains(response, "/static/web/flags/england.svg")
+        self.assertContains(response, 'class="p2-wide-wings"')
+
+    def test_real_imported_live_minute_is_visible_in_digest(self):
+        self.today_other.status = "live"
+        self.today_other.home_score = 1
+        self.today_other.away_score = 1
+        self.today_other.raw_data = {
+            "api_football": {
+                "fixture": {"status": {"short": "2H", "elapsed": 72}}
+            }
+        }
+        self.today_other.save(update_fields=[
+            "status", "home_score", "away_score", "raw_data",
+        ])
+        response = self.client.get(reverse("web:home"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["counts"]["live"], 1)
+        self.assertEqual(response.context["home_digest"]["filters"]["live"], 1)
+        self.assertContains(response, 'data-digest-state="live"')
+        self.assertContains(response, "72′")
+        self.assertContains(response, 'data-digest-filter="live"')
+
+    def test_no_fabricated_live_minute_without_provider_clock(self):
+        self.today_other.status = "live"
+        self.today_other.raw_data = {}
+        self.today_other.save(update_fields=["status", "raw_data"])
+        response = self.client.get(reverse("web:home"))
+        item = response.context["home_digest"]["other_today"][0]
+        self.assertEqual(item.web_status_label, "LIVE")
+        self.assertContains(response, 'data-digest-state="live"')
+
+    def test_africa_asia_and_americas_do_not_fall_into_world(self):
+        for name, expected in (
+            ("Burundi", "africa"),
+            ("Benin", "africa"),
+            ("Botswana", "africa"),
+            ("Bangladesh", "asia"),
+            ("Kyrgyzstan", "asia"),
+            ("Barbados", "americas"),
+            ("Fiji", "oceania"),
+            ("Finland", "europe"),
+        ):
+            with self.subTest(country=name):
+                tournament = Tournament(
+                    name="Domestic League", country_code="",
+                )
+                self.assertEqual(_region_for(tournament, name), expected)
+                self.assertEqual(region_by_country(name=name), expected)
+        self.assertEqual(region_by_country(code="BI"), "africa")
+        self.assertEqual(region_by_country(code="BN"), "asia")
+        self.assertIsNone(region_by_country(name="World"))
+
+    def test_native_flags_work_without_remote_svg_requests(self):
+        self.assertEqual(
+            country_flag_emoji(country_name="Burundi"), "🇧🇮",
         )
+        self.assertEqual(
+            country_flag_emoji(country_name="England", known_iso2={
+                "England": "gb",
+            }), "🇬🇧",
+        )
+        self.assertEqual(country_flag_emoji(country_name="World"), "")
+        response = self.client.get(reverse("web:home"))
+        self.assertNotContains(response, "media.api-sports.io/flags/")
 
     def test_country_flags_from_known_codes_not_guesses(self):
         self.assertEqual(
