@@ -141,6 +141,10 @@
         });
     }
 
+    function digestStateVisible(rowState, filter) {
+        return filter === "all" || rowState === filter;
+    }
+
     function init(document, storage) {
         // One country catalog for both layouts. CSS keeps it visible on
         // desktop; the mobile toggle is wired only when JavaScript is ready.
@@ -293,7 +297,7 @@
                 });
                 let visible = 0;
                 digestRows.forEach((row) => {
-                    row.hidden = state !== "all" && row.dataset.digestState !== state;
+                    row.hidden = !digestStateVisible(row.dataset.digestState, state);
                     if (!row.hidden) visible += 1;
                 });
                 if (digestEmpty) digestEmpty.hidden = visible !== 0;
@@ -316,6 +320,7 @@
     return {
         STORAGE_KEY,
         defaultExpanded,
+        digestStateVisible,
         init,
         loadFavorites,
         normalizeIds,
