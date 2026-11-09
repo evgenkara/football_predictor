@@ -2111,3 +2111,66 @@
         gap: 4px;
     }
 }
+
+/* Mockup proportions: a centered three-column product area with genuine
+   gutter room for the two first-party/sponsor wings, no blank giant margins. */
+@media (min-width: 1440px) {
+    .product2-home-page .page { overflow: visible; }
+    .product2-home-page .p2-home {
+        width: min(100%, 1090px);
+        margin-inline: auto;
+        gap: 22px;
+    }
+    .product2-home-page .p2-home-grid {
+        grid-template-columns: minmax(0, 192px) minmax(0, 1fr) minmax(0, 190px);
+        grid-template-areas: "competitions feed insights";
+        grid-template-rows: auto;
+        align-items: start;
+        gap: 16px;
+    }
+    .product2-home-page .p2-hero {
+        min-height: 148px;
+    }
+    .product2-home-page .p2-hero-copy {
+        padding: 19px 25px 17px;
+    }
+    .product2-home-page .p2-hero-heading {
+        margin: 8px 0 7px;
+        font-size: clamp(25px, 2.25vw, 31px);
+        line-height: 1.07;
+    }
+    .product2-home-page .p2-hero-lead { font-size: 11px; }
+    .product2-home-page .p2-feed-header { margin-bottom: 6px; }
+    .product2-home-page .p2-home > .site-footer {
+        position: relative;
+        left: 50%;
+        width: min(calc(100% + 220px), calc(100vw - 48px));
+        transform: translateX(-50%);
+    }
+    .p2-wide-wings {
+        display: block;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+    .p2-wide-wings .p2-wing {
+        position: absolute;
+        top: 4px;
+        width: clamp(112px, calc((100vw - 1090px) / 2 - 32px), 218px);
+        pointer-events: auto;
+    }
+    .p2-wide-wings .p2-wing--left { right: calc(100% + 22px); }
+    .p2-wide-wings .p2-wing--right { left: calc(100% + 22px); }
+    .p2-wide-wings .sponsor-slot {
+        min-height: 380px;
+        display: flex;
+        flex-direction: column;
+    }
+    .p2-wide-wings .sponsor-slot__link {
+        flex: 1 1 auto;
+        aspect-ratio: auto;
+    }
+    .product2-home-page .p2-insights .p2-sponsor-stack {
+        display: none;
+    }
+}
