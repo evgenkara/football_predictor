@@ -73,12 +73,13 @@
                     <p class="p2-section-kicker">{% if live_only %}{% translate "В прямом эфире" %}{% else %}{% translate "Расписание" %}{% endif %}</p>
                     <h1 id="matches-title">{% if live_only %}{% translate "LIVE матчи" %}{% elif tournament_page %}{{ selected_tournament_obj.web_display_name|tournament_name_i18n }}{% else %}{% if LANGUAGE_CODE == "en" %}Favorite tournaments{% elif LANGUAGE_CODE == "uk" %}Улюблені турніри{% else %}Избранные турниры{% endif %}{% endif %}</h1>
                 </div>
-                <div class="p2-feed-summary" aria-label="{% translate 'Статусы матчей' %}">
-                    <a class="is-live" href="{% url 'web:live-matches' %}"{% if live_only %} aria-current="page"{% endif %}>{{ counts.live }} LIVE</a>
-                    <span>{{ counts.upcoming }} {% translate "предст." %}</span>
-                    <span>{{ counts.finished }} FT</span>
-                </div>
             </header>
+            <div class="p2-feed-summary p2-daily-stats" aria-label="{% translate 'Статусы матчей' %}">
+                <span class="p2-day-stat"><strong>{{ counts.all }}</strong><small>{% if LANGUAGE_CODE == "en" %}All matches{% elif LANGUAGE_CODE == "uk" %}Всього матчів{% else %}Всего матчей{% endif %}</small></span>
+                <a class="p2-day-stat is-live" href="{% url 'web:live-matches' %}"{% if live_only %} aria-current="page"{% endif %}><strong>{{ counts.live }}</strong><small>LIVE</small></a>
+                <span class="p2-day-stat"><strong>{{ counts.finished }}</strong><small>{% if LANGUAGE_CODE == "en" %}Finished{% elif LANGUAGE_CODE == "uk" %}Завершено{% else %}Завершено{% endif %}</small></span>
+                <span class="p2-day-stat"><strong>{{ counts.upcoming }}</strong><small>{% if LANGUAGE_CODE == "en" %}Upcoming{% elif LANGUAGE_CODE == "uk" %}Попереду{% else %}Предстоит{% endif %}</small></span>
+            </div>
 
 
 
@@ -227,9 +228,9 @@
                     </section>
                 {% empty %}
                     <section class="p2-empty">
-                        <span aria-hidden="true">○</span><h2>{% if live_only %}{% translate "Сейчас нет матчей в прямом эфире" %}{% elif not tournament_page and not favorite_league_ids %}{% translate "Добавить турнир в избранное" %}{% else %}{% translate "Матчей на эту дату пока нет" %}{% endif %}</h2>
+                        <span aria-hidden="true">○</span><h2>{% if live_only %}{% translate "Сейчас нет матчей в прямом эфире" %}{% elif not tournament_page and not favorite_league_ids %}{% translate "Добавить турнир в избранное" %}{% elif not tournament_page %}{% if LANGUAGE_CODE == "en" %}No games in your favorite leagues today{% elif LANGUAGE_CODE == "uk" %}Сьогодні немає матчів у ваших улюблених лігах{% else %}Сегодня в избранных лигах нет матчей{% endif %}{% else %}{% translate "Матчей на эту дату пока нет" %}{% endif %}</h2>
                         {% if live_only %}<p>{% translate "Когда матчи начнутся, они появятся здесь." %}</p><a href="{% url 'web:home' %}">{% translate "Смотреть расписание" %}</a>
-                        {% else %}<p>{% translate "Выберите соседний день — расписание и прогнозы появятся здесь." %}</p>
+                        {% else %}<p>{% if not tournament_page %}{% if LANGUAGE_CODE == "en" %}Other matches, recent results and upcoming fixtures are shown below.{% elif LANGUAGE_CODE == "uk" %}Нижче — інші матчі, останні результати та найближчі ігри.{% else %}Ниже — другие матчи, последние результаты и ближайшие игры.{% endif %}{% else %}{% translate "Выберите соседний день — расписание и прогнозы появятся здесь." %}{% endif %}</p>
                         {% if previous_tournament_fixture_day %}<a href="?date={{ previous_tournament_fixture_day|date:'Y-m-d' }}&amp;timezone={{ selected_timezone|urlencode }}">{% if LANGUAGE_CODE == "en" %}Recent matches{% elif LANGUAGE_CODE == "uk" %}Останні матчі{% else %}Последние матчи{% endif %}: {{ previous_tournament_fixture_day|date:"d.m.Y" }}</a>{% endif %}
                         {% if next_tournament_fixture_day %}<a href="?date={{ next_tournament_fixture_day|date:'Y-m-d' }}&amp;timezone={{ selected_timezone|urlencode }}">{% translate "Следующие матчи" %}: {{ next_tournament_fixture_day|date:"d.m.Y" }}</a>{% endif %}
                         {% if not is_today %}<a href="?date={{ today|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}">{% translate "Вернуться к сегодняшним матчам" %}</a>{% endif %}{% endif %}
@@ -237,6 +238,9 @@
                 {% endfor %}
             </div>
 {% endspaceless %}
+            {% if not live_only and not tournament_page %}
+                {% include "web/includes/home_digest.html" %}
+            {% endif %}
             {% if live_only and home_pagination.total_pages > 1 %}
             <nav class="p2-page-nav" aria-label="{% translate 'Страницы матчей' %}">
                 {% if home_pagination.previous_url %}
