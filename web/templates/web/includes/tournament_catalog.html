@@ -22,7 +22,7 @@
                         <div class="p2-catalog-tournament" data-tournament-id="{{ tournament.id }}">
                             <a href="{{ tournament.url }}?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone|urlencode }}"
                                {% if selected_tournament_obj.id == tournament.id %}aria-current="page"{% endif %}>
-                                {% if tournament.logo %}<img src="{{ tournament.logo }}" alt="" loading="lazy" decoding="async">{% endif %}
+                                {% if tournament.pinned and tournament.logo %}<img src="{{ tournament.logo }}" alt="" loading="lazy" decoding="async" width="20" height="20">{% endif %}
                                 <span>{{ tournament.name }}</span>
                             </a>
                             <button type="button" data-catalog-favorite="{{ tournament.id }}"
