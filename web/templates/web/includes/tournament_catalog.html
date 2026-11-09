@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n static %}
 <nav class="p2-region-catalog" aria-label="{% translate 'Турниры' %}">
     {% for region in catalog_groups %}
         <section class="p2-region" aria-label="{{ region.name }}">
@@ -8,9 +8,10 @@
                 <details class="p2-country">
                     <summary>
                         <span class="p2-catalog-arrow" aria-hidden="true">▸</span>
-                        {% if country.flag %}
-                            <img class="p2-country-flag" src="{{ country.flag }}" width="19" height="14" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
-                            <span class="p2-country-flag-fallback" aria-hidden="true" hidden>◉</span>
+                        {% if country.flag_asset %}
+                            <img class="p2-country-flag" src="{% static country.flag_asset %}?v={{ static_v }}" width="19" height="14" alt="" loading="lazy" decoding="async">
+                        {% elif country.flag_emoji %}
+                            <span class="p2-country-flag-emoji" aria-hidden="true">{{ country.flag_emoji }}</span>
                         {% else %}
                             <span class="p2-country-flag-fallback" aria-hidden="true">◎</span>
                         {% endif %}
