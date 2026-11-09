@@ -333,8 +333,8 @@ def _calendar_coverage(marker, now):
         and type(calls) is int and expected > 0 and calls == expected
         and completed.utcoffset() is not None
         and completed <= now + timedelta(minutes=5)
-        and first <= required_start and last >= required_end
-        and first <= last
+        and first == required_start and last == required_end
+        and (last - first).days == 13
     )
     return verified, label, expected if expected > 0 else None
 
@@ -379,7 +379,7 @@ def data_rows(project_root, *, now=None):
     )
     rows.append({
         "name": "calendar_14d", "status": "confirmed" if covered else "missing",
-        "observed_at": calendar.get("completed_at") or observed if isinstance(calendar, dict) else None,
+        "observed_at": (calendar.get("completed_at") or observed) if isinstance(calendar, dict) else None,
         "value": calendar["successful_date_calls"] if covered else None,
         "total": expected if covered else None,
         "detail": (
