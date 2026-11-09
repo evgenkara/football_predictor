@@ -1,0 +1,69 @@
+{% load i18n entity_names %}
+{% if home_digest %}
+<section class="p2-day-briefing" aria-labelledby="day-briefing-title">
+    <div class="p2-digest-heading">
+        <div>
+            <p class="p2-section-kicker">MAGICSCORE MATCHDAY</p>
+            <h2 id="day-briefing-title">{% if LANGUAGE_CODE == "en" %}Around the football world{% elif LANGUAGE_CODE == "uk" %}Футбол навколо світу{% else %}Футбол сегодня{% endif %}</h2>
+        </div>
+        <span class="p2-digest-subtitle">{% if LANGUAGE_CODE == "en" %}Selected fixtures and nearby matchdays{% elif LANGUAGE_CODE == "uk" %}Матчі обраного та сусідніх днів{% else %}Матчи выбранного и соседних дней{% endif %}</span>
+    </div>
+    {% if home_digest.other_today %}
+    <div class="p2-digest-panel">
+        <div class="p2-digest-panel-heading">
+            <h3>{% if LANGUAGE_CODE == "en" %}Other matches on this day{% elif LANGUAGE_CODE == "uk" %}Інші матчі цього дня{% else %}Другие матчи этого дня{% endif %}</h3>
+            <span>{{ home_digest.other_today|length }}</span>
+        </div>
+        <div class="p2-digest-rows">
+            {% for match in home_digest.other_today %}
+            <a class="p2-digest-row" href="{% url 'web:match-detail' match.pk %}">
+                <span class="p2-digest-competition">{{ match.tournament|tournament_name_i18n }}</span>
+                <span class="p2-digest-teams">{{ match.home_team|team_name_i18n }} <span class="p2-digest-dash">—</span> {{ match.away_team|team_name_i18n }}</span>
+                <span class="p2-digest-score">
+                    {% if match.web_state == "finished" or match.web_state == "live" %}
+                        {{ match.home_score|default_if_none:"–" }}:{{ match.away_score|default_if_none:"–" }}
+                    {% else %}
+                        <time datetime="{{ match.start_timestamp|date:'c' }}">{{ match.start_timestamp|date:"H:i" }}</time>
+                    {% endif %}
+                    {% if match.web_state == "live" %}<em class="p2-digest-live">LIVE</em>{% endif %}
+                </span>
+                <span class="p2-digest-chevron" aria-hidden="true">›</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    <div class="p2-digest-columns">
+        <section class="p2-digest-panel">
+            <div class="p2-digest-panel-heading">
+                <h3>{% if LANGUAGE_CODE == "en" %}Recent results{% elif LANGUAGE_CODE == "uk" %}Останні результати{% else %}Последние результаты{% endif %}</h3>
+                <span aria-hidden="true">↙</span>
+            </div>
+            {% for match in home_digest.recent %}
+                <a class="p2-nearby-row" href="{% url 'web:match-detail' match.pk %}">
+                    <span class="p2-nearby-meta"><time datetime="{{ match.start_timestamp|date:'c' }}">{{ match.start_timestamp|date:"d.m" }}</time> · {{ match.tournament|tournament_name_i18n }}</span>
+                    <span class="p2-nearby-teams">{{ match.home_team|team_name_i18n }} — {{ match.away_team|team_name_i18n }}</span>
+                    <strong>{{ match.home_score|default_if_none:"–" }}:{{ match.away_score|default_if_none:"–" }}</strong>
+                </a>
+            {% empty %}
+                <p class="p2-digest-no-fixtures">{% if LANGUAGE_CODE == "en" %}No recent results available{% elif LANGUAGE_CODE == "uk" %}Немає останніх результатів{% else %}Нет недавних результатов{% endif %}</p>
+            {% endfor %}
+        </section>
+        <section class="p2-digest-panel">
+            <div class="p2-digest-panel-heading">
+                <h3>{% if LANGUAGE_CODE == "en" %}Coming up{% elif LANGUAGE_CODE == "uk" %}Найближчі матчі{% else %}Ближайшие матчи{% endif %}</h3>
+                <span aria-hidden="true">↗</span>
+            </div>
+            {% for match in home_digest.upcoming %}
+                <a class="p2-nearby-row" href="{% url 'web:match-detail' match.pk %}">
+                    <span class="p2-nearby-meta"><time datetime="{{ match.start_timestamp|date:'c' }}">{{ match.start_timestamp|date:"d.m · H:i" }}</time> · {{ match.tournament|tournament_name_i18n }}</span>
+                    <span class="p2-nearby-teams">{{ match.home_team|team_name_i18n }} — {{ match.away_team|team_name_i18n }}</span>
+                    <span aria-hidden="true" class="p2-nearby-open">›</span>
+                </a>
+            {% empty %}
+                <p class="p2-digest-no-fixtures">{% if LANGUAGE_CODE == "en" %}No upcoming fixtures in the next five days{% elif LANGUAGE_CODE == "uk" %}Немає матчів на наступні п’ять днів{% else %}Нет матчей на ближайшие пять дней{% endif %}</p>
+            {% endfor %}
+        </section>
+    </div>
+</section>
+{% endif %}
