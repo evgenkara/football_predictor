@@ -144,11 +144,11 @@ REGION_COUNTRIES = {
                "ghana", "south-africa", "senegal"},
     "oceania": {"australia", "new-zealand"},
 }
-REGION_ORDER = ("europe", "americas", "asia", "africa", "oceania", "world")
+REGION_ORDER = ("europe", "asia", "americas", "africa", "oceania", "world")
 REGION_LABELS = {
-    "ru": ("Европа", "Америка", "Азия", "Африка", "Океания", "Мир"),
-    "uk": ("Європа", "Америка", "Азія", "Африка", "Океанія", "Світ"),
-    "en": ("Europe", "Americas", "Asia", "Africa", "Oceania", "World"),
+    "ru": ("Европа", "Азия", "Америка", "Африка", "Океания", "Мир"),
+    "uk": ("Європа", "Азія", "Америка", "Африка", "Океанія", "Світ"),
+    "en": ("Europe", "Asia", "Americas", "Africa", "Oceania", "World"),
 }
 INTERNATIONAL_LABELS = {
     "ru": "Международные турниры",
@@ -249,6 +249,7 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         else:
             country = INTERNATIONAL_LABELS[language]
         groups[region][country].append({
+            "pinned": presentation.is_favorite,
             "flag": catalog_flag_url(
                 country_code=tournament.country_code,
                 provider_country=raw_country,
@@ -279,7 +280,7 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
                 "flag": next((item["flag"] for item in competitions if item["flag"]), None),
                 "tournaments": sorted(
                     competitions,
-                    key=lambda x: (x["name"].casefold(), x["id"]),
+                    key=lambda x: (0 if x["pinned"] else 1, x["name"].casefold(), x["id"]),
                 ),
             })
         output.append({
