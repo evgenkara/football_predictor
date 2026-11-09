@@ -225,14 +225,14 @@
                         </div>
                     </section>
                 {% empty %}
+                    {% if live_only %}
                     <section class="p2-empty">
-                        <span aria-hidden="true">○</span><h2>{% if live_only %}{% translate "Сейчас нет матчей в прямом эфире" %}{% else %}{% translate "Матчей на эту дату пока нет" %}{% endif %}</h2>
-                        {% if live_only %}<p>{% translate "Когда матчи начнутся, они появятся здесь." %}</p><a href="{% url 'web:home' %}">{% translate "Смотреть расписание" %}</a>
-                        {% else %}<p>{% translate "Выберите соседний день — расписание и прогнозы появятся здесь." %}</p>
-                        {% if not is_today %}<a href="?date={{ today|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}">{% translate "Вернуться к сегодняшним матчам" %}</a>{% endif %}{% endif %}
+                        <span aria-hidden="true">○</span>
+                        <h2>{% translate "Сейчас нет матчей в прямом эфире" %}</h2>
+                        <p>{% translate "Когда матчи начнутся, они появятся здесь." %}</p>
+                        <a href="{% url 'web:home' %}">{% translate "Смотреть расписание" %}</a>
                     </section>
-                {% empty %}
-                    {% if not live_only %}
+                    {% else %}
                     <div class="p2-empty-favorites">
                         <h2>{% if LANGUAGE_CODE == "en" %}No favorite competitions yet{% elif LANGUAGE_CODE == "uk" %}Ще немає обраних турнірів{% else %}Пока нет избранных турниров{% endif %}</h2>
                         <p>{% if LANGUAGE_CODE == "en" %}Open the country directory and select ★ beside a competition.{% elif LANGUAGE_CODE == "uk" %}Відкрийте каталог країн та натисніть ★ біля турніру.{% else %}Откройте каталог стран и нажмите ★ возле турнира.{% endif %}</p>
