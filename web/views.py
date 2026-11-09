@@ -963,6 +963,12 @@ def _home_matches(request, *, live_only, tournament_page=None):
                     if digest_match.web_state == "live" else None
                 )
         shown = home_digest["other_today"]
+        if shown:
+            # Only at most eight match rows; enrich from local identity
+            # mappings without calls to the upstream football provider.
+            _attach_media(
+                shown, {m.tournament_id: m.tournament for m in shown},
+            )
         home_digest["filters"] = {
             "all": len(shown),
             "live": sum(m.web_state == "live" for m in shown),
