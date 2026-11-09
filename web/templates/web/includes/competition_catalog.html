@@ -1,0 +1,25 @@
+{% load i18n %}
+<nav class="ms-catalog" data-competition-catalog data-catalog-endpoint="{% url 'web:competition-catalog-country' %}" data-label-add="{% translate 'Добавить турнир в избранное' %}" data-label-remove="{% translate 'Удалить турнир из избранного' %}"
+     aria-label="{% if LANGUAGE_CODE == 'en' %}Competitions{% elif LANGUAGE_CODE == 'uk' %}Турніри за країнами{% else %}Турниры по странам{% endif %}">
+    {% for region in catalog_groups %}
+    <details class="ms-catalog-region"{% if region.key == "Europe" %} open{% endif %}>
+        <summary class="ms-catalog-region-title">
+            <span>{{ region.name }}</span><small>{{ region.countries|length }}</small><span aria-hidden="true" class="ms-catalog-chevron">⌄</span>
+        </summary>
+        <div class="ms-catalog-countries">
+            {% for country in region.countries %}
+            <details class="ms-catalog-country" data-catalog-country="{{ country.key }}">
+                <summary class="ms-catalog-country-title">
+                    <span>{{ country.name }}</span><small>{{ country.count }}</small><span aria-hidden="true" class="ms-catalog-chevron">⌄</span>
+                </summary>
+                <div class="ms-catalog-tournaments" data-catalog-items>
+                    <span class="ms-catalog-muted">{% if LANGUAGE_CODE == "en" %}Open to load tournaments{% elif LANGUAGE_CODE == "uk" %}Відкрийте для завантаження турнірів{% else %}Откройте для загрузки турниров{% endif %}</span>
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+    </details>
+    {% empty %}
+    <p class="ms-catalog-muted">{% if LANGUAGE_CODE == "en" %}No competitions yet{% elif LANGUAGE_CODE == "uk" %}Турнірів поки немає{% else %}Турниров пока нет{% endif %}</p>
+    {% endfor %}
+</nav>

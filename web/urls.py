@@ -21,7 +21,8 @@ from .seo_views import (
     sitemap_teams,
 )
 
-from .views import home, live_matches, match_detail, match_live_state
+from .views import home, live_matches, match_detail, match_live_state, tournament_detail
+from .competition_views import competition_catalog_country
 from .team_views import team_detail
 from .native_player_views import native_player_detail
 from .search_views import search_api
@@ -45,6 +46,8 @@ app_name = "web"
 
 
 urlpatterns = [
+    path("tournaments/catalog/", competition_catalog_country, name="competition-catalog-country"),
+    path("tournaments/<int:tournament_id>/", tournament_detail, name="tournament-detail"),
     path("control/ingest/", control_ingest, name="control-ingest"),
     path("control/", control_center, name="control-center"),
     path("pricing/", pricing_page, name="pricing"),

@@ -72,6 +72,7 @@ class LiveMatchesPageTests(TestCase):
         self.assertNotIn('id="league-matches-' + str(self.live.tournament_id) + '" hidden', html)
 
     def test_desktop_counter_mobile_nav_and_home_are_linked(self):
+        self.client.cookies["magicscore.favorite_leagues.v1"] = f'[{self.live.tournament_id}]'
         home = self.client.get(reverse("web:home"))
         live_url = reverse("web:live-matches")
         self.assertEqual(home.status_code, 200)

@@ -51,6 +51,9 @@ class Product2HomeContractTests(TestCase):
             status="scheduled",
         )
 
+    def setUp(self):
+        self.client.cookies["magicscore.favorite_leagues.v1"] = f'[{self.match.tournament_id}]'
+
     def _home(self):
         return self.client.get(reverse("web:home"))
 
@@ -244,7 +247,8 @@ class Product2HomeContractTests(TestCase):
     def test_desktop_mobile_and_feed_share_favorite_ordering_contract(self):
         html = self._home().content.decode()
 
-        self.assertEqual(html.count("data-tournament-list"), 3)
+        self.assertEqual(html.count("data-tournament-list"), 1)
+        self.assertEqual(html.count("data-competition-catalog"), 2)
         self.assertIn(
             'data-league-section data-tournament-row',
             html,
@@ -265,7 +269,7 @@ class Product2HomeContractTests(TestCase):
             name="Future season",
         )
         future_day = self.day + timedelta(days=2)
-        Match.objects.create(
+        future_match = Match.objects.create(
             tournament=premier_league,
             season=season,
             home_team=self.home_team,
@@ -277,6 +281,10 @@ class Product2HomeContractTests(TestCase):
             status="scheduled",
         )
 
+        # A favorite league remains in the feed even on a day without games.
+        self.client.cookies["magicscore.favorite_leagues.v1"] = (
+            f'[{self.match.tournament_id},{premier_league.pk}]'
+        )
         today_html = self._home().content.decode()
         future_response = self.client.get(
             reverse("web:home"),
@@ -288,8 +296,10 @@ class Product2HomeContractTests(TestCase):
             f'data-tournament-id="{premier_league.pk}"'
         )
 
-        self.assertNotIn(league_marker, today_html)
+        self.assertIn(league_marker, today_html)
         self.assertEqual(future_html.count(league_marker), 1)
+        self.assertNotIn(f'data-match-id="{future_match.pk}"', today_html)
+        self.assertIn(f'data-match-id="{future_match.pk}"', future_html)
         self.assertIn(
             premier_league.pk,
             future_response.context["default_favorite_league_ids"],
@@ -306,7 +316,7 @@ class Product2HomeContractTests(TestCase):
                 "Бесплатная аналитика",
                 "Данные выбранного дня",
                 "матчи",
-                "с прогнозом",
+                "завершено",
                 "в эфире",
             ),
             "en": (
@@ -318,7 +328,7 @@ class Product2HomeContractTests(TestCase):
                 "Free analytics",
                 "Selected day data",
                 "matches",
-                "with predictions",
+                "finished",
                 "live",
             ),
             "uk": (
@@ -330,7 +340,7 @@ class Product2HomeContractTests(TestCase):
                 "Безкоштовна аналітика",
                 "Дані вибраного дня",
                 "матчі",
-                "із прогнозом",
+                "завершено",
                 "наживо",
             ),
         }

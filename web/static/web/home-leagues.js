@@ -22,7 +22,7 @@
             value
                 .map(String)
                 .filter((id) => /^\d+$/.test(id))
-        ));
+        )).slice(0, 48);
     }
 
     function readFavorites(storage) {
@@ -128,95 +128,180 @@
     }
 
     function init(document, storage) {
-        const sections = Array.from(document.querySelectorAll("[data-league-section]"));
         const home = document.querySelector("[data-default-favorite-league-ids]");
-        const defaultIds = normalizeIds(
-            (home?.dataset.defaultFavoriteLeagueIds || "").split(",")
-        );
+        if (!home) return;
+        const defaultIds = normalizeIds((home.dataset.defaultFavoriteLeagueIds || "").split(","));
+        const serverIds = normalizeIds((home.dataset.selectedFavoriteLeagueIds || "").split(","));
         const favorites = loadFavorites(storage, defaultIds);
-        // LIVE page opens all current competitions immediately, while the
-        // normal home still expands saved favorites only.
-        const expanded = home?.dataset.liveOnly === "true"
-            ? new Set(sections.map((section) => String(section.dataset.tournamentId)))
+        const view = document.defaultView;
+        const isTournament = home.dataset.tournamentPage === "true";
+        const isLive = home.dataset.liveOnly === "true";
+        const sections = Array.from(document.querySelectorAll("[data-league-section]"));
+        const expanded = (isTournament || isLive)
+            ? new Set(sections.map(section => String(section.dataset.tournamentId)))
             : defaultExpanded(favorites);
+
+        function writeCookie() {
+            try {
+                document.cookie = STORAGE_KEY + "=" +
+                    encodeURIComponent(JSON.stringify(Array.from(favorites))) +
+                    "; Path=/; Max-Age=31536000; SameSite=Lax";
+            } catch (_) { /* Storage restrictions must not break match cards. */ }
+        }
+
+        // A returning visitor's old localStorage favorites may predate the
+        // server-side cookie. Sync once so the first rendered feed is correct.
+        writeCookie();
+        if (!isTournament && !isLive &&
+            serverIds.join(",") !== Array.from(favorites).join(",")) {
+            try {
+                const key = "magicscore.favorite_leagues.sync.v1";
+                if (view && view.sessionStorage.getItem(key) !== view.location.pathname + view.location.search) {
+                    view.sessionStorage.setItem(key, view.location.pathname + view.location.search);
+                    view.location.reload();
+                    return;
+                }
+            } catch (_) { /* Use server-rendered defaults if sessionStorage fails. */ }
+        }
+
         const lists = Array.from(document.querySelectorAll("[data-tournament-list]"));
         const originalRows = new Map();
-
-        lists.forEach((list) => {
-            originalRows.set(
-                list,
-                Array.from(list.children).filter(
-                    (row) => row.matches("[data-tournament-row]")
-                )
-            );
+        lists.forEach(list => {
+            originalRows.set(list, Array.from(list.children)
+                .filter(row => row.matches("[data-tournament-row]")));
         });
 
         function reorder() {
-            lists.forEach((list) => {
+            lists.forEach(list => {
                 const rows = originalRows.get(list) || [];
-                const byId = new Map(
-                    rows.map((row) => [String(row.dataset.tournamentId), row])
+                const byId = new Map(rows.map(row => [String(row.dataset.tournamentId), row]));
+                const ids = orderedTournamentIds(
+                    rows.map(row => row.dataset.tournamentId), favorites, defaultIds
                 );
-                const orderedIds = orderedTournamentIds(
-                    rows.map((row) => row.dataset.tournamentId),
-                    favorites,
-                    defaultIds
-                );
-
-                orderedIds.forEach((id) => list.appendChild(byId.get(id)));
+                ids.forEach(id => list.appendChild(byId.get(id)));
             });
         }
 
         function render(section) {
             const id = String(section.dataset.tournamentId);
             const isExpanded = expanded.has(id);
-            const isFavorite = favorites.has(id);
             const toggle = section.querySelector("[data-league-toggle]");
-            const favorite = section.querySelector("[data-league-favorite]");
+            if (!toggle) return;
             const content = document.getElementById(toggle.getAttribute("aria-controls"));
-
             section.classList.toggle("is-collapsed", !isExpanded);
             toggle.setAttribute("aria-expanded", String(isExpanded));
-
             if (content) content.hidden = !isExpanded;
+        }
 
-            if (favorite) {
-                favorite.classList.toggle("is-favorite", isFavorite);
-                favorite.setAttribute("aria-pressed", String(isFavorite));
-                favorite.setAttribute(
-                    "aria-label",
-                    isFavorite ? favorite.dataset.labelRemove : favorite.dataset.labelAdd
-                );
-                favorite.querySelector("span").textContent = isFavorite ? "★" : "☆";
+        function updateFavorites() {
+            document.querySelectorAll("[data-league-favorite], [data-catalog-favorite]")
+                .forEach(button => {
+                    const id = String(button.dataset.tournamentId ||
+                        button.closest("[data-tournament-id]")?.dataset.tournamentId || "");
+                    if (!id) return;
+                    const active = favorites.has(id);
+                    button.classList.toggle("is-favorite", active);
+                    button.setAttribute("aria-pressed", String(active));
+                    const add = button.dataset.labelAdd || "Add to favorites";
+                    const remove = button.dataset.labelRemove || "Remove from favorites";
+                    button.setAttribute("aria-label", active ? remove : add);
+                    const icon = button.querySelector("span");
+                    if (icon) icon.textContent = active ? "★" : "☆";
+                    else button.textContent = active ? "★" : "☆";
+                });
+        }
+
+        function changeFavorite(id) {
+            if (!/^\d+$/.test(String(id))) return;
+            if (!favorites.has(id) && favorites.size >= 48) return;
+            toggleFavorite(favorites, expanded, id);
+            writeFavorites(storage, favorites);
+            writeCookie();
+            updateFavorites();
+            sections.forEach(render);
+            reorder();
+            if (!isLive && !isTournament && view) {
+                // A changed set of leagues needs new server-side match hydration.
+                view.location.reload();
             }
         }
 
-        sections.forEach((section) => {
+        sections.forEach(section => {
             const id = String(section.dataset.tournamentId);
             const toggle = section.querySelector("[data-league-toggle]");
-            const favorite = section.querySelector("[data-league-favorite]");
-
-            if (!toggle || !favorite) return;
-
+            if (toggle) {
+                toggle.addEventListener("click", () => {
+                    toggleExpanded(expanded, id);
+                    render(section);
+                });
+            }
             render(section);
+        });
 
-            toggle.addEventListener("click", () => {
-                toggleExpanded(expanded, id);
-                render(section);
-            });
+        document.addEventListener("click", event => {
+            const button = event.target.closest("[data-league-favorite], [data-catalog-favorite]");
+            if (!button) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const id = String(button.dataset.tournamentId ||
+                button.closest("[data-tournament-id]")?.dataset.tournamentId || "");
+            changeFavorite(id);
+        });
 
-            favorite.addEventListener("click", (event) => {
-                event.stopPropagation();
-
-                toggleFavorite(favorites, expanded, id);
-
-                writeFavorites(storage, favorites);
-                render(section);
-                reorder();
+        const responses = new Map();
+        document.querySelectorAll("[data-catalog-country]").forEach(details => {
+            details.addEventListener("toggle", async () => {
+                if (!details.open || details.dataset.loaded === "true") return;
+                const container = details.querySelector("[data-catalog-items]");
+                const root = details.closest("[data-competition-catalog]");
+                const endpoint = root?.dataset.catalogEndpoint;
+                const country = details.dataset.catalogCountry;
+                if (!container || !endpoint || !country) return;
+                container.textContent = "…";
+                try {
+                    if (!responses.has(country)) {
+                        responses.set(country, fetch(
+                            endpoint + "?country=" + encodeURIComponent(country),
+                            {credentials: "same-origin", headers: {"Accept": "application/json"}}
+                        ).then(response => {
+                            if (!response.ok) throw new Error("Catalog unavailable");
+                            return response.json();
+                        }).catch(error => {
+                            responses.delete(country);
+                            throw error;
+                        }));
+                    }
+                    const data = await responses.get(country);
+                    container.replaceChildren();
+                    (data.tournaments || []).forEach(tournament => {
+                        if (!/^\/tournaments\/\d+\/$/.test(tournament.url)) return;
+                        const row = document.createElement("div");
+                        row.className = "ms-catalog-tournament";
+                        const link = document.createElement("a");
+                        link.href = tournament.url;
+                        link.textContent = tournament.name;
+                        const star = document.createElement("button");
+                        star.type = "button";
+                        star.className = "ms-catalog-favorite";
+                        star.dataset.catalogFavorite = "";
+                        star.dataset.tournamentId = String(tournament.id);
+                        star.dataset.labelAdd = root.dataset.labelAdd || "Add to favorites";
+                        star.dataset.labelRemove = root.dataset.labelRemove || "Remove from favorites";
+                        star.setAttribute("aria-pressed", "false");
+                        star.textContent = "☆";
+                        row.append(link, star);
+                        container.appendChild(row);
+                    });
+                    details.dataset.loaded = "true";
+                    updateFavorites();
+                } catch (_) {
+                    container.textContent = "Could not load competitions. Close and reopen to retry.";
+                }
             });
         });
 
         reorder();
+        updateFavorites();
     }
 
     return {
