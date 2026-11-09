@@ -419,6 +419,13 @@ def data_rows(project_root, *, now=None):
             "provenance": "provider_daily_report",
         })
     product = summary.get("product") if isinstance(summary, dict) and isinstance(summary.get("product"), dict) else {}
+    # A completed calendar run has already counted this exact local Kyiv window.
+    # Prefer that bounded evidence to yesterday's general product report.
+    calendar_match_count = (
+        calendar.get("local_db_upcoming")
+        if covered and isinstance(calendar, dict)
+        and type(calendar.get("local_db_upcoming")) is int else None
+    )
     player = summary.get("player") if isinstance(summary, dict) and isinstance(summary.get("player"), dict) else {}
     providers = summary.get("providers") if isinstance(summary, dict) and isinstance(summary.get("providers"), dict) else {}
     provider_total = sum(v.get("n", 0) for v in providers.values() if isinstance(v, dict) and type(v.get("n", 0)) is int)
@@ -427,7 +434,9 @@ def data_rows(project_root, *, now=None):
     provider_429 = sum(v.get("rate_limited", 0) for v in providers.values() if isinstance(v, dict) and type(v.get("rate_limited", 0)) is int)
     observed_at = product.get("observed_at") or (report.get("sent_at_utc") if isinstance(report, dict) else None)
     definitions = (
-        ("schedule_upcoming_14d", product.get("upcoming_14d"), None, "локальный суточный отчёт; не подтверждает текущее число матчей на VPS"),
+        ("schedule_upcoming_14d", calendar_match_count if calendar_match_count is not None else product.get("upcoming_14d"), None,
+         "последний завершённый 14-дневный календарный сбор (локальная БД); VPS отдельно"
+         if calendar_match_count is not None else "локальный суточный отчёт; не текущее число матчей на VPS"),
         ("prematch_analytics_14d", product.get("upcoming_with_prematch_analytics"), product.get("upcoming_14d"), "матчи с causal pre-match snapshot"),
         ("live_score", product.get("live_score"), product.get("live_matches"), "LIVE со счётом local DB"),
         ("live_events", product.get("live_events"), product.get("live_matches"), "LIVE с непустыми events local DB"),
@@ -443,12 +452,16 @@ def data_rows(project_root, *, now=None):
     )
     for name, value, total, detail in definitions:
         available = type(value) is int or type(total) is int
+        from_current_calendar = name == "schedule_upcoming_14d" and calendar_match_count is not None
         rows.append({
             "name": name, "status": "local" if available else "missing",
-            "observed_at": observed_at if available else None,
+            "observed_at": (calendar.get("completed_at") or observed) if from_current_calendar
+                           else observed_at if available else None,
             "value": value if type(value) is int else None,
             "total": total if type(total) is int else None,
-            "detail": detail, "provenance": "provider_daily_report.summary" if available else "missing",
+            "detail": detail,
+            "provenance": "recent_calendar_success" if from_current_calendar else
+                          "provider_daily_report.summary" if available else "missing",
         })
     return rows
 
