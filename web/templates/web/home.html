@@ -66,7 +66,7 @@
 
         <section class="p2-feed" id="matches" aria-labelledby="matches-title">
             <header class="p2-feed-header">
-                <div data-tournament-list>
+                <div>
                     <p class="p2-section-kicker">{% if live_only %}{% translate "В прямом эфире" %}{% else %}{% translate "Расписание" %}{% endif %}</p>
                     <h1 id="matches-title">{% if live_only %}{% translate "LIVE матчи" %}{% elif tournament_page %}{{ selected_tournament_obj.web_display_name|tournament_name_i18n }}{% else %}{% if LANGUAGE_CODE == "en" %}Favorite tournaments{% elif LANGUAGE_CODE == "uk" %}Улюблені турніри{% else %}Избранные турниры{% endif %}{% endif %}</h1>
                 </div>
