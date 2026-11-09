@@ -103,6 +103,22 @@ class HomeMatchdayDigestTests(TestCase):
             response.content.count(b'class="p2-digest-row"'), 8,
         )
 
+    def test_important_matchday_html_precedes_the_country_catalog(self):
+        response = self.client.get(reverse("web:home"))
+        html = response.content.decode()
+        self.assertLess(
+            html.index('class="p2-feed" id="matches"'),
+            html.index('class="p2-catalog-shell" data-catalog-shell'),
+        )
+        self.assertLess(
+            html.index('class="p2-day-briefing"'),
+            html.index('class="p2-region-catalog"'),
+        )
+        self.assertEqual(html.count('class="p2-day-stat'), 4)
+        self.assertContains(
+            response, "https://media.api-sports.io/flags/gb.svg",
+        )
+
     def test_country_flags_from_known_codes_not_guesses(self):
         self.assertEqual(
             catalog_flag_url(country_code="ENG"),
