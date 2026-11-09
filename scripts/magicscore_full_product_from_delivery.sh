@@ -32,6 +32,7 @@ export MAGICSCORE_PREMATCH_PRODUCT_V7_ENABLED="$PREMATCH_V7"
 CURSOR_FILE="$BASE/artifacts/provider_product_delivery/v1.cursor"
 FULL_RECEIPT_FILE="$BASE/artifacts/provider_product_delivery/full_product_sync_v1.receipt.json"
 SEASONAL_CURSOR_FILE="$BASE/artifacts/season_calendar/publication.cursor"
+SEASONAL_ENABLE_FILE="$BASE/artifacts/season_calendar/enable_publication"
 SEASONAL_ARGS=()
 ARCHIVE_ARGS=()
 if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
@@ -96,7 +97,7 @@ trap 'rm -f "$tmp" "$export_log"' EXIT
 # Only the existing schema-v5 full product owns the distant fixture cursor.
 # The cursor is saved AFTER the remote importer confirms this exact payload.
 seasonal_after=0
-if [[ "$ARCHIVE_DELIVERY" == 0 && "$PREMATCH_V7" == 0 ]]; then
+if [[ "$ARCHIVE_DELIVERY" == 0 && "$PREMATCH_V7" == 0 && -f "$SEASONAL_ENABLE_FILE" ]]; then
     if [[ -s "$SEASONAL_CURSOR_FILE" ]]; then
         seasonal_after="$(cat "$SEASONAL_CURSOR_FILE")"
     fi
@@ -207,7 +208,8 @@ fi
 # Parse only the locally generated seasonal batch metadata and advance
 # the pointer after an exact successful schema-v5 importer acknowledgment.
 # A terminal page resets to zero so all leagues are periodically revisited.
-if [[ "$ARCHIVE_DELIVERY" == 0 && "$PREMATCH_V7" == 0 ]]; then
+# The opt-in file provides an immediate fail-closed rollback to regular 14d.
+if [[ "$ARCHIVE_DELIVERY" == 0 && "$PREMATCH_V7" == 0 && -f "$SEASONAL_ENABLE_FILE" ]]; then
     seasonal_next="$("$PY" - "$export_log" "$seasonal_after" <<'PY'
 import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read().splitlines()
