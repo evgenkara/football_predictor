@@ -51,22 +51,6 @@
     {% endif %}
 
     <div class="p2-home-grid">
-        <aside class="p2-competitions" aria-labelledby="competitions-title">
-            <div class="p2-rail-heading">
-                <p>{% translate "Обзор" %}</p>
-                <h2 id="competitions-title">{% translate "Турниры" %}</h2>
-            </div>
-            <div class="p2-catalog-shell" data-catalog-shell>
-                <button type="button" class="p2-catalog-toggle" data-catalog-toggle
-                        aria-expanded="false" aria-controls="p2-country-catalog">
-                    <span aria-hidden="true">◎</span> {% translate "Турниры" %} <span aria-hidden="true">⌄</span>
-                </button>
-                <div class="p2-catalog-inner" id="p2-country-catalog">
-                    {% include "web/includes/tournament_catalog.html" %}
-                </div>
-            </div>
-        </aside>
-
         <section class="p2-feed" id="matches" aria-labelledby="matches-title">
             <header class="p2-feed-header">
                 <div>
@@ -253,6 +237,22 @@
             </nav>
             {% endif %}
         </section>
+
+        <aside class="p2-competitions" aria-labelledby="competitions-title">
+            <div class="p2-rail-heading">
+                <p>{% translate "Обзор" %}</p>
+                <h2 id="competitions-title">{% translate "Турниры" %}</h2>
+            </div>
+            <div class="p2-catalog-shell" data-catalog-shell>
+                <button type="button" class="p2-catalog-toggle" data-catalog-toggle
+                        aria-expanded="false" aria-controls="p2-country-catalog">
+                    <span aria-hidden="true">◎</span> {% translate "Турниры" %} <span aria-hidden="true">⌄</span>
+                </button>
+                <div class="p2-catalog-inner" id="p2-country-catalog">
+                    {% include "web/includes/tournament_catalog.html" %}
+                </div>
+            </div>
+        </aside>
 
         <aside class="p2-insights" aria-label="{% translate 'Magicscore insights' %}">
             <section class="p2-side-card p2-premium-card">
