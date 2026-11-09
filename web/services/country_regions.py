@@ -122,6 +122,18 @@ EXTRA_FLAG_CODES = {
 }
 
 
+# Human-readable fallback for old canonical tournament rows that have
+# only a two-letter country code and no provider country name.
+EXTRA_NAME_BY_CODE = {
+    alpha2.upper(): slug.replace("-", " ").title()
+    for slug, alpha2 in EXTRA_FLAG_CODES.items()
+}
+EXTRA_NAME_BY_CODE.update({
+    "CD": "Congo-DR", "BF": "Burkina-Faso",
+    "CI": "Ivory-Coast", "MK": "Macedonia",
+})
+
+
 def region_by_country(*, name="", code=""):
     code = str(code or "").strip().upper()
     for region, codes in EXTRA_COUNTRY_CODES.items():
