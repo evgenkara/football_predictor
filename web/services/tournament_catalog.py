@@ -262,6 +262,11 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
             known_iso2=FLAG_CODES,
         ) if region != "world" else ""
         groups[region][country].append({
+            "flag_asset": (
+                "web/flags/england.svg"
+                if normalize_country(flag_source) == "england" and region == "europe"
+                else ""
+            ),
             "flag_emoji": emoji,
             "pinned": presentation.is_favorite,
             "flag": catalog_flag_url(
@@ -291,6 +296,9 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         ):
             country_rows.append({
                 "name": name,
+                "flag_asset": next(
+                    (item["flag_asset"] for item in competitions if item["flag_asset"]), ""
+                ),
                 "flag_emoji": next(
                     (item["flag_emoji"] for item in competitions if item["flag_emoji"]), ""
                 ),
