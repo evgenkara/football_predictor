@@ -226,8 +226,8 @@ run_retry \
 # Exactly one attempt (no 5-minute retries) after existing paid endpoints.
 if [[ "$API_FOOTBALL_DAILY_LIMIT" == "75000" && "$RECENT_COMPLETE" == 1 ]]; then
     export API_FOOTBALL_QUOTA_CONSUMER=calendar
-    if "$PYTHON" manage.py sync_api_football_season_calendar \\
-        --max-requests 20 --min-refresh-days 7 \\
+    if "$PYTHON" manage.py sync_api_football_season_calendar \
+        --max-requests 20 --min-refresh-days 7 \
         --max-runtime-seconds 180; then
         echo "SEASON CALENDAR: completed within paid 1000/day allocation"
     else
