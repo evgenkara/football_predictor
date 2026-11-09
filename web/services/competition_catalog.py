@@ -71,6 +71,13 @@ Mauritania Madagascar Niger Liberia Sierra-Leone Chad Cape-Verde""".split())
 OCEANIA = frozenset("""Australia New-Zealand Fiji Papua-New-Guinea
 Samoa Tonga Vanuatu Solomon-Islands New-Caledonia Tahiti""".split())
 REGION_ORDER = ("Europe", "Asia", "Americas", "Africa", "Oceania", "World")
+# Normalize provider spelling variants without introducing new country IDs.
+_CANONICAL_COUNTRIES = EUROPE | ASIA | AMERICAS | AFRICA | OCEANIA
+CANONICAL_COUNTRY_NAMES = {
+    " ".join(name.casefold().replace("-", " ").split()): name
+    for name in _CANONICAL_COUNTRIES
+}
+
 REGION_NAMES = {
     "Europe": ("Европа", "Європа", "Europe"),
     "Asia": ("Азия", "Азія", "Asia"),
@@ -86,11 +93,16 @@ def normalized_country(country, code, tournament_name):
     if not name:
         name = COUNTRY_CODES.get(str(code or "").strip().upper(), "World")
     name = ALIASES.get(name, name)
+    name = CANONICAL_COUNTRY_NAMES.get(
+        " ".join(name.casefold().replace("-", " ").split()), name,
+    )
     lower = str(tournament_name or "").casefold()
     if name == "World":
         # The provider reports confederation competitions as "World".
         if "afc " in lower or "asian " in lower:
             return "Asia"
+        if "caf " in lower or "african " in lower:
+            return "Africa"
         if "conmebol" in lower or "concacaf" in lower or "libertadores" in lower:
             return "Americas"
         if any(word in lower for word in (
