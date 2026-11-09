@@ -2086,3 +2086,28 @@
     .p2-digest-live { font-size: 11px; }
     .p2-digest-competition img { width: 15px; height: 15px; }
 }
+
+/* Tournament Hub: colorful verified country flags with a readable fallback. */
+.p2-country-flag-emoji[hidden] { display: none !important; }
+.p2-country-flag { border: 1px solid rgba(255,255,255,.12); }
+.p2-country-flag-emoji {
+    font-family: "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
+    white-space: nowrap;
+}
+
+/* Compact desktop fixture cards; keep the prediction and Match Center links. */
+@media (min-width: 1024px) {
+    .product2-home-page .p2-home[data-live-only="false"][data-tournament-page="false"] .p2-match-card {
+        min-height: 83px;
+        grid-template-columns: 58px minmax(180px, 1.2fr) minmax(140px, .8fr) 16px;
+        gap: 11px;
+        padding: 9px 12px;
+        border-bottom: 1px solid rgba(255,255,255,.045);
+    }
+    .product2-home-page .p2-home[data-live-only="false"][data-tournament-page="false"] .p2-match-teams {
+        gap: 4px;
+    }
+    .product2-home-page .p2-home[data-live-only="false"][data-tournament-page="false"] .p2-match-time {
+        gap: 4px;
+    }
+}

@@ -185,21 +185,33 @@ SUSPENDED_STATUSES = {
 
 
 def _api_football_elapsed(match):
-    raw = match.raw_data or {}
-    api = raw.get("api_football") or {}
-
-    fixture = api.get("fixture") or {}
-    status = fixture.get("status") or {}
-
-    if not status:
-        status = api.get("status") or {}
-
-    elapsed = status.get("elapsed")
-
-    try:
-        return int(elapsed) if elapsed is not None else None
-    except (TypeError, ValueError):
+    """Use only the recorded provider clock, never estimate from kickoff."""
+    if (match.status or "").strip().upper() not in LIVE_STATUSES:
         return None
+    raw = match.raw_data if isinstance(match.raw_data, dict) else {}
+    api = raw.get("api_football") or {}
+    if not isinstance(api, dict):
+        return None
+    fixture = api.get("fixture") or {}
+    status_rows = (
+        fixture.get("status") if isinstance(fixture, dict) else None,
+        api.get("status"),
+    )
+    for status in status_rows:
+        if not isinstance(status, dict):
+            continue
+        if str(status.get("short") or "").upper() in FINISHED_STATUSES:
+            return None
+        value = status.get("elapsed")
+        if isinstance(value, bool):
+            continue
+        try:
+            minute = int(value)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= minute <= 150 and str(value).strip().lstrip("+").isdigit():
+            return minute
+    return None
 
 
 def _match_status_label(match):
@@ -908,7 +920,7 @@ def _home_matches(request, *, live_only, tournament_page=None):
             match.web_status_label = _match_status_label(match)
             match.web_live_minute = (
                 _api_football_elapsed(match)
-                if (match.status or "").strip().lower() == "live"
+                if (match.status or "").strip().upper() in LIVE_STATUSES
                 else None
             )
             hydrated_matches.append(match)

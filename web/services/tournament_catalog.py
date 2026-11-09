@@ -16,7 +16,7 @@ from football.models import Match, Tournament, ExternalTournamentId
 from web.services.localization import country_name
 from web.services.country_regions import (
     country_flag_emoji, region_by_country, normalize_country,
-    EXTRA_NAME_BY_CODE,
+    EXTRA_NAME_BY_CODE, EXTRA_FLAG_CODES,
 )
 from web.services.media import country_flag_url, tournament_logo_url
 from web.services.tournaments import (
@@ -122,16 +122,16 @@ KNOWN_ISO2_FLAGS = frozenset(FLAG_CODES.values())
 
 
 def catalog_flag_url(*, country_code="", provider_country=""):
-    """Media URL for a *verified* country identity, never for World."""
+    """Return a verified flag URL; never guess a country from an arbitrary code."""
     source = str(provider_country or "").strip()
     code = str(country_code or "").strip().upper()
-    if source.casefold() in ("world", "international", "europe"):
-        return None if not code else catalog_flag_url(country_code=code)
+    if normalize_country(source) in {"world", "international", "global", "europe"}:
+        source = ""
     source = COUNTRY_CODE_NAMES.get(source.upper(), source)
     if not source:
-        source = COUNTRY_CODE_NAMES.get(code, "")
-    iso2 = FLAG_CODES.get(source)
-    if not iso2 and code.lower() in KNOWN_ISO2_FLAGS:
+        source = COUNTRY_CODE_NAMES.get(code, EXTRA_NAME_BY_CODE.get(code, ""))
+    iso2 = FLAG_CODES.get(source) or EXTRA_FLAG_CODES.get(normalize_country(source))
+    if not iso2 and len(code) == 2 and region_by_country(name=source, code=code):
         iso2 = code.lower()
     return country_flag_url(iso2) if iso2 else None
 
@@ -195,7 +195,15 @@ def _region_for(tournament, raw_country):
         return "other"
     if code:
         return "other"
-    return "world"
+    # Provider country=World can also be an import placeholder for an
+    # unidentified *domestic* competition. Only explicit world events belong
+    # in the international bucket; never put Albania/Angola there by default.
+    if any(marker in name for marker in (
+        "world cup", "club world cup", "intercontinental", "fifa",
+        "olympic", "international friendly", "friendlies",
+    )):
+        return "world"
+    return "other"
 
 
 def _catalog_tournament_ids():
@@ -250,6 +258,20 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         api_id = provider_ids.get(tid) or raw.get("id")
         presentation = tournament_presentation(tournament, api_id)
         raw_country = raw.get("country")
+        # Recover only explicit, saved country metadata when a provider has
+        # replaced its country field with the generic label 'World'.
+        if normalize_country(raw_country) in ("", "world", "international"):
+            metadata = tournament.raw_data or {}
+            league = raw.get("league") or {}
+            candidates = (
+                raw.get("country_name"), metadata.get("country"),
+                metadata.get("country_name"),
+                league.get("country") if isinstance(league, dict) else None,
+            )
+            for candidate in candidates:
+                if region_by_country(name=candidate):
+                    raw_country = candidate
+                    break
         region = _region_for(tournament, raw_country)
         if presentation.is_favorite:
             country = presentation.region_name
@@ -284,8 +306,8 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
             "pinned": presentation.is_favorite,
             "flag": catalog_flag_url(
                 country_code=tournament.country_code,
-                provider_country=raw_country,
-            ) if region != "world" else None,
+                provider_country=flag_source,
+            ) if region not in ("world", "other") else None,
             "id": tid,
             "name": presentation.tournament_name,
             "url": reverse("web:tournament-detail", args=[tid]),

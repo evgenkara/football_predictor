@@ -137,6 +137,7 @@ class HomeMatchdayDigestTests(TestCase):
         self.assertEqual(response.context["home_digest"]["filters"]["live"], 1)
         self.assertContains(response, 'data-digest-state="live"')
         self.assertContains(response, "72′")
+        self.assertContains(response, 'class="p2-digest-live"')
         self.assertContains(response, 'data-digest-filter="live"')
 
     def test_no_fabricated_live_minute_without_provider_clock(self):
@@ -175,6 +176,10 @@ class HomeMatchdayDigestTests(TestCase):
         self.assertEqual(
             _region_for(Tournament(name="World Cup"), "World"), "world",
         )
+        self.assertEqual(
+            _region_for(Tournament(name="Unknown Domestic League"), "World"),
+            "other",
+        )
 
     def test_legacy_iso_country_code_shows_country_instead_of_world(self):
         country = Tournament.objects.create(
@@ -198,7 +203,8 @@ class HomeMatchdayDigestTests(TestCase):
         )
         self.assertEqual(country_flag_emoji(country_name="World"), "")
         response = self.client.get(reverse("web:home"))
-        self.assertNotContains(response, "media.api-sports.io/flags/")
+        self.assertContains(response, 'class="p2-country-flag"')
+        self.assertNotContains(response, 'src="https://media.api-sports.io/flags/zz.svg"')
 
     def test_country_flags_from_known_codes_not_guesses(self):
         self.assertEqual(
@@ -211,6 +217,18 @@ class HomeMatchdayDigestTests(TestCase):
         )
         self.assertIsNone(catalog_flag_url(provider_country="World"))
         self.assertIsNone(catalog_flag_url(country_code="ZZZ"))
+        self.assertEqual(
+            catalog_flag_url(provider_country="Albania"),
+            "https://media.api-sports.io/flags/al.svg",
+        )
+        self.assertEqual(
+            catalog_flag_url(country_code="BI", provider_country="World"),
+            "https://media.api-sports.io/flags/bi.svg",
+        )
+        self.assertEqual(
+            catalog_flag_url(provider_country="Bangladesh"),
+            "https://media.api-sports.io/flags/bd.svg",
+        )
 
     def test_sidebar_never_grows_beyond_its_grid_column(self):
         css = Path("web/static/web/home-product2.css").read_text(

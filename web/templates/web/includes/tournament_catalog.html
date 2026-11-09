@@ -10,6 +10,9 @@
                         <span class="p2-catalog-arrow" aria-hidden="true">▸</span>
                         {% if country.flag_asset %}
                             <img class="p2-country-flag" src="{% static country.flag_asset %}?v={{ static_v }}" width="19" height="14" alt="" loading="lazy" decoding="async">
+                        {% elif country.flag %}
+                            <img class="p2-country-flag" src="{{ country.flag }}" width="19" height="14" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                            <span class="p2-country-flag-emoji" aria-hidden="true" hidden>{{ country.flag_emoji|default:"◎" }}</span>
                         {% elif country.flag_emoji %}
                             <span class="p2-country-flag-emoji" aria-hidden="true">{{ country.flag_emoji }}</span>
                         {% else %}
