@@ -169,6 +169,17 @@ class HomeMatchdayDigestTests(TestCase):
         self.assertEqual(region_by_country(code="BN"), "asia")
         self.assertIsNone(region_by_country(name="World"))
 
+    def test_legacy_iso_country_code_shows_country_instead_of_world(self):
+        country = Tournament.objects.create(
+            name="Burundi National League", country_code="BI",
+            raw_data={"api_football": {"country": "World"}},
+        )
+        # The catalog is built from canonical identity, even without a
+        # country field in the provider's legacy raw JSON.
+        from web.services.country_regions import EXTRA_NAME_BY_CODE
+        self.assertEqual(EXTRA_NAME_BY_CODE["BI"], "Burundi")
+        self.assertEqual(_region_for(country, "World"), "africa")
+
     def test_native_flags_work_without_remote_svg_requests(self):
         self.assertEqual(
             country_flag_emoji(country_name="Burundi"), "🇧🇮",
