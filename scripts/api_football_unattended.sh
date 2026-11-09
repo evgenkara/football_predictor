@@ -103,6 +103,7 @@ run_retry() {
 # 1. RECENT DATA — priority
 # ================================================================
 
+RECENT_COMPLETE=1
 export API_FOOTBALL_QUOTA_CONSUMER=recent
 # Detailed payloads are still fetched only for finished fixtures. Calendar
 # date discovery runs first and remains inside the existing recent budget.
@@ -120,6 +121,7 @@ run_retry \
     --request-interval 0.25 \
 || {
     STATUS=1
+    RECENT_COMPLETE=0
     FAILED_STAGES+=(
         "RECENT SYNC"
     )
@@ -215,6 +217,27 @@ run_retry \
     )
 }
 
+
+# ================================================================
+# 5A. ALL-LEAGUE SEASON CALENDAR — P1, bounded and low-frequency
+# ================================================================
+# Uses real canonical league:season links, not a top-five whitelist.
+# Priority calendar already ran; no speculative requests to vendor /leagues.
+# Exactly one attempt (no 5-minute retries) after existing paid endpoints.
+if [[ "$API_FOOTBALL_DAILY_LIMIT" == "75000" && "$RECENT_COMPLETE" == 1 ]]; then
+    export API_FOOTBALL_QUOTA_CONSUMER=calendar
+    if "$PYTHON" manage.py sync_api_football_season_calendar \\
+        --max-requests 20 --min-refresh-days 7 \\
+        --max-runtime-seconds 180; then
+        echo "SEASON CALENDAR: completed within paid 1000/day allocation"
+    else
+        STATUS=1
+        FAILED_STAGES+=("SEASON CALENDAR")
+        echo "SEASON CALENDAR: stopped safely; 14-day calendar remains independent"
+    fi
+else
+    echo "SEASON CALENDAR: skipped (recent incomplete or unverified paid tier)"
+fi
 
 # ================================================================
 # 6. NORMALIZATION — NO API REQUESTS
