@@ -364,7 +364,7 @@ def build_control_envelope(*, project_root, now=None):
     if now.utcoffset() is None:
         raise ValueError("now must be timezone-aware")
     uptime = _uptime_seconds()
-    collectors = attach_data_freshness(collector_rows(now, uptime), project_root)
+    collectors = attach_data_freshness(collector_rows(now, uptime), project_root, now=now)
     receipt_root = Path(project_root) / "artifacts/provider_product_delivery"
     product_state = _service_state(
         DELIVERY_SERVICES["product_sync"][0], now=now,
@@ -393,7 +393,7 @@ def build_control_envelope(*, project_root, now=None):
             "collectors": collectors,
             "quotas": [quota_v3(now.astimezone(timezone.utc), project_root), *uninstrumented_quota_rows()],
             "delivery": delivery,
-            "data": data_rows(project_root),
+            "data": data_rows(project_root, now=now),
             "models": model_rows(project_root),
             "system": system_v3(project_root, uptime),
         },
