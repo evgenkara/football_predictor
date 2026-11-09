@@ -135,6 +135,17 @@
     }
 
     function init(document, storage) {
+        // One country catalog for both layouts. CSS keeps it visible on
+        // desktop; the mobile toggle is wired only when JavaScript is ready.
+        const catalogShell = document.querySelector("[data-catalog-shell]");
+        const catalogToggle = catalogShell?.querySelector("[data-catalog-toggle]");
+        if (catalogShell && catalogToggle) {
+            catalogShell.classList.add("is-ready");
+            catalogToggle.addEventListener("click", () => {
+                const open = catalogShell.classList.toggle("is-open");
+                catalogToggle.setAttribute("aria-expanded", String(open));
+            });
+        }
         const sections = Array.from(document.querySelectorAll("[data-league-section]"));
         const home = document.querySelector("[data-default-favorite-league-ids]");
         const defaultIds = normalizeIds(
