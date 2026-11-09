@@ -59,7 +59,7 @@ class HomeMatchdayDigestTests(TestCase):
         self.assertEqual(response.context["matches"], [])
         self.assertEqual(response.context["counts"]["all"], 1)
         self.assertEqual(response.context["counts"]["upcoming"], 1)
-        self.assertContains(response, "В избранных лигах нет матчей")
+        self.assertContains(response, "Сегодня в избранных лигах нет матчей")
         self.assertContains(response, 'class="p2-feed-summary p2-daily-stats"')
         self.assertContains(response, "Всего матчей")
         self.assertContains(response, "Завершено")
