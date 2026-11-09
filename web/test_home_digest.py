@@ -180,6 +180,13 @@ class HomeMatchdayDigestTests(TestCase):
             _region_for(Tournament(name="Unknown Domestic League"), "World"),
             "other",
         )
+        for code, region in (("ALB", "europe"), ("AGO", "africa"),
+                             ("BEN", "africa"), ("BHR", "asia")):
+            with self.subTest(legacy_country_code=code):
+                self.assertEqual(
+                    _region_for(Tournament(name="Domestic League", country_code=code), "World"),
+                    region,
+                )
 
     def test_legacy_iso_country_code_shows_country_instead_of_world(self):
         country = Tournament.objects.create(
@@ -228,6 +235,15 @@ class HomeMatchdayDigestTests(TestCase):
         self.assertEqual(
             catalog_flag_url(provider_country="Bangladesh"),
             "https://media.api-sports.io/flags/bd.svg",
+        )
+        for name, code in (("Andorra", "ad"), ("Angola", "ao"),
+                           ("Belarus", "by"), ("Bahrain", "bh")):
+            with self.subTest(flag_country=name):
+                self.assertEqual(catalog_flag_url(provider_country=name),
+                                 f"https://media.api-sports.io/flags/{code}.svg")
+        self.assertEqual(
+            catalog_flag_url(country_code="AGO", provider_country="World"),
+            "https://media.api-sports.io/flags/ao.svg",
         )
 
     def test_sidebar_never_grows_beyond_its_grid_column(self):

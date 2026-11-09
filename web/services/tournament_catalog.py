@@ -16,7 +16,7 @@ from football.models import Match, Tournament, ExternalTournamentId
 from web.services.localization import country_name
 from web.services.country_regions import (
     country_flag_emoji, region_by_country, normalize_country,
-    EXTRA_NAME_BY_CODE, EXTRA_FLAG_CODES,
+    EXTRA_NAME_BY_CODE, EXTRA_FLAG_CODES, LEGACY_ISO3_COUNTRY_NAMES,
 )
 from web.services.media import country_flag_url, tournament_logo_url
 from web.services.tournaments import (
@@ -129,7 +129,9 @@ def catalog_flag_url(*, country_code="", provider_country=""):
         source = ""
     source = COUNTRY_CODE_NAMES.get(source.upper(), source)
     if not source:
-        source = COUNTRY_CODE_NAMES.get(code, EXTRA_NAME_BY_CODE.get(code, ""))
+        source = COUNTRY_CODE_NAMES.get(
+            code, LEGACY_ISO3_COUNTRY_NAMES.get(code, EXTRA_NAME_BY_CODE.get(code, ""))
+        )
     iso2 = FLAG_CODES.get(source) or EXTRA_FLAG_CODES.get(normalize_country(source))
     if not iso2 and len(code) == 2 and region_by_country(name=source, code=code):
         iso2 = code.lower()
@@ -186,7 +188,8 @@ def _region_for(tournament, raw_country):
     for region in country_regions:
         if source in REGION_COUNTRIES.get(region, ()):
             return region
-    region = region_by_country(name=raw_country, code=code)
+    fallback_name = LEGACY_ISO3_COUNTRY_NAMES.get(code, "")
+    region = region_by_country(name=raw_country, code=code) or region_by_country(name=fallback_name)
     if region:
         return region
     # World is for international tournaments, never a bucket for an
@@ -281,7 +284,9 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
             country = country_name(source) or source
         elif tournament.country_code and region != "world":
             code = str(tournament.country_code).strip().upper()
-            source = COUNTRY_CODE_NAMES.get(code, EXTRA_NAME_BY_CODE.get(code, code))
+            source = COUNTRY_CODE_NAMES.get(
+                code, LEGACY_ISO3_COUNTRY_NAMES.get(code, EXTRA_NAME_BY_CODE.get(code, code))
+            )
             country = country_name(source) or source
         else:
             country = INTERNATIONAL_LABELS[language]
@@ -289,7 +294,7 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         if not flag_source or normalize_country(flag_source) == "world":
             code = str(tournament.country_code or "").upper()
             flag_source = COUNTRY_CODE_NAMES.get(
-                code, EXTRA_NAME_BY_CODE.get(code, "")
+                code, LEGACY_ISO3_COUNTRY_NAMES.get(code, EXTRA_NAME_BY_CODE.get(code, ""))
             )
         emoji = country_flag_emoji(
             country_name=flag_source,
