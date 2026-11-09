@@ -28,8 +28,8 @@
                     {% if match.home_logo_url %}<img src="{{ match.home_logo_url }}" width="18" height="18" alt="" loading="lazy" decoding="async">{% endif %}
                     <span>{{ match.home_team|team_name_i18n }}</span>
                     <span class="p2-digest-dash">—</span>
-                    {% if match.away_logo_url %}<img src="{{ match.away_logo_url }}" width="18" height="18" alt="" loading="lazy" decoding="async">{% endif %}
                     <span>{{ match.away_team|team_name_i18n }}</span>
+                    {% if match.away_logo_url %}<img src="{{ match.away_logo_url }}" width="18" height="18" alt="" loading="lazy" decoding="async">{% endif %}
                 </span>
                 <span class="p2-digest-score">
                     {% if match.web_state == "finished" or match.web_state == "live" %}

@@ -147,6 +147,23 @@ class HomeMatchdayDigestTests(TestCase):
             "web/flags/globe.svg",
         )
 
+    def test_away_crest_follows_away_team_name_in_matchday_rows(self):
+        def attach_test_logos(matches, tournaments):
+            for match in matches:
+                match.home_logo_url = "/static/test-home.png"
+                match.away_logo_url = "/static/test-away.png"
+                match.tournament_logo_url = None
+
+        with patch("web.views._attach_media", side_effect=attach_test_logos):
+            response = self.client.get(reverse("web:home"))
+        html = response.content.decode()
+        row_start = html.index('class="p2-digest-teams"')
+        row_end = html.index('class="p2-digest-score"', row_start)
+        row = html[row_start:row_end]
+        self.assertLess(row.index("test-home.png"), row.index("Vermelho Home"))
+        self.assertLess(row.index("Vermelho Home"), row.index("Azul Away"))
+        self.assertLess(row.index("Azul Away"), row.index("test-away.png"))
+
     def test_real_imported_live_minute_is_visible_in_digest(self):
         self.today_other.status = "live"
         self.today_other.home_score = 1
