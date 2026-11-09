@@ -10,8 +10,9 @@ import json
 import os
 import shutil
 import subprocess
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 
 MAX_SMALL_JSON = 512 * 1024
@@ -21,7 +22,7 @@ PROVIDER_CONFIRMATION_FRESH = timedelta(minutes=30)
 # emitted only when systemd confirms that the service or timer is loaded.
 COLLECTOR_REGISTRY = (
     ("match_center", "magicscore-match-center-sync.service", "magicscore-match-center-sync.timer", "scheduled"),
-    ("calendar", "magicscore-full-archive@recent.service", None, "on_demand"),
+    ("calendar", "football-api-unattended.service", "football-api-unattended.timer", "scheduled"),
     ("api_archive", "magicscore-full-archive@player.service", None, "on_demand"),
     ("bsd", "magicscore-bsd-enrichment-safe.service", "magicscore-bsd-enrichment-safe.timer", "scheduled"),
     ("goal", "magicscore-goal.service", "magicscore-goal.timer", "policy_disabled"),
@@ -301,11 +302,50 @@ def collector_rows(now, uptime):
     return rows
 
 
-def attach_data_freshness(rows, project_root):
+def _calendar_coverage(marker, now):
+    """Validate the marker against today's *complete* Kyiv-day horizon.
+
+    Success on 15 UTC dates from a previous week is not current 14-day
+    coverage. No database or network I/O; the existing marker is authoritative
+    only for its explicitly dated window and successful date calls.
+    """
+    today = now.astimezone(ZoneInfo("Europe/Kyiv")).date()
+    required_start = today + timedelta(days=1)
+    required_end = required_start + timedelta(days=13)
+    label = f"{required_start.isoformat()}…{required_end.isoformat()}"
+    if not isinstance(marker, dict):
+        return False, label, None
+    try:
+        first = date.fromisoformat(marker["local_start"])
+        last = date.fromisoformat(marker["local_end"])
+        utc_first = date.fromisoformat(marker["utc_start"])
+        utc_last = date.fromisoformat(marker["utc_end"])
+        completed = datetime.fromisoformat(
+            marker["completed_at"].replace("Z", "+00:00")
+        )
+        calls = marker["successful_date_calls"]
+        expected = (utc_last - utc_first).days + 1
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return False, label, None
+    verified = (
+        marker.get("version") == 1
+        and marker.get("timezone") == "Europe/Kyiv"
+        and type(calls) is int and expected > 0 and calls == expected
+        and completed.utcoffset() is not None
+        and completed <= now + timedelta(minutes=5)
+        and first == required_start and last == required_end
+        and (last - first).days == 13
+    )
+    return verified, label, expected if expected > 0 else None
+
+
+def attach_data_freshness(rows, project_root, *, now=None):
     """Attach only explicit useful-data markers; leave every other row unknown."""
     root = Path(project_root)
+    now = now or datetime.now(timezone.utc)
     evidence = {}
     calendar, _ = _small_json(root / "logs/api_football_recent_calendar_success.json", 16 * 1024)
+    covered, required, _ = _calendar_coverage(calendar, now)
     if isinstance(calendar, dict) and isinstance(calendar.get("completed_at"), str):
         evidence["calendar"] = calendar["completed_at"]
     try:
@@ -317,21 +357,37 @@ def attach_data_freshness(rows, project_root):
         pass
     for row in rows:
         row["data_fresh_at"] = evidence.get(row["name"])
+        if row["name"] == "calendar" and not covered and row["status"] not in {"disabled", "problem"}:
+            row["status"] = "stale"
+            last = (
+                f'{calendar.get("local_start", "?")}…{calendar.get("local_end", "?")}'
+                if isinstance(calendar, dict) else "нет"
+            )
+            row["detail"] = f"Нет подтверждённого сбора {required}; последнее покрытие: {last}"
     return rows
 
 
-def data_rows(project_root):
+def data_rows(project_root, *, now=None):
     root = Path(project_root)
+    now = now or datetime.now(timezone.utc)
     rows = []
     calendar, observed = _small_json(root / "logs/api_football_recent_calendar_success.json", 16 * 1024)
-    if isinstance(calendar, dict):
-        rows.append({
-            "name": "calendar_14d", "status": "confirmed",
-            "observed_at": calendar.get("completed_at") or observed,
-            "value": calendar.get("successful_date_calls"), "total": 15,
-            "detail": f"успешные date-вызовы {calendar.get('local_start', '?')}…{calendar.get('local_end', '?')}",
-            "provenance": "recent_calendar_success",
-        })
+    covered, required, expected = _calendar_coverage(calendar, now)
+    last = (
+        f'{calendar.get("local_start", "?")}…{calendar.get("local_end", "?")}'
+        if isinstance(calendar, dict) else "нет"
+    )
+    rows.append({
+        "name": "calendar_14d", "status": "confirmed" if covered else "missing",
+        "observed_at": (calendar.get("completed_at") or observed) if isinstance(calendar, dict) else None,
+        "value": calendar["successful_date_calls"] if covered else None,
+        "total": expected if covered else None,
+        "detail": (
+            f"Подтверждены UTC date-вызовы за {required}; публикация на VPS отдельно"
+            if covered else f"Нет подтверждения на {required}; последнее покрытие: {last}"
+        ),
+        "provenance": "recent_calendar_success" if covered else "missing",
+    })
     live_path = root / "logs/magicscore_live_delta_checkpoint.txt"
     try:
         raw = live_path.read_text(encoding="utf-8").strip()
@@ -363,6 +419,13 @@ def data_rows(project_root):
             "provenance": "provider_daily_report",
         })
     product = summary.get("product") if isinstance(summary, dict) and isinstance(summary.get("product"), dict) else {}
+    # A completed calendar run has already counted this exact local Kyiv window.
+    # Prefer that bounded evidence to yesterday's general product report.
+    calendar_match_count = (
+        calendar.get("local_db_upcoming")
+        if covered and isinstance(calendar, dict)
+        and type(calendar.get("local_db_upcoming")) is int else None
+    )
     player = summary.get("player") if isinstance(summary, dict) and isinstance(summary.get("player"), dict) else {}
     providers = summary.get("providers") if isinstance(summary, dict) and isinstance(summary.get("providers"), dict) else {}
     provider_total = sum(v.get("n", 0) for v in providers.values() if isinstance(v, dict) and type(v.get("n", 0)) is int)
@@ -371,7 +434,9 @@ def data_rows(project_root):
     provider_429 = sum(v.get("rate_limited", 0) for v in providers.values() if isinstance(v, dict) and type(v.get("rate_limited", 0)) is int)
     observed_at = product.get("observed_at") or (report.get("sent_at_utc") if isinstance(report, dict) else None)
     definitions = (
-        ("schedule_upcoming_14d", product.get("upcoming_14d"), None, "предстоящие матчи в локальной БД"),
+        ("schedule_upcoming_14d", calendar_match_count if calendar_match_count is not None else product.get("upcoming_14d"), None,
+         "последний завершённый 14-дневный календарный сбор (локальная БД); VPS отдельно"
+         if calendar_match_count is not None else "локальный суточный отчёт; не текущее число матчей на VPS"),
         ("prematch_analytics_14d", product.get("upcoming_with_prematch_analytics"), product.get("upcoming_14d"), "матчи с causal pre-match snapshot"),
         ("live_score", product.get("live_score"), product.get("live_matches"), "LIVE со счётом local DB"),
         ("live_events", product.get("live_events"), product.get("live_matches"), "LIVE с непустыми events local DB"),
@@ -387,12 +452,16 @@ def data_rows(project_root):
     )
     for name, value, total, detail in definitions:
         available = type(value) is int or type(total) is int
+        from_current_calendar = name == "schedule_upcoming_14d" and calendar_match_count is not None
         rows.append({
             "name": name, "status": "local" if available else "missing",
-            "observed_at": observed_at if available else None,
+            "observed_at": (calendar.get("completed_at") or observed) if from_current_calendar
+                           else observed_at if available else None,
             "value": value if type(value) is int else None,
             "total": total if type(total) is int else None,
-            "detail": detail, "provenance": "provider_daily_report.summary" if available else "missing",
+            "detail": detail,
+            "provenance": "recent_calendar_success" if from_current_calendar else
+                          "provider_daily_report.summary" if available else "missing",
         })
     return rows
 

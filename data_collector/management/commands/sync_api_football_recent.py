@@ -530,6 +530,10 @@ class Command(BaseCommand):
                         "utc_start": required_days[0].isoformat(),
                         "utc_end": required_days[-1].isoformat(),
                         "successful_date_calls": len(required_days),
+                        "local_db_upcoming": db_total,
+                        "provider_fixtures": calendar_provider_rows,
+                        "created_fixtures": collector.matches_created,
+                        "refreshed_fixtures": collector.matches_existing,
                         "completed_at": latest_success,
                     },
                 )
