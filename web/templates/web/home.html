@@ -56,12 +56,15 @@
                 <p>{% translate "Обзор" %}</p>
                 <h2 id="competitions-title">{% translate "Турниры" %}</h2>
             </div>
-            <details class="p2-catalog-shell">
-                <summary><span aria-hidden="true">◎</span>{% translate "Турниры" %}<span aria-hidden="true">⌄</span></summary>
-                <div class="p2-catalog-inner">
+            <div class="p2-catalog-shell" data-catalog-shell>
+                <button type="button" class="p2-catalog-toggle" data-catalog-toggle
+                        aria-expanded="false" aria-controls="p2-country-catalog">
+                    <span aria-hidden="true">◎</span> {% translate "Турниры" %} <span aria-hidden="true">⌄</span>
+                </button>
+                <div class="p2-catalog-inner" id="p2-country-catalog">
                     {% include "web/includes/tournament_catalog.html" %}
                 </div>
-            </details>
+            </div>
         </aside>
 
         <section class="p2-feed" id="matches" aria-labelledby="matches-title">
@@ -82,7 +85,7 @@
             {% if not live_only and not tournament_page and favorite_shortcuts %}
             <nav class="p2-favorite-shortcuts" aria-label="{% translate 'Избранное' %}">
                 {% for favorite in favorite_shortcuts %}
-                <a href="{{ favorite.url }}?timezone={{ selected_timezone|urlencode }}" class="p2-favorite-shortcut">
+                <a href="{{ favorite.url }}?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone|urlencode }}" class="p2-favorite-shortcut">
                     {% if favorite.logo %}<img src="{{ favorite.logo }}" alt="" loading="lazy" decoding="async">{% endif %}
                     <span>{{ favorite.name }}</span>
                     <small>{{ favorite.match_count }}</small>
@@ -99,7 +102,7 @@
     </div>
 <nav class="p2-date-strip" data-p2-date-track aria-label="{% translate 'Выбор даты' %}">
                 {% for item in navigation_dates %}
-                    <a href="?date={{ item.date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone }}{% if selected_tournament %}&amp;tournament={{ selected_tournament }}{% endif %}" class="p2-date-item{% if item.is_today %} is-today{% endif %}{% if item.is_selected %} is-active{% endif %}" {% if item.is_selected %}aria-current="date"{% endif %}>
+                    <a href="?date={{ item.date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone|urlencode }}" class="p2-date-item{% if item.is_today %} is-today{% endif %}{% if item.is_selected %} is-active{% endif %}" {% if item.is_selected %}aria-current="date"{% endif %}>
                         <span class="p2-date-weekday">{{ item.label }}</span><span class="p2-date-value"><b>{{ item.date|date:"d" }}</b><small>{{ item.date|date:"M" }}</small></span>{% if item.today_label %}<em>{{ item.today_label }}</em>{% endif %}
                     </a>
                 {% endfor %}
@@ -171,7 +174,7 @@
                                     <b>{{ group.matches|length }}</b><span class="p2-chevron" aria-hidden="true">⌄</span>
                                 </span>
                             </button>
-                            <a class="p2-league-page-link" href="{% url 'web:tournament-detail' group.tournament.id %}?timezone={{ selected_timezone|urlencode }}" aria-label="{% translate 'Все матчи' %}: {{ group.display_name }}">{% translate "Все матчи" %} <span aria-hidden="true">↗</span></a>
+                            <a class="p2-league-page-link" href="{% url 'web:tournament-detail' group.tournament.id %}?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone|urlencode }}" aria-label="{% translate 'Все матчи' %}: {{ group.display_name }}">{% translate "Все матчи" %} <span aria-hidden="true">↗</span></a>
                             <button type="button" class="p2-league-favorite" data-league-favorite aria-pressed="false" aria-label="{% translate 'Добавить турнир в избранное' %}" data-label-add="{% translate 'Добавить турнир в избранное' %}" data-label-remove="{% translate 'Удалить турнир из избранного' %}"><span aria-hidden="true">☆</span></button>
                         </div>
 
