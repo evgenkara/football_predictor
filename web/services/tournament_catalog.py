@@ -14,7 +14,7 @@ from django.utils.translation import get_language
 
 from football.models import Match, Tournament, ExternalTournamentId
 from web.services.localization import country_name
-from web.services.media import tournament_logo_url
+from web.services.media import country_flag_url, tournament_logo_url
 from web.services.tournaments import (
     DEFAULT_FAVORITE_API_FOOTBALL_IDS, tournament_presentation,
 )
@@ -87,6 +87,50 @@ COUNTRY_CODE_NAMES = {
     "SAU": "Saudi-Arabia", "SA": "Saudi-Arabia", "QAT": "Qatar",
     "QA": "Qatar", "ARE": "United-Arab-Emirates", "AE": "United-Arab-Emirates",
 }
+
+# Only explicit ISO2 identities produce country flags. Unknown or
+# international competitions use a neutral icon instead of a guessed flag.
+FLAG_CODES = {
+    "England": "gb", "Scotland": "gb", "Wales": "gb",
+    "Northern-Ireland": "gb", "Spain": "es", "Italy": "it",
+    "Germany": "de", "France": "fr", "Ukraine": "ua",
+    "Portugal": "pt", "Netherlands": "nl", "Belgium": "be",
+    "Turkey": "tr", "Greece": "gr", "Austria": "at",
+    "Switzerland": "ch", "Poland": "pl", "Czech Republic": "cz",
+    "Croatia": "hr", "Serbia": "rs", "Denmark": "dk",
+    "Norway": "no", "Sweden": "se", "Finland": "fi",
+    "Romania": "ro", "Bulgaria": "bg", "Hungary": "hu",
+    "Slovakia": "sk", "Slovenia": "si", "Ireland": "ie",
+    "Iceland": "is", "Cyprus": "cy", "Georgia": "ge",
+    "Kazakhstan": "kz", "Japan": "jp", "China": "cn",
+    "South-Korea": "kr", "India": "in", "Indonesia": "id",
+    "Thailand": "th", "Vietnam": "vn", "Australia": "au",
+    "New-Zealand": "nz", "USA": "us", "Canada": "ca",
+    "Mexico": "mx", "Brazil": "br", "Argentina": "ar",
+    "Chile": "cl", "Colombia": "co", "Peru": "pe",
+    "Uruguay": "uy", "Ecuador": "ec", "Egypt": "eg",
+    "Morocco": "ma", "Tunisia": "tn", "Algeria": "dz",
+    "Nigeria": "ng", "Ghana": "gh", "South-Africa": "za",
+    "Saudi-Arabia": "sa", "Qatar": "qa",
+    "United-Arab-Emirates": "ae",
+}
+KNOWN_ISO2_FLAGS = frozenset(FLAG_CODES.values())
+
+
+def catalog_flag_url(*, country_code="", provider_country=""):
+    """Media URL for a *verified* country identity, never for World."""
+    source = str(provider_country or "").strip()
+    code = str(country_code or "").strip().upper()
+    if source.casefold() in ("world", "international", "europe"):
+        return None if not code else catalog_flag_url(country_code=code)
+    source = COUNTRY_CODE_NAMES.get(source.upper(), source)
+    if not source:
+        source = COUNTRY_CODE_NAMES.get(code, "")
+    iso2 = FLAG_CODES.get(source)
+    if not iso2 and code.lower() in KNOWN_ISO2_FLAGS:
+        iso2 = code.lower()
+    return country_flag_url(iso2) if iso2 else None
+
 
 REGION_COUNTRIES = {
     "europe": {"england", "spain", "germany", "italy", "france",
@@ -205,6 +249,10 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         else:
             country = INTERNATIONAL_LABELS[language]
         groups[region][country].append({
+            "flag": catalog_flag_url(
+                country_code=tournament.country_code,
+                provider_country=raw_country,
+            ) if region != "world" else None,
             "id": tid,
             "name": presentation.tournament_name,
             "url": reverse("web:tournament-detail", args=[tid]),
@@ -228,6 +276,7 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         ):
             country_rows.append({
                 "name": name,
+                "flag": next((item["flag"] for item in competitions if item["flag"]), None),
                 "tournaments": sorted(
                     competitions,
                     key=lambda x: (x["name"].casefold(), x["id"]),
