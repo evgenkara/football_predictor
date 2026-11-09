@@ -124,7 +124,11 @@ UK_FOOTBALL_FLAG_ASSETS = {
     "wales": "web/flags/wales.svg",
     "northern-ireland": "web/flags/northern-ireland.svg",
 }
-UK_FOOTBALL_CODE_NAMES = {"SCO": "scotland", "WAL": "wales", "NIR": "northern-ireland"}
+UK_FOOTBALL_CODE_NAMES = {
+    "SCO": "scotland", "SCT": "scotland", "GB-SCT": "scotland",
+    "WAL": "wales", "WLS": "wales", "GB-WLS": "wales",
+    "NIR": "northern-ireland", "GB-NIR": "northern-ireland",
+}
 
 
 def uk_football_flag_asset(*, name="", code=""):

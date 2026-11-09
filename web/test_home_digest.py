@@ -118,7 +118,13 @@ class HomeMatchdayDigestTests(TestCase):
         self.assertEqual(html.count('class="p2-day-stat'), 4)
         self.assertContains(response, "/static/web/flags/england.svg")
         self.assertNotContains(response, 'class="p2-wide-wings"')
-        self.assertContains(response, "web/branding/hero-stadium.svg")
+        self.assertContains(response, "web/branding/hero-stadium.webp")
+        photo = Path(__file__).resolve().parent / "static/web/branding/hero-stadium.webp"
+        self.assertTrue(photo.is_file())
+        raw_photo = photo.read_bytes()
+        self.assertEqual(raw_photo[:4], b"RIFF")
+        self.assertEqual(raw_photo[8:12], b"WEBP")
+        self.assertLess(len(raw_photo), 100_000)
 
     def test_local_czech_flag_and_globe_for_international_tournaments(self):
         from web.services.tournament_catalog import build_tournament_catalog
@@ -196,7 +202,7 @@ class HomeMatchdayDigestTests(TestCase):
             self.assertEqual(flags[fixture.pk], (asset, None, ""))
             from pathlib import Path
             self.assertTrue(
-                (Path(__file__).resolve().parent / "static" / asset.removeprefix("web/")).is_file()
+                (Path(__file__).resolve().parent / "static" / asset).is_file()
             )
 
     def test_real_imported_live_minute_is_visible_in_digest(self):

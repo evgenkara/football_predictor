@@ -2259,7 +2259,7 @@
 .product2-home-page .p2-hero-scene {
     display: block; position: absolute; inset: 0 0 0 auto;
     width: 74%; height: 100%;
-    object-fit: cover; object-position: 74% center; opacity: .94;
+    object-fit: cover; object-position: 76% 60%; opacity: .97;
 }
 @media (max-width: 1179px) {
     .product2-home-page .p2-hero-copy { padding: 18px 22px 16px; }
