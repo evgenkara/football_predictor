@@ -784,6 +784,39 @@ def _add_verified_pfl_club_dependencies(sections, extra_ids):
     )
 
 
+def select_seasonal_match_batch(*, now, after_id, limit, horizon_days):
+    """Bounded round-robin publication of distant scheduled matches, ALL leagues.
+
+    Existing v5 importer uses idempotent upserts; a cursor advances only after
+    verified VPS ACK by the caller. A completed pass wraps to zero. No source
+    HTTP or per-league whitelist. Never select provisional TBD kickoff rows.
+    """
+    if not isinstance(after_id, int) or after_id < 0:
+        raise ValueError("Invalid seasonal publication cursor")
+    if not isinstance(limit, int) or not 1 <= limit <= 4000:
+        raise ValueError("Seasonal publication batch must be 1..4000")
+    if not isinstance(horizon_days, int) or not 30 <= horizon_days <= 460:
+        raise ValueError("Seasonal horizon must be 30..460 days")
+    queryset = Match.objects.filter(
+        start_timestamp__gt=now + timedelta(days=13),
+        start_timestamp__lt=now + timedelta(days=horizon_days),
+        status__in=("scheduled", "postponed"),
+    )
+    def page(after):
+        return list(
+            queryset.filter(pk__gt=after).order_by("pk")
+            .values_list("pk", flat=True)[:limit + 1]
+        )
+    ids = page(after_id)
+    if not ids and after_id:
+        ids = page(0)
+    has_more = len(ids) > limit
+    selected = ids[:limit]
+    # Returning 0 after the terminal page guarantees a later full rescan.
+    through = selected[-1] if selected and has_more else 0
+    return selected, through, has_more
+
+
 def build_product_payload(
     *,
     past_days=3,
@@ -791,6 +824,7 @@ def build_product_payload(
     future_calendar_timezone=None,
     now=None,
     archive_after_id=None,
+    seasonal_match_ids=(),
 ):
     now = now or timezone.now()
     prematch_v7 = (
@@ -813,9 +847,13 @@ def build_product_payload(
     else:
         window_end = now + timedelta(days=future_days)
 
+    # Keep the dynamic 3d/14d product window unchanged. Only the ordinary
+    # schema-v5 Full Product Sync adds a *bounded* distant fixture page,
+    # without distant raw events, lineups, or player statistics.
+    distant_ids = tuple(seasonal_match_ids) if archive_after_id is None else ()
     product_matches = Match.objects.filter(
-        start_timestamp__gte=window_start,
-        start_timestamp__lt=window_end,
+        Q(start_timestamp__gte=window_start, start_timestamp__lt=window_end)
+        | Q(pk__in=distant_ids)
     )
 
     match_ids = list(
