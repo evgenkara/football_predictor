@@ -22,7 +22,7 @@
             value
                 .map(String)
                 .filter((id) => /^\d+$/.test(id))
-        ));
+        )).slice(0, 48);
     }
 
     function readFavorites(storage) {
@@ -285,8 +285,8 @@
                         star.className = "ms-catalog-favorite";
                         star.dataset.catalogFavorite = "";
                         star.dataset.tournamentId = String(tournament.id);
-                        star.dataset.labelAdd = document.querySelector("[data-league-favorite]")?.dataset.labelAdd || "Add to favorites";
-                        star.dataset.labelRemove = document.querySelector("[data-league-favorite]")?.dataset.labelRemove || "Remove from favorites";
+                        star.dataset.labelAdd = root.dataset.labelAdd || "Add to favorites";
+                        star.dataset.labelRemove = root.dataset.labelRemove || "Remove from favorites";
                         star.setAttribute("aria-pressed", "false");
                         star.textContent = "☆";
                         row.append(link, star);
