@@ -117,7 +117,35 @@ class HomeMatchdayDigestTests(TestCase):
         )
         self.assertEqual(html.count('class="p2-day-stat'), 4)
         self.assertContains(response, "/static/web/flags/england.svg")
-        self.assertContains(response, 'class="p2-wide-wings"')
+        self.assertNotContains(response, 'class="p2-wide-wings"')
+        self.assertContains(response, "web/branding/hero-stadium.svg")
+
+    def test_local_czech_flag_and_globe_for_international_tournaments(self):
+        from web.services.tournament_catalog import build_tournament_catalog
+
+        czech = Tournament.objects.create(
+            name="First Czech League", country_code="CZE",
+            raw_data={"api_football": {"country": "Czech Republic"}},
+        )
+        asian = Tournament.objects.create(
+            name="AFC Champions League", country_code="",
+            raw_data={"api_football": {"country": "World"}},
+        )
+        with patch("web.services.tournament_catalog._catalog_tournament_ids",
+                   return_value=[czech.pk, asian.pk]):
+            groups = build_tournament_catalog()
+        rows = [
+            item for group in groups for country in group["countries"]
+            for item in country["tournaments"]
+        ]
+        self.assertEqual(
+            next(row["flag_asset"] for row in rows if row["id"] == czech.pk),
+            "web/flags/czechia.svg",
+        )
+        self.assertEqual(
+            next(row["flag_asset"] for row in rows if row["id"] == asian.pk),
+            "web/flags/globe.svg",
+        )
 
     def test_real_imported_live_minute_is_visible_in_digest(self):
         self.today_other.status = "live"

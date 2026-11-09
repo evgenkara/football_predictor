@@ -303,7 +303,12 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         ) if region != "world" else ""
         groups[region][country].append({
             "flag_asset": (
-                "web/flags/england.svg"
+                "web/flags/globe.svg"
+                if country == INTERNATIONAL_LABELS[language]
+                else "web/flags/czechia.svg"
+                if normalize_country(flag_source) in {"czechia", "czech-republic"}
+                or str(tournament.country_code or "").upper() in {"CZE", "CZ"}
+                else "web/flags/england.svg"
                 if normalize_country(flag_source) == "england" and region == "europe"
                 else ""
             ),

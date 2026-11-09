@@ -12,7 +12,6 @@
 
 {% block content %}
 <div class="p2-home" data-default-favorite-league-ids="{{ default_favorite_league_ids|join:',' }}" data-server-favorite-league-ids="{{ favorite_league_ids|join:',' }}" data-live-only="{% if live_only %}true{% else %}false{% endif %}" data-tournament-page="{% if tournament_page %}true{% else %}false{% endif %}">
-    {% include "web/includes/home_wings.html" %}
     {% if not live_only %}
     <section class="p2-hero" aria-labelledby="home-title">
         <div class="p2-hero-copy">
@@ -40,13 +39,7 @@
         </div>
 
         <div class="p2-hero-art" aria-hidden="true">
-            <div class="p2-hero-orbit p2-hero-orbit--one"></div>
-            <div class="p2-hero-orbit p2-hero-orbit--two"></div>
-            <div class="p2-pitch">
-                <span class="p2-pitch-line"></span>
-                <span class="p2-pitch-circle"></span>
-                <span class="p2-pitch-mark">M</span>
-            </div>
+            <img class="p2-hero-scene" src="{% static 'web/branding/hero-stadium.svg' %}?v={{ static_v }}" alt="" loading="eager" decoding="async">
         </div>
     </section>
     {% endif %}
