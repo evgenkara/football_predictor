@@ -196,7 +196,9 @@ def build_tournament_catalog(*, selected_date=None, selected_tournament=None):
         if presentation.is_favorite:
             country = presentation.region_name
         elif raw_country and str(raw_country).casefold() != "world":
-            country = country_name(raw_country) or str(raw_country)
+            source = str(raw_country).strip()
+            source = COUNTRY_CODE_NAMES.get(source.upper(), source)
+            country = country_name(source) or source
         elif tournament.country_code and region != "world":
             code = str(tournament.country_code).strip().upper()
             country = country_name(COUNTRY_CODE_NAMES.get(code, code)) or code
