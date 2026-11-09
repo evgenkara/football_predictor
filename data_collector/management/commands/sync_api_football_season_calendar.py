@@ -8,7 +8,7 @@ import json
 import os
 import re
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
@@ -78,7 +78,7 @@ def due_pairs(pairs, state, now, min_refresh_days):
             if last is None or timezone.is_naive(last) or last > now + timedelta(minutes=5):
                 raise CommandError("Invalid season calendar timestamp")
         if last is None or now - last >= timedelta(days=min_refresh_days):
-            due.append((last or timezone.datetime.min.replace(tzinfo=timezone.utc), league, season))
+            due.append((last or datetime.min.replace(tzinfo=dt_timezone.utc), league, season))
     due.sort()
     return [(league, season) for _, league, season in due]
 
