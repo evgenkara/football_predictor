@@ -253,6 +253,33 @@ class HomeMatchdayDigestTests(TestCase):
         self.assertLess(row.index("—"), row.index("Azul Away"))
         self.assertIn('class="p2-digest-crest-placeholder"', row)
 
+    def test_compact_scoreline_layout_and_distinct_live_clock(self):
+        self.today_other.status = "live"
+        self.today_other.home_score = 3
+        self.today_other.away_score = 0
+        self.today_other.raw_data = {
+            "api_football": {"fixture": {"status": {"short": "2H", "elapsed": 88}}}
+        }
+        self.today_other.save(update_fields=["status", "home_score", "away_score", "raw_data"])
+        response = self.client.get(reverse("web:home"))
+        html = response.content.decode()
+        start = html.index('class="p2-digest-row"')
+        end = html.index('class="p2-digest-chevron"', start)
+        row = html[start:end]
+        self.assertIn('class="p2-digest-side p2-digest-side--home"', row)
+        self.assertIn('class="p2-digest-side p2-digest-side--away"', row)
+        self.assertIn('class="p2-digest-score"', row)
+        self.assertIn('class="p2-digest-minute"', row)
+        self.assertLess(row.index("Vermelho Home"), row.index("—"))
+        self.assertLess(row.index("—"), row.index("Azul Away"))
+        self.assertLess(row.index("3:0"), row.index("88′"))
+        css = (Path(__file__).resolve().parent / "static/web/home-product2.css").read_text(encoding="utf-8")
+        self.assertIn("/* HOME v8 — compact football scoreline;", css)
+        self.assertIn("max-height: 53px;", css)
+        self.assertIn("text-wrap: balance;", css)
+        self.assertIn("max-width: min(100%, 132px);", css)
+        self.assertIn(".p2-digest-score.is-kickoff", css)
+
     def test_bottom_legal_links_translate_into_three_languages(self):
         for language, terms, refunds in (
             ("ru", "Условия", "Возвраты"),

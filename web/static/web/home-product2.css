@@ -2326,25 +2326,31 @@
     .product2-home-page .p2-catalog-shell.is-ready:not(.is-open) > .p2-catalog-inner { display: none; }
 }
 
-/* HOME v7 — full-width aligned digest with symmetric home/away name slots. */
+/* HOME v8 — compact football scoreline; exact 53px rows, no stretched crests.
+   Home: [crest name] — [name crest] | SCORE   minute | chevron */
 .product2-home-page .p2-digest-row {
-    grid-template-columns: minmax(0, .95fr) minmax(0, 2fr) minmax(50px, auto) 12px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 180px) minmax(0, 1fr) 44px 38px 12px;
+    column-gap: 13px;
     align-items: center;
-    gap: 10px;
+    height: 53px;
     min-height: 53px;
-    padding: 8px 10px;
+    max-height: 53px;
+    padding: 4px 11px;
+    overflow: hidden;
 }
 .product2-home-page .p2-digest-competition {
     display: flex;
     align-items: center;
-    gap: 6px;
     min-width: 0;
+    gap: 6px;
     overflow: hidden;
     white-space: normal;
-    text-overflow: clip;
-    line-height: 1.27;
+    line-height: 1.22;
 }
 .product2-home-page .p2-digest-competition img {
+    display: block;
     width: 18px;
     height: 18px;
     flex: 0 0 18px;
@@ -2355,66 +2361,130 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
-    min-width: 0;
-    max-height: 2.54em;
+    flex: 0 1 auto;
+    width: max-content;
+    max-width: min(100%, 132px);
+    max-height: 2.44em;
     overflow: hidden;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
     white-space: normal;
+    text-wrap: balance;
+    font-size: 10px;
+    line-height: 1.22;
 }
 .product2-home-page .p2-digest-teams {
     display: grid;
-    grid-template-columns: 18px minmax(0, 1fr) 12px minmax(0, 1fr) 18px;
+    grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
     align-items: center;
-    gap: 5px;
+    column-gap: 8px;
     min-width: 0;
     width: 100%;
 }
-.product2-home-page .p2-digest-teams img,
+.product2-home-page .p2-digest-side {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    gap: 6px;
+}
+.product2-home-page .p2-digest-side--home { justify-content: flex-end; }
+.product2-home-page .p2-digest-side--away { justify-content: flex-start; }
+.product2-home-page .p2-digest-side img,
 .product2-home-page .p2-digest-crest-placeholder {
-    display: block;
     width: 18px;
     height: 18px;
+    flex: 0 0 18px;
     object-fit: contain;
 }
 .product2-home-page .p2-digest-home-name,
 .product2-home-page .p2-digest-away-name {
-    min-width: 0;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
+    flex: 0 1 auto;
+    min-width: 0;
     max-height: 2.7em;
     overflow: hidden;
     overflow-wrap: anywhere;
+    font-size: 11px;
     line-height: 1.35;
 }
 .product2-home-page .p2-digest-home-name { text-align: right; }
 .product2-home-page .p2-digest-away-name { text-align: left; }
-.product2-home-page .p2-digest-dash { text-align: center; }
+.product2-home-page .p2-digest-dash {
+    display: block;
+    text-align: center;
+    color: var(--p2-text-muted);
+}
 .product2-home-page .p2-digest-score {
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    min-width: 50px;
-    white-space: nowrap;
+    min-width: 0;
+    width: 100%;
+    color: var(--p2-text);
+    font-family: var(--p2-numeric);
+    font-size: 14px;
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+}
+.product2-home-page .p2-digest-score.is-kickoff {
+    font-size: 11px;
+    font-weight: 650;
+}
+.product2-home-page .p2-digest-minute {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+}
+.product2-home-page .p2-digest-minute .p2-digest-live {
+    display: block;
+    min-width: 0;
+    margin: 0;
+    color: #ff546f;
+    font-family: var(--p2-numeric);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    text-align: right;
+    white-space: nowrap;
 }
 .product2-home-page .p2-digest-chevron { justify-self: end; }
+@media (max-width: 1179px) and (min-width: 768px) {
+    .product2-home-page .p2-digest-row {
+        grid-template-columns: minmax(0, 146px) minmax(0, 1fr) 40px 32px 10px;
+        column-gap: 8px;
+    }
+    .product2-home-page .p2-digest-competition-name { max-width: min(100%, 116px); }
+    .product2-home-page .p2-digest-teams { column-gap: 4px; }
+    .product2-home-page .p2-digest-side { gap: 4px; }
+}
 @media (max-width: 767px) {
     .product2-home-page .p2-digest-row {
-        grid-template-columns: minmax(0, 1fr) minmax(50px, auto) 12px;
-        gap: 6px 8px;
+        grid-template-columns: minmax(0, 90px) minmax(0, 1fr) 38px 25px 10px;
+        column-gap: 5px;
+        height: 53px;
+        min-height: 53px;
+        max-height: 53px;
+        padding: 4px 7px;
     }
-    .product2-home-page .p2-digest-competition { grid-column: 1 / -1; }
-    .product2-home-page .p2-digest-teams { grid-column: 1; }
-    .product2-home-page .p2-digest-score { grid-column: 2; }
-    .product2-home-page .p2-digest-chevron { grid-column: 3; }
-}
-@media (max-width: 540px) {
-    .product2-home-page .p2-digest-teams {
-        grid-template-columns: 16px minmax(0, 1fr) 9px minmax(0, 1fr) 16px;
-        gap: 3px;
-    }
-    .product2-home-page .p2-digest-teams img,
-    .product2-home-page .p2-digest-crest-placeholder { width: 16px; height: 16px; }
+    .product2-home-page .p2-digest-competition { grid-column: auto; gap: 4px; }
+    .product2-home-page .p2-digest-competition img { width: 15px; height: 15px; flex-basis: 15px; }
+    .product2-home-page .p2-digest-competition-name { max-width: 70px; font-size: 9px; }
+    .product2-home-page .p2-digest-teams { grid-column: auto; column-gap: 3px; }
+    .product2-home-page .p2-digest-side { gap: 3px; }
+    .product2-home-page .p2-digest-side img,
+    .product2-home-page .p2-digest-crest-placeholder { width: 14px; height: 14px; flex-basis: 14px; }
+    .product2-home-page .p2-digest-home-name,
+    .product2-home-page .p2-digest-away-name { font-size: 10px; }
+    .product2-home-page .p2-digest-score { grid-column: auto; font-size: 12px; }
+    .product2-home-page .p2-digest-score.is-kickoff { font-size: 10px; }
+    .product2-home-page .p2-digest-minute { grid-column: auto; }
+    .product2-home-page .p2-digest-chevron { grid-column: auto; }
 }
