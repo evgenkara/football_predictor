@@ -225,6 +225,52 @@ class HomeMatchdayDigestTests(TestCase):
         self.assertContains(response, "/static/web/flags/scotland.svg")
         self.assertNotContains(response, "media.api-sports.io/flags/sco.svg")
 
+    def test_sidebar_single_heading_and_layout_contract(self):
+        response = self.client.get(reverse("web:home"))
+        self.assertContains(response, 'id="competitions-title">Турниры</h2>')
+        self.assertNotContains(response, "Страны и турниры")
+        css = (Path(__file__).resolve().parent / "static/web/home-product2.css").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("/* HOME v7 — one rail title;", css)
+        self.assertIn("scrollbar-gutter: auto;", css)
+        self.assertIn("/* HOME v7 — full-width aligned digest", css)
+        self.assertIn("grid-template-columns: 18px minmax(0, 1fr) 12px minmax(0, 1fr) 18px;", css)
+
+    def test_digest_long_tournament_and_team_order_are_stable(self):
+        self.other.name = "Extremely Long Football Development Tournament Name"
+        self.other.save(update_fields=["name"])
+        response = self.client.get(reverse("web:home"))
+        html = response.content.decode()
+        start = html.index('class="p2-digest-row"')
+        end = html.index('class="p2-digest-score"', start)
+        row = html[start:end]
+        self.assertIn('class="p2-digest-competition-name"', row)
+        self.assertIn("Extremely Long Football Development Tournament Name", row)
+        self.assertIn('class="p2-digest-home-name"', row)
+        self.assertIn('class="p2-digest-away-name"', row)
+        self.assertLess(row.index("Vermelho Home"), row.index("—"))
+        self.assertLess(row.index("—"), row.index("Azul Away"))
+        self.assertIn('class="p2-digest-crest-placeholder"', row)
+
+    def test_bottom_legal_links_translate_into_three_languages(self):
+        for language, terms, refunds in (
+            ("ru", "Условия", "Возвраты"),
+            ("uk", "Умови", "Повернення"),
+            ("en", "Terms", "Refunds"),
+        ):
+            with self.subTest(language=language):
+                response = self.client.get(
+                    reverse("web:home"), HTTP_ACCEPT_LANGUAGE=language
+                )
+                self.assertContains(
+                    response, f'href="{reverse("web:terms")}">{terms}</a>', html=False
+                )
+                self.assertContains(
+                    response, f'href="{reverse("web:refund-policy")}">{refunds}</a>',
+                    html=False,
+                )
+
     def test_real_imported_live_minute_is_visible_in_digest(self):
         self.today_other.status = "live"
         self.today_other.home_score = 1

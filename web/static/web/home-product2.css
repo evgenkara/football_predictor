@@ -2272,3 +2272,149 @@
 @media (max-width: 767px) {
     .product2-home-page .p2-hero { display: none; }
 }
+
+
+
+/* HOME v7 — one rail title; preserve the complete catalog border and counts. */
+.product2-home-page .p2-competitions {
+    min-width: 0;
+    overflow: visible;
+    padding-right: 1px;
+}
+.product2-home-page .p2-competitions .p2-rail-heading {
+    display: block;
+    min-width: 0;
+    padding: 0 4px 10px;
+}
+.product2-home-page .p2-competitions .p2-rail-heading h2 {
+    display: block;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.35;
+}
+.product2-home-page .p2-catalog-shell,
+.product2-home-page .p2-catalog-inner {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.product2-home-page .p2-region-catalog {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 6px 7px 6px 6px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-gutter: auto;
+}
+.product2-home-page .p2-country,
+.product2-home-page .p2-country > summary {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.product2-home-page .p2-country > summary small {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding-right: 3px;
+}
+@media (max-width: 900px) {
+    .product2-home-page .p2-competitions .p2-rail-heading { display: none; }
+    .product2-home-page .p2-catalog-inner { display: block; }
+    .product2-home-page .p2-catalog-shell.is-ready:not(.is-open) > .p2-catalog-inner { display: none; }
+}
+
+/* HOME v7 — full-width aligned digest with symmetric home/away name slots. */
+.product2-home-page .p2-digest-row {
+    grid-template-columns: minmax(0, .95fr) minmax(0, 2fr) minmax(50px, auto) 12px;
+    align-items: center;
+    gap: 10px;
+    min-height: 53px;
+    padding: 8px 10px;
+}
+.product2-home-page .p2-digest-competition {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: normal;
+    text-overflow: clip;
+    line-height: 1.27;
+}
+.product2-home-page .p2-digest-competition img {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    object-fit: contain;
+}
+.product2-home-page .p2-digest-competition-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    min-width: 0;
+    max-height: 2.54em;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.product2-home-page .p2-digest-teams {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) 12px minmax(0, 1fr) 18px;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    width: 100%;
+}
+.product2-home-page .p2-digest-teams img,
+.product2-home-page .p2-digest-crest-placeholder {
+    display: block;
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+.product2-home-page .p2-digest-home-name,
+.product2-home-page .p2-digest-away-name {
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    max-height: 2.7em;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+.product2-home-page .p2-digest-home-name { text-align: right; }
+.product2-home-page .p2-digest-away-name { text-align: left; }
+.product2-home-page .p2-digest-dash { text-align: center; }
+.product2-home-page .p2-digest-score {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    min-width: 50px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.product2-home-page .p2-digest-chevron { justify-self: end; }
+@media (max-width: 767px) {
+    .product2-home-page .p2-digest-row {
+        grid-template-columns: minmax(0, 1fr) minmax(50px, auto) 12px;
+        gap: 6px 8px;
+    }
+    .product2-home-page .p2-digest-competition { grid-column: 1 / -1; }
+    .product2-home-page .p2-digest-teams { grid-column: 1; }
+    .product2-home-page .p2-digest-score { grid-column: 2; }
+    .product2-home-page .p2-digest-chevron { grid-column: 3; }
+}
+@media (max-width: 540px) {
+    .product2-home-page .p2-digest-teams {
+        grid-template-columns: 16px minmax(0, 1fr) 9px minmax(0, 1fr) 16px;
+        gap: 3px;
+    }
+    .product2-home-page .p2-digest-teams img,
+    .product2-home-page .p2-digest-crest-placeholder { width: 16px; height: 16px; }
+}

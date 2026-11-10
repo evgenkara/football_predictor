@@ -240,8 +240,7 @@
 
         <aside class="p2-competitions" aria-labelledby="competitions-title">
             <div class="p2-rail-heading">
-                <p>{% if LANGUAGE_CODE == "en" %}Countries and competitions{% elif LANGUAGE_CODE == "uk" %}Країни й турніри{% else %}Страны и турниры{% endif %}</p>
-                <h2 id="competitions-title">{% translate "Турниры" %}</h2>
+                <h2 id="competitions-title">{% if LANGUAGE_CODE == "en" %}Competitions{% elif LANGUAGE_CODE == "uk" %}Турніри{% else %}Турниры{% endif %}</h2>
             </div>
             <div class="p2-catalog-shell" data-catalog-shell>
                 <button type="button" class="p2-catalog-toggle" data-catalog-toggle
