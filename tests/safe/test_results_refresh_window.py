@@ -89,7 +89,7 @@ class ResultRefreshWindowTests(unittest.TestCase):
         proc, calls = self.run_cycle("12:00")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(
-            [call.split()[1] for call in calls],
+            [call.split()[1].split("|", 1)[0] for call in calls],
             [
                 "sync_api_football_recent",
                 "settle_magicscore_v091",
