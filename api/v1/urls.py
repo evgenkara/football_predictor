@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .probability_profile import probability_profile
+from .oauth_views import mobile_authorize, mobile_logout, mobile_token
 
 from .views import (
     favorite_detail,
@@ -21,6 +22,9 @@ app_name = "api_v1"
 
 
 urlpatterns = [
+    path("oauth/authorize/", mobile_authorize, name="oauth-authorize"),
+    path("oauth/token/", mobile_token, name="oauth-token"),
+    path("oauth/logout/", mobile_logout, name="oauth-logout"),
     path("me", me, name="me"),
     path("me/", me),
     path("me/subscription", subscription, name="subscription"),
