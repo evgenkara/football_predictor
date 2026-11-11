@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.db import DatabaseError, connection, transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.urls import reverse
@@ -188,22 +189,21 @@ def _player_candidates(query):
             for p in players[:6]]
 
 
-def search_api(request):
-    query = (
-        request.GET
-        .get("q", "")
-        .strip()
-    )
+def search_data(raw_query):
+    """One safe search contract shared by web and Android.
+
+    Run player JSON lookups inside a limited read-only transaction so a
+    large player archive cannot block all team/match search results.
+    """
+    query = str(raw_query or "").strip()
 
     if len(query) < 2:
-        return JsonResponse(
-            {
-                "query": query,
-                "teams": [],
-                "players": [],
-                "matches": [],
-            }
-        )
+        return {
+            "query": query,
+            "teams": [],
+            "players": [],
+            "matches": [],
+        }
 
     # Bound JSONB searches; querying two characters is useful for known
     # players, but unbounded arbitrary strings are not.
@@ -212,7 +212,16 @@ def search_api(request):
         query
     )
 
-    players = _player_candidates(query)
+    try:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL statement_timeout = '900ms'")
+            players = _player_candidates(query)
+    except DatabaseError:
+        # Player archive JSON search is not indexed in the current schema.
+        # A timeout must not turn an otherwise valid team search into HTTP 500.
+        players = []
+
     team_results = []
 
     for team in teams[:6]:
@@ -317,11 +326,13 @@ def search_api(request):
                 }
             )
 
-    return JsonResponse(
-        {
-            "query": query,
-            "teams": team_results,
-            "players": players,
-            "matches": matches,
-        }
-    )
+    return {
+        "query": query,
+        "teams": team_results,
+        "players": players,
+        "matches": matches,
+    }
+
+
+def search_api(request):
+    return JsonResponse(search_data(request.GET.get("q", "")))
