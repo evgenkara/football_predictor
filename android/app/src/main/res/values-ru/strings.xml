@@ -23,7 +23,7 @@
     <string name="formation_without_coordinates">Схема: %1$s. Координаты игроков недоступны.</string>
     <string name="match_facts">Факты матча</string><string name="match_status_fact">Статус: %1$s</string>
     <string name="available_statistics_fact">Доступно показателей статистики: %1$d</string><string name="available_events_fact">Доступно событий: %1$d</string>
-    <string name="analysis_locked">Прогнозный анализ Magicscore доступен в PRO. Факты матча выше остаются бесплатными.</string>
+    <string name="analysis_locked">Прогнозы и аналитика Magicscore бесплатны после входа в аккаунт. Факты матча доступны всем.</string>
     <string name="matches_total">Всего</string>
     <string name="matches_finished">Завершено</string>
     <string name="event_yellow_card">Жёлтая карточка</string>
