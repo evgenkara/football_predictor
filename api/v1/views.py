@@ -442,6 +442,56 @@ def home(request):
 
 @api_view(["GET"])
 @localized_api_view
+def search(request):
+    """Public bounded search. Same team/player source as the web dialog.
+
+    Uses saved data only; no provider requests and no search migrations.
+    """
+    from football.models import Tournament
+    from web.search_views import search_data
+
+    query = " ".join(str(request.query_params.get("q") or "").split())[:64]
+    if len(query) < 2:
+        return Response({"schema_version": 1, "query": query, "results": []})
+
+    data = search_data(query)
+    results = [
+        {
+            "type": "team",
+            "id": item["id"],
+            "name": item["canonical_name"],
+            "display_name": item["name"],
+            "logo": item["logo"],
+            "subtitle": item["country"],
+        }
+        for item in data["teams"]
+    ]
+    results.extend({
+        "type": "player",
+        "id": item["id"],
+        "name": item["canonical_name"],
+        "display_name": item["name"],
+        "photo": item["photo"],
+        "subtitle": item["nationality"],
+    } for item in data["players"])
+
+    # Competition titles are in the small canonical tournament table.
+    competitions = (Tournament.objects.filter(name__istartswith=query)
+                    .order_by("name", "pk")[:8])
+    results.extend(
+        {"type": "competition", **serialize_league(tournament)}
+        for tournament in competitions
+    )
+
+    response = Response({
+        "schema_version": 1, "query": query, "results": results[:30],
+    })
+    response["Cache-Control"] = "public, max-age=60"
+    return response
+
+
+@api_view(["GET"])
+@localized_api_view
 def team_detail(request, team_id):
     team = Team.objects.filter(pk=team_id).first()
     if team is None:
