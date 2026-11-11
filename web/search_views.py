@@ -211,7 +211,8 @@ def _query_player_candidates(query):
         | Q(data__lastname__icontains=query)
     )
     if query.isdecimal() and len(query) <= 12 and int(query) > 0:
-        name_filter |= Q(external_id=query)
+        # Native player ID is indexed; do not OR it with JSON name scans.
+        name_filter = Q(external_id=query)
 
     rows = (
         ProviderProductEntity.objects.filter(
@@ -228,6 +229,8 @@ def _query_player_candidates(query):
 
     players = []
     for row in rows:
+        if not str(row.external_id).isdigit() or int(row.external_id) <= 0:
+            continue
         player = _source_player(row, row.external_id)
         if not player:
             continue
