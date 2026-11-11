@@ -1,7 +1,8 @@
-"""Central server-side PRO Analytics access policy shared by website and APIs.
+"""Central website/API forecast access policy.
 
-Only explicit verified FINAL unlocks the *original* prediction to everyone.
-Neither a guessed final score nor the fact kickoff is in the past is enough.
+Before verified FINAL: authenticated accounts (including FREE) and explicit
+PRO grants can see analysis. Anonymous visitors stay locked. After verified
+FINAL: anyone can view the frozen prediction. Never infer FINAL from time.
 """
 from __future__ import annotations
 
@@ -31,6 +32,10 @@ def access_state(match, user=None, *, now=None, effective_plan=None):
     now = now or timezone.now()
     if final_verified(match, now=now):
         return "PUBLIC"
+    # The product now grants free analytics to any logged-in account.
+    # Keep PRO as the existing unlocked API state for old Android clients.
+    if bool(getattr(user, "is_authenticated", False)):
+        return "PRO"
     if effective_plan is None:
         effective_plan = ProductEntitlementService.for_user(user, now=now).plan
     if effective_plan == "pro":
