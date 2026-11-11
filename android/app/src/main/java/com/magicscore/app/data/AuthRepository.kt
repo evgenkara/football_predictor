@@ -27,12 +27,21 @@ data class AuthUiState(
     val error: Boolean = false,
 )
 
-class AuthSession(private val api: AuthApi, private val store: SecureTokenStore) {
-    fun accessToken(): String? = store.read().let {
+internal interface BearerTokenSource {
+    fun accessToken(): String?
+    fun refreshBlocking(staleToken: String? = null): String?
+}
+
+class AuthSession(private val api: AuthApi, private val store: SecureTokenStore) : BearerTokenSource {
+    override fun accessToken(): String? = store.read().let {
         it.accessToken.takeIf { token -> token.isNotBlank() && it.expiresAtEpochSeconds > Instant.now().epochSecond + 15 }
     }
 
-    @Synchronized fun refreshBlocking(): String? {
+    @Synchronized override fun refreshBlocking(staleToken: String?): String? {
+        // Share a token already refreshed by a concurrent request; a rejected
+        // bearer must be refreshed even if it has not reached local expiry.
+        val current = accessToken()
+        if (current != null && (staleToken == null || current != staleToken)) return current
         val saved = store.read()
         if (saved.refreshToken.isBlank()) return null
         return runCatching {
@@ -60,15 +69,19 @@ class AuthSession(private val api: AuthApi, private val store: SecureTokenStore)
     }
 }
 
-class BearerInterceptor(private val session: AuthSession) : Interceptor {
+class BearerInterceptor(private val session: BearerTokenSource) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
-        val token = session.accessToken()
+        // Public match/analysis endpoints respond with 200 + LOCKED to guests.
+        // Expired credentials must be refreshed BEFORE that first request:
+        // waiting for HTTP 401 would silently downgrade signed-in users.
+        val token = session.accessToken() ?: session.refreshBlocking()
         val first = chain.proceed(if (token == null) original else original.newBuilder()
             .header("Authorization", "Bearer $token").build())
         if (first.code != 401 || token == null) return first
         first.close()
-        val refreshed = session.refreshBlocking() ?: return chain.proceed(original)
+        val refreshed = session.refreshBlocking(staleToken = token)
+            ?: return chain.proceed(original)
         return chain.proceed(original.newBuilder().header("Authorization", "Bearer $refreshed").build())
     }
 }
