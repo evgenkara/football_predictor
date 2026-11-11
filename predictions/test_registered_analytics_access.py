@@ -19,7 +19,7 @@ class RegisteredAnalyticsAccessTests(SimpleTestCase):
         )
 
     def test_authenticated_free_can_see_prematch_analysis(self):
-        free_user = SimpleNamespace(is_authenticated=True)
+        free_user = SimpleNamespace(is_authenticated=True, is_active=True)
         self.assertEqual(
             access_state(self.match, free_user, effective_plan="free"), "PRO"
         )
