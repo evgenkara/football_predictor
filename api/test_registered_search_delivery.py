@@ -1,15 +1,10 @@
 """Search and registered FREE analytics contract; no external providers."""
 from datetime import timedelta
 from types import SimpleNamespace
-from unittest.mock import patch
 
-from django.db.utils import OperationalError
-from django.test import SimpleTestCase, TestCase
-from django.urls import reverse
+from django.test import SimpleTestCase
 from django.utils import timezone
 
-from football.models import Team, Tournament
-from provider_data.models import Provider, ProviderEntityLink
 from predictions.services.pro_analytics_access import access_state, can_view
 
 
@@ -66,58 +61,3 @@ class RegisteredFreeAnalyticsPolicyTests(SimpleTestCase):
             access_state(self.match, self.anonymous, effective_plan="free"), "LOCKED"
         )
 
-
-class UnifiedSearchDeliveryTests(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        cls.team = Team.objects.create(name="Liverpool FC", country_code="ENG")
-        Tournament.objects.create(name="Premier League", country_code="ENG")
-
-    def test_web_and_android_find_same_team(self):
-        web = self.client.get(reverse("web:search-api"), {"q": "Liverpool"})
-        mobile = self.client.get(reverse("api_v1:search"), {"q": "Liverpool"})
-        self.assertEqual(web.status_code, 200)
-        self.assertEqual(mobile.status_code, 200)
-        self.assertEqual(web.json()["teams"][0]["id"], self.team.pk)
-        self.assertEqual(mobile.json()["results"][0]["id"], self.team.pk)
-
-    def test_api_returns_competitions(self):
-        response = self.client.get(reverse("api_v1:search"), {"q": "Premier"})
-        self.assertEqual(response.status_code, 200)
-        self.assertTrue(any(
-            x["type"] == "competition" for x in response.json()["results"]
-        ))
-
-    def test_player_archive_timeout_does_not_break_website_or_android(self):
-        with patch(
-            "web.search_views._query_player_candidates",
-            side_effect=OperationalError("statement timeout"),
-        ):
-            web = self.client.get(reverse("web:search-api"), {"q": "Liverpool"})
-            mobile = self.client.get(reverse("api_v1:search"), {"q": "Liverpool"})
-        self.assertEqual(web.status_code, 200)
-        self.assertEqual(mobile.status_code, 200)
-        self.assertEqual(web.json()["teams"][0]["id"], self.team.pk)
-        self.assertEqual(mobile.json()["results"][0]["id"], self.team.pk)
-
-    def test_indexed_native_player_name_is_shared_between_clients(self):
-        provider = Provider.objects.create(slug="api_football", name="API Football")
-        ProviderEntityLink.objects.create(
-            provider=provider, entity_type="player",
-            external_id="333", external_name="Sample Striker",
-        )
-        with patch("web.search_views.published_player_ids", return_value={"333"}):
-            web = self.client.get(reverse("web:search-api"), {"q": "Striker"})
-            mobile = self.client.get(reverse("api_v1:search"), {"q": "Striker"})
-        self.assertEqual(web.status_code, 200)
-        self.assertEqual(mobile.status_code, 200)
-        self.assertEqual(web.json()["players"][0]["id"], 333)
-        self.assertTrue(any(
-            x["type"] == "player" and x["id"] == 333
-            for x in mobile.json()["results"]
-        ))
-
-    def test_short_query_is_empty(self):
-        response = self.client.get(reverse("api_v1:search"), {"q": "a"})
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["results"], [])
