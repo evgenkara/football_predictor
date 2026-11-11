@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override
 
+from provider_data.models import Provider, ProviderEntityLink
 from provider_data.product_models import ProviderProductEntity
 
 
@@ -20,6 +21,17 @@ class PlayerGlobalSearchTests(TestCase):
             "lastname": name.split()[-1],
             "nationality": "Slovenia",
         }
+        # Search now uses the provider-native name ledger to avoid large
+        # archive-wide JSONB scans. Model both persisted sources here.
+        source_registry, _ = Provider.objects.get_or_create(
+            slug=provider, defaults={"name": provider},
+        )
+        ProviderEntityLink.objects.update_or_create(
+            provider=source_registry,
+            entity_type="player",
+            external_id=str(native_id),
+            defaults={"external_name": name},
+        )
         return ProviderProductEntity.objects.create(
             identity_hash=f"{identity_index:064x}",
             provider_slug=provider,

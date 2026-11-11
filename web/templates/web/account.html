@@ -1,5 +1,6 @@
 {% extends "web/base.html" %}
 {% load static i18n %}
+{% get_current_language as ACCOUNT_LANGUAGE_CODE %}
 
 {% block title %}{% translate "Профиль — Magicscore" %}{% endblock %}
 
@@ -130,7 +131,13 @@
             </div>
 
             <p>
-                {% translate "Футбольные данные доступны всем. Зарегистрированным FREE и PRO доступны имеющиеся прогнозы и аналитика до матча. После подтверждённого финала аналитика становится публичной." %}
+                {% if ACCOUNT_LANGUAGE_CODE == "uk" %}
+                    Футбольні дані доступні всім. Зареєстровані користувачі FREE і PRO мають доступ до наявних прогнозів та аналітики до матчу. Після підтвердженого завершення матчу аналітика стає публічною.
+                {% elif ACCOUNT_LANGUAGE_CODE == "en" %}
+                    Football data is available to everyone. Registered FREE and PRO accounts can see existing pre-match predictions and analytics. After a verified final result, analytics becomes public.
+                {% else %}
+                    Футбольные данные доступны всем. Зарегистрированным FREE и PRO доступны имеющиеся прогнозы и аналитика до матча. После подтверждённого финала аналитика становится публичной.
+                {% endif %}
             </p>
         </div>
 

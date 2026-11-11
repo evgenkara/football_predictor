@@ -246,9 +246,9 @@ class ProAnalyticsAccessTests(TestCase):
             plan="pro", as_dict=lambda: {"plan": "PRO"},
         )
         headings = {
-            "ru": "Подробная аналитика матча",
-            "en": "Detailed match analytics",
-            "uk": "Детальний аналіз матчу",
+            "ru": "Премиум-аналитика матча",
+            "en": "Premium match analytics",
+            "uk": "Преміум-аналітика матчу",
         }
         visible_labels = {
             "ru": ("Общие тоталы", "Обе забьют", "Наиболее вероятный счёт",
