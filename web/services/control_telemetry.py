@@ -345,3 +345,6 @@ def _validate_v2_delivery(item, field, seen):
             raise ValidationError(f"{field} has invalid stream receipt")
     elif item["cursor"] is not None or item["records_acked_total"] is not None:
         raise ValidationError(f"{field} cannot expose a cursor")
+    if name == "live_delta" and has_ack:
+        if item["schema"] != 5 or item["kind"] != "live_delta_v1":
+            raise ValidationError(f"{field} has invalid LIVE Delta import receipt")
