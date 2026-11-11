@@ -13,9 +13,11 @@ from web.services.team_center import (
     team_url,
 )
 from provider_data.product_models import ProviderProductEntity
+from provider_data.models import ProviderEntityLink
 from web.services.media import player_photo_url
 from web.services.native_player_sections import (
     PLAYER_CARD_ENDPOINTS, _source_player, player_url,
+    published_player_ids,
 )
 from web.services.tournaments import tournament_presentation
 from web.templatetags.entity_names import (
@@ -125,20 +127,73 @@ def _team_candidates(query):
     return teams
 
 
-def _player_candidates(query):
-    """Fail open to team/match search if the legacy JSON player scan is slow.
+def _linked_player_candidates(query):
+    """Use the small canonical native-ID/name ledger before large JSONB data.
 
-    The player projection currently has no name index. A bounded, read-only
-    search must never hold up the whole global search or trigger provider HTTP.
+    Only link to an actual published, ID-verified API-Football player page.
+    This is read-only, bounded, and performs no provider network requests.
     """
+    rows = list(
+        ProviderEntityLink.objects.filter(
+            provider__slug="api_football",
+            entity_type="player",
+            external_name__icontains=query,
+        ).only("external_id", "external_name")[:100]
+    )
+    candidates = {}
+    for row in rows:
+        player_id = str(row.external_id or "")
+        if not player_id.isdecimal() or int(player_id) <= 0:
+            continue
+        name = str(row.external_name or "").strip()
+        if not name:
+            continue
+        candidates.setdefault(player_id, name)
+    valid = published_player_ids(candidates)
+    result = []
+    for player_id, name in candidates.items():
+        if player_id not in valid:
+            continue
+        result.append({
+            "id": int(player_id),
+            "name": name[:160],
+            "canonical_name": name[:160],
+            "nationality": "",
+            "photo": player_photo_url(player_id, None),
+            "url": player_url(player_id),
+        })
+    result.sort(key=lambda p: (_name_rank(p["name"], query), p["name"].casefold(), p["id"]))
+    return result[:6]
+
+
+def _player_candidates(query):
+    """Search provider-native player cards without blocking team or match results."""
+    linked = []
     try:
         with transaction.atomic():
             with connection.cursor() as cursor:
-                cursor.execute("SET LOCAL statement_timeout = '1200ms'")
-            return _query_player_candidates(query)
+                cursor.execute("SET LOCAL statement_timeout = '800ms'")
+            linked = _linked_player_candidates(query)
     except DatabaseError:
-        return []
+        pass
 
+    # For popular or short queries, avoid probing a large JSONB table.
+    if len(linked) >= 6 or (len(query) < 3 and not query.isdecimal()):
+        return linked
+
+    fallback = []
+    try:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL statement_timeout = '600ms'")
+            fallback = _query_player_candidates(query)
+    except DatabaseError:
+        pass
+    combined = {player["id"]: player for player in fallback}
+    combined.update({player["id"]: player for player in linked})
+    result = list(combined.values())
+    result.sort(key=lambda p: (_name_rank(p["name"], query), p["name"].casefold(), p["id"]))
+    return result[:6]
 
 def _query_player_candidates(query):
     """Search public, provider-native player cards already delivered to VPS.
