@@ -49,8 +49,8 @@ class PublicSearchContractTests(TestCase):
         from provider_data.models import Provider, ProviderEntityLink
         from provider_data.product_models import ProviderProductEntity
 
-        provider = Provider.objects.create(
-            slug="api_football", name="API-Football"
+        provider, _ = Provider.objects.get_or_create(
+            slug="api_football", defaults={"name": "API-Football"},
         )
         ProviderEntityLink.objects.create(
             provider=provider,
