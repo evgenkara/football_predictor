@@ -75,6 +75,13 @@ INSTALLED_APPS = [
     'web',
 ]
 
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "api.v1.authentication.MobileBearerAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ),
+}
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',

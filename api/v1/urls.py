@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .probability_profile import probability_profile
+from .oauth_views import mobile_authorize, mobile_logout, mobile_token
 
 from .views import (
     favorite_detail,
@@ -14,6 +15,8 @@ from .views import (
     subscription,
     team_detail,
     native_player_detail,
+    search,
+    competition_detail,
 )
 
 
@@ -21,6 +24,9 @@ app_name = "api_v1"
 
 
 urlpatterns = [
+    path("oauth/authorize/", mobile_authorize, name="oauth-authorize"),
+    path("oauth/token/", mobile_token, name="oauth-token"),
+    path("oauth/logout/", mobile_logout, name="oauth-logout"),
     path("me", me, name="me"),
     path("me/", me),
     path("me/subscription", subscription, name="subscription"),
@@ -35,6 +41,10 @@ urlpatterns = [
     path("favorites/<int:favorite_id>/", favorite_detail),
     path("home", home, name="home"),
     path("home/", home),
+    path("search", search, name="search"),
+    path("search/", search),
+    path("competitions/<int:tournament_id>", competition_detail, name="competition-detail"),
+    path("competitions/<int:tournament_id>/", competition_detail),
     path("teams/<int:team_id>", team_detail, name="team-detail"),
     path("teams/<int:team_id>/", team_detail),
     path("players/api-football/<int:player_id>", native_player_detail,

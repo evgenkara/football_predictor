@@ -1,0 +1,84 @@
+<resources>
+    <string name="app_name">Magicscore</string><string name="calendar">Календар</string><string name="live">LIVE</string><string name="favorites">Обране</string>
+    <string name="today">Сьогодні</string><string name="retry">Повторити</string><string name="refresh">Оновити</string>
+    <string name="no_matches">На цю дату матчів немає</string><string name="no_live">Зараз немає матчів LIVE</string><string name="no_favorites">Додавайте команди до обраного зі сторінки матчу або команди</string>
+    <string name="network_error">Не вдалося завантажити дані. Перевірте з’єднання.</string><string name="not_found">Дані недоступні</string><string name="back">Назад</string>
+    <string name="overview">Огляд</string><string name="events">Події</string><string name="statistics">Статистика</string><string name="lineups">Склади</string><string name="standings">Таблиця</string><string name="h2h">Особисті зустрічі</string>
+    <string name="recent_matches">Останні матчі</string><string name="upcoming_matches">Найближчі матчі</string><string name="starters">Стартовий склад</string><string name="substitutes">Запасні</string><string name="coach">Тренер</string>
+    <string name="add_favorite">До обраного</string><string name="remove_favorite">Прибрати з обраного</string>
+    <string name="public_prediction">Відкритий прогноз</string><string name="finished">Завершено</string><string name="postponed">Перенесено</string>
+    <string name="previous_day">Попередній день</string>
+    <string name="next_day">Наступний день</string>
+    <string name="live_matches_count">Матчів LIVE: %1$d</string>
+    <string name="no_h2h">Немає доступних особистих зустрічей</string>
+    <string name="standings_team">Команда</string>
+    <string name="standings_played">І</string>
+    <string name="standings_goal_diff">РМ</string>
+    <string name="standings_points">О</string>
+    <string name="half_time">Перерва</string><string name="expand">Розгорнути</string><string name="collapse">Згорнути</string>
+    <string name="favorite_leagues">Обрані ліги</string><string name="favorite_teams">Обрані команди</string>
+    <string name="player_network_error">Не вдалося завантажити профіль гравця. Перевірте з’єднання.</string>
+    <string name="player_server_error">Сервер не зміг завантажити профіль гравця.</string>
+    <string name="player_data_error">Не вдалося прочитати дані профілю гравця.</string>
+    <string name="formation_without_coordinates">Схема: %1$s. Координати гравців недоступні.</string>
+    <string name="match_facts">Факти матчу</string><string name="match_status_fact">Статус: %1$s</string>
+    <string name="available_statistics_fact">Доступно показників статистики: %1$d</string><string name="available_events_fact">Доступно подій: %1$d</string>
+    <string name="analysis_locked">Прогнозний аналіз Magicscore доступний у PRO. Факти матчу вище залишаються безкоштовними.</string>
+    <string name="matches_total">Усього</string>
+    <string name="matches_finished">Завершено</string>
+    <string name="event_yellow_card">Жовта картка</string>
+    <string name="event_red_card">Червона картка</string>
+    <string name="event_substitution">Заміна</string>
+    <string name="event_goal">Гол</string>
+    <string name="player_profile">Профіль гравця</string>
+    <string name="player_statistics">Статистика</string>
+    <string name="player_career">Кар\'єра</string>
+    <string name="player_transfers">Трансфери</string>
+    <string name="player_injuries">Травми</string>
+    <string name="player_age_years">%1$s років</string>
+    <string name="player_shirt_number">Номер</string>
+    <string name="player_height">Зріст</string>
+    <string name="player_weight">Вага</string>
+    <string name="player_birth_date">Народився</string>
+    <string name="player_appearances">Матчі</string>
+    <string name="player_goals">Голи</string>
+    <string name="player_assists">Передачі</string>
+    <string name="player_minutes">Хвилини</string>
+    <string name="player_rating">Рейтинг</string>
+    <string name="player_saves">Сейви</string>
+    <string name="player_clubs">Клуби</string>
+    <string name="player_national">Збірні</string>
+    <string name="player_unclassified">Тип команди не встановлено</string>
+    <string name="player_career_column">Матчі / голи</string>
+    <string name="player_no_data">Підтверджених даних поки немає</string>
+    <string name="player_period_note">Wikidata: показники за весь період, не за окремий сезон.</string>
+    <string name="favorite_other_leagues">Інші обрані ліги</string>
+    <string name="results">Результати</string><string name="squad">Склад</string>
+    <string name="no_upcoming_matches">Майбутніх матчів немає</string><string name="no_results">Результатів поки немає</string>
+    <string name="goalkeepers">Воротарі</string><string name="defenders">Захисники</string>
+    <string name="midfielders">Півзахисники</string><string name="forwards">Нападники</string>
+    <string name="unknown_position">Позицію не вказано</string>
+    <string name="menu">Меню</string><string name="search">Пошук</string><string name="settings">Налаштування</string>
+    <string name="search_hint">Команди, гравці, турніри</string>
+    <string name="search_minimum">Введіть щонайменше 2 символи</string><string name="search_empty">Нічого не знайдено</string>
+    <string name="search_endpoint_missing">Пошук недоступний у цій версії сервера.</string>
+    <string name="search_server_error">Помилка пошуку на сервері. Спробуйте пізніше.</string>
+    <string name="search_timeout">Сервер пошуку не відповів вчасно. Спробуйте ще раз.</string>
+    <string name="search_invalid_response">Не вдалося прочитати відповідь пошуку.</string>
+    <string name="squad_unavailable">Підтверджений склад поки недоступний.</string>
+    <string name="search_team">Команда</string><string name="search_player">Гравець</string><string name="search_competition">Турнір</string>
+    <string name="language">Мова</string><string name="language_system">Мова системи</string>
+    <string name="account">Акаунт</string><string name="login">Увійти</string><string name="logout">Вийти</string>
+    <string name="register">Створити акаунт</string><string name="reset_password">Відновити пароль</string>
+    <string name="subscription">Тариф</string><string name="auth_session_error">Сесія завершилась або сервер недоступний. Увійдіть знову.</string>
+    <string name="language_english">Англійська</string><string name="language_russian">Російська</string><string name="language_ukrainian">Українська</string>
+    <string name="other_tournaments">Інші турніри</string>
+    <string name="favorite_hint">Натисніть зірку, щоб додати або видалити турнір. Натисніть підказку, щоб приховати її.</string>
+    <string name="notifications">Сповіщення</string><string name="match_reminders">Нагадування про початок матчів</string>
+    <string name="match_reminders_description">Локальне нагадування за 15 хвилин для завантаженого обраного матчу. Без сповіщень про голи й результати.</string>
+    <string name="match_reminder_channel">Нагадування про матчі</string><string name="match_starts_soon">Матч незабаром почнеться</string>
+    <string name="scheduled">Заплановано</string><string name="cancelled">Скасовано</string>
+    <string name="interrupted">Перервано</string><string name="suspended">Призупинено</string>
+    <string name="abandoned">Не дограно</string><string name="awarded">Результат присуджено</string>
+    <string name="walkover">Технічний результат</string><string name="unknown_status">Статус недоступний</string>
+</resources>

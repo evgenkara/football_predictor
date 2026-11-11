@@ -4,14 +4,11 @@ from collections import OrderedDict
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.utils.translation import get_language
-from rest_framework.authentication import (
-    BasicAuthentication,
-    SessionAuthentication,
-)
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view
 from rest_framework.decorators import authentication_classes
 from rest_framework.decorators import permission_classes
@@ -19,14 +16,21 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from api.models import UserFavoriteTeam
-from web.templatetags.entity_names import team_name_i18n
+from web.templatetags.entity_names import (
+    curated_team_search_aliases,
+    identity_team_search_records,
+    team_name_i18n,
+)
 from football.models import (
     ExternalMatchId,
     ExternalTeamId,
     ExternalTournamentId,
     Match,
+    RawMatchData,
     Team,
+    Tournament,
 )
+from provider_data.product_models import ProviderProductEntity
 from predictions.services.product_entitlements import (
     ProductEntitlementService,
 )
@@ -48,6 +52,7 @@ from web.services.team_center import build_team_center
 from web.services.tournaments import league_priority
 
 from .i18n import localized_api_view
+from .authentication import MobileBearerAuthentication
 
 from .serializers import (
     serialize_league,
@@ -59,6 +64,7 @@ from .serializers import (
     serialize_pick,
     serialize_prediction,
     serialize_sections,
+    serialize_team,
 )
 
 
@@ -211,6 +217,14 @@ def product_match_queryset():
                 queryset=_pick_queryset(),
                 to_attr="_product_official_picks",
             ),
+            Prefetch(
+                "raw_data_items",
+                queryset=RawMatchData.objects.filter(
+                    provider=API_FOOTBALL,
+                    data_type=RawMatchData.DataType.FIXTURE,
+                ).order_by("-fetched_at", "-pk"),
+                to_attr="_api_fixture_status_rows",
+            ),
         )
     )
 
@@ -262,7 +276,7 @@ def _favorite_team_queryset():
 
 
 @api_view(["GET"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def me(request):
     user = request.user
@@ -280,7 +294,7 @@ def me(request):
 
 
 @api_view(["GET"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def subscription(request):
     entitlement = _entitlement_for(request)
@@ -299,7 +313,7 @@ def subscription(request):
 
 
 @api_view(["GET", "POST"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def favorites(request):
     if request.method == "GET":
@@ -357,7 +371,7 @@ def favorites(request):
 
 
 @api_view(["DELETE"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def favorite_detail(request, favorite_id):
     favorite = UserFavoriteTeam.objects.filter(
@@ -431,6 +445,99 @@ def home(request):
     )
 
 
+@never_cache
+@api_view(["GET"])
+@localized_api_view
+def search(request):
+    """Bounded public lookup over canonical entities and saved player cards."""
+    query = " ".join(str(request.query_params.get("q") or "").split())[:64]
+    if len(query) < 2:
+        return Response({"schema_version": 1, "query": query, "results": []})
+
+    aliases = curated_team_search_aliases(query)
+    identity_query = Q(pk__in=())
+    for team_id, canonical_name, country, gender in identity_team_search_records(query):
+        identity_query |= (
+            Q(pk=team_id)
+            & Q(name__iexact=canonical_name)
+            & Q(country_code__iexact=country)
+            & Q(gender__iexact=gender)
+        )
+    teams = list(Team.objects.filter(
+        identity_query
+        | Q(name__istartswith=query)
+        | Q(short_name__istartswith=query)
+        | Q(name__in=aliases)
+        | Q(short_name__in=aliases)
+    ).distinct().order_by("name", "pk")[:12])
+    tournaments = list(Tournament.objects.filter(
+        name__istartswith=query
+    ).order_by("name", "pk")[:8])
+    team_ids = {
+        row.team_id: row for row in ExternalTeamId.objects.filter(
+            provider=API_FOOTBALL, team_id__in=[team.pk for team in teams],
+        )
+    }
+    tournament_ids = {
+        row.tournament_id: row for row in ExternalTournamentId.objects.filter(
+            provider=API_FOOTBALL,
+            tournament_id__in=[tournament.pk for tournament in tournaments],
+        )
+    }
+    for team in teams:
+        team._api_football_ids = [team_ids[team.pk]] if team.pk in team_ids else []
+    for tournament in tournaments:
+        tournament._api_football_ids = (
+            [tournament_ids[tournament.pk]] if tournament.pk in tournament_ids else []
+        )
+
+    results = [
+        {"type": "team", **serialize_team(team)} for team in teams
+    ] + [
+        {"type": "competition", **serialize_league(tournament)}
+        for tournament in tournaments
+    ]
+
+    # Dedicated indexed columns avoid a JSON full scan. LIMIT alone would not.
+    normalized_query = " ".join(query.casefold().split())
+    player_rows = (ProviderProductEntity.objects.filter(
+        provider_slug=API_FOOTBALL,
+        entity_type="player",
+    ).filter(
+        Q(search_name__startswith=normalized_query)
+        | Q(search_first_name__startswith=normalized_query)
+        | Q(search_last_name__startswith=normalized_query)
+    ).order_by("external_id", "-observed_at")[:40])
+    seen_players = set()
+    for row in player_rows:
+        if row.external_id in seen_players or not str(row.external_id).isdigit():
+            continue
+        data = row.data if isinstance(row.data, dict) else {}
+        player = data.get("player") if isinstance(data.get("player"), dict) else data
+        if str(player.get("id") or "") != str(row.external_id):
+            continue
+        name = str(player.get("name") or "").strip()
+        if not name:
+            continue
+        seen_players.add(row.external_id)
+        results.append({
+            "type": "player",
+            "id": int(row.external_id),
+            "name": name[:160],
+            "display_name": name[:160],
+            "photo": player.get("photo") or None,
+            "subtitle": str(player.get("nationality") or "")[:80],
+        })
+        if len(seen_players) >= 12:
+            break
+
+    return Response({
+        "schema_version": 1,
+        "query": query,
+        "results": results[:30],
+    })
+
+
 @api_view(["GET"])
 @localized_api_view
 def team_detail(request, team_id):
@@ -491,6 +598,26 @@ def team_detail(request, team_id):
     native_activity = team_native_activity(
         team, team_center["squad"], team_center["squad_source"],
     )
+    public_squad = []
+    for player in team_center["squad"][:120]:
+        if not isinstance(player, dict):
+            continue
+        name = str(player.get("name") or "").strip()
+        if not name:
+            continue
+        api_player_id = None
+        if team_center["squad_source"] == "api_football" and player.get("profile_url"):
+            value = player.get("id")
+            if str(value or "").isdigit() and int(value) > 0:
+                api_player_id = int(value)
+        public_squad.append({
+            "api_player_id": api_player_id,
+            "name": name[:160],
+            "number": player.get("number") if type(player.get("number")) is int else None,
+            "position": str(player.get("position") or "")[:40],
+            "photo": player.get("photo") or None,
+            "nationality": str(player.get("nationality") or "")[:80],
+        })
 
     return Response(
         {
@@ -514,9 +641,40 @@ def team_detail(request, team_id):
             "upcoming_matches": [
                 serialize_match(match) for match in upcoming_matches
             ],
+            "squad": public_squad,
             "standings": standings,
         }
     )
+
+
+@api_view(["GET"])
+@localized_api_view
+def competition_detail(request, tournament_id):
+    tournament = Tournament.objects.filter(pk=tournament_id).first()
+    if tournament is None:
+        return Response(
+            {"error": {"code": "not_found", "message": "competition not found"}},
+            status=404,
+        )
+    now = timezone.now()
+    upcoming = list(product_match_queryset().filter(
+        tournament=tournament, start_timestamp__gte=now,
+    ).order_by("start_timestamp", "pk")[:20])
+    results = list(product_match_queryset().filter(
+        tournament=tournament, start_timestamp__lt=now,
+        home_score__isnull=False, away_score__isnull=False,
+    ).order_by("-start_timestamp", "-pk")[:20])
+    _attach_product_records(upcoming + results, user=request.user)
+    tournament._api_football_ids = list(ExternalTournamentId.objects.filter(
+        provider=API_FOOTBALL, tournament=tournament,
+    )[:1])
+    return Response({
+        "schema_version": 1,
+        "generated_at": _generated_at(),
+        "competition": serialize_league(tournament),
+        "upcoming_matches": [serialize_match(match) for match in upcoming],
+        "recent_matches": [serialize_match(match) for match in results],
+    })
 
 
 @api_view(["GET"])

@@ -10,7 +10,7 @@ class TimeStampedModel(models.Model):
 
 
 class Team(TimeStampedModel):
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=255, db_index=True)
     slug = models.CharField(
         max_length=255,
         blank=True,
@@ -18,6 +18,7 @@ class Team(TimeStampedModel):
     short_name = models.CharField(
         max_length=255,
         blank=True,
+        db_index=True,
     )
 
     country_code = models.CharField(
@@ -40,7 +41,7 @@ class Team(TimeStampedModel):
 
 
 class Tournament(TimeStampedModel):
-    name = models.CharField(max_length=255)
+    name = models.CharField(max_length=255, db_index=True)
 
     slug = models.CharField(
         max_length=255,
