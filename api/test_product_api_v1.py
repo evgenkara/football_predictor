@@ -12,6 +12,7 @@ from football.models import (
     ExternalTeamId,
     ExternalTournamentId,
     Match,
+    RawMatchData,
     Season,
     Team,
     Tournament,
@@ -166,6 +167,98 @@ class ProductApiV1Tests(TestCase):
         self.assertEqual(match["id"], self.match.pk)
         self.assertEqual(match["fixture_id"], "123456")
         self.assertIsNone(match["prediction"])
+
+    def test_home_uses_saved_live_status_without_match_center_queries(self):
+        self.match.status = "live"
+        self.match.raw_data = {
+            "api_football": {
+                "fixture": {"status": {"short": "2H", "elapsed": 67}}
+            }
+        }
+        self.match.save(update_fields=["status", "raw_data"])
+
+        with patch("api.v1.views.build_match_center") as match_center:
+            response = self.client.get(reverse("api_v1:home"))
+
+        match_center.assert_not_called()
+        match = response.json()["leagues"][0]["matches"][0]
+        self.assertEqual(match["status"], "live")
+        self.assertEqual(match["status_short"], "2H")
+        self.assertEqual(match["status_minute"], 67)
+        self.assertIsNone(match["status_extra"])
+
+    def test_home_serializes_ht_and_terminal_status_without_fake_minute(self):
+        self.match.status = "live"
+        self.match.raw_data = {
+            "api_football": {"fixture": {"status": {"short": "HT"}}}
+        }
+        self.match.save(update_fields=["status", "raw_data"])
+        match = self.client.get(reverse("api_v1:home")).json()["leagues"][0]["matches"][0]
+        self.assertEqual((match["status_short"], match["status_minute"]), ("HT", None))
+
+        self.match.status = "finished"
+        self.match.save(update_fields=["status"])
+        match = self.client.get(reverse("api_v1:home")).json()["leagues"][0]["matches"][0]
+        self.assertEqual(match["status"], "finished")
+        self.assertEqual(match["status_short"], "FT")
+        self.assertIsNone(match["status_minute"])
+
+    def test_home_serializes_first_half_and_trusted_added_time(self):
+        self.match.status = "live"
+        self.match.raw_data = {
+            "api_football": {
+                "fixture": {"status": {"short": "1H", "elapsed": 45, "extra": 2}}
+            }
+        }
+        self.match.save(update_fields=["status", "raw_data"])
+
+        match = self.client.get(reverse("api_v1:home")).json()["leagues"][0]["matches"][0]
+
+        self.assertEqual(match["status_short"], "1H")
+        self.assertEqual(match["status_minute"], 45)
+        self.assertEqual(match["status_extra"], 2)
+
+    def test_home_live_without_saved_minute_does_not_invent_clock(self):
+        self.match.status = "live"
+        self.match.raw_data = {"api_football": {"fixture": {"status": {"short": "LIVE"}}}}
+        self.match.save(update_fields=["status", "raw_data"])
+
+        match = self.client.get(reverse("api_v1:home")).json()["leagues"][0]["matches"][0]
+
+        self.assertEqual(match["status_short"], "LIVE")
+        self.assertIsNone(match["status_minute"])
+        self.assertIsNone(match["status_extra"])
+
+    def test_home_uses_fresh_verified_fixture_raw_status_in_one_prefetch(self):
+        self.match.status = "live"
+        self.match.raw_data = {"api_football": {"fixture": {"status": {"short": "LIVE"}}}}
+        self.match.save(update_fields=["status", "raw_data"])
+        RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="fixture",
+            data={"response": [{"fixture": {
+                "id": 123456, "status": {"short": "2H", "elapsed": 67},
+            }}]},
+        )
+
+        response = self.client.get(reverse("api_v1:home"))
+
+        match = response.json()["leagues"][0]["matches"][0]
+        self.assertEqual((match["status_short"], match["status_minute"]), ("2H", 67))
+
+    def test_home_rejects_fixture_raw_for_another_provider_fixture(self):
+        self.match.status = "live"
+        self.match.raw_data = {"api_football": {"fixture": {"status": {"short": "LIVE"}}}}
+        self.match.save(update_fields=["status", "raw_data"])
+        RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="fixture",
+            data={"response": [{"fixture": {
+                "id": 999999, "status": {"short": "1H", "elapsed": 34},
+            }}]},
+        )
+
+        match = self.client.get(reverse("api_v1:home")).json()["leagues"][0]["matches"][0]
+        self.assertEqual(match["status_short"], "LIVE")
+        self.assertIsNone(match["status_minute"])
 
     def test_home_without_params_keeps_existing_contract(self):
         response = self.client.get(reverse("api_v1:home"))
