@@ -164,7 +164,7 @@ class HomeMatchdayDigestTests(TestCase):
             response = self.client.get(reverse("web:home"))
         html = response.content.decode()
         row_start = html.index('class="p2-digest-teams"')
-        row_end = html.index('class="p2-digest-score"', row_start)
+        row_end = html.index('class="p2-digest-score', row_start)
         row = html[row_start:row_end]
         self.assertLess(row.index("test-home.png"), row.index("Vermelho Home"))
         self.assertLess(row.index("Vermelho Home"), row.index("Azul Away"))
@@ -234,8 +234,9 @@ class HomeMatchdayDigestTests(TestCase):
         )
         self.assertIn("/* HOME v7 — one rail title;", css)
         self.assertIn("scrollbar-gutter: auto;", css)
-        self.assertIn("/* HOME v7 — full-width aligned digest", css)
-        self.assertIn("grid-template-columns: 18px minmax(0, 1fr) 12px minmax(0, 1fr) 18px;", css)
+        self.assertIn("/* HOME v8 — compact football scoreline;", css)
+        self.assertIn("grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);", css)
+        self.assertIn("height: 53px;", css)
 
     def test_digest_long_tournament_and_team_order_are_stable(self):
         self.other.name = "Extremely Long Football Development Tournament Name"
@@ -243,7 +244,7 @@ class HomeMatchdayDigestTests(TestCase):
         response = self.client.get(reverse("web:home"))
         html = response.content.decode()
         start = html.index('class="p2-digest-row"')
-        end = html.index('class="p2-digest-score"', start)
+        end = html.index('class="p2-digest-score', start)
         row = html[start:end]
         self.assertIn('class="p2-digest-competition-name"', row)
         self.assertIn("Extremely Long Football Development Tournament Name", row)
