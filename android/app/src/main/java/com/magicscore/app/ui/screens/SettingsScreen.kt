@@ -19,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,21 +28,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.core.content.ContextCompat
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.magicscore.app.R
 import com.magicscore.app.data.NotificationSettingsStore
-import com.magicscore.app.data.AuthRepository
-import kotlinx.coroutines.launch
 
 private data class LanguageChoice(val tag: String, val label: Int)
 
 @Composable fun SettingsScreen(
     notificationSettings: NotificationSettingsStore,
-    authRepository: AuthRepository,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -85,33 +78,6 @@ private data class LanguageChoice(val tag: String, val label: Int)
                     RadioButton(selected = current == choice.tag || (choice.tag == "system" && current == "system"),
                         onClick = null)
                     Text(stringResource(choice.label))
-                }
-            }
-        }
-        Text(stringResource(R.string.account), style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-        if (auth.authenticated) {
-            Text(auth.username ?: auth.email ?: stringResource(R.string.account),
-                modifier = Modifier.padding(horizontal = 12.dp))
-            Text("${stringResource(R.string.subscription)}: ${auth.plan}",
-                modifier = Modifier.padding(horizontal = 12.dp),
-                color = MaterialTheme.colorScheme.primary)
-            TextButton(onClick = { scope.launch { authRepository.logout() } }) {
-                Text(stringResource(R.string.logout))
-            }
-        } else {
-            if (auth.error) Text(stringResource(R.string.auth_session_error),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 12.dp))
-            TextButton(onClick = { authRepository.startLogin(context) }) {
-                Text(stringResource(R.string.login))
-            }
-            Row {
-                TextButton(onClick = { authRepository.openExternal(context, "/account/register/") }) {
-                    Text(stringResource(R.string.register))
-                }
-                TextButton(onClick = { authRepository.openExternal(context, "/account/password-reset/") }) {
-                    Text(stringResource(R.string.reset_password))
                 }
             }
         }
