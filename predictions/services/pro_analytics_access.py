@@ -24,7 +24,7 @@ def final_verified(match, *, now=None):
 
 
 def access_state(match, user=None, *, now=None, effective_plan=None):
-    """PUBLIC, PRO, or LOCKED. Never infer PUBLIC from current scoreboard.
+    """PUBLIC, PRO, REGISTERED or LOCKED. Never infer PUBLIC from scoreboard.
 
     The provider snapshot also has to be valid for the current kickoff;
     callers MUST use product_prediction_queryset() for old predictions.
@@ -40,6 +40,12 @@ def access_state(match, user=None, *, now=None, effective_plan=None):
         effective_plan = ProductEntitlementService.for_user(user, now=now).plan
     if effective_plan == "pro":
         return "PRO"
+    # A logged-in FREE account unlocks the same stored pre-match analytics.
+    # Anonymous requests remain locked until verified full time.
+    if bool(getattr(user, "is_authenticated", False)) and bool(
+        getattr(user, "is_active", False)
+    ):
+        return "REGISTERED"
     return "LOCKED"
 
 
