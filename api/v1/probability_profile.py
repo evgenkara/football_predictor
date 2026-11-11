@@ -7,7 +7,9 @@ MARKET_CONSENSUS is bookmaker-derived, never branded as a Magicscore model.
 from django.db.models import F
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from rest_framework.decorators import api_view
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.decorators import api_view, authentication_classes
+from .authentication import MobileBearerAuthentication
 from rest_framework.response import Response
 
 from football.models import Match
@@ -126,6 +128,7 @@ def _market_payload(match, now):
 
 @never_cache
 @api_view(["GET"])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 def probability_profile(request, match_id):
     """Expose independent model and market data without product promotion."""
     match = Match.objects.filter(pk=match_id).first()
@@ -141,7 +144,7 @@ def probability_profile(request, match_id):
         response = Response({
             "schema_version": 2,
             "match_id": match.pk,
-            "access": {"state": "LOCKED", "required_plan": "PRO"},
+            "access": {"state": "LOCKED", "required_plan": "REGISTERED"},
         })
         response["Cache-Control"] = "private, no-store"
         return response
