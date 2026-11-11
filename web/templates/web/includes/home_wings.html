@@ -1,0 +1,31 @@
+{% load i18n %}
+{% if not live_only and not tournament_page %}
+<div class="p2-wide-wings" aria-label="{% if LANGUAGE_CODE == 'en' %}Magicscore information{% elif LANGUAGE_CODE == 'uk' %}Інформація Magicscore{% else %}Информация Magicscore{% endif %}">
+    <aside class="p2-wing p2-wing--left">
+        {% if home_sponsor_ads.0 %}
+            {% include "web/includes/sponsor_banner.html" with sponsor_ad=home_sponsor_ads.0 %}
+        {% else %}
+            <div class="p2-wing-first-party">
+                <span class="p2-wing-kicker">MAGICSCORE DATA</span>
+                <strong>{% if LANGUAGE_CODE == "en" %}Football in numbers{% elif LANGUAGE_CODE == "uk" %}Футбол у цифрах{% else %}Футбол в цифрах{% endif %}</strong>
+                <p>{% if LANGUAGE_CODE == "en" %}Fixtures, results and team statistics in one place.{% elif LANGUAGE_CODE == "uk" %}Матчі, результати й статистика команд в одному місці.{% else %}Матчи, результаты и статистика команд в одном месте.{% endif %}</p>
+                <div class="p2-wing-pitch" aria-hidden="true"><span>⚽</span></div>
+                <a href="#matches">{% if LANGUAGE_CODE == "en" %}Explore matches{% elif LANGUAGE_CODE == "uk" %}Переглянути матчі{% else %}Смотреть матчи{% endif %} <span aria-hidden="true">↗</span></a>
+            </div>
+        {% endif %}
+    </aside>
+    <aside class="p2-wing p2-wing--right">
+        {% if home_sponsor_ads.1 %}
+            {% include "web/includes/sponsor_banner.html" with sponsor_ad=home_sponsor_ads.1 %}
+        {% else %}
+            <div class="p2-wing-first-party">
+                <span class="p2-wing-kicker">MAGICSCORE ANALYTICS</span>
+                <strong>{% if LANGUAGE_CODE == "en" %}Better match context{% elif LANGUAGE_CODE == "uk" %}Більше контексту матчу{% else %}Больше контекста матча{% endif %}</strong>
+                <p>{% if LANGUAGE_CODE == "en" %}Free pre-match analysis after registration.{% elif LANGUAGE_CODE == "uk" %}Безкоштовний передматчевий аналіз після реєстрації.{% else %}Бесплатный предматчевый анализ после регистрации.{% endif %}</p>
+                <div class="p2-wing-chart" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                <a href="{% if request.user.is_authenticated %}{% url 'web:account' %}{% else %}{% url 'web:account-register' %}{% endif %}">{% if LANGUAGE_CODE == "en" %}Open analytics{% elif LANGUAGE_CODE == "uk" %}Відкрити аналітику{% else %}Открыть аналитику{% endif %} <span aria-hidden="true">↗</span></a>
+            </div>
+        {% endif %}
+    </aside>
+</div>
+{% endif %}

@@ -94,6 +94,15 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertIsNone(page.context["experimental_goals"])
             self.assertIsNone(page.context["experimental_counts"])
 
+            # Favorite-first homepage excludes this non-pinned test league.
+            # Selecting it must not disclose anonymous pre-match analytics.
+            unselected = self.client.get(reverse("web:home"), {"date": date})
+            self.assertNotContains(
+                unselected, f'data-match-id="{match.pk}"'
+            )
+            self.client.cookies["magicscore.favorite_leagues.v1"] = (
+                '["' + str(self.league.pk) + '"]'
+            )
             homepage = self.client.get(reverse("web:home"), {"date": date})
             from html import unescape
             import re
@@ -140,36 +149,46 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertNotIn("v091", probability.json())
             self.assertNotIn("market", probability.json())
 
-    def test_registered_free_sees_existing_analytics_on_web_and_api(self):
+    def test_registered_free_account_unlocks_web_and_api_without_new_snapshot(self):
         from django.contrib.auth import get_user_model
+        from predictions.services.product_entitlements import ProductEntitlementService
 
         user = get_user_model().objects.create_user(
-            username="free-analytics", password="safe-test-password",
+            username="analytics-free", password="StrongDemoPass2026!",
+            email="analytics-free@example.com",
         )
         self.client.force_login(user)
-        free_entitlement = SimpleNamespace(
-            plan="free", as_dict=lambda: {"plan": "FREE"},
-        )
-        with patch(
-            "predictions.services.product_entitlements."
-            "ProductEntitlementService.for_user",
-            return_value=free_entitlement,
-        ), patch(
-            "requests.sessions.Session.request",
-            side_effect=AssertionError("No provider HTTP for registered FREE"),
-        ):
-            page = self.client.get(reverse("web:match-detail", args=[self.upcoming.pk]))
-            details = self.client.get(reverse("api_v1:match-detail", args=[self.upcoming.pk]))
-            analysis = self.client.get(reverse("api_v1:match-analysis", args=[self.upcoming.pk]))
+        self.assertEqual(ProductEntitlementService.for_user(user).plan, "free")
+        self.assertEqual(access_state(self.upcoming, user), "PRO")
+        with patch("requests.sessions.Session.request",
+                   side_effect=AssertionError("No provider HTTP")):
+            web = self.client.get(reverse("web:match-detail", args=[self.upcoming.pk]))
+            self.assertEqual(web.status_code, 200)
+            self.assertContains(web, "62%")
+            self.assertContains(web, "data-pro-premium-dashboard")
+            self.assertNotContains(web, "data-pro-analytics-locked")
+            self.assertIsNotNone(web.context["analysis_narrative"])
 
-        self.assertEqual(page.status_code, 200)
-        self.assertContains(page, 'data-pro-premium-dashboard')
-        self.assertNotContains(page, 'data-pro-analytics-locked')
-        self.assertEqual(details.status_code, 200)
-        self.assertEqual(details.json()["access"]["state"], "PRO")
-        self.assertIsNotNone(details.json()["prediction"])
-        self.assertEqual(analysis.status_code, 200)
-        self.assertEqual(analysis.json()["access"]["state"], "PRO")
+            date = timezone.localtime(self.upcoming.start_timestamp).date().isoformat()
+            self.client.cookies["magicscore.favorite_leagues.v1"] = (
+                '["' + str(self.upcoming.tournament_id) + '"]'
+            )
+            home = self.client.get(reverse("web:home"), {"date": date})
+            self.assertContains(home, 'data-has-prediction="true"')
+
+            api_home = self.client.get(reverse("api_v1:home"), {"date": date}).json()
+            matches = [m for league in api_home["leagues"]
+                       for m in league["matches"] if m["id"] == self.upcoming.pk]
+            self.assertEqual(len(matches), 1)
+            self.assertIsNotNone(matches[0]["prediction"])
+
+            detail = self.client.get(reverse("api_v1:match-detail", args=[self.upcoming.pk])).json()
+            self.assertEqual(detail["access"]["state"], "PRO")
+            self.assertEqual(detail["prediction"]["probabilities"]["home"], .62)
+            analysis = self.client.get(reverse("api_v1:match-analysis", args=[self.upcoming.pk])).json()
+            self.assertEqual(analysis["access"]["state"], "PRO")
+            probability = self.client.get(reverse("api_v1:probability-profile", args=[self.upcoming.pk])).json()
+            self.assertEqual(probability["access"]["state"], "PRO")
 
     def test_pro_and_confirmed_finished_show_original_snapshot(self):
         pro_entitlement = SimpleNamespace(
@@ -227,9 +246,9 @@ class ProAnalyticsAccessTests(TestCase):
             plan="pro", as_dict=lambda: {"plan": "PRO"},
         )
         headings = {
-            "ru": "Премиум-аналитика матча",
-            "en": "Premium match analytics",
-            "uk": "Преміум-аналітика матчу",
+            "ru": "Подробная аналитика матча",
+            "en": "Detailed match analytics",
+            "uk": "Детальний аналіз матчу",
         }
         visible_labels = {
             "ru": ("Общие тоталы", "Обе забьют", "Наиболее вероятный счёт",

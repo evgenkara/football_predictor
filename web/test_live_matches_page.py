@@ -45,6 +45,11 @@ class LiveMatchesPageTests(TestCase):
             start_timestamp=now - timedelta(days=3), status="live",
         )
 
+    def setUp(self):
+        self.client.cookies["magicscore.favorite_leagues.v1"] = (
+            '["' + str(self.live.tournament_id) + '"]'
+        )
+
     def test_live_page_uses_only_current_live_statuses_not_requested_date(self):
         with patch("requests.sessions.Session.request",
                    side_effect=AssertionError("No provider HTTP in view")):

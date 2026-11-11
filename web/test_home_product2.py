@@ -1,4 +1,5 @@
 import re
+import json
 from datetime import datetime, time, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -51,6 +52,11 @@ class Product2HomeContractTests(TestCase):
             status="scheduled",
         )
 
+    def setUp(self):
+        self.client.cookies["magicscore.favorite_leagues.v1"] = json.dumps(
+            [self.match.tournament_id]
+        )
+
     def _home(self):
         return self.client.get(reverse("web:home"))
 
@@ -73,7 +79,7 @@ class Product2HomeContractTests(TestCase):
         self.assertIn("Long Home United", card)
         self.assertIn("Away City", card)
         self.assertIn('data-has-prediction="false"', card)
-        self.assertIn("PRO Аналитика", card)
+        self.assertIn("Подробный анализ", card)
         self.assertNotIn("p2-probabilities", card)
         self.assertNotIn("p2-odds", card)
         self.assertNotIn("MAGICSCORE PICK", card)
@@ -141,7 +147,7 @@ class Product2HomeContractTests(TestCase):
         self.assertContains(response, 'class="p2-home-grid"')
         self.assertContains(response, 'class="p2-competitions"')
         self.assertContains(response, 'class="p2-feed"')
-        self.assertContains(response, 'class="p2-mobile-filter"')
+        self.assertContains(response, 'class="p2-catalog-shell"')
         self.assertEqual(
             response.content.count(
                 f'data-match-id="{self.match.pk}"'.encode()
@@ -244,7 +250,7 @@ class Product2HomeContractTests(TestCase):
     def test_desktop_mobile_and_feed_share_favorite_ordering_contract(self):
         html = self._home().content.decode()
 
-        self.assertEqual(html.count("data-tournament-list"), 3)
+        self.assertEqual(html.count("data-tournament-list"), 1)
         self.assertIn(
             'data-league-section data-tournament-row',
             html,
@@ -277,6 +283,8 @@ class Product2HomeContractTests(TestCase):
             status="scheduled",
         )
 
+        # No saved custom preferences: canonical six-league default applies.
+        self.client.cookies.pop("magicscore.favorite_leagues.v1", None)
         today_html = self._home().content.decode()
         future_response = self.client.get(
             reverse("web:home"),
@@ -303,7 +311,7 @@ class Product2HomeContractTests(TestCase):
                 "Решения в деталях.",
                 "Матчи, вероятности исходов и аналитика Magicscore — в одном спокойном рабочем пространстве.",
                 "Смотреть матчи",
-                "Возможности Premium",
+                "Бесплатная аналитика",
                 "Данные выбранного дня",
                 "матчи",
                 "с прогнозом",
@@ -315,7 +323,7 @@ class Product2HomeContractTests(TestCase):
                 "Decisions in detail.",
                 "Matches, outcome probabilities and Magicscore analytics — in one focused workspace.",
                 "View matches",
-                "Premium features",
+                "Free analytics",
                 "Selected day data",
                 "matches",
                 "with predictions",
@@ -327,7 +335,7 @@ class Product2HomeContractTests(TestCase):
                 "Рішення в деталях.",
                 "Матчі, ймовірності результатів та аналітика Magicscore — в одному зручному робочому просторі.",
                 "Переглянути матчі",
-                "Можливості Premium",
+                "Безкоштовна аналітика",
                 "Дані вибраного дня",
                 "матчі",
                 "із прогнозом",

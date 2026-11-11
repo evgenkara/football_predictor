@@ -190,3 +190,16 @@ test("a favorite absent today returns first and expanded on a future date", () =
     assert.equal(futureExpanded.has("40"), true);
     assert.deepEqual(Array.from(favorites), defaults);
 });
+
+
+test("matchday tabs filter only the existing SSR rows by status", () => {
+    const rows = ["live", "upcoming", "finished", "live"];
+    assert.deepEqual(rows.filter((status) =>
+        leagueState.digestStateVisible(status, "all")), rows);
+    assert.deepEqual(rows.filter((status) =>
+        leagueState.digestStateVisible(status, "live")), ["live", "live"]);
+    assert.deepEqual(rows.filter((status) =>
+        leagueState.digestStateVisible(status, "finished")), ["finished"]);
+    assert.deepEqual(rows.filter((status) =>
+        leagueState.digestStateVisible(status, "upcoming")), ["upcoming"]);
+});

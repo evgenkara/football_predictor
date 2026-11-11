@@ -1,16 +1,19 @@
 import os
-from urllib.parse import urlencode
+import json
+from urllib.parse import urlencode, unquote
 from collections import OrderedDict
 from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models import Prefetch
+from django.templatetags.static import static
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.utils.translation import get_language, gettext_lazy as _
+from django.urls import reverse
 
 from api.models import UserFavoriteTeam
 from football.models import (
@@ -39,6 +42,8 @@ from web.services.pro_goal_preview import goal_preview
 from web.services.pro_set_piece_preview import set_piece_preview
 from web.services.sponsor_slots import get_sponsor_ads
 from web.services.home_index_cache import fixture_day_index_rows
+from web.services.home_digest import build_home_digest
+from web.services.tournament_catalog import build_tournament_catalog, uk_football_flag_asset
 from web.services.media import (
     country_flag_url,
     team_logo_url,
@@ -55,8 +60,43 @@ from web.services.tournaments import (
 
 API_FOOTBALL = "api_football"
 
-# Avoid >2 MiB uncompressed HTML; production previously had 1,630 cards.
+# Keep bounded hydration for the independently maintained LIVE feed.
 HOME_MATCHES_PER_PAGE = 120
+# The dedicated tournament day may be larger than a single league's usual
+# round, but is kept bounded against corrupted mass fixtures.
+TOURNAMENT_DAY_MAX_MATCHES = 250
+HOME_FEATURED_LIMIT = 120
+HOME_PER_TOURNAMENT_LIMIT = 24
+FAVORITE_COOKIE = "magicscore.favorite_leagues.v1"
+
+
+def _favorite_tournament_ids(request, defaults):
+    """Server-side favorite filter, mirrored from the existing browser setting.
+
+    Keep an explicitly empty list empty. Never trust the cookie as a query.
+    """
+    raw = request.COOKIES.get(FAVORITE_COOKIE)
+    if raw is None:
+        return list(defaults)
+    try:
+        ids = json.loads(unquote(raw))
+    except (ValueError, TypeError):
+        return list(defaults)
+    if not isinstance(ids, list):
+        return list(defaults)
+    selected = []
+    for value in ids[:50]:
+        if isinstance(value, bool):
+            continue
+        try:
+            number = int(value)
+        except (ValueError, TypeError):
+            continue
+        if 0 < number < 2147483648 and number not in selected:
+            selected.append(number)
+    return selected
+
+
 
 
 def _paginate_match_groups(groups, requested_page):
@@ -146,21 +186,33 @@ SUSPENDED_STATUSES = {
 
 
 def _api_football_elapsed(match):
-    raw = match.raw_data or {}
-    api = raw.get("api_football") or {}
-
-    fixture = api.get("fixture") or {}
-    status = fixture.get("status") or {}
-
-    if not status:
-        status = api.get("status") or {}
-
-    elapsed = status.get("elapsed")
-
-    try:
-        return int(elapsed) if elapsed is not None else None
-    except (TypeError, ValueError):
+    """Use only the recorded provider clock, never estimate from kickoff."""
+    if (match.status or "").strip().upper() not in LIVE_STATUSES:
         return None
+    raw = match.raw_data if isinstance(match.raw_data, dict) else {}
+    api = raw.get("api_football") or {}
+    if not isinstance(api, dict):
+        return None
+    fixture = api.get("fixture") or {}
+    status_rows = (
+        fixture.get("status") if isinstance(fixture, dict) else None,
+        api.get("status"),
+    )
+    for status in status_rows:
+        if not isinstance(status, dict):
+            continue
+        if str(status.get("short") or "").upper() in FINISHED_STATUSES:
+            return None
+        value = status.get("elapsed")
+        if isinstance(value, bool):
+            continue
+        try:
+            minute = int(value)
+        except (TypeError, ValueError):
+            continue
+        if 0 <= minute <= 150 and str(value).strip().lstrip("+").isdigit():
+            return minute
+    return None
 
 
 def _match_status_label(match):
@@ -382,8 +434,13 @@ def _attach_media(matches, tournaments):
             or tournament_raw_id
         )
 
-        match.tournament_flag_url = country_flag_url(
-            match.tournament.country_code
+        nation_flag_asset = uk_football_flag_asset(
+            name=((match.tournament.raw_data or {}).get("api_football") or {}).get("country"),
+            code=match.tournament.country_code,
+        )
+        match.tournament_flag_url = (
+            static(nation_flag_asset) if nation_flag_asset
+            else country_flag_url(match.tournament.country_code)
         )
 
     for tournament_id, tournament in tournaments.items():
@@ -416,11 +473,14 @@ def _attach_media(matches, tournaments):
             presentation.is_favorite
         )
 
+        nation_flag_asset = uk_football_flag_asset(
+            name=((tournament.raw_data or {}).get("api_football") or {}).get("country"),
+            code=tournament.country_code,
+        )
         tournament.web_flag_url = (
-            presentation.flag_url
-            or country_flag_url(
-                tournament.country_code
-            )
+            static(nation_flag_asset) if nation_flag_asset
+            else presentation.flag_url
+            or country_flag_url(tournament.country_code)
         )
 
 
@@ -435,14 +495,41 @@ def live_matches(request):
     return _home_matches(request, live_only=True)
 
 
-def _home_matches(request, *, live_only):
+@never_cache
+def tournament_detail(request, tournament_id):
+    """Stable, indexable tournament page with its own date-scoped fixture feed."""
+    tournament = get_object_or_404(Tournament, pk=tournament_id)
+    return _home_matches(
+        request, live_only=False, tournament_page=tournament,
+    )
+
+
+def _home_matches(request, *, live_only, tournament_page=None):
     requested_timezone, timezone_name = _requested_timezone(request)
     selected_date = _requested_date(request, requested_timezone)
     start, end = _day_bounds(selected_date, requested_timezone)
 
-    selected_tournament = request.GET.get(
-        "tournament",
-        "",
+    # Old homepage filters remain usable as redirects to canonical pages.
+    if tournament_page is None and not live_only:
+        old_tournament = request.GET.get("tournament", "")
+        if old_tournament.isdecimal():
+            target = reverse("web:tournament-detail", args=[int(old_tournament)])
+            params = {
+                key: request.GET[key]
+                for key in ("date", "timezone")
+                if request.GET.get(key)
+            }
+            return redirect(target + ("?" + urlencode(params) if params else ""))
+        if request.GET.get("page"):
+            params = {
+                key: request.GET[key]
+                for key in ("date", "timezone")
+                if request.GET.get(key)
+            }
+            return redirect(reverse("web:home") + ("?" + urlencode(params) if params else ""))
+
+    selected_tournament = str(tournament_page.pk) if tournament_page else request.GET.get(
+        "tournament", "",
     )
 
     default_favorite_by_provider = dict(
@@ -464,6 +551,9 @@ def _home_matches(request, *, live_only):
         if provider_id in default_favorite_by_provider
     ]
 
+    favorite_league_ids = _favorite_tournament_ids(
+        request, default_favorite_league_ids,
+    )
     prediction_qs = product_prediction_queryset()
 
     if live_only:
@@ -486,12 +576,15 @@ def _home_matches(request, *, live_only):
             start_timestamp__gte=start,
             start_timestamp__lt=end,
         )
+        if tournament_page is not None:
+            matches_query = matches_query.filter(tournament_id=tournament_page.pk)
 
     # A small day index is enough for the competition sidebar, full-day
     # counters, favorites and display-order pagination. Do NOT hydrate
     # full Match/Team/Season JSON or prefetch predictions for every fixture.
     index_rows = fixture_day_index_rows(
         matches_query, start=start, end=end, live_only=live_only,
+        tournament_id=tournament_page.pk if tournament_page is not None else None,
     )
     all_matches = [
         SimpleNamespace(
@@ -516,11 +609,13 @@ def _home_matches(request, *, live_only):
         (tournament_id, tournament_by_id[tournament_id])
         for tournament_id in tournament_match_counts
     )
+    if tournament_page is not None and tournament_page.pk not in tournaments:
+        tournaments[tournament_page.pk] = tournament_page
 
     # Tournament presentations do not need the day's full Match objects.
     _attach_media([], tournaments)
     for tournament_id, tournament in tournaments.items():
-        tournament.web_match_count = tournament_match_counts[tournament_id]
+        tournament.web_match_count = tournament_match_counts.get(tournament_id, 0)
 
     selected_tournament_obj = None
 
@@ -551,6 +646,32 @@ def _home_matches(request, *, live_only):
 
     else:
         matches = all_matches
+
+    # The homepage never hydrates thousands of non-favorite matches.
+    # Index rows still power global status counts and the catalog.
+    if not live_only and tournament_page is None:
+        favorite_set = set(favorite_league_ids)
+        matches = [
+            match for match in all_matches
+            if match.tournament_id in favorite_set
+        ]
+    if not live_only and tournament_page is None:
+        # Strict SSR budget: no unbounded homepage hydration after removing
+        # pagination. Dedicated tournament URLs expose the larger fixture day.
+        displayed = []
+        group_sizes = {}
+        for match in matches:
+            if len(displayed) >= HOME_FEATURED_LIMIT:
+                break
+            if group_sizes.get(match.tournament_id, 0) >= HOME_PER_TOURNAMENT_LIMIT:
+                continue
+            displayed.append(match)
+            group_sizes[match.tournament_id] = group_sizes.get(match.tournament_id, 0) + 1
+        matches = displayed
+    if tournament_page is not None and len(matches) > TOURNAMENT_DAY_MAX_MATCHES:
+        # Controlled failure instead of serving multi-megabyte HTML on a
+        # malformed fixture day. All data remains accessible in Match Center.
+        raise Http404("Tournament fixture day exceeds safe display capacity")
 
     favorite_team_ids = set()
     if request.user.is_authenticated:
@@ -662,11 +783,14 @@ def _home_matches(request, *, live_only):
         )
         if readable_ids else set()
     )
+    # Main dashboard counters describe all fixtures for the selected day,
+    # not just the favorite subset. Tournament page shows its own day.
+    count_source = all_matches if tournament_page is None else matches
     counts = {
-        "all": len(matches),
-        "live": sum(match.web_state == "live" for match in matches),
-        "upcoming": sum(match.web_state == "upcoming" for match in matches),
-        "finished": sum(match.web_state == "finished" for match in matches),
+        "all": len(count_source),
+        "live": sum(_match_state(m) == "live" for m in count_source),
+        "upcoming": sum(_match_state(m) == "upcoming" for m in count_source),
+        "finished": sum(_match_state(m) == "finished" for m in count_source),
         "predictions": sum(match.pk in prediction_ids for match in matches),
     }
 
@@ -740,9 +864,14 @@ def _home_matches(request, *, live_only):
             }
         )
 
-    match_groups, page_number, total_pages, total_matches = _paginate_match_groups(
-        match_groups, request.GET.get("page", "1")
-    )
+    if live_only:
+        match_groups, page_number, total_pages, total_matches = _paginate_match_groups(
+            match_groups, request.GET.get("page", "1")
+        )
+    else:
+        # Favorites / single tournament were filtered before ORM hydration.
+        page_number, total_pages = 1, 1
+        total_matches = sum(len(group["matches"]) for group in match_groups)
 
     # Full ORM objects, team JSON and prediction snapshots are fetched for
     # the current page ONLY, never for the complete day's fixture index.
@@ -800,7 +929,7 @@ def _home_matches(request, *, live_only):
             match.web_status_label = _match_status_label(match)
             match.web_live_minute = (
                 _api_football_elapsed(match)
-                if (match.status or "").strip().lower() == "live"
+                if (match.status or "").strip().upper() in LIVE_STATUSES
                 else None
             )
             hydrated_matches.append(match)
@@ -838,11 +967,93 @@ def _home_matches(request, *, live_only):
         "next_url": page_url(page_number + 1) if page_number < total_pages else "",
     }
 
+    home_digest = None
+    if not live_only and tournament_page is None:
+        home_digest = build_home_digest(
+            start=start, end=end, day_rows=all_matches,
+            displayed_ids=[match.pk for match in matches],
+            favorite_ids=favorite_league_ids,
+        )
+        for subset in home_digest.values():
+            for digest_match in subset:
+                digest_match.web_state = _match_state(digest_match)
+                # The imported LIVE clock is already persisted in canonical
+                # Match.raw_data. Never synthesize an elapsed minute.
+                digest_match.web_status_label = (
+                    _match_status_label(digest_match)
+                    if digest_match.web_state == "live" else None
+                )
+        shown = home_digest["other_today"]
+        if shown:
+            # Only at most eight match rows; enrich from local identity
+            # mappings without calls to the upstream football provider.
+            _attach_media(
+                shown, {m.tournament_id: m.tournament for m in shown},
+            )
+        home_digest["filters"] = {
+            "all": len(shown),
+            "live": sum(m.web_state == "live" for m in shown),
+            "upcoming": sum(m.web_state == "upcoming" for m in shown),
+            "finished": sum(m.web_state == "finished" for m in shown),
+        }
+
+    catalog_groups = build_tournament_catalog(
+        selected_date=selected_date,
+        selected_tournament=tournament_page,
+    )
+    # Show pinned competitions even on days without any fixture.
+    catalog_tournaments = {
+        competition["id"]: competition
+        for region in catalog_groups
+        for country in region["countries"]
+        for competition in country["tournaments"]
+    }
+    favorite_shortcuts = [
+        {**catalog_tournaments[tid],
+         "match_count": tournament_match_counts.get(tid, 0)}
+        for tid in favorite_league_ids
+        if tid in catalog_tournaments
+    ]
+
+    next_tournament_fixture_day = None
+    previous_tournament_fixture_day = None
+    if tournament_page is not None and not matches:
+        previous_kickoff = (
+            Match.objects.filter(
+                tournament_id=tournament_page.pk,
+                start_timestamp__lt=start,
+                start_timestamp__gte=start - timedelta(days=120),
+            )
+            .order_by("-start_timestamp")
+            .values_list("start_timestamp", flat=True)
+            .first()
+        )
+        if previous_kickoff is not None:
+            previous_tournament_fixture_day = timezone.localtime(
+                previous_kickoff, requested_timezone,
+            ).date()
+        next_kickoff = (
+            Match.objects.filter(
+                tournament_id=tournament_page.pk,
+                start_timestamp__gte=end,
+                start_timestamp__lt=end + timedelta(days=180),
+            )
+            .order_by("start_timestamp")
+            .values_list("start_timestamp", flat=True)
+            .first()
+        )
+        if next_kickoff is not None:
+            next_tournament_fixture_day = timezone.localtime(
+                next_kickoff, requested_timezone,
+            ).date()
+
     with timezone.override(requested_timezone):
         return render(
             request,
             "web/home.html",
             {
+                "next_tournament_fixture_day": next_tournament_fixture_day,
+                "previous_tournament_fixture_day": previous_tournament_fixture_day,
                 "home_pagination": home_pagination,
                 "matches": matches,
                 "match_groups": match_groups,
@@ -850,6 +1061,11 @@ def _home_matches(request, *, live_only):
                 "default_favorite_league_ids": (
                     default_favorite_league_ids
                 ),
+                "favorite_league_ids": favorite_league_ids,
+                "tournament_page": tournament_page is not None,
+                "catalog_groups": catalog_groups,
+                "favorite_shortcuts": favorite_shortcuts,
+                "home_digest": home_digest,
                 "tournaments": list(
                     tournaments.values()
                 ),

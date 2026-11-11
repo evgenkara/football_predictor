@@ -21,7 +21,7 @@
         return Array.from(new Set(
             value
                 .map(String)
-                .filter((id) => /^\d+$/.test(id))
+                .filter((id) => /^\d+$/.test(id) && Number(id) > 0 && Number(id) < 2147483648)
         ));
     }
 
@@ -58,6 +58,20 @@
             );
         } catch (error) {
             // League controls remain usable when storage is unavailable.
+        }
+    }
+
+    function syncFavoritesCookie(document, favorites) {
+        if (!document || typeof document.cookie !== "string") return false;
+        const encoded = encodeURIComponent(JSON.stringify(Array.from(favorites)));
+        try {
+            document.cookie = STORAGE_KEY + "=" + encoded
+                + "; Path=/; Max-Age=31536000; SameSite=Lax";
+            return document.cookie.split(";").some(
+                (part) => part.trim() === STORAGE_KEY + "=" + encoded
+            );
+        } catch (error) {
+            return false;
         }
     }
 
@@ -127,16 +141,41 @@
         });
     }
 
+    function digestStateVisible(rowState, filter) {
+        return filter === "all" || rowState === filter;
+    }
+
     function init(document, storage) {
+        // One country catalog for both layouts. CSS keeps it visible on
+        // desktop; the mobile toggle is wired only when JavaScript is ready.
+        const catalogShell = document.querySelector("[data-catalog-shell]");
+        const catalogToggle = catalogShell?.querySelector("[data-catalog-toggle]");
+        if (catalogShell && catalogToggle) {
+            catalogShell.classList.add("is-ready");
+            catalogToggle.addEventListener("click", () => {
+                const open = catalogShell.classList.toggle("is-open");
+                catalogToggle.setAttribute("aria-expanded", String(open));
+            });
+        }
         const sections = Array.from(document.querySelectorAll("[data-league-section]"));
         const home = document.querySelector("[data-default-favorite-league-ids]");
         const defaultIds = normalizeIds(
             (home?.dataset.defaultFavoriteLeagueIds || "").split(",")
         );
         const favorites = loadFavorites(storage, defaultIds);
-        // LIVE page opens all current competitions immediately, while the
-        // normal home still expands saved favorites only.
-        const expanded = home?.dataset.liveOnly === "true"
+        // Mirror existing browser preferences before server-side filtering.
+        const serverIds = normalizeIds(
+            (home?.dataset.serverFavoriteLeagueIds || "").split(",")
+        );
+        const preferredIds = Array.from(favorites);
+        const outOfSync = JSON.stringify(serverIds) !== JSON.stringify(preferredIds);
+        const cookieSynced = syncFavoritesCookie(document, favorites);
+        if (outOfSync && cookieSynced && document.defaultView?.location?.reload) {
+            document.defaultView.location.reload();
+            return;
+        }
+        const expanded = (home?.dataset.liveOnly === "true"
+                          || home?.dataset.tournamentPage === "true")
             ? new Set(sections.map((section) => String(section.dataset.tournamentId)))
             : defaultExpanded(favorites);
         const lists = Array.from(document.querySelectorAll("[data-tournament-list]"));
@@ -211,17 +250,77 @@
                 toggleFavorite(favorites, expanded, id);
 
                 writeFavorites(storage, favorites);
+                syncFavoritesCookie(document, favorites);
                 render(section);
                 reorder();
+                document.defaultView?.location?.reload?.();
             });
         });
 
+        document.querySelectorAll("[data-catalog-favorite]").forEach((button) => {
+            const id = String(button.dataset.catalogFavorite);
+            const selected = favorites.has(id);
+            button.setAttribute("aria-pressed", String(selected));
+            button.textContent = selected ? "★" : "☆";
+            button.setAttribute(
+                "aria-label",
+                selected ? button.dataset.labelRemove : button.dataset.labelAdd
+            );
+            button.addEventListener("click", () => {
+                if (favorites.has(id)) favorites.delete(id);
+                else favorites.add(id);
+                writeFavorites(storage, favorites);
+                syncFavoritesCookie(document, favorites);
+                document.defaultView?.location?.reload?.();
+            });
+        });
+
+        // Selection tabs filter only the SSR-rendered daily digest;
+        // no provider HTTP, new match queries, or hidden model analytics.
+        const digestRows = Array.from(
+            document.querySelectorAll("[data-digest-state]")
+        );
+        const digestButtons = Array.from(
+            document.querySelectorAll("[data-digest-filter]")
+        );
+        const digestEmpty = document.querySelector("[data-digest-empty]");
+        digestButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+                const state = button.dataset.digestFilter;
+                if (!["all", "live", "upcoming", "finished"].includes(state)) {
+                    return;
+                }
+                digestButtons.forEach((item) => {
+                    const active = item === button;
+                    item.classList.toggle("is-active", active);
+                    item.setAttribute("aria-pressed", String(active));
+                });
+                let visible = 0;
+                digestRows.forEach((row) => {
+                    row.hidden = !digestStateVisible(row.dataset.digestState, state);
+                    if (!row.hidden) visible += 1;
+                });
+                if (digestEmpty) digestEmpty.hidden = visible !== 0;
+            });
+        });
+
+        const chooseTournament = document.querySelector("[data-show-catalog]");
+        if (chooseTournament && catalogShell && catalogToggle) {
+            chooseTournament.addEventListener("click", () => {
+                catalogShell.classList.add("is-open");
+                catalogToggle.setAttribute("aria-expanded", "true");
+                const firstCountry = catalogShell.querySelector(".p2-country");
+                if (firstCountry) firstCountry.open = true;
+                catalogShell.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+            });
+        }
         reorder();
     }
 
     return {
         STORAGE_KEY,
         defaultExpanded,
+        digestStateVisible,
         init,
         loadFavorites,
         normalizeIds,
