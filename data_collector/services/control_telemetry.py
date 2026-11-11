@@ -337,15 +337,42 @@ def _v2_delivery_row(name, *, unit_state, receipt, now, stale_after):
     }
 
 
-def _v2_live_delta_row(project_root):
+def _v2_live_delta_row(project_root, *, now=None):
+    """Report only importer-verified LIVE delivery, never a local checkpoint as ACK."""
+    now = now or datetime.now(timezone.utc)
     legacy = _live_delta_row(project_root)
+    receipt = _read_delivery_receipt(
+        Path(project_root) / "artifacts/provider_product_delivery/live_delta_v1.receipt.json",
+        expected_name="live_delta",
+    )
+    if receipt is not None and (
+        receipt["schema"] != 5 or receipt["kind"] != "live_delta_v1"
+    ):
+        receipt = None
+    if receipt is None:
+        status, detail = "unknown", legacy["detail"]
+        if not detail:
+            detail = "подтверждённый VPS ACK отсутствует"
+    else:
+        ack_at = datetime.fromisoformat(receipt["last_success_at"].replace("Z", "+00:00"))
+        if ack_at > now + timedelta(minutes=5):
+            receipt = None
+            status, detail = "unknown", "некорректное время VPS ACK"
+        elif now - ack_at > timedelta(hours=6):
+            status, detail = "stale", "последняя подтверждённая отправка старше 6 ч"
+        else:
+            status, detail = "ok", None
     return {
-        "name": "live_delta", "status": legacy["status"],
+        "name": "live_delta", "status": status,
         "last_run_at": legacy["last_run_at"],
-        "last_confirmed_ack_at": None, "cursor": None,
-        "records_acked_total": None, "schema": None, "kind": None,
-        "run_id": None, "source_sha": None, "objects": None,
-        "detail": legacy["detail"],
+        "last_confirmed_ack_at": receipt["last_success_at"] if receipt else None,
+        "cursor": None, "records_acked_total": None,
+        "schema": receipt["schema"] if receipt else None,
+        "kind": receipt["kind"] if receipt else None,
+        "run_id": receipt["run_id"] if receipt else None,
+        "source_sha": receipt["source_sha"] if receipt else None,
+        "objects": receipt["objects"] if receipt else None,
+        "detail": detail,
     }
 
 
@@ -383,7 +410,7 @@ def build_control_envelope(*, project_root, now=None):
             unit_state=product_state if name == "product_sync" else provider_state,
             receipt=receipt, now=now, stale_after=stale_after,
         ))
-    delivery.insert(1, _v2_live_delta_row(project_root))
+    delivery.insert(1, _v2_live_delta_row(project_root, now=now))
     return {
         "schema_version": 3,
         "source": "local_collector",
