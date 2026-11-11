@@ -11,11 +11,12 @@ from predictions.services.pro_analytics_access import access_state, can_view
 class MobileBearerForecastCoverageTests(SimpleTestCase):
     def test_public_forecast_endpoints_accept_signed_in_android_bearer(self):
         from api.v1.authentication import MobileBearerAuthentication
+        from api.v1.probability_profile import probability_profile
         from api.v1.views import (
             home, match_detail, match_analysis, match_list, picks,
         )
 
-        for view in (home, match_detail, match_analysis, match_list, picks):
+        for view in (home, match_detail, match_analysis, match_list, picks, probability_profile):
             with self.subTest(endpoint=view.__name__):
                 self.assertIn(
                     MobileBearerAuthentication,
