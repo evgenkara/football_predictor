@@ -140,6 +140,37 @@ class ProAnalyticsAccessTests(TestCase):
             self.assertNotIn("v091", probability.json())
             self.assertNotIn("market", probability.json())
 
+    def test_registered_free_sees_existing_analytics_on_web_and_api(self):
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model().objects.create_user(
+            username="free-analytics", password="safe-test-password",
+        )
+        self.client.force_login(user)
+        free_entitlement = SimpleNamespace(
+            plan="free", as_dict=lambda: {"plan": "FREE"},
+        )
+        with patch(
+            "predictions.services.product_entitlements."
+            "ProductEntitlementService.for_user",
+            return_value=free_entitlement,
+        ), patch(
+            "requests.sessions.Session.request",
+            side_effect=AssertionError("No provider HTTP for registered FREE"),
+        ):
+            page = self.client.get(reverse("web:match-detail", args=[self.upcoming.pk]))
+            details = self.client.get(reverse("api_v1:match-detail", args=[self.upcoming.pk]))
+            analysis = self.client.get(reverse("api_v1:match-analysis", args=[self.upcoming.pk]))
+
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'data-pro-premium-dashboard')
+        self.assertNotContains(page, 'data-pro-analytics-locked')
+        self.assertEqual(details.status_code, 200)
+        self.assertEqual(details.json()["access"]["state"], "PRO")
+        self.assertIsNotNone(details.json()["prediction"])
+        self.assertEqual(analysis.status_code, 200)
+        self.assertEqual(analysis.json()["access"]["state"], "PRO")
+
     def test_pro_and_confirmed_finished_show_original_snapshot(self):
         pro_entitlement = SimpleNamespace(
             plan="pro", as_dict=lambda: {"plan": "PRO"},
