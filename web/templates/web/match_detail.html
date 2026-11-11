@@ -136,7 +136,7 @@
             <div>
                 <p class="mspro-paywall-kicker">MAGICSCORE PRO</p>
                 <h2 id="intelligence-title">{% translate "PRO Аналитика" %}</h2>
-                <p>{% translate "Прогнозы и расширенный анализ доступны после бесплатной регистрации. После завершения матча аналитика откроется всем." %}</p>
+                <p>{% if MATCH_LANGUAGE_CODE == 'uk' %}Прогнози й розширена аналітика доступні після безкоштовної реєстрації. Після завершення матчу аналітика відкрита всім.{% elif MATCH_LANGUAGE_CODE == 'en' %}Predictions and extended analysis are free after registration. After the match, analysis is public.{% else %}Прогнозы и расширенный анализ доступны после бесплатной регистрации. После завершения матча аналитика откроется всем.{% endif %}</p>
                 <div class="mspro-paywall-topics" aria-label="{% translate 'Вероятности исходов' %}">
                     <span>{% translate "Вероятности исходов" %}</span>
                     <span>{% translate "Общие тоталы" %}</span>
@@ -144,7 +144,7 @@
                     <span>{% translate "Угловые" %}</span>
                     <span>{% translate "Жёлтые карточки" %}</span>
                 </div>
-                <a href="{% url 'web:account-login' %}?next={{ request.path|urlencode }}">{% translate "Войти или зарегистрироваться бесплатно" %} <span aria-hidden="true">→</span></a>
+                <a href="{% url 'web:account-login' %}?next={{ request.path|urlencode }}">{% if MATCH_LANGUAGE_CODE == 'uk' %}Увійти або зареєструватися безкоштовно{% elif MATCH_LANGUAGE_CODE == 'en' %}Sign in or register for free{% else %}Войти или зарегистрироваться бесплатно{% endif %} <span aria-hidden="true">→</span></a>
             </div>
         </div>
     {% elif prediction %}
