@@ -1,6 +1,7 @@
 package com.magicscore.app.ui
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -9,6 +10,9 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.LogIn
+import androidx.compose.material.icons.filled.LogOut
+import androidx.compose.material.icons.filled.UserRound
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -68,6 +72,8 @@ fun MagicscoreApp(
     authRepository: AuthRepository,
 ) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val auth by authRepository.state.collectAsState()
     val matchesViewModel: MatchesViewModel = viewModel(factory = MatchesViewModel.Factory(matchesRepository))
     val liveViewModel: LiveMatchesViewModel = viewModel(factory = LiveMatchesViewModel.Factory(matchesRepository))
     val matchesState by matchesViewModel.uiState.collectAsState()
@@ -127,6 +133,43 @@ fun MagicscoreApp(
                     onClick = { go(AppRoutes.SEARCH) },
                     icon = { Icon(Icons.Default.Search, null) },
                 )
+                NavigationDrawerItem(
+                    label = {
+                        Text(
+                            if (auth.authenticated) {
+                                auth.username ?: auth.email ?: stringResource(R.string.account)
+                            } else stringResource(R.string.login)
+                        )
+                    },
+                    selected = false,
+                    onClick = {
+                        if (!auth.authenticated) {
+                            scope.launch { drawerState.close() }
+                            authRepository.startLogin(context)
+                        } else {
+                            go(AppRoutes.SETTINGS)
+                        }
+                    },
+                    icon = {
+                        Icon(
+                            if (auth.authenticated) Icons.Default.UserRound else Icons.Default.LogIn,
+                            null
+                        )
+                    },
+                )
+                if (auth.authenticated) {
+                    NavigationDrawerItem(
+                        label = { Text(stringResource(R.string.logout)) },
+                        selected = false,
+                        onClick = {
+                            scope.launch {
+                                drawerState.close()
+                                authRepository.logout()
+                            }
+                        },
+                        icon = { Icon(Icons.Default.LogOut, null) },
+                    )
+                }
                 NavigationDrawerItem(
                     label = { Text(stringResource(R.string.settings)) },
                     selected = current == AppRoutes.SETTINGS,
