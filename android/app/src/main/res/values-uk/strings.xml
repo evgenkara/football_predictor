@@ -53,4 +53,24 @@
     <string name="player_no_data">Підтверджених даних поки немає</string>
     <string name="player_period_note">Wikidata: показники за весь період, не за окремий сезон.</string>
     <string name="favorite_other_leagues">Інші обрані ліги</string>
+    <string name="results">Результати</string><string name="squad">Склад</string>
+    <string name="no_upcoming_matches">Майбутніх матчів немає</string><string name="no_results">Результатів поки немає</string>
+    <string name="goalkeepers">Воротарі</string><string name="defenders">Захисники</string>
+    <string name="midfielders">Півзахисники</string><string name="forwards">Нападники</string>
+    <string name="unknown_position">Позицію не вказано</string>
+    <string name="menu">Меню</string><string name="search">Пошук</string><string name="settings">Налаштування</string>
+    <string name="search_hint">Команди, гравці, турніри</string>
+    <string name="search_minimum">Введіть щонайменше 2 символи</string><string name="search_empty">Нічого не знайдено</string>
+    <string name="search_team">Команда</string><string name="search_player">Гравець</string><string name="search_competition">Турнір</string>
+    <string name="language">Мова</string><string name="language_system">Мова системи</string>
+    <string name="language_english">Англійська</string><string name="language_russian">Російська</string><string name="language_ukrainian">Українська</string>
+    <string name="other_tournaments">Інші турніри</string>
+    <string name="favorite_hint">Натисніть зірку, щоб додати або видалити турнір. Натисніть підказку, щоб приховати її.</string>
+    <string name="notifications">Сповіщення</string><string name="match_reminders">Нагадування про початок матчів</string>
+    <string name="match_reminders_description">Локальне нагадування за 15 хвилин для завантаженого обраного матчу. Без сповіщень про голи й результати.</string>
+    <string name="match_reminder_channel">Нагадування про матчі</string><string name="match_starts_soon">Матч незабаром почнеться</string>
+    <string name="scheduled">Заплановано</string><string name="cancelled">Скасовано</string>
+    <string name="interrupted">Перервано</string><string name="suspended">Призупинено</string>
+    <string name="abandoned">Не дограно</string><string name="awarded">Результат присуджено</string>
+    <string name="walkover">Технічний результат</string><string name="unknown_status">Статус недоступний</string>
 </resources>

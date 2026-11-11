@@ -6,6 +6,12 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface MagicscoreApi {
+    @GET("search/")
+    suspend fun search(
+        @Query("q") query: String,
+        @Header("Accept-Language") language: String,
+    ): SearchDto
+
     @GET("home/")
     suspend fun getHome(
         @Query("date") date: String,
@@ -30,6 +36,12 @@ interface MagicscoreApi {
         @Path("id") id: Long,
         @Header("Accept-Language") language: String,
     ): TeamDetailDto
+
+    @GET("competitions/{id}/")
+    suspend fun getCompetition(
+        @Path("id") id: Long,
+        @Header("Accept-Language") language: String,
+    ): CompetitionDetailDto
 
     @GET("players/api-football/{id}/")
     suspend fun getPlayer(

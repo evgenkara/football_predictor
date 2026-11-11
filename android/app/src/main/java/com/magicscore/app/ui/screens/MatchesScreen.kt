@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,6 +55,8 @@ import com.magicscore.app.domain.TournamentSummary
 import com.magicscore.app.ui.components.TeamLogo
 import com.magicscore.app.ui.matches.MatchesContentState
 import com.magicscore.app.ui.matches.MatchesUiState
+import com.magicscore.app.ui.formatStoredMinute
+import com.magicscore.app.ui.localizedStatus
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -70,6 +74,8 @@ fun MatchesScreen(
     onSelectDate: (LocalDate) -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
+    onMenu: () -> Unit,
+    onSearch: () -> Unit,
     onMatch: (Long) -> Unit,
     favoriteLeagueIds: Set<Int>,
     favoriteTournamentIds: Set<Long>,
@@ -78,9 +84,11 @@ fun MatchesScreen(
     onToggleLeague: (Int) -> Unit,
     onToggleTournament: (TournamentSummary) -> Unit,
     onSetExpanded: (Long, Boolean) -> Unit,
+    favoriteHintPending: Boolean,
+    onDismissFavoriteHint: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Header(if (liveOnly) stringResource(R.string.live) else stringResource(R.string.calendar), onRefresh)
+        Header(if (liveOnly) stringResource(R.string.live) else "", onMenu, onSearch, onRefresh)
         if (!liveOnly) WeekPicker(state.selectedDate, onPreviousDay, onToday, onNextDay, onSelectDate)
         when (val content = state.content) {
             MatchesContentState.Loading -> Loading()
@@ -115,6 +123,14 @@ fun MatchesScreen(
                         if (!liveOnly) item(key = "date-summary") {
                             MatchCounters(content.groups)
                         }
+                        if (!liveOnly && favoriteHintPending) item(key = "favorite-hint") {
+                            Surface(shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                onClick = onDismissFavoriteHint) {
+                                Text(stringResource(R.string.favorite_hint), Modifier.padding(12.dp),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                         if (liveOnly) item(key = "live-count") {
                             Text(
                                 stringResource(R.string.live_matches_count, groups.sumOf { it.matches.size }),
@@ -122,7 +138,10 @@ fun MatchesScreen(
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                             )
                         }
-                        items(groups, key = { "league-${it.tournament.id}" }) { group ->
+                        val favoriteGroups = groups.filter { isFavouriteTournament(
+                            it.tournament, favoriteLeagueIds, favoriteTournamentIds) }
+                        val otherGroups = groups.filterNot { it in favoriteGroups }
+                        items(favoriteGroups, key = { "league-${it.tournament.id}" }) { group ->
                             val favorite = isFavouriteTournament(
                                 group.tournament, favoriteLeagueIds, favoriteTournamentIds,
                             )
@@ -131,6 +150,26 @@ fun MatchesScreen(
                             } else favorite
                             TournamentMatches(
                                 group, expanded, favorite, onMatch,
+                                { onSetExpanded(group.tournament.id, !expanded) },
+                                {
+                                    val providerId = supportedLeagueId(group.tournament)
+                                    if (providerId != null) onToggleLeague(providerId)
+                                    else onToggleTournament(group.tournament)
+                                },
+                            )
+                        }
+                        if (otherGroups.isNotEmpty()) item(key = "other-tournaments") {
+                            Text(stringResource(R.string.other_tournaments),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 6.dp, start = 4.dp))
+                        }
+                        items(otherGroups, key = { "league-${it.tournament.id}" }) { group ->
+                            val expanded = if (group.tournament.id in touchedTournamentIds) {
+                                group.tournament.id in expandedTournamentIds
+                            } else false
+                            TournamentMatches(
+                                group, expanded, false, onMatch,
                                 { onSetExpanded(group.tournament.id, !expanded) },
                                 {
                                     val providerId = supportedLeagueId(group.tournament)
@@ -181,16 +220,16 @@ private fun CounterChip(label: String, count: Int, modifier: Modifier, accent: C
     }
 }
 
-@Composable private fun Header(title: String, onRefresh: () -> Unit) = Row(
-    Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 6.dp),
+@Composable private fun Header(
+    title: String, onMenu: () -> Unit, onSearch: () -> Unit, onRefresh: () -> Unit,
+) = Row(
+    Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 2.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text(
-        "M", color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black,
-    )
-    Spacer(Modifier.width(12.dp))
-    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    IconButton(onMenu) { Icon(Icons.Default.Menu, stringResource(R.string.menu)) }
+    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold)
+    IconButton(onSearch) { Icon(Icons.Default.Search, stringResource(R.string.search)) }
     IconButton(onRefresh) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh)) }
 }
 
@@ -360,15 +399,13 @@ private fun WeekPicker(
 @Composable private fun matchTime(match: MatchSummary): String = when (match.status) {
     MatchStatus.Live -> when {
         match.statusShort.equals("HT", ignoreCase = true) -> stringResource(R.string.half_time)
-        match.statusMinute != null -> buildString {
-            append(match.statusMinute)
-            match.statusExtra?.takeIf { it > 0 }?.let { append("+$it") }
-            append('′')
-        }
+        formatStoredMinute(match.statusMinute, match.statusExtra) != null ->
+            formatStoredMinute(match.statusMinute, match.statusExtra).orEmpty()
         else -> stringResource(R.string.live)
     }
-    MatchStatus.Finished -> "FT"
-    MatchStatus.Postponed -> stringResource(R.string.postponed)
+    MatchStatus.Finished, MatchStatus.Postponed, MatchStatus.Cancelled,
+    MatchStatus.Interrupted, MatchStatus.Suspended, MatchStatus.Abandoned,
+    MatchStatus.Awarded, MatchStatus.Walkover, MatchStatus.Unknown -> localizedStatus(match.status)
     else -> DateTimeFormatter.ofPattern("HH:mm")
         .withZone(ZoneId.systemDefault()).format(match.kickoff)
 }

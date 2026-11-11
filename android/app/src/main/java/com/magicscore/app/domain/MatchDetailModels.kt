@@ -33,7 +33,12 @@ data class LineupPlayer(
     val photo: String?, val nationalityFlag: String,
     val pitchX: Float? = null, val pitchY: Float? = null,
 )
-data class Standings(val leagueName: String, val rows: List<StandingRow>)
+data class Standings(
+    val leagueName: String,
+    val rows: List<StandingRow>,
+    val groups: List<StandingGroup> = emptyList(),
+)
+data class StandingGroup(val key: String, val label: String, val rows: List<StandingRow>)
 data class StandingRow(
     val rank: Int?, val teamId: Long?, val teamName: String, val played: Int?,
     val goalDiff: Int?, val points: Int?, val highlighted: Boolean,
@@ -51,8 +56,19 @@ data class MatchAnalysis(
 data class AnalysisSection(val type: String, val title: String, val text: String)
 data class TeamDetail(
     val team: TeamSummary, val country: String?,
+    val league: TournamentSummary?,
     val recentMatches: List<MatchSummary>, val upcomingMatches: List<MatchSummary>,
+    val squad: List<TeamSquadPlayer>,
     val standings: Standings?,
+)
+data class TeamSquadPlayer(
+    val apiPlayerId: Long?, val name: String, val number: Int?,
+    val position: String, val photo: String?, val nationality: String,
+)
+data class CompetitionDetail(
+    val competition: TournamentSummary,
+    val recentMatches: List<MatchSummary>,
+    val upcomingMatches: List<MatchSummary>,
 )
 data class PlayerDetail(
     val id: Long, val name: String, val photo: String?, val nationality: String?,

@@ -4,7 +4,7 @@ from collections import OrderedDict
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.utils.translation import get_language
@@ -26,7 +26,9 @@ from football.models import (
     ExternalTournamentId,
     Match,
     Team,
+    Tournament,
 )
+from provider_data.product_models import ProviderProductEntity
 from predictions.services.product_entitlements import (
     ProductEntitlementService,
 )
@@ -59,6 +61,7 @@ from .serializers import (
     serialize_pick,
     serialize_prediction,
     serialize_sections,
+    serialize_team,
 )
 
 
@@ -431,6 +434,85 @@ def home(request):
     )
 
 
+@never_cache
+@api_view(["GET"])
+@localized_api_view
+def search(request):
+    """Bounded public lookup over canonical entities and saved player cards."""
+    query = " ".join(str(request.query_params.get("q") or "").split())[:64]
+    if len(query) < 2:
+        return Response({"schema_version": 1, "query": query, "results": []})
+
+    teams = list(Team.objects.filter(
+        Q(name__istartswith=query) | Q(short_name__istartswith=query)
+    ).order_by("name", "pk")[:12])
+    tournaments = list(Tournament.objects.filter(
+        name__istartswith=query
+    ).order_by("name", "pk")[:8])
+    team_ids = {
+        row.team_id: row for row in ExternalTeamId.objects.filter(
+            provider=API_FOOTBALL, team_id__in=[team.pk for team in teams],
+        )
+    }
+    tournament_ids = {
+        row.tournament_id: row for row in ExternalTournamentId.objects.filter(
+            provider=API_FOOTBALL,
+            tournament_id__in=[tournament.pk for tournament in tournaments],
+        )
+    }
+    for team in teams:
+        team._api_football_ids = [team_ids[team.pk]] if team.pk in team_ids else []
+    for tournament in tournaments:
+        tournament._api_football_ids = (
+            [tournament_ids[tournament.pk]] if tournament.pk in tournament_ids else []
+        )
+
+    results = [
+        {"type": "team", **serialize_team(team)} for team in teams
+    ] + [
+        {"type": "competition", **serialize_league(tournament)}
+        for tournament in tournaments
+    ]
+
+    # provider_slug/entity_type/external_id are indexed. JSON name matching is
+    # restricted to the saved player-card cohort and a hard result ceiling;
+    # this endpoint never searches lossless archives or calls a provider.
+    player_rows = (ProviderProductEntity.objects.filter(
+        provider_slug=API_FOOTBALL,
+        entity_type="player",
+    ).filter(
+        Q(data__name__icontains=query) | Q(data__player__name__icontains=query)
+    ).order_by("external_id", "-observed_at")[:40])
+    seen_players = set()
+    for row in player_rows:
+        if row.external_id in seen_players or not str(row.external_id).isdigit():
+            continue
+        data = row.data if isinstance(row.data, dict) else {}
+        player = data.get("player") if isinstance(data.get("player"), dict) else data
+        if str(player.get("id") or "") != str(row.external_id):
+            continue
+        name = str(player.get("name") or "").strip()
+        if not name:
+            continue
+        seen_players.add(row.external_id)
+        results.append({
+            "type": "player",
+            "id": int(row.external_id),
+            "name": name[:160],
+            "display_name": name[:160],
+            "photo": player.get("photo") or None,
+            "subtitle": str(player.get("nationality") or "")[:80],
+        })
+        if len(seen_players) >= 12:
+            break
+
+    return Response({
+        "schema_version": 1,
+        "query": query,
+        "results": results[:30],
+    })
+
+
 @api_view(["GET"])
 @localized_api_view
 def team_detail(request, team_id):
@@ -491,6 +573,26 @@ def team_detail(request, team_id):
     native_activity = team_native_activity(
         team, team_center["squad"], team_center["squad_source"],
     )
+    public_squad = []
+    for player in team_center["squad"][:120]:
+        if not isinstance(player, dict):
+            continue
+        name = str(player.get("name") or "").strip()
+        if not name:
+            continue
+        api_player_id = None
+        if team_center["squad_source"] == "api_football" and player.get("profile_url"):
+            value = player.get("id")
+            if str(value or "").isdigit() and int(value) > 0:
+                api_player_id = int(value)
+        public_squad.append({
+            "api_player_id": api_player_id,
+            "name": name[:160],
+            "number": player.get("number") if type(player.get("number")) is int else None,
+            "position": str(player.get("position") or "")[:40],
+            "photo": player.get("photo") or None,
+            "nationality": str(player.get("nationality") or "")[:80],
+        })
 
     return Response(
         {
@@ -514,9 +616,40 @@ def team_detail(request, team_id):
             "upcoming_matches": [
                 serialize_match(match) for match in upcoming_matches
             ],
+            "squad": public_squad,
             "standings": standings,
         }
     )
+
+
+@api_view(["GET"])
+@localized_api_view
+def competition_detail(request, tournament_id):
+    tournament = Tournament.objects.filter(pk=tournament_id).first()
+    if tournament is None:
+        return Response(
+            {"error": {"code": "not_found", "message": "competition not found"}},
+            status=404,
+        )
+    now = timezone.now()
+    upcoming = list(product_match_queryset().filter(
+        tournament=tournament, start_timestamp__gte=now,
+    ).order_by("start_timestamp", "pk")[:20])
+    results = list(product_match_queryset().filter(
+        tournament=tournament, start_timestamp__lt=now,
+        home_score__isnull=False, away_score__isnull=False,
+    ).order_by("-start_timestamp", "-pk")[:20])
+    _attach_product_records(upcoming + results, user=request.user)
+    tournament._api_football_ids = list(ExternalTournamentId.objects.filter(
+        provider=API_FOOTBALL, tournament=tournament,
+    )[:1])
+    return Response({
+        "schema_version": 1,
+        "generated_at": _generated_at(),
+        "competition": serialize_league(tournament),
+        "upcoming_matches": [serialize_match(match) for match in upcoming],
+        "recent_matches": [serialize_match(match) for match in results],
+    })
 
 
 @api_view(["GET"])

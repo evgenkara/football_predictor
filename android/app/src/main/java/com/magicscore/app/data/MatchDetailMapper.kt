@@ -22,6 +22,10 @@ import com.magicscore.app.domain.PlayerInjury
 import com.magicscore.app.domain.PublicPrediction
 import com.magicscore.app.domain.TeamDetail
 import com.magicscore.app.domain.TeamSummary
+import com.magicscore.app.domain.TeamSquadPlayer
+import com.magicscore.app.domain.TournamentSummary
+import com.magicscore.app.domain.CompetitionDetail
+import com.magicscore.app.data.remote.CompetitionDetailDto
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -96,9 +100,25 @@ internal fun MatchAnalysisDto.toDomain() = MatchAnalysis(
 internal fun TeamDetailDto.toDomain() = TeamDetail(
     team = TeamSummary(team.id, team.displayName, team.logo),
     country = team.country,
+    league = league?.let {
+        TournamentSummary(it.id, it.displayName, it.countryName ?: it.country, it.countryCode, it.logo, it.apiFootballId)
+    },
     recentMatches = recentMatches.map { it.toDomain() },
     upcomingMatches = upcomingMatches.map { it.toDomain() },
+    squad = squad.map {
+        TeamSquadPlayer(it.apiPlayerId, it.name, it.number, it.position, it.photo, it.nationality)
+    },
     standings = standings?.toDomain()?.takeIf { it.rows.isNotEmpty() },
+)
+
+internal fun CompetitionDetailDto.toDomain() = CompetitionDetail(
+    competition = TournamentSummary(
+        competition.id, competition.displayName,
+        competition.countryName ?: competition.country, competition.countryCode,
+        competition.logo, competition.apiFootballId,
+    ),
+    recentMatches = recentMatches.map { it.toDomain() },
+    upcomingMatches = upcomingMatches.map { it.toDomain() },
 )
 
 internal fun PlayerDetailDto.toDomain(): PlayerDetail {

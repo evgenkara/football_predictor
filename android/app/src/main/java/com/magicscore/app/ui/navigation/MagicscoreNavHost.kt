@@ -14,6 +14,9 @@ import androidx.navigation.navArgument
 import com.magicscore.app.data.FavoriteStore
 import com.magicscore.app.data.SavedTournament
 import com.magicscore.app.data.MatchDetailRepository
+import com.magicscore.app.data.SearchRepository
+import com.magicscore.app.data.NotificationSettingsStore
+import com.magicscore.app.domain.SearchResultType
 import com.magicscore.app.ui.matchdetail.MatchDetailViewModel
 import com.magicscore.app.ui.matches.MatchesUiState
 import com.magicscore.app.ui.matches.MatchesViewModel
@@ -23,6 +26,10 @@ import com.magicscore.app.ui.screens.MatchDetailScreen
 import com.magicscore.app.ui.screens.MatchesScreen
 import com.magicscore.app.ui.screens.PlayerScreen
 import com.magicscore.app.ui.screens.TeamScreen
+import com.magicscore.app.ui.screens.SearchScreen
+import com.magicscore.app.ui.screens.SettingsScreen
+import com.magicscore.app.ui.screens.CompetitionScreen
+import com.magicscore.app.ui.search.SearchViewModel
 
 @Composable
 fun MagicscoreNavHost(
@@ -30,14 +37,19 @@ fun MagicscoreNavHost(
     repository: MatchDetailRepository,
     favoriteStore: FavoriteStore,
     favoriteIds: Set<Long>,
+    searchRepository: SearchRepository,
+    notificationSettings: NotificationSettingsStore,
     favoriteLeagueIds: Set<Int>,
     favoriteTournamentIds: Set<Long>,
     savedTournaments: List<SavedTournament>,
     expandedTournamentIds: Set<Long>,
     touchedTournamentIds: Set<Long>,
+    favoriteHintPending: Boolean,
+    onDismissFavoriteHint: () -> Unit,
     matchesState: MatchesUiState,
     matchesViewModel: MatchesViewModel,
     liveViewModel: LiveMatchesViewModel,
+    onMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavHost(navController, AppRoutes.CALENDAR, modifier) {
@@ -47,9 +59,11 @@ fun MagicscoreNavHost(
                 matchesViewModel::previousDay, matchesViewModel::today,
                 matchesViewModel::nextDay, matchesViewModel::selectDate, matchesViewModel::retry,
                 matchesViewModel::refresh,
+                onMenu, { navController.navigate(AppRoutes.SEARCH) },
                 { navController.navigate(AppRoutes.match(it)) },
                 favoriteLeagueIds, favoriteTournamentIds, expandedTournamentIds, touchedTournamentIds,
                 favoriteStore::toggleLeague, favoriteStore::toggleTournament, favoriteStore::setTournamentExpanded,
+                favoriteHintPending, onDismissFavoriteHint,
             )
         }
         composable(AppRoutes.LIVE) {
@@ -60,9 +74,11 @@ fun MagicscoreNavHost(
             }
             MatchesScreen(
                 state, true, {}, {}, {}, {}, liveViewModel::retry, liveViewModel::refresh,
+                onMenu, { navController.navigate(AppRoutes.SEARCH) },
                 { navController.navigate(AppRoutes.match(it)) },
                 favoriteLeagueIds, favoriteTournamentIds, expandedTournamentIds, touchedTournamentIds,
                 favoriteStore::toggleLeague, favoriteStore::toggleTournament, favoriteStore::setTournamentExpanded,
+                false, {},
             )
         }
         composable(AppRoutes.FAVORITES) {
@@ -72,6 +88,24 @@ fun MagicscoreNavHost(
             ) {
                 navController.navigate(AppRoutes.team(it))
             }
+        }
+        composable(AppRoutes.SEARCH) { entry ->
+            val vm: SearchViewModel = viewModel(entry, factory = SearchViewModel.Factory(searchRepository))
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            SearchScreen(state, vm::setQuery, navController::navigateUp) { result ->
+                when (result.type) {
+                    SearchResultType.Team -> navController.navigate(AppRoutes.team(result.id))
+                    SearchResultType.Player -> navController.navigate(AppRoutes.player(result.id))
+                    SearchResultType.Competition -> navController.navigate(AppRoutes.competition(result.id))
+                }
+            }
+        }
+        composable(AppRoutes.SETTINGS) { SettingsScreen(notificationSettings, navController::navigateUp) }
+        composable(AppRoutes.COMPETITION, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+            CompetitionScreen(
+                entry.arguments?.getString("id")?.toLongOrNull(), repository,
+                navController::navigateUp, { navController.navigate(AppRoutes.match(it)) },
+            )
         }
         composable(AppRoutes.MATCH, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
             val vm: MatchDetailViewModel = viewModel(entry, factory = MatchDetailViewModel.Factory(repository))
@@ -91,6 +125,7 @@ fun MagicscoreNavHost(
             TeamScreen(
                 entry.arguments?.getString("id")?.toLongOrNull(), repository,
                 navController::navigateUp, { navController.navigate(AppRoutes.match(it)) },
+                { navController.navigate(AppRoutes.player(it)) },
                 favoriteIds, favoriteStore::toggle,
             )
         }

@@ -70,3 +70,16 @@ Then install debug APK on Pixel 7 Pro and check:
 six default leagues first on available dates, all league stars, counters,
 team/event attribution, both clubs on one pitch, and all player tabs.
 Only after passing, recalculate the new AAB SHA-256.
+
+
+## Android v5 final gate — 2026-11-11T13:51:23Z
+
+- Source: isolated Codex worktree, with no production or primary main checkout changes.
+- Django: migration consistency and api.test_product_api_v1 PASS (local test DB).
+- Android: testDebugUnitTest, lintRelease, bundleRelease, assembleDebug PASS.
+- Unsigned release AAB: `android/app/build/outputs/bundle/release/app-release.aab`
+- AAB bytes: 6265349
+- AAB SHA-256: `52f0dffdd68352500212df25503a4161b42ea478ddc44bad41cd69e5ef9d374c`
+- Physical Pixel 7 Pro visual smoke: pending (APK install alone is not a device smoke).
+- New API endpoints/fields require a separately reviewed production deployment.
+- Play signing/upload: pending.

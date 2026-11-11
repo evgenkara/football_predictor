@@ -53,4 +53,24 @@
     <string name="player_no_data">Подтверждённые данные пока отсутствуют</string>
     <string name="player_period_note">Wikidata: показатели за весь период, а не за отдельный сезон.</string>
     <string name="favorite_other_leagues">Другие избранные лиги</string>
+    <string name="results">Результаты</string><string name="squad">Состав</string>
+    <string name="no_upcoming_matches">Предстоящих матчей нет</string><string name="no_results">Результатов пока нет</string>
+    <string name="goalkeepers">Вратари</string><string name="defenders">Защитники</string>
+    <string name="midfielders">Полузащитники</string><string name="forwards">Нападающие</string>
+    <string name="unknown_position">Позиция не указана</string>
+    <string name="menu">Меню</string><string name="search">Поиск</string><string name="settings">Настройки</string>
+    <string name="search_hint">Команды, игроки, турниры</string>
+    <string name="search_minimum">Введите минимум 2 символа</string><string name="search_empty">Ничего не найдено</string>
+    <string name="search_team">Команда</string><string name="search_player">Игрок</string><string name="search_competition">Турнир</string>
+    <string name="language">Язык</string><string name="language_system">Язык системы</string>
+    <string name="language_english">Английский</string><string name="language_russian">Русский</string><string name="language_ukrainian">Украинский</string>
+    <string name="other_tournaments">Другие турниры</string>
+    <string name="favorite_hint">Нажмите звезду, чтобы добавить или удалить турнир. Нажмите на подсказку, чтобы скрыть её.</string>
+    <string name="notifications">Уведомления</string><string name="match_reminders">Напоминания о начале матчей</string>
+    <string name="match_reminders_description">Локальное напоминание за 15 минут для загруженного избранного матча. Без уведомлений о голах и результатах.</string>
+    <string name="match_reminder_channel">Напоминания о матчах</string><string name="match_starts_soon">Матч скоро начнётся</string>
+    <string name="scheduled">Запланирован</string><string name="cancelled">Отменён</string>
+    <string name="interrupted">Прерван</string><string name="suspended">Приостановлен</string>
+    <string name="abandoned">Не доигран</string><string name="awarded">Результат присуждён</string>
+    <string name="walkover">Технический результат</string><string name="unknown_status">Статус недоступен</string>
 </resources>

@@ -14,10 +14,12 @@ interface FavoriteStore {
     val savedTournaments: StateFlow<List<SavedTournament>>
     val expandedTournamentIds: StateFlow<Set<Long>>
     val touchedTournamentIds: StateFlow<Set<Long>>
+    val favoriteHintPending: StateFlow<Boolean>
     fun toggle(teamId: Long)
     fun toggleLeague(apiFootballId: Int)
     fun toggleTournament(tournament: TournamentSummary)
     fun setTournamentExpanded(tournamentId: Long, expanded: Boolean)
+    fun dismissFavoriteHint()
 }
 
 class LocalFavoriteStore(context: Context) : FavoriteStore {
@@ -55,6 +57,8 @@ class LocalFavoriteStore(context: Context) : FavoriteStore {
         preferences.getStringSet(TOUCHED_KEY, emptySet()).orEmpty().mapNotNull(String::toLongOrNull).toSet(),
     )
     override val touchedTournamentIds = touchedState.asStateFlow()
+    private val hintState = MutableStateFlow(!preferences.getBoolean(HINT_SEEN_KEY, false))
+    override val favoriteHintPending = hintState.asStateFlow()
 
     override fun toggle(teamId: Long) {
         require(teamId > 0)
@@ -113,12 +117,18 @@ class LocalFavoriteStore(context: Context) : FavoriteStore {
         touchedState.value = touched
     }
 
+    override fun dismissFavoriteHint() {
+        preferences.edit { putBoolean(HINT_SEEN_KEY, true) }
+        hintState.value = false
+    }
+
     private companion object {
         const val TEAM_KEY = "team_ids"
         const val LEAGUE_KEY = "league_ids"
         const val TOURNAMENT_KEY = "tournament_ids"
         const val EXPANDED_KEY = "expanded_tournament_ids"
         const val TOUCHED_KEY = "touched_tournament_ids"
+        const val HINT_SEEN_KEY = "favorite_hint_seen"
     }
 }
 

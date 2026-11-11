@@ -7,6 +7,10 @@ import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.data.MatchesRepository
 import com.magicscore.app.data.NetworkMatchDetailRepository
 import com.magicscore.app.data.NetworkMatchesRepository
+import com.magicscore.app.data.NetworkSearchRepository
+import com.magicscore.app.data.SearchRepository
+import com.magicscore.app.data.NotificationSettingsStore
+import com.magicscore.app.notifications.MatchReminderScheduler
 import com.magicscore.app.data.remote.ApiConfig
 import com.magicscore.app.data.remote.MagicscoreApi
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -19,6 +23,9 @@ class AppContainer private constructor(
     val matchesRepository: MatchesRepository,
     val matchDetailRepository: MatchDetailRepository,
     val favoriteStore: FavoriteStore,
+    val searchRepository: SearchRepository,
+    val notificationSettings: NotificationSettingsStore,
+    val reminderScheduler: MatchReminderScheduler,
 ) {
     companion object {
         @OptIn(ExperimentalSerializationApi::class)
@@ -40,6 +47,9 @@ class AppContainer private constructor(
                 matchesRepository = NetworkMatchesRepository(api),
                 matchDetailRepository = NetworkMatchDetailRepository(api),
                 favoriteStore = LocalFavoriteStore(context.applicationContext),
+                searchRepository = NetworkSearchRepository(api),
+                notificationSettings = NotificationSettingsStore(context.applicationContext),
+                reminderScheduler = MatchReminderScheduler(context.applicationContext),
             )
         }
 
@@ -47,6 +57,12 @@ class AppContainer private constructor(
             matchesRepository: MatchesRepository,
             matchDetailRepository: MatchDetailRepository,
             favoriteStore: FavoriteStore,
-        ): AppContainer = AppContainer(matchesRepository, matchDetailRepository, favoriteStore)
+            searchRepository: SearchRepository,
+            notificationSettings: NotificationSettingsStore,
+            reminderScheduler: MatchReminderScheduler,
+        ): AppContainer = AppContainer(
+            matchesRepository, matchDetailRepository, favoriteStore, searchRepository,
+            notificationSettings, reminderScheduler,
+        )
     }
 }

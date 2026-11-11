@@ -55,6 +55,8 @@ import com.magicscore.app.domain.MatchDetail
 import com.magicscore.app.domain.MatchStatus
 import com.magicscore.app.domain.Standings
 import com.magicscore.app.ui.matchdetail.MatchDetailUiState
+import com.magicscore.app.ui.formatStoredMinute
+import com.magicscore.app.ui.localizedStatus
 
 private enum class DetailTab(val label: Int) {
     OVERVIEW(R.string.overview), EVENTS(R.string.events), STATISTICS(R.string.statistics),
@@ -142,16 +144,11 @@ fun MatchDetailScreen(
                     when (detail.match.status) {
                         MatchStatus.Live -> when {
                             detail.match.statusShort.equals("HT", true) -> stringResource(R.string.half_time)
-                            detail.match.statusMinute != null -> buildString {
-                                append(detail.match.statusMinute)
-                                detail.match.statusExtra?.takeIf { it > 0 }?.let { append("+$it") }
-                                append('′')
-                            }
+                            formatStoredMinute(detail.match.statusMinute, detail.match.statusExtra) != null ->
+                                formatStoredMinute(detail.match.statusMinute, detail.match.statusExtra).orEmpty()
                             else -> stringResource(R.string.live)
                         }
-                        MatchStatus.Finished -> stringResource(R.string.finished)
-                        MatchStatus.Postponed -> stringResource(R.string.postponed)
-                        else -> detail.match.status.publicValue.uppercase()
+                        else -> localizedStatus(detail.match.status)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = if (detail.match.status == MatchStatus.Live) Color(0xFFFF667E)
@@ -229,12 +226,11 @@ fun MatchDetailScreen(
 @Composable private fun factualStatus(detail: MatchDetail): String = when (detail.match.status) {
     MatchStatus.Live -> when {
         detail.match.statusShort.equals("HT", true) -> stringResource(R.string.half_time)
-        detail.match.statusMinute != null -> "${detail.match.statusMinute}′"
+        formatStoredMinute(detail.match.statusMinute, detail.match.statusExtra) != null ->
+            formatStoredMinute(detail.match.statusMinute, detail.match.statusExtra).orEmpty()
         else -> stringResource(R.string.live)
     }
-    MatchStatus.Finished -> stringResource(R.string.finished)
-    MatchStatus.Postponed -> stringResource(R.string.postponed)
-    else -> detail.match.status.publicValue.uppercase()
+    else -> localizedStatus(detail.match.status)
 }
 
 @Composable private fun HeadToHead(detail: MatchDetail) = LazyColumn(
@@ -263,7 +259,7 @@ fun MatchDetailScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (match.status == MatchStatus.Finished)
-                                Text("FT", maxLines = 1,
+                                Text(stringResource(R.string.finished), maxLines = 1,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -449,7 +445,15 @@ private fun Boolean.then(value: Long?) = if (this) value else null
         Text(standings.leagueName, style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 12.dp))
     }
-    item {
+    val groups = standings.groups.takeIf { it.isNotEmpty() }
+        ?: listOf(com.magicscore.app.domain.StandingGroup("", "", standings.rows))
+    groups.forEach { group ->
+        if (group.label.isNotBlank()) item(key = "group-${group.key}") {
+            Text(group.label, style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 5.dp))
+        }
+        item(key = "header-${group.key}") {
         Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -461,8 +465,8 @@ private fun Boolean.then(value: Long?) = if (this) value else null
             TableCell(stringResource(R.string.standings_points), 32, true)
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-    }
-    items(standings.rows, key = { "${it.rank ?: "x"}-${it.teamId ?: it.teamName}" }) { row ->
+        }
+        items(group.rows, key = { "${group.key}-${it.rank ?: "x"}-${it.teamId ?: it.teamName}" }) { row ->
         Row(Modifier.fillMaxWidth()
             .background(if (row.highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
                 else Color.Transparent)
@@ -484,6 +488,7 @@ private fun Boolean.then(value: Long?) = if (this) value else null
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
             thickness = 0.5.dp)
+        }
     }
 }
 

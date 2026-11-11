@@ -22,6 +22,7 @@ from predictions.models import (
     OfficialPick,
 )
 from predictions.services.magicscore_v091.constants import MODEL_VERSION
+from provider_data.product_models import ProviderProductEntity
 
 from api.v1.views import league_priority
 
@@ -205,6 +206,32 @@ class ProductApiV1Tests(TestCase):
         self.assertEqual(match["status_short"], "FT")
         self.assertIsNone(match["status_minute"])
 
+    def test_home_serializes_first_half_and_trusted_added_time(self):
+        self.match.status = "live"
+        self.match.raw_data = {
+            "api_football": {
+                "fixture": {"status": {"short": "1H", "elapsed": 45, "extra": 2}}
+            }
+        }
+        self.match.save(update_fields=["status", "raw_data"])
+
+        match = self.client.get(reverse("api_v1:home")).json()["leagues"][0]["matches"][0]
+
+        self.assertEqual(match["status_short"], "1H")
+        self.assertEqual(match["status_minute"], 45)
+        self.assertEqual(match["status_extra"], 2)
+
+    def test_home_live_without_saved_minute_does_not_invent_clock(self):
+        self.match.status = "live"
+        self.match.raw_data = {"api_football": {"fixture": {"status": {"short": "LIVE"}}}}
+        self.match.save(update_fields=["status", "raw_data"])
+
+        match = self.client.get(reverse("api_v1:home")).json()["leagues"][0]["matches"][0]
+
+        self.assertEqual(match["status_short"], "LIVE")
+        self.assertIsNone(match["status_minute"])
+        self.assertIsNone(match["status_extra"])
+
     def test_home_without_params_keeps_existing_contract(self):
         response = self.client.get(reverse("api_v1:home"))
 
@@ -217,6 +244,39 @@ class ProductApiV1Tests(TestCase):
             response.json()["date"],
             timezone.localdate().isoformat(),
         )
+
+    def test_search_requires_two_characters_and_returns_bounded_public_entities(self):
+        response = self.client.get(reverse("api_v1:search"), {"q": "H"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["results"], [])
+
+        response = self.client.get(reverse("api_v1:search"), {"q": "Home"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["results"][0]["type"], "team")
+        self.assertEqual(response.json()["results"][0]["id"], self.home_team.pk)
+        self.assertNotIn("raw_data", response.json()["results"][0])
+
+    def test_search_returns_saved_api_football_player_without_provider_call(self):
+        ProviderProductEntity.objects.create(
+            identity_hash="a" * 64,
+            provider_slug="api_football",
+            entity_type="player",
+            external_id="987",
+            source_endpoint="/players/profiles",
+            source_pointer="test",
+            source_observation_id=1,
+            source_receipt_id=1,
+            observed_at=timezone.now(),
+            raw_sha256="b" * 64,
+            data={"player": {"id": 987, "name": "Search Player", "nationality": "UA"}},
+        )
+
+        response = self.client.get(reverse("api_v1:search"), {"q": "Search"})
+
+        self.assertEqual(response.status_code, 200)
+        player = next(row for row in response.json()["results"] if row["type"] == "player")
+        self.assertEqual(player["id"], 987)
+        self.assertEqual(player["name"], "Search Player")
 
     def test_home_accepts_iso_date(self):
         response = self.client.get(

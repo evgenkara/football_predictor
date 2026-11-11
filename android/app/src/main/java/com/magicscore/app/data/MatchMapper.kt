@@ -9,6 +9,7 @@ import com.magicscore.app.domain.MatchScore
 import com.magicscore.app.domain.MatchStatus
 import com.magicscore.app.domain.MatchSummary
 import com.magicscore.app.domain.StandingRow
+import com.magicscore.app.domain.StandingGroup
 import com.magicscore.app.domain.Standings
 import com.magicscore.app.domain.TeamSummary
 import com.magicscore.app.domain.TournamentGroup
@@ -53,6 +54,9 @@ internal fun MatchDto.toDomain(fallbackLeague: LeagueDto? = null): MatchSummary 
 internal fun StandingsDto.toDomain() = Standings(
     leagueName = leagueName,
     rows = rows.map(StandingRowDto::toDomain),
+    groups = displayGroups.map { group ->
+        StandingGroup(group.key, group.label, group.rows.map(StandingRowDto::toDomain))
+    }.filter { it.rows.isNotEmpty() },
 )
 
 private fun StandingRowDto.toDomain() = StandingRow(

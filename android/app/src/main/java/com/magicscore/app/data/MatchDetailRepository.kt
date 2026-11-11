@@ -5,6 +5,7 @@ import com.magicscore.app.domain.MatchDetail
 import com.magicscore.app.domain.MatchAnalysis
 import com.magicscore.app.domain.PlayerDetail
 import com.magicscore.app.domain.TeamDetail
+import com.magicscore.app.domain.CompetitionDetail
 import retrofit2.HttpException
 
 sealed interface LookupResult<out T> {
@@ -16,6 +17,7 @@ interface MatchDetailRepository {
     suspend fun getMatch(id: Long): LookupResult<MatchDetail>
     suspend fun getTeam(id: Long): LookupResult<TeamDetail>
     suspend fun getPlayer(id: Long): LookupResult<PlayerDetail>
+    suspend fun getCompetition(id: Long): LookupResult<CompetitionDetail> = LookupResult.NotFound
     suspend fun getAnalysis(id: Long): LookupResult<MatchAnalysis> = LookupResult.NotFound
 }
 
@@ -23,6 +25,7 @@ class NetworkMatchDetailRepository(private val api: MagicscoreApi) : MatchDetail
     override suspend fun getMatch(id: Long) = lookup(id) { api.getMatch(it, apiLanguage()).toDomain() }
     override suspend fun getTeam(id: Long) = lookup(id) { api.getTeam(it, apiLanguage()).toDomain() }
     override suspend fun getPlayer(id: Long) = lookup(id) { api.getPlayer(it, apiLanguage()).toDomain() }
+    override suspend fun getCompetition(id: Long) = lookup(id) { api.getCompetition(it, apiLanguage()).toDomain() }
     override suspend fun getAnalysis(id: Long) = lookup(id) { api.getMatchAnalysis(it, apiLanguage()).toDomain() }
 
     private suspend fun <T> lookup(id: Long, block: suspend (Long) -> T): LookupResult<T> {

@@ -6,6 +6,8 @@ import com.magicscore.app.data.remote.MatchDetailDto
 import com.magicscore.app.data.remote.PlayerDetailDto
 import com.magicscore.app.data.remote.MatchAnalysisDto
 import com.magicscore.app.data.remote.TeamDetailDto
+import com.magicscore.app.data.remote.SearchDto
+import com.magicscore.app.data.remote.CompetitionDetailDto
 import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
@@ -36,9 +38,11 @@ class NetworkRepositoryTest {
     }
 
     private class FailingApi : MagicscoreApi {
+        override suspend fun search(query: String, language: String): SearchDto = throw IOException("offline")
         override suspend fun getHome(date: String, timezone: String, language: String): HomeDto = throw IOException("offline")
         override suspend fun getMatch(id: Long, language: String): MatchDetailDto = throw IOException("offline")
         override suspend fun getTeam(id: Long, language: String): TeamDetailDto = throw IOException("offline")
+        override suspend fun getCompetition(id: Long, language: String): CompetitionDetailDto = throw IOException("offline")
         override suspend fun getPlayer(id: Long, language: String): PlayerDetailDto = throw IOException("offline")
         override suspend fun getMatchAnalysis(id: Long, language: String): MatchAnalysisDto = throw IOException("offline")
     }

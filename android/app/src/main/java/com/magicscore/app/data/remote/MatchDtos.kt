@@ -5,6 +5,23 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
+@Serializable data class SearchDto(
+    @SerialName("schema_version") val schemaVersion: Int,
+    val query: String,
+    val results: List<SearchResultDto> = emptyList(),
+)
+
+@Serializable data class SearchResultDto(
+    val type: String,
+    val id: Long,
+    val name: String,
+    @SerialName("display_name") val displayName: String = name,
+    val logo: String? = null,
+    val photo: String? = null,
+    val subtitle: String? = null,
+    @SerialName("country_name") val countryName: String? = null,
+)
+
 @Serializable data class HomeDto(
     @SerialName("schema_version") val schemaVersion: Int,
     @SerialName("generated_at") val generatedAt: String,
@@ -138,8 +155,15 @@ import kotlinx.serialization.json.JsonObject
 
 @Serializable data class StandingsDto(
     val rows: List<StandingRowDto> = emptyList(),
+    @SerialName("display_groups") val displayGroups: List<StandingGroupDto> = emptyList(),
     @SerialName("league_name") val leagueName: String = "",
     val group: String = "",
+)
+
+@Serializable data class StandingGroupDto(
+    val key: String = "",
+    val label: String = "",
+    val rows: List<StandingRowDto> = emptyList(),
 )
 
 @Serializable data class StandingRowDto(
@@ -182,7 +206,24 @@ import kotlinx.serialization.json.JsonObject
     val league: LeagueDto? = null,
     @SerialName("recent_matches") val recentMatches: List<MatchDto> = emptyList(),
     @SerialName("upcoming_matches") val upcomingMatches: List<MatchDto> = emptyList(),
+    val squad: List<TeamSquadPlayerDto> = emptyList(),
     val standings: StandingsDto? = null,
+)
+
+@Serializable data class CompetitionDetailDto(
+    @SerialName("schema_version") val schemaVersion: Int,
+    val competition: LeagueDto,
+    @SerialName("recent_matches") val recentMatches: List<MatchDto> = emptyList(),
+    @SerialName("upcoming_matches") val upcomingMatches: List<MatchDto> = emptyList(),
+)
+
+@Serializable data class TeamSquadPlayerDto(
+    @SerialName("api_player_id") val apiPlayerId: Long? = null,
+    val name: String,
+    val number: Int? = null,
+    val position: String = "",
+    val photo: String? = null,
+    val nationality: String = "",
 )
 
 @Serializable data class TeamProfileDto(

@@ -14,6 +14,8 @@ from .views import (
     subscription,
     team_detail,
     native_player_detail,
+    search,
+    competition_detail,
 )
 
 
@@ -35,6 +37,10 @@ urlpatterns = [
     path("favorites/<int:favorite_id>/", favorite_detail),
     path("home", home, name="home"),
     path("home/", home),
+    path("search", search, name="search"),
+    path("search/", search),
+    path("competitions/<int:tournament_id>", competition_detail, name="competition-detail"),
+    path("competitions/<int:tournament_id>/", competition_detail),
     path("teams/<int:team_id>", team_detail, name="team-detail"),
     path("teams/<int:team_id>/", team_detail),
     path("players/api-football/<int:player_id>", native_player_detail,
