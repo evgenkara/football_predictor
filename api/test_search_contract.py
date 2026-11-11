@@ -17,7 +17,7 @@ class PublicSearchContractTests(TestCase):
         )
 
     def test_website_and_android_share_team_search(self):
-        with patch("web.search_views._player_candidates", return_value=[]):
+        with patch("web.search_views._query_player_candidates", return_value=[]):
             web = self.client.get(reverse("web:search-api"), {"q": "Liverpool"})
             mobile = self.client.get(reverse("api_v1:search"), {"q": "Liverpool"})
         self.assertEqual(web.status_code, 200)
@@ -32,7 +32,7 @@ class PublicSearchContractTests(TestCase):
 
     def test_player_lookup_failure_does_not_break_team_search(self):
         with patch(
-            "web.search_views._player_candidates",
+            "web.search_views._query_player_candidates",
             side_effect=DatabaseError("statement timeout"),
         ):
             web = self.client.get(reverse("web:search-api"), {"q": "Liverpool"})
@@ -45,7 +45,7 @@ class PublicSearchContractTests(TestCase):
                             for item in mobile.json()["results"]))
 
     def test_android_search_has_competitions_and_short_query_guard(self):
-        with patch("web.search_views._player_candidates", return_value=[]):
+        with patch("web.search_views._query_player_candidates", return_value=[]):
             mobile = self.client.get(reverse("api_v1:search"), {"q": "Premier"})
         self.assertEqual(mobile.status_code, 200)
         self.assertTrue(any(
