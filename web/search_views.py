@@ -1,7 +1,6 @@
 from datetime import timedelta
 
 from django.db import DatabaseError, connection, transaction
-from django.db import DatabaseError, connection, transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.urls import reverse
@@ -230,15 +229,8 @@ def search_data(raw_query):
         query
     )
 
-    try:
-        with transaction.atomic():
-            with connection.cursor() as cursor:
-                cursor.execute("SET LOCAL statement_timeout = '900ms'")
-            players = _player_candidates(query)
-    except DatabaseError:
-        # Player archive JSON search is not indexed in the current schema.
-        # A timeout must not turn an otherwise valid team search into HTTP 500.
-        players = []
+    # Independent bounded query: a player timeout must not hide team results.
+    players = _player_candidates(query)
 
     team_results = []
 
