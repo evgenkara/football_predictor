@@ -10,9 +10,9 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.LogIn
-import androidx.compose.material.icons.filled.LogOut
-import androidx.compose.material.icons.filled.UserRound
+import androidx.compose.material.icons.filled.Login
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -152,7 +152,7 @@ fun MagicscoreApp(
                     },
                     icon = {
                         Icon(
-                            if (auth.authenticated) Icons.Default.UserRound else Icons.Default.LogIn,
+                            if (auth.authenticated) Icons.Default.Person else Icons.Default.Login,
                             null
                         )
                     },
@@ -167,7 +167,7 @@ fun MagicscoreApp(
                                 authRepository.logout()
                             }
                         },
-                        icon = { Icon(Icons.Default.LogOut, null) },
+                        icon = { Icon(Icons.Default.Logout, null) },
                     )
                 }
                 NavigationDrawerItem(
