@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.magicscore.app.data.SearchRepository
+import com.magicscore.app.data.RepositoryException
 import com.magicscore.app.domain.SearchResult
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -20,9 +22,11 @@ data class SearchUiState(
     val query: String = "",
     val loading: Boolean = false,
     val results: List<SearchResult> = emptyList(),
-    val error: Boolean = false,
+    val failure: SearchFailure? = null,
     val searched: Boolean = false,
-)
+) { val error: Boolean get() = failure != null }
+
+enum class SearchFailure { EndpointMissing, Server, Timeout, Network, InvalidResponse }
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class SearchViewModel(private val repository: SearchRepository) : ViewModel() {
@@ -39,8 +43,18 @@ class SearchViewModel(private val repository: SearchRepository) : ViewModel() {
                     SearchUiState(query, results = repository.search(query), searched = true)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
+                } catch (failure: RepositoryException.Http) {
+                    SearchUiState(query, failure = if (failure.statusCode == 404) {
+                        SearchFailure.EndpointMissing
+                    } else SearchFailure.Server, searched = true)
+                } catch (failure: RepositoryException.Connectivity) {
+                    SearchUiState(query, failure = if (failure.cause is SocketTimeoutException) {
+                        SearchFailure.Timeout
+                    } else SearchFailure.Network, searched = true)
+                } catch (_: RepositoryException.MalformedResponse) {
+                    SearchUiState(query, failure = SearchFailure.InvalidResponse, searched = true)
                 } catch (_: Exception) {
-                    SearchUiState(query, error = true, searched = true)
+                    SearchUiState(query, failure = SearchFailure.InvalidResponse, searched = true)
                 }
             }.collect { _uiState.value = it }
         }
@@ -49,7 +63,7 @@ class SearchViewModel(private val repository: SearchRepository) : ViewModel() {
     fun setQuery(value: String) {
         val normalized = value.take(64)
         queries.value = normalized
-        _uiState.value = _uiState.value.copy(query = normalized, error = false)
+        _uiState.value = _uiState.value.copy(query = normalized, failure = null)
     }
 
     class Factory(private val repository: SearchRepository) : ViewModelProvider.Factory {

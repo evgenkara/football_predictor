@@ -12,6 +12,7 @@ from football.models import (
     ExternalTeamId,
     ExternalTournamentId,
     Match,
+    RawMatchData,
     Season,
     Team,
     Tournament,
@@ -232,6 +233,37 @@ class ProductApiV1Tests(TestCase):
         self.assertIsNone(match["status_minute"])
         self.assertIsNone(match["status_extra"])
 
+    def test_home_uses_fresh_verified_fixture_raw_status_in_one_prefetch(self):
+        self.match.status = "live"
+        self.match.raw_data = {"api_football": {"fixture": {"status": {"short": "LIVE"}}}}
+        self.match.save(update_fields=["status", "raw_data"])
+        RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="fixture",
+            data={"response": [{"fixture": {
+                "id": 123456, "status": {"short": "2H", "elapsed": 67},
+            }}]},
+        )
+
+        response = self.client.get(reverse("api_v1:home"))
+
+        match = response.json()["leagues"][0]["matches"][0]
+        self.assertEqual((match["status_short"], match["status_minute"]), ("2H", 67))
+
+    def test_home_rejects_fixture_raw_for_another_provider_fixture(self):
+        self.match.status = "live"
+        self.match.raw_data = {"api_football": {"fixture": {"status": {"short": "LIVE"}}}}
+        self.match.save(update_fields=["status", "raw_data"])
+        RawMatchData.objects.create(
+            match=self.match, provider="api_football", data_type="fixture",
+            data={"response": [{"fixture": {
+                "id": 999999, "status": {"short": "1H", "elapsed": 34},
+            }}]},
+        )
+
+        match = self.client.get(reverse("api_v1:home")).json()["leagues"][0]["matches"][0]
+        self.assertEqual(match["status_short"], "LIVE")
+        self.assertIsNone(match["status_minute"])
+
     def test_home_without_params_keeps_existing_contract(self):
         response = self.client.get(reverse("api_v1:home"))
 
@@ -277,6 +309,36 @@ class ProductApiV1Tests(TestCase):
         player = next(row for row in response.json()["results"] if row["type"] == "player")
         self.assertEqual(player["id"], 987)
         self.assertEqual(player["name"], "Search Player")
+
+    def test_search_resolves_reviewed_team_names_in_both_scripts(self):
+        liverpool = Team.objects.create(name="Liverpool", country_code="GB")
+        madrid = Team.objects.create(name="Реал Мадрид", country_code="ES")
+        for query, expected in (
+            ("liverpool", liverpool.pk), ("ливерпуль", liverpool.pk),
+            ("Real Madrid", madrid.pk), ("реал мадрид", madrid.pk),
+        ):
+            with self.subTest(query=query):
+                response = self.client.get(reverse("api_v1:search"), {"q": query})
+                ids = [row["id"] for row in response.json()["results"] if row["type"] == "team"]
+                self.assertIn(expected, ids)
+
+    def test_search_language_controls_team_and_competition_display_names(self):
+        liverpool = Team.objects.create(name="Liverpool", country_code="GB")
+        for language, team_name, competition_name in (
+            ("en", "Liverpool", "Premier League"),
+            ("ru", "Ливерпуль", "Премьер-лига"),
+            ("uk", "Ліверпуль", "Прем'єр-ліга"),
+        ):
+            with self.subTest(language=language):
+                response = self.client.get(
+                    reverse("api_v1:search"), {"q": "Liverpool"},
+                    HTTP_ACCEPT_LANGUAGE=language,
+                )
+                team = next(row for row in response.json()["results"] if row["type"] == "team")
+                self.assertEqual(team["id"], liverpool.pk)
+                self.assertEqual(team["display_name"], team_name)
+                home = self.client.get(reverse("api_v1:home"), HTTP_ACCEPT_LANGUAGE=language).json()
+                self.assertEqual(home["leagues"][0]["display_name"], competition_name)
 
     def test_home_accepts_iso_date(self):
         response = self.client.get(
@@ -479,6 +541,55 @@ class ProductApiV1Tests(TestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["error"]["code"], "not_found")
+
+    def test_team_detail_returns_verified_registered_squad_and_safe_player_ids(self):
+        ExternalTeamId.objects.create(
+            team=self.home_team, provider="api_football", external_id="101",
+        )
+        players = [
+            {"id": 7000 + index, "name": f"Player {index}",
+             "number": index + 1, "position": "Defender"}
+            for index in range(11)
+        ]
+        self.home_team.raw_data = {"api_football_current_squad": {
+            "team_api_id": 101, "captured_at": timezone.now().isoformat(),
+            "players": players,
+        }}
+        self.home_team.save(update_fields=["raw_data"])
+        for index, player in enumerate(players):
+            ProviderProductEntity.objects.create(
+                identity_hash=f"{index + 10:064x}",
+                provider_slug="api_football", entity_type="player",
+                external_id=str(player["id"]), source_endpoint="/players/squads",
+                source_pointer="test", source_observation_id=index + 10,
+                source_receipt_id=1, observed_at=timezone.now(),
+                raw_sha256=f"{index + 20:064x}", data=player,
+            )
+
+        payload = self.client.get(
+            reverse("api_v1:team-detail", args=(self.home_team.pk,))
+        ).json()
+
+        self.assertEqual(len(payload["squad"]), 11)
+        self.assertEqual(payload["squad"][0]["api_player_id"], 7000)
+        self.assertEqual(payload["squad"][0]["number"], 1)
+        self.assertEqual(payload["squad"][0]["position"], "Defender")
+
+    def test_team_detail_rejects_roster_from_wrong_provider_team(self):
+        ExternalTeamId.objects.create(
+            team=self.home_team, provider="api_football", external_id="101",
+        )
+        self.home_team.raw_data = {"api_football_current_squad": {
+            "team_api_id": 999, "captured_at": timezone.now().isoformat(),
+            "players": [{"id": 8000 + index, "name": f"Wrong {index}"}
+                        for index in range(11)],
+        }}
+        self.home_team.save(update_fields=["raw_data"])
+
+        payload = self.client.get(
+            reverse("api_v1:team-detail", args=(self.home_team.pk,))
+        ).json()
+        self.assertEqual(payload["squad"], [])
 
     def test_team_detail_match_lists_use_canonical_match_ids(self):
         recent = Match.objects.create(

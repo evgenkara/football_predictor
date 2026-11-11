@@ -21,6 +21,12 @@ class NetworkRepositoryTest {
         assertEquals("Europe/London", apiTimezone("Europe/London"))
     }
 
+    @Test fun `selected application language overrides system language`() {
+        assertEquals("en", apiLanguage("en", "ru"))
+        assertEquals("uk", apiLanguage("", "uk"))
+        assertEquals("en", apiLanguage("de", "de"))
+    }
+
     @Test fun `connectivity errors have stable repository type`() = runTest {
         val repository = NetworkMatchesRepository(FailingApi())
         try {

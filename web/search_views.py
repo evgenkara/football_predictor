@@ -131,13 +131,11 @@ def _player_candidates(query):
     archive scanning. PostgreSQL DISTINCT ON avoids season-scope duplicates.
     A source payload must still match its own API-Football player ID.
     """
+    normalized_query = _normalized(query)
     name_filter = (
-        Q(data__player__name__icontains=query)
-        | Q(data__player__firstname__icontains=query)
-        | Q(data__player__lastname__icontains=query)
-        | Q(data__name__icontains=query)
-        | Q(data__firstname__icontains=query)
-        | Q(data__lastname__icontains=query)
+        Q(search_name__startswith=normalized_query)
+        | Q(search_first_name__startswith=normalized_query)
+        | Q(search_last_name__startswith=normalized_query)
     )
     if query.isdecimal() and len(query) <= 12 and int(query) > 0:
         name_filter |= Q(external_id=query)

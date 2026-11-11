@@ -16,6 +16,7 @@ import com.magicscore.app.data.SavedTournament
 import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.data.SearchRepository
 import com.magicscore.app.data.NotificationSettingsStore
+import com.magicscore.app.data.AuthRepository
 import com.magicscore.app.domain.SearchResultType
 import com.magicscore.app.ui.matchdetail.MatchDetailViewModel
 import com.magicscore.app.ui.matches.MatchesUiState
@@ -39,6 +40,7 @@ fun MagicscoreNavHost(
     favoriteIds: Set<Long>,
     searchRepository: SearchRepository,
     notificationSettings: NotificationSettingsStore,
+    authRepository: AuthRepository,
     favoriteLeagueIds: Set<Int>,
     favoriteTournamentIds: Set<Long>,
     savedTournaments: List<SavedTournament>,
@@ -100,7 +102,7 @@ fun MagicscoreNavHost(
                 }
             }
         }
-        composable(AppRoutes.SETTINGS) { SettingsScreen(notificationSettings, navController::navigateUp) }
+        composable(AppRoutes.SETTINGS) { SettingsScreen(notificationSettings, authRepository, navController::navigateUp) }
         composable(AppRoutes.COMPETITION, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
             CompetitionScreen(
                 entry.arguments?.getString("id")?.toLongOrNull(), repository,

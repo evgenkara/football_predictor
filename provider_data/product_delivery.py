@@ -14,7 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from provider_data.product_models import ProviderProductEntity
+from provider_data.product_models import ProviderProductEntity, player_search_names
 
 
 SECTION = "provider_data.ProductEntity"
@@ -536,6 +536,11 @@ def import_provider_batch(section):
             if name not in ("identity_hash", "observed_at", "data_sha256")
         }
         attrs["observed_at"] = when
+        if attrs.get("provider_slug") == "api_football" and attrs.get("entity_type") == "player":
+            (
+                attrs["search_name"], attrs["search_first_name"],
+                attrs["search_last_name"],
+            ) = player_search_names(attrs.get("data"))
         old = existing.get(key)
         if old is None:
             creates.append(ProviderProductEntity(identity_hash=key, **attrs))
@@ -554,7 +559,7 @@ def import_provider_batch(section):
         ProviderProductEntity.objects.bulk_update(
             changes, fields=[
                 f for f in FIELDS if f not in ("identity_hash", "data_sha256")
-            ], batch_size=100,
+            ] + ["search_name", "search_first_name", "search_last_name"], batch_size=100,
         )
     count = len(section["rows"])
     return {

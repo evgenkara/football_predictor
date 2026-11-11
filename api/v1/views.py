@@ -8,10 +8,7 @@ from django.db.models import Prefetch, Q
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.utils.translation import get_language
-from rest_framework.authentication import (
-    BasicAuthentication,
-    SessionAuthentication,
-)
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view
 from rest_framework.decorators import authentication_classes
 from rest_framework.decorators import permission_classes
@@ -19,12 +16,17 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from api.models import UserFavoriteTeam
-from web.templatetags.entity_names import team_name_i18n
+from web.templatetags.entity_names import (
+    curated_team_search_aliases,
+    identity_team_search_records,
+    team_name_i18n,
+)
 from football.models import (
     ExternalMatchId,
     ExternalTeamId,
     ExternalTournamentId,
     Match,
+    RawMatchData,
     Team,
     Tournament,
 )
@@ -50,6 +52,7 @@ from web.services.team_center import build_team_center
 from web.services.tournaments import league_priority
 
 from .i18n import localized_api_view
+from .authentication import MobileBearerAuthentication
 
 from .serializers import (
     serialize_league,
@@ -214,6 +217,14 @@ def product_match_queryset():
                 queryset=_pick_queryset(),
                 to_attr="_product_official_picks",
             ),
+            Prefetch(
+                "raw_data_items",
+                queryset=RawMatchData.objects.filter(
+                    provider=API_FOOTBALL,
+                    data_type=RawMatchData.DataType.FIXTURE,
+                ).order_by("-fetched_at", "-pk"),
+                to_attr="_api_fixture_status_rows",
+            ),
         )
     )
 
@@ -265,7 +276,7 @@ def _favorite_team_queryset():
 
 
 @api_view(["GET"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def me(request):
     user = request.user
@@ -283,7 +294,7 @@ def me(request):
 
 
 @api_view(["GET"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def subscription(request):
     entitlement = _entitlement_for(request)
@@ -302,7 +313,7 @@ def subscription(request):
 
 
 @api_view(["GET", "POST"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def favorites(request):
     if request.method == "GET":
@@ -360,7 +371,7 @@ def favorites(request):
 
 
 @api_view(["DELETE"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def favorite_detail(request, favorite_id):
     favorite = UserFavoriteTeam.objects.filter(
@@ -443,9 +454,22 @@ def search(request):
     if len(query) < 2:
         return Response({"schema_version": 1, "query": query, "results": []})
 
+    aliases = curated_team_search_aliases(query)
+    identity_query = Q(pk__in=())
+    for team_id, canonical_name, country, gender in identity_team_search_records(query):
+        identity_query |= (
+            Q(pk=team_id)
+            & Q(name__iexact=canonical_name)
+            & Q(country_code__iexact=country)
+            & Q(gender__iexact=gender)
+        )
     teams = list(Team.objects.filter(
-        Q(name__istartswith=query) | Q(short_name__istartswith=query)
-    ).order_by("name", "pk")[:12])
+        identity_query
+        | Q(name__istartswith=query)
+        | Q(short_name__istartswith=query)
+        | Q(name__in=aliases)
+        | Q(short_name__in=aliases)
+    ).distinct().order_by("name", "pk")[:12])
     tournaments = list(Tournament.objects.filter(
         name__istartswith=query
     ).order_by("name", "pk")[:8])
@@ -474,14 +498,15 @@ def search(request):
         for tournament in tournaments
     ]
 
-    # provider_slug/entity_type/external_id are indexed. JSON name matching is
-    # restricted to the saved player-card cohort and a hard result ceiling;
-    # this endpoint never searches lossless archives or calls a provider.
+    # Dedicated indexed columns avoid a JSON full scan. LIMIT alone would not.
+    normalized_query = " ".join(query.casefold().split())
     player_rows = (ProviderProductEntity.objects.filter(
         provider_slug=API_FOOTBALL,
         entity_type="player",
     ).filter(
-        Q(data__name__icontains=query) | Q(data__player__name__icontains=query)
+        Q(search_name__startswith=normalized_query)
+        | Q(search_first_name__startswith=normalized_query)
+        | Q(search_last_name__startswith=normalized_query)
     ).order_by("external_id", "-observed_at")[:40])
     seen_players = set()
     for row in player_rows:

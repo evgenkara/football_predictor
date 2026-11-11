@@ -403,7 +403,8 @@ private fun WeekPicker(
             formatStoredMinute(match.statusMinute, match.statusExtra).orEmpty()
         else -> stringResource(R.string.live)
     }
-    MatchStatus.Finished, MatchStatus.Postponed, MatchStatus.Cancelled,
+    MatchStatus.Finished -> match.statusShort?.takeIf { it.equals("FT", true) } ?: "FT"
+    MatchStatus.Postponed, MatchStatus.Cancelled,
     MatchStatus.Interrupted, MatchStatus.Suspended, MatchStatus.Abandoned,
     MatchStatus.Awarded, MatchStatus.Walkover, MatchStatus.Unknown -> localizedStatus(match.status)
     else -> DateTimeFormatter.ofPattern("HH:mm")

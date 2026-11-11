@@ -8,6 +8,9 @@ import androidx.activity.enableEdgeToEdge
 import com.magicscore.app.ui.MagicscoreApp
 import com.magicscore.app.ui.theme.MagicscoreTheme
 import androidx.appcompat.app.AppCompatActivity
+import android.content.Intent
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private val appContainer by lazy { AppContainer.create(applicationContext) }
@@ -27,8 +30,16 @@ class MainActivity : AppCompatActivity() {
                     searchRepository = appContainer.searchRepository,
                     notificationSettings = appContainer.notificationSettings,
                     reminderScheduler = appContainer.reminderScheduler,
+                    authRepository = appContainer.authRepository,
                 )
             }
         }
+        lifecycleScope.launch { appContainer.authRepository.handleRedirect(intent.data) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        lifecycleScope.launch { appContainer.authRepository.handleRedirect(intent.data) }
     }
 }

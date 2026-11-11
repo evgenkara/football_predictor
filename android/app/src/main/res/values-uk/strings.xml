@@ -61,8 +61,16 @@
     <string name="menu">Меню</string><string name="search">Пошук</string><string name="settings">Налаштування</string>
     <string name="search_hint">Команди, гравці, турніри</string>
     <string name="search_minimum">Введіть щонайменше 2 символи</string><string name="search_empty">Нічого не знайдено</string>
+    <string name="search_endpoint_missing">Пошук недоступний у цій версії сервера.</string>
+    <string name="search_server_error">Помилка пошуку на сервері. Спробуйте пізніше.</string>
+    <string name="search_timeout">Сервер пошуку не відповів вчасно. Спробуйте ще раз.</string>
+    <string name="search_invalid_response">Не вдалося прочитати відповідь пошуку.</string>
+    <string name="squad_unavailable">Підтверджений склад поки недоступний.</string>
     <string name="search_team">Команда</string><string name="search_player">Гравець</string><string name="search_competition">Турнір</string>
     <string name="language">Мова</string><string name="language_system">Мова системи</string>
+    <string name="account">Акаунт</string><string name="login">Увійти</string><string name="logout">Вийти</string>
+    <string name="register">Створити акаунт</string><string name="reset_password">Відновити пароль</string>
+    <string name="subscription">Тариф</string><string name="auth_session_error">Сесія завершилась або сервер недоступний. Увійдіть знову.</string>
     <string name="language_english">Англійська</string><string name="language_russian">Російська</string><string name="language_ukrainian">Українська</string>
     <string name="other_tournaments">Інші турніри</string>
     <string name="favorite_hint">Натисніть зірку, щоб додати або видалити турнір. Натисніть підказку, щоб приховати її.</string>

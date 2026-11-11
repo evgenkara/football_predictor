@@ -16,6 +16,7 @@ interface FavoriteStore {
     val touchedTournamentIds: StateFlow<Set<Long>>
     val favoriteHintPending: StateFlow<Boolean>
     fun toggle(teamId: Long)
+    fun mergeTeams(teamIds: Set<Long>)
     fun toggleLeague(apiFootballId: Int)
     fun toggleTournament(tournament: TournamentSummary)
     fun setTournamentExpanded(tournamentId: Long, expanded: Boolean)
@@ -65,6 +66,13 @@ class LocalFavoriteStore(context: Context) : FavoriteStore {
         val next = state.value.toMutableSet().also {
             if (!it.add(teamId)) it.remove(teamId)
         }.toSet()
+        preferences.edit { putStringSet(TEAM_KEY, next.map(Long::toString).toSet()) }
+        state.value = next
+    }
+
+    override fun mergeTeams(teamIds: Set<Long>) {
+        val verified = teamIds.filter { it > 0 }.toSet()
+        val next = state.value + verified
         preferences.edit { putStringSet(TEAM_KEY, next.map(Long::toString).toSet()) }
         state.value = next
     }

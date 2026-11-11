@@ -148,6 +148,7 @@ fun MatchDetailScreen(
                                 formatStoredMinute(detail.match.statusMinute, detail.match.statusExtra).orEmpty()
                             else -> stringResource(R.string.live)
                         }
+                        MatchStatus.Finished -> "FT"
                         else -> localizedStatus(detail.match.status)
                     },
                     style = MaterialTheme.typography.labelMedium,
@@ -230,7 +231,8 @@ fun MatchDetailScreen(
             formatStoredMinute(detail.match.statusMinute, detail.match.statusExtra).orEmpty()
         else -> stringResource(R.string.live)
     }
-    else -> localizedStatus(detail.match.status)
+        MatchStatus.Finished -> "FT"
+        else -> localizedStatus(detail.match.status)
 }
 
 @Composable private fun HeadToHead(detail: MatchDetail) = LazyColumn(

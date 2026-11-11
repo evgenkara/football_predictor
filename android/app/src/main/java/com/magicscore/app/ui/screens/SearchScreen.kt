@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -29,6 +30,7 @@ import com.magicscore.app.R
 import com.magicscore.app.domain.SearchResult
 import com.magicscore.app.domain.SearchResultType
 import com.magicscore.app.ui.search.SearchUiState
+import com.magicscore.app.ui.search.SearchFailure
 
 @Composable fun SearchScreen(
     state: SearchUiState,
@@ -52,14 +54,20 @@ import com.magicscore.app.ui.search.SearchUiState
             state.query.length < 2 -> Message(stringResource(R.string.search_minimum))
             state.loading -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center) { CircularProgressIndicator() }
-            state.error -> Message(stringResource(R.string.network_error))
+            state.failure != null -> Message(stringResource(when (state.failure) {
+                SearchFailure.EndpointMissing -> R.string.search_endpoint_missing
+                SearchFailure.Server -> R.string.search_server_error
+                SearchFailure.Timeout -> R.string.search_timeout
+                SearchFailure.Network -> R.string.network_error
+                SearchFailure.InvalidResponse -> R.string.search_invalid_response
+            }))
             state.searched && state.results.isEmpty() -> Message(stringResource(R.string.search_empty))
             else -> LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
                 items(state.results, key = { "${it.type}-${it.id}" }) { item ->
                     Row(Modifier.fillMaxWidth().clickable { onResult(item) }.padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AsyncImage(item.image, null, Modifier.padding(3.dp))
+                        AsyncImage(item.image, null, Modifier.size(48.dp).padding(3.dp))
                         Column(Modifier.weight(1f)) {
                             Text(item.name, fontWeight = FontWeight.SemiBold)
                             Text(

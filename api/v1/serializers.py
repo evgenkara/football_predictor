@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+from datetime import timedelta
 
 from django.utils.translation import gettext
+from django.utils import timezone
 
 from web.services.media import team_logo_url, tournament_logo_url
 from web.templatetags.entity_names import team_name_i18n
@@ -129,13 +131,38 @@ def serialize_score(match):
 
 
 def _stored_match_status(match):
-    """Return only provider status persisted on Match; never infer a clock."""
+    """Return the freshest verified persisted status; never infer a clock."""
+    def status_from_payload(payload, *, expected_fixture=None):
+        if not isinstance(payload, dict):
+            return None
+        api = payload.get("api_football") if "api_football" in payload else payload
+        if not isinstance(api, dict):
+            return None
+        response = api.get("response")
+        if isinstance(response, list):
+            api = response[0] if len(response) == 1 and isinstance(response[0], dict) else {}
+        fixture = api.get("fixture") if isinstance(api.get("fixture"), dict) else api
+        fixture_id = fixture.get("id") if isinstance(fixture, dict) else None
+        if expected_fixture is not None and str(fixture_id or "") != str(expected_fixture):
+            return None
+        value = fixture.get("status") if isinstance(fixture, dict) else None
+        if not isinstance(value, dict):
+            value = api.get("status")
+        return value if isinstance(value, dict) else None
+
+    expected_fixture = _external_id(match)
     raw = match.raw_data if isinstance(match.raw_data, dict) else {}
-    api = raw.get("api_football") or {}
-    fixture = api.get("fixture") or {}
-    status = (
-        fixture.get("status") if isinstance(fixture, dict) else None
-    ) or api.get("status") or {}
+    status = status_from_payload(raw)
+    observed_at = getattr(match, "updated_at", None)
+    for row in (
+        getattr(match, "_api_fixture_status_rows", ())
+        if expected_fixture is not None else ()
+    ):
+        candidate = status_from_payload(row.data, expected_fixture=expected_fixture)
+        if candidate is not None and (
+            observed_at is None or row.fetched_at >= observed_at
+        ):
+            status, observed_at = candidate, row.fetched_at
     if not isinstance(status, dict):
         status = {}
 
@@ -148,6 +175,9 @@ def _stored_match_status(match):
     }
     if canonical != "live":
         return canonical_short.get(canonical, short), None, None
+
+    if observed_at is not None and observed_at < timezone.now() - timedelta(minutes=15):
+        return "LIVE", None, None
 
     if short not in {"1H", "HT", "2H", "ET", "BT", "P", "LIVE"}:
         short = None

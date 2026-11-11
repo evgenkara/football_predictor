@@ -40,6 +40,7 @@ import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.data.MatchesRepository
 import com.magicscore.app.data.SearchRepository
 import com.magicscore.app.data.NotificationSettingsStore
+import com.magicscore.app.data.AuthRepository
 import com.magicscore.app.notifications.MatchReminderScheduler
 import androidx.compose.runtime.LaunchedEffect
 import com.magicscore.app.ui.matches.MatchesContentState
@@ -64,6 +65,7 @@ fun MagicscoreApp(
     searchRepository: SearchRepository,
     notificationSettings: NotificationSettingsStore,
     reminderScheduler: MatchReminderScheduler,
+    authRepository: AuthRepository,
 ) {
     val navController = rememberNavController()
     val matchesViewModel: MatchesViewModel = viewModel(factory = MatchesViewModel.Factory(matchesRepository))
@@ -163,6 +165,7 @@ fun MagicscoreApp(
                 navController, matchDetailRepository, favoriteStore, favoriteIds,
                 searchRepository,
                 notificationSettings,
+                authRepository,
                 favoriteLeagueIds, favoriteTournamentIds, savedTournaments, expandedTournamentIds, touchedTournamentIds,
                 favoriteHintPending, favoriteStore::dismissFavoriteHint,
                 matchesState, matchesViewModel, liveViewModel,
@@ -173,6 +176,7 @@ fun MagicscoreApp(
                 navController, matchDetailRepository, favoriteStore, favoriteIds,
                 searchRepository,
                 notificationSettings,
+                authRepository,
                 favoriteLeagueIds, favoriteTournamentIds, savedTournaments, expandedTournamentIds, touchedTournamentIds,
                 favoriteHintPending, favoriteStore::dismissFavoriteHint,
                 matchesState, matchesViewModel, liveViewModel,

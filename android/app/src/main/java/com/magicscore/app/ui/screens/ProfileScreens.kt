@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -85,7 +86,7 @@ private enum class TeamTab(val label: Int) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth()) {
             IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-            AsyncImage(detail.team.logo, null, Modifier.padding(4.dp))
+            AsyncImage(detail.team.logo, null, Modifier.size(56.dp).padding(4.dp))
             Column(Modifier.weight(1f).padding(8.dp)) {
                 Text(detail.team.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 detail.country?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -114,10 +115,14 @@ private enum class TeamTab(val label: Int) {
                 } else items(detail.recentMatches.sortedByDescending { it.kickoff }, key = { "r-${it.id}" }) {
                     MatchCard(it) { onMatch(it.id) }
                 }
-                TeamTab.SQUAD -> squadSections(detail.squad).forEach { (label, players) ->
-                    item(key = "squad-$label") { SectionTitle(stringResource(label)) }
-                    items(players, key = { "player-${it.apiPlayerId ?: it.name}" }) { player ->
-                        SquadPlayerRow(player, onPlayer)
+                TeamTab.SQUAD -> if (detail.squad.isEmpty()) {
+                    item { Text(stringResource(R.string.squad_unavailable)) }
+                } else {
+                    squadSections(detail.squad).forEach { (label, players) ->
+                        item(key = "squad-$label") { SectionTitle(stringResource(label)) }
+                        items(players, key = { "player-${it.apiPlayerId ?: it.name}" }) { player ->
+                            SquadPlayerRow(player, onPlayer)
+                        }
                     }
                 }
             }
@@ -148,7 +153,7 @@ private fun squadSections(players: List<TeamSquadPlayer>): List<Pair<Int, List<T
     Row(clickable.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        AsyncImage(player.photo, null, Modifier.padding(2.dp))
+        AsyncImage(player.photo, null, Modifier.size(48.dp).padding(2.dp))
         Text(player.number?.toString() ?: "—", modifier = Modifier.padding(end = 2.dp))
         Column(Modifier.weight(1f)) {
             Text(player.name, fontWeight = FontWeight.SemiBold)

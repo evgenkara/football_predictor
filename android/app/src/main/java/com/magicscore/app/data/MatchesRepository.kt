@@ -6,6 +6,7 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import androidx.appcompat.app.AppCompatDelegate
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
@@ -20,7 +21,14 @@ sealed class RepositoryException(message: String, cause: Throwable? = null) : Ex
     class MalformedResponse(cause: Throwable? = null) : RepositoryException("malformed_response", cause)
 }
 
-internal fun apiLanguage(): String = Locale.getDefault().language.takeIf { it in setOf("uk", "ru", "en") } ?: "en"
+internal fun apiLanguage(
+    applicationTags: String = AppCompatDelegate.getApplicationLocales().toLanguageTags(),
+    systemLanguage: String = Locale.getDefault().language,
+): String = applicationTags.substringBefore(',').substringBefore('-').takeIf {
+    it in setOf("uk", "ru", "en")
+} ?: systemLanguage.substringBefore('-').takeIf {
+    it in setOf("uk", "ru", "en")
+} ?: "en"
 internal fun apiTimezone(zoneId: String = ZoneId.systemDefault().id): String = when (zoneId) {
     // Some Android builds still expose the pre-2022 alias, while the VPS tzdata
     // accepts only the canonical IANA spelling.
