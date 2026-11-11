@@ -147,7 +147,7 @@ fun MagicscoreApp(
                             scope.launch { drawerState.close() }
                             authRepository.startLogin(context)
                         } else {
-                            go(AppRoutes.SETTINGS)
+                            go(AppRoutes.ACCOUNT)
                         }
                     },
                     icon = {
