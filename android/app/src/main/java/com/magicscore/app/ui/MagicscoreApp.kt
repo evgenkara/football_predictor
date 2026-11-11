@@ -74,6 +74,7 @@ fun MagicscoreApp(
     val navController = rememberNavController()
     val context = LocalContext.current
     val auth by authRepository.state.collectAsState()
+    LaunchedEffect(authRepository) { authRepository.refreshProfile() }
     val matchesViewModel: MatchesViewModel = viewModel(factory = MatchesViewModel.Factory(matchesRepository))
     val liveViewModel: LiveMatchesViewModel = viewModel(factory = LiveMatchesViewModel.Factory(matchesRepository))
     val matchesState by matchesViewModel.uiState.collectAsState()
