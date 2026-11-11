@@ -44,6 +44,42 @@ class PublicSearchContractTests(TestCase):
         self.assertTrue(any(item["type"] == "team"
                             for item in mobile.json()["results"]))
 
+    def test_player_name_search_uses_verified_native_profile(self):
+        from django.utils import timezone
+        from provider_data.models import Provider, ProviderEntityLink
+        from provider_data.product_models import ProviderProductEntity
+
+        provider = Provider.objects.create(
+            slug="api_football", name="API-Football"
+        )
+        ProviderEntityLink.objects.create(
+            provider=provider,
+            entity_type="player",
+            external_id="777777",
+            external_name="Alisson Becker",
+        )
+        ProviderProductEntity.objects.create(
+            identity_hash="a" * 64,
+            provider_slug="api_football",
+            entity_type="player",
+            external_id="777777",
+            source_endpoint="/players/profiles",
+            source_observation_id=1,
+            source_receipt_id=1,
+            observed_at=timezone.now(),
+            raw_sha256="b" * 64,
+            data={"player": {"id": 777777, "name": "Alisson Becker"}},
+        )
+        web = self.client.get(reverse("web:search-api"), {"q": "Alisson"})
+        mobile = self.client.get(reverse("api_v1:search"), {"q": "Alisson"})
+        self.assertEqual(web.status_code, 200)
+        self.assertEqual(mobile.status_code, 200)
+        self.assertEqual(web.json()["players"][0]["id"], 777777)
+        self.assertTrue(any(
+            item["type"] == "player" and item["id"] == 777777
+            for item in mobile.json()["results"]
+        ))
+
     def test_android_search_has_competitions_and_short_query_guard(self):
         with patch("web.search_views._query_player_candidates", return_value=[]):
             mobile = self.client.get(reverse("api_v1:search"), {"q": "Premier"})
