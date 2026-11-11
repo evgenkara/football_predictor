@@ -27,7 +27,7 @@ data class AuthUiState(
     val error: Boolean = false,
 )
 
-internal interface BearerTokenSource {
+interface BearerTokenSource {
     fun accessToken(): String?
     fun refreshBlocking(staleToken: String? = null): String?
 }
