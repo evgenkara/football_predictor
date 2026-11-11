@@ -9,6 +9,7 @@ object AppRoutes {
     const val PLAYER = "player/{id}"
     const val SEARCH = "search"
     const val SETTINGS = "settings"
+    const val ACCOUNT = "account"
     const val COMPETITION = "competition/{id}"
     fun match(id: Long) = "match/$id"
     fun team(id: Long) = "team/$id"
