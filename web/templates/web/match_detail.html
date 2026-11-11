@@ -136,7 +136,7 @@
             <div>
                 <p class="mspro-paywall-kicker">MAGICSCORE PRO</p>
                 <h2 id="intelligence-title">{% translate "PRO Аналитика" %}</h2>
-                <p>{% translate "Прогнозы и расширенный анализ доступны по тарифу PRO. После завершения матча аналитика откроется всем." %}</p>
+                <p>{% translate "Прогнозы и расширенный анализ доступны после бесплатной регистрации. После завершения матча аналитика откроется всем." %}</p>
                 <div class="mspro-paywall-topics" aria-label="{% translate 'Вероятности исходов' %}">
                     <span>{% translate "Вероятности исходов" %}</span>
                     <span>{% translate "Общие тоталы" %}</span>
@@ -144,7 +144,7 @@
                     <span>{% translate "Угловые" %}</span>
                     <span>{% translate "Жёлтые карточки" %}</span>
                 </div>
-                <a href="{% if request.user.is_authenticated %}{% url 'web:account' %}#plans{% else %}{% url 'web:account-login' %}{% endif %}">{% translate "Доступно с PRO" %} <span aria-hidden="true">→</span></a>
+                <a href="{% url 'web:account-login' %}?next={{ request.path|urlencode }}">{% translate "Войти или зарегистрироваться бесплатно" %} <span aria-hidden="true">→</span></a>
             </div>
         </div>
     {% elif prediction %}
