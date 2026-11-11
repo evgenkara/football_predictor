@@ -14,6 +14,7 @@ from web.services.team_center import (
 )
 from provider_data.product_models import ProviderProductEntity
 from provider_data.models import ProviderEntityLink
+from provider_data.models import ProviderEntityLink
 from web.services.media import player_photo_url
 from web.services.native_player_sections import (
     PLAYER_CARD_ENDPOINTS, _source_player, player_url,
@@ -202,29 +203,37 @@ def _query_player_candidates(query):
     archive scanning. PostgreSQL DISTINCT ON avoids season-scope duplicates.
     A source payload must still match its own API-Football player ID.
     """
-    name_filter = (
-        Q(data__player__name__icontains=query)
-        | Q(data__player__firstname__icontains=query)
-        | Q(data__player__lastname__icontains=query)
-        | Q(data__name__icontains=query)
-        | Q(data__firstname__icontains=query)
-        | Q(data__lastname__icontains=query)
-    )
+    # The entity-link table already stores provider-native player names.
+    # Search this narrower registry, then use indexed external IDs for
+    # authoritative, published Player Center cards. Avoid a whole-archive
+    # JSONB name scan and a global DISTINCT ON over projection rows.
     if query.isdecimal() and len(query) <= 12 and int(query) > 0:
-        # Native player ID is indexed; do not OR it with JSON name scans.
-        name_filter = Q(external_id=query)
+        native_ids = [query]
+    else:
+        native_ids = list(
+            ProviderEntityLink.objects.filter(
+                provider__slug="api_football",
+                entity_type="player",
+                external_name__icontains=query,
+            ).order_by("pk").values_list("external_id", flat=True)[:80]
+        )
+    native_ids = [
+        key for key in native_ids
+        if str(key).isdigit() and int(key) > 0
+    ]
+    if not native_ids:
+        return []
 
     rows = (
         ProviderProductEntity.objects.filter(
             provider_slug="api_football",
             entity_type="player",
             source_endpoint__in=PLAYER_CARD_ENDPOINTS,
+            external_id__in=native_ids,
         )
-        .filter(name_filter)
-        # Do not force a global DISTINCT/sort on the large JSONB archive:
-        # fetch a bounded set, then dedupe and rank in Python.
-        .only("external_id", "source_endpoint", "data")
-        .order_by()[:120]
+        .only("external_id", "source_endpoint", "data", "observed_at")
+        .order_by("external_id", "-observed_at")
+        .distinct("external_id")[:120]
     )
 
     players = []
