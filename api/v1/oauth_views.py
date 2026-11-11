@@ -6,6 +6,7 @@ from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.contrib.auth.views import redirect_to_login
+from django.conf import settings
 from django.db import transaction
 from django.http import JsonResponse, HttpResponse, HttpResponseBadRequest
 from django.utils import timezone
@@ -23,7 +24,7 @@ from .authentication import MobileBearerAuthentication
 CLIENT_ID = "magicscore-android"
 REDIRECT_URIS = frozenset({
     "com.magicscore.app://oauth2redirect",
-    "com.magicscore.app.debug://oauth2redirect",
+    *({"com.magicscore.app.debug://oauth2redirect"} if settings.DEBUG else set()),
 })
 ACCESS_LIFETIME = timedelta(minutes=10)
 REFRESH_LIFETIME = timedelta(days=30)
