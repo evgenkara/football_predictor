@@ -103,7 +103,7 @@ fun MagicscoreNavHost(
                 }
             }
         }
-        composable(AppRoutes.SETTINGS) { SettingsScreen(notificationSettings, authRepository, navController::navigateUp) }
+        composable(AppRoutes.SETTINGS) { SettingsScreen(notificationSettings, navController::navigateUp) }
         composable(AppRoutes.ACCOUNT) { AccountScreen(authRepository, navController::navigateUp) }
         composable(AppRoutes.COMPETITION, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
             CompetitionScreen(
