@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+from datetime import timedelta
 
 from django.utils.translation import gettext
+from django.utils import timezone
 
 from web.services.media import team_logo_url, tournament_logo_url
 from web.templatetags.entity_names import team_name_i18n
@@ -123,6 +125,76 @@ def serialize_score(match):
     return {"home": match.home_score, "away": match.away_score}
 
 
+def _stored_match_status(match):
+    """Return the freshest verified persisted status; never infer a clock."""
+    def status_from_payload(payload, *, expected_fixture=None):
+        if not isinstance(payload, dict):
+            return None
+        api = payload.get("api_football") if "api_football" in payload else payload
+        if not isinstance(api, dict):
+            return None
+        response = api.get("response")
+        if isinstance(response, list):
+            api = response[0] if len(response) == 1 and isinstance(response[0], dict) else {}
+        fixture = api.get("fixture") if isinstance(api.get("fixture"), dict) else api
+        fixture_id = fixture.get("id") if isinstance(fixture, dict) else None
+        if expected_fixture is not None and str(fixture_id or "") != str(expected_fixture):
+            return None
+        value = fixture.get("status") if isinstance(fixture, dict) else None
+        if not isinstance(value, dict):
+            value = api.get("status")
+        return value if isinstance(value, dict) else None
+
+    expected_fixture = _external_id(match)
+    raw = match.raw_data if isinstance(match.raw_data, dict) else {}
+    status = status_from_payload(raw)
+    observed_at = getattr(match, "updated_at", None)
+    for row in (
+        getattr(match, "_api_fixture_status_rows", ())
+        if expected_fixture is not None else ()
+    ):
+        candidate = status_from_payload(row.data, expected_fixture=expected_fixture)
+        if candidate is not None and (
+            observed_at is None or row.fetched_at >= observed_at
+        ):
+            status, observed_at = candidate, row.fetched_at
+    if not isinstance(status, dict):
+        status = {}
+
+    short = str(status.get("short") or "").strip().upper() or None
+    canonical = str(match.status or "").strip().lower()
+    canonical_short = {
+        "finished": "FT", "postponed": "PST", "cancelled": "CANC",
+        "interrupted": "INT", "suspended": "SUSP", "abandoned": "ABD",
+        "awarded": "AWD", "walkover": "WO", "scheduled": "NS",
+    }
+    if canonical != "live":
+        return canonical_short.get(canonical, short), None, None
+
+    if observed_at is not None and observed_at < timezone.now() - timedelta(minutes=15):
+        return "LIVE", None, None
+
+    if short not in {"1H", "HT", "2H", "ET", "BT", "P", "LIVE"}:
+        short = None
+    elapsed = status.get("elapsed")
+    minute = None
+    if not isinstance(elapsed, bool):
+        try:
+            parsed = int(elapsed)
+            minute = parsed if 0 <= parsed <= 150 else None
+        except (TypeError, ValueError):
+            pass
+    extra = status.get("extra")
+    status_extra = None
+    if not isinstance(extra, bool):
+        try:
+            parsed_extra = int(extra)
+            status_extra = parsed_extra if 0 <= parsed_extra <= 30 else None
+        except (TypeError, ValueError):
+            pass
+    return short, minute, status_extra
+
+
 def serialize_prediction(snapshot):
     if snapshot is None:
         return None
@@ -159,11 +231,15 @@ def serialize_prediction(snapshot):
 
 
 def serialize_match_summary(match):
+    status_short, status_minute, status_extra = _stored_match_status(match)
     return {
         "id": match.pk,
         "fixture_id": _external_id(match),
         "kickoff": _iso(match.start_timestamp),
         "status": match.status,
+        "status_short": status_short,
+        "status_minute": status_minute,
+        "status_extra": status_extra,
         "home": serialize_team(match.home_team),
         "away": serialize_team(match.away_team),
         "score": serialize_score(match),
