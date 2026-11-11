@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.db import DatabaseError, connection, transaction
+from django.db import DatabaseError, connection, transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.urls import reverse
@@ -126,6 +127,21 @@ def _team_candidates(query):
 
 
 def _player_candidates(query):
+    """Fail open to team/match search if the legacy JSON player scan is slow.
+
+    The player projection currently has no name index. A bounded, read-only
+    search must never hold up the whole global search or trigger provider HTTP.
+    """
+    try:
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL statement_timeout = '1200ms'")
+            return _query_player_candidates(query)
+    except DatabaseError:
+        return []
+
+
+def _query_player_candidates(query):
     """Search public, provider-native player cards already delivered to VPS.
 
     No provider HTTP, no name-based provider identity matching and no full
@@ -150,8 +166,10 @@ def _player_candidates(query):
             source_endpoint__in=PLAYER_CARD_ENDPOINTS,
         )
         .filter(name_filter)
-        .order_by("external_id", "-observed_at", "-source_observation_id")
-        .distinct("external_id")[:120]
+        # Do not force a global DISTINCT/sort on the large JSONB archive:
+        # fetch a bounded set, then dedupe and rank in Python.
+        .only("external_id", "source_endpoint", "data")
+        .order_by()[:120]
     )
 
     players = []
