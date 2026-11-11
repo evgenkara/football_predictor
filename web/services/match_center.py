@@ -1582,6 +1582,79 @@ def _build_canonical_standings(match, team_ids, empty, *, selected_group=None):
 
 
 
+
+def _provider_standings_sections(provider_groups):
+    """Preserve named provider groups and nested tables without inventing ranks.
+
+    API-Football may supply separate standings arrays or a single flattened
+    array of rows with distinct group labels. Retain row order, group
+    membership and source statistics. If arrays are distinct but no reliable
+    group label exists, show neutral Table 1 / Table 2 headings, never
+    fabricated Group A/B identities.
+    """
+    sections = []
+    for provider_group in provider_groups:
+        if not isinstance(provider_group, list):
+            continue
+        valid_rows = [row for row in provider_group if isinstance(row, dict)]
+        if not valid_rows:
+            continue
+        labels = {
+            " ".join(str(row.get("group") or "").split()).casefold()
+            for row in valid_rows if str(row.get("group") or "").strip()
+        }
+        if len(labels) <= 1:
+            source_label = next(
+                (
+                    " ".join(str(row.get("group") or "").split())
+                    for row in valid_rows if str(row.get("group") or "").strip()
+                ),
+                "",
+            )
+            sections.append({"raw_label": source_label, "rows": valid_rows})
+            continue
+
+        # An outer list with several source labels is a flattened collection
+        # of groups. Unlabelled rows remain isolated rather than guessed.
+        buckets = {}
+        for row in valid_rows:
+            raw_label = " ".join(str(row.get("group") or "").split())
+            key = raw_label.casefold()
+            if key not in buckets:
+                buckets[key] = {"raw_label": raw_label, "rows": []}
+            buckets[key]["rows"].append(row)
+        sections.extend(buckets.values())
+
+    if not sections:
+        return []
+
+    language = str(get_language() or "ru").split("-", 1)[0].lower()
+    group_prefix = {"ru": "Группа", "uk": "Група", "en": "Group"}.get(language, "Group")
+    table_prefix = {"ru": "Таблица", "uk": "Таблиця", "en": "Table"}.get(language, "Table")
+    label_occurrences = {}
+    for section in sections:
+        key = section["raw_label"].casefold()
+        if key:
+            label_occurrences[key] = label_occurrences.get(key, 0) + 1
+
+    result = []
+    for index, section in enumerate(sections, start=1):
+        raw_label = section["raw_label"]
+        if len(sections) == 1:
+            label = ""
+        elif raw_label and label_occurrences.get(raw_label.casefold()) == 1:
+            group_match = re.match(r"^group\s*[-:]?\s+(.+)$", raw_label, re.IGNORECASE)
+            label = f"{group_prefix} {group_match.group(1)}" if group_match else raw_label
+        else:
+            label = f"{table_prefix} {index}"
+        result.append({
+            "key": f"provider-{index}",
+            "label": label,
+            "rows": section["rows"],
+        })
+    return result
+
+
 def _build_standings_raw(
     match,
     team_ids,
@@ -1664,89 +1737,18 @@ def _build_standings_raw(
         if value is not None
     }
 
-    selected = None
-
-    # Prefer the group containing both match teams.
-    for group in groups:
-        if not isinstance(group, list):
-            continue
-
-        group_ids = {
-            str(
-                (
-                    row.get("team")
-                    or {}
-                ).get("id")
-            )
-            for row in group
-            if (
-                isinstance(row, dict)
-                and (
-                    row.get("team")
-                    or {}
-                ).get("id") is not None
-            )
-        }
-
-        if (
-            target_ids
-            and target_ids.issubset(
-                group_ids
-            )
-        ):
-            selected = group
-            break
-
-    # For group competitions, at least choose
-    # the group containing one current team.
-    if selected is None:
-        for group in groups:
-            if not isinstance(group, list):
-                continue
-
-            group_ids = {
-                str(
-                    (
-                        row.get("team")
-                        or {}
-                    ).get("id")
-                )
-                for row in group
-                if (
-                    isinstance(row, dict)
-                    and (
-                        row.get("team")
-                        or {}
-                    ).get("id") is not None
-                )
-            }
-
-            if (
-                target_ids
-                and target_ids.intersection(
-                    group_ids
-                )
-            ):
-                selected = group
-                break
-
-    # Regular league: first/only table.
-    if selected is None:
-        for group in groups:
-            if (
-                isinstance(group, list)
-                and group
-            ):
-                selected = group
-                break
-
-    if not selected:
-        empty["updated_at"] = (
-            stored.fetched_at
-        )
+    # Keep all source groups; a match-specific selection hid the other
+    # tables, while the previous generic renderer lost the group boundaries.
+    provider_sections = _provider_standings_sections(groups)
+    if not provider_sections:
+        empty["updated_at"] = stored.fetched_at
         return _build_canonical_standings(match, team_ids, empty)
 
-    display_pairs = [(None, row) for row in selected]
+    display_pairs = [
+        (section["key"], row)
+        for section in provider_sections
+        for row in section["rows"]
+    ]
     if ukrainian_division(match.tournament) == 2:
         verified_2026 = (
             _is_ua_second_2026_fixture(match)
@@ -1957,7 +1959,20 @@ def _build_standings_raw(
                     "rows": members,
                 })
     else:
-        display_groups = [{"key": "", "label": "", "rows": rows}]
+        # One actual HTML table per saved source section, keeping ranks and
+        # statistics verbatim (and the existing match-team row highlight).
+        display_groups = [
+            {
+                "key": section["key"],
+                "label": section["label"],
+                "rows": [
+                    row for row in rows
+                    if row.get("division_group") == section["key"]
+                ],
+            }
+            for section in provider_sections
+            if any(row.get("division_group") == section["key"] for row in rows)
+        ]
 
     group_name = ""
 
