@@ -72,6 +72,11 @@ def _canonical_for(context, request, route_name):
             reverse("web:home")
         )
 
+    if route_name == "tournament-detail":
+        tournament = context.get("selected_tournament_obj")
+        if tournament is not None:
+            return _absolute(reverse("web:tournament-detail", args=[tournament.pk]))
+
     if route_name == "match-detail":
         match = context.get("match")
 
@@ -139,6 +144,12 @@ def seo_meta(context):
             "вероятности 1X2 и футбольная "
             "аналитика Magicscore."
         )
+
+    elif route_name == "tournament-detail":
+        tournament = context.get("selected_tournament_obj")
+        if tournament is not None:
+            title = f"{tournament.web_display_name} — матчи и результаты | Magicscore"
+            description = f"{tournament.web_display_title}: календарь матчей, результаты и статистика футбольного турнира."
 
     elif route_name == "match-detail":
         match = context.get("match")
@@ -306,6 +317,12 @@ def analytics_page_event(context):
 
     if route_name == "home":
         event_name = "home_view"
+
+    elif route_name == "tournament-detail":
+        tournament = context.get("selected_tournament_obj")
+        if tournament is not None:
+            event_name = "tournament_open"
+            params["tournament_id"] = tournament.pk
 
     elif route_name == "match-detail":
         match = context.get("match")

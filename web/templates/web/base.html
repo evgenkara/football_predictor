@@ -385,8 +385,8 @@
   <div class="magicscore-legal-footer-inner">
     <span>© Magicscore · <a href="mailto:support@magicscore.pro">support@magicscore.pro</a></span>
     <nav aria-label="{% translate 'Юридическая информация' %}">
-      <a href="{% url 'web:terms' %}">{% translate "Условия" %}</a>
-      <a href="{% url 'web:refund-policy' %}">{% translate "Возвраты" %}</a>
+      <a href="{% url 'web:terms' %}">{% if LANGUAGE_CODE == "en" %}Terms{% elif LANGUAGE_CODE == "uk" %}Умови{% else %}Условия{% endif %}</a>
+      <a href="{% url 'web:refund-policy' %}">{% if LANGUAGE_CODE == "en" %}Refunds{% elif LANGUAGE_CODE == "uk" %}Повернення{% else %}Возвраты{% endif %}</a>
       <a href="{% url 'web:privacy-policy' %}">{% translate "Конфиденциальность" %}</a>
       <a href="{% url 'web:cookie-policy' %}">Cookies</a>
     </nav>

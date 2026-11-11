@@ -1,4 +1,5 @@
 import re
+import json
 from datetime import datetime, time, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -49,6 +50,11 @@ class Product2HomeContractTests(TestCase):
             away_team=cls.away_team,
             start_timestamp=kickoff,
             status="scheduled",
+        )
+
+    def setUp(self):
+        self.client.cookies["magicscore.favorite_leagues.v1"] = json.dumps(
+            [self.match.tournament_id]
         )
 
     def _home(self):
@@ -141,7 +147,7 @@ class Product2HomeContractTests(TestCase):
         self.assertContains(response, 'class="p2-home-grid"')
         self.assertContains(response, 'class="p2-competitions"')
         self.assertContains(response, 'class="p2-feed"')
-        self.assertContains(response, 'class="p2-mobile-filter"')
+        self.assertContains(response, 'class="p2-catalog-shell"')
         self.assertEqual(
             response.content.count(
                 f'data-match-id="{self.match.pk}"'.encode()
@@ -244,7 +250,7 @@ class Product2HomeContractTests(TestCase):
     def test_desktop_mobile_and_feed_share_favorite_ordering_contract(self):
         html = self._home().content.decode()
 
-        self.assertEqual(html.count("data-tournament-list"), 3)
+        self.assertEqual(html.count("data-tournament-list"), 1)
         self.assertIn(
             'data-league-section data-tournament-row',
             html,
@@ -277,6 +283,8 @@ class Product2HomeContractTests(TestCase):
             status="scheduled",
         )
 
+        # No saved custom preferences: canonical six-league default applies.
+        self.client.cookies.pop("magicscore.favorite_leagues.v1", None)
         today_html = self._home().content.decode()
         future_response = self.client.get(
             reverse("web:home"),

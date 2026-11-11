@@ -1,0 +1,47 @@
+{% load i18n static %}
+<nav class="p2-region-catalog" aria-label="{% translate 'Турниры' %}">
+    {% for region in catalog_groups %}
+        <section class="p2-region" aria-label="{{ region.name }}">
+            <h3 class="p2-region-title">{{ region.name }}</h3>
+            <div class="p2-region-countries">
+                {% for country in region.countries %}
+                <details class="p2-country">
+                    <summary>
+                        <span class="p2-catalog-arrow" aria-hidden="true">▸</span>
+                        {% if country.flag_asset %}
+                            <img class="p2-country-flag" src="{% static country.flag_asset %}?v={{ static_v }}" width="19" height="14" alt="" loading="lazy" decoding="async">
+                        {% elif country.flag %}
+                            <img class="p2-country-flag" src="{{ country.flag }}" width="19" height="14" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                            <span class="p2-country-flag-emoji" aria-hidden="true" hidden>{{ country.flag_emoji|default:"◎" }}</span>
+                        {% elif country.flag_emoji %}
+                            <span class="p2-country-flag-emoji" aria-hidden="true">{{ country.flag_emoji }}</span>
+                        {% else %}
+                            <span class="p2-country-flag-fallback" aria-hidden="true">◎</span>
+                        {% endif %}
+                        <span class="p2-country-label">{{ country.name }}</span>
+                        <small>{{ country.tournaments|length }}</small>
+                    </summary>
+                    <div class="p2-country-tournaments">
+                        {% for tournament in country.tournaments %}
+                        <div class="p2-catalog-tournament" data-tournament-id="{{ tournament.id }}">
+                            <a href="{{ tournament.url }}?date={{ selected_date|date:'Y-m-d' }}&amp;timezone={{ selected_timezone|urlencode }}"
+                               {% if selected_tournament_obj.id == tournament.id %}aria-current="page"{% endif %}>
+                                {% if tournament.pinned and tournament.logo %}<img src="{{ tournament.logo }}" alt="" loading="lazy" decoding="async" width="20" height="20">{% endif %}
+                                <span>{{ tournament.name }}</span>
+                            </a>
+                            <button type="button" data-catalog-favorite="{{ tournament.id }}"
+                                aria-label="{% translate 'Добавить турнир в избранное' %}"
+                                data-label-add="{% translate 'Добавить турнир в избранное' %}"
+                                data-label-remove="{% translate 'Удалить турнир из избранного' %}"
+                                aria-pressed="{% if tournament.id in favorite_league_ids %}true{% else %}false{% endif %}">{% if tournament.id in favorite_league_ids %}★{% else %}☆{% endif %}</button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </section>
+    {% empty %}
+        <p class="p2-catalog-empty">{% translate "Матчей на эту дату пока нет" %}</p>
+    {% endfor %}
+</nav>

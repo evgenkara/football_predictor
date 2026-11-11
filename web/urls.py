@@ -21,7 +21,7 @@ from .seo_views import (
     sitemap_teams,
 )
 
-from .views import home, live_matches, match_detail, match_live_state
+from .views import home, live_matches, tournament_detail, match_detail, match_live_state
 from .team_views import team_detail
 from .native_player_views import native_player_detail
 from .search_views import search_api
@@ -48,6 +48,7 @@ urlpatterns = [
     path("control/ingest/", control_ingest, name="control-ingest"),
     path("control/", control_center, name="control-center"),
     path("pricing/", pricing_page, name="pricing"),
+    path("tournaments/<int:tournament_id>/", tournament_detail, name="tournament-detail"),
     path("refunds/", refund_policy, name="refund-policy"),
     path("account/checkout/", paddle_checkout, name="paddle-checkout"),
     path("billing/paddle/webhook/", paddle_webhook, name="paddle-webhook"),

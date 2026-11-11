@@ -24,18 +24,20 @@ def _read_index_rows(queryset):
     )
 
 
-def fixture_day_index_rows(queryset, *, start, end, live_only=False):
+def fixture_day_index_rows(queryset, *, start, end, live_only=False, tournament_id=None):
     """Return only shared fixture index values with bounded staleness.
 
     A cache miss still costs one DB query; this is NOT DDoS protection.
-    Every request for a given viewer-local day shares one UTC window cache
-    key regardless of the selected tournament, page, user or language.
+    A shared full-day index and each tournament-filtered index must have
+    DIFFERENT keys. Never reuse a cached full-day subset for another league.
+    Page, user and language do not affect the primitive cached fixture rows.
     No whole-page caching: LIVE, favourites and paid entitlements stay fresh.
     """
     if live_only or not getattr(settings, "MAGICSCORE_HOME_INDEX_CACHE_ENABLED", False):
         return _read_index_rows(queryset)
 
-    key = f"ms:home:index:v1:{int(start.timestamp())}:{int(end.timestamp())}"
+    scope = "all" if tournament_id is None else f"t:{int(tournament_id)}"
+    key = f"ms:home:index:v2:{scope}:{int(start.timestamp())}:{int(end.timestamp())}"
     try:
         cached = cache.get(key)
         if cached is not None:
