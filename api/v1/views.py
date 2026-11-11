@@ -8,10 +8,7 @@ from django.db.models import Prefetch
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.utils.translation import get_language
-from rest_framework.authentication import (
-    BasicAuthentication,
-    SessionAuthentication,
-)
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view
 from rest_framework.decorators import authentication_classes
 from rest_framework.decorators import permission_classes
@@ -25,6 +22,7 @@ from football.models import (
     ExternalTeamId,
     ExternalTournamentId,
     Match,
+    RawMatchData,
     Team,
 )
 from predictions.services.product_entitlements import (
@@ -48,6 +46,7 @@ from web.services.team_center import build_team_center
 from web.services.tournaments import league_priority
 
 from .i18n import localized_api_view
+from .authentication import MobileBearerAuthentication
 
 from .serializers import (
     serialize_league,
@@ -211,6 +210,16 @@ def product_match_queryset():
                 queryset=_pick_queryset(),
                 to_attr="_product_official_picks",
             ),
+            # One batched read of already saved fixture status for live minute.
+            # No provider HTTP and no per-match RawMatchData queries.
+            Prefetch(
+                "raw_data_items",
+                queryset=RawMatchData.objects.filter(
+                    provider=API_FOOTBALL,
+                    data_type=RawMatchData.DataType.FIXTURE,
+                ).order_by("-fetched_at", "-pk"),
+                to_attr="_api_fixture_status_rows",
+            ),
         )
     )
 
@@ -262,7 +271,7 @@ def _favorite_team_queryset():
 
 
 @api_view(["GET"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def me(request):
     user = request.user
@@ -280,7 +289,7 @@ def me(request):
 
 
 @api_view(["GET"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def subscription(request):
     entitlement = _entitlement_for(request)
@@ -299,7 +308,7 @@ def subscription(request):
 
 
 @api_view(["GET", "POST"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def favorites(request):
     if request.method == "GET":
@@ -357,7 +366,7 @@ def favorites(request):
 
 
 @api_view(["DELETE"])
-@authentication_classes([BasicAuthentication, SessionAuthentication])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @permission_classes([IsAuthenticated])
 def favorite_detail(request, favorite_id):
     favorite = UserFavoriteTeam.objects.filter(
