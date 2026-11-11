@@ -32,20 +32,16 @@ def access_state(match, user=None, *, now=None, effective_plan=None):
     now = now or timezone.now()
     if final_verified(match, now=now):
         return "PUBLIC"
-    # The product now grants free analytics to any logged-in account.
-    # Keep PRO as the existing unlocked API state for old Android clients.
-    if bool(getattr(user, "is_authenticated", False)):
+    # Preserve PRO as the unlocked state expected by existing web and app
+    # clients, while allowing any active registered FREE account.
+    if bool(getattr(user, "is_authenticated", False)) and bool(
+        getattr(user, "is_active", False)
+    ):
         return "PRO"
     if effective_plan is None:
         effective_plan = ProductEntitlementService.for_user(user, now=now).plan
     if effective_plan == "pro":
         return "PRO"
-    # A logged-in FREE account unlocks the same stored pre-match analytics.
-    # Anonymous requests remain locked until verified full time.
-    if bool(getattr(user, "is_authenticated", False)) and bool(
-        getattr(user, "is_active", False)
-    ):
-        return "REGISTERED"
     return "LOCKED"
 
 
