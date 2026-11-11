@@ -29,6 +29,7 @@ import com.magicscore.app.ui.screens.PlayerScreen
 import com.magicscore.app.ui.screens.TeamScreen
 import com.magicscore.app.ui.screens.SearchScreen
 import com.magicscore.app.ui.screens.SettingsScreen
+import com.magicscore.app.ui.screens.AccountScreen
 import com.magicscore.app.ui.screens.CompetitionScreen
 import com.magicscore.app.ui.search.SearchViewModel
 
@@ -103,6 +104,7 @@ fun MagicscoreNavHost(
             }
         }
         composable(AppRoutes.SETTINGS) { SettingsScreen(notificationSettings, authRepository, navController::navigateUp) }
+        composable(AppRoutes.ACCOUNT) { AccountScreen(authRepository, navController::navigateUp) }
         composable(AppRoutes.COMPETITION, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
             CompetitionScreen(
                 entry.arguments?.getString("id")?.toLongOrNull(), repository,
