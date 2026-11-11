@@ -136,16 +136,35 @@ class FreeOddsActualGitGuardTests(unittest.TestCase):
 
 class MainDeliveryGuardSourceTests(unittest.TestCase):
     def test_m1_and_m2_follow_main_without_immutable_sha_pin(self):
-        for name in (
-            "magicscore_bsd_history_auto_push.sh",
-            "magicscore_m2_fair_provider_push.sh",
+        """M1 checks Git inline; M2 delegates to its bounded preflight helper."""
+        m1 = (REPO / "scripts/magicscore_bsd_history_auto_push.sh").read_text()
+        for expected in (
+            "branch --show-current",
+            "merge-base --is-ancestor origin/main HEAD",
+            "':(exclude)artifacts/**'",
         ):
-            source = (REPO / "scripts" / name).read_text()
-            with self.subTest(name=name):
-                self.assertIn("branch --show-current", source)
-                self.assertIn("merge-base --is-ancestor origin/main HEAD", source)
-                self.assertIn("':(exclude)artifacts/**'", source)
-                self.assertNotIn('rev-parse HEAD)" =', source)
+            self.assertIn(expected, m1)
+        self.assertNotIn('rev-parse HEAD)" =', m1)
+
+        m2 = (REPO / "scripts/magicscore_m2_fair_provider_push.sh").read_text()
+        self.assertIn('source "$BASE/scripts/magicscore_m2_delivery_preflight.sh"', m2)
+        self.assertIn('m2_delivery_preflight "$WT" || exit 1', m2)
+        self.assertNotIn('rev-parse HEAD)" =', m2)
+
+        preflight = (
+            REPO / "scripts/magicscore_m2_delivery_preflight.sh"
+        ).read_text()
+        for expected in (
+            "branch --show-current",
+            "merge-base --is-ancestor origin/main HEAD",
+            "merge-base --is-ancestor HEAD origin/main",
+            "M2_DELIVERY_CRITICAL_PATHS=(",
+            'status --porcelain --untracked-files=no',
+            "':(exclude)artifacts/**'",
+            "updated delivery dependencies require checkout update",
+        ):
+            self.assertIn(expected, preflight)
+        self.assertNotIn('rev-parse HEAD)" =', preflight)
 
     def test_cutover_removes_stale_delivery_pin_environment(self):
         source = (REPO / "deploy/install_main_runtime_cutover.sh").read_text()
