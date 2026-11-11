@@ -77,6 +77,43 @@ class MobileOAuthTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.get(reverse("api_v1:me"), HTTP_AUTHORIZATION=header).status_code, 401)
 
+    def test_registered_free_bearer_opens_match_analysis_access(self):
+        from datetime import timedelta
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from django.utils import timezone
+        from football.models import Match, Season, Team, Tournament
+
+        home = Team.objects.create(name="Home")
+        away = Team.objects.create(name="Away")
+        tournament = Tournament.objects.create(name="Test league")
+        season = Season.objects.create(tournament=tournament, name="2026")
+        match = Match.objects.create(
+            home_team=home, away_team=away,
+            tournament=tournament, season=season,
+            start_timestamp=timezone.now() + timedelta(hours=2),
+            status="scheduled",
+        )
+        access = self.exchange()["access_token"]
+        # Only the Bearer header authenticates this request, not a web cookie.
+        self.client.logout()
+        with patch(
+            "predictions.services.product_entitlements.ProductEntitlementService.for_user",
+            return_value=SimpleNamespace(plan="free"),
+        ):
+            anonymous = self.client.get(
+                reverse("api_v1:match-detail", args=(match.pk,))
+            )
+            registered = self.client.get(
+                reverse("api_v1:match-detail", args=(match.pk,)),
+                HTTP_AUTHORIZATION="Bearer " + access,
+            )
+
+        self.assertEqual(anonymous.status_code, 200)
+        self.assertEqual(anonymous.json()["access"]["state"], "LOCKED")
+        self.assertEqual(registered.status_code, 200)
+        self.assertEqual(registered.json()["access"]["state"], "PRO")
+
     def test_invalid_redirect_and_pkce_are_rejected(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("api_v1:oauth-authorize"), {
