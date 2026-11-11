@@ -58,6 +58,29 @@ class StandingsGroupParserTests(SimpleTestCase):
                 self.assertEqual([s["label"] for s in result], expected)
                 self.assertEqual([len(s["rows"]) for s in result], [2, 2])
 
+    def test_flat_rank_resets_are_neutral_tables_not_fake_groups(self):
+        data = [[
+            provider_row(1, "A1", 1), provider_row(2, "A2", 2),
+            provider_row(3, "A3", 3), provider_row(4, "B1", 1),
+            provider_row(5, "B2", 2), provider_row(6, "B3", 3),
+        ]]
+        with override("ru"):
+            result = _provider_standings_sections(data)
+        self.assertEqual([s["label"] for s in result], ["Таблица 1", "Таблица 2"])
+        self.assertEqual([len(s["rows"]) for s in result], [3, 3])
+        self.assertEqual([s["rows"][0]["rank"] for s in result], [1, 1])
+
+    def test_rank_ties_or_incomplete_sequences_are_not_split(self):
+        for ranks in ((1, 1, 2, 1, 2), (1, 2, 4, 1, 2), (1, 2, 1)):
+            with self.subTest(ranks=ranks):
+                rows = [
+                    provider_row(i + 1, f"Team {i}", rank)
+                    for i, rank in enumerate(ranks)
+                ]
+                result = _provider_standings_sections([rows])
+                self.assertEqual(len(result), 1)
+                self.assertEqual(len(result[0]["rows"]), len(rows))
+
     def test_missing_group_identity_never_assigned_to_named_group(self):
         data = [[
             provider_row(1, "A1", 1, "Group A"),
@@ -168,6 +191,21 @@ class SavedMultiGroupStandingsTests(TestCase):
         self.assertEqual([g["label"] for g in result["display_groups"]], ["Группа A", "Группа B"])
         self.assertEqual([len(g["rows"]) for g in result["display_groups"]], [2, 2])
         self.assertEqual([g["rows"][0]["rank"] for g in result["display_groups"]], [1, 1])
+
+    def test_saved_flat_rank_resets_stay_separate_without_group_metadata(self):
+        payload = deepcopy(self.snap.data)
+        groups = payload["response"][0]["league"]["standings"]
+        for row in groups[0] + groups[1]:
+            row.pop("group", None)
+        payload["response"][0]["league"]["standings"] = [groups[0] + groups[1]]
+        self.snap.data = payload
+        self.snap.save(update_fields=["data"])
+        with override("ru"):
+            result = self.standings()
+        self.assertEqual([section["label"] for section in result["display_groups"]],
+                         ["Таблица 1", "Таблица 2"])
+        self.assertEqual([len(section["rows"]) for section in result["display_groups"]],
+                         [2, 2])
 
     def test_single_ungrouped_league_remains_one_table(self):
         payload = deepcopy(self.snap.data)

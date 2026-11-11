@@ -1583,6 +1583,30 @@ def _build_canonical_standings(match, team_ids, empty, *, selected_group=None):
 
 
 
+def _provider_rank_reset_sections(rows):
+    """Recognize only unambiguous, consecutive provider rank restarts.
+
+    Distinct 1..N ranking runs are separate *tables*. The rank alone
+    cannot establish official group names or club membership beyond the
+    consecutive rows as delivered by the source.
+    """
+    starts = [
+        index for index, row in enumerate(rows)
+        if type(row.get("rank")) is int and row["rank"] == 1
+    ]
+    if len(starts) < 2 or starts[0] != 0:
+        return None
+    ends = starts[1:] + [len(rows)]
+    segments = [rows[start:end] for start, end in zip(starts, ends)]
+    if any(
+        len(segment) < 2
+        or [row.get("rank") for row in segment] != list(range(1, len(segment) + 1))
+        for segment in segments
+    ):
+        return None
+    return segments
+
+
 def _provider_standings_sections(provider_groups):
     """Preserve named provider groups and nested tables without inventing ranks.
 
@@ -1604,6 +1628,17 @@ def _provider_standings_sections(provider_groups):
             for row in valid_rows if str(row.get("group") or "").strip()
         }
         if len(labels) <= 1:
+            # Some stored group-stage snapshots have every team in a single
+            # outer list with no group marker but ranks 1..N restarting.
+            # Distinct complete rank sequences are safe to show as neutral
+            # tables; incomplete or tied rankings are deliberately not split.
+            rank_segments = _provider_rank_reset_sections(valid_rows)
+            if rank_segments is not None:
+                sections.extend({
+                    "raw_label": "",
+                    "rows": segment,
+                } for segment in rank_segments)
+                continue
             source_label = next(
                 (
                     " ".join(str(row.get("group") or "").split())
