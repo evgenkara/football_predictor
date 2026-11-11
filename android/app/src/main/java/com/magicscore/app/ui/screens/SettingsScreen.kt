@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.core.content.ContextCompat
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import com.magicscore.app.R
@@ -40,9 +41,6 @@ private data class LanguageChoice(val tag: String, val label: Int)
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val auth by authRepository.state.collectAsState()
-    LaunchedEffect(Unit) { authRepository.refreshProfile() }
     val reminders by notificationSettings.matchReminders.collectAsState()
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationSettings.setMatchReminders(granted)
