@@ -374,6 +374,68 @@ class ProductApiV1Tests(TestCase):
         )
         self.assertIsNone(payload["standings"])
 
+    def test_android_team_squad_uses_existing_website_players(self):
+        center = {
+            "team_logo": None, "stadium": None,
+            "recent_matches": [], "upcoming_matches": [],
+            "squad_source": "api_football",
+            "squad": [
+                {
+                    "id": 1001, "name": "First Keeper", "number": 1,
+                    "position": "Goalkeeper", "photo": "https://example.org/p.png",
+                    "nationality": "BR", "profile_url": "/player/1001/",
+                },
+                {"id": 1002, "name": "Reserve Keeper", "number": 22,
+                 "position": "Goalkeeper", "photo": None},
+                {"id": 1003, "name": "  "},
+            ],
+        }
+        with (
+            patch("api.v1.views.build_team_center", return_value=center),
+            patch("web.services.native_player_sections.team_native_activity", return_value={}),
+        ):
+            response = self.client.get(
+                reverse("api_v1:team-detail", args=(self.home_team.pk,))
+            )
+        self.assertEqual(response.status_code, 200)
+        squad = response.json()["squad"]
+        self.assertEqual(len(squad), 2)
+        self.assertEqual(squad[0], {
+            "api_player_id": 1001, "name": "First Keeper",
+            "number": 1, "position": "Goalkeeper",
+            "photo": "https://example.org/p.png", "nationality": "BR",
+        })
+        self.assertIsNone(squad[1]["api_player_id"])
+
+    def test_android_squad_profile_links_require_verified_api_identity(self):
+        for source, verified, expected_id in (
+            ("match_history", True, 101),
+            ("match_history", False, None),
+            ("pfl_official", False, None),
+        ):
+            with self.subTest(source=source, verified=verified):
+                center = {
+                    "team_logo": None, "stadium": None,
+                    "recent_matches": [], "upcoming_matches": [],
+                    "squad_source": source,
+                    "squad": [{
+                        "id": 101, "name": "Existing Player",
+                        "profile_url": "/player/101/",
+                        "api_identity_verified": verified,
+                    }],
+                }
+                with (
+                    patch("api.v1.views.build_team_center", return_value=center),
+                    patch("web.services.native_player_sections.team_native_activity", return_value={}),
+                ):
+                    response = self.client.get(
+                        reverse("api_v1:team-detail", args=(self.home_team.pk,))
+                    )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    response.json()["squad"][0]["api_player_id"], expected_id
+                )
+
     def test_team_detail_returns_not_found(self):
         response = self.client.get(
             reverse("api_v1:team-detail", args=(999999,))
