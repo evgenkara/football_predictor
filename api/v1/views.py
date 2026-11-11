@@ -390,6 +390,7 @@ def favorite_detail(request, favorite_id):
 
 @never_cache
 @api_view(["GET"])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @localized_api_view
 def home(request):
     selected_date, requested_timezone, error = _parse_home_day(request)
@@ -491,6 +492,7 @@ def search(request):
 
 
 @api_view(["GET"])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @localized_api_view
 def team_detail(request, team_id):
     team = Team.objects.filter(pk=team_id).first()
@@ -641,6 +643,7 @@ def native_player_detail(request, player_id):
 
 @never_cache
 @api_view(["GET"])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @localized_api_view
 def match_list(request):
     """Compatibility list endpoint retained from the existing API."""
@@ -687,6 +690,7 @@ def match_list(request):
 
 @never_cache
 @api_view(["GET"])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @localized_api_view
 def match_detail(request, match_id):
     match = product_match_queryset().filter(pk=match_id).first()
@@ -718,6 +722,7 @@ def match_detail(request, match_id):
 
 @never_cache
 @api_view(["GET"])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @localized_api_view
 def match_analysis(request, match_id):
     match = (
@@ -776,6 +781,7 @@ def match_analysis(request, match_id):
 
 @never_cache
 @api_view(["GET"])
+@authentication_classes([MobileBearerAuthentication, SessionAuthentication])
 @localized_api_view
 def picks(request):
     selected_date, error = _parse_date(request)
