@@ -25,8 +25,19 @@ fi
 cd -- "$PROJECT_ROOT"
 export API_FOOTBALL_QUOTA_CONSUMER=recent
 
+# Some provider competitions publish final results up to 48 hours after
+# kickoff. Ordinary cycles keep today's/yesterday's short window; eight
+# bounded catch-up cycles a day also revisit the second previous UTC day.
+# Systemd's timer accuracy can delay a scheduled :00 tick slightly.
+UTC_SLOT="$(date -u +%H:%M)"
+RESULT_DAYS_BACK=1
+if [[ "$UTC_SLOT" =~ ^(00|03|06|09|12|15|18|21):0[0-3]$ ]]; then
+    RESULT_DAYS_BACK=2
+fi
+echo "MAGICSCORE_RESULTS_WINDOW utc=$UTC_SLOT days_back=$RESULT_DAYS_BACK"
+
 "$PYTHON" manage.py sync_api_football_recent \
-    --days-back 1 \
+    --days-back "$RESULT_DAYS_BACK" \
     --days-forward 0 \
     --max-requests 100 \
     --request-interval 0.25
