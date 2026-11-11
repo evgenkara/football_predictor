@@ -492,6 +492,35 @@ def team_detail(request, team_id):
         team, team_center["squad"], team_center["squad_source"],
     )
 
+    # Exactly the squad already displayed by the website, no provider HTTP.
+    public_squad = []
+    for player in team_center["squad"][:120]:
+        if not isinstance(player, dict):
+            continue
+        name = str(player.get("name") or "").strip()
+        if not name:
+            continue
+
+        # Profile links are supplied only for verified, published API-Football
+        # identities. Never treat BSD/PFL player IDs as API-Football IDs.
+        api_player_id = None
+        if player.get("profile_url") and (
+            team_center["squad_source"] == "api_football"
+            or player.get("api_identity_verified") is True
+        ):
+            value = player.get("id")
+            if str(value or "").isdigit() and int(value) > 0:
+                api_player_id = int(value)
+
+        public_squad.append({
+            "api_player_id": api_player_id,
+            "name": name[:160],
+            "number": player.get("number") if type(player.get("number")) is int else None,
+            "position": str(player.get("position") or "")[:40],
+            "photo": player.get("photo") or None,
+            "nationality": str(player.get("nationality") or "")[:80],
+        })
+
     return Response(
         {
             "schema_version": 1,
@@ -514,6 +543,7 @@ def team_detail(request, team_id):
             "upcoming_matches": [
                 serialize_match(match) for match in upcoming_matches
             ],
+            "squad": public_squad,
             "standings": standings,
         }
     )
