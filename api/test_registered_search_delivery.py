@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from football.models import Team, Tournament
+from provider_data.models import Provider, ProviderEntityLink
 from predictions.services.pro_analytics_access import access_state, can_view
 
 
@@ -83,6 +84,23 @@ class UnifiedSearchDeliveryTests(TestCase):
         self.assertEqual(mobile.status_code, 200)
         self.assertEqual(web.json()["teams"][0]["id"], self.team.pk)
         self.assertEqual(mobile.json()["results"][0]["id"], self.team.pk)
+
+    def test_indexed_native_player_name_is_shared_between_clients(self):
+        provider = Provider.objects.create(slug="api_football", name="API Football")
+        ProviderEntityLink.objects.create(
+            provider=provider, entity_type="player",
+            external_id="333", external_name="Sample Striker",
+        )
+        with patch("web.search_views.published_player_ids", return_value={"333"}):
+            web = self.client.get(reverse("web:search-api"), {"q": "Striker"})
+            mobile = self.client.get(reverse("api_v1:search"), {"q": "Striker"})
+        self.assertEqual(web.status_code, 200)
+        self.assertEqual(mobile.status_code, 200)
+        self.assertEqual(web.json()["players"][0]["id"], 333)
+        self.assertTrue(any(
+            x["type"] == "player" and x["id"] == 333
+            for x in mobile.json()["results"]
+        ))
 
     def test_short_query_is_empty(self):
         response = self.client.get(reverse("api_v1:search"), {"q": "a"})
