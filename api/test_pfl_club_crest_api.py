@@ -39,6 +39,19 @@ class PFLClubCrestMobileApiTests(TestCase):
                 self.assertEqual(serialize_team(team)["logo"], url)
                 self.assertEqual(team_logo_url(None, team_id=team_id), url)
 
+    def test_canonical_club_page_crest_wins_over_tv_thumbnail(self):
+        team = Team.objects.create(pk=672, name="Карбон", raw_data={
+            "pfl_official_logo": {
+                "provider": "pfl_official",
+                "team_external_id": "1593",
+                "group": "2b",
+                "url": "https://pfl.ua/upload/tv/2b/1593.png",
+                "identity_verified": True,
+                "source": "/standing-json-tv/2b",
+            }
+        })
+        self.assertEqual(serialize_team(team)["logo"], CLUBS[1][2])
+
     def test_unknown_canonical_id_cannot_borrow_official_crest(self):
         self.assertIsNone(team_logo_url(None, team_id=999999, pfl_raw_data={}))
 
