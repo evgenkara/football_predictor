@@ -258,14 +258,14 @@ def team_logo_url(
     # a proven official PFL team crest instead of an unreliable placeholder.
     if resolution.status == "verified_hosted" and resolution.url:
         return resolution.url
-    official_pfl = trusted_pfl_team_logo(pfl_raw_data)
-    if official_pfl:
-        return official_pfl
-    # Known exact canonical IDs avoid missing logos when a PFL roster/product
-    # projection is absent on the server that serves the mobile API.
+    # Known canonical IDs use the verified official club-page crest even when
+    # a stale standings-TV crest or missing projection exists in raw data.
     known_pfl = PFL_CANONICAL_TEAM_LOGOS.get(team_id)
     if known_pfl:
         return known_pfl
+    official_pfl = trusted_pfl_team_logo(pfl_raw_data)
+    if official_pfl:
+        return official_pfl
     if resolution.url:
         return resolution.url
     if is_national and len(str(country_code or "").strip()) == 2:
