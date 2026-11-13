@@ -33,7 +33,7 @@ private val canonicalPflCrests = mapOf(
 )
 
 internal fun effectiveTeamLogoUrl(url: String?, teamId: Long?, baseUrl: String): String? =
-    canonicalPflCrests[teamId] ?: normalizeTeamLogoUrl(url, baseUrl)
+    teamId?.let(canonicalPflCrests::get) ?: normalizeTeamLogoUrl(url, baseUrl)
 
 /**
  * Convert verified same-origin /static/ assets to absolute URLs for Coil.
