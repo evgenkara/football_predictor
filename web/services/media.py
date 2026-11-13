@@ -196,6 +196,16 @@ PFL_OFFICIAL_CLUB_LOGO_EXCEPTIONS = {
 }
 
 
+# Stable canonical Magicscore IDs verified against our public team pages:
+# /team/672/karbon-cherkasy/ and /team/718/atlet/.
+# PFL identity and artwork are pinned to the official club pages; no fuzzy
+# matching, provider calls or raw-data projection needed for these two clubs.
+PFL_CANONICAL_TEAM_LOGOS = {
+    672: PFL_OFFICIAL_CLUB_LOGO_EXCEPTIONS[("2b", "1593")],
+    718: PFL_OFFICIAL_CLUB_LOGO_EXCEPTIONS[("2b", "1577")],
+}
+
+
 def official_pfl_logo_source(group, native_id, url):
     """Proof that a URL is the specific official PFL asset for this native ID."""
     group, native_id = str(group), str(native_id)
@@ -251,6 +261,11 @@ def team_logo_url(
     official_pfl = trusted_pfl_team_logo(pfl_raw_data)
     if official_pfl:
         return official_pfl
+    # Known exact canonical IDs avoid missing logos when a PFL roster/product
+    # projection is absent on the server that serves the mobile API.
+    known_pfl = PFL_CANONICAL_TEAM_LOGOS.get(team_id)
+    if known_pfl:
+        return known_pfl
     if resolution.url:
         return resolution.url
     if is_national and len(str(country_code or "").strip()) == 2:
