@@ -86,7 +86,7 @@ private enum class TeamTab(val label: Int) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth()) {
             IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-            AsyncImage(detail.team.logo, null, Modifier.size(56.dp).padding(4.dp))
+            TeamLogo(detail.team.logo, detail.team.name, 56.dp, teamId = detail.team.id)
             Column(Modifier.weight(1f).padding(8.dp)) {
                 Text(detail.team.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 detail.country?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -303,8 +303,11 @@ fun FavoriteTeamsScreen(
                 teams == null -> item { androidx.compose.material3.CircularProgressIndicator(Modifier.padding(24.dp)) }
                 else -> items(teams.orEmpty(), key = { "team-${it.team.id}" }) { detail ->
                     Card(Modifier.fillMaxWidth().clickable { onTeam(detail.team.id) }) {
-                        Row(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text(detail.team.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            TeamLogo(detail.team.logo, detail.team.name, 28.dp, teamId = detail.team.id)
+                            Text(detail.team.name, Modifier.weight(1f).padding(start = 8.dp),
+                                fontWeight = FontWeight.SemiBold)
                             IconButton({ toggle(detail.team.id) }) { Icon(Icons.Default.Favorite, stringResource(R.string.remove_favorite), tint = MaterialTheme.colorScheme.primary) }
                         }
                     }
