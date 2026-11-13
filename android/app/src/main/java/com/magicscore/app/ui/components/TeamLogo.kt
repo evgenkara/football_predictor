@@ -25,6 +25,16 @@ import coil3.compose.AsyncImage
 import com.magicscore.app.data.remote.ApiConfig
 import java.net.URI
 
+/** Two exact canonical IDs with crests verified from the official PFL club pages.
+ * This is a fallback for older backend responses that have no logo field. */
+private val canonicalPflCrests = mapOf(
+    672L to "https://pfl.ua/uploads/2607/02Yq_z3zZX5pDkGVgGY3HgnU-4koqXd2.png",
+    718L to "https://pfl.ua/uploads/2507/iOcb2Z6mZGlM0TkexcqdWZBuPPXwWTCq.png",
+)
+
+internal fun effectiveTeamLogoUrl(url: String?, teamId: Long?, baseUrl: String): String? =
+    canonicalPflCrests[teamId] ?: normalizeTeamLogoUrl(url, baseUrl)
+
 /**
  * Convert verified same-origin /static/ assets to absolute URLs for Coil.
  * Do not mistake arbitrary untrusted relative URLs for club media.
@@ -39,9 +49,12 @@ internal fun normalizeTeamLogoUrl(url: String?, baseUrl: String): String? {
 }
 
 @Composable
-fun TeamLogo(url: String?, name: String, dimension: Dp, modifier: Modifier = Modifier) {
+fun TeamLogo(
+    url: String?, name: String, dimension: Dp,
+    modifier: Modifier = Modifier, teamId: Long? = null,
+) {
     val locale = LocalConfiguration.current.locales[0]
-    val model = normalizeTeamLogoUrl(url, ApiConfig.baseUrl)
+    val model = effectiveTeamLogoUrl(url, teamId, ApiConfig.baseUrl)
     var loadFailed by remember(model) { mutableStateOf(false) }
     Box(
         modifier = modifier.size(dimension).clip(RoundedCornerShape(7.dp))
