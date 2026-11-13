@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.magicscore.app.data.LookupResult
 import com.magicscore.app.data.MatchDetailRepository
 import com.magicscore.app.domain.MatchDetail
+import com.magicscore.app.domain.MatchAnalysis
 import com.magicscore.app.domain.MatchScore
 import com.magicscore.app.domain.MatchStatus
 import com.magicscore.app.domain.MatchSummary
@@ -13,6 +14,7 @@ import com.magicscore.app.domain.TeamSummary
 import com.magicscore.app.domain.TournamentSummary
 import com.magicscore.app.ui.MainDispatcherRule
 import java.time.Instant
+import java.io.IOException
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
@@ -45,8 +47,36 @@ class MatchDetailPollingTest {
         assertEquals(3, repository.matchRequests)
     }
 
+    @Test fun `refresh replaces locked analysis after account access changes`() = runTest(mainDispatcherRule.dispatcher) {
+        val repository = RecordingRepository()
+        val viewModel = MatchDetailViewModel(SavedStateHandle(mapOf("id" to "9")), repository)
+        runCurrent()
+        assertEquals(null, (viewModel.uiState.value as MatchDetailUiState.Ready).detail.analysis)
+
+        repository.currentAnalysis = MatchAnalysis(accessState = "PRO", title = "Verified analysis")
+        viewModel.refresh()
+        runCurrent()
+        val detail = (viewModel.uiState.value as MatchDetailUiState.Ready).detail
+        assertEquals("Verified analysis", detail.analysis?.title)
+        assertEquals(false, detail.analysisLoadFailed)
+    }
+
+    @Test fun `analysis network error remains visible in ui state`() = runTest(mainDispatcherRule.dispatcher) {
+        val repository = RecordingRepository()
+        repository.failAnalysis = true
+        val viewModel = MatchDetailViewModel(SavedStateHandle(mapOf("id" to "9")), repository)
+        runCurrent()
+        assertEquals(true, (viewModel.uiState.value as MatchDetailUiState.Ready).detail.analysisLoadFailed)
+    }
+
     private class RecordingRepository : MatchDetailRepository {
         var matchRequests = 0
+        var currentAnalysis: MatchAnalysis? = null
+        var failAnalysis = false
+        override suspend fun getAnalysis(id: Long): LookupResult<MatchAnalysis> {
+            if (failAnalysis) throw IOException("offline")
+            return currentAnalysis?.let { LookupResult.Found(it) } ?: LookupResult.NotFound
+        }
         override suspend fun getMatch(id: Long): LookupResult<MatchDetail> {
             matchRequests += 1
             return LookupResult.Found(detail())

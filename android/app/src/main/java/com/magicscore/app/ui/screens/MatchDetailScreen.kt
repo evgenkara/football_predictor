@@ -213,8 +213,13 @@ fun MatchDetailScreen(
                     Text(stringResource(R.string.match_status_fact, factualStatus(detail)))
                     Text(stringResource(R.string.available_statistics_fact, detail.statistics.size))
                     Text(stringResource(R.string.available_events_fact, detail.events.size))
-                    if (analysis?.accessState == "LOCKED") Text(
-                        stringResource(R.string.analysis_locked),
+                    Text(
+                        stringResource(when {
+                            analysis?.accessState == "LOCKED" ||
+                                (analysis == null && detail.accessState == "LOCKED") -> R.string.analysis_locked
+                            detail.analysisLoadFailed -> R.string.analysis_load_error
+                            else -> R.string.analysis_unavailable
+                        }),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

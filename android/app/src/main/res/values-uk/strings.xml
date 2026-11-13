@@ -81,4 +81,7 @@
     <string name="interrupted">Перервано</string><string name="suspended">Призупинено</string>
     <string name="abandoned">Не дограно</string><string name="awarded">Результат присуджено</string>
     <string name="walkover">Технічний результат</string><string name="unknown_status">Статус недоступний</string>
+    <string name="login_or_register">Вхід / реєстрація</string>
+    <string name="analysis_load_error">Не вдалося завантажити аналіз. Натисніть «Оновити», щоб повторити.</string>
+    <string name="analysis_unavailable">Підтверджений передматчевий аналіз цього матчу поки відсутній.</string>
 </resources>

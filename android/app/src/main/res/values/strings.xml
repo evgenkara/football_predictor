@@ -87,4 +87,7 @@
     <string name="interrupted">Interrupted</string><string name="suspended">Suspended</string>
     <string name="abandoned">Abandoned</string><string name="awarded">Awarded</string>
     <string name="walkover">Walkover</string><string name="unknown_status">Status unavailable</string>
+    <string name="login_or_register">Sign in / Register</string>
+    <string name="analysis_load_error">Could not load analysis. Tap refresh to retry.</string>
+    <string name="analysis_unavailable">No verified pre-match analysis is available for this match yet.</string>
 </resources>

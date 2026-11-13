@@ -11,6 +11,7 @@ data class MatchDetail(
     val standings: Standings?,
     val publicPrediction: PublicPrediction?,
     val analysis: MatchAnalysis? = null,
+    val analysisLoadFailed: Boolean = false,
 )
 
 data class MatchStatistic(

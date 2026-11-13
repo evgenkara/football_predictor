@@ -75,10 +75,19 @@ class MatchDetailViewModel(
                 _uiState.value = when (val result = repository.getMatch(matchId)) {
                     LookupResult.NotFound -> MatchDetailUiState.NotFound
                     is LookupResult.Found -> {
+                        var analysisLoadFailed = false
                         val analysis = try {
                             (repository.getAnalysis(matchId) as? LookupResult.Found)?.value
-                        } catch (_: Exception) { null }
-                        MatchDetailUiState.Ready(result.value.copy(analysis = analysis))
+                        } catch (cancel: CancellationException) {
+                            throw cancel
+                        } catch (_: Exception) {
+                            analysisLoadFailed = true
+                            null
+                        }
+                        MatchDetailUiState.Ready(result.value.copy(
+                            analysis = analysis,
+                            analysisLoadFailed = analysisLoadFailed,
+                        ))
                     }
                 }
             } catch (cancellation: CancellationException) {

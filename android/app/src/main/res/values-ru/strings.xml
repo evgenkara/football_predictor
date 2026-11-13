@@ -81,4 +81,7 @@
     <string name="interrupted">Прерван</string><string name="suspended">Приостановлен</string>
     <string name="abandoned">Не доигран</string><string name="awarded">Результат присуждён</string>
     <string name="walkover">Технический результат</string><string name="unknown_status">Статус недоступен</string>
+    <string name="login_or_register">Вход / регистрация</string>
+    <string name="analysis_load_error">Не удалось загрузить анализ. Нажмите «Обновить», чтобы повторить.</string>
+    <string name="analysis_unavailable">Подтверждённый предматчевый анализ для этого матча пока отсутствует.</string>
 </resources>

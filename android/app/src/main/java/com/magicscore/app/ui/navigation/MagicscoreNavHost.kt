@@ -1,6 +1,10 @@
 package com.magicscore.app.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -114,6 +118,13 @@ fun MagicscoreNavHost(
         composable(AppRoutes.MATCH, listOf(navArgument("id") { type = NavType.StringType })) { entry ->
             val vm: MatchDetailViewModel = viewModel(entry, factory = MatchDetailViewModel.Factory(repository))
             val state by vm.uiState.collectAsStateWithLifecycle()
+            val account by authRepository.state.collectAsStateWithLifecycle()
+            var previousAuthentication by remember(entry) { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(account.authenticated) {
+                val previous = previousAuthentication
+                previousAuthentication = account.authenticated
+                if (previous != null && previous != account.authenticated) vm.refresh()
+            }
             LifecycleStartEffect(vm) {
                 vm.startUpdates()
                 onStopOrDispose { vm.stopUpdates() }

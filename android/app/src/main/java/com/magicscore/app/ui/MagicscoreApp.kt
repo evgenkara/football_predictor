@@ -1,7 +1,6 @@
 package com.magicscore.app.ui
 
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -72,7 +71,6 @@ fun MagicscoreApp(
     authRepository: AuthRepository,
 ) {
     val navController = rememberNavController()
-    val context = LocalContext.current
     val auth by authRepository.state.collectAsState()
     LaunchedEffect(authRepository) { authRepository.refreshProfile() }
     val matchesViewModel: MatchesViewModel = viewModel(factory = MatchesViewModel.Factory(matchesRepository))
@@ -139,18 +137,11 @@ fun MagicscoreApp(
                         Text(
                             if (auth.authenticated) {
                                 auth.username ?: auth.email ?: stringResource(R.string.account)
-                            } else stringResource(R.string.login)
+                            } else stringResource(R.string.login_or_register)
                         )
                     },
-                    selected = false,
-                    onClick = {
-                        if (!auth.authenticated) {
-                            scope.launch { drawerState.close() }
-                            authRepository.startLogin(context)
-                        } else {
-                            go(AppRoutes.ACCOUNT)
-                        }
-                    },
+                    selected = current == AppRoutes.ACCOUNT,
+                    onClick = { go(AppRoutes.ACCOUNT) },
                     icon = {
                         Icon(
                             if (auth.authenticated) Icons.Default.Person else Icons.Default.Login,
