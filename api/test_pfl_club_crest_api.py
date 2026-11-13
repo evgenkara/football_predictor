@@ -27,6 +27,21 @@ class PFLClubCrestMobileApiTests(TestCase):
                 })
                 self.assertEqual(serialize_team(team)["logo"], url)
 
+    def test_real_canonical_clubs_have_crests_without_pfl_projection(self):
+        # Website team pages establish canonical IDs 672 and 718. A missing
+        # delivery snapshot must not blank the website and Android match API.
+        for team_id, name, url in (
+            (672, "Карбон (Черкаси)", CLUBS[1][2]),
+            (718, "Атлет (Київ)", CLUBS[0][2]),
+        ):
+            with self.subTest(team_id=team_id):
+                team = Team.objects.create(pk=team_id, name=name, raw_data={})
+                self.assertEqual(serialize_team(team)["logo"], url)
+                self.assertEqual(team_logo_url(None, team_id=team_id), url)
+
+    def test_unknown_canonical_id_cannot_borrow_official_crest(self):
+        self.assertIsNone(team_logo_url(None, team_id=999999, pfl_raw_data={}))
+
     def test_wrong_group_or_unverified_identity_never_produces_crest(self):
         _, native_id, url = CLUBS[1]
         for group, verified in (("2a", True), ("2b", False)):
