@@ -84,6 +84,7 @@ def serialize_team(team):
                 .get("logo")
             ),
             country_code=team.country_code,
+            pfl_raw_data=team.raw_data,
             is_national=(
                 (team.raw_data or {})
                 .get("api_football", {})

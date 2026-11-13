@@ -187,11 +187,12 @@ def resolve_team_logo(
     )
 
 
-# Verified from the official PFL team page /team/view/1577.
-# The 2B TV-standings crest is not the usable club artwork for Atlet Kyiv.
-# Keep this as a single native-ID exception, never fuzzy-match by name.
+# Native IDs and crest files verified on the official PFL club pages.
+# The TV-standings image differs from the usable club crest for these IDs.
+# These exceptions must never be resolved by matching a team name.
 PFL_OFFICIAL_CLUB_LOGO_EXCEPTIONS = {
     ("2b", "1577"): "https://pfl.ua/uploads/2507/iOcb2Z6mZGlM0TkexcqdWZBuPPXwWTCq.png",
+    ("2b", "1593"): "https://pfl.ua/uploads/2607/02Yq_z3zZX5pDkGVgGY3HgnU-4koqXd2.png",
 }
 
 
