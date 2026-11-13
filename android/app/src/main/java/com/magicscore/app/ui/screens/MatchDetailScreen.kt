@@ -173,7 +173,7 @@ fun MatchDetailScreen(
     id: Long, name: String, logo: String?, favorites: Set<Long>,
     onTeam: (Long) -> Unit, toggle: (Long) -> Unit, modifier: Modifier,
 ) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-    TeamLogo(logo, name, 40.dp, modifier = Modifier.clickable { onTeam(id) })
+    TeamLogo(logo, name, 40.dp, modifier = Modifier.clickable { onTeam(id) }, teamId = id)
     Text(name, modifier = Modifier.fillMaxWidth().clickable { onTeam(id) }.padding(top = 7.dp),
         style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.Center, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
@@ -309,6 +309,11 @@ fun MatchDetailScreen(
                 away -> detail.match.awayTeam.logo
                 else -> null
             }
+            val logoTeamId = when {
+                home -> detail.match.homeTeam.id
+                away -> detail.match.awayTeam.id
+                else -> null
+            }
             val accent = when {
                 home -> MaterialTheme.colorScheme.primary
                 away -> MaterialTheme.colorScheme.secondary
@@ -323,7 +328,7 @@ fun MatchDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (name.isNotBlank()) TeamLogo(logo, name, 20.dp)
+                        if (name.isNotBlank()) TeamLogo(logo, name, 20.dp, teamId = logoTeamId)
                         Text(name, Modifier.weight(1f), color = accent,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold, maxLines = 1,
@@ -484,7 +489,7 @@ private fun Boolean.then(value: Long?) = if (this) value else null
                 color = if (row.highlighted) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
-            TeamLogo(row.teamLogo, row.teamName, 24.dp)
+            TeamLogo(row.teamLogo, row.teamName, 24.dp, teamId = row.teamId)
             Text(row.teamName, Modifier.weight(1f),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (row.highlighted) FontWeight.Bold else FontWeight.Medium,
