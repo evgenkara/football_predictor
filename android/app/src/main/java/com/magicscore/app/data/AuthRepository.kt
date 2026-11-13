@@ -138,11 +138,20 @@ class AuthRepository(
         mutableState.value = mutableState.value.copy(loading = true, error = false)
         runCatching {
             val me: MeDto = authenticatedApi.me()
-            syncFavorites()
+            // Account authorization must not depend on optional favorites sync.
+            // A favorites API failure previously left a valid bearer session
+            // looking logged out, hiding registered-user analysis in the UI.
             mutableState.value = AuthUiState(
                 authenticated = true, username = me.user.username,
                 email = me.user.email, plan = me.entitlement.plan,
             )
+            try {
+                syncFavorites()
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                // Retry on the next profile refresh; keep the valid login.
+            }
         }.onFailure { mutableState.value = mutableState.value.copy(loading = false, error = true) }
     }
 
