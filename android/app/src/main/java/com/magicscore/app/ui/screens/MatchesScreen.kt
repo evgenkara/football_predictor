@@ -364,8 +364,8 @@ private fun WeekPicker(
             textAlign = TextAlign.Center, maxLines = 2,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TeamLine(match.homeTeam.logo, match.homeTeam.name)
-            TeamLine(match.awayTeam.logo, match.awayTeam.name)
+            TeamLine(match.homeTeam.logo, match.homeTeam.name, match.homeTeam.id)
+            TeamLine(match.awayTeam.logo, match.awayTeam.name, match.awayTeam.id)
         }
         Column(
             Modifier.width(26.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -377,11 +377,11 @@ private fun WeekPicker(
     }
 }
 
-@Composable private fun TeamLine(logo: String?, name: String) = Row(
+@Composable private fun TeamLine(logo: String?, name: String, teamId: Long) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(9.dp),
 ) {
-    TeamLogo(logo, name, 21.dp)
+    TeamLogo(logo, name, 21.dp, teamId = teamId)
     Text(
         name, Modifier.weight(1f),
         style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
