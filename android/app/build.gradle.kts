@@ -20,7 +20,7 @@ val hasReleaseSigning = listOf(
 
 android {
     namespace = "com.magicscore.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.magicscore.app"
