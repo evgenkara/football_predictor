@@ -11,9 +11,9 @@ from math import isfinite
 from django.db.models import Q
 from django.utils import timezone
 
-from football.models import Match, Tournament
+from football.models import Match, MatchStatistics, Tournament
 from football.stage1d_scenarios import (
-    FixtureFacts, Frozen1X2, LastMatches, build_final_whistle,
+    FixtureFacts, Frozen1X2, LastMatches, VerifiedMatchStats, build_final_whistle,
     build_match_day, build_team_battle,
 )
 from football.stage1d_tournaments import PRIORITY, approved_tournaments, parse_explicit_ids
@@ -30,6 +30,7 @@ FINISHED_CODES = frozenset({
 MAX_MATCH_CANDIDATES = 350
 MAX_SNAPSHOTS = 800
 MAX_FORM_LOOKBACK = 20
+MAX_FORM_CANDIDATES_PER_FORMAT = 18
 
 
 def _normalized_status(status):
@@ -118,6 +119,41 @@ def _recent_form(team_id, *, before):
                        points=points, goals_for=scored, goals_against=conceded)
 
 
+def _verified_match_stats(match_id):
+    """Use a normalized full-time source, never an estimated or partial metric."""
+    rows = (
+        MatchStatistics.objects.filter(match_id=match_id)
+        .select_related("raw_source")
+        .order_by("pk")[:6]
+    )
+    for row in sorted(rows, key=lambda r: (r.provider != "api_football", r.pk)):
+        raw = row.raw_source
+        if (
+            raw.match_id != match_id or
+            raw.provider != row.provider or
+            raw.data_type != "statistics" or
+            raw.normalization_status != "success"
+        ):
+            continue
+        shots = (row.home_shots_on_goal, row.away_shots_on_goal)
+        xg = (row.home_xg, row.away_xg)
+        # Do not combine two different providers or invent a missing side.
+        good_shots = all(isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 100 for v in shots)
+        good_xg = all(
+            isinstance(v, (int, float)) and isfinite(v) and 0 <= v <= 15 for v in xg
+        )
+        if not good_shots and not good_xg:
+            continue
+        return VerifiedMatchStats(
+            match_id=match_id, stats_row_id=row.pk, provider=row.provider,
+            home_shots_on_goal=shots[0] if good_shots else None,
+            away_shots_on_goal=shots[1] if good_shots else None,
+            home_xg=xg[0] if good_xg else None,
+            away_xg=xg[1] if good_xg else None,
+        )
+    return None
+
+
 def shortlist_stage1d_stories(*, now=None, hours=72, limit_per_type=1, only_match_id=None):
     """Return independently eligible factual stories; output never creates a DB row."""
     if not isinstance(hours, int) or not 1 <= hours <= 168:
@@ -153,6 +189,7 @@ def shortlist_stage1d_stories(*, now=None, hours=72, limit_per_type=1, only_matc
     ))
     snapshots = _frozen_snapshots(matches, now)
     form_cache = {}
+    form_probes = {"match_day": 0, "team_battle": 0}
     stories, used, count = [], set(), {
         "match_day": 0, "team_battle": 0, "final_whistle": 0,
     }
@@ -171,15 +208,14 @@ def shortlist_stage1d_stories(*, now=None, hours=72, limit_per_type=1, only_matc
             if not is_future and not is_finished:
                 continue
             try:
-                if content_type == "match_day":
-                    if not is_future or match.pk not in snapshots:
+                if content_type in ("match_day", "team_battle"):
+                    if not is_future or (
+                        content_type == "match_day" and match.pk not in snapshots
+                    ):
                         continue
-                    story = build_match_day(
-                        _facts(match, "upcoming"), snapshots[match.pk],
-                    )
-                elif content_type == "team_battle":
-                    if not is_future:
-                        continue
+                    if form_probes[content_type] >= MAX_FORM_CANDIDATES_PER_FORMAT:
+                        break
+                    form_probes[content_type] += 1
                     form = []
                     for team_id in (match.home_team_id, match.away_team_id):
                         key = (team_id, min(now, match.start_timestamp))
@@ -188,12 +224,22 @@ def shortlist_stage1d_stories(*, now=None, hours=72, limit_per_type=1, only_matc
                         form.append(form_cache[key])
                     if not all(form):
                         continue
-                    story = build_team_battle(_facts(match, "upcoming"), form[0], form[1])
+                    if content_type == "match_day":
+                        story = build_match_day(
+                            _facts(match, "upcoming"), snapshots[match.pk],
+                            home_form=form[0], away_form=form[1],
+                        )
+                    else:
+                        story = build_team_battle(_facts(match, "upcoming"), form[0], form[1])
                 else:
                     if not is_finished:
                         continue
+                    stats = _verified_match_stats(match.pk)
+                    frozen = snapshots.get(match.pk)
+                    if frozen is None and stats is None:
+                        continue
                     story = build_final_whistle(
-                        _facts(match, "finished"), frozen=snapshots.get(match.pk)
+                        _facts(match, "finished"), frozen=frozen, stats=stats
                     )
             except (ValueError, AttributeError, TypeError):
                 # Broken source row: skip without fabricating a readable storyboard.
