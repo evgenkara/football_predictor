@@ -141,6 +141,39 @@ class LastMatches:
 
 
 @dataclass(frozen=True)
+class VerifiedMatchStats:
+    match_id: int
+    stats_row_id: int
+    provider: str
+    home_shots_on_goal: Optional[int] = None
+    away_shots_on_goal: Optional[int] = None
+    home_xg: Optional[float] = None
+    away_xg: Optional[float] = None
+
+    def __post_init__(self):
+        _positive_int(self.match_id, "match_id")
+        _positive_int(self.stats_row_id, "stats_row_id")
+        _safe_text(self.provider, "provider")
+        for field in ("home_shots_on_goal", "away_shots_on_goal"):
+            value = getattr(self, field)
+            if value is not None and (
+                not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 100
+            ):
+                raise ValueError("Shots on target are invalid.")
+        for field in ("home_xg", "away_xg"):
+            value = getattr(self, field)
+            if value is not None and (
+                not isinstance(value, (float, int)) or not isfinite(value) or not 0 <= value <= 15
+            ):
+                raise ValueError("xG figures are invalid.")
+        if ((self.home_shots_on_goal is None) != (self.away_shots_on_goal is None) or
+            (self.home_xg is None) != (self.away_xg is None)):
+            raise ValueError("Incomplete statistical pairs must not be narrated.")
+        if self.home_shots_on_goal is None and self.home_xg is None:
+            raise ValueError("No complete shots or xG pair.")
+
+
+@dataclass(frozen=True)
 class StoryScene:
     key: str
     heading: str
@@ -247,23 +280,13 @@ def build_match_day(facts, frozen, *, home_form=None, away_form=None):
         home_form is not None and away_form is not None and
         home_form.team_id == facts.home_team_id and away_form.team_id == facts.away_team_id
     )
-    if (home_form is None) != (away_form is None):
-        raise ValueError("Partial team form cannot be presented as a comparison.")
-    if home_form and not form_available:
-        raise ValueError("Form samples belong to other teams.")
-    if form_available:
-        form_scene = StoryScene(
-            "form", "Последние матчи",
-            f"Очки за игру: {home_form.points_per_match:g} / {away_form.points_per_match:g}",
-            _form_text(home_form, away_form), 5, "stage1d_comparison",
-        )
-    else:
-        form_scene = StoryScene(
-            "form", "Вероятности модели",
-            f"1 — {ph}%  X — {pd}%  2 — {pa}%",
-            f"Шансы хозяев {ph} процентов. Ничья {pd}. Гости {pa}.",
-            5, "stage1d_probability_detail",
-        )
+    if not form_available:
+        raise ValueError("Match-day format requires verified form for both teams.")
+    form_scene = StoryScene(
+        "form", "Последние матчи",
+        f"Очки за игру: {home_form.points_per_match:g} / {away_form.points_per_match:g}",
+        _form_text(home_form, away_form), 5, "stage1d_comparison",
+    )
     scenes = _fixtures(facts, MATCH_DAY) + (
         StoryScene(
             "probabilities", "Вероятности 1X2",
