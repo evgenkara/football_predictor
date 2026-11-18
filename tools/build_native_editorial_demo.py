@@ -3,7 +3,8 @@
 import json
 from pathlib import Path
 
-from football.editorial_video import VideoScene, VideoStory, render_story
+from football.editorial_video import VideoScene, VideoStory
+from football.editorial_premium import render_premium_story
 
 
 def main():
@@ -21,6 +22,7 @@ def main():
             "synthetic_demo": True,
             "fictional_teams": True,
             "not_real_football_data": True,
+            "result": {"home": 2, "away": 1},
         },
         scenes=(
             VideoScene(
@@ -50,7 +52,7 @@ def main():
         ),
     )
     root = Path(".github-content-preview").resolve()
-    result = render_story(story, output_root=root)
+    result = render_premium_story(story, output_root=root, visual_only=True)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
