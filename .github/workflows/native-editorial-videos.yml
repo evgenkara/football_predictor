@@ -6,6 +6,7 @@ on:
       - 'football/editorial_*.py'
       - 'football/management/commands/generate_magicscore_videos.py'
       - 'tests/test_editorial_native.py'
+      - 'tools/build_native_editorial_demo.py'
       - '.github/workflows/native-editorial-videos.yml'
   push:
     branches:
@@ -41,3 +42,12 @@ jobs:
         run: |
           python manage.py check
           python manage.py generate_magicscore_videos --help > /dev/null
+      - name: Create downloadable fictional demo MP4
+        run: python -m tools.build_native_editorial_demo
+      - name: Upload video for editorial visual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: magicscore-russian-demo-mp4
+          path: .github-content-preview/artifacts/content/native/
+          if-no-files-found: error
+          retention-days: 14
