@@ -21,6 +21,10 @@ from content_engine.generation.models import (
 )
 from content_engine.generation.payloads import generated_content_payload
 from content_engine.formats.settlement import settle_signal
+from content_engine.generation.ru_templates import (
+    RU_GENERATOR_VERSION, localized_signal, match_preview_ru,
+    prediction_of_day_ru, stat_battle_ru, post_match_ru,
+)
 from content_engine.generation.templates import (
     match_preview_template,
     post_match_review_template,
@@ -265,7 +269,7 @@ def _post_match_payload(match, settled):
     }
 
 
-def _build_generated_content(match, content_type, snapshot, *, recent_form=None):
+def _build_generated_content(match, content_type, snapshot, *, recent_form=None, language="en"):
     signals = ()
     if snapshot is not None:
         try:
@@ -288,21 +292,23 @@ def _build_generated_content(match, content_type, snapshot, *, recent_form=None)
         if not signals:
             raise UnavailablePrediction("Prediction has no supported public signals.")
 
+    if language == "ru":
+        signals = tuple(localized_signal(signal, match) for signal in signals)
     format_payload = None
-    generator_version = GENERATOR_VERSION
+    generator_version = GENERATOR_VERSION if language == "en" else RU_GENERATOR_VERSION
     if content_type == OpportunityContentType.MATCH_PREVIEW:
         signals = signals[:1]
-        title, hook, sections, cta = match_preview_template(match, signals)
+        title, hook, sections, cta = match_preview_ru(match, signals) if language == "ru" else match_preview_template(match, signals)
     elif content_type == OpportunityContentType.PREDICTION_OF_DAY:
         if snapshot is None:
             raise UnavailablePrediction("Prediction of the Day requires a prediction snapshot.")
-        title, hook, sections, cta = prediction_of_day_template(match, signals)
+        title, hook, sections, cta = prediction_of_day_ru(match, signals) if language == "ru" else prediction_of_day_template(match, signals)
     elif content_type == OpportunityContentType.STAT_BATTLE:
         if recent_form is None:
             raise StaleOpportunity("Stat Battle requires at least three prior results per team.")
-        title, hook, sections, cta = stat_battle_template(match, recent_form)
+        title, hook, sections, cta = stat_battle_ru(match, recent_form) if language == "ru" else stat_battle_template(match, recent_form)
         format_payload = _stat_battle_payload(recent_form)
-        generator_version = FC007A_GENERATOR_VERSION
+        generator_version = FC007A_GENERATOR_VERSION if language == "en" else RU_GENERATOR_VERSION
     elif content_type == OpportunityContentType.POST_MATCH_REVIEW:
         if snapshot is None:
             raise UnavailablePrediction("Post-match Review requires a prediction snapshot.")
@@ -314,9 +320,9 @@ def _build_generated_content(match, content_type, snapshot, *, recent_form=None)
             )
             for signal in signals
         )
-        title, hook, sections, cta = post_match_review_template(match, settled)
+        title, hook, sections, cta = post_match_ru(match, settled) if language == "ru" else post_match_review_template(match, settled)
         format_payload = _post_match_payload(match, settled)
-        generator_version = FC007A_GENERATOR_VERSION
+        generator_version = FC007A_GENERATOR_VERSION if language == "en" else RU_GENERATOR_VERSION
     else:
         raise UnsupportedContentType(f"FC-003 does not support {content_type!r}.")
 
@@ -430,13 +436,13 @@ def _revalidate_opportunity(opportunity, now):
     return match, snapshot
 
 
-def _equivalent_item(item, *, match, snapshot, generated, payload):
+def _equivalent_item(item, *, match, snapshot, generated, payload, language="en"):
     return (
         item.content_type == generated.content_type
         and item.primary_match_id == match.pk
         and item.prediction_snapshot_id == (snapshot.pk if snapshot else None)
         and item.payload_version == generated.payload_version
-        and item.language == "en"
+        and item.language == language
         and item.title == generated.title
         and item.hook == generated.hook
         and item.script_text == generated.script_text
@@ -444,7 +450,7 @@ def _equivalent_item(item, *, match, snapshot, generated, payload):
     )
 
 
-def _existing_result(content_key, *, match, snapshot, generated, payload):
+def _existing_result(content_key, *, match, snapshot, generated, payload, language="en"):
     item = ContentItem.objects.select_for_update().filter(content_key=content_key).first()
     if item is None:
         return None
@@ -454,6 +460,7 @@ def _existing_result(content_key, *, match, snapshot, generated, payload):
         snapshot=snapshot,
         generated=generated,
         payload=payload,
+        language=language,
     ):
         raise ContentProvenanceConflict(
             f"Content key {content_key!r} already has incompatible provenance or content."
@@ -462,9 +469,11 @@ def _existing_result(content_key, *, match, snapshot, generated, payload):
 
 
 @transaction.atomic
-def generate_content_from_opportunity(opportunity, *, now):
+def generate_content_from_opportunity(opportunity, *, now, language="en"):
     """Revalidate one ephemeral opportunity and idempotently persist ready content."""
 
+    if language not in {"en", "ru"}:
+        raise InvalidGenerationInput("Only English and Russian are supported.")
     if not isinstance(opportunity, ContentOpportunity):
         raise InvalidGenerationInput("A ContentOpportunity instance is required.")
     if now is None or now.tzinfo is None or now.utcoffset() is None:
@@ -483,15 +492,19 @@ def generate_content_from_opportunity(opportunity, *, now):
         opportunity.content_type,
         snapshot,
         recent_form=recent_form,
+        language=language,
     )
     payload = generated_content_payload(generated)
     content_key = build_content_key_preview(opportunity)
+    if language == "ru":
+        content_key = f"{content_key}:ru:v1"
     existing = _existing_result(
         content_key,
         match=match,
         snapshot=snapshot,
         generated=generated,
         payload=payload,
+        language=language,
     )
     if existing is not None:
         return existing
@@ -500,7 +513,7 @@ def generate_content_from_opportunity(opportunity, *, now):
         content_key=content_key,
         content_type=generated.content_type,
         status=ContentItem.Status.READY,
-        language="en",
+        language=language,
         primary_match=match,
         prediction_snapshot=snapshot,
         title=generated.title,
@@ -519,6 +532,7 @@ def generate_content_from_opportunity(opportunity, *, now):
             snapshot=snapshot,
             generated=generated,
             payload=payload,
+            language=language,
         )
         if existing is not None:
             return existing
