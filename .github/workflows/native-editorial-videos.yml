@@ -1,0 +1,43 @@
+name: Native editorial video V1
+
+on:
+  pull_request:
+    paths:
+      - 'football/editorial_*.py'
+      - 'football/management/commands/generate_magicscore_videos.py'
+      - 'tests/test_editorial_native.py'
+      - '.github/workflows/native-editorial-videos.yml'
+  push:
+    branches:
+      - 'feat/native-editorial-videos-20261118'
+
+permissions:
+  contents: read
+
+jobs:
+  real-video-gate:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SECRET_KEY: "github-actions-local-content-tests-only"
+      DB_NAME: "unused_native_content"
+      DB_USER: "unused_native_content"
+      DB_PASSWORD: "unused_native_content"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng ffmpeg
+          python -m pip install -r requirements.txt
+      - name: Source syntax
+        run: |
+          python -m compileall -q football/editorial_tournaments.py football/editorial_stories.py football/editorial_video.py football/management/commands/generate_magicscore_videos.py
+      - name: Real synthetic MP4 and policy gates (zero provider HTTP)
+        run: python -m unittest discover -s tests -p 'test_editorial_native.py' -v
+      - name: Verify real Django project integration
+        run: |
+          python manage.py check
+          python manage.py generate_magicscore_videos --help > /dev/null
