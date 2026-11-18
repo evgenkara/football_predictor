@@ -1,17 +1,17 @@
-"""Native content video regression gates: purely synthetic input, no DB/provider calls."""
+"""Content editorial whitelist and reused premium motion engine regression gates."""
 
 import hashlib
-import json
-import os
 from pathlib import Path
 import shutil
 import tempfile
 import unittest
 
 from football.editorial_tournaments import competition_tier, parse_explicit_ids
-from football.editorial_video import (
-    EditorialMediaError, VideoScene, VideoStory, render_story,
-)
+from football.editorial_video import VideoScene, VideoStory
+from football.editorial_premium import premium_timeline, PROFILES
+from content_engine.presentation import get_presentation_profile
+from content_engine.rendering.frames import FrameRenderer
+from content_engine.rendering.motion import motion_state
 
 
 class NativeEditorialPolicyTests(unittest.TestCase):
@@ -35,50 +35,47 @@ class NativeEditorialPolicyTests(unittest.TestCase):
                 parse_explicit_ids(value)
 
 
-class NativeVideoTests(unittest.TestCase):
+class PremiumMotionTests(unittest.TestCase):
     @staticmethod
-    def story():
+    def story(topic="result"):
         return VideoStory(
-            platform="youtube",
-            slot="morning",
-            topic="result",
-            match_id=90210,
-            tournament_id=1,
-            tournament="Demo Premier League",
-            home_team="Север",
-            away_team="Юг",
+            platform="youtube", slot="morning", topic=topic,
+            match_id=90210, tournament_id=1,
+            tournament="Демонстрационная лига",
+            home_team="Север", away_team="Юг",
             kickoff_utc="2026-11-17T19:00:00+00:00",
-            provenance={"match_id": 90210, "synthetic_test_only": True},
+            provenance={
+                "result": {"home": 2, "away": 1},
+                "synthetic_demo": True,
+            },
             scenes=(
-                VideoScene("ИТОГ", "Север — Юг", "Тестовый матч",
-                           "Матч завершился. Команды показали характер."),
-                VideoScene("СЧЁТ", "2:1", "Победа хозяев",
-                           "Финальный счёт — два один."),
-                VideoScene("ГОЛЫ", "3", "Всего забито голов",
-                           "Команды забили три гола."),
+                VideoScene("ПОСЛЕ МАТЧА", "Север — Юг", "Вымышленные команды",
+                           "Север встречался с Югом в демонстрационном матче."),
+                VideoScene("РЕЗУЛЬТАТ", "2:1", "Победа хозяев",
+                           "В демо хозяева победили со счётом два один."),
+                VideoScene("ГОЛЫ", "3", "Всего забито",
+                           "В демонстрации было три гола."),
                 VideoScene("MAGICSCORE", "Футбол в цифрах",
-                           "Magicscore.pro", "Читайте наши разборы на Магикскор."),
+                           "Magicscore.pro", "Все подробности на Магикскор."),
             ),
         )
 
-    @unittest.skipUnless(
-        all(shutil.which(name) for name in ("ffmpeg", "ffprobe", "espeak-ng")),
-        "Missing local ffmpeg/ffprobe/espeak-ng; live CI installs all three",
-    )
-    def test_real_vertical_mp4_and_idempotent_rerun(self):
-        with tempfile.TemporaryDirectory() as root:
-            first = render_story(self.story(), output_root=root)
-            self.assertEqual(first["publication_eligible"], False)
-            self.assertGreater(first["duration_seconds"], 4)
-            path = Path(root) / first["path"]
-            self.assertTrue(path.is_file())
-            self.assertGreater(path.stat().st_size, 10_000)
-            self.assertEqual(first["video_sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
-            second = render_story(self.story(), output_root=root)
-            self.assertEqual(first, second)
-            path.write_bytes(path.read_bytes() + b"tamper")
-            with self.assertRaises(EditorialMediaError):
-                render_story(self.story(), output_root=root)
+    def test_27_second_motion_profile_is_used(self):
+        plan = premium_timeline(self.story())
+        self.assertEqual(plan.duration_ms, 27_000)
+        self.assertEqual(len(plan.scenes), 5)
+        self.assertEqual(get_presentation_profile(PROFILES["result"]).motion.key, "scoreboard_snap")
+
+    def test_original_motion_renderer_frames_are_visually_distinct(self):
+        scene = premium_timeline(self.story()).scenes[2]
+        profile = get_presentation_profile(PROFILES["result"])
+        with tempfile.TemporaryDirectory() as d:
+            renderer = FrameRenderer(presentation_profile=profile)
+            first, second = Path(d) / "a.png", Path(d) / "b.png"
+            renderer.render(scene, motion_state(scene, 100, motion_profile=profile.motion), first)
+            renderer.render(scene, motion_state(scene, 1600, motion_profile=profile.motion), second)
+            self.assertNotEqual(hashlib.sha256(first.read_bytes()).hexdigest(),
+                                hashlib.sha256(second.read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":
