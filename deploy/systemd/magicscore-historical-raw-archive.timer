@@ -1,0 +1,11 @@
+[Unit]
+Description=Magicscore long-term finished-match archive (bounded)
+
+[Timer]
+OnCalendar=*-*-* *:30,50:00
+AccuracySec=1min
+Persistent=false
+Unit=magicscore-historical-raw@archive.service
+
+[Install]
+WantedBy=timers.target
