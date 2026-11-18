@@ -22,6 +22,7 @@ from content_engine.models import (
     PublicationJob,
 )
 from content_engine.services.editorial_selection import approved_tournament_priorities
+from content_engine.services.media_readiness import is_editorial_video_publishable
 from content_engine.services.publications import (
     create_publication_job,
     submit_publication_job_for_review,
@@ -324,6 +325,8 @@ def _valid_artifact_map(items, media_kind, policy):
         try:
             validate_publication_artifact(content_item=item, artifact=artifact)
         except ValidationError:
+            continue
+        if media_kind == PublicationJob.MediaKind.VIDEO and not is_editorial_video_publishable(item, artifact):
             continue
         selected[artifact.content_item_id] = artifact
     return selected
