@@ -161,6 +161,7 @@ class RenderContent:
     cta: str
     signals: tuple[RenderSignal, ...]
     format_data: Any = None
+    language: str = "en"
 
 
 @dataclass(frozen=True, slots=True)

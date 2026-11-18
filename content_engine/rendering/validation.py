@@ -253,4 +253,5 @@ def validate_content_item(content_item, *, presentation_context=None, allowed_st
         cta=cta_text,
         signals=tuple(signals),
         format_data=format_data,
+        language=content_item.language,
     )
