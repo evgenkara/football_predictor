@@ -46,6 +46,24 @@ class QueueTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.sel.guard_packet(packet, [7])
 
+    def test_exporter_strips_volatile_sections_before_guard(self):
+        source = (ROOT / "predictions/management/commands/export_magicscore_historical_raw.py").read_text()
+        marker = 'for label in ("football.TournamentStandings", "web.LiveClock"):'
+        self.assertIn(marker, source)
+        body = source[source.index(marker):]
+        self.assertLess(body.index('section["rows"] = []'),
+                        body.index("guard_packet(packet, ids)"))
+
+    def test_guard_rejects_nonempty_prediction(self):
+        packet = {'schema_version': 5, 'kind': 'live_delta_v1', 'sections': {
+            'football.Match': {'rows': [{'id': 7}]},
+            'football.RawMatchData': {'rows': [{'match_id': 7, 'data_type': 'event'}]},
+            'football.TournamentStandings': {'rows': []}, 'web.LiveClock': {'rows': []},
+            'predictions.OfficialPick': {'rows': [{'id': 18}]},
+        }}
+        with self.assertRaises(ValueError):
+            self.sel.guard_packet(packet, [7])
+
     def test_only_nonempty_raw(self):
         self.assertEqual(len(self.sel.only_nonempty_response([
             {'data': {'response': []}}, {'data': None}, {'data': {'response': [0]}},
