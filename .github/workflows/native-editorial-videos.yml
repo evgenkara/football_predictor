@@ -1,9 +1,10 @@
-name: Native editorial video V1
+name: Premium editorial motion and voice integration V2
 
 on:
   pull_request:
     paths:
       - 'football/editorial_*.py'
+      - 'tools/chatterbox_ru_v3_worker.py'
       - 'football/management/commands/generate_magicscore_videos.py'
       - 'tests/test_editorial_native.py'
       - 'tools/build_native_editorial_demo.py'
@@ -16,7 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  real-video-gate:
+  premium-video-gate:
     runs-on: ubuntu-latest
     env:
       DJANGO_SECRET_KEY: "github-actions-local-content-tests-only"
@@ -31,23 +32,23 @@ jobs:
       - name: Dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq espeak-ng ffmpeg
+          sudo apt-get install -y -qq ffmpeg
           python -m pip install -r requirements.txt
       - name: Source syntax
         run: |
           python -m compileall -q football/editorial_tournaments.py football/editorial_stories.py football/editorial_video.py football/management/commands/generate_magicscore_videos.py
-      - name: Real synthetic MP4 and policy gates (zero provider HTTP)
+      - name: Motion and tournament gates (zero provider HTTP)
         run: python -m unittest discover -s tests -p 'test_editorial_native.py' -v
       - name: Verify real Django project integration
         run: |
           python manage.py check
           python manage.py generate_magicscore_videos --help > /dev/null
-      - name: Create downloadable fictional demo MP4
+      - name: Reuse former FC-005C motion for a 27-second silent visual review
         run: python -m tools.build_native_editorial_demo
       - name: Upload video for editorial visual review
         uses: actions/upload-artifact@v4
         with:
-          name: magicscore-russian-demo-mp4
+          name: magicscore-premium-motion-27s-SILENT
           path: .github-content-preview/artifacts/content/native/
           if-no-files-found: error
           retention-days: 14
