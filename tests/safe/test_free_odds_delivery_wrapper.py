@@ -8,7 +8,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 class FreeOddsDeliveryWrapperTests(unittest.TestCase):
-    def run_wrapper(self, *, branch="main", ancestor=True, dirty="", fail=""):
+    def run_wrapper(self, *, branch="main", ancestor=True, behind=False, changed="", dirty="", fail=""):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             base = root / "base"
@@ -16,6 +16,10 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
             mockbin = root / "bin"
             (base / ".venv/bin").mkdir(parents=True)
             (base / "logs").mkdir()
+            (base / "scripts").mkdir()
+            (base / "scripts/magicscore_delivery_mainline_guard.sh").write_text(
+                (REPO / "scripts/magicscore_delivery_mainline_guard.sh").read_text()
+            )
             wt.mkdir()
             mockbin.mkdir()
             git = mockbin / "git"
@@ -23,8 +27,13 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
                 '#!/usr/bin/env bash\n'
                 'if [[ "$3" == branch && "$4" == --show-current ]]; then\n'
                 '  echo "$TEST_BRANCH"\n'
+                'elif [[ "$3" == rev-parse && "$4" == --verify ]]; then\n'
+                '  [[ "$5" == origin/main ]]\n'
                 'elif [[ "$3" == merge-base && "$4" == --is-ancestor ]]; then\n'
-                '  [[ "$TEST_ANCESTOR" == 1 ]]\n'
+                '  if [[ "$5" == origin/main ]]; then [[ "$TEST_ANCESTOR" == 1 ]];\n'
+                '  else [[ "$TEST_BEHIND" == 1 ]]; fi\n'
+                'elif [[ "$3" == diff && "$4" == --name-only ]]; then\n'
+                '  printf "%s" "$TEST_CHANGED"\n'
                 'elif [[ "$3" == status ]]; then\n'
                 '  printf "%s" "$TEST_DIRTY"\n'
                 'else\n'
@@ -55,6 +64,8 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
                 "MAGICSCORE_FREE_ODDS_COLLECT_ENABLED": "1",
                 "TEST_BRANCH": branch,
                 "TEST_ANCESTOR": "1" if ancestor else "0",
+                "TEST_BEHIND": "1" if behind else "0",
+                "TEST_CHANGED": changed,
                 "TEST_DIRTY": dirty,
                 "TEST_LOG": str(log),
                 "TEST_FAIL": fail,
@@ -87,6 +98,20 @@ class FreeOddsDeliveryWrapperTests(unittest.TestCase):
         result, calls = self.run_wrapper(ancestor=False)
         self.assertEqual(result.returncode, 1)
         self.assertEqual(calls, [])
+
+    def test_remote_main_ahead_unrelated_change_does_not_disable_collection(self):
+        result, calls = self.run_wrapper(ancestor=False, behind=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(calls), 3)
+        self.assertIn("protected delivery dependencies unchanged", result.stdout)
+
+    def test_remote_main_ahead_dependency_change_stays_blocked(self):
+        result, calls = self.run_wrapper(
+            ancestor=False, behind=True, changed="provider_data/models.py\\n"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(calls, [])
+        self.assertIn("remote main changed delivery dependencies", result.stderr)
 
     def test_tracked_code_change_fails_closed_without_provider_calls(self):
         result, calls = self.run_wrapper(dirty=" M scripts/runtime.py\n")
