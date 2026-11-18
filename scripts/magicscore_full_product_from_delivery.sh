@@ -47,9 +47,9 @@ if [[ "$ARCHIVE_DELIVERY" == 1 ]]; then
     ARCHIVE_ARGS=(--archive-after-id "$cursor")
 fi
 
-test -x "$PY"
-test -r "$KEY"
-test -f "$WT/.env"
+[[ -x "$PY" ]] || { echo "FULL PRODUCT BLOCKED: Python interpreter unavailable at $PY" >&2; exit 1; }
+[[ -r "$KEY" ]] || { echo "FULL PRODUCT BLOCKED: SSH identity unavailable at $KEY" >&2; exit 1; }
+[[ -f "$WT/.env" ]] || { echo "FULL PRODUCT BLOCKED: project .env missing" >&2; exit 1; }
 # Product export depends on these tracked Django/schema/exporter paths.
 # Unrelated collector work (e.g. in-progress API-Football odds memory fixes)
 # must not stop delivery of the existing canonical data to the VPS.
