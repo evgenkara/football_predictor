@@ -467,7 +467,7 @@ def build_daily_content_plan(
     }
     active_slots = [slot for slot in policy.slots if slot_times[slot.key] > now]
     if not active_slots:
-        return _load_result(plan)
+        raise ValidationError("No upcoming video slots remain for this day.")
 
     supported_types = {
         content_type
@@ -587,6 +587,10 @@ def build_daily_content_plan(
             if selection_count >= slot.maximum_selections:
                 break
 
+    if not plan.items.exists():
+        # The entire transaction rolls back, including the new empty plan.
+        # Otherwise a first attempt before rendering would block later reruns.
+        raise ValidationError("No eligible rendered video assets in approved competitions.")
     return _load_result(plan)
 
 
