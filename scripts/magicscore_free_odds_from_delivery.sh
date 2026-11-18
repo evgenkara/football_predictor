@@ -12,8 +12,16 @@ if [[ "${MAGICSCORE_FREE_ODDS_COLLECT_ENABLED:-0}" != "1" ]]; then
     exit 0
 fi
 
-[[ "$(git -C "$WT" branch --show-current)" == main ]]
-git -C "$WT" merge-base --is-ancestor origin/main HEAD
+# App/SEO commits on remote main must not disable independent odds
+# collection. Refuse behind-main only when the odds delivery dependencies
+# themselves have changed, or when histories diverge.
+source "$BASE/scripts/magicscore_delivery_mainline_guard.sh"
+FREE_ODDS_CRITICAL_PATHS=(
+    manage.py config football provider_data
+    scripts/magicscore_free_odds_from_delivery.sh
+    scripts/magicscore_delivery_mainline_guard.sh
+)
+magicscore_require_mainline_for_paths "$WT" "FREE ODDS" "${FREE_ODDS_CRITICAL_PATHS[@]}"
 # The API-Football odds collector is being edited independently of these
 # PropLine / The Odds API entrypoints. Keep every other tracked-code guard;
 # do not let that one unrelated work-in-progress silently block Free Odds.
