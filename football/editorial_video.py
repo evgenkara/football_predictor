@@ -320,7 +320,7 @@ def render_story(story, *, output_root):
             "voice": "espeak-ng:ru (diagnostic)",
             "licensed_third_party_video": False,
             "provenance": payload["provenance"],
-            "scenes": payload["scenes"],
+            "scenes": list(payload["scenes"]),
         }
         transient = work / "manifest.json"
         transient.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
