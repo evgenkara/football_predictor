@@ -14,6 +14,7 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
@@ -23,3 +24,10 @@ urlpatterns = [
     path("api/", include("api.urls")),
     path('admin/', admin.site.urls),
 ]
+
+# Protected staff-only review UI; visible only when the content app is opted in.
+if settings.CONTENT_ENGINE_ENABLED:
+    urlpatterns.append(path(
+        "staff/content/",
+        include(("content_engine.urls", "content_review"), namespace="content_review"),
+    ))

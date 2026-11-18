@@ -75,6 +75,17 @@ INSTALLED_APPS = [
     'web',
 ]
 
+# Opt-in only: registering this app requires applying its existing 13 migrations.
+# Never enable it implicitly in VPS/product-sync runtimes.
+CONTENT_ENGINE_ENABLED = os.environ.get("MAGICSCORE_CONTENT_ENGINE_ENABLED", "0") == "1"
+if CONTENT_ENGINE_ENABLED:
+    INSTALLED_APPS.append("content_engine")
+CONTENT_PLANNING_TIMEZONE = os.environ.get("CONTENT_PLANNING_TIMEZONE", "Europe/Kyiv")
+# Canonical Tournament-ID exceptions, e.g. A:12,13;B:22;C:34.
+CONTENT_EDITORIAL_TOURNAMENT_EXTRA_IDS = os.environ.get(
+    "CONTENT_EDITORIAL_TOURNAMENT_EXTRA_IDS", ""
+)
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',

@@ -14,12 +14,14 @@ from django.utils import timezone
 from content_engine.models import (
     CarouselRender,
     ContentItem,
+    ContentMatchProvenance,
     ContentRender,
     DailyContentPlan,
     DailyContentPlanItem,
     GraphicRender,
     PublicationJob,
 )
+from content_engine.services.editorial_selection import approved_tournament_priorities
 from content_engine.services.publications import (
     create_publication_job,
     submit_publication_job_for_review,
@@ -46,87 +48,71 @@ class EditorialSlot:
     maximum_selections: int
 
 
-class DailyContentPolicyV1:
-    """Immutable V1 editorial defaults; this is not a database rules engine."""
+def _video_slot(destination, placement, period, hour, preferred):
+    return EditorialSlot(
+        key=f"{destination}_{period}",
+        local_time=time(hour, 0),
+        media_kind=PublicationJob.MediaKind.VIDEO,
+        preferred_content_types=preferred,
+        targets=(PublicationTarget(destination, placement),),
+        maximum_selections=1,
+    )
 
-    version = "v1"
+
+class DailyContentPolicyV2:
+    """Independent platform slots: at most 9 videos, never fill with weak fixtures."""
+
+    version = "v2"
     minimum_pre_match_lead = timedelta(hours=2)
     post_match_freshness = timedelta(hours=36)
     content_lookback = timedelta(days=30)
     candidate_limit = 250
     artifact_limit = 1000
 
-    slots = (
-        EditorialSlot(
-            key="morning_video",
-            local_time=time(9, 0),
-            media_kind=PublicationJob.MediaKind.VIDEO,
-            preferred_content_types=(
-                ContentItem.ContentType.PREDICTION_OF_DAY,
-                ContentItem.ContentType.MATCH_PREVIEW,
-                ContentItem.ContentType.STAT_BATTLE,
-                ContentItem.ContentType.POST_MATCH_RECAP,
-                ContentItem.ContentType.WEEKEND_RADAR,
-                ContentItem.ContentType.ROUND_IN_60,
-            ),
-            targets=(
-                PublicationTarget(
-                    PublicationJob.Destination.INSTAGRAM,
-                    PublicationJob.Placement.REEL,
-                ),
-                PublicationTarget(
-                    PublicationJob.Destination.FACEBOOK,
-                    PublicationJob.Placement.REEL,
-                ),
-                PublicationTarget(
-                    PublicationJob.Destination.TIKTOK,
-                    PublicationJob.Placement.VIDEO,
-                ),
-                PublicationTarget(
-                    PublicationJob.Destination.YOUTUBE,
-                    PublicationJob.Placement.SHORT,
-                ),
-            ),
-            maximum_selections=1,
-        ),
-        EditorialSlot(
-            key="afternoon_single_image",
-            local_time=time(14, 0),
-            media_kind=PublicationJob.MediaKind.SINGLE_IMAGE,
-            preferred_content_types=(
-                ContentItem.ContentType.PREDICTION_OF_DAY,
-                ContentItem.ContentType.MATCH_PREVIEW,
-                ContentItem.ContentType.STAT_BATTLE,
-            ),
-            targets=(
-                PublicationTarget(
-                    PublicationJob.Destination.INSTAGRAM,
-                    PublicationJob.Placement.FEED,
-                ),
-                PublicationTarget(
-                    PublicationJob.Destination.FACEBOOK,
-                    PublicationJob.Placement.FEED,
-                ),
-            ),
-            maximum_selections=1,
-        ),
-        EditorialSlot(
-            key="evening_carousel",
-            local_time=time(19, 0),
-            media_kind=PublicationJob.MediaKind.CAROUSEL,
-            preferred_content_types=(
-                ContentItem.ContentType.WEEKEND_RADAR,
-                ContentItem.ContentType.ROUND_IN_60,
-            ),
-            targets=(
-                PublicationTarget(
-                    PublicationJob.Destination.INSTAGRAM,
-                    PublicationJob.Placement.CAROUSEL,
-                ),
-            ),
-            maximum_selections=1,
-        ),
+    # Content is selected independently for each platform. Same-content reuse
+    # across destinations is a last resort when the approved inventory is thin.
+    morning = (
+        ContentItem.ContentType.POST_MATCH_RECAP,
+        ContentItem.ContentType.ROUND_IN_60,
+        ContentItem.ContentType.STAT_BATTLE,
+        ContentItem.ContentType.MATCH_PREVIEW,
+        ContentItem.ContentType.PREDICTION_OF_DAY,
+        ContentItem.ContentType.WEEKEND_RADAR,
     )
+    afternoon = (
+        ContentItem.ContentType.PREDICTION_OF_DAY,
+        ContentItem.ContentType.MATCH_PREVIEW,
+        ContentItem.ContentType.STAT_BATTLE,
+        ContentItem.ContentType.WEEKEND_RADAR,
+        ContentItem.ContentType.POST_MATCH_RECAP,
+        ContentItem.ContentType.ROUND_IN_60,
+    )
+    evening = (
+        ContentItem.ContentType.STAT_BATTLE,
+        ContentItem.ContentType.MATCH_PREVIEW,
+        ContentItem.ContentType.WEEKEND_RADAR,
+        ContentItem.ContentType.PREDICTION_OF_DAY,
+        ContentItem.ContentType.ROUND_IN_60,
+        ContentItem.ContentType.POST_MATCH_RECAP,
+    )
+
+    slots = tuple(
+        _video_slot(destination, placement, period, hour, preferred)
+        for period, hour, preferred in (
+            ("morning", 9, morning),
+            ("afternoon", 14, afternoon),
+            ("evening", 18, evening),
+        )
+        for destination, placement in (
+            (PublicationJob.Destination.YOUTUBE, PublicationJob.Placement.SHORT),
+            (PublicationJob.Destination.FACEBOOK, PublicationJob.Placement.REEL),
+            (PublicationJob.Destination.INSTAGRAM, PublicationJob.Placement.REEL),
+        )
+    )
+
+
+# Preserve the historic import contract used by the staff review service.
+DailyContentPolicyV1 = DailyContentPolicyV2
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,6 +127,7 @@ class _Candidate:
     artifact: object
     temporal_rank: float
     reason: str
+    competition_weight: float
 
 
 _PRE_MATCH_TYPES = {
@@ -391,12 +378,46 @@ def _candidate_sort_key(candidate, slot):
     item = candidate.content_item
     return (
         slot.preferred_content_types.index(item.content_type),
+        -candidate.competition_weight,
         candidate.temporal_rank,
         -item.created_at.timestamp(),
         item.content_key,
         -candidate.artifact.created_at.timestamp(),
         -candidate.artifact.pk,
     )
+
+
+def _approved_content_priorities(items, allowed):
+    """Reject any content whose canonical match provenance includes an unlisted league."""
+    if not items or not allowed:
+        return {}
+    multi_types = {
+        ContentItem.ContentType.WEEKEND_RADAR,
+        ContentItem.ContentType.ROUND_IN_60,
+    }
+    member_ids = [item.pk for item in items if item.content_type in multi_types]
+    members = {}
+    if member_ids:
+        for item_id, tournament_id in ContentMatchProvenance.objects.filter(
+            content_item_id__in=member_ids
+        ).values_list("content_item_id", "match__tournament_id"):
+            members.setdefault(item_id, []).append(tournament_id)
+
+    priorities = {}
+    for item in items:
+        match = item.primary_match
+        if match is None or match.tournament_id not in allowed:
+            continue
+        member_tournaments = members.get(item.pk, [])
+        if item.content_type in multi_types and not member_tournaments:
+            continue
+        if any(tournament_id not in allowed for tournament_id in member_tournaments):
+            continue
+        weights = [allowed[match.tournament_id]] + [
+            allowed[tournament_id] for tournament_id in member_tournaments
+        ]
+        priorities[item.pk] = min(weights)
+    return priorities
 
 
 def _load_result(plan):
@@ -420,7 +441,10 @@ def build_daily_content_plan(
         raise ValidationError("planning_date must be a calendar date.")
     now = _aware_now(now)
     timezone_name, zone = _planning_zone(timezone_name)
-    policy = DailyContentPolicyV1
+    policy = DailyContentPolicyV2
+    allowed_competitions = approved_tournament_priorities()
+    if not allowed_competitions:
+        raise ValidationError("No editorially approved tournaments; refusing empty plan.")
     key = _plan_key(planning_date, timezone_name, policy)
 
     plan = DailyContentPlan.objects.select_for_update().filter(plan_key=key).first()
@@ -459,6 +483,8 @@ def build_daily_content_plan(
         .order_by("-created_at", "-id")[: policy.candidate_limit]
     )
 
+    allowed_items = _approved_content_priorities(items, allowed_competitions)
+    items = [item for item in items if item.pk in allowed_items]
     candidates_by_slot = {}
     all_candidates = []
     for slot in active_slots:
@@ -478,7 +504,9 @@ def build_daily_content_plan(
             if temporal is None:
                 continue
             temporal_rank, reason = temporal
-            candidates.append(_Candidate(item, artifact, temporal_rank, reason))
+            candidates.append(_Candidate(
+                item, artifact, temporal_rank, reason, allowed_items[item.pk]
+            ))
         candidates.sort(key=lambda candidate: _candidate_sort_key(candidate, slot))
         candidates_by_slot[slot.key] = candidates
         all_candidates.extend(candidates)
@@ -490,24 +518,29 @@ def build_daily_content_plan(
         ).values_list("publication_job_id", flat=True)
     )
     used_match_ids = set()
+    used_content_ids = set()
+    used_by_destination = {target.destination: set() for slot in policy.slots for target in slot.targets}
     position = 0
     for slot in active_slots:
         selection_count = 0
-        candidates = candidates_by_slot[slot.key]
-        diverse = [
-            candidate
-            for candidate in candidates
-            if candidate.content_item.primary_match_id not in used_match_ids
-            or candidate.content_item.content_type
-            in {ContentItem.ContentType.WEEKEND_RADAR, ContentItem.ContentType.ROUND_IN_60}
+        destination = slot.targets[0].destination
+        candidates = [
+            candidate for candidate in candidates_by_slot[slot.key]
+            if candidate.content_item.pk not in used_by_destination[destination]
         ]
-        ordered = diverse + [candidate for candidate in candidates if candidate not in diverse]
+        # Prefer 9 distinct pieces, then a new story about a used match,
+        # and only then reuse a piece on another social platform.
+        ordered = sorted(candidates, key=lambda candidate: (
+            candidate.content_item.pk in used_content_ids,
+            candidate.content_item.primary_match_id in used_match_ids,
+            _candidate_sort_key(candidate, slot),
+        ))
         for candidate in ordered:
             targets = _candidate_targets(candidate, slot, jobs, attached_job_ids)
             if not targets:
                 continue
             reason = candidate.reason
-            if candidate not in diverse:
+            if candidate.content_item.pk in used_content_ids:
                 reason = DailyContentPlanItem.RationaleCode.FALLBACK_AVAILABLE_CONTENT
             selection_group = (
                 f"daily-content-selection:{policy.version}:{planning_date.isoformat()}:"
@@ -548,6 +581,8 @@ def build_daily_content_plan(
                 not in {ContentItem.ContentType.WEEKEND_RADAR, ContentItem.ContentType.ROUND_IN_60}
             ):
                 used_match_ids.add(match_id)
+            used_content_ids.add(candidate.content_item.pk)
+            used_by_destination[destination].add(candidate.content_item.pk)
             selection_count += 1
             if selection_count >= slot.maximum_selections:
                 break
