@@ -78,6 +78,15 @@ class Command(BaseCommand):
                     raw.extend(players)
                     raw.sort(key=lambda r: r["id"])
                     packet["sections"]["football.RawMatchData"]["rows"] = only_nonempty_response(raw)
+                    # Manual live delta is a transport envelope, not permission
+                    # to mutate unrelated standings or LIVE clock state.
+                    # Explicitly neutralize these volatile sections, even if
+                    # another sync updated them during this export.
+                    for label in ("football.TournamentStandings", "web.LiveClock"):
+                        section = packet["sections"].get(label)
+                        if not isinstance(section, dict) or not isinstance(section.get("rows"), list):
+                            raise CommandError("Missing or malformed safety section: " + label)
+                        section["rows"] = []
                     guard_packet(packet, ids)
                     write_product_payload(packet, out)
                     if out.stat().st_size <= MAX_PACKET_BYTES:
