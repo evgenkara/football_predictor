@@ -327,6 +327,17 @@ def render_premium_story(story, *, output_root, visual_only=False,
         raise EditorialMediaError("FFmpeg and ffprobe are required.")
     timeline = premium_timeline(story)
     root = Path(output_root).resolve()
+    if not visual_only:
+        selected_python = tts_python or os.environ.get("MAGICSCORE_RU_TTS_PYTHON")
+        if not selected_python or not Path(selected_python).expanduser().is_file():
+            raise EditorialMediaError(
+                "Natural Russian voice is required; specify --tts-python or "
+                "MAGICSCORE_RU_TTS_PYTHON. eSpeak fallback is disabled."
+            )
+        if not (root / "artifacts/content/music/approved/manifest.json").is_file():
+            raise EditorialMediaError(
+                "Approved licensed music manifest is required for neural MP4."
+            )
     video_hash = sha256(json.dumps({
         "version": VERSION, "visual_only": visual_only,
         "platform": story.platform, "slot": story.slot,
