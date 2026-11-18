@@ -8,10 +8,6 @@ on:
       - 'scripts/recover_magicscore_stage1d.py'
       - 'tests/test_stage1d_scenarios.py'
       - '.github/workflows/stage1d-editorial-scenarios.yml'
-  push:
-    branches:
-      - 'feat/stage1d-editorial-formats-20261118'
-
 permissions:
   contents: read
 
