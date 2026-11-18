@@ -50,8 +50,6 @@ fi
 test -x "$PY"
 test -r "$KEY"
 test -f "$WT/.env"
-test "$(git -C "$WT" branch --show-current)" = main
-git -C "$WT" merge-base --is-ancestor origin/main HEAD
 # Product export depends on these tracked Django/schema/exporter paths.
 # Unrelated collector work (e.g. in-progress API-Football odds memory fixes)
 # must not stop delivery of the existing canonical data to the VPS.
@@ -71,7 +69,12 @@ FULL_PRODUCT_CRITICAL_PATHS=(
     data_collector/migrations
     scripts/magicscore_full_product_from_delivery.sh
     scripts/control_delivery_ack.sh
+    scripts/magicscore_delivery_mainline_guard.sh
 )
+# Allow remote-only Android/SEO commits while keeping schema/export code
+# pinned. Refuse divergence or any changed protected path, with a reason.
+source "$BASE/scripts/magicscore_delivery_mainline_guard.sh"
+magicscore_require_mainline_for_paths "$WT" "FULL PRODUCT" "${FULL_PRODUCT_CRITICAL_PATHS[@]}"
 product_dirty="$(git -C "$WT" status --porcelain --untracked-files=no -- \
     "${FULL_PRODUCT_CRITICAL_PATHS[@]}")"
 if [[ -n "$product_dirty" ]]; then
