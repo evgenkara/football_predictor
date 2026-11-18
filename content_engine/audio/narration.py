@@ -573,6 +573,12 @@ def build_round_in_60_narration_plan(
 def build_narration_plan(
     content_item, render_content, timeline, *, presentation_timezone="UTC"
 ):
+    if content_item.language == "ru":
+        from content_engine.audio.ru_narration import russian_narration_plan
+        return russian_narration_plan(
+            content_item, render_content, timeline,
+            presentation_timezone=presentation_timezone,
+        )
     try:
         definition = get_content_format(content_item.content_type)
     except UnsupportedContentFormat as exc:
