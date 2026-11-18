@@ -1,0 +1,11 @@
+[Unit]
+Description=Magicscore recent finished-match history (bounded)
+
+[Timer]
+OnCalendar=*-*-* *:10:00
+AccuracySec=1min
+Persistent=false
+Unit=magicscore-historical-raw@recent.service
+
+[Install]
+WantedBy=timers.target

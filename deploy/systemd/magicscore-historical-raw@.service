@@ -1,0 +1,15 @@
+[Unit]
+Description=Magicscore historical Match Center RAW delivery (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=karabass
+Group=karabass
+WorkingDirectory=/data/projects/football_predictor
+Environment=MAGICSCORE_HISTORY_RAW_ENABLED=1
+ExecStart=/bin/bash /data/projects/football_predictor/scripts/magicscore_historical_raw_push.sh %i
+TimeoutStartSec=240
+NoNewPrivileges=true
+# Do not enable PrivateTmp: must share the existing /tmp Product Sync lock.
