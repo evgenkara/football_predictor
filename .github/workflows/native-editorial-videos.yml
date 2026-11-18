@@ -49,6 +49,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: magicscore-premium-motion-27s-SILENT
-          path: .github-content-preview/artifacts/content/native/
+          path: .github-content-preview/artifacts/content/premium/
           if-no-files-found: error
           retention-days: 14
