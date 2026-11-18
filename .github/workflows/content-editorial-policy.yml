@@ -1,0 +1,31 @@
+name: Content editorial policy
+
+on:
+  pull_request:
+    paths:
+      - 'content_engine/editorial_policy.py'
+      - 'content_engine/services/editorial_selection.py'
+      - 'content_engine/services/planning.py'
+      - 'content_engine/management/commands/preview_editorial_opportunities.py'
+      - 'tests/test_content_editorial_policy.py'
+      - '.github/workflows/content-editorial-policy.yml'
+  push:
+    branches:
+      - 'feat/content-editorial-nine-videos-20261118'
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify Python source parses
+        run: |
+          python -m compileall -q content_engine/editorial_policy.py content_engine/services/editorial_selection.py content_engine/services/planning.py content_engine/management/commands/preview_editorial_opportunities.py config/settings.py config/urls.py
+      - name: Curated whitelist and limits
+        run: python -m unittest discover -s tests -p 'test_content_editorial_policy.py' -v
