@@ -353,9 +353,13 @@ def build_team_battle(facts, home_form, away_form):
     })
 
 
-def build_final_whistle(facts, *, frozen=None):
+def build_final_whistle(facts, *, frozen=None, stats=None):
     if facts.status != "finished" or facts.home_score is None or facts.away_score is None:
         raise ValueError("Final whistle needs a verified completed result.")
+    if frozen is None and stats is None:
+        raise ValueError("A full recap requires match statistics or a frozen forecast.")
+    if stats is not None and stats.match_id != facts.match_id:
+        raise ValueError("Statistics refer to a different match.")
     total = facts.home_score + facts.away_score
     result = (
         "Ничья" if facts.home_score == facts.away_score
@@ -399,6 +403,33 @@ def build_final_whistle(facts, *, frozen=None):
             f"Всего команды забили {total} голов.", 5, "stage1d_score_details",
         )
         extra = {}
+    if stats is not None:
+        if stats.home_shots_on_goal is not None:
+            recap = StoryScene(
+                "recap", "Удары в створ",
+                f"{stats.home_shots_on_goal} — {stats.away_shots_on_goal}",
+                f"Удары в створ: {stats.home_shots_on_goal} у хозяев и {stats.away_shots_on_goal} у гостей.",
+                4, "stage1d_stats_comparison",
+            )
+        else:
+            recap = StoryScene(
+                "recap", "Ожидаемые голы",
+                f"{stats.home_xg:.2f} — {stats.away_xg:.2f}",
+                f"Показатель икс джи: {stats.home_xg:.2f} против {stats.away_xg:.2f}.",
+                4, "stage1d_stats_comparison",
+            )
+    else:
+        probabilities = (frozen.p_home, frozen.p_draw, frozen.p_away)
+        predicted = max(range(3), key=lambda i: probabilities[i])
+        actual = 0 if facts.home_score > facts.away_score else 2 if facts.away_score > facts.home_score else 1
+        matches = predicted == actual
+        recap = StoryScene(
+            "recap", "Модель и реальность",
+            "Самый вероятный исход совпал" if matches else "Самый вероятный исход не совпал",
+            ("Самый вероятный исход модели совпал с результатом."
+             if matches else "Самый вероятный исход модели не совпал с результатом."),
+            4, "stage1d_model_settlement",
+        )
     scenes = intro + (
         StoryScene(
             "score", "Финальный счёт",
@@ -407,16 +438,14 @@ def build_final_whistle(facts, *, frozen=None):
             5, "stage1d_scoreboard",
         ),
         comparison,
-        StoryScene(
-            "recap", "Коротко об итоге",
-            f"{result} · {total} голов",
-            f"Итог встречи: {result.lower()}. За матч забито {total} голов.",
-            4, "stage1d_result_summary",
-        ),
+        recap,
         _finish(3),
     )
-    return Stage1DStory(FINAL_WHISTLE, facts, scenes, {
+    provenance = {
         "match_id": facts.match_id,
         "verified_final_score": [facts.home_score, facts.away_score],
         **extra,
-    })
+    }
+    if stats is not None:
+        provenance["match_statistics"] = asdict(stats)
+    return Stage1DStory(FINAL_WHISTLE, facts, scenes, provenance)
