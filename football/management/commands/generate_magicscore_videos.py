@@ -7,7 +7,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from football.editorial_stories import plan_native_videos
-from football.editorial_video import EditorialMediaError, render_story
+from football.editorial_video import EditorialMediaError
+from football.editorial_premium import render_premium_story
 
 
 class Command(BaseCommand):
@@ -19,12 +20,18 @@ class Command(BaseCommand):
         parser.add_argument("--match-id", type=int, default=None)
         parser.add_argument("--render", action="store_true")
         parser.add_argument("--confirm-local-render", action="store_true")
+        parser.add_argument("--visual-only", action="store_true",
+                            help="Silent 27-second animation review; never publishable.")
+        parser.add_argument("--tts-python", default=None,
+                            help="Local Chatterbox Multilingual V3 Python interpreter.")
 
     def handle(self, *args, **opts):
         if not 1 <= opts["hours"] <= 168 or not 1 <= opts["limit"] <= 9:
             raise CommandError("--hours must be 1..168; --limit must be 1..9.")
         if opts["match_id"] is not None and opts["match_id"] < 1:
             raise CommandError("--match-id must be positive.")
+        if opts["visual_only"] and not opts["render"]:
+            raise CommandError("--visual-only requires --render --confirm-local-render.")
         if opts["confirm_local_render"] and not opts["render"]:
             raise CommandError("--confirm-local-render requires --render.")
         if opts["render"] and not opts["confirm_local_render"]:
@@ -53,14 +60,21 @@ class Command(BaseCommand):
             }
             if opts["render"]:
                 try:
-                    row.update(render_story(story, output_root=root))
+                    row.update(render_premium_story(
+                        story, output_root=root,
+                        visual_only=opts["visual_only"],
+                        tts_python=opts["tts_python"],
+                    ))
                 except (EditorialMediaError, OSError, ValueError) as exc:
                     failures += 1
                     row["outcome"] = "render_failed"
                     row["error_class"] = type(exc).__name__
                     row["error"] = str(exc)[:240]
                 else:
-                    row["outcome"] = "mp4_ready_for_human_review"
+                    row["outcome"] = (
+                        "silent_premium_visual_preview" if opts["visual_only"]
+                        else "neural_voice_mp4_pending_human_review"
+                    )
             else:
                 row["outcome"] = "read_only_candidate"
                 row["script"] = [scene.speech for scene in story.scenes]
