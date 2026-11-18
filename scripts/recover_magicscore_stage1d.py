@@ -11,6 +11,9 @@ import os
 from pathlib import Path
 import sys
 
+# Permit direct invocation from any working directory without Django setup.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from football.stage1d_baseline import (
     SOURCE_FILENAME, inspect_original_source, recover_source, verify_reference_mp4,
 )
